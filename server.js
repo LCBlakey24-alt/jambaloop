@@ -11,8 +11,11 @@ import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamA
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn } from './party-games.js';
 import express from 'express';
 import QRCode from 'qrcode';
+import { newMarbleRoom, marbleAction, marbleSnapshot } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { difficultyQuestions } from './difficulty-questions.js';
 import { replayTimeline } from './public/race-replay.js';
 import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
@@ -27,6 +30,7 @@ import { soCloseSourceFor } from './so-close-bank.js';
 import {questionHistoryId, questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
+const gzipJSON = promisify(gzip);
 const app = express();
 const rooms = new Map();
 const port = process.env.PORT || 3000;
@@ -152,6 +156,7 @@ app.post('/api/rooms', async (req, res) => {
   const host = token();
   const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], played: 0, version: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
   resetGame(room, settings);
+  if (req.body?.marblePreview === true) room.marble = newMarbleRoom();
   // Lobby-first hosting: the room opens on a game carousel the captain drives.
   // It starts as a waiting room: nobody browses games until the party is started.
   if (req.body?.picker === true) { room.picker = { mode: settings.mode, version: 0 }; room.gathering = true; }
@@ -188,6 +193,9 @@ app.use('/api/rooms/:code', (req, res, next) => {
     if (room.phase === 'question' && clockExpired(room)) reveal(room);
     touchPlayer(room, key);
   }
+  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain'].includes(req.path)) {
+    return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
+  }
   next();
 });
 
@@ -195,6 +203,80 @@ app.get('/api/rooms/:code', (_req, res) => {
   const { room, key, member } = res.locals;
   if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
   res.json(roomState(room, key));
+});
+
+// The preview reuses the site's trusted invite origin, including the LAN
+// adapter the host selected. Build its QR once per origin, only for the TV.
+async function sendMarble(room, key, res) {
+  let join;
+  if (key === room.host && room.marble.phase === 'lobby') {
+    const invite = new URL('/marble-preview/room.html', room.joinUrl);
+    invite.searchParams.set('room', room.code);
+    if (room.marbleInvite?.url !== invite.href) {
+      room.marbleInvite = {url:invite.href, qr:QRCode.toDataURL(invite.href, {margin:2, width:220})};
+    }
+    const entry = room.marbleInvite;
+    try {
+      join = {joinUrl:entry.url, qr:await entry.qr};
+    } catch (error) {
+      if (room.marbleInvite === entry) delete room.marbleInvite;
+      throw error;
+    }
+  }
+  // Another controller can start or leave the room during QR encoding.
+  if (!room.marble) return res.status(409).json({active:false, error:'Marble Race has closed. Return to the games-night lobby.'});
+  const state = marbleSnapshot(room, key);
+  if (state.racers.length > 4) {
+    // A full grid repeats course and skin metadata across twelve rows. On a
+    // busy LAN, negotiate compression without changing any physics readings.
+    res.vary('Accept-Encoding');
+    if (res.req.acceptsEncodings('gzip','identity') === 'gzip') {
+      const bytes = await gzipJSON(JSON.stringify(state), {level:1});
+      return res.type('json').set('Content-Encoding','gzip').send(bytes);
+    }
+  }
+  res.json(state.phase === 'lobby' && join ? {...state,...join} : state);
+}
+
+app.use('/api/rooms/:code/marble', (_req,res,next) => {
+  if (!res.locals.member) return res.status(403).json({error:'Join the room to continue.'});
+  next();
+});
+
+app.post('/api/rooms/:code/marble/enter', (req,res) => {
+  const {room,key} = res.locals;
+  if (!controlsRoom(room,key)) return res.status(403).json({error:'Only the TV host or captain can choose Marble Race.'});
+  if (room.marble || !['lobby','finished'].includes(room.phase) || req.body?.game !== room.game || req.body?.lobbyVersion !== room.lobbyVersion) {
+    return res.status(409).json({error:'The game or lobby has changed.'});
+  }
+  if (room.phase === 'finished') {
+    room.game++;
+    resetGame(room, room.settings);
+  }
+  room.marble = newMarbleRoom((room.lastMarbleHeat ?? 0) + 1);
+  room.lobbyVersion++;
+  publish(room);
+  return sendMarble(room,key,res);
+});
+
+app.use('/api/rooms/:code/marble', (_req,res,next) => {
+  if (!res.locals.room.marble) return res.status(409).json({active:false,error:'Marble Race has closed. Return to the games-night lobby.'});
+  next();
+});
+app.get('/api/rooms/:code/marble', (_req,res) => sendMarble(res.locals.room,res.locals.key,res));
+app.post('/api/rooms/:code/marble/:action', (req,res) => {
+  const {room,key} = res.locals;
+  const action = req.params.action;
+  const issue = marbleAction(room,key,action,req.body);
+  if (issue) return res.status(issue[0]).json({error:issue[1]});
+  if (action === 'exit') {
+    room.lastMarbleHeat = room.marble.heat;
+    delete room.marble;
+    room.lobbyVersion++;
+    publish(room);
+    return res.json({active:false});
+  }
+  return sendMarble(room,key,res);
 });
 
 function controlsRoom(room, key) {
@@ -351,6 +433,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     breakdown: revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question.type) ? question.options.map((_, option) =>
       [...answers.values()].filter(entry => entry.option === option).length) : undefined,
     question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && !revealed ? { min: undefined, max: undefined } : {}), historyId:questionHistoryId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
+    marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
 }

@@ -3,29 +3,14 @@
 // Visual positions never decide who wins.
 import * as THREE from '/vendor/three.module.js';
 import { circuits } from './race-course.js';
-
-export function courseCurve(course = 'medium') {
-  const { points } = circuits[course] ?? circuits.medium;
-  return new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)), true, 'centripetal', .5);
-}
+import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
+export { courseCurve };
 
 // A small repeatable random stream, so the crowd and scenery are the same on every TV and every frame.
 function seeded(seed) {
   let value = seed >>> 0;
   return () => { value = (value + 0x6D2B79F5) >>> 0; let t = value; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-
-const ROAD_HALF = 1.85;
-const LANES = 6;
-const themes = {
-  // The default circuit: a floodlit night track. Grey tarmac on a dark infield with red and white kerbs,
-  // so the road always reads against the ground (it used to be dark purple on near-black with glowing edges).
-  neon:   { ground: '#16233a', verge: '#24406b', road: '#454b5c', edge: '#f4f1ea', kerb: '#e0364f', line: '#f4d35e', sky: '#1b2444' },
-  desert: { ground: '#b88a52', verge: '#d2a468', road: '#3b3330', edge: '#f4f1ea', kerb: '#d6452f', line: '#f2d16b', sky: '#e9b979' },
-  snow:   { ground: '#e6eef6', verge: '#cfdcea', road: '#39414f', edge: '#ffffff', kerb: '#2f7de0', line: '#ffffff', sky: '#b9d4ee' },
-  jungle: { ground: '#1f4d2e', verge: '#2f6b3f', road: '#2e3331', edge: '#f4f1ea', kerb: '#e0a12f', line: '#f4f1ea', sky: '#2c5e45' },
-  space:  { ground: '#0a1024', verge: '#1a2350', grid: ['#3d4a9a', '#1c2552'], road: '#3a3f58', edge: '#c9b8ff', line: '#ffd34d', sky: '#070a18' },
-};
 
 /** A vertical strip following one side of the course, from `top` down to `bottom`: the side of the slab. */
 function skirt(curve, offset, top, bottom, material, samples = 320) {
@@ -444,20 +429,32 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const personScale = new THREE.Vector3();
   const personPosition = new THREE.Vector3();
   const noTurn = new THREE.Quaternion();
-  function placeCrowd(time) {
-    for (let i = 0; i < people.length; i++) {
-      const person = people[i];
-      // A hop, not a float: people bounce off the ground and land again.
-      const hop = time === undefined ? 0 : Math.abs(Math.sin(time * person.pace / 1000 + person.phase)) * .13 * person.size;
-      const feet = GROUND + person.lift + hop;
-      personScale.setScalar(person.size);
-      bodies.setMatrixAt(i, personMatrix.compose(personPosition.set(person.x, feet + .21 * person.size, person.z), noTurn, personScale));
-      heads.setMatrixAt(i, personMatrix.compose(personPosition.set(person.x, feet + .5 * person.size, person.z), noTurn, personScale));
-    }
-    bodies.instanceMatrix.needsUpdate = true;
-    heads.instanceMatrix.needsUpdate = true;
+  people.forEach((person,i) => {
+    const feet=GROUND+person.lift;
+    personScale.setScalar(person.size);
+    bodies.setMatrixAt(i,personMatrix.compose(personPosition.set(person.x,feet+.21*person.size,person.z),noTurn,personScale));
+    heads.setMatrixAt(i,personMatrix.compose(personPosition.set(person.x,feet+.5*person.size,person.z),noTurn,personScale));
+  });
+  if(!reducedMotion){
+    bodies.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
-  placeCrowd();
+  let nextCrowdUpdate=0;
+  function placeCrowd(time) {
+    // Only their vertical translation changes. Keep the race camera at its native refresh rate.
+    if(time<nextCrowdUpdate)return;
+    nextCrowdUpdate=time+1000/12;
+    for(let i=0;i<people.length;i++){
+      const person=people[i];
+      const hop=Math.abs(Math.sin(time*person.pace/1000+person.phase))*.13*person.size;
+      const feet=GROUND+person.lift+hop;
+      const y=i*16+13; // Matrix4 translation Y in the instance buffer.
+      bodies.instanceMatrix.array[y]=feet+.21*person.size;
+      heads.instanceMatrix.array[y]=feet+.5*person.size;
+    }
+    bodies.instanceMatrix.needsUpdate=true;
+    heads.instanceMatrix.needsUpdate=true;
+  }
   bodies.frustumCulled = heads.frustumCulled = false;
   if (people.length) scene.add(bodies, heads);
 
@@ -639,23 +636,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     players.forEach(racer => {
       let car = cars.get(racer.id);
       if (!car) { car = makeCar(racer); cars.set(racer.id, car); scene.add(car); }
-      // Up to six lanes across the road; bigger fields form a staggered second
-      // row so all twelve cars stay clear of each other.
-      const perRow = Math.min(LANES, count);
-      const slot = (racer.marker - 1) % perRow;
-      const row = Math.floor((racer.marker - 1) / perRow);
-      // Lanes as wide as the road allows (a car is ~0.6 wide), never touching.
-      const spacing = Math.min(0.95, (ROAD_HALF * 2 - .5) / perRow);
-      const lane = (slot - (perRow - 1) / 2) * spacing;
-      car.scale.setScalar(Math.min(1, spacing / 0.66));
-      const ahead = racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000;
-      const progress = THREE.MathUtils.clamp((racer.distance + ahead) / Math.max(1, trackLength), 0, 1);
-      // The grid lines up a car-length past the start/finish arch.
-      // Staggered like a real grid: alternate slots sit half a car further
-      // back, and the whole grid starts clear of the start/finish gantry.
-      const back = (Math.ceil(count / perRow) - 1) * 1.5 + (perRow > 1 ? .55 : 0);
-      const gridStart = (back + .9) / courseLength;
-      const u = THREE.MathUtils.euclideanModulo(gridStart + progress * (1 - gridStart) - (row * 1.5 + (slot % 2) * .55) / courseLength, 1);
+      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead);
+      car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
       const t = curve.getTangentAt(u);
       const n = new THREE.Vector3(-t.z, 0, t.x).normalize();

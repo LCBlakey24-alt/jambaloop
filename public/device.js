@@ -3,25 +3,6 @@
 // pointer (the remote). So the TV is recognised three ways: by the browser saying it is a TV, by having no
 // touchscreen at all, or because someone pressed "This is my TV" (remembered on that device).
 const KEY = 'jambaloop-screen';
-const GRAPHICS_KEY = 'jambaloop-2d-graphics';
-let pageGraphicsChoice;
-
-export function prefers2DGraphics() {
-  if (pageGraphicsChoice !== undefined) return pageGraphicsChoice;
-  try { return globalThis.localStorage?.getItem(GRAPHICS_KEY) === '1'; }
-  catch { return false; }
-}
-
-export function choose2DGraphics(enabled) {
-  try {
-    if (enabled) localStorage.setItem(GRAPHICS_KEY, '1');
-    else localStorage.removeItem(GRAPHICS_KEY);
-    pageGraphicsChoice = undefined;
-  } catch {
-    pageGraphicsChoice = enabled;
-  }
-}
-
 // Fire TV model codes start with AFT; the rest are common smart-TV and console browser markers.
 // JambaloopTV is the Jambaloop Fire TV app (fire-tv-app/). Only names that mean a TV: brand names alone (Hisense, AQUOS) also appear on those brands' phones.
 const tvAgent = /\bJambaloopTV\b|\bAFT[A-Z0-9]{1,8}\b|AmazonWebAppPlatform|Android TV|Google ?TV|SMART-TV|SmartTV|\bTizen\b|Web0S|\bwebOS\b|NetCast|BRAVIA|HbbTV|\bCrKey\b|\bChromecast\b|AppleTV|\bRoku\b|VIDAA|Opera TV|PlayStation|\bXbox\b|\bViera\b|\bTV Safari\b/i;

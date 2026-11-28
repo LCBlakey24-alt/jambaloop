@@ -1,4 +1,4 @@
-// The Quiz Race course, shared by the 2D SVG track and the 3D TV circuit so
+// The Quiz Race course, shared by the 2D SVG track and both 3D cameras so
 // both always draw the same road. Presentation only: the server's race
 // distances decide every placing.
 export const coursePath = 'M80 280 C130 80 300 90 365 225 S555 350 635 210 S815 65 897 205 S1035 345 1080 180';
@@ -66,3 +66,28 @@ export const circuits = {
     [-20.4, 0, 6], [-22, 0, 8.8], [-19.4, 0, 11.4],                                   // final turn back to the line
   ], crossing: [] },
 };
+
+export const ROAD_HALF = 1.85;
+const LANES = 6;
+
+export function kartPlacement(racer, count, trackLength, courseLength, msAhead) {
+  // Up to six lanes across the road; bigger fields form a staggered second
+  // row so all twelve cars stay clear of each other.
+  const perRow = Math.min(LANES, count);
+  const slot = (racer.marker - 1) % perRow;
+  const row = Math.floor((racer.marker - 1) / perRow);
+  // Lanes as wide as the road allows (a car is ~0.6 wide), never touching.
+  const spacing = Math.min(0.95, (ROAD_HALF * 2 - .5) / perRow);
+  const lane = (slot - (perRow - 1) / 2) * spacing;
+  const ahead = racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000;
+  const progress = Math.max(0, Math.min(1, (racer.distance + ahead) / Math.max(1, trackLength)));
+  // The grid lines up a car-length past the start/finish arch.
+  // Staggered like a real grid: alternate slots sit half a car further
+  // back, and the whole grid starts clear of the start/finish gantry.
+  const back = (Math.ceil(count / perRow) - 1) * 1.5 + (perRow > 1 ? .55 : 0);
+  // Each racer starts in its own grid slot, but all cross the same painted line at the server's finish.
+  const gridStart = (back + .9 - row * 1.5 - (slot % 2) * .55) / courseLength;
+  const position = gridStart + progress * (1 - gridStart);
+  const u = position - Math.floor(position);
+  return { u, lane, progress, scale: Math.min(1, spacing / .66) };
+}

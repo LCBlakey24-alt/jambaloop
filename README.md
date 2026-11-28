@@ -41,7 +41,7 @@ Jambaloop adapts to phones and small touch screens. The launcher and setup can u
 
 ## Game styles and effects
 
-Each game carries its film illustrations, palette and lettering into live rounds. Phones use the same identity around their controls. The images load when a game starts. On a slower TV, open **On a TV?** on the home screen and choose **Use 2D boards and racing**. This device setting applies to Board Race, Dice Rally and Quiz Race. [TV screenshots](docs/previews/illustrated-stages/television.webp) · [Phone screenshots](docs/previews/illustrated-stages/phones.webp)
+Each game carries its film illustrations, palette and lettering into live rounds. Phones use the same identity around their controls. The images load when a game starts. Board Race and Dice Rally use the 3D tabletop. Quiz Race uses a 3D circuit. Browsers without a working WebGL context can still show the board and track. [TV screenshots](docs/previews/illustrated-stages/television.webp) · [Phone screenshots](docs/previews/illustrated-stages/phones.webp)
 
 The game modes have distinct cover identities, with newer formats also using original typographic cover designs. Board Race has a brass and hardwood tower, a felt board, and four pawn silhouettes that match the standings. The die drops through opening gates, strikes four ramps and bounces onto the board. The timed animation settles on the number drawn by the room server. With TV sound on, the tower plays a clack at each impact. The camera moves closer for the drop and pulls back for the pawn’s route. Dice Rally uses a copper-trimmed tray and two separate bounce paths. Both games carry the roll result into the question screen. Reduced motion displays the settled result, and TV browsers without WebGL show a flat view.
 

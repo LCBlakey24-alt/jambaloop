@@ -1,7 +1,8 @@
 // Installing Jambaloop from the browser on a phone (no app store): Chrome finds nothing stopping it,
 // the service worker runs, the install button appears when the browser offers and asks when tapped,
 // an iPhone gets the Share → Add to Home Screen steps, no internet shows the offline page, the room API
-// is untouched, and the TV is never offered it.
+// is untouched, the TV is never offered it, and an update while a phone is in a room reloads it a bounded
+// number of times (never in a loop) and keeps its room.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -50,7 +51,7 @@ try {
     const response = await caches.match('/offline.html');
     return response ? await response.text() : '';
   });
-  assert.match(stored, /can.t reach the internet/, 'the offline page is stored');
+  assert.match(stored, /can.t be reached[\s\S]*nothing works offline/, 'the offline page is stored, and says live games need a connection');
   assert.equal(await page.evaluate(async () => (await fetch('/api/rooms/000000')).status), 404, 'the room API goes to the server');
   console.log('PASS: the offline page is stored for when there is no internet; the room API is untouched');
 } finally {
@@ -99,6 +100,43 @@ try {
   assert.equal(await screen.locator('[data-action="install-app"]').count(), 0, 'the TV is not offered the phone app');
   assert.equal(await screen.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length), 0, 'no service worker on the TV');
   console.log('PASS: the TV is never offered it');
+
+  // 6. An update while a phone is in a room: two servers answer in turn during a deploy, each with its own
+  // build. The phone reloads to fetch matching game files, but only a bounded number of times, and then
+  // settles back into its room (rooms are kept in the server's memory, so here the same room survives).
+  const api = await browser.newContext();
+  const made = await (await api.request.post(site + '/api/rooms', { data: { mode: 'classic', category: 'mixed', count: 5, seconds: 20 } })).json();
+  const joined = await (await api.request.post(site + '/api/rooms/' + made.code + '/join', { data: { name: 'Ada' } })).json();
+  const updating = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await updating.addInitScript(({ code, key }) => { if (!sessionStorage.getItem('quizmas-session')) sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); }, { code: made.code, key: joined.key });
+  let flip = false, answered = 0;
+  // The live stream is held off so the phone polls the room, and every poll is answered by the "other" server.
+  await updating.route(url => url.pathname.startsWith('/api/rooms'), async route => {
+    if (new URL(route.request().url()).pathname.endsWith('/live')) return route.abort();
+    const response = await route.fetch();
+    const headers = { ...response.headers() };
+    if (flip) headers['x-jambaloop-build'] = 'deploy-' + (answered++ % 2 ? 'blue' : 'green');
+    await route.fulfill({ response, headers });
+  });
+  const live = await updating.newPage();
+  live.on('pageerror', error => errors.push(error.message));
+  let loads = 0;
+  live.on('load', () => loads++);
+  await live.goto(site, { waitUntil: 'load' });
+  await live.locator('.phone-lobby').waitFor({ timeout: 15000 });
+  assert.equal(loads, 1);
+  flip = true;
+  await live.waitForFunction(() => JSON.parse(sessionStorage.getItem('jambaloop-build-reloads') || '[]').length >= 1, null, { timeout: 20000 });
+  // Keep the servers alternating for well over a dozen polls.
+  await live.waitForTimeout(16000);
+  const reloads = loads - 1;
+  assert.ok(reloads >= 1 && reloads <= 3, `the phone reloaded for the new build, but not in a loop (${reloads} reloads)`);
+  const settled = loads;
+  await live.waitForTimeout(8000);
+  assert.equal(loads, settled, 'no further reloads once each build has been seen');
+  await live.locator('.phone-lobby').waitFor({ timeout: 15000 });
+  assert.match(await live.locator('.phone-welcome').innerText(), /Ada/, 'the phone is back in its room');
+  console.log(`PASS: an update reloads the phone ${reloads} time(s) for new game files, never in a loop, and keeps its room`);
   assert.deepEqual(errors, [], 'no page errors');
 } finally {
   await browser.close();

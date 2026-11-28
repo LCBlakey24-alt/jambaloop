@@ -17,10 +17,30 @@
 <body>
 <main>
   <img src="/app-icons/icon-192.png" alt="">
-  <h1>Jambaloop can’t reach the internet</h1>
-  <p>Check your Wi-Fi or mobile data. This page tries again by itself as soon as you’re back online.</p>
+  <h1>Jambaloop can’t be reached</h1>
+  <p>Check your Wi-Fi or mobile data. If you are online, the game server may be restarting.</p>
+  <p>Games are played live, so nothing works offline. This page keeps trying and opens Jambaloop when it’s back; then rejoin with your room code.</p>
   <button type="button" onclick="location.reload()">Try again</button>
+  <p id="offline-status" role="status" aria-live="polite"></p>
 </main>
 <script>addEventListener('online', () => location.reload());</script>
+<script>
+// The browser's "online" event never fires when the Wi-Fi is fine but the server is restarting, so also
+// check quietly every few seconds. It reloads only after the server has answered, so it cannot loop.
+(() => {
+  let wait = 4000;
+  const status = document.getElementById('offline-status');
+  const check = async () => {
+    try {
+      const response = await fetch('/manifest.webmanifest', { cache: 'no-store' });
+      if (response.ok) return location.reload();
+    } catch {}
+    status.textContent = 'Still trying…';
+    wait = Math.min(wait * 1.5, 30000);
+    setTimeout(check, wait);
+  };
+  setTimeout(check, wait);
+})();
+</script>
 </body>
 </html>

@@ -54,8 +54,13 @@ app.use(['/sw.js', '/manifest.webmanifest'], (_req, res, next) => {
   next();
 });
 app.use(express.static(fileURLToPath(new URL('./public/', import.meta.url))));
+// Which server build answered (public/app-build.js): a phone that stays open across a redeploy reloads
+// once to fetch the new game files. Render sets RENDER_GIT_COMMIT; elsewhere each start is a new build,
+// which is also when the in-memory rooms reset.
+const serverBuild = (process.env.RENDER_GIT_COMMIT || '').slice(0, 12) || 'start-' + randomBytes(6).toString('hex');
 app.use('/api', (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
+  res.set('X-Jambaloop-Build', serverBuild);
   next();
 });
 

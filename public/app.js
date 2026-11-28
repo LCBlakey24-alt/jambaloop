@@ -13,6 +13,10 @@ import { mountQuizRaceTrack } from './quiz-race-track.js';
 import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
+import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
+
+// A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
+const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
@@ -847,6 +851,7 @@ async function api(path, body, key = session?.key) {
   const headers = key ? { 'x-game-key': key } : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api/rooms' + path, { method: body === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
+  noteBuild(watchBuild, response);
   if (!response.ok) {
     const error = new Error((await response.json().catch(() => ({}))).error ?? 'Could not connect. Please try again.');
     error.status = response.status;
@@ -1423,7 +1428,7 @@ function render(s) {
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
-    <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>Reconnecting to this room…</div>
+    <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>${connectionMessage(navigator.onLine)}</div>
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
@@ -1664,7 +1669,10 @@ function setConnectionStatus(value) {
   if (value) promptReader.cancel();
   reconnecting = value;
   const strip = document.querySelector('#reconnect-status');
-  if (strip) strip.hidden = !value;
+  if (strip) {
+    strip.hidden = !value;
+    if (value) strip.textContent = connectionMessage(navigator.onLine);
+  }
 }
 
 // A lobby can gain players while its host edits a playlist. Keep the draft,
@@ -2066,6 +2074,7 @@ async function connect() {
       headers: { 'x-game-key': current.key },
       signal: controller.signal,
     });
+    noteBuild(watchBuild, response);
     if (!response.ok || !response.body) {
       if (response.status === 409) {
         const seconds = Number(response.headers.get('retry-after'));

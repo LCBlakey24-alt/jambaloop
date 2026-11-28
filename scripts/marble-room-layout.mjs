@@ -70,23 +70,40 @@ async function checkFit(page,label) {
   assert.deepEqual(problems,[],label);
 }
 
-async function checkPages(page,label) {
+async function toPageBoundary(page,button,label) {
+  for (let i=0;i<3 && await button.isEnabled();i++) {
+    await button.focus();
+    await page.keyboard.press('Enter');
+  }
+  assert.ok(await button.isDisabled(),label+' pager reached its boundary');
+}
+
+async function checkPages(page,label,snapshot) {
   const list=page.locator('#rankings li');
-  const seen=new Set();
+  const observed=[];
   const next=page.locator('#rank-next'),prev=page.locator('#rank-prev');
   assert.ok(await prev.isDisabled(),label+' begins at the first page');
-  do {
-    for (const id of await list.evaluateAll(rows=>rows.map(row=>Number(row.dataset.marbleId)))) seen.add(id);
+  for (let i=0;i<3;i++) {
+    const pageRows=await list.evaluateAll(rows=>rows.map(row=>({
+      id:Number(row.dataset.marbleId),rank:row.firstElementChild.textContent,owner:row.querySelector('b').textContent,
+      result:row.querySelector('small').textContent,
+    })));
+    observed.push(...pageRows);
     if (await next.isDisabled()) break;
     await next.focus();
     await page.keyboard.press('Enter');
-  } while (true);
-  assert.equal(seen.size,12,label+' all 12 entrants are reachable');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');
-  while (await prev.isEnabled()) {
-    await prev.focus();
-    await page.keyboard.press('Enter');
   }
+  assert.ok(await next.isDisabled(),label+' last ranking page');
+  const starting=snapshot.phase==='lobby', rows=starting?snapshot.picks:snapshot.racers;
+  const expected=rows.map((row,index)=>({
+    id:row.id,
+    rank:starting?'':String(row.finished ? rows.filter(r=>r.finished && r.finish<row.finish).length+1 : index+1),
+    owner:snapshot.picks.find(p=>p.id===row.id).player,
+    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':Math.floor(row.progress*100)+'%',
+  }));
+  assert.deepEqual(observed,expected,label+' every racer, position and result across all pages');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');
+  await toPageBoundary(page,prev,label);
   assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-next',label+' focus at the first page');
 }
 
@@ -138,13 +155,13 @@ try {
         }
         if (phase==='lobby' && key!==host && key!==spectator) {
           const back=page.locator('#previous-picks'),next=page.locator('#next-picks');
-          while (await back.isEnabled()) {await back.focus();await page.keyboard.press('Enter');}
-          while (await next.isEnabled()) {await next.focus();await page.keyboard.press('Enter');}
+          await toPageBoundary(page,back,label);
+          await toPageBoundary(page,next,label);
           assert.equal(await page.evaluate(()=>document.activeElement.id),'previous-picks',label+' pick pager end');
-          while (await back.isEnabled()) {await back.focus();await page.keyboard.press('Enter');}
+          await toPageBoundary(page,back,label);
           assert.equal(await page.evaluate(()=>document.activeElement.id),'next-picks',label+' pick pager beginning');
         }
-        if (await table.isVisible()) await checkPages(page,label);
+        if (await table.isVisible()) await checkPages(page,label,current);
         if (output) await page.screenshot({path:join(output,[width,key,phase].join('-')+'.png')});
       }
     } finally { await context.close(); }

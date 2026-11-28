@@ -11,8 +11,9 @@ export const hosts = {
   baz: { name: 'Baz', voice: '9rR45HW0vcBmpCbkc4m9' },     // Knockout ringside lead: "Nathaniel – Live Football Commentator"
   clive: { name: 'Clive', voice: '1TE7ou3jyxHsyRehUuMB' }, // Knockout ex-fighter pundit: "Eastend Steve"
   vince: { name: 'Vince', voice: '8oLiG8m8nM6NUEzIvzhz' }, // Quiz Race commentary box: "DJ Wibbly"
-  // Bloodmoon's narrator: an original character with a Transylvanian accent, not an impression of any actor or film.
-  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj' }, // "Paul – Engaging, Friendly and Mysterious" (Romanian)
+  // Count Vesper is an original character. Earlier intros and reactions use the Romanian voice Paul.
+  // The revised film and its fallback guide use George for a close-miked, restrained performance.
+  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj', guideVoice: 'JBFqnCBsd6RMkjVDRZzb' },
 };
 /** The regular presenters; guests take over for particular games. */
 export const presenters = ['max', 'poppy'];

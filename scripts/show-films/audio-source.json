@@ -1,0 +1,1430 @@
+{
+  "classic": {
+    "stem": "public/audio/duo/guide-classic.mp3",
+    "duration": 41.667,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.27,
+        "speaker": "Max",
+        "text": "Welcome to Classic Quiz. Pick a topic, and let's see who knows their stuff."
+      },
+      {
+        "start": 5.27,
+        "end": 10.35,
+        "speaker": "Max",
+        "text": "Your host sets the length, question formats, and scoring before the game."
+      },
+      {
+        "start": 10.35,
+        "end": 15.79,
+        "speaker": "Max",
+        "text": "Read the TV and lock your answer on your phone. True or false? Pick a side."
+      },
+      {
+        "start": 15.79,
+        "end": 22.12,
+        "speaker": "Max",
+        "text": "For an order question, move the items into place. For a number question, send your best estimate."
+      },
+      {
+        "start": 22.12,
+        "end": 28.13,
+        "speaker": "Max",
+        "text": "Right answers score. If speed bonuses are switched on, quicker answers can earn extra."
+      },
+      {
+        "start": 28.13,
+        "end": 34.01,
+        "speaker": "Max",
+        "text": "The reveal shows the answer. The leaderboard returns at the interval your host picked."
+      },
+      {
+        "start": 34.01,
+        "end": 38.7,
+        "speaker": "Max",
+        "text": "Highest score wins. Pace breaks ties. Still level? A shared victory."
+      },
+      {
+        "start": 38.7,
+        "end": 40.36,
+        "speaker": "Max",
+        "text": "Phones ready? First question."
+      }
+    ]
+  },
+  "wheel": {
+    "stem": "public/audio/duo/guide-wheel.mp3",
+    "duration": 35.458,
+    "cues": [
+      {
+        "start": 0,
+        "end": 2.67,
+        "speaker": "Poppy",
+        "text": "Roll up, roll up! This is Spin the Wheel."
+      },
+      {
+        "start": 2.67,
+        "end": 7.63,
+        "speaker": "Max",
+        "text": "Before every single question, the big wheel spins and lands on a category."
+      },
+      {
+        "start": 7.63,
+        "end": 12.74,
+        "speaker": "Poppy",
+        "text": "It might be your best subject. It might be your worst. Nobody gets to choose."
+      },
+      {
+        "start": 12.74,
+        "end": 17.33,
+        "speaker": "Max",
+        "text": "The question comes up on the TV, and you tap your answer on your phone."
+      },
+      {
+        "start": 17.33,
+        "end": 22.43,
+        "speaker": "Poppy",
+        "text": "Right answers score. If speed bonuses are on, faster answers can earn more."
+      },
+      {
+        "start": 22.97,
+        "end": 29.56,
+        "speaker": "Max",
+        "text": "Then the wheel spins again. A whole new category, a whole new chance to look clever."
+      },
+      {
+        "start": 29.56,
+        "end": 32.82,
+        "speaker": "Poppy",
+        "text": "Highest score after the last spin wins the night."
+      },
+      {
+        "start": 32.82,
+        "end": 34.6,
+        "speaker": "Max",
+        "text": "Let's give it a spin!"
+      }
+    ]
+  },
+  "board": {
+    "stem": "public/audio/duo/guide-board.mp3",
+    "duration": 48.125,
+    "cues": [
+      {
+        "start": 0,
+        "end": 6.81,
+        "speaker": "Poppy",
+        "text": "Welcome to Board Race. Your team's token is on the start square. You can also race as individuals."
+      },
+      {
+        "start": 6.81,
+        "end": 11.31,
+        "speaker": "Poppy",
+        "text": "On your turn, roll the die. Watch it tumble through the tower."
+      },
+      {
+        "start": 11.31,
+        "end": 19.27,
+        "speaker": "Poppy",
+        "text": "The die sets how far you move, the question's difficulty, and the base points. Roll a six? That's a six-point question."
+      },
+      {
+        "start": 19.27,
+        "end": 26.13,
+        "speaker": "Poppy",
+        "text": "The square picks the topic. Everyone answers on their phone. Quick answers can earn a bonus if it's switched on."
+      },
+      {
+        "start": 26.13,
+        "end": 32.31,
+        "speaker": "Poppy",
+        "text": "At the fork, choose your route. Power Lane is shorter. Question Trail has extra spaces."
+      },
+      {
+        "start": 32.31,
+        "end": 35.53,
+        "speaker": "Poppy",
+        "text": "Land exactly on a marked corner to earn a power-up."
+      },
+      {
+        "start": 35.53,
+        "end": 41.27,
+        "speaker": "Poppy",
+        "text": "Use a power-up before you answer. Try fifty-fifty to knock out two wrong choices."
+      },
+      {
+        "start": 41.27,
+        "end": 46.05,
+        "speaker": "Poppy",
+        "text": "First to the finish wins. If turns run out, position comes first."
+      },
+      {
+        "start": 46.05,
+        "end": 46.64,
+        "speaker": "Poppy",
+        "text": "Ready to roll?"
+      }
+    ]
+  },
+  "dice": {
+    "stem": "public/audio/duo/guide-dice.mp3",
+    "duration": 33.167,
+    "cues": [
+      {
+        "start": 0,
+        "end": 3.63,
+        "speaker": "Poppy",
+        "text": "Welcome to Dice Rally, where a little luck goes a long way."
+      },
+      {
+        "start": 3.63,
+        "end": 7.19,
+        "speaker": "Max",
+        "text": "Before each question, two dice are rolled up here on the TV."
+      },
+      {
+        "start": 7.19,
+        "end": 12.37,
+        "speaker": "Poppy",
+        "text": "Add them up. Seven or more doubles the points, and eleven or twelve makes it triple."
+      },
+      {
+        "start": 12.37,
+        "end": 17.48,
+        "speaker": "Max",
+        "text": "Then it is a normal question. Read it on the TV, tap your answer on your phone."
+      },
+      {
+        "start": 17.48,
+        "end": 23.11,
+        "speaker": "Poppy",
+        "text": "Get it right and your points are multiplied. Get it wrong and the lucky roll is wasted."
+      },
+      {
+        "start": 23.11,
+        "end": 27.48,
+        "speaker": "Max",
+        "text": "So the big rolls are the ones to concentrate on. No pressure at all."
+      },
+      {
+        "start": 27.48,
+        "end": 30.67,
+        "speaker": "Poppy",
+        "text": "Most points when the dice stop rolling wins."
+      },
+      {
+        "start": 30.67,
+        "end": 32.3,
+        "speaker": "Max",
+        "text": "Let them roll!"
+      }
+    ]
+  },
+  "knockout": {
+    "stem": "public/audio/duo/guide-knockout.mp3",
+    "duration": 44.458,
+    "cues": [
+      {
+        "start": 0,
+        "end": 3.33,
+        "speaker": "Max",
+        "text": "Ladies and gentlemen, this is Knockout!"
+      },
+      {
+        "start": 3.33,
+        "end": 8.96,
+        "speaker": "Poppy",
+        "text": "And to talk you through it, we are handing over to our ringside team, Baz and Clive."
+      },
+      {
+        "start": 8.96,
+        "end": 14.67,
+        "speaker": "Baz",
+        "text": "Thank you, Poppy! Here is how it works. Every player starts with three hearts."
+      },
+      {
+        "start": 14.67,
+        "end": 20.74,
+        "speaker": "Clive",
+        "text": "Question comes up, you answer on your phone. Get it wrong, or run out of time, and you lose a heart."
+      },
+      {
+        "start": 20.74,
+        "end": 26.67,
+        "speaker": "Baz",
+        "text": "Lose all three and you are out of the fight! You can still watch, but your night is done."
+      },
+      {
+        "start": 26.67,
+        "end": 31.26,
+        "speaker": "Clive",
+        "text": "There are six levels, ten questions in each, and every level is harder than the last."
+      },
+      {
+        "start": 31.26,
+        "end": 36.64,
+        "speaker": "Baz",
+        "text": "Last player standing takes the belt. In team play, keep someone on your side in the fight!"
+      },
+      {
+        "start": 37.22,
+        "end": 41.89,
+        "speaker": "Clive",
+        "text": "And if a few of you survive the lot, one closest-number question settles it."
+      },
+      {
+        "start": 41.89,
+        "end": 43.59,
+        "speaker": "Baz",
+        "text": "Seconds out! Round one!"
+      }
+    ]
+  },
+  "punchline": {
+    "stem": "public/audio/duo/guide-punchline.mp3",
+    "duration": 38.5,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.07,
+        "speaker": "Poppy",
+        "text": "This is Punchline Party, where the funniest answer wins."
+      },
+      {
+        "start": 4.07,
+        "end": 9.63,
+        "speaker": "Max",
+        "text": "A daft question appears on the TV. There is no right answer, only a funny one."
+      },
+      {
+        "start": 9.63,
+        "end": 14.07,
+        "speaker": "Poppy",
+        "text": "Type your reply on your phone and send it. Nobody can see who wrote what."
+      },
+      {
+        "start": 14.07,
+        "end": 19.11,
+        "speaker": "Max",
+        "text": "When everyone is in, all the replies go up on the TV, with the names hidden."
+      },
+      {
+        "start": 19.11,
+        "end": 24.44,
+        "speaker": "Poppy",
+        "text": "Then you vote on your phone for your favourite. You cannot vote for your own. We checked."
+      },
+      {
+        "start": 24.44,
+        "end": 30.74,
+        "speaker": "Max",
+        "text": "Every vote is points. Then we show who wrote each one, and the room finds out who is funny."
+      },
+      {
+        "start": 30.74,
+        "end": 33.93,
+        "speaker": "Poppy",
+        "text": "A few rounds of that, and the most points wins."
+      },
+      {
+        "start": 33.93,
+        "end": 37.63,
+        "speaker": "Max",
+        "text": "Be funny. Or at least be quick. Off you go!"
+      }
+    ]
+  },
+  "cards": {
+    "stem": "public/audio/duo/guide-cards.mp3",
+    "duration": 36.708,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.26,
+        "speaker": "Max",
+        "text": "This is Fill the Blank. A sentence with a hole in it, and you have the missing piece."
+      },
+      {
+        "start": 5.26,
+        "end": 9.93,
+        "speaker": "Poppy",
+        "text": "Each phone is dealt a private hand of phrase cards. Keep them to yourself."
+      },
+      {
+        "start": 9.93,
+        "end": 16.15,
+        "speaker": "Max",
+        "text": "A sentence appears on the TV with a gap. Pick the card from your hand that finishes it best."
+      },
+      {
+        "start": 16.15,
+        "end": 21.78,
+        "speaker": "Poppy",
+        "text": "All the finished sentences go up on the TV. No names, just the jokes."
+      },
+      {
+        "start": 21.78,
+        "end": 26.37,
+        "speaker": "Max",
+        "text": "Then everyone votes on their phone for the one that made them laugh the most."
+      },
+      {
+        "start": 26.37,
+        "end": 30.3,
+        "speaker": "Poppy",
+        "text": "Votes are points, and you get fresh cards for the next round."
+      },
+      {
+        "start": 30.3,
+        "end": 33.26,
+        "speaker": "Max",
+        "text": "Most points after the last round wins."
+      },
+      {
+        "start": 33.26,
+        "end": 35.85,
+        "speaker": "Poppy",
+        "text": "Check your hand. Let's play!"
+      }
+    ]
+  },
+  "bluff": {
+    "stem": "public/audio/duo/guide-bluff.mp3",
+    "duration": 50.0,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.78,
+        "speaker": "Max",
+        "text": "This is Spot the Bluff. Somebody in this room is about to make it all up."
+      },
+      {
+        "start": 5.78,
+        "end": 11.19,
+        "speaker": "Poppy",
+        "text": "Every round, a question goes to every phone. Every phone except one."
+      },
+      {
+        "start": 11.19,
+        "end": 17.78,
+        "speaker": "Max",
+        "text": "That player is the bluffer. They never see the question, only a hint at the kind of answer to write."
+      },
+      {
+        "start": 17.78,
+        "end": 21.93,
+        "speaker": "Poppy",
+        "text": "Everyone types an answer on their phone. Keep a straight face."
+      },
+      {
+        "start": 21.93,
+        "end": 28.3,
+        "speaker": "Max",
+        "text": "The answers go up on the TV, and the room talks it over. Whose answer smells wrong?"
+      },
+      {
+        "start": 28.3,
+        "end": 31.63,
+        "speaker": "Poppy",
+        "text": "Then everyone votes for who they think was bluffing."
+      },
+      {
+        "start": 31.63,
+        "end": 41.19,
+        "speaker": "Max",
+        "text": "Spot the bluffer and you score a hundred. As the bluffer, you score fifty for everyone you fool, and a hundred more if you escape the vote."
+      },
+      {
+        "start": 41.19,
+        "end": 45.57,
+        "speaker": "Poppy",
+        "text": "A new round, a new chance to bluff. Most points at the end wins."
+      },
+      {
+        "start": 46.27,
+        "end": 49.15,
+        "speaker": "Max",
+        "text": "Trust nobody. Let's play."
+      }
+    ]
+  },
+  "bloodmoon": {
+    "stem": "public/audio/duo/guide-bloodmoon.mp3",
+    "duration": 52.583,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.3,
+        "speaker": "Max",
+        "text": "This next one is different. This is Bloodmoon."
+      },
+      {
+        "start": 4.3,
+        "end": 9.78,
+        "speaker": "Poppy",
+        "text": "So we are stepping aside. Your host for the night is Count Vesper."
+      },
+      {
+        "start": 9.78,
+        "end": 15.17,
+        "speaker": "Count Vesper",
+        "text": "Good evening. A secret role is waiting on your phone. Keep it to yourself."
+      },
+      {
+        "start": 15.17,
+        "end": 21.63,
+        "speaker": "Count Vesper",
+        "text": "Vampires walk among the villagers. Two villagers have a gift: the Oracle, and the Warden."
+      },
+      {
+        "start": 21.63,
+        "end": 24.83,
+        "speaker": "Count Vesper",
+        "text": "At night the vampires choose a player to bite."
+      },
+      {
+        "start": 24.83,
+        "end": 31.61,
+        "speaker": "Count Vesper",
+        "text": "The Oracle can check one player. The Warden can protect someone, but never the same person two nights running."
+      },
+      {
+        "start": 31.61,
+        "end": 38.23,
+        "speaker": "Count Vesper",
+        "text": "At dawn, hear what happened. Then speak. Who do you trust? Who has changed their story?"
+      },
+      {
+        "start": 38.23,
+        "end": 41.45,
+        "speaker": "Count Vesper",
+        "text": "The living vote on their phones to banish a suspect."
+      },
+      {
+        "start": 41.45,
+        "end": 49.21,
+        "speaker": "Count Vesper",
+        "text": "Banish every vampire and the village wins. If the vampires equal or outnumber the other survivors, the village falls."
+      },
+      {
+        "start": 49.21,
+        "end": 51.18,
+        "speaker": "Count Vesper",
+        "text": "Look at your phone. The moon is rising."
+      }
+    ]
+  },
+  "potato": {
+    "stem": "public/audio/duo/guide-potato.mp3",
+    "duration": 38.792,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.74,
+        "speaker": "Poppy",
+        "text": "This is Hot Potato! Whatever you do, do not be holding it at the end."
+      },
+      {
+        "start": 4.74,
+        "end": 9.63,
+        "speaker": "Max",
+        "text": "Everyone sits in a circle up on the TV, and one of you starts with the potato."
+      },
+      {
+        "start": 9.63,
+        "end": 14.3,
+        "speaker": "Poppy",
+        "text": "If you are holding it, a question appears on your phone. Only yours."
+      },
+      {
+        "start": 14.3,
+        "end": 20.67,
+        "speaker": "Max",
+        "text": "Answer correctly and the potato flies to someone else at random. Get it wrong, and you get another question."
+      },
+      {
+        "start": 20.67,
+        "end": 26.81,
+        "speaker": "Poppy",
+        "text": "You have two minutes in all. The countdown is on every screen, and it does not stop."
+      },
+      {
+        "start": 26.81,
+        "end": 30.96,
+        "speaker": "Max",
+        "text": "When it runs out, whoever is holding the potato is burned."
+      },
+      {
+        "start": 30.96,
+        "end": 35.7,
+        "speaker": "Poppy",
+        "text": "So be quick and be right. The best holders barely touch it."
+      },
+      {
+        "start": 35.7,
+        "end": 37.93,
+        "speaker": "Max",
+        "text": "It is getting warm. Go!"
+      }
+    ]
+  },
+  "quizrace": {
+    "stem": "public/audio/duo/guide-quizrace.mp3",
+    "duration": 59.917,
+    "cues": [
+      {
+        "start": 0,
+        "end": 3.19,
+        "speaker": "Max",
+        "text": "This is Quiz Race! Brains on the starting grid."
+      },
+      {
+        "start": 3.19,
+        "end": 7.26,
+        "speaker": "Poppy",
+        "text": "And up in the commentary box, here is Vince to tell you how it works."
+      },
+      {
+        "start": 7.26,
+        "end": 12.81,
+        "speaker": "Vince",
+        "text": "Cheers, Poppy! Right then. Every player gets a kart, and everyone races at the same time."
+      },
+      {
+        "start": 12.81,
+        "end": 21.33,
+        "speaker": "Vince",
+        "text": "In quiz play, answer your own questions on your phone. In symbol play, match the target instead. Get it right to speed up."
+      },
+      {
+        "start": 21.89,
+        "end": 27.0,
+        "speaker": "Vince",
+        "text": "The faster you answer, the bigger the boost. A wrong answer slams the brakes on."
+      },
+      {
+        "start": 27.0,
+        "end": 34.86,
+        "speaker": "Vince",
+        "text": "Tap Boost before your next question. Get it right and that answer is worth double speed. Get it wrong and the boost is gone."
+      },
+      {
+        "start": 34.86,
+        "end": 44.41,
+        "speaker": "Vince",
+        "text": "You get three nudges a race. Tap Nudge when a rival is alongside to slow them down. Nobody there? It is wasted. And one Shield blocks a nudge."
+      },
+      {
+        "start": 44.41,
+        "end": 50.26,
+        "speaker": "Vince",
+        "text": "Three right in a row earns another boost. Five in a row, and your kart is on fire!"
+      },
+      {
+        "start": 50.26,
+        "end": 56.19,
+        "speaker": "Vince",
+        "text": "There is a sprint at the end, so nobody is safe until the chequered flag. First across wins!"
+      },
+      {
+        "start": 56.19,
+        "end": 59.08,
+        "speaker": "Vince",
+        "text": "Lights out, and away we go!"
+      }
+    ]
+  },
+  "showdown": {
+    "stem": "public/audio/duo/guide-showdown.mp3",
+    "duration": 35.833,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.35,
+        "speaker": "Poppy",
+        "text": "Team Showdown. Get your team colour on your phone. That's who you're playing for."
+      },
+      {
+        "start": 5.35,
+        "end": 8.81,
+        "speaker": "Poppy",
+        "text": "The host sets up two, three or four teams."
+      },
+      {
+        "start": 8.81,
+        "end": 16.63,
+        "speaker": "Poppy",
+        "text": "In private-question play, read your own phone. Your teammate can have a different question. In shared play, watch the TV."
+      },
+      {
+        "start": 16.63,
+        "end": 21.87,
+        "speaker": "Poppy",
+        "text": "Lock in your answer. A speed bonus can add points if the host switched it on."
+      },
+      {
+        "start": 21.87,
+        "end": 26.53,
+        "speaker": "Poppy",
+        "text": "The game averages the points across your team. Getting everyone involved really counts."
+      },
+      {
+        "start": 26.53,
+        "end": 31.07,
+        "speaker": "Poppy",
+        "text": "Watch the team standings at your host's chosen checkpoints."
+      },
+      {
+        "start": 31.07,
+        "end": 34.56,
+        "speaker": "Poppy",
+        "text": "Highest team score wins. Check your colour and get ready."
+      }
+    ]
+  },
+  "samepage": {
+    "stem": "public/audio/duo/guide-samepage.mp3",
+    "duration": 42.0,
+    "cues": [
+      {
+        "start": 0,
+        "end": 6.59,
+        "speaker": "Max",
+        "text": "This is Same Page. For once, you want to think exactly like everybody else."
+      },
+      {
+        "start": 6.59,
+        "end": 11.04,
+        "speaker": "Poppy",
+        "text": "A prompt appears on the TV. Something like, name a fruit."
+      },
+      {
+        "start": 11.04,
+        "end": 16.07,
+        "speaker": "Max",
+        "text": "Type one answer on your phone, in secret. Do not say it out loud."
+      },
+      {
+        "start": 16.07,
+        "end": 21.48,
+        "speaker": "Poppy",
+        "text": "You are not trying to be clever. You are trying to write what everyone else will write."
+      },
+      {
+        "start": 21.48,
+        "end": 26.15,
+        "speaker": "Max",
+        "text": "When everyone has locked in, the TV groups the matching answers together."
+      },
+      {
+        "start": 26.15,
+        "end": 30.67,
+        "speaker": "Poppy",
+        "text": "You score a hundred points for every other player who wrote the same as you."
+      },
+      {
+        "start": 30.67,
+        "end": 36.74,
+        "speaker": "Max",
+        "text": "And if you are the only one who said dragon fruit, you get nothing."
+      },
+      {
+        "start": 36.74,
+        "end": 41.11,
+        "speaker": "Poppy",
+        "text": "Most points after the last prompt wins. Think alike!"
+      }
+    ]
+  },
+  "spotlight": {
+    "stem": "public/audio/duo/guide-spotlight.mp3",
+    "duration": 41.0,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.74,
+        "speaker": "Poppy",
+        "text": "This is Spotlight Wheel. One player in the hot seat, and one friend to help."
+      },
+      {
+        "start": 4.74,
+        "end": 9.26,
+        "speaker": "Max",
+        "text": "Each turn, one of you is the contestant. Your name goes up in lights."
+      },
+      {
+        "start": 9.26,
+        "end": 15.26,
+        "speaker": "Poppy",
+        "text": "The wheel spins, and it picks two things. Your topic, and your expert from the room."
+      },
+      {
+        "start": 15.26,
+        "end": 19.56,
+        "speaker": "Max",
+        "text": "The expert sees the question on their phone and suggests an answer."
+      },
+      {
+        "start": 19.56,
+        "end": 24.89,
+        "speaker": "Poppy",
+        "text": "But the contestant makes the final choice. Trust them, or go your own way."
+      },
+      {
+        "start": 24.89,
+        "end": 28.89,
+        "speaker": "Max",
+        "text": "A correct final answer is a hundred points for the contestant."
+      },
+      {
+        "start": 28.89,
+        "end": 34.22,
+        "speaker": "Poppy",
+        "text": "And the expert earns forty if their suggestion was right, whether you listened or not."
+      },
+      {
+        "start": 34.22,
+        "end": 38.3,
+        "speaker": "Max",
+        "text": "Everyone takes a turn in the spotlight. Most points wins."
+      },
+      {
+        "start": 38.3,
+        "end": 40.15,
+        "speaker": "Poppy",
+        "text": "Spin the wheel!"
+      }
+    ]
+  },
+  "brain": {
+    "stem": "public/audio/duo/guide-brain.mp3",
+    "duration": 39.125,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.07,
+        "speaker": "Max",
+        "text": "This is Brain Ladder. No trivia here. Just puzzles."
+      },
+      {
+        "start": 4.07,
+        "end": 8.96,
+        "speaker": "Poppy",
+        "text": "Each level is a logic or number puzzle, shown on the TV and on your phone."
+      },
+      {
+        "start": 8.96,
+        "end": 13.56,
+        "speaker": "Max",
+        "text": "Work it out and answer privately on your phone. Everyone plays at the same time."
+      },
+      {
+        "start": 13.56,
+        "end": 20.96,
+        "speaker": "Poppy",
+        "text": "Everyone climbs together. Get it right and you score, and the higher you go, the more each puzzle is worth."
+      },
+      {
+        "start": 20.96,
+        "end": 26.44,
+        "speaker": "Max",
+        "text": "But you only have two lives. A wrong answer, or no answer, costs one."
+      },
+      {
+        "start": 26.44,
+        "end": 30.44,
+        "speaker": "Poppy",
+        "text": "Lose both and you are off the ladder, watching from the bottom."
+      },
+      {
+        "start": 30.44,
+        "end": 35.02,
+        "speaker": "Max",
+        "text": "At the finish, remaining lives come first. Then your puzzle points count."
+      },
+      {
+        "start": 35.6,
+        "end": 38.27,
+        "speaker": "Poppy",
+        "text": "Thinking caps on. Start climbing!"
+      }
+    ]
+  },
+  "topanswers": {
+    "stem": "public/audio/duo/guide-topanswers.mp3",
+    "duration": 33.167,
+    "cues": [
+      {
+        "start": 0,
+        "end": 3.56,
+        "speaker": "Poppy",
+        "text": "This is Top Answers, the game where the room is the survey."
+      },
+      {
+        "start": 3.56,
+        "end": 8.81,
+        "speaker": "Max",
+        "text": "An opinion question appears with four answers. Pick your honest favourite on your phone."
+      },
+      {
+        "start": 8.81,
+        "end": 12.22,
+        "speaker": "Poppy",
+        "text": "That is a real, secret poll of everyone playing tonight."
+      },
+      {
+        "start": 12.22,
+        "end": 16.67,
+        "speaker": "Max",
+        "text": "Now the clever bit. Predict which answer the room picked the most."
+      },
+      {
+        "start": 16.67,
+        "end": 20.22,
+        "speaker": "Poppy",
+        "text": "Then the TV reveals the real votes, one bar at a time."
+      },
+      {
+        "start": 20.22,
+        "end": 23.56,
+        "speaker": "Max",
+        "text": "You score twenty points for every vote your prediction got."
+      },
+      {
+        "start": 23.56,
+        "end": 26.37,
+        "speaker": "Poppy",
+        "text": "Plus a hundred more if you called the top answer."
+      },
+      {
+        "start": 26.37,
+        "end": 30.22,
+        "speaker": "Max",
+        "text": "It is all about knowing your friends. Most points wins."
+      },
+      {
+        "start": 30.22,
+        "end": 32.3,
+        "speaker": "Poppy",
+        "text": "Survey says, let's play!"
+      }
+    ]
+  },
+  "moreless": {
+    "stem": "public/audio/duo/guide-moreless.mp3",
+    "duration": 40.208,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.61,
+        "speaker": "Max",
+        "text": "This is More or Less. Two answers, and a much smaller gap than you might think."
+      },
+      {
+        "start": 5.61,
+        "end": 10.01,
+        "speaker": "Max",
+        "text": "Which planet has the shorter solar day: Earth or Mars?"
+      },
+      {
+        "start": 10.01,
+        "end": 14.31,
+        "speaker": "Max",
+        "text": "Watch the wording. Longer and shorter can change everything."
+      },
+      {
+        "start": 14.31,
+        "end": 17.41,
+        "speaker": "Max",
+        "text": "Make your pick on your phone. Earth? Lock it in."
+      },
+      {
+        "start": 17.41,
+        "end": 23.99,
+        "speaker": "Max",
+        "text": "The TV reveals both measurements. Earth, twenty-four hours. Mars, about twenty-four point seven."
+      },
+      {
+        "start": 23.99,
+        "end": 27.89,
+        "speaker": "Max",
+        "text": "In points play, every correct pick earns a hundred."
+      },
+      {
+        "start": 27.89,
+        "end": 34.63,
+        "speaker": "Max",
+        "text": "In elimination, miss or pick wrong and you're out. If everyone left misses together, they share the win."
+      },
+      {
+        "start": 34.63,
+        "end": 39.02,
+        "speaker": "Max",
+        "text": "Set three, five, seven or ten rounds, and trust that second look."
+      }
+    ]
+  },
+  "debate": {
+    "stem": "public/audio/duo/guide-debate.mp3",
+    "duration": 35.583,
+    "cues": [
+      {
+        "start": 0,
+        "end": 6.93,
+        "speaker": "Poppy",
+        "text": "Floor Time. Two speakers. One very important question: theme park or beach house?"
+      },
+      {
+        "start": 6.93,
+        "end": 11.07,
+        "speaker": "Poppy",
+        "text": "Stand by the TV. You're each given one side to defend."
+      },
+      {
+        "start": 11.07,
+        "end": 14.91,
+        "speaker": "Poppy",
+        "text": "First speaker, you've got up to sixty seconds. Win them over."
+      },
+      {
+        "start": 14.91,
+        "end": 18.37,
+        "speaker": "Poppy",
+        "text": "Then the other speaker gets just as long to make their case."
+      },
+      {
+        "start": 18.37,
+        "end": 24.21,
+        "speaker": "Poppy",
+        "text": "Audience, vote privately on your phone for the better argument. Speakers sit out the vote."
+      },
+      {
+        "start": 24.21,
+        "end": 29.93,
+        "speaker": "Poppy",
+        "text": "Eight votes to two? The winner banks six points. A tie earns neither speaker a point."
+      },
+      {
+        "start": 29.93,
+        "end": 34.14,
+        "speaker": "Poppy",
+        "text": "Everyone speaks twice. Highest score wins. The floor is yours!"
+      }
+    ]
+  },
+  "rare": {
+    "stem": "public/audio/duo/guide-rare.mp3",
+    "duration": 51.958,
+    "cues": [
+      {
+        "start": 0,
+        "end": 8.05,
+        "speaker": "Max",
+        "text": "Rare Find rewards an unusual correct answer. First, check what you're playing against: the room, or the research panel."
+      },
+      {
+        "start": 8.05,
+        "end": 12.19,
+        "speaker": "Max",
+        "text": "Read the category and type one answer privately on your phone."
+      },
+      {
+        "start": 12.19,
+        "end": 19.77,
+        "speaker": "Max",
+        "text": "In room play, imagine the category is planets. Name one nobody else here picks, and you get two hundred points."
+      },
+      {
+        "start": 19.77,
+        "end": 25.17,
+        "speaker": "Max",
+        "text": "Two players with the same answer get a hundred each. Three or more get fifty each."
+      },
+      {
+        "start": 25.17,
+        "end": 33.07,
+        "speaker": "Max",
+        "text": "In panel play, twenty people in a UK study had a minute to list answers. The fewer who named yours, the more it pays."
+      },
+      {
+        "start": 33.07,
+        "end": 38.41,
+        "speaker": "Max",
+        "text": "If players here match in panel play, each loses five points from that answer's value."
+      },
+      {
+        "start": 38.41,
+        "end": 47.16,
+        "speaker": "Max",
+        "text": "The host reviews unfamiliar answers. An accepted answer with no panel rating starts at twenty. A rejected answer earns zero."
+      },
+      {
+        "start": 47.16,
+        "end": 50.6,
+        "speaker": "Max",
+        "text": "Highest score wins. Give us the answer the rest of us missed!"
+      }
+    ]
+  },
+  "soclose": {
+    "stem": "public/audio/duo/guide-soclose.mp3",
+    "duration": 36.042,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.59,
+        "speaker": "Poppy",
+        "text": "This is So Close. Nobody knows the answer. You just have to be nearest."
+      },
+      {
+        "start": 4.59,
+        "end": 9.63,
+        "speaker": "Max",
+        "text": "Every question has a number for an answer. How tall, how many, how far."
+      },
+      {
+        "start": 9.63,
+        "end": 14.96,
+        "speaker": "Poppy",
+        "text": "Your phone has a number wheel. Scroll it to your best guess. Check the unit first."
+      },
+      {
+        "start": 14.96,
+        "end": 20.67,
+        "speaker": "Max",
+        "text": "When you are happy, lock it in. The TV shows the guesses, but other phones never do."
+      },
+      {
+        "start": 20.67,
+        "end": 25.93,
+        "speaker": "Poppy",
+        "text": "Then the TV lines every guess up along a scale and brings in the real answer."
+      },
+      {
+        "start": 25.93,
+        "end": 28.67,
+        "speaker": "Max",
+        "text": "The closest guess wins a hundred points."
+      },
+      {
+        "start": 28.67,
+        "end": 31.85,
+        "speaker": "Poppy",
+        "text": "And if you hit it exactly, that is two hundred."
+      },
+      {
+        "start": 31.85,
+        "end": 35.19,
+        "speaker": "Max",
+        "text": "Most points at the end wins. Trust your gut!"
+      }
+    ]
+  },
+  "wayoff": {
+    "stem": "public/audio/duo/guide-wayoff.mp3",
+    "duration": 39.25,
+    "cues": [
+      {
+        "start": 0,
+        "end": 6.22,
+        "speaker": "Max",
+        "text": "This is Way Off. You do not have to be close. You just must not be the worst."
+      },
+      {
+        "start": 6.22,
+        "end": 10.44,
+        "speaker": "Poppy",
+        "text": "Everyone gets the same number question, and scrolls to a guess on their phone."
+      },
+      {
+        "start": 10.44,
+        "end": 16.67,
+        "speaker": "Max",
+        "text": "In this game the TV shows every guess moving, live. So you can see what the others are up to."
+      },
+      {
+        "start": 16.67,
+        "end": 21.56,
+        "speaker": "Poppy",
+        "text": "Lock in before the time runs out. If you do not guess at all, you are out."
+      },
+      {
+        "start": 21.56,
+        "end": 28.52,
+        "speaker": "Max",
+        "text": "Then the answer lands, and the furthest guess is out. In a big room, several go at once."
+      },
+      {
+        "start": 28.52,
+        "end": 32.96,
+        "speaker": "Poppy",
+        "text": "A fresh question, with fewer players. And again. And again."
+      },
+      {
+        "start": 32.96,
+        "end": 35.7,
+        "speaker": "Max",
+        "text": "The last player left is the winner."
+      },
+      {
+        "start": 35.7,
+        "end": 38.37,
+        "speaker": "Poppy",
+        "text": "Do not be way off. Good luck!"
+      }
+    ]
+  },
+  "catchup": {
+    "stem": "public/audio/duo/guide-catchup.mp3",
+    "duration": 43.667,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.44,
+        "speaker": "Poppy",
+        "text": "This is Catch Up. Two sides, one clock, and a number to beat."
+      },
+      {
+        "start": 4.44,
+        "end": 8.07,
+        "speaker": "Max",
+        "text": "The room splits into two sides. One side goes first."
+      },
+      {
+        "start": 8.07,
+        "end": 14.67,
+        "speaker": "Poppy",
+        "text": "They get sixty seconds of quick-fire questions. The question is on the TV, and anyone on the side can answer."
+      },
+      {
+        "start": 14.67,
+        "end": 19.04,
+        "speaker": "Max",
+        "text": "Tap the answer on your phone. Every right one adds one to the target."
+      },
+      {
+        "start": 19.04,
+        "end": 24.67,
+        "speaker": "Poppy",
+        "text": "But a wrong answer freezes your whole side for a moment. So do not just guess."
+      },
+      {
+        "start": 24.67,
+        "end": 30.15,
+        "speaker": "Max",
+        "text": "Then the other side gets the same sixty seconds, with fresh questions, to beat that target."
+      },
+      {
+        "start": 30.15,
+        "end": 33.48,
+        "speaker": "Poppy",
+        "text": "After that, you swap, and the chasers set the target."
+      },
+      {
+        "start": 33.48,
+        "end": 40.44,
+        "speaker": "Max",
+        "text": "Set a target nobody beats, or beat the one you were set, and you win the round. Level is not enough."
+      },
+      {
+        "start": 40.44,
+        "end": 42.81,
+        "speaker": "Poppy",
+        "text": "Sixty seconds on the clock. Go!"
+      }
+    ]
+  },
+  "shade": {
+    "stem": "public/audio/duo/guide-shade.mp3",
+    "duration": 67.75,
+    "cues": [
+      {
+        "start": 0,
+        "end": 6.07,
+        "speaker": "Poppy",
+        "text": "This is Shade. Hundreds of colours, and you have to find exactly one."
+      },
+      {
+        "start": 6.07,
+        "end": 11.41,
+        "speaker": "Max",
+        "text": "Up on the TV is a giant board of colours. Every square has a letter and a number."
+      },
+      {
+        "start": 11.41,
+        "end": 18.07,
+        "speaker": "Poppy",
+        "text": "Each round, one player is the clue-giver. A secret square appears on their phone only."
+      },
+      {
+        "start": 18.07,
+        "end": 28.44,
+        "speaker": "Max",
+        "text": "They say one word out loud to describe it. Lagoon. Custard. Sunburn. No pointing, and no coordinates."
+      },
+      {
+        "start": 28.44,
+        "end": 36.15,
+        "speaker": "Poppy",
+        "text": "Everyone else taps the board on their phone to zoom in, picks the exact square, and places one guess."
+      },
+      {
+        "start": 36.15,
+        "end": 43.56,
+        "speaker": "Max",
+        "text": "Then a second word, and a second guess. Then a third. Three single words, three guesses."
+      },
+      {
+        "start": 43.56,
+        "end": 51.11,
+        "speaker": "Poppy",
+        "text": "Hit the exact square for three points. One square away scores two, and two away scores one."
+      },
+      {
+        "start": 51.11,
+        "end": 58.81,
+        "speaker": "Max",
+        "text": "The clue-giver scores a point for every guess on the target or right beside it. So good clues pay."
+      },
+      {
+        "start": 58.81,
+        "end": 63.59,
+        "speaker": "Poppy",
+        "text": "The clue-giver changes each round, for up to eight rounds. Most points wins."
+      },
+      {
+        "start": 64.29,
+        "end": 66.89,
+        "speaker": "Max",
+        "text": "Eyes on the board. Off we go!"
+      }
+    ]
+  },
+  "dontlook": {
+    "stem": "public/audio/duo/guide-dontlook.mp3",
+    "duration": 56.25,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.52,
+        "speaker": "Max",
+        "text": "This is Don't Look! The only game where the telly is off limits."
+      },
+      {
+        "start": 4.52,
+        "end": 10.15,
+        "speaker": "Poppy",
+        "text": "With four or more of you, the room splits into two teams. Fewer than that, and you all play together."
+      },
+      {
+        "start": 10.15,
+        "end": 16.15,
+        "speaker": "Max",
+        "text": "Each turn, one player is the guesser. Guesser, stand up and turn your back to the TV."
+      },
+      {
+        "start": 16.15,
+        "end": 20.89,
+        "speaker": "Poppy",
+        "text": "A word appears on the screen behind you. Your team can see it. You cannot."
+      },
+      {
+        "start": 20.89,
+        "end": 27.63,
+        "speaker": "Max",
+        "text": "There are three rounds. Round one is speaking only. Describe it, but keep your hands still."
+      },
+      {
+        "start": 27.63,
+        "end": 33.04,
+        "speaker": "Poppy",
+        "text": "Round two is actions only. Act it out in total silence. Not a word."
+      },
+      {
+        "start": 33.04,
+        "end": 40.67,
+        "speaker": "Max",
+        "text": "And round three, anything goes. Speak, act, make the noises. Just never say the word itself."
+      },
+      {
+        "start": 40.67,
+        "end": 47.04,
+        "speaker": "Poppy",
+        "text": "When the guesser gets it, anyone on the team taps Correct on their phone. Stuck? Tap Pass."
+      },
+      {
+        "start": 47.04,
+        "end": 52.3,
+        "speaker": "Max",
+        "text": "Sixty seconds a turn, and the correct answers from all three rounds are added together."
+      },
+      {
+        "start": 52.3,
+        "end": 55.41,
+        "speaker": "Poppy",
+        "text": "Backs to the telly. No peeking. Go!"
+      }
+    ]
+  },
+  "sketch": {
+    "stem": "public/audio/duo/guide-sketch.mp3",
+    "duration": 46.708,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.33,
+        "speaker": "Max",
+        "text": "This is Sketch Sprint. You do not need to be able to draw. It is funnier if you cannot."
+      },
+      {
+        "start": 5.33,
+        "end": 10.96,
+        "speaker": "Poppy",
+        "text": "Each round, one player is the artist. A secret word appears on their phone only."
+      },
+      {
+        "start": 10.96,
+        "end": 16.07,
+        "speaker": "Max",
+        "text": "They draw it with a finger on their phone, and it appears live up here on the TV."
+      },
+      {
+        "start": 16.07,
+        "end": 22.59,
+        "speaker": "Poppy",
+        "text": "House rules, artist. No letters, no numbers, and no talking. We are trusting you."
+      },
+      {
+        "start": 22.59,
+        "end": 27.41,
+        "speaker": "Max",
+        "text": "Everyone else types guesses on their phone. You get five guesses each."
+      },
+      {
+        "start": 27.41,
+        "end": 33.85,
+        "speaker": "Poppy",
+        "text": "The first to get it scores a hundred and fifty. Second gets a hundred, and after that, seventy-five."
+      },
+      {
+        "start": 33.85,
+        "end": 39.78,
+        "speaker": "Max",
+        "text": "And the artist earns fifty when somebody gets it. So draw clearly. Or try."
+      },
+      {
+        "start": 39.78,
+        "end": 43.63,
+        "speaker": "Poppy",
+        "text": "The pencil passes round the room. Most points wins."
+      },
+      {
+        "start": 43.63,
+        "end": 45.85,
+        "speaker": "Max",
+        "text": "Artists, ready? Go!"
+      }
+    ]
+  }
+}

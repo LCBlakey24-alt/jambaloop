@@ -46,6 +46,10 @@ The previous unversioned request shape remains accepted for an unreplaced questi
 
 The lobby carousel captures the active primary pointer and matches its release by pointer ID. Cancellation clears the gesture. This addresses mouse/pen releases outside the shelf and avoids interpreting a second pointer as the first gesture. Browser coverage retains the in-bounds shared-screen checks and adds an off-shelf release with exactly one selection request.
 
+### Board Race phone controls remain reachable
+
+The first GitHub browser run exposed a separate portrait-phone layout defect: the power-up descriptions overlapped the numeric answer's Lock in number button and intercepted a normal tap. The fixed-height phone layout was shrinking both the question and power-up panels, while their contents remained visible outside those panels. Board Race now gives those panels their natural content height and uses the existing phone-view scrolling. The regression retains an ordinary actionable browser click, including when submitting a replacement question while an older response is delayed.
+
 ### Marble Race initializes its TV screens
 
 The separate practice and room pages now use the existing TV detection, 1280-pixel viewport setup, directional focus handler and visible focus styling. A touchscreen following a room invitation retains its phone layout, including after a previous TV choice. Tests cover the actual device and remote modules. A dedicated browser scenario operates the TV through Arrow/Enter input instead of focusing controls through test locators.
@@ -60,7 +64,7 @@ JavaScript syntax checks passed for all 308 tracked JavaScript/MJS files during 
 
 A final real HTTP check with six picked marbles and explicit gzip negotiation confirmed that the Marble Race host retains its QR/invitation in the lobby while phones do not receive those fields. Active-race compression also preserves that intended filtering; this check required no code change.
 
-Local Chromium launch is blocked by this environment's operating-system socket restrictions. The GitHub browser jobs are used for visual and interaction verification; their exact results are attached to the continuation pull request. Do not infer a passing browser result from the Node count above. A physical Fire TV Stick, iPhone Safari and a real group on home Wi-Fi remain separate playtests.
+Local Chromium launch is blocked by this environment's operating-system socket restrictions. The GitHub browser jobs are used for visual and interaction verification; their exact results are attached to the continuation pull request. The first published tree passed all 532 Node tests on GitHub, structural content checks, all four Marble Race browser jobs, the party-game browser suite, phone racing-camera checks and the full TV-size layout sweep. Its Quiz browser job exposed the Board Race phone overlap above and required a correction before completion. Read the pull request's latest checks for the final head; do not infer a passing browser result from the Node count alone. A physical Fire TV Stick, iPhone Safari and a real group on home Wi-Fi remain separate playtests.
 
 ## Next work
 

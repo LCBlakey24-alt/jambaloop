@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
+import { checkBloodmoonCapacity } from './bloodmoon-capacity-check.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const out = process.env.OUT || 'browser-screenshots/bloodmoon';
@@ -187,6 +188,42 @@ try {
   await phase(vampirePhone, 'blood-day');
   await tvIsNeutral('day');
   await shot(tv, 'tv-4-day'); await shot(vampirePhone, 'phone-vampire-4-day');
+  // Abstain for one day to give the bitten player's phone a second night.
+  await advance();
+  await phase(tv, 'blood-vote');
+  const living = players.filter(p => p !== victim);
+  for (const p of living) assert.equal((await act(p, { action:'vote', id:'abstain' })).status(), 204);
+  await phase(tv, 'blood-verdict');
+  await advance();
+  await phase(tv, 'blood-night');
+  const fallenPhone = await open(victim.key, false, { viewport:{width:360,height:640}, isMobile:true, hasTouch:true, reducedMotion:'reduce' });
+  await phase(fallenPhone,'blood-night');
+  let posts = 0;
+  fallenPhone.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/party')) posts++; });
+  assert.equal(await fallenPhone.locator('[data-action="blood-predict"]').count(),living.length + 1);
+  assert.equal(await tv.locator('.blood-prediction').count(),0);
+  assert.equal(await vampirePhone.locator('.blood-prediction').count(),0);
+  const progressBefore = (await snap(host)).party.done;
+  await fallenPhone.locator('[data-action="blood-predict"][data-id="nobody"]').tap();
+  await fallenPhone.getByText('Prediction saved on this phone.', {exact:false}).waitFor();
+  assert.equal((await snap(host)).party.done,progressBefore);
+  assert.equal(posts,0,'a fallen prediction sends no ballot to the server');
+  await fallenPhone.reload({waitUntil:'domcontentloaded'});
+  await fallenPhone.getByText('Prediction saved on this phone.', {exact:false}).waitFor();
+  // The Warden protected villagers[2] on the first night; they may protect the Oracle here.
+  for (const p of living) {
+    const target = p === vampire || p === warden ? oracle : vampire;
+    assert.equal((await act(p,{ action:'night',id:target.id })).status(),204);
+  }
+  await phase(fallenPhone,'blood-dawn');
+  await fallenPhone.getByText('You predicted it!',{exact:true}).waitFor();
+  assert.equal((await snap(host)).party.dawn.victim,null);
+  assert.doesNotMatch(await tv.locator('.blood-game').innerText(),/prediction/i);
+  await shot(fallenPhone,'phone-fallen-prediction');
+  await advance();
+  await phase(tv, 'blood-day');
+  console.log('PASS: fallen phone prediction survives reload and reflects only the public dawn');
+
   await advance();
   await phase(tv, 'blood-vote');
   await phase(villagerPhone, 'blood-vote');
@@ -209,6 +246,7 @@ try {
   await shot(tv, 'tv-7-finished'); await shot(vampirePhone, 'phone-vampire-7-finished');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: vote, verdict and village win');
+  await checkBloodmoonCapacity(browser, site, out);
 } finally {
   presence.abort();
   await browser.close();

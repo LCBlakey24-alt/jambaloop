@@ -1,3 +1,4 @@
+import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { enforceTvLegibility } from './tv-legibility.js';
@@ -21,7 +22,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherModes, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { bloodmoonCalls, boardCalls, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
 import { openWelcome } from './welcome-show.js';
@@ -1324,8 +1325,8 @@ function render(s) {
   const privatePanels = [];
   if (!host && !enter && s.party?.type === 'bloodmoon') {
     const previous = app.querySelector('.blood-game');
-    if (previous && previous.hasAttribute('data-night-choice') === Boolean(s.party.you?.pick)) {
-      for (const selector of ['details.blood-role-card', 'details.blood-cipher']) {
+    if (previous && previous.getAttribute('data-night-choice') === (s.party.you?.pick ?? null)) {
+      for (const selector of ['details.blood-role-card', 'details.blood-change-choice', 'details.blood-cipher']) {
         const panel = previous.querySelector(selector);
         if (!panel) continue;
         const controls = [...panel.querySelectorAll('summary, button')];
@@ -2574,6 +2575,14 @@ document.addEventListener('click', async event => {
   if (action === 'look-start') return sendParty({ action: 'start' }, button);
   if (action === 'look-mark') return sendParty({ action: 'mark', step: state.party?.step, result: button.dataset.result }, button);
   if (action === 'catch-answer') return sendParty({ action: 'answer', step: state.party?.step, option: Number(button.dataset.option) }, button);
+  if (action === 'blood-predict') {
+    const ballot = button.closest('.blood-prediction');
+    if (ballot && predictions.choose(state, button.dataset.id, Number(ballot.dataset.game), Number(ballot.dataset.night))) {
+      render(state);
+      app.querySelector('.blood-prediction-receipt')?.focus({ preventScroll: true });
+    }
+    return;
+  }
   if (action === 'blood-ready') return sendParty({ action: 'ready' }, button);
   if (action === 'blood-cipher') return sendParty({ action: 'night-cipher', night: Number(button.dataset.night), option: Number(button.dataset.option) }, button);
   if (action === 'blood-pick') return sendParty({ action: 'night', night: state.party?.night, id: button.dataset.id }, button);
@@ -2721,7 +2730,10 @@ document.addEventListener('click', async event => {
         playSfx(sound, 'ui-switch', { volume: 0.5 });
         preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
         roomMusic(state);
-      } else stopMusic();
+      } else {
+        stopMusic();
+        stopGameCommentary();
+      }
       readQuestion(state);
       render(state);
       updateTimer();

@@ -37,7 +37,7 @@ on:
       - 'scripts/legacy-party-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
-      - 'scripts/bloodmoon-browser.mjs'
+      - 'scripts/bloodmoon*.mjs'
       - 'bloodmoon*.js'
       - 'public/bloodmoon*'
       - 'scripts/sketch-browser.mjs'

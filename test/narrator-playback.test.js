@@ -121,3 +121,28 @@ test('the TV reader waits for a host, cancels quietly, and falls back once for a
     for (const name of ['Audio','SpeechSynthesisUtterance','speechSynthesis','document','window']) delete globalThis[name];
   }
 });
+
+test('turning Sound off interrupts a live reaction and preserves a separately requested guide', async () => {
+  const clips = [];
+  globalThis.window = {};
+  globalThis.document = { querySelector: () => null };
+  globalThis.Audio = class {
+    constructor() { clips.push(this); }
+    play() {} pause() { this.paused = true; } removeAttribute() {} load() {}
+  };
+  const { playScript, stopGameCommentary, stopNarration, narrationPlaying } = await import('../public/narrator.js');
+  try {
+    playScript('react-count-roles-1', [['vesper','Look at your phone.']]);
+    stopGameCommentary();
+    assert.ok(clips[0].paused);
+    assert.equal(narrationPlaying(), undefined);
+    const { duoIntros } = await import('../public/duo-scripts.js');
+    playScript('classic', duoIntros.classic);
+    stopGameCommentary();
+    assert.ok(!clips[1].paused);
+    assert.equal(narrationPlaying(), 'classic');
+  } finally {
+    stopNarration();
+    for (const name of ['Audio','window','document']) delete globalThis[name];
+  }
+});

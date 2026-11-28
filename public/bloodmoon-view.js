@@ -4,6 +4,7 @@
 import { avatarView } from './party-views.js';
 import { replayButtons } from './game-night.js';
 import { nightCipherView } from './bloodmoon-challenge-view.js';
+import { predictions, nobody, predictionResult } from './bloodmoon-prediction.js';
 
 const roleNames = { vampire: 'Vampire', oracle: 'Oracle', warden: 'Warden', villager: 'Villager' };
 const roleIcons = {
@@ -18,8 +19,10 @@ const article = role => role === 'oracle' ? 'the Oracle' : role === 'warden' ? '
 
 const moon = '<div class="blood-moon" aria-hidden="true"><i></i><i></i><i></i></div>';
 
+const hasLongNames = seats => seats.some(seat => [...(seat.name ?? '')].length > 12);
+
 function seats(party, escape, { pickable, action, chosen, selfId, night = false } = {}) {
-  return `<ul class="blood-seats${pickable ? ' is-picking' : ''}${night ? ' blood-night-seats' : ''}">${party.seats.filter(seat => !night || seat.alive).map(seat => {
+  return `<ul class="blood-seats${pickable ? ' is-picking' : ''}${night ? ' blood-night-seats' : ''}"${hasLongNames(party.seats) ? ' data-long-names' : ''}>${party.seats.filter(seat => !night || seat.alive).map(seat => {
     const out = !seat.alive;
     const blocked = out || (pickable && pickable(seat) === false);
     const tags = [
@@ -60,7 +63,7 @@ function village(party, escape, centre) {
       <span class="blood-home">${out ? grave : cottage}<span class="blood-face">${avatarView(seat, escape)}</span></span>
       <strong>${escape(seat.name)}</strong>${out && seat.role ? `<b class="blood-tag" data-role="${seat.role}">${roleNames[seat.role]}</b>` : ''}</li>`;
   }).join('');
-  return `<div class="blood-village" data-size="${count > 10 ? 'large' : count > 7 ? 'medium' : 'small'}"><ul>${homes}</ul>
+  return `<div class="blood-village" data-size="${count > 10 ? 'large' : count > 7 ? 'medium' : 'small'}"${hasLongNames(party.seats) ? ' data-long-names' : ''}><ul>${homes}</ul>
     <div class="blood-green">${kicon('campfire')}${centre ?? ''}</div></div>`;
 }
 
@@ -135,6 +138,7 @@ function finale(state, { host, canControl, escape, icons }) {
 export function bloodmoonView(state, { host, canControl, escape, icons }) {
   const party = state.party;
   if (!party) return '';
+  const prediction = host ? undefined : predictions.get(state);
   if (state.phase === 'finished') return finale(state, { host, canControl, escape, icons });
   const phase = state.phase.replace('blood-', '');
   const you = host ? undefined : party.you;
@@ -154,10 +158,16 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
   } else if (phase === 'night') {
     if (host) body = `${head('Night falls on the village', 'Choose a name privately on your phone. The village hears the result at dawn.')}${tvStage(party, escape, progress(party, 'choices made'))}${next('End the night')}`;
     else if (!you) body = `${head('Night falls', 'You are watching this game.')}${moon}`;
-    else if (!you.alive) body = `${head('Night falls', 'You are out of the game. Watch quietly: no hints.')}${moon}`;
+    else if (!you.alive) {
+      body = `${head('Who will be bitten tonight?', 'Make a private prediction for fun, or just watch. Keep it to yourself.')}
+        ${prediction ? '<p class="blood-locked blood-prediction-receipt" tabindex="-1" role="status">Prediction saved on this phone. Look up at dawn.</p>' :
+          `<div class="blood-prediction" data-game="${state.game}" data-night="${party.night}">
+            ${seats(party, escape, { action: 'blood-predict', night: true })}
+            <div class="actions"><button type="button" class="button outline" data-action="blood-predict" data-id="${nobody}">Nobody will be bitten</button></div></div>`}`;
+    }
     else {
       const selfId = state.player?.id;
-      body = `${head('Make your night choice', 'Tap a name privately. Your brief explains your choice.')}
+      body = `${you.pick ? head('Night in the village', '') : head('Make your night choice', 'Tap a name privately. Your brief explains your choice.')}
         ${roleCard(you, party, escape, { night: true, selfId })}
         ${you.pick ? '<p class="blood-locked" role="status">Choice received. Look up at dawn.</p>' : nightGrid(party, you, selfId, escape)}
         ${nightCipherView(you.nightCipher, escape, party.night)}${next('End the night')}`;
@@ -167,8 +177,10 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
     const news = victim
       ? `<div class="blood-news" data-kind="bitten"><span class="blood-face">${avatarView(victim, escape)}</span><h2>${escape(victim.name)} was bitten in the night</h2><p>They were ${article(victim.role)}.</p></div>`
       : '<div class="blood-news" data-kind="safe"><h2>Everyone survived the night</h2><p>No one was bitten.</p></div>';
+    const correct = you?.alive === false ? predictionResult(prediction, party.dawn) : undefined;
+    const result = typeof correct === 'boolean' ? `<p class="blood-locked" role="status">${correct ? 'You predicted it!' : 'Your prediction missed this time.'}</p>` : '';
     body = host ? `${head('Dawn breaks', '')}${tvStage(party, escape, news)}${next('Start the day')}`
-      : `${head('Dawn breaks', '')}${news}${you ? roleCard(you, party, escape) : ''}${next('Start the day')}`;
+      : `${head('Dawn breaks', '')}${news}${result}${you ? roleCard(you, party, escape) : ''}${next('Start the day')}`;
   } else if (phase === 'day') {
     body = `${head('Who is a vampire?', host ? 'Talk it over out loud. Accuse, defend, bluff. Then the village votes.' : you?.alive === false ? 'You are out. Watch quietly: no hints.' : 'Talk it over out loud, then vote on your phone.')}
       ${host ? tvStage(party, escape, `<p class="blood-talk">${talkingPoints[(party.night - 1) % talkingPoints.length]}</p>`) : seats(party, escape, { selfId: state.player?.id })}${you ? roleCard(you, party, escape) : ''}${next('Open the vote')}`;
@@ -191,5 +203,5 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
         <span class="blood-bar"><i style="width:${Math.round(100 * row.votes / top)}%"></i></span><b>${plural(row.votes, 'vote')}</b></li>`).join('')}
         ${verdict.abstained ? `<li class="blood-abstained"><strong>Abstained</strong><b>${verdict.abstained}</b></li>` : ''}</ol>${you ? roleCard(you, party, escape) : ''}${next('Continue')}`;
   }
-  return `<section class="game-panel blood-game" data-blood="${phase}"${phase === 'night' && you?.pick ? ' data-night-choice' : ''}${you ? ` data-alive="${you.alive}"` : ''}>${body}</section>`;
+  return `<section class="game-panel blood-game" data-blood="${phase}"${phase === 'night' && you?.pick ? ` data-night-choice="${escape(you.pick)}"` : ''}${you ? ` data-alive="${you.alive}"` : ''}>${body}</section>`;
 }

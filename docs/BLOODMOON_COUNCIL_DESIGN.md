@@ -90,7 +90,7 @@ Private information never appears in untrusted HTML, room host state, spectator 
 - **Privacy:** roles, night picks, Oracle findings and ballots are sent only to their owner (`publicBloodmoon`). The TV host state has no role data until a role is public. Night screens share one heading and a closed, neutral role card so a glance at a neighbour's phone gives nothing away.
 - **Narration:** the recorded introduction has Max and Poppy hand over to Count Vesper. Vesper narrates the public phase changes. The spoken lines and captions use fixed text.
 - **Tests:** `test/bloodmoon.test.js` (rules, privacy, HTTP) and `scripts/bloodmoon-browser.mjs` (six players, TV and two phones).
-- **Not done:** real-group playtest, 320px and landscape phone review, a spectator activity for players who are out, public-role-reveal setting, quick mode.
+- **Not done:** real-group playtest, 320px and landscape phone review, public-role-reveal setting, quick mode.
 
 ## Night decisions and Night Cipher (28 November 2026)
 
@@ -99,5 +99,7 @@ All living players get the same night heading and neutral confirmation when they
 **Night Cipher** gives each living player one optional three-choice pattern each night. Their phone tells them whether they solved it. The night can end while the puzzle is open. The TV never shows individual answers, who tried it or which side has met its target during play.
 
 For each faction, the server counts its living, connected members at the start of the night. If at least half solve their cipher, that side banks 5 bonus points per member. For example, a faction starting the night with five connected survivors needs three solves. Both factions can earn the bonus. At the finale every member receives their faction’s total, including fallen players and members on the losing side, up to 15 points each for the game. Bites, banishments and the faction win are resolved by the usual rules.
+
+After being bitten or banished, a player can privately predict a living name or nobody. The phone remembers one prediction for the night across refreshes and compares it with the public dawn outcome. It sends no prediction to the room server and awards no points.
 
 For Games Night standings, every dealt member of the winning faction shares first place and earns 3 stars. Members of the losing faction share second and earn 2 stars. Players who missed the deal earn no placing.

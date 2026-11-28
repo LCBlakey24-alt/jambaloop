@@ -260,6 +260,11 @@ export function readAloud(text, clips, { allowed = () => true, onStart, delay = 
   job.timer = setTimeout(next, delay);
 }
 
+// Muting TV sound interrupts an automatic call without closing a guide that
+// someone independently chose to play with its Listen control.
+export function stopGameCommentary() {
+  if (currentMode?.startsWith('react-')) stopNarration();
+}
 export const narrationPlaying = () => currentMode ?? (reading ? 'reading' : undefined);
 export const isWelcomeNarration = () => ['welcome', 'welcome-back'].includes(currentMode) || /^skip-/.test(currentMode ?? '');
 

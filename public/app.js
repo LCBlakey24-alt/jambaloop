@@ -27,7 +27,7 @@ import { bloodmoonCalls, boardCalls, momentCalls, catchupCalls, closeCalls, knoc
 import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
-import { momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { bloodmoonBeat, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { openFilmGuide } from './game-film.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
@@ -1319,6 +1319,20 @@ function render(s) {
     ? [sketchDraft.selectionStart, sketchDraft.selectionEnd, sketchDraft.selectionDirection] : null;
   const guideWasOpen = !enter && !host && s.phase === 'lobby' && Boolean(app.querySelector('.player-game-guide')?.open);
   const guideHadFocus = guideWasOpen && Boolean(focused?.closest('.player-game-guide'));
+  // A room update from another player must not close a private brief or expose
+  // one the player just hid. Dismiss the old brief when this player locks a name.
+  const privatePanels = [];
+  if (!host && !enter && s.party?.type === 'bloodmoon') {
+    const previous = app.querySelector('.blood-game');
+    if (previous && previous.hasAttribute('data-night-choice') === Boolean(s.party.you?.pick)) {
+      for (const selector of ['details.blood-role-card', 'details.blood-cipher']) {
+        const panel = previous.querySelector(selector);
+        if (!panel) continue;
+        const controls = [...panel.querySelectorAll('summary, button')];
+        privatePanels.push({ selector, open:panel.open, focusIndex:controls.indexOf(focused) });
+      }
+    }
+  }
   // Re-rendering an unchanged live phase must not jump the player to the top
   // while they're reading a long ballot, writing an answer or drawing.
   const playerScroll = !enter && !host && !['lobby', 'waiting'].includes(s.phase) ? app.scrollTop : null;
@@ -1370,6 +1384,15 @@ function render(s) {
     if (guide) {
       guide.open = true;
       if (guideHadFocus) guide.querySelector('summary')?.focus({ preventScroll: true });
+    }
+  }
+  for (const saved of privatePanels) {
+    const panel = app.querySelector(saved.selector);
+    if (!panel) continue;
+    panel.open = saved.open;
+    if (saved.focusIndex >= 0) {
+      const controls = panel.querySelectorAll('summary, button');
+      (controls[saved.focusIndex] ?? controls[0])?.focus({preventScroll:true});
     }
   }
   if (playerScroll !== null) app.scrollTop = playerScroll;
@@ -1749,15 +1772,13 @@ function showCommentary(before, next) {
 let raceCalledAt = 0;
 /** Bloodmoon: Count Vesper narrates each public beat on the TV. */
 function bloodmoonCommentary(before, next) {
-  if (next.mode !== 'bloodmoon' || !next.party || before.phase === next.phase) return;
-  const party = next.party;
-  // Count Vesper narrates each public beat. Down to one vampire is worth its own warning at nightfall.
-  const kind = { 'blood-roles': 'roles', 'blood-day': 'day', 'blood-vote': 'vote',
-    'blood-night': party.hiding === 1 && party.counts?.vampire > 1 && party.night > 1 ? 'onevampire' : 'night',
-    'blood-dawn': party.dawn?.victim ? 'bitten' : 'safe',
-    'blood-verdict': party.verdict?.banished ? (party.verdict.banished.role === 'vampire' ? 'caught' : 'wrong') : 'nobody',
-    finished: party.winner }[next.phase];
-  if (kind && bloodmoonCalls[kind]) setTimeout(() => sayReaction(`react-count-${kind}`, bloodmoonCalls[kind]), 700);
+  const kind = bloodmoonBeat(before, next);
+  if (!kind) return;
+  const current = session;
+  setTimeout(() => {
+    if (session !== current || !session?.host || state?.game !== next.game || state?.phase !== next.phase || state?.party?.night !== next.party.night) return;
+    sayReaction(`react-count-${kind}`, bloodmoonCalls[kind]);
+  }, 700);
 }
 
 function raceCommentary(before, next) {
@@ -2554,6 +2575,7 @@ document.addEventListener('click', async event => {
   if (action === 'look-mark') return sendParty({ action: 'mark', step: state.party?.step, result: button.dataset.result }, button);
   if (action === 'catch-answer') return sendParty({ action: 'answer', step: state.party?.step, option: Number(button.dataset.option) }, button);
   if (action === 'blood-ready') return sendParty({ action: 'ready' }, button);
+  if (action === 'blood-cipher') return sendParty({ action: 'night-cipher', night: Number(button.dataset.night), option: Number(button.dataset.option) }, button);
   if (action === 'blood-pick') return sendParty({ action: 'night', night: state.party?.night, id: button.dataset.id }, button);
   if (action === 'blood-vote') return sendParty({ action: 'vote', night: state.party?.night, id: button.dataset.id }, button);
   if (action === 'potato-skip' || action === 'potato-answer') {

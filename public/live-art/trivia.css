@@ -1,0 +1,136 @@
+/* The same illustrated sets as the five films, trimmed for a single TV decode.
+   Their URLs are only painted on the host. Phone marks use solid ink. */
+.game[data-mode="classic"] {
+  --live-set: url('/live-art/trivia-classic-set.webp');
+  --trivia-finale: url('/live-art/trivia-classic-encore.webp');
+  --live-set-position: 57% center;
+  --live-set-base: #0a1837;
+  --live-set-veil: #0d214c9c;
+  --trivia-ground: 11, 27, 61;
+  --trivia-metal: #f7d18a;
+}
+.game[data-mode="wheel"] {
+  --live-set: url('/live-art/trivia-wheel-set.webp');
+  --trivia-finale: url('/live-art/trivia-wheel-encore.webp');
+  --live-set-position: 62% center;
+  --live-set-base: #2b103b;
+  --live-set-veil: #3513438c;
+  --trivia-ground: 47, 14, 59;
+  --trivia-metal: #ffd275;
+}
+.game[data-mode="board"] {
+  --live-set: url('/live-art/trivia-board-set.webp');
+  --trivia-finale: url('/live-art/trivia-board-encore.webp');
+  --live-set-position: 65% center;
+  --live-set-base: #0b2c20;
+  --live-set-veil: #112f238f;
+  --trivia-ground: 9, 40, 28;
+  --trivia-metal: #e9ca89;
+}
+.game[data-mode="dice"] {
+  --live-set: url('/live-art/trivia-dice-set.webp');
+  --trivia-finale: url('/live-art/trivia-dice-encore.webp');
+  --live-set-position: 59% center;
+  --live-set-base: #380e1a;
+  --live-set-veil: #4210219e;
+  --trivia-ground: 55, 15, 27;
+  --trivia-metal: #f4cd85;
+}
+.game[data-mode="knockout"] {
+  --live-set: url('/live-art/trivia-knockout-set.webp');
+  --trivia-finale: url('/live-art/trivia-knockout-encore.webp');
+  --live-set-position: 67% center;
+  --live-set-base: #1c1619;
+  --live-set-veil: #1f171a94;
+  --trivia-ground: 24, 21, 26;
+  --trivia-metal: #ffb279;
+}
+
+@media (forced-colors: none) {
+  /* This is the opaque, full-screen broadcast panel in immersive mode. A quiet
+     mid-frame keeps long questions readable; allow the illustrated wings to show. */
+  body .game.host-screen:is([data-mode="classic"], [data-mode="wheel"], [data-mode="board"], [data-mode="dice"], [data-mode="knockout"])
+  :is(.question-panel, .turn-panel, .score-break, .score-ceremony, .results) {
+    --stage-panel-art: var(--live-set);
+    --stage-panel-wash: linear-gradient(90deg,
+      rgba(var(--trivia-ground), .87),
+      rgba(var(--trivia-ground), .85) 28%,
+      rgba(var(--trivia-ground), .81) 52%,
+      rgba(var(--trivia-ground), .58) 76%,
+      rgba(var(--trivia-ground), .34));
+  }
+  body .game.host-screen:is([data-mode="classic"], [data-mode="wheel"], [data-mode="board"], [data-mode="dice"], [data-mode="knockout"])
+  :is(.score-break, .score-ceremony, .results) {
+    --stage-panel-art: var(--trivia-finale);
+    --stage-panel-wash: linear-gradient(90deg, rgba(var(--trivia-ground), .94) 4%,
+      rgba(var(--trivia-ground), .90) 42%,rgba(var(--trivia-ground), .73) 71%,rgba(var(--trivia-ground), .53));
+  }
+  /* The wheel's question column leaves the ringmaster visible in the right
+     wing. Cut inside the wheel mechanism here, so he appears only once. */
+  body .game.host-screen[data-mode="wheel"] .question-panel {
+    --stage-panel-art: var(--trivia-finale);
+    --live-set-position: 72% center;
+  }
+  /* The live board, dice and wheel own the left side; the captain action and
+     team list sit on the right. Keep the actual props and hit targets clear. */
+  body .game.host-screen:is([data-mode="board"], [data-mode="dice"], [data-mode="wheel"]) .turn-panel {
+    --stage-panel-wash: linear-gradient(94deg, rgba(var(--trivia-ground), .42), rgba(var(--trivia-ground), .48) 44%,
+      rgba(var(--trivia-ground), .88) 66%, rgba(var(--trivia-ground), .84));
+  }
+
+  .game.host-screen[data-mode="classic"] .round-kicker {
+    background: linear-gradient(90deg, #f7d18a95, #caa46d55 54%, transparent 84%) left bottom / 100% 1px no-repeat;
+  }
+  .game.host-screen[data-mode="wheel"] .wheel-hub {
+    background: radial-gradient(circle at 37% 27%, #ffe5a0, #db9c48 60%, #902b58 66%, #422042 76%);
+    color: #38183c;
+  }
+  .game.host-screen[data-mode="board"] .board-path-option { box-shadow: inset 0 0 0 1px #e9ca8966; }
+  .game.host-screen[data-mode="dice"] .dice-rules span {
+    background-color: #401625;
+    box-shadow: inset 0 -2px #d9ab635e;
+  }
+  .game.host-screen[data-mode="knockout"] .life-info {
+    border-inline-start: 4px solid #ff695b;
+    background-color: #241c21;
+  }
+
+  /* The controller's existing mode icon doubles as its show badge. These ink
+     treatments use no space or requests and leave feedback colours intact. */
+  .game.player-only[data-mode="classic"] .screen-mode-icon {
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 2px #15264a, inset 0 0 0 3px #e1bd78;
+  }
+  .game.player-only[data-mode="wheel"] .screen-mode-icon {
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px #7d2861, inset 0 0 0 4px #f4bf6b;
+  }
+  .game.player-only[data-mode="board"] .screen-mode-icon {
+    border-radius: 7px;
+    box-shadow: inset 0 0 0 3px #2d5138, inset 0 0 0 4px #d5b57a;
+  }
+  .game.player-only[data-mode="dice"] .screen-mode-icon {
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 2px #532033, inset 0 0 0 3px #ddba78;
+  }
+  .game.player-only[data-mode="knockout"] .screen-mode-icon {
+    border-radius: 2px;
+    box-shadow: inset 0 -3px #cf483e, inset 0 -5px #3a292d;
+  }
+
+  .game.player-only:is([data-mode="classic"], [data-mode="wheel"], [data-mode="board"], [data-mode="dice"], [data-mode="knockout"])
+  .player-answer-feedback[data-feedback="locked"] {
+    border-inline-start-color: var(--trivia-metal);
+    box-shadow: inset 2px 0 var(--trivia-metal);
+  }
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) {
+  .game.host-screen.phase-enter:is([data-mode="classic"], [data-mode="wheel"], [data-mode="board"], [data-mode="dice"], [data-mode="knockout"])[data-phase="reveal"]
+  .round-kicker > span:first-child {
+    animation: trivia-ink-settle 220ms ease-out both;
+  }
+  @keyframes trivia-ink-settle {
+    from { transform: translateY(-3px); opacity: .74; }
+    to { transform: none; opacity: 1; }
+  }
+}

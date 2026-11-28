@@ -1,4 +1,4 @@
-// Animated mode identities are CSS-driven: real text, no photographic covers.
+// Live show lettering is shared by illustrated covers, previews and the game shelf.
 import { modes, minimumPlayers, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { narration, narratorAsset } from './narration-scripts.js';
@@ -8,6 +8,7 @@ import { duoRecordings } from './duo-recordings.js';
 export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
+  moreless: {lines:['MORE OR','LESS'],strap:'MAKE THE COMPARISON',kind:'TRIVIA',steps:['Read the comparison and choose one of two answers on your phone.','The TV reveals the correct answer after everyone has locked in.','Choose points or elimination, then play the number of rounds you picked.']},
   soclose: {lines:['SO','CLOSE'],strap:'EVERY NUMBER COUNTS',kind:'ESTIMATION',steps:['Read the question and its measurement unit.','Scroll to your best estimate and lock it in privately.','The closest guess earns 100 points; exact guesses earn 200.']},
   classic:   {lines:['CLASSIC','QUIZ'], strap:'THE ORIGINAL QUIZ', kind:'TRIVIA', steps:['Pick a question category and round length.','Answer questions on your phone.','Collect points and top the leaderboard.']},
   wheel:     {lines:['SPIN THE','WHEEL'], strap:'LET FATE CHOOSE', kind:'TRIVIA', steps:['Spin the wheel for the next category.','Answer the question on your phone.','Score points across the rounds.']},
@@ -16,7 +17,7 @@ const identities = {
   knockout:  {lines:['KNOCK','OUT'], strap:'STAY IN THE GAME', kind:'ELIMINATION', steps:['Everyone starts with three lives.','Wrong answers cost you a life.','Six levels of ten questions, each harder than the last. It runs until one player is left; if more than one survives all sixty, one closest-number question decides it.']},
   punchline: {lines:['PUNCHLINE','PARTY'], strap:'MAKE THEM LAUGH', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds and read a ridiculous writing prompt.','Send a funny reply from your phone.','Vote anonymously for your favourite punchline and collect points across rounds.']},
   cards:     {lines:['FILL THE','BLANK'], strap:'COMPLETE THE CHAOS', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds and receive a private hand of phrase cards.','Pick the funniest way to finish the prompt.','Compare picks, vote anonymously, and score throughout the match.']},
-  tracks:    {lines:['FORK IN','THE TRACKS'], strap:'DEFEND YOUR TRACK', kind:'TEAMS', steps:['A different player becomes Trolley Driver each round; everyone drives once.','Teams choose one of three good cards, one of three sabotage cards, and one of three final good cards.','The Driver pulls the lever. New teams and all nine card options reset next round.']},
+  tracks:    {lines:['FORK IN','THE TRACKS'], strap:'DEFEND YOUR TRACK', kind:'TEAMS', steps:['One player drives and everyone else splits into two teams. Everyone gets one turn at the lever.','Choose one of three cards on your phone each time. Defend your track, sabotage the other track, then defend yours again.','Make your case. The Driver pulls the lever to choose which track gets hit. The other track is spared.']},
   bluff:     {lines:['SPOT THE','BLUFF'], strap:'TRUST NO ONE', kind:'PARTY', steps:['Choose 3, 5 or 7 rounds. The secret bluff role rotates.','Everyone submits a private answer — one person never sees the prompt.','Vote on the replies, earn points for catching the bluff, and reveal the final winner.']},
   potato:    {lines:['HOT','POTATO'], strap:'PASS THE PRESSURE', kind:'PARTY', steps:['Someone starts holding the hot potato.','Answer correctly to pass it along.','Don’t be holding it when the timer ends.']},
   quizrace:  {lines:['QUIZ','RACE'], strap:'THINK FAST. MOVE FASTER.', kind:'RACING', steps:['Everyone races at the same time.','Fast correct answers give bigger speed boosts.','Overtake the field and cross the line first.']},
@@ -24,9 +25,14 @@ const identities = {
   samepage:  {lines:['SAME','PAGE'], strap:'THINK ALIKE. SCORE TOGETHER.', kind:'PARTY', steps:['Everyone privately types an answer to the same creative prompt.','Answers are grouped on the big screen after everyone locks in.','Earn 100 points for each other person whose answer matches yours.']},
   spotlight: {lines:['SPOTLIGHT','WHEEL'],strap:'YOUR TURN TO SHINE',kind:'GAME SHOW',steps:['Choose one, two or three contestant turns per player.','The wheel selects a topic and another player as your expert.','The expert suggests an answer; the contestant makes the final choice. Earn 100 points for a correct contestant answer or 40 for a correct expert hint.']},
   brain: {lines:['BRAIN','LADDER'],strap:'CLIMB WITH YOUR MIND',kind:'PUZZLES',steps:['Choose a five, seven or ten-level climb.','Everyone starts with two lives; answer original number and logic puzzles privately.','Correct answers earn more points as the challenges get harder. Wrong or missed answers cost one life, and losing both means spectating.']},
-  topanswers: {lines:['TOP','ANSWERS'],strap:'READ YOUR ROOM',kind:'PARTY SHOW',steps:['Choose one of four answers to an original opinion question. That creates a real secret poll of everyone playing.','Then secretly predict which answer will be the most popular among your group.','The TV reveals real vote counts. Your prediction earns 20 points per vote for your choice, plus 100 if it shares the most votes. Tied top answers both count.']},
-  rare: {lines:['RARE','FIND'],strap:'STAND OUT TO SCORE',kind:'GAME SHOW',steps:['Everyone types a different answer to the same question, privately on their phone.','Accepted answers are checked against a finite catalogue; the host can review unusual entries before scores are final.','A valid unique answer scores 200, a shared pair scores 100 each, and answers selected by three or more score 50 each. Invalid answers score zero.']},
-  bloodmoon: {lines:['BLOOD','MOON'],strap:'WHO IS THE VAMPIRE?',kind:'SECRET ROLES',steps:['Every phone is dealt a secret role: a few Vampires, one Oracle, one Warden, and Villagers. The TV never sees who is who.','Each night everyone chooses on their own phone: Vampires pick someone to bite, the Oracle checks one player, the Warden guards one.','Each day the room talks it over and votes to banish a suspect. The village wins when every vampire is out; the vampires win when they match the village.']},
+  topanswers: {lines:['TOP','ANSWERS'],strap:'READ YOUR ROOM',kind:'PARTY SHOW',steps:['No talking until the reveal. Secretly choose your own favourite of four options.','Then secretly predict which answer will be the most popular among your group.','The TV reveals real vote counts. Your prediction earns 20 points per vote for your choice, plus 100 if it shares the most votes. Tied top answers both count.']},
+  debate: {lines:['FLOOR','TIME'],strap:'WIN THE ROOM',kind:'LIVE DEBATE',steps:['Two speakers take opposite sides of one prompt. Each has up to sixty seconds.','Everyone else votes privately for the better case. An 8–2 win earns six points. Ties earn zero.','Everyone speaks twice, once first and once second. The highest total wins.']},
+  rare: {lines:['RARE','FIND'],strap:'STAND OUT TO SCORE',kind:'GAME SHOW',steps:['Play solo or in teams. Everyone privately answers the same question.','The game checks answers against its catalogue. The host reviews unfamiliar entries.','The fewer UK panel members who named it, the more you score. Choose room rarity in settings to play against your friends instead.']},
+  bloodmoon: {lines:['BLOOD','MOON'],strap:'WHO IS THE VAMPIRE?',kind:'SECRET ROLES',steps:[
+    'Tap “Your private brief” on your phone to peek at your role. Tap again to hide it. Vampires choose a bite, the Oracle checks a player and the Warden protects one.',
+    'Villagers privately pick a suspect as a hunch. The TV counts how many night decisions remain. Only you can see your hunch the next day.',
+    'Discuss at dawn, then vote in secret or abstain. Banish every vampire for a village win. Vampires win when they equal or outnumber the other survivors.',
+  ]},
   wayoff: {lines:['WAY','OFF'],strap:'FURTHEST GUESS IS OUT',kind:'ELIMINATION',steps:['Everyone scrolls to their best guess at the same number question. The TV shows every guess turning live.','When the answer lands, the guess furthest from it is out. Anyone who did not guess is out too.','Fresh question, fewer players. The last one left wins.']},
   shade: {lines:['SHADE'],strap:'ONE WORD. ONE COLOUR.',kind:'COLOUR CLUES',steps:['One player is shown a secret square on a giant colour board and describes it out loud in a single word.','Everyone else places a guess on their phone. Then a second word and a second guess, then a third: three words, three guesses.','The exact square scores 3, one away 2, two away 1. The clue-giver scores for every guess on or beside the target.']},
   dontlook: {lines:['DON’T','LOOK!'],strap:'BACK TO THE TELLY',kind:'DESCRIBE IT',steps:['One player turns their back to the TV. A word appears on the screen behind them.','Their team describes it without saying it, and taps Correct or Pass on their phones.','Three rounds of sixty-second turns: speaking only, actions only, then anything goes. The most correct answers across all three rounds wins.']},
@@ -50,7 +56,6 @@ export function tileArt(id, isPreview = false) {
   const style = modeStyle(id);
   const {lines} = identity(id);
   return `<span class="tile-art ${isPreview?'tile-art-preview':''}" data-motif="${style.motif}" data-show="${id}" aria-hidden="true">
-    <span class="tile-motion"><i></i><i></i><i></i></span>
     <span class="tile-wordmark">${lines.map(line=>`<span>${line}</span>`).join('')}</span>
   </span>`;
 }

@@ -5,6 +5,7 @@
 // colour). Studio and finale identities are added show by show as each
 // redesign batch lands; until then a show keeps the shared ceremony.
 const marks = Object.freeze({
+  moreless: '<path d="M60 14v70M26 31h68M34 31 18 67h32L34 31zm52 0L70 67h32L86 31zM41 89h38"/><circle cx="60" cy="26" r="5" fill="currentColor"/>',
   classic: '<path d="M39 19h42v25c0 15-8 23-21 27-13-4-21-12-21-27z"/><path d="M39 25H24v12c0 11 6 17 17 17M81 25h15v12c0 11-6 17-17 17M60 71v14M44 88h32"/><path d="m60 28 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="currentColor" stroke="none"/>',
   wheel: '<circle cx="60" cy="54" r="35"/><circle cx="60" cy="54" r="27"/><path d="M60 27v54M33 54h54M41 35l38 38M79 35 41 73"/><circle cx="60" cy="54" r="7" fill="currentColor"/><path d="m53 10 14 0-7 15z" fill="currentColor"/><path d="M38 90h44"/>',
   knockout: '<path d="m60 12 36 14v27c0 20-14 33-36 43-22-10-36-23-36-43V26z"/><path d="M36 46h12l6-13 8 28 7-15h15"/><path d="M40 74h12m2 0h12m2 0h12" stroke-width="5"/>',
@@ -35,6 +36,7 @@ const marks = Object.freeze({
   // A survey bar chart crowned by its top answer.
   topanswers: '<path d="M14 94h92"/><rect x="20" y="58" width="16" height="36" rx="3"/><rect x="44" y="34" width="16" height="60" rx="3" fill="currentColor" fill-opacity=".2"/><rect x="68" y="66" width="16" height="28" rx="3"/><rect x="92" y="76" width="10" height="18" rx="2"/><path d="m42 24 6-12 4 8 4-8 6 12z" fill="currentColor" stroke="none"/>',
   // A faceted gemstone with a vault glint.
+  debate: '<path d="M10 22h65v34H38L22 71V56H10zM57 67h52v28H96v12L81 95H57z"/>',
   rare: '<path d="M30 30h60l18 20-48 46-48-46z"/><path d="M12 50h96M42 30l-10 20 28 46 28-46-10-20M60 30v20"/><path d="M96 12v12M90 18h12" stroke-width="2.5"/>',
   // A precision caliper closing on a reading.
   soclose: '<path d="M14 26h92v16H14z"/><path d="M24 26v8M36 26v5M48 26v8M60 26v5M72 26v8M84 26v5M96 26v8" stroke-width="2"/><path d="M22 42v46l10-10V42M70 42v46l-10-10V42"/><path d="M46 60v18" stroke-width="2" stroke-dasharray="3 4"/><circle cx="46" cy="56" r="3" fill="currentColor"/>',

@@ -117,3 +117,27 @@ Before a new **home-page game tile** is approved, its design document must answe
 
 ## Planning status
 **Twelve additional proposals recorded:** the original six priority independent candidates and four backlog candidates, plus Secret Suspects and Bloodmoon Council (both planning-only). Doodle Detectives remains a potential drawing-game sub-mode. None of the proposals listed in this roadmap is implied to be coded, published or live.
+
+## Creator update · 28 November 2026
+
+**Floor Time** has a playable development build. Each round gives the room one situation and deals two distinct sides. The 24 original scenarios each offer five sides, giving 240 unordered matchups. For example, a family choosing a long weekend can weigh a lakeside campsite against a castle sleepover. Each speaker gets up to 60 seconds to make their case. The room remembers used matchups across rematches and games-night changes. Every match uses different situations. Returning TVs and phones carry played matchup IDs into new rooms through the existing 2,000-entry local history. Clearing browser storage, switching device or playing on a different origin starts that device with fresh history. Everyone else casts one private ballot. The winner earns the vote margin and a tie earns zero. Each person speaks twice, opening once and closing once. Playtest how long a full rotation feels at four, eight and twelve people.
+
+**Courtroom** is a planned role-playing game. The existing Case Closed entry covers cooperative investigation. For the courtroom prototype, give two advocates the same fictional case file, then let a jury weigh their arguments against the evidence. Cases, roles, verdict scoring and the working title still need a design pass.
+
+**Bank** is the creator’s higher-or-lower game. This specification updates the earlier design in [issue 46](https://github.com/LCBlakey24-alt/jambaloop/issues/46) and [draft PR 47](https://github.com/LCBlakey24-alt/jambaloop/pull/47).
+
+- Choose a target of **20, 30 or 40**. Ace is 1 and King is 13. The starter earns no points. Keep it or replace it once, then play the replacement.
+- Each correct higher/lower prediction earns **one unbanked point**. After the first correct guess, bank the whole run and pass, or keep going. Return the cards and reshuffle for the next turn.
+- A wrong prediction or an equal rank ends the turn, loses the run and preserves the bank. A Joker wipes both the run and the bank. A first-card Joker can be replaced before the penalty. Keeping it or drawing another Joker on the replacement wipes the bank.
+- At **bank + run = target − 5**, this is the final banking opportunity. At 15 against 20, bank or push. From 16 through 19 banking is locked. Reach 20 combined to win immediately. The corresponding last-bank totals are 25 and 35.
+- The TV shows the current card, bank and run. Only the active phone can replace, choose higher/lower or bank. The future draw stays on the server. Confirm the Joker count in a physical-deck playtest before tuning the odds.
+
+### Marble Race — Switchback Circuit playtest
+
+Open `/marble-preview/` to practise against three computer marbles, or choose **Race with phones**. The TV creates a room, then each player scans the QR code and locks a different marble. Two to twelve people race at once. Each racer has three boosts and three jumps for the entire descent. The first marble across the finish wins. A player who has spent every charge keeps rolling.
+
+The 397-metre track drops about 42 metres through nine sectors. Gravity and banking carry each marble across the width of the track. Side impacts transfer momentum between marbles, rails rebound them, and a marble can push a hinged gate open for the racer behind it. Ramps, bumps and gaps reward a well-timed jump. A catch net returns a fallen marble to the race. The TV follows the first three marbles. A driver sees the track from their own marble and can use either action from the phone. With reduced motion or unavailable WebGL, the same race appears on a flat course map. The coloured marks distinguish marbles on the picker, course and standings.
+
+Room sessions use the existing Jambaloop host, QR origin and player keys. Race physics runs on the server. Phones send an action and the expected charge count. A reconnecting phone resumes its original marble with its actual remaining charges. After a heat the host or captain can open another starting grid or return everyone to the games-night lobby.
+
+A [side-by-side practice replay still](previews/marble-race-cameras.webp) shows the TV following the lead group as Magma’s phone approaches Tide. Open Marble Race from the homepage game navigation. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.

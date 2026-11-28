@@ -1,0 +1,220 @@
+/* The camera and the CSS road occupy the same box. A stalled WebGL load never
+   shifts the controls or removes the static cockpit. */
+.game.player-only .race-driver-view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(98px, 15dvh, 145px);
+  flex: none;
+  border: 1px solid #6ad8d7;
+  border-radius: 10px;
+  background: #100d26;
+}
+.race-driver-view > :is(.race-driver-canvas, .race-driver-flat) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.race-driver-flat {
+  background:
+    radial-gradient(ellipse at 65% 31%, #ff9bac 0 6%, transparent 6.8%),
+    linear-gradient(to bottom, #251535, #7a387b 35%, #282445 36%, #182742 70%, #07132a);
+}
+.race-driver-flat::before {
+  content: "";
+  position: absolute;
+  inset: 35% 0 0;
+  clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%);
+  background:
+    conic-gradient(from 162deg at 50% -42%, transparent 0 16deg, #f7dd8f 16.3deg 17deg, transparent 17.3deg 34deg, #f7dd8f 34.3deg 35deg, transparent 35.3deg),
+    linear-gradient(#41445b, #171b35);
+  border-bottom: 5px solid #202335;
+}
+.race-driver-flat::after {
+  content: "";
+  position: absolute;
+  inset: 73% 12% -8%;
+  clip-path: polygon(0 100%, 12% 45%, 35% 6%, 65% 6%, 88% 45%, 100% 100%);
+  background:
+    linear-gradient(105deg, transparent 38%, #f5f4f6 39% 42%, transparent 43% 48%, #f5f4f6 49% 52%, transparent 53%),
+    linear-gradient(#fff3, #0004), var(--kart-paint, #ff2bd6);
+}
+.race-driver-view[data-race3d="ready"] > .race-driver-flat,
+.race-driver-view:not([data-race3d="ready"]) > .race-driver-canvas { visibility: hidden; }
+@media (max-height:740px) and (orientation:portrait) {
+  .game.player-only .race-driver-view { height: clamp(67px, 11dvh, 84px); }
+  .game.player-only .race-phone .race-symbol-grid { max-width: 35dvh; }
+  .game.player-only .race-phone .race-symbol-grid[data-size="6"] { max-width: 41dvh; }
+  .game.player-only .race-phone .race-symbol-grid[data-size="12"] { max-width: 45dvh; }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  .game.player-only .race-driver-view { height: clamp(47px, 15dvh, 74px); }
+}
+
+/* The marks are drawn as a single 6 × 5 sheet. Each show has its own graphic,
+   button silhouette and printed edge, all keyed to the game's existing inks. */
+.game.player-only[data-mode="classic"]  { --hand-mark: 0% 0%;   --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 6px,currentColor 6px 8px,transparent 8px 16px); }
+.game.player-only[data-mode="wheel"]    { --hand-mark: 20% 0%;  --hand-radius: 20px; --hand-trim: radial-gradient(circle,currentColor 0 2px,transparent 2.5px) 0 0/9px 5px; }
+.game.player-only[data-mode="board"]    { --hand-mark: 40% 0%;  --hand-radius: 6px 14px; --hand-trim: repeating-linear-gradient(48deg,currentColor 0 3px,transparent 3px 10px); }
+.game.player-only[data-mode="dice"]     { --hand-mark: 60% 0%;  --hand-radius: 4px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 1px,transparent 1px 5px,currentColor 5px 7px,transparent 7px 15px); }
+.game.player-only[data-mode="knockout"] { --hand-mark: 80% 0%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 7px,transparent 7px 13px); }
+.game.player-only[data-mode="punchline"]{ --hand-mark: 100% 0%; --hand-radius: 4px 13px 4px 13px; --hand-trim: radial-gradient(circle,currentColor 0 1.5px,transparent 2px) 0 0/5px 5px; }
+.game.player-only[data-mode="cards"]    { --hand-mark: 0% 25%;   --hand-radius: 10px; --hand-trim: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 7px); }
+.game.player-only[data-mode="tracks"]   { --hand-mark: 20% 25%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px); }
+.game.player-only[data-mode="bluff"]    { --hand-mark: 40% 25%;  --hand-radius: 2px 8px 2px 8px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 13px,currentColor 13px 15px,transparent 15px 19px); }
+.game.player-only[data-mode="samepage"] { --hand-mark: 60% 25%;  --hand-radius: 22px 10px; --hand-trim: radial-gradient(ellipse at 50% 115%,transparent 44%,currentColor 47% 57%,transparent 61%) 0 0/13px 6px; }
+.game.player-only[data-mode="debate"]   { --hand-mark: 80% 25%;  --hand-radius: 10px 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px,currentColor 11px 12px,transparent 12px 18px); }
+.game.player-only[data-mode="quizrace"] { --hand-mark: 100% 25%; --hand-radius: 4px 12px; --hand-trim: conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px; }
+.game.player-only[data-mode="showdown"] { --hand-mark: 0% 50%;   --hand-radius: 9px 4px; --hand-trim: repeating-linear-gradient(-55deg,currentColor 0 5px,transparent 5px 12px); }
+.game.player-only[data-mode="catchup"]  { --hand-mark: 20% 50%;  --hand-radius: 16px 4px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="sketch"]   { --hand-mark: 40% 50%;  --hand-radius: 4px 13px 7px 3px; --hand-trim: repeating-linear-gradient(127deg,currentColor 0 1px,transparent 1px 4px); }
+.game.player-only[data-mode="potato"]   { --hand-mark: 60% 50%;  --hand-radius: 22px; --hand-trim: radial-gradient(ellipse,currentColor 0 23%,transparent 27%) 0 0/12px 8px; }
+.game.player-only[data-mode="bloodmoon"]{ --hand-mark: 80% 50%;  --hand-radius: 11px 2px; --hand-trim: repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 6px); }
+.game.player-only[data-mode="shade"]    { --hand-mark: 100% 50%; --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 9px); }
+.game.player-only[data-mode="dontlook"] { --hand-mark: 0% 75%;   --hand-radius: 18px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="brain"]    { --hand-mark: 20% 75%;  --hand-radius: 3px 10px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 13px,transparent 13px 17px); }
+.game.player-only[data-mode="spotlight"]{ --hand-mark: 40% 75%;  --hand-radius: 18px 18px 6px 6px; --hand-trim: repeating-linear-gradient(65deg,currentColor 0 2px,transparent 2px 8px); }
+.game.player-only[data-mode="rare"]     { --hand-mark: 60% 75%;  --hand-radius: 6px 13px; --hand-trim: repeating-linear-gradient(55deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 9px,transparent 9px 14px); }
+.game.player-only[data-mode="topanswers"]{ --hand-mark: 80% 75%; --hand-radius: 22px 7px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 4px); }
+.game.player-only[data-mode="soclose"]  { --hand-mark: 100% 75%; --hand-radius: 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px); }
+.game.player-only[data-mode="wayoff"]   { --hand-mark: 0% 100%;  --hand-radius: 15px 5px; --hand-trim: repeating-radial-gradient(circle at center bottom,currentColor 0 1px,transparent 1px 5px); }
+.game.player-only[data-mode="moreless"] { --hand-mark: 20% 100%; --hand-radius: 13px 5px; --hand-trim: repeating-linear-gradient(130deg,currentColor 0 3px,transparent 3px 9px); }
+
+@media (forced-colors: none) {
+  /* Reuse the already published miniature cover in the header only. The full
+     illustrated TV sets never enter the controller's image request path. */
+  html body.playing .game.player-only[data-mode] .game-top {
+    --hand-cover-width: clamp(105px, 43vw, 190px);
+    background-color: var(--id-bg2) !important;
+    background-image: linear-gradient(90deg,var(--id-bg2),color-mix(in srgb,var(--id-bg2) 42%,transparent) 40%,color-mix(in srgb,var(--id-bg2) 47%,transparent) 65%,var(--id-bg2)),var(--id-cover-small) !important;
+    background-size: var(--hand-cover-width) 100%, var(--hand-cover-width) auto !important;
+    background-repeat: no-repeat !important;
+    background-position: 78% center, 78% 42% !important;
+    box-shadow: inset 0 -1px color-mix(in srgb,var(--id-accent) 55%,transparent);
+  }
+  html body .game.player-only[data-mode] .game-top .screen-mode-icon {
+    background: var(--hand-mark) / 600% 500% no-repeat url('/live-art/controls/show-marks.svg'), var(--id-bg2) !important;
+    --hand-icon-size: clamp(35px, 10dvw, 44px);
+    width: var(--hand-icon-size); height: var(--hand-icon-size);
+    flex: 0 0 var(--hand-icon-size); align-self: center;
+    border-radius: var(--hand-radius);
+    box-shadow: none;
+  }
+
+  /* Keep prose in the readable face; the compact control legends carry the
+     show lettering, like the labels cast into a physical desk or push pad. */
+  .game.player-only[data-mode] .game-panel :is(.race-power > b, .race-phone-speed, .fork-card-pick small,
+    .look-button, .catch-button > b, .debate-side > small, .button[type="submit"], .button[data-action="roll"]) {
+    font-family: var(--id-display), var(--body), sans-serif;
+    font-weight: var(--id-weight);
+  }
+
+  html body .game.player-only[data-mode] :is(.answers > .answer, .brain-answers > .brain-answer,
+    .spotlight-options > .spotlight-choice, .top-options > .top-option:not(.is-revealed)) {
+    border-radius: var(--hand-radius) !important;
+  }
+
+  .game.player-only[data-mode] .game-panel :is(.button.primary, .blood-seat, .catch-button, .look-button,
+    .fork-card-pick, .fork-judge-choice, .party-vote-button, .play-card, .debate-side, .moreless-option,
+    .race-answer:not(.race-symbol-tile), .race-power, .board-path-option) {
+    border-radius: var(--hand-radius);
+  }
+
+  /* Decorative edge only. The game's coloured face, selected rings, ballot
+     totals, swatches, drawing tools and Symbol Dash shapes remain legible. */
+  .game.player-only[data-mode] .game-panel :is(.answers > .answer, .brain-answer, .spotlight-choice,
+    .top-option:not(.is-revealed), .catch-button, .look-button, .fork-card-pick, .fork-judge-choice,
+    .party-vote-button, .play-card, .moreless-option, .debate-side, .blood-seat,
+    .race-answer:not(.race-symbol-tile), .button.primary:not([data-action="advance"]):not([data-action="clock"])) {
+    position: relative;
+  }
+  .game.player-only[data-mode] .game-panel :is(.answers > .answer, .brain-answer, .spotlight-choice,
+    .top-option:not(.is-revealed), .catch-button, .look-button, .fork-card-pick, .fork-judge-choice,
+    .party-vote-button, .play-card, .moreless-option, .debate-side, .blood-seat,
+    .race-answer:not(.race-symbol-tile), .button.primary:not([data-action="advance"]):not([data-action="clock"]))::after {
+    content: ""; pointer-events: none; position: absolute;
+    inset-inline-end: 9px; inset-block-end: 3px;
+    width: min(25%, 55px); height: 4px;
+    border-radius: 1px; background: var(--hand-trim); opacity: .45;
+  }
+
+  /* A low-ink maker's stamp on large answer pads. It is an alpha mask of the
+     same cached sheet, so the A–D face colour and its text contrast survive. */
+  .game.player-only[data-mode] .game-panel :is(.answers > .answer, .brain-answer, .top-option:not(.is-revealed),
+    .spotlight-choice, .moreless-option, .debate-side, .fork-card-pick)::before {
+    content: ""; pointer-events: none; position: absolute;
+    top: 5px; inset-inline-end: 6px; width: clamp(23px, 7.4vw, 31px); aspect-ratio: 1;
+    background-color: currentColor; opacity: .18;
+    -webkit-mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 500% no-repeat;
+    mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 500% no-repeat;
+  }
+
+  .game.player-only[data-mode] :is(.fork-locked, .blood-locked, .rare-locked, .top-progress-locked,
+    .player-answer-feedback[data-feedback="locked"], .race-phone-head .race-phone-speed) {
+    box-shadow: inset 3px 0 var(--id-accent);
+  }
+  .game.player-only[data-mode] .game-panel :is(button, input, textarea, select, summary):focus-visible {
+    outline: 3px solid var(--id-ink); outline-offset: 2px;
+  }
+}
+
+@media (orientation:portrait) and (max-height:740px) {
+  .game.player-only[data-mode="quizrace"] > .race-phone { padding-block: 8px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-options { gap: 5px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-options .race-answer { min-height: 44px; padding: 4px 7px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-phone-progress { margin-block: 4px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-pass { margin-block: 4px; min-height: 44px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-question h2 { margin-block: 4px 6px; font-size: clamp(16px,4.3vw,20px); }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-powers { margin-block: 4px; gap: 4px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-power { min-height: 44px; padding: 5px 4px; }
+  .game.player-only[data-mode="quizrace"] .race-phone .race-phone-foot { padding: 3px 8px; margin-top: 2px; }
+  .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
+  .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 40px; }
+
+}
+
+/* Landscape is a driver's console: telemetry and powers beside the answers.
+   Both sides stay in normal reading order in the DOM. */
+@media (orientation:landscape) and (min-width:600px) and (max-height:540px) {
+  body.playing .game.player-only[data-mode="quizrace"] > .race-phone:has(.race-driver-view) {
+    display: grid; align-content: start; align-items: start;
+    grid-template-columns: minmax(185px, .82fr) minmax(0, 1.18fr);
+    grid-template-areas: "head task" "team task" "progress task" "camera task" "powers task" "alert task" "foot task" "pause task";
+    gap: 2px 13px; width: 100%; max-width: none; min-height: 0;
+    padding: 7px 11px;
+  }
+  .race-phone:has(.race-driver-view) > .race-phone-head { grid-area: head; gap: 4px; }
+  .race-phone:has(.race-driver-view) .race-phone-head strong { font-size: 18px; }
+  .race-phone:has(.race-driver-view) > .race-team-label { grid-area: team; margin: 0; font-size: 11px; }
+  .race-phone:has(.race-driver-view) > .race-phone-progress { grid-area: progress; margin: 2px 0; height: 4px; }
+  .race-phone:has(.race-driver-view) > .race-driver-view { grid-area: camera; height: clamp(50px, 16dvh, 81px); }
+  .race-phone:has(.race-driver-view) > :is(.race-question,.race-phone-intro) { grid-area: task; min-width: 0; margin: 0; }
+  .race-phone:has(.race-driver-view) .race-question h2 { font-size: clamp(16px, 4.8dvh, 23px); line-height: 1.13; margin: 5px 0 8px; }
+  .race-phone:has(.race-driver-view) .race-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .race-phone:has(.race-driver-view) .race-options .race-answer { min-height: 44px; padding: 6px; gap: 6px; font-size: clamp(14px,2vw,18px); line-height: 1.15; }
+  .race-phone:has(.race-driver-view) .race-options .race-answer > span { width: 23px; height: 23px; }
+  .race-phone:has(.race-driver-view) .race-pass { margin: 6px 0 0; min-height: 40px; padding-block: 5px; }
+  .race-phone:has(.race-driver-view) > .race-powers { grid-area: powers; margin: 2px 0; gap: 4px; }
+  .race-phone:has(.race-driver-view) .race-power { min-height: 44px; padding: 4px; }
+  .race-phone:has(.race-driver-view) .race-power small { font-size: 10px; line-height: 1.15; }
+  .race-phone:has(.race-driver-view) > .race-power-alert { grid-area: alert; margin: 0; }
+  .race-phone:has(.race-driver-view) > .race-power-alert:empty { display: none; }
+  .race-phone:has(.race-driver-view) > .race-phone-foot { grid-area: foot; margin: 0; padding: 3px 6px; }
+  .race-phone:has(.race-driver-view) > [data-action="clock"] { grid-area: pause; justify-self: start; margin: 0; }
+  .race-phone .race-symbol-target { min-height: 40px; padding: 3px 6px; }
+  .race-phone .race-symbol-target .race-symbol { width: 34px; height: 34px; }
+  .race-phone .race-symbol-grid { max-width: min(52dvh,100%); gap: 5px; margin: 5px auto; }
+  .race-phone .race-symbol-grid:is([data-size="6"],[data-size="12"]) { max-width: min(64dvh,100%); }
+}
+
+/* The captain already sees speed and lap progress above the camera. On a
+   portrait handset reserve the duplicate telemetry footer's space for pause
+   and longer trivia questions. */
+@media (orientation:portrait) and (max-width:600px) {
+  .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
+  .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}

@@ -1,0 +1,252 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import test from 'node:test';
+import { marbleAction, marbleSnapshot, marbleWinners, newMarbleRoom } from '../marble-room.js';
+import { charges, createHeat, marbles, standings, useBoost, useJump } from '../public/marble-preview/heat.js';
+import { marbleRaceCapacity } from '../public/marble-preview/layout.js';
+
+function seeded(value = 17) {
+  return () => ((value = Math.imul(value, 1664525) + 1013904223 >>> 0) / 4294967296);
+}
+
+function table() {
+  return {code:'543210', host:'tv', captain:'a', players:new Map(['a','b','c','d','e'].map(key => [key,{name:key.toUpperCase()}])), marble:newMarbleRoom(7)};
+}
+
+test('four drivers can race high-ID skins while a fifth phone watches', () => {
+  const room = table();
+  const ids = marbles.slice(-4).map(m => m.id);
+  assert.ok(ids[0] >= 4, 'skin id is separate from a starting grid slot');
+  const act = (key,action,body) => marbleAction(room,key,action,{heat:7,...body},100);
+  assert.equal(act('tv','pick',{id:ids[0]})[0],403);
+  assert.equal(act('a','pick',{id:'1'})[0],400);
+  assert.equal(act('tv','start',{})[0],409);
+  assert.equal(act('a','pick',{id:ids[0]}),undefined);
+  assert.equal(act('b','pick',{id:ids[0]})[0],409);
+  assert.equal(act('a','pick',{id:ids[1]})[0],409);
+  for (const [index,key] of ['b','c','d'].entries()) assert.equal(act(key,'pick',{id:ids[index+1]}),undefined);
+  assert.equal(act('c','start',{})[0],403);
+  assert.equal(act('a','start',{}),undefined);
+  assert.equal(act('a','start',{})[0],409);
+  assert.equal(act('e','boost',{remaining:3})[0],403);
+  const view = marbleSnapshot(room,'a',100);
+  assert.deepEqual(view.picks,ids.map((id,i) => ({id,player:'ABCD'[i]})));
+  assert.equal(view.own,ids[0]); assert.equal(marbleSnapshot(room,'e',100).own,null);
+  assert.deepEqual(view.racers.map(r => r.slot).sort(), [0,1,2,3]);
+  assert.ok(view.racers.every(r => !('finish' in r)));
+});
+
+test('one authoritative simulation agrees with practice physics, spends once, and runs remaining marbles after first place', () => {
+  const room = table(), ids = [marbles.at(-1).id,marbles[1].id,marbles[2].id];
+  for (const [i,key] of ['a','b','c'].entries()) marbleAction(room,key,'pick',{heat:7,id:ids[i]},0);
+  const reference = createHeat(seeded(),ids);
+  marbleAction(room,'tv','start',{heat:7},1000,seeded());
+  const at = ms => marbleSnapshot(room,'tv',1000+ms);
+  const publicValues = rows => rows.map(({id,progress,finished,finish,boostsLeft,jumpsLeft,lateral,velocity}) =>
+    ({id,progress,finished,finish:finished?finish:null,boostsLeft,jumpsLeft,lateral,velocity}));
+  let rows = at(500).racers;
+  assert.deepEqual(publicValues(rows),publicValues(standings(reference,500)));
+  const player = reference.find(r => r.id === ids[0]);
+  for (const [action,spend] of [['boost',useBoost],['jump',useJump]]) {
+    assert.equal(marbleAction(room,'a',action,{heat:7,remaining:charges},1500),undefined);
+    assert.equal(spend(player,500),true);
+    assert.equal(marbleAction(room,'a',action,{heat:7,remaining:charges},1500)[0],409);
+  }
+  assert.equal(at(750).racers.find(row => row.id === ids[0]).boostsLeft,charges-1);
+  assert.deepEqual(at(1250).racers,marbleSnapshot(room,'b',2250).racers,'two viewers observe exactly the same world at one instant');
+  assert.deepEqual(at(1250).racers,marbleSnapshot(room,'a',2250).racers,'reconnecting does not create another racer');
+  let sawFirst = false;
+  for (let ms = 2000; ms <= 300000; ms += 250) {
+    const s = at(ms);
+    const expected = standings(reference,ms);
+    assert.deepEqual(publicValues(s.racers),publicValues(expected));
+    assert.ok(s.racers.every(r => r.finished || !('finish' in r)));
+    if (s.winners.length && s.phase === 'racing') sawFirst = true;
+    if (s.phase === 'finished') break;
+  }
+  assert.equal(room.marble.phase,'finished');
+  assert.ok(sawFirst,'the other drivers continue after first place');
+  const final = at(300000);
+  assert.deepEqual(final,at(301000),'later reconnect sees the same final clock and results');
+  assert.equal(marbleAction(room,'a','rematch',{heat:7},310000),undefined);
+  assert.equal(room.marble.heat,8);
+  assert.equal(marbleAction(room,'a','pick',{heat:7,id:0},310000)[0],409);
+  assert.deepEqual(at(310000).picks,[]);
+});
+
+test('twelve drivers draw physical grid positions independently of marble choice order', () => {
+  function lineup(seed) {
+    const room = table();
+    for (const {id} of marbles) {
+      const key = 'driver'+id;
+      room.players.set(key,{name:key});
+      assert.equal(marbleAction(room,key,'pick',{heat:7,id},0),undefined);
+    }
+    assert.equal(marbleAction(room,'tv','start',{heat:7},0,seeded(seed)),undefined);
+    return marbleSnapshot(room,'tv',0).racers.sort((a,b)=>a.id-b.id)
+      .map(r=>[r.stationMeters,r.lateralMeters]);
+  }
+  const grid = lineup(7);
+  assert.deepEqual(grid,lineup(7),'a seed can reproduce a heat for review');
+  assert.notDeepEqual(grid,lineup(19),'choosing first does not reserve a particular spot');
+  assert.deepEqual([...grid].sort(),lineup(19).sort(),'both heats occupy the same valid grid cells');
+});
+
+test('only observed crossings count as winners, including exact ties', () => {
+  assert.deepEqual(marbleWinners([{id:1,finished:false,finish:0}]),[]);
+  assert.deepEqual(marbleWinners([{id:8,finished:true,finish:1490},{id:3,finished:true,finish:1400},{id:5,finished:true,finish:1400}]),[3,5]);
+});
+
+async function startServer(t, controlPhysicsClock = false) {
+  // Only this isolated HTTP test process uses a controllable simulation clock.
+  // Actual requests and room membership go through the unmodified application.
+  const harness = `let now=0;
+    Object.defineProperty(performance,'now',{value:()=>now});
+    process.on('message',value=>{ now=value; process.send(now); });`;
+  const flags = controlPhysicsClock ? ['--import','data:text/javascript,'+encodeURIComponent(harness)] : [];
+  const processServer = spawn(process.execPath,[...flags,'server.js'],{cwd:new URL('../',import.meta.url),
+    env:{...process.env,PORT:'0',PUBLIC_URL:'https://games.example'},stdio:['ignore','pipe','pipe','ipc']});
+  t.after(() => { processServer.kill(); });
+  const [banner] = await once(processServer.stdout,'data',{signal:AbortSignal.timeout(20_000)});
+  const port = String(banner).match(/localhost:(\d+)/)[1];
+  const base = 'http://127.0.0.1:'+port+'/api/rooms';
+  const api = async (url, key, body, extraHeaders = {}) => {
+    const response = await fetch(base+url,{method:body===undefined?'GET':'POST',headers:{'content-type':'application/json',...(key?{'x-game-key':key}:{}),...extraHeaders},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    return {status:response.status,encoding:response.headers.get('content-encoding'),body:response.status===204 ? null : await response.json()};
+  };
+  async function clock(at) {
+    const ack = once(processServer,'message',{signal:AbortSignal.timeout(3000)});
+    processServer.send(at);
+    const [received] = await ack;
+    assert.equal(received,at);
+  }
+  return {api,clock};
+}
+
+test('shared room API uses existing membership, trusted QR and private controls and returns the same party to its lobby', async t => {
+  const {api} = await startServer(t);
+  const {status,body:{code,host}} = await api('',null,{mode:'classic',category:'mixed',seconds:0,count:1,marblePreview:true,customQuiz:{title:'One round',questions:[{type:'boolean',prompt:'A square has four sides.',correct:0}]}});
+  assert.equal(status,201);
+  const call = (suffix,key,body) => api('/'+code+suffix,key,body);
+  assert.equal((await call('/marble')).status,403);
+  const {body:{key:a}} = await call('/join',null,{name:'A'});
+  const {body:{key:b}} = await call('/join',null,{name:'B'});
+  const {body:{key:c}} = await call('/join',null,{name:'C'});
+  const ordinary = (await call('',a)).body;
+  assert.equal(ordinary.marblePreview,true);
+  assert.equal((await call('/advance',host,{game:ordinary.game,phase:'lobby',index:0,lobbyVersion:ordinary.lobbyVersion})).status,409);
+  const invite = (await call('/marble',host)).body;
+  assert.equal(invite.joinUrl,'https://games.example/marble-preview/room.html?room='+code);
+  assert.match(invite.qr,/^data:image\/png;base64,/);
+  const heat = invite.heat;
+  const own = (await call('/marble',a)).body;
+  assert.equal(own.canControl,true); assert.equal(own.qr,undefined);
+  assert.equal((await call('/marble/pick',a,{heat,id:0})).status,200);
+  assert.equal((await call('/marble/pick',b,{heat,id:1})).status,200);
+  assert.equal((await call('/marble/start',b,{heat})).status,403);
+  assert.equal((await call('/marble/start',a,{heat})).status,200);
+  const racingTV = (await call('/marble',host)).body;
+  assert.equal(racingTV.qr,undefined); assert.equal(racingTV.joinUrl,undefined);
+  assert.equal((await call('/marble/boost',c,{heat,remaining:3})).status,403);
+  const fired = await call('/marble/boost',b,{heat,id:0,remaining:3});
+  assert.equal(fired.status,200);
+  assert.equal(fired.body.racers.find(r=>r.id===0).boostsLeft,3,'a driver cannot target another marble');
+  assert.equal(fired.body.racers.find(r=>r.id===1).boostsLeft,2);
+  assert.equal((await call('/marble/boost',b,{heat,remaining:3})).status,409);
+  const again = (await call('/marble',b)).body;
+  assert.equal(again.own,1); assert.equal(again.racers.length,2);
+  assert.ok(again.racers.every(r=>!('finish' in r)));
+  assert.equal((await call('/marble/exit',b,{heat})).status,403);
+  assert.equal((await call('/marble/exit',host,{heat})).status,200);
+  assert.equal((await call('/marble',a)).body.active,false);
+  const resumed = (await call('',a)).body;
+  assert.equal(resumed.phase,'lobby'); assert.equal(resumed.marblePreview,undefined); assert.equal(resumed.player.id,ordinary.player.id);
+  assert.equal((await call('/marble/enter',b,{game:resumed.game,lobbyVersion:resumed.lobbyVersion})).status,403);
+  assert.equal((await call('/marble/enter',a,{game:resumed.game,lobbyVersion:ordinary.lobbyVersion})).status,409);
+  const reentered = await call('/marble/enter',a,{game:resumed.game,lobbyVersion:resumed.lobbyVersion});
+  assert.equal(reentered.status,200);
+  assert.equal((await call('/marble/pick',a,{heat,id:0})).status,409);
+  assert.equal((await call('/marble/exit',a,{heat:reentered.body.heat})).status,200);
+  const advance = async () => {
+    const current = (await call('',host)).body;
+    assert.equal((await call('/advance',host,{game:current.game,index:current.index,phase:current.phase,lobbyVersion:current.lobbyVersion})).status,204);
+  };
+  await advance();
+  const late = (await call('/join',null,{name:'Late arrival'})).body.key;
+  const active = (await call('',a)).body;
+  assert.equal(active.phase,'question');
+  assert.equal((await call('/marble/enter',host,{game:active.game,lobbyVersion:active.lobbyVersion})).status,409);
+  assert.equal((await call('/answer',a,{game:active.game,index:active.index,option:0})).status,204);
+  await advance(); await advance();
+  const finished = (await call('',host)).body;
+  assert.equal(finished.phase,'finished');
+  assert.ok(finished.night.standings.length);
+  const afterQuiz = await call('/marble/enter',host,{game:finished.game,lobbyVersion:finished.lobbyVersion});
+  assert.equal(afterQuiz.status,200);
+  assert.equal((await call('/marble/pick',late,{heat:afterQuiz.body.heat,id:0})).status,200,'waiting player is admitted with the original token');
+  await call('/marble/exit',a,{heat:afterQuiz.body.heat});
+  const back = (await call('',host)).body;
+  assert.equal(back.phase,'lobby');
+  assert.deepEqual(back.night.standings,finished.night.standings,'entering from finished retains game night results');
+  assert.equal(back.playerCount,4);
+});
+
+test('twelve authenticated drivers can run the physical course and a thirteenth phone spectates', async t => {
+  const {api,clock} = await startServer(t,true);
+  const created = await api('',null,{mode:'classic',category:'mixed',seconds:20,count:5,marblePreview:true});
+  const {code,host} = created.body;
+  assert.equal(created.status,201);
+  const call = (suffix,key,body) => api('/'+code+suffix,key,body);
+  const heat = (await call('/marble',host)).body.heat;
+  assert.equal(marbleRaceCapacity,12);
+  const keys = [];
+  for (let i=0; i<=marbleRaceCapacity; i++) {
+    const joined = await call('/join',null,{name:'Driver '+(i+1)});
+    assert.equal(joined.status,201);
+    keys.push(joined.body.key);
+    if (i<marbleRaceCapacity) assert.equal((await call('/marble/pick',keys[i],{heat,id:marbles[i].id})).status,200);
+  }
+  const fan = keys.at(-1);
+  assert.equal((await call('/marble/pick',fan,{heat,id:0})).status,409);
+  const fanLobby = (await call('/marble',fan)).body;
+  assert.equal(fanLobby.capacity,12); assert.equal(fanLobby.spectating,true); assert.equal(fanLobby.canPick,false);
+  const start = await call('/marble/start',host,{heat});
+  assert.equal(start.status,200);
+  assert.equal(start.encoding,'gzip','large grids are compressed for clients accepting gzip');
+  const plain = await api('/'+code+'/marble',host,undefined,{'accept-encoding':'identity'});
+  assert.equal(plain.encoding,null);
+  assert.deepEqual(plain.body,start.body,'negotiation preserves every physics observation');
+  const grid = start.body.racers;
+  assert.equal(grid.length,12);
+  assert.deepEqual(grid.map(r=>r.id).sort((a,b)=>a-b),marbles.map(m=>m.id));
+  for (let i=0;i<grid.length;i++) {
+    for (let j=0;j<i;j++) {
+      const a=grid[i], b=grid[j];
+      const distance=Math.hypot(a.stationMeters-b.stationMeters,a.lateralMeters-b.lateralMeters);
+      assert.ok(distance >= a.radius+b.radius, 'the starting spheres for '+a.id+' and '+b.id+' overlap');
+    }
+  }
+  await clock(650);
+  const snapshots = await Promise.all(keys.map(key=>call('/marble',key)));
+  for (const [i,{body}] of snapshots.entries()) {
+    assert.deepEqual(body.racers,snapshots[0].body.racers);
+    assert.equal(body.own,i<12?marbles[i].id:null);
+    assert.equal(body.spectating,i===12);
+  }
+  assert.equal((await call('/marble/boost',keys[11],{heat,remaining:3})).status,200);
+  assert.equal((await call('/marble/boost',keys[11],{heat,remaining:3})).status,409);
+  assert.equal((await call('/marble/jump',fan,{heat,remaining:3})).status,403);
+  await clock(30_000);
+  const back = (await call('/marble',keys[11])).body;
+  assert.equal(back.own,marbles[11].id);
+  assert.equal(back.racers.find(r=>r.id===back.own).boostsLeft,2);
+  assert.ok(back.racers.every(r=>r.finished || !('finish' in r)));
+  await clock(300_000);
+  const finish = (await call('/marble',fan)).body;
+  assert.equal(finish.phase,'finished'); assert.equal(finish.racers.length,12);
+  assert.ok(finish.racers.every(r=>r.finished && Number.isFinite(r.finish)));
+  assert.deepEqual(finish.winners,finish.racers.filter(r=>r.finish===finish.racers[0].finish).map(r=>r.id));
+  assert.equal((await call('/marble/rematch',host,{heat})).status,200);
+  assert.equal((await call('/marble/pick',fan,{heat:heat+1,id:marbles[11].id})).status,200,'spectator may reserve a marble next race');
+});

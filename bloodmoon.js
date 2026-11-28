@@ -9,6 +9,7 @@
 import { randomInt } from 'node:crypto';
 import { connectedPlayers, isConnected } from './room-presence.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
+import { dealNightCiphers, answerNightCipher, privateNightCipher, settleNightCiphers, nightCipherBonus } from './bloodmoon-challenge.js';
 
 export const bloodmoonTimes = Object.freeze({ roles: 45, night: 45, dawn: 0, day: 150, vote: 45, verdict: 0 });
 export const BLOODMOON_MIN = 5;
@@ -60,7 +61,7 @@ function finish(room, side, publish) {
   // A shared team win, plus a little for making it to the end.
   for (const key of party.roles.keys()) {
     const won = isVampire(party, key) === (side === 'vampires');
-    const points = (won ? 300 : 0) + (won && party.alive.has(key) ? 100 : 0);
+    const points = (won ? 300 : 0) + (won && party.alive.has(key) ? 100 : 0) + nightCipherBonus(party,key);
     if (points && room.players.has(key)) { room.players.get(key).score += points; party.earned.set(key, points); }
   }
   enter(room, 'finished', 0, publish);
@@ -84,6 +85,7 @@ function startNight(room, publish) {
   const party = room.party;
   party.night++;
   party.picks = new Map();
+  dealNightCiphers(party, living(party).filter(key => isConnected(room, key)));
   party.dawn = undefined;
   party.verdict = undefined;
   enter(room, 'blood-night', bloodmoonTimes.night, publish);
@@ -92,12 +94,11 @@ function startNight(room, publish) {
 function resolveNight(room, publish) {
   const party = room.party;
   const alive = living(party);
-  // The vampires need one clear choice; a split means nobody is bitten.
-  const tally = new Map();
-  for (const key of alive) if (isVampire(party, key) && party.picks.has(key)) tally.set(party.picks.get(key), (tally.get(party.picks.get(key)) ?? 0) + 1);
-  const top = Math.max(0, ...tally.values());
-  const leaders = [...tally].filter(([, votes]) => votes === top);
-  const target = leaders.length === 1 ? leaders[0][0] : undefined;
+  // Missing choices abstain. All submitted bites must name the same target,
+  // including in a three-vampire game. A plurality is insufficient.
+  const targets = vampireTargets(party);
+  const target = targets.size === 1 ? [...targets][0] : undefined;
+  settleNightCiphers(party);
   const warden = alive.find(key => party.roles.get(key) === 'warden');
   const guarded = warden ? party.picks.get(warden) : undefined;
   if (warden) party.guarded.set(warden, guarded);
@@ -144,6 +145,20 @@ function everyoneIn(room, party, done) {
   return done.size > 0 && !waiting.length;
 }
 
+// A presence change can complete the required actions after the last HTTP
+// submission. Optional ciphers never enter any completion or progress count.
+export function bloodmoonWhenReady(room, publish) {
+  const party=room.party;
+  if (!party || room.pausedAt) return false;
+  const done = room.phase === 'blood-roles' ? party.ready : room.phase === 'blood-night' ? party.picks
+    : room.phase === 'blood-vote' ? party.ballots : undefined;
+  if (!done || !everyoneIn(room, party, done)) return false;
+  // A split pack can still revise its choices until time runs out.
+  if (room.phase === 'blood-night' && vampireTargets(party).size > 1) return false;
+  advanceBloodmoon(room, publish);
+  return true;
+}
+
 export function advanceBloodmoon(room, publish) {
   const party = room.party;
   if (!party) return;
@@ -168,7 +183,7 @@ export function expireBloodmoon(room, publish) {
   if (['blood-roles', 'blood-night', 'blood-day', 'blood-vote'].includes(room.phase)) advanceBloodmoon(room, publish);
 }
 
-export function submitBloodmoon(room, key, data, publish) {
+export function submitBloodmoon(room, key, data, publish, notify = () => {}) {
   const party = room.party;
   if (room.mode !== 'bloodmoon' || !party) return [409, 'This game has moved on.'];
   if (!party.roles.has(key)) return [403, 'You joined after the roles were dealt. Watch this one and play the next.'];
@@ -178,25 +193,36 @@ export function submitBloodmoon(room, key, data, publish) {
 
   if (data.action === 'ready' && room.phase === 'blood-roles') {
     party.ready.add(key);
-    const waiting = [...party.roles.keys()].filter(other => !party.ready.has(other) && isConnected(room, other));
-    if (!waiting.length) startNight(room, publish); else publish(room);
+    if (!bloodmoonWhenReady(room, publish)) publish(room);
     return [204];
   }
   if (!party.alive.has(key)) return [403, 'You are out of the game. Watch quietly: no hints.'];
 
+  if (data.action === 'night-cipher' && room.phase === 'blood-night') {
+    if (data.night !== party.night) return [409, 'That night is over.'];
+    const result = answerNightCipher(party, key, data.option);
+    if (result[0] === 204) notify(room, [key]);
+    return result;
+  }
   if (data.action === 'night' && room.phase === 'blood-night') {
     if (data.night !== party.night) return [409, 'That night is over.'];
     const target = keyOf(room, party, data.id);
     if (!target || !party.alive.has(target)) return [400, 'Choose someone who is still in the game.'];
     const role = party.roles.get(key);
-    if (role === 'vampire' && isVampire(party, target)) return [400, 'Choose someone who is not a vampire.'];
+    // Every refusal reads the same, so a mis-tap never shows a neighbour which role this phone has;
+    // the role card says who this role cannot pick (a fellow vampire, or last night's guard).
+    if (role === 'vampire' && isVampire(party, target)) return [400, 'Choose someone else.'];
     if (role !== 'warden' && target === key) return [400, 'Choose someone else.'];
-    if (role === 'warden' && party.night > 1 && party.guarded.get(key) === target) return [400, 'You cannot guard the same person two nights running.'];
+    if (role === 'warden' && party.night > 1 && party.guarded.get(key) === target) return [400, 'Choose someone else.'];
     // Vampires may change their mind until the night closes so they can agree
     // without speaking; every other pick is final.
-    if (party.picks.has(key) && role !== 'vampire') return [204];
+    const revising = party.picks.has(key);
+    if (revising && (role !== 'vampire' || party.picks.get(key) === target)) return [204];
     party.picks.set(key, target);
-    if (everyoneIn(room, party, party.picks) && vampiresAgree(party)) resolveNight(room, publish); else publish(room);
+    if (!bloodmoonWhenReady(room, publish)) {
+      if (revising) notify(room, living(party).filter(other => isVampire(party, other)));
+      else publish(room);
+    }
     return [204];
   }
   if (data.action === 'vote' && room.phase === 'blood-vote') {
@@ -208,15 +234,15 @@ export function submitBloodmoon(room, key, data, publish) {
       if (!target || !party.alive.has(target) || target === key) return [400, 'Vote for another player who is still in, or abstain.'];
       party.ballots.set(key, target);
     }
-    if (everyoneIn(room, party, party.ballots)) resolveVote(room, publish); else publish(room);
+    if (!bloodmoonWhenReady(room, publish)) publish(room);
     return [204];
   }
   return [409, 'This action is no longer available.'];
 }
 
-function vampiresAgree(party) {
-  const picks = living(party).filter(key => isVampire(party, key)).map(key => party.picks.get(key));
-  return picks.every(pick => pick && pick === picks[0]);
+function vampireTargets(party) {
+  return new Set(living(party).filter(key => isVampire(party, key) && party.picks.has(key))
+    .map(key => party.picks.get(key)));
 }
 
 const roleCopy = Object.freeze({
@@ -269,8 +295,13 @@ export function publicBloodmoon(room, key) {
   view.you = {
     role: mine, ...roleCopy[mine], alive, ready: party.ready.has(key),
     mates: mates.map(other => ({ ...seat(other), alive: party.alive.has(other),
-      pick: room.phase === 'blood-night' && party.picks.has(other) ? idOf(room, party.picks.get(other)) : undefined })),
-    pick: room.phase === 'blood-night' && pick ? idOf(room, pick) : undefined,
+      pick: alive && room.phase === 'blood-night' && party.picks.has(other) ? idOf(room, party.picks.get(other)) : undefined })),
+    pick: alive && room.phase === 'blood-night' && pick ? idOf(room, pick) : undefined,
+    // A hunch is the owner's private memory, with no correctness or voting effect.
+    hunch: mine === 'villager' && pick && ['blood-dawn','blood-day','blood-vote','blood-verdict'].includes(room.phase)
+      ? {id:idOf(room, pick), name:room.players.get(pick)?.name, night:party.night} : undefined,
+    nightCipher: alive && room.phase === 'blood-night' ? privateNightCipher(party, key) : undefined,
+    cipherBonus: over ? nightCipherBonus(party, key) : undefined,
     barred: mine === 'warden' && party.night > 1 && room.phase === 'blood-night' ? idOf(room, party.guarded.get(key)) : undefined,
     findings: mine === 'oracle' ? party.findings.get(key) ?? [] : undefined,
     voted: room.phase === 'blood-vote' ? party.ballots.has(key) : undefined,

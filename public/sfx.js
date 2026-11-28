@@ -36,11 +36,20 @@ const musicLevel = { lobby: 0.22, finale: 0.5, decider: 0.4 };
 
 /** Start (or keep) a music bed; looping tracks repeat until stopped. */
 let musicQuiet = false;
+let musicDucked = false;
+let filmPlaying = false;
+
+// The film carries its own musical score. Returning to the room restores the
+// current room track, including a track changed while the film was playing.
+export function muteMusicForFilm(playing) {
+  filmPlaying = playing;
+  if (music) music.muted = playing;
+}
 const levelNow = () => (musicLevel[musicName] ?? 0.24) * (musicQuiet ? 0.5 : 1);
 export function playMusic(name, { loop = true, quiet = false, fallback } = {}) {
   if (musicName === name && music && !music.paused) {
     // Same tune, different moment: glide between browsing and in-game volume.
-    if (musicQuiet !== quiet) { musicQuiet = quiet; music.volume = levelNow(); }
+    if (musicQuiet !== quiet) { musicQuiet = quiet; music.volume = musicDucked ? 0.05 : levelNow(); }
     return;
   }
   stopMusic();
@@ -49,7 +58,8 @@ export function playMusic(name, { loop = true, quiet = false, fallback } = {}) {
   musicName = name;
   musicQuiet = quiet;
   track.loop = loop;
-  track.volume = levelNow();
+  track.muted = filmPlaying;
+  track.volume = musicDucked ? 0.05 : levelNow();
   // A game without its own theme yet falls back to the house music.
   if (fallback) track.addEventListener('error', () => { if (music === track) { music = undefined; musicName = undefined; playMusic(fallback, { loop, quiet }); } }, { once: true });
   track.play()?.catch(() => { if (music === track) musicName = undefined; });
@@ -69,5 +79,6 @@ export function stopMusic() {
 
 /** Dip the music while Max and Poppy are talking. */
 export function duckMusic(down) {
+  musicDucked = down;
   if (music) music.volume = down ? 0.05 : levelNow();
 }

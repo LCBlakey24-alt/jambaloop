@@ -1,3 +1,4 @@
+import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { connectedPlayers, isConnected, responseTarget } from './room-presence.js';
 import { randomInt } from 'node:crypto';
@@ -20,8 +21,9 @@ import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} f
 import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} from './shade-game.js';
 import {startLook,advanceLook,expireLook,submitLook,publicLook} from './dont-look.js';
 import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} from './catch-up.js';
-import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon} from './bloodmoon.js';
+import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
 import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch} from './sketch-sprint.js';
+import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
 export { partyModes };
 const prompts = [
   'Name something you might find under a sofa.',
@@ -163,6 +165,8 @@ function advanceBluff(room,publish) {
 }
 
 export function startParty(room, publish) {
+  if(room.mode === 'moreless') return startMoreLess(room,publish);
+  if(room.mode==='debate')return startDebate(room,publish);
   if(room.mode==='catchup')return startCatchUp(room,publish);
   if(room.mode==='dontlook')return startLook(room,publish);
   if(room.mode==='shade')return startShade(room,publish);
@@ -207,6 +211,7 @@ export function rescuePotato(room, publish) {
 }
 
 export function expireParty(room, publish) {
+  if(room.mode==='debate')return expireDebate(room,publish);
   if(room.mode==='catchup')return expireCatchUp(room,publish);
   if(room.mode==='dontlook')return expireLook(room,publish);
   if(room.mode==='bloodmoon')return expireBloodmoon(room,publish);
@@ -219,6 +224,8 @@ export function expireParty(room, publish) {
 }
 
 export function advanceParty(room, publish) {
+  if(room.mode === 'moreless') return advanceMoreLess(room,publish);
+  if(room.mode==='debate')return advanceDebate(room,publish);
   if(room.mode==='catchup')return advanceCatchUp(room,publish);
   if(room.mode==='dontlook')return advanceLook(room,publish);
   if(room.mode==='shade')return advanceShade(room,publish);
@@ -234,11 +241,13 @@ export function advanceParty(room, publish) {
   if (socialModes.includes(room.mode)) return advanceSocial(room, publish);
 }
 
-export function submitParty(room, key, data, publish) {
+export function submitParty(room, key, data, publish, notify) {
+  if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
+  if(room.mode==='debate')return voteDebate(room,key,data,publish);
   if(room.mode==='catchup')return submitCatchUp(room,key,data,publish);
   if(room.mode==='dontlook')return submitLook(room,key,data,publish);
   if(room.mode==='shade')return submitShade(room,key,data,publish);
-  if(room.mode==='bloodmoon')return submitBloodmoon(room,key,data,publish);
+  if(room.mode==='bloodmoon')return submitBloodmoon(room,key,data,publish,notify);
   if(room.mode==='sketch')return submitSketch(room,key,data,publish);
   expireParty(room, publish);
   if (room.mode === 'rare') {
@@ -311,6 +320,8 @@ export function partyWhoIsIn(room) {
 }
 
 export function publicParty(room, key) {
+  if(room.mode === 'moreless') return publicMoreLess(room,key);
+  if(room.mode==='debate')return publicDebate(room,key);
   if(room.mode==='catchup')return publicCatchUp(room,key);
   if(room.mode==='dontlook')return publicLook(room,key);
   if(room.mode==='shade')return publicShade(room,key);
@@ -379,10 +390,12 @@ export function publicParty(room, key) {
 }
 
 export function advancePartyWhenReady(room, publish) {
+  if(room.mode === 'moreless') return moreLessReady(room,publish);
+  if (room.mode === 'debate') return debateReady(room,publish);
   if (room.mode === 'catchup') return false;
   if (room.mode === 'dontlook') return false;
   if (room.mode === 'shade') return advanceShadeWhenReady(room, publish);
-  if (room.mode === 'bloodmoon') return false;
+  if (room.mode === 'bloodmoon') return bloodmoonWhenReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);

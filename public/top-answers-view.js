@@ -36,9 +36,14 @@ function scores(state,escape,host){
   const best=scores[0]?.score??0;
   const winners=scores.filter(row=>row.score===best);
   const headline=winners.length===1?escape(winners[0].name)+' read the room!':'A shared top answer!';
+  let rank=1;
+  const standings=scores.map((row,index)=>{
+    if(index && row.score!==scores[index-1].score) rank=index+1;
+    return '<li><span><b>'+rank+'.</b> '+face(row)+escape(row.name)+'</span><strong>'+asNumber(row.score)+' PTS</strong></li>';
+  }).join('');
   return '<div class="top-finale"><span class="top-hero-tag">THE FINAL REVEAL</span>'+
     '<h1>'+headline+'</h1>'+partyFinale(state,{host,escape})+'<p>The real votes are in. Here are the final scores.</p>'+
-    '<ol class="top-final-scores">'+scores.map((row,index)=>'<li><span><b>'+(index+1)+'.</b> '+face(row)+escape(row.name)+'</span><strong>'+asNumber(row.score)+' PTS</strong></li>').join('')+'</ol>'+
+    '<ol class="top-final-scores">'+standings+'</ol>'+
     '</div>';
 }
 
@@ -60,9 +65,9 @@ export function topAnswersView(state,{host,canControl,escape,icons}){
       (canControl?'<div class="actions top-final-controls">'+replayButtons(state,icons)+'</div>':'');
   } else {
     const note=poll
-      ?'Which answer would YOU choose? The poll is secret until everyone has voted.'
+      ?'Silent ballot. Choose your own favourite and keep it to yourself.'
       :guess
-        ?'Now guess which option was picked most often. No one can see the totals yet.'
+        ?'Keep it secret. Predict the room’s favourite before anyone discusses their vote.'
         :'These are the actual choices made by players in this room — not an outside survey.';
     let status='';
     if(reveal){
@@ -81,8 +86,13 @@ export function topAnswersView(state,{host,canControl,escape,icons}){
       status=locked?'<div class="top-progress top-progress-locked" role="status"><strong>LOCKED</strong><p>Your choice is saved. Watch the shared TV.</p></div>'
         :'<p class="top-player-tip">Choose one answer on your phone.</p>';
     }
-    content='<div class="top-question"><span class="top-hero-tag">'+label+'</span><h1>'+escape(party.prompt)+'</h1><p>'+note+'</p></div>'+
-      optionCards(party,phase,host,escape)+status;
+    const locked=poll?party.pollLocked:guess&&party.predictionLocked;
+    if(!host && locked){
+      content=status;
+    }else if(!host && reveal){
+      content=status;
+    }else content='<div class="top-question"><span class="top-hero-tag">'+label+'</span><h1>'+escape(party.prompt)+'</h1><p>'+note+'</p></div>'+
+      optionCards(party,phase,host,escape)+(host?status:'');
     if(canControl)actions='<div class="top-advance"><button type="button" class="button '+(reveal?'primary':'outline')+'" data-action="advance">'+
       (poll?'Close poll and start predictions':guess?'Reveal real vote totals':index+1<total?'Next room poll':'Show final standings')+
       ' '+icons('arrow-right')+'</button></div>';

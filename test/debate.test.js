@@ -1,0 +1,160 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {startDebate,voteDebate,advanceDebate,publicDebate,expireDebate,drawDebateScenario} from '../debate.js';
+import {stopDeadline} from '../room-clock.js';
+import {debateScenarios} from '../debate-scenarios.js';
+import {afterHoursDebates} from '../after-hours.js';
+import {debateView} from '../public/debate-view.js';
+
+for(const size of [4,5,12])test('Floor Time rotates both speaking positions for '+size+' players',()=>{
+ const keys=Array.from({length:size},(_,i)=>'seat'+i);
+ const room={index:0,game:1,players:new Map(keys.map(name=>[name,{name,score:0,wins:0}])),
+   lastSeen:new Map(keys.map(k=>[k,Date.now()])),seen:new Set()};
+ const publish=()=>{};
+ const ballot=(key,option,extra={})=>voteDebate(room,key,{action:'vote',index:room.index,game:1,option,...extra},publish)[0];
+ const positions=[[],[]];
+ const topics=new Set();
+ try{
+   startDebate(room,publish);
+   for(let i=0;i<size;i++){
+     const p=room.party;
+     topics.add(p.scenario.id);
+     const snapshot=publicDebate(room,'host');
+     assert.deepEqual(snapshot.topic,[p.scenario.premise,...p.scenario.choices]);
+     assert.equal(snapshot.scenario.choices.length,2);
+     assert.equal(snapshot.votes,undefined);
+     p.speakers.forEach((k,side)=>positions[side].push(k));
+     assert.equal(room.ends-room.opened,60000);
+     room.ends=Date.now()-1;expireDebate(room,publish);
+     assert.equal(room.phase,'debate-second');
+     advanceDebate(room,publish);
+     assert.equal(ballot(p.speakers[0],0),403);
+     const jury=keys.filter(k=>!p.speakers.includes(k));
+     assert.equal(ballot(jury[0],2),400);
+     assert.equal(ballot(jury[0],1,{index:i-1}),409);
+     const before=room.players.get(p.speakers[0]).score;
+     jury.forEach((k,j)=>{
+       const side=size===12?(j<8?0:1):j%2;
+       assert.equal(ballot(k,side),204);
+       if(j===0){
+         assert.equal(ballot(k,side),409);
+         assert.equal(publicDebate(room,'host').counts,undefined);
+       }
+     });
+     assert.equal(room.phase,'debate-reveal');
+     assert.equal(room.players.get(p.speakers[0]).score-before,size===12?6:size%2);
+     advanceDebate(room,publish);
+   }
+   assert.equal(room.phase,'finished');
+   for(const side of positions)assert.deepEqual(side.sort(),[...keys].sort());
+   assert.equal(topics.size,size);
+ }finally{stopDeadline(room);}
+});
+
+const pairId = ({id,choices}) => id+'|'+[...choices].sort().join('|');
+
+test('every situation has a distinct premise and at least four distinct, displayable choices',()=>{
+ const ids=new Set(), premises=new Set();
+ for(const {id,premise,choices} of debateScenarios){
+   assert.match(id,/^[a-z0-9-]+$/);
+   assert.ok(!ids.has(id)&&!premises.has(premise)); ids.add(id); premises.add(premise);
+   assert.match(premise,/\?$/);
+   assert.ok(premise.length>=30&&premise.length<=120,premise);
+   assert.ok(choices.length>=4,premise);
+   assert.equal(new Set(choices.map(s=>s.trim().toLowerCase())).size,choices.length);
+   assert.ok(choices.every(choice=>choice===choice.trim()&&choice.length>0&&choice.length<=44));
+ }
+});
+
+test('repeat games in the same room exhaust all distinct matchups before recycling; old history remains bounded',()=>{
+ const seen=new Set(['other game entry']), used=new Set();
+ const capacity=debateScenarios.reduce((n,s)=>n+s.choices.length*(s.choices.length-1)/2,0);
+ let played;
+ for(let turn=0;turn<capacity;turn++){
+   if(turn%12===0)played=new Set();
+   const scenario=drawDebateScenario(seen,played);
+   assert.equal(played.size,turn%12+1,'a situation appeared twice in one game');
+   assert.equal(scenario.choices.length,2);
+   assert.notEqual(scenario.choices[0],scenario.choices[1]);
+   assert.ok(!used.has(pairId(scenario)),'repeated an existing matchup');
+   used.add(pairId(scenario));
+ }
+ assert.equal(used.size,capacity);
+ const size=seen.size;
+ const previous=[...used].at(-1);
+ const next=drawDebateScenario(seen,new Set());
+ assert.notEqual(pairId(next),previous);
+ assert.equal(seen.size,size);
+ assert.ok(seen.has('other game entry'));
+});
+
+test('legacy dated topics count as played scenes and matchups when a room continues',()=>{
+ const scenario=debateScenarios.find(s=>s.id==='long-weekend');
+ const seen=new Set(['debate:'+scenario.legacy]);
+ const others=debateScenarios.filter(s=>s!==scenario);
+ const next=drawDebateScenario(seen,new Set());
+ assert.notEqual(next.id,scenario.id);
+ const constrained=drawDebateScenario(seen,new Set(others.map(s=>s.id)));
+ assert.equal(constrained.id,scenario.id);
+ assert.notEqual(pairId(constrained),pairId({id:scenario.id,choices:scenario.choices.slice(0,2)}));
+ const oldParty={type:'debate',topic:['One free ticket','A concert','A cup final'],speakers:['a','b'],votes:new Map()};
+ const snapshot=publicDebate({party:oldParty,players:new Map([['a',{name:'A'}],['b',{name:'B'}]])},'a');
+ assert.deepEqual(snapshot.scenario,{premise:'One free ticket',choices:['A concert','A cup final']});
+ assert.deepEqual(snapshot.topic,oldParty.topic);
+});
+
+test('TV, each speaker, the jury and its locked phones receive the right presentation',()=>{
+ const topic=['Where should your family go?','A theme park','A beach house'];
+ const speakers=['Alex','Morgan'];
+ const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const view=(host,phase,mySide,locked=false,old=false)=>debateView({
+   party:{...(old?{topic}:{scenario:{id:'long-weekend',premise:topic[0],choices:topic.slice(1)}}),
+     speakers,mySide,locked,voted:1,counts:phase==='debate-reveal'?[2,0]:undefined},
+   phase,index:0,total:4,
+ },{host,escape});
+ for(const old of [false,true]){
+   const tv=view(true,'debate-first',-1,false,old);
+   for(const text of [...topic,...speakers])assert.ok(tv.includes(text));
+   const waiting=view(false,'debate-first',1,false,old);
+   assert.match(waiting,/Your side|Prepare your case/);
+   assert.match(waiting,/A beach house/);
+   assert.ok(!waiting.includes('A theme park')&&!waiting.includes('data-action="advance"'));
+   const listening=view(false,'debate-second',-1,false,old);
+   assert.match(listening,/A beach house/);
+   assert.ok(!listening.includes('A theme park'));
+   assert.match(view(false,'debate-first',0,false,old),/Make the case for your side/);
+   const ballot=view(false,'debate-vote',-1,false,old);
+   assert.equal((ballot.match(/data-action="debate-vote"/g)??[]).length,2);
+   assert.ok(!view(false,'debate-vote',0,false,old).includes('data-action="debate-vote"'));
+   const locked=view(false,'debate-vote',-1,true,old);
+   assert.match(locked,/Vote locked/);
+   assert.ok(!locked.includes('data-action="debate-vote"'));
+   assert.match(view(false,'debate-reveal',1,false,old),/Alex wins 2 points/);
+ }
+});
+
+test('After Hours debates follow the same rules and are never mixed with the family debates',()=>{
+ const familyIds=new Set(debateScenarios.map(s=>s.id)), familyPremises=new Set(debateScenarios.map(s=>s.premise));
+ const ids=new Set(), premises=new Set();
+ assert.ok(afterHoursDebates.length>=24,'enough grown-up debates for several games');
+ for(const {id,premise,choices} of afterHoursDebates){
+   assert.match(id,/^ah-[a-z0-9-]+$/,'After Hours ids stay apart from family ids in a room’s history');
+   assert.ok(!familyIds.has(id)&&!familyPremises.has(premise));
+   assert.ok(!ids.has(id)&&!premises.has(premise)); ids.add(id); premises.add(premise);
+   assert.match(premise,/\?$/);
+   assert.ok(premise.length>=30&&premise.length<=120,premise);
+   assert.ok(choices.length>=4,premise);
+   assert.equal(new Set(choices.map(c=>c.trim().toLowerCase())).size,choices.length);
+   assert.ok(choices.every(choice=>choice===choice.trim()&&choice.length>0&&choice.length<=44));
+ }
+ const seen=new Set();
+ for(let game=0;game<6;game++){
+   const played=new Set();
+   for(let turn=0;turn<12;turn++){
+     const adult=drawDebateScenario(seen,played,true);
+     assert.ok(ids.has(adult.id),'an After Hours room only draws After Hours debates');
+   }
+   const family=drawDebateScenario(seen,new Set(),false);
+   assert.ok(familyIds.has(family.id),'a family room never draws an After Hours debate');
+ }
+});

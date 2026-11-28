@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CAROUSEL_REACH, carouselInfo, carouselOffsets, carouselView, wrapIndex } from '../public/game-carousel.js';
-import { modes } from '../public/game-config.js';
+import { modes, BOARD_PIECES } from '../public/game-config.js';
 import { lobbyView } from '../public/game-views.js';
 
 test('the shelf is circular: every card takes its shortest signed distance from the centre', () => {
@@ -34,16 +34,30 @@ test('only nearby cards are reachable; the centre one is current and speaks its 
 });
 
 test('the captain can flick between games from the lobby; saved quizzes are left alone', () => {
-  const base = { mode: 'classic', isCaptain: true, players: [], playerCount: 1, connected: 1, code: '123456', game: 1,
+  const base = { mode: 'classic', isCaptain: true, players: [], playerCount: 1, connected: 1, code: '123456', game: 1, joinUrl: 'https://example.test/?join=123456', teamPreview: [],
     player: { name: 'Ada', ready: false }, scoring: { base: 500 }, total: 5, seconds: 20, phoneView: 'answers' };
   const helpers = { host: false, escape: String, icons: () => '', modeName: id => modes.find(([key]) => key === id)?.[1] ?? id };
+  // The TV flicks between neighbouring games; the captain's phone has one "Change game" button instead.
+  const tv = lobbyView(base, { ...helpers, host: true });
+  assert.match(tv, /data-action="lobby-mode" data-mode="debate"/, 'wraps round to the last game');
+  assert.match(tv, /data-action="lobby-mode" data-mode="wheel"/);
   const phone = lobbyView(base, helpers);
-  assert.match(phone, /data-action="lobby-mode" data-mode="sketch"/, 'wraps round to the last game');
-  assert.match(phone, /data-action="lobby-mode" data-mode="wheel"/);
-  assert.doesNotMatch(lobbyView({ ...base, isCaptain: false }, helpers), /data-action="lobby-mode"/, 'only the captain or TV switches');
-  assert.doesNotMatch(lobbyView({ ...base, quizTitle: 'My quiz' }, helpers), /data-action="lobby-mode"/);
+  assert.doesNotMatch(phone, /data-action="lobby-mode"/, 'the phone lobby keeps one way to change game');
+  assert.match(phone, /data-action="picker-open"[^>]*>[^<]*Change game/);
+  assert.doesNotMatch(lobbyView({ ...base, isCaptain: false }, helpers), /data-action="(lobby-mode|picker-open)"/, 'only the captain or TV switches');
+  assert.doesNotMatch(lobbyView({ ...base, quizTitle: 'My quiz' }, { ...helpers, host: true }), /data-action="lobby-mode"/);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /api\('\/' \+ session\.code \+ '\/configure', \{ \.\.\.queuedSettings\(button\.dataset\.mode, state\.theme\), game: state\.game, lobbyVersion: state\.lobbyVersion \}\)/);
   // Voice is opt-in and waits for the shelf to settle.
   assert.match(app, /if \(carouselVoice\) carouselTimer = setTimeout/);
+});
+
+test('Board Race lobby shows the supported individual limit and team assignment', () => {
+  const base = { mode: 'board', isCaptain: true, players: [], playerCount: 1, connected: 1, code: '123456', game: 1, joinUrl: 'https://example.test/?join=123456', teamPreview: [],
+    player: { name: 'Ada', ready: false }, scoring: { base: 500 }, total: 12, boardLength: 24, teamCount: 2,
+    seconds: 20, phoneView: 'answers', playStyle: 'individual' };
+  // The game summary is on the TV lobby; the phone lobby keeps to who you are, ready and how to play (PR #145).
+  const helpers = { host: true, escape: String, icons: () => '', modeName: () => 'Board Race' };
+  assert.match(lobbyView(base, helpers), new RegExp(`Individual racers · up to ${BOARD_PIECES} pieces`));
+  assert.match(lobbyView({ ...base, playStyle: 'teams' }, helpers), /2 balanced teams · players automatically allocated/);
 });

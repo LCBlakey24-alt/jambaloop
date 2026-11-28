@@ -49,8 +49,9 @@ test('the phone lobby is one simple screen: ready, how to play, and the captain\
   assert.doesNotMatch(saved, /data-action="picker-open"/);
   // After Hours is still announced in the phone lobby.
   assert.match(lobby({ mode: 'bluff', afterDark: true }), /After Hours · adults only \(18\+\)/);
-  // The TV lobby keeps practice and the switcher.
-  const tv = lobby({ joinUrl: 'https://example.test/?join=123456' }, { host: true });
+  // The TV lobby keeps practice and the switcher. Practice is checked on a quiz now: Bloodmoon has no
+  // practice round at all, since nothing in the quiz practice fits it (test/lobby-copy-practice.test.js).
+  const tv = lobby({ mode: 'classic', format: 'choice', joinUrl: 'https://example.test/?join=123456' }, { host: true });
   assert.match(tv, /data-action="practice"/);
   assert.match(tv, /data-action="lobby-mode"/);
 });
@@ -67,7 +68,7 @@ test('the phone lobby and end screen leave out what belongs on the TV', () => {
 
 test('a player leaving mid-game is asked first; the phone bar names the game', () => {
   assert.match(app, /if \(action === 'leave'\) \{\n\s+if \(session && !session\.host && state && !\['lobby', 'finished', 'waiting'\]\.includes\(state\.phase\) && !confirm\(/);
-  assert.match(app, /s\.mode === 'classic' && host \? categoryName\(s\.category\) : modeName\(s\.mode\)/);
+  assert.match(app, /(s\.mode === 'classic' && host|host && s\.mode === 'classic') \? categoryName\(s\.category\) : modeName\(s\.mode\)/);
 });
 
 test('the captain\'s Settings on a phone are this game\'s settings only', () => {

@@ -53,10 +53,11 @@ test('the captain can flick between games from the lobby; saved quizzes are left
 });
 
 test('Board Race lobby shows the supported individual limit and team assignment', () => {
-  const base = { mode: 'board', isCaptain: true, players: [], playerCount: 1, connected: 1, code: '123456', game: 1,
+  const base = { mode: 'board', isCaptain: true, players: [], playerCount: 1, connected: 1, code: '123456', game: 1, joinUrl: 'https://example.test/?join=123456', teamPreview: [],
     player: { name: 'Ada', ready: false }, scoring: { base: 500 }, total: 12, boardLength: 24, teamCount: 2,
     seconds: 20, phoneView: 'answers', playStyle: 'individual' };
-  const helpers = { host: false, escape: String, icons: () => '', modeName: () => 'Board Race' };
+  // The game summary is on the TV lobby; the phone lobby keeps to who you are, ready and how to play (PR #145).
+  const helpers = { host: true, escape: String, icons: () => '', modeName: () => 'Board Race' };
   assert.match(lobbyView(base, helpers), new RegExp(`Individual racers · up to ${BOARD_PIECES} pieces`));
   assert.match(lobbyView({ ...base, playStyle: 'teams' }, helpers), /2 balanced teams · players automatically allocated/);
 });

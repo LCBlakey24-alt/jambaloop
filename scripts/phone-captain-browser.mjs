@@ -45,32 +45,38 @@ try{
   assert.equal(shown.display,'none','a hidden Next button is not displayed during the staged reveal');
   await phone.screenshot({path:'browser-screenshots/phone-captain-soclose-reveal.png'});
   console.log('PASS: So Close keeps the captain\'s Next button hidden during the staged reveal');
-  // The film, its captions and the written rules are all reachable in the captain's one-screen setup: the
-  // dialog scrolls (there are no pages), and each item fits inside the visible dialog once scrolled to.
+  // How to play on the captain's phone (PR #145, owner direction): the phone's Settings hold this game's settings
+  // only, so the film is not there. The lobby's How to play lists the written steps, each reachable and not
+  // covered by anything, and its "Play the guide on the TV" button plays the film on the TV for everyone.
   const fork = await room({mode:'tracks', category:'mixed', count:3, seconds:0, format:'choice'});
   const captain = await open(fork.code, fork.captain.key, {width:390, height:844});
   await captain.locator('[data-action="configure"]').click();
   const dialog = captain.locator('dialog[open]');
+  await dialog.locator('form').waitFor();
   assert.equal(await dialog.locator('[data-deck-next]').count(), 0, 'setup has no pager');
-  const guide = dialog.locator('.mode-explainer');
+  assert.equal(await dialog.locator('.mode-explainer video:visible').count(), 0, 'the phone settings do not repeat the film');
+  await dialog.locator('[data-action="close"], .dialog-close, button[aria-label="Close"]').first().click().catch(async () => captain.keyboard.press('Escape'));
+  await captain.waitForFunction(() => !document.querySelector('dialog[open]'));
+  const guide = captain.locator('.phone-lobby .player-game-guide');
   await guide.locator('summary').scrollIntoViewIfNeeded();
   await guide.locator('summary').click();
-  await guide.locator('video').first().waitFor();
-  const seen = new Set();
-  for (const item of await guide.locator('video, li').all()) {
-    await item.scrollIntoViewIfNeeded();
-    const fit = await item.evaluate(element => {
-      const bounds = document.querySelector('#dialog-content').getBoundingClientRect();
+  const steps = guide.locator('ol > li');
+  assert.ok(await steps.count() >= 3, 'the written steps are listed');
+  for (const step of await steps.all()) {
+    await step.scrollIntoViewIfNeeded();
+    const fit = await step.evaluate(element => {
       const rect = element.getBoundingClientRect();
-      return {name: element.textContent.trim() || element.tagName, fits: rect.height > 0 && rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
-        && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
-        // and nothing (such as the pinned Save button) sits on top of it
-        && element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12)))};
+      const probe = document.elementFromPoint(rect.left + Math.min(rect.width / 2, 40), rect.top + Math.min(rect.height / 2, 10));
+      return {name: element.textContent.trim().slice(0, 40), fits: rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth && element.contains(probe)};
     });
-    assert.ok(fit.fits, `Fork setup clips ${fit.name}`);
-    seen.add(fit.name);
+    assert.ok(fit.fits, `Fork step is clipped or covered on the captain's phone: ${fit.name}`);
   }
-  assert.equal(seen.size, 4, 'the film and all three rules are reachable by scrolling');
-  console.log('PASS: Fork film and all three written steps fit the captain’s phone');
+  const play = guide.locator('[data-action="guide-play"]');
+  await play.scrollIntoViewIfNeeded();
+  await play.click();
+  let briefed = false;
+  for (let i = 0; i < 40 && !briefed; i++) { briefed = Boolean((await fork.snap(fork.host)).briefing); if (!briefed) await new Promise(res => setTimeout(res, 150)); }
+  assert.ok(briefed, 'the captain\'s button plays the guide on the TV');
+  console.log('PASS: Fork\'s written steps fit the captain\'s phone, and the film plays on the TV from it');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

@@ -43,6 +43,7 @@ try{
     const context=await browser.newContext(options);
     await context.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});
     const page=await context.newPage();
+    if (!options.reducedMotion) await page.clock.install();
     watch(page);
     await page.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
     return page;
@@ -66,6 +67,11 @@ try{
   await tv.screenshot({path:'browser-screenshots/moments-1-lockins.png'});
   console.log('PASS: three lock-in stamps landed on the TV');
 
+  // Hold both presentation clocks across screenshot capture. Encoding a
+  // 720p frame on CI can outlast the entire countdown to the correct answer.
+  const screens = [tv, phone];
+  const freezeAt = new Date(Date.now() + 1000);
+  await Promise.all(screens.map(page => page.clock.pauseAt(freezeAt)));
   // 2. Staged reveal: nothing marked during the drum-roll on TV or phone.
   await advance();
   await tv.locator('.game[data-phase="reveal"]').waitFor({timeout:5000});
@@ -76,9 +82,19 @@ try{
   assert.equal(await phone.locator('.game[data-verdict-hold]').count(),1,'phone holds its verdict');
   assert.equal(await phone.locator('.answers .answer.correct').count(),0,'phone holds the right answer back');
   await tv.screenshot({path:'browser-screenshots/moments-2-drumroll.png'});
-  await pause(1300);
-  assert.ok(await tv.locator('.answers .answer.is-out').count()>=1,'wrong answers drop out one by one');
-  await tv.screenshot({path:'browser-screenshots/moments-3-dropping.png'});
+  const wrongCount = await tv.locator('.answers .answer').count() - 1;
+  const observed = [];
+  for (let elapsed = 0; elapsed < 3500; elapsed += 100) {
+    await Promise.all(screens.map(page => page.clock.runFor(100)));
+    const dropped = await tv.locator('.answers .answer.is-out').count();
+    if (dropped > 0 && dropped !== observed.at(-1)) {
+      observed.push(dropped);
+      if (dropped === 1) await tv.screenshot({path:'browser-screenshots/moments-3-dropping.png'});
+    }
+    if (await tv.locator('.answers .answer.correct.is-flare').count()) break;
+  }
+  assert.deepEqual(observed, Array.from({length:wrongCount}, (_, i) => i + 1), 'each wrong answer drops separately before the flare');
+  await Promise.all(screens.map(page => page.clock.resume()));
   await tv.locator('.answers .answer.correct.is-flare').waitFor({timeout:3000});
   await phone.waitForFunction(()=>!document.querySelector('.game[data-verdict-hold]'),null,{timeout:3000});
   assert.equal(await phone.locator('.answers .answer.correct').count(),1,'phone shows the right answer after the beat');

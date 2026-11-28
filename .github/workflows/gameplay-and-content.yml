@@ -5,8 +5,10 @@ on:
       - 'server.js'
       - 'questions.js'
       - 'verified-questions.js'
+      - 'verified-pack-*.js'
       - 'quiz-race.js'
       - 'fork-game.js'
+      - 'bloodmoon*.js'
       - 'public/**'
       - 'test/**'
       - '.github/workflows/gameplay-and-content.yml'
@@ -29,7 +31,7 @@ jobs:
         run: npm ci
       - name: Syntax-check changed game modules
         run: |
-          for file in server.js questions.js verified-questions.js quiz-race.js fork-game.js public/question-history.js public/fork-view.js public/app.js; do
+          for file in server.js questions.js verified-questions.js verified-pack-*.js quiz-race.js fork-game.js bloodmoon*.js public/question-history.js public/fork-view.js public/app.js; do
             node --check "$file"
           done
       - name: Check every newly sourced question is structurally reviewed

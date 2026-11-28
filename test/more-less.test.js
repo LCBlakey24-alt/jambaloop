@@ -20,9 +20,33 @@ test('every comparison has distinct sourced values and a defined direction',()=>
  for(const q of comparisons){
    assert.ok(['less','more'].includes(q.direction),q.id);
    assert.equal(q.options.length,2,q.id);
+   assert.ok(q.options.every(option=>Number.isFinite(option.value)),q.id);
    assert.notEqual(q.options[0].value,q.options[1].value,q.id);
-   assert.ok(q.source && q.unit && q.prompt,q.id);
+   const labels=q.options.map(option=>option.label?.trim().toLowerCase());
+   assert.ok(labels.every(Boolean) && labels[0]!==labels[1],q.id);
+   const sources=[q.source].flat();
+   assert.ok(sources.length && sources.every(url=>typeof url==='string' && new URL(url).protocol==='https:'),q.id);
+   assert.match(q.reviewedOn,/^\d{4}-\d{2}-\d{2}$/,q.id);
+   assert.ok(q.unit && q.prompt,q.id);
  }
+});
+
+test('the source-to-mouth Ohio figure is labelled with its Allegheny headwaters',()=>{
+ for(const id of ['river-arkansas-ohio','river-ohio-red']){
+   const question=comparisons.find(q=>q.id===id);
+   const ohio=question.options.find(option=>option.value===1310);
+   assert.match(ohio.label,/Ohio.*Allegheny/);
+   assert.match(question.prompt,/source-to-mouth/);
+ }
+});
+
+test('total bridge length and main span give opposite results and distinct history',()=>{
+ const quiz=id=>comparisons.find(q=>q.id===id);
+ const overall=quiz('bridge-brooklyn-new-river');
+ const main=quiz('bridge-main-span-brooklyn-new-river');
+ assert.equal(overall.options[correct(overall)].label,'Brooklyn Bridge');
+ assert.equal(main.options[correct(main)].label,'New River Gorge Bridge');
+ assert.notEqual(questionHistoryId('moreless:'+main.id),questionHistoryId('moreless:'+overall.id));
 });
 
 test('both directions score correctly without revealing votes or values beforehand',()=>{

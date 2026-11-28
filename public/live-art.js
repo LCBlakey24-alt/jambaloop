@@ -14,18 +14,25 @@ export function liveArtFamily(mode) {
   return byMode.get(mode);
 }
 
-export function loadLiveArt(mode, head = document.head) {
+export function loadLiveArt(mode, { controller = false, head = document.head } = {}) {
   const family = liveArtFamily(mode);
   const previous = head.querySelector('link[data-live-art]');
-  if (!family) {
-    previous?.remove();
-    return;
+  const controls = head.querySelector('link[data-controller-art]');
+  if (!family) previous?.remove();
+  else if (previous?.dataset.liveArt !== family) {
+    const link = head.ownerDocument.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/live-art/' + family + '.css';
+    link.dataset.liveArt = family;
+    if (previous) previous.replaceWith(link);
+    else head.append(link);
   }
-  if (previous?.dataset.liveArt === family) return;
-  const link = head.ownerDocument.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = '/live-art/' + family + '.css';
-  link.dataset.liveArt = family;
-  if (previous) previous.replaceWith(link);
-  else head.append(link);
+  if (!family || !controller) controls?.remove();
+  else if (!controls) {
+    const link = head.ownerDocument.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/live-art/controller.css';
+    link.dataset.controllerArt = '';
+    head.append(link);
+  }
 }

@@ -1630,15 +1630,11 @@ function receive(next, current) {
   state = next;
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
-  if (!current.host) {
-    rememberQuestion(next.question?.historyId);
-    rememberQuestion(next.race?.own?.question?.historyId);
-    if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
-    if (next.party?.type === 'spotlight') rememberQuestion(next.party.question?.historyId);
-    if (next.party?.type === 'brain') rememberQuestion(next.party.question?.historyId);
-    if (next.party?.type === 'topanswers' || next.party?.type === 'moreless') rememberQuestion(next.party.historyId);
-    if (next.party?.type === 'rare') rememberQuestion(next.party.historyId);
-  }
+  rememberQuestion(next.question?.historyId);
+  if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
+  if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
+  if (next.party?.type === 'spotlight' || next.party?.type === 'brain') rememberQuestion(next.party.question?.historyId);
+  if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
   if (!current.host && next.player && (current.name !== next.player.name || current.mode !== next.mode)) {
     Object.assign(current, { name: next.player.name, mode: next.mode });

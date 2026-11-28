@@ -29,7 +29,8 @@ async function checkPhone(code,key,mode) {
     await page.goto(site,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(mode=>{
       const game=document.querySelector('.game.player-only');
-      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(');
+      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(') &&
+        Boolean(getComputedStyle(game).getPropertyValue('--hand-mark').trim());
     },mode,{timeout:15000});
     const metrics=await page.evaluate(()=>{
       const game=document.querySelector('.game.player-only');

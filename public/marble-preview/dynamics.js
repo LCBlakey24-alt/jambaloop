@@ -2,7 +2,7 @@
 // seconds and fixed steps. s is centreline station, x is lateral offset, vs/vx
 // are actual horizontal tangent/right velocity and vy is world vertical velocity.
 // y is the clearance underneath the sphere, relative to the local course floor.
-import { courseLength, overGap, roadPlan, roadProfile, shoulder } from './course-profile.js';
+import { courseLength, overGap, railHeight, roadPlan, roadProfile, shoulder } from './course-profile.js';
 import { hazards } from './layout.js';
 
 export const boostDurationMs = 2400;
@@ -11,7 +11,6 @@ export const jumpDurationMs = 1200;
 const gravity = 9.81;
 const rollingGravity = gravity * 5 / 7; // solid sphere, I = 2 m r² / 5
 const radius = .17;
-const railsHeight = .31;
 const sphereRestitution = .85;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const flaps = hazards.filter(hazard => hazard.kind === 'hurdle' || hazard.kind === 'barrier');
@@ -138,7 +137,7 @@ function roll(body, timeMs, dt) {
   body.y = airborneY - next.height - body.radius;
   const edge = next.width * .5 - body.radius;
   // Low curbs are genuine contacts. An airborne marble can overshoot one.
-  if (!gap && body.y < railsHeight && Math.abs(body.x) > edge &&
+  if (!gap && body.y < railHeight && Math.abs(body.x) > edge &&
       Math.abs(body.x) < edge + body.radius * 1.45) {
     const side = Math.sign(body.x), speedInto = side * body.vx;
     body.x = side * edge;

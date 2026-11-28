@@ -1,7 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { GLTFLoader } from '/three-addons/GLTFLoader.js';
 import { boostGates, hazards, sectors } from './layout.js';
-import { courseLength as length, roadPlan, roadProfile, floorAt, shoulder, approach, overGap as gapAt, lip, lipRun, lipRise } from './course-profile.js';
+import { courseLength as length, roadPlan, roadProfile, floorAt, shoulder, approach, overGap as gapAt, lip, lipRun, lipRise, railHeight } from './course-profile.js';
 import { cameraSubjects, fitBroadcast } from './camera-fit.js';
 
 const models = ['straight-wide','ramp-start-c','fan-standing-four','support-color-single-bottom',
@@ -79,6 +79,45 @@ function runningSurface(scene, straight, ramp) {
   }
   for(const g of gaps)section(ramp,g.from-lipRun,g.from,true,true);
   scene.add(builder.result(litVertices()));
+}
+function edgeGuards(scene) {
+  const rail=meshBuilder(), posts=[];
+  const enamel=new THREE.Color('#abc6bf'),outer=new THREE.Color('#5a807e');
+  const radius=.17, cuts=new Set([-.007,1.009]);
+  for(let i=0;i<=Math.ceil(length/.6);i++)cuts.add(i/Math.ceil(length/.6));
+  for(const gap of gaps){cuts.add(gap.from);cuts.add(gap.to);}
+  const sorted=[...cuts].sort((a,b)=>a-b);
+  function section(p,side){
+    const f=frame(p), edge=.7*f.scale, lane=side*(edge-radius);
+    // The simulator tests clearance at the centre of the sphere when its
+    // shell meets the outside edge. The rail top follows that same height.
+    const elevation=floorAt(p,lane)+railHeight;
+    const at=(distance,dy)=>[f.x+f.dz*(side*edge+distance),elevation+dy,f.z-f.dx*(side*edge+distance)];
+    return {f,edge,elevation,top:at(0,0),outside:at(side*.032,-.012),bottom:at(side*.032,-.054)};
+  }
+  function face(a,b,c,d,color){
+    const points=[a,b,c,d].map(point=>rail.vertex(point,color));
+    rail.indices.push(points[0],points[1],points[2],points[0],points[2],points[3]);
+  }
+  for(const side of [-1,1]){
+    let last=section(sorted[0],side);
+    for(let i=1;i<sorted.length;i++){
+      const p=sorted[i],next=section(p,side),mid=(p+sorted[i-1])/2;
+      if(!gapAt(mid)){
+        face(last.top,next.top,next.outside,last.outside,enamel);
+        face(last.outside,next.outside,next.bottom,last.bottom,outer);
+        if(i%4===0){
+          const bottom=floorAt(p,side*next.edge),h=Math.max(.025,next.elevation-bottom);
+          posts.push(transform(next.top[0],next.elevation-h/2,next.top[2],Math.atan2(next.f.dx,next.f.dz),.042,h,.048));
+        }
+      }
+      last=next;
+    }
+  }
+  scene.add(rail.result(litVertices()));
+  const uprights=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshStandardMaterial({color:'#76948f',roughness:.69}),posts.length);
+  posts.forEach((m,i)=>uprights.setMatrixAt(i,m));uprights.computeBoundingSphere();scene.add(uprights);
 }
 function paintRoad(scene) {
   const g=meshBuilder(),point=(p,x)=>{
@@ -440,7 +479,7 @@ export async function mountCourse(element, options={}) {
     if(renderer.getContext().isContextLost())throw new Error('WebGL became unavailable.');
     canvas.addEventListener('webglcontextlost',lost);
     runningSurface(scene,kit['straight-wide'].getObjectByProperty('isMesh',true),kit['ramp-start-c'].getObjectByProperty('isMesh',true));
-    paintRoad(scene);landscape(scene,kit);
+    paintRoad(scene);edgeGuards(scene);landscape(scene,kit);
     if(cameraView==='pov')scene.background=skyline();
     const furniture=fixtures(scene,kit);
     renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;

@@ -225,7 +225,7 @@ test('the road never folds over an inside curb and a twelve-marble pack remains 
     });
     for (let i=1;i<rows.length;i++) for (let j=0;j<i;j++) {
       const distance=Math.hypot(...centres[i].map((v,k)=>v-centres[j][k]));
-      assert.ok(distance>=(rows[i].radius+rows[j].radius)*.90,'marbles substantially intersected in world space');
+      assert.ok(distance>=(rows[i].radius+rows[j].radius)*.985,'marbles intersected in world space');
     }
   }
 });

@@ -80,6 +80,7 @@ const gaps=hazards.filter(h=>h.kind==='gap');
 const bumps=hazards.filter(h=>h.kind==='bumps');
 export const lipRun=2.10/courseLength;
 export const lipRise=.64;
+export const railHeight=.31;
 export function overGap(p){return gaps.find(h=>p>=h.from&&p<h.to);}
 export function approach(p){return gaps.find(h=>p>=h.from-lipRun&&p<h.from);}
 const rampSamples=[[0,0],[.272,.056],[.496,.208],[.684,.432],[.848,.704],[1,1]];

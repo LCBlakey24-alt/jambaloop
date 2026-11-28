@@ -40,8 +40,8 @@ input{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 12px;f
 #join-panel p{color:var(--soft);margin:.65em 0}
 #invite{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:var(--teal)}
 #qr{width:clamp(96px,14.5vw,245px);height:auto;border-radius:10px}
-#picks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-[data-pick]{text-align:left;display:flex;gap:10px;align-items:center;padding:.6em .75em}
+#picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+[data-pick]{min-width:0;text-align:left;display:flex;gap:10px;align-items:center;padding:.6em .75em}
 [data-pick] i,.ball{width:1.5em;height:1.5em;display:inline-grid;place-items:center;flex:none;background:var(--paint);color:#13272d;border:2px solid #f5f7e5;border-radius:50%;font-style:normal;font-weight:700;font-family:'House Sans',sans-serif}
 [data-pick][aria-pressed=true]{border:2px solid var(--paint);background:#103b3a}
 [data-pick] b,[data-pick] small{display:block;font-weight:400}
@@ -100,4 +100,45 @@ main[data-role=phone] #world,main[data-role=phone] #flat-course{top:29px}
   main[data-role=phone] header{margin-bottom:3px}main[data-role=phone] header a{min-height:33px}
   main[data-role=phone] #circuit{min-height:24svh}
   .powers button{min-height:49px}.progress-line{margin:.45em 0}#hazard{margin:.2em 0 .5em}
+}
+
+/* The room code and controls stay in view even when a player wins under a
+   long nickname. The result still contains the entire name at every size. */
+.room-heading > :first-child, .controls-strip > #status, [data-pick] > span{min-width:0}
+.room-heading h1, #status{overflow-wrap:anywhere}
+.room-heading .code-plate{flex:none}
+[data-pick] small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.host-controls:not(:has(button:not([hidden]))){display:none}
+main[data-phase=finished] .room-heading h1{font-size:clamp(1.6rem,3.6vw,4.2rem)}
+main[data-role=phone][data-spectating=true] .leaderboard{display:block}
+main[data-role=phone][data-phase=finished] .leaderboard{grid-column:1/-1}
+main[data-role=phone][data-spectating=true][data-phase=lobby] .leaderboard{grid-column:1/-1}
+main[data-role=phone][data-phase=finished] #rankings li b{
+  overflow-wrap:anywhere;white-space:normal;line-height:1.2;padding-block:3px
+}
+@media(min-width:681px) and (orientation:landscape){
+  main[data-role=phone] .room-grid,main[data-role=phone] .room-heading,main[data-role=phone] .controls-strip{max-width:1200px}
+  main[data-role=phone] .room-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+}
+@media(max-width:680px) and (orientation:portrait){
+  main[data-role=phone]{position:relative}
+  main[data-role=phone] .code-plate{position:absolute;right:12px;top:12px}
+  main[data-role=phone] .host-controls{width:100%;display:grid;grid-template-columns: minmax(0,.9fr) minmax(0,1.2fr)}
+  main[data-role=phone] .host-controls:not(:has(button:not([hidden]))){display:none}
+  main[data-role=phone] .host-controls button{padding:.42em .6em;line-height:1.16;font-size:.92rem}
+  main[data-role=phone] .controls-strip{min-height:0}
+  main[data-role=phone][data-spectating=true] #circuit{min-height:clamp(130px,25svh,265px)}
+}
+@media(max-height:480px) and (orientation:landscape){
+  main[data-role=phone] header{float:left;margin:0 14px 0 0}
+  main[data-role=phone] .room-heading{min-height:38px;margin:0 0 6px}
+  main[data-role=phone] .room-grid{clear:both}
+  main[data-role=phone] .room-heading h1{font-size:clamp(1.3rem,3.8vw,1.65rem)}
+  main[data-role=phone] .room-heading .label{font-size:.65rem}
+  main[data-role=phone] #picks{gap:5px;margin-top:5px}
+  main[data-role=phone] [data-pick]{padding:.25em .4em;min-height:44px}
+  main[data-role=phone] #pick-pages,main[data-role=phone] #ranking-pages{margin-top:4px}
+  main[data-role=phone] .controls-strip{margin:6px 0 0}
+  main[data-role=phone] .host-controls{flex-wrap:nowrap}
+  main[data-role=phone] .host-controls button{font-size:.86rem;min-height:44px;padding:.4em .55em}
 }

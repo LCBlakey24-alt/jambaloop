@@ -207,6 +207,7 @@ function render(next) {
   $('entry').hidden = true; $('room').hidden = false; $('practice').hidden = true;
   document.querySelector('main').dataset.role = host ? 'tv' : 'phone';
   document.querySelector('main').dataset.phase = next.phase;
+  document.querySelector('main').dataset.spectating = String(next.spectating || Boolean(driver?.finished));
   text($('phase-label'), lobby ? 'Marble Race' : finished ? 'Marble Race · Finish' : 'Marble Race · Live');
   const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
@@ -219,10 +220,11 @@ function render(next) {
     text($('invite'), url.host + ' · ' + next.code);
     if (next.qr && $('qr').getAttribute('src') !== next.qr) $('qr').src = next.qr;
   }
-  $('pick-panel').hidden = host || !lobby;
+  $('pick-panel').hidden = host || !lobby || next.spectating;
   if (!host && lobby) showPicks(next);
-  $('circuit').hidden = lobby;
-  $('phone-lane').hidden = host || !racing || !driver;
+  const showCircuit = racing || (finished && host);
+  $('circuit').hidden = !showCircuit;
+  $('phone-lane').hidden = host || !racing || !driver || driver.finished;
   if (driver && !host && racing) {
     const rank = next.racers.findIndex(r => r.id === driver.id) + 1;
     text($('own-name'), 'Race position'); text($('place'), '#' + rank + ' of ' + rows.length);
@@ -248,10 +250,20 @@ function render(next) {
   }
   text($('rank-heading'), lobby ? 'Marbles on the grid' : finished ? 'Finish order' : 'Race order');
   rankings(rows, owns, next.phase);
+  let finishStatus;
+  if (finished) {
+    if (driver) {
+      const place = 1 + next.racers.filter(row => row.finish < driver.finish).length;
+      finishStatus = 'You finished ' + place + ' of ' + rows.length + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.';
+    } else {
+      finishStatus = 'All ' + rows.length + ' racers have finished.';
+    }
+  }
   const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
     own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
-    finished ? (winnerTitle + ' First across the finish line.') : driver && !host ?
-    (driver.finished ? 'You finished. Watch the rest of the field.' : 'Boost for speed. Jump to clear obstacles.') : 'First across the finish line wins.';
+    finished ? finishStatus : driver && !host ?
+    (driver.finished ? 'You finished. Watch the rest of the field.' : 'Boost for speed. Jump to clear obstacles.') :
+    next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
   text($('status'), status);
   $('start').hidden = !next.canControl || !lobby;
   $('start').disabled = next.picks.length < 2 || pending.has('start');
@@ -260,7 +272,11 @@ function render(next) {
   $('rematch').hidden = !next.canControl || !finished;
   $('exit').hidden = !next.canControl || racing;
   if (racing || finished && reset) sample(next.racers, reset);
-  selectScene(!lobby, !host && own ? {view:'pov', marbleId:own.id} : {view:'tv'});
+  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} : {view:'tv'});
+  if (reset) {
+    const target = finished && next.canControl ? $('rematch') : $('phase-heading');
+    target.focus({preventScroll:true});
+  }
 }
 
 async function sync() {
@@ -339,11 +355,19 @@ for (const marble of marbles) {
   button.addEventListener('click', () => { if (current?.own !== marble.id) action('pick', {id: marble.id}); });
   $('picks').append(button);
 }
-for (const [id, offset] of [['rank-prev', -1], ['rank-next', 1]]) {
-  $(id).onclick = () => { rankPage += offset; render(current); };
+function bindPager(back, forward, change) {
+  for (const [id, alternate, step] of [[back, forward, -1], [forward, back, 1]]) {
+    $(id).onclick = () => {
+      const usedFocus = document.activeElement === $(id);
+      change(step);
+      if (usedFocus && $(id).disabled && !$(alternate).disabled) {
+        $(alternate).focus({preventScroll:true});
+      }
+    };
+  }
 }
-$('next-picks').onclick = () => { pickPage++; showPicks(current); };
-$('previous-picks').onclick = () => { pickPage--; showPicks(current); };
+bindPager('rank-prev', 'rank-next', step => { rankPage += step; render(current); });
+bindPager('previous-picks', 'next-picks', step => { pickPage += step; showPicks(current); });
 for (const name of ['start','rematch','exit']) $(name).onclick = () => action(name);
 for (const name of ['boost','jump']) $(name).onclick = () => {
   const driver = current?.racers.find(r => r.id === current.own);

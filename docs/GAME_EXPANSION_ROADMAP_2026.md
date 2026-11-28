@@ -140,4 +140,4 @@ The 397-metre track drops about 42 metres through nine sectors. Gravity and bank
 
 Room sessions use the existing Jambaloop host, QR origin and player keys. Race physics runs on the server. Phones send an action and the expected charge count. A reconnecting phone resumes its original marble with its actual remaining charges. After a heat the host or captain can open another starting grid or return everyone to the games-night lobby.
 
-The playtest is available separately from the main game carousel. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.
+A [side-by-side practice replay still](previews/marble-race-cameras.webp) shows the TV following the lead group as Magma’s phone approaches Tide. Open Marble Race from the homepage game navigation. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.

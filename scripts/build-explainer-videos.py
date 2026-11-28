@@ -1,177 +1,171 @@
 #!/usr/bin/env python3
-"""Render the eleven existing game explainers.
+"""Build the narrated game films. JAMBALOOP_VIDEOS=wheel,shade selects a subset.
 
-Run from any directory with Node, ffmpeg and Pillow installed:
-    python scripts/build-explainer-videos.py
-The Fork film also uses numpy. Set JAMBALOOP_VIDEOS=tracks,board to rebuild a subset. The slide copy for most
-games comes from launcherCopy. Verify the overrides below whenever rules
-change. Music, cover art and fonts are existing self-hosted Jambaloop assets.
+Run with Node, Python 3, Pillow, NumPy, and ffmpeg. An optional --posters pass
+updates only the poster images. Each finished pair is staged before publication.
 """
 
-import atexit, json, os, shutil, subprocess, sys, tempfile
+import argparse
+from bisect import bisect_right
+from concurrent.futures import ProcessPoolExecutor
+from importlib import import_module
+import json
+from math import ceil
+import os
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-from PIL import Image, ImageDraw, ImageFont
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from PIL import Image
 
-root = Path(__file__).resolve().parent.parent
-stage = Path(tempfile.mkdtemp(prefix="jambaloop-videos-"))
-atexit.register(shutil.rmtree, stage, ignore_errors=True)
-script = """import {launcherCopy} from './public/home-launcher.js';
-import {identityOf} from './public/game-identities.js';
-import {modes} from './public/game-config.js';
-const ids='classic wheel board dice knockout punchline cards tracks bluff potato showdown'.split(' ');
-console.log(JSON.stringify(ids.map(id=>({id,name:modes.find(x=>x[0]===id)[1],...identityOf(id),...launcherCopy(id)}))));"""
-data = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=root, text=True))
-only = os.getenv("JAMBALOOP_VIDEOS")
-if only:
-    data = [item for item in data if item["id"] in only.split(",")]
-fonts = {
-    "classic": "outfit",
-    "wheel": "bungee",
-    "board": "cinzel",
-    "dice": "limelight",
-    "knockout": "anton",
-    "punchline": "bangers",
-    "cards": "fraunces",
-    "tracks": "russoone",
-    "bluff": "courierprime",
-    "potato": "lilitaone",
-    "showdown": "unbounded",
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "scripts/show-films"
+sys.path.insert(0, str(SOURCE))
+from soundtrack import mix
+
+STUDIOS = {
+    "trivia": "classic wheel board dice knockout",
+    "party": "punchline cards bluff samepage debate",
+    "action": "quizrace showdown catchup sketch potato",
+    "mystery": "bloodmoon shade dontlook brain spotlight",
+    "survey": "rare topanswers soclose wayoff moreless",
 }
-new = {
-    "knockout": [
-        "Everyone starts with three lives.",
-        "Wrong and missed answers cost a life. Eliminated players can watch.",
-        "Six levels get harder. If several players survive, a closest-number question decides it.",
-    ],
-    "showdown": [
-        "Players join two to four balanced teams.",
-        "Everyone answers on their own phone.",
-        "A team scores the average of its players’ points. The highest team score wins.",
-    ],
-}
+STUDIO = {mode: module for module, modes in STUDIOS.items() for mode in modes.split()}
+FPS = 24
 
 
-def run(game):
-    id = game["id"]
-    if id == "tracks":
-        subprocess.run([sys.executable, str(root / "scripts/build-fork-film.py")], check=True)
-        return id
-    steps = new.get(id, game["steps"])
-    ink = {"cards": "#ff9ab8", "punchline": "#ff9a98"}.get(id, game["accent"])
-    bg = game["bg"][1]
-    img = (
-        Image.open(root / "public/covers" / f"{id}.webp")
-        .convert("RGBA")
-        .resize((274, 274), Image.Resampling.LANCZOS)
+def build(job):
+    mode, poster_only = job
+    if mode == "tracks":
+        # The Fork film has its own cel animation, shot timing and soundtrack.
+        if poster_only:
+            return mode
+        subprocess.run(
+            [sys.executable, ROOT / "scripts/build-fork-film.py"], check=True
+        )
+        return mode
+    render = import_module(STUDIO[mode]).render
+    source = json.loads((SOURCE / "audio-source.json").read_text())[mode]
+    cues = source["cues"]
+    starts = [cue["start"] for cue in cues]
+    duration = source["duration"]
+    dest = ROOT / "public/videos"
+    scratch = ROOT / ".tmp"
+    scratch.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix=f"film-{mode}-", dir=scratch) as staging:
+        stage = Path(staging)
+        poster = render(mode, 0, 0.66, (cues[0]["end"] - starts[0]) * 0.66).convert(
+            "RGB"
+        )
+        poster.resize((960, 540), Image.Resampling.LANCZOS).save(
+            stage / "poster.jpg", quality=79, optimize=True, progressive=True
+        )
+        if not poster_only:
+            mix(mode, source, stage / "sound.m4a")
+            ffmpeg = [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-nostdin",
+                "-y",
+                "-filter_threads",
+                "1",
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-video_size",
+                "1280x720",
+                "-framerate",
+                str(FPS),
+                "-i",
+                "pipe:0",
+                "-i",
+                stage / "sound.m4a",
+                "-map",
+                "0:v",
+                "-map",
+                "1:a",
+                "-vf",
+                "scale=out_color_matrix=bt709",
+                "-c:v",
+                "libx264",
+                "-threads",
+                "2",
+                "-preset",
+                "veryfast",
+                "-profile:v",
+                "high",
+                "-level:v",
+                "3.1",
+                "-crf",
+                "23",
+                "-maxrate",
+                "3500k",
+                "-bufsize",
+                "7000k",
+                "-g",
+                "48",
+                "-pix_fmt",
+                "yuv420p",
+                "-colorspace",
+                "bt709",
+                "-color_primaries",
+                "bt709",
+                "-color_trc",
+                "bt709",
+                "-c:a",
+                "copy",
+                "-movflags",
+                "+faststart",
+                stage / "film.mp4",
+            ]
+            proc = subprocess.Popen(ffmpeg, stdin=subprocess.PIPE)
+            try:
+                for n in range(ceil(duration * FPS)):
+                    ts = n / FPS
+                    i = max(0, bisect_right(starts, ts) - 1)
+                    start = starts[i]
+                    end = starts[i + 1] if i + 1 < len(starts) else duration
+                    local = max(0, ts - start)
+                    u = min(1, local / (end - start))
+                    frame = render(mode, i, u, local)
+                    if frame.size != (1280, 720):
+                        raise ValueError(
+                            f"{mode} shot {i} at {ts} rendered {frame.size}"
+                        )
+                    proc.stdin.write(
+                        frame.tobytes()
+                        if frame.mode == "RGB"
+                        else frame.convert("RGB").tobytes()
+                    )
+                proc.stdin.close()
+                if proc.wait():
+                    raise RuntimeError(f"ffmpeg failed for {mode}")
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+            (stage / "film.mp4").replace(dest / f"{mode}.mp4")
+        (stage / "poster.jpg").replace(dest / f"{mode}.jpg")
+    print(f"Built {mode}", flush=True)
+    return mode
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--posters", action="store_true")
+    parser.add_argument("--jobs", type=int, default=2)
+    args = parser.parse_args()
+    selection = os.getenv("JAMBALOOP_VIDEOS")
+    modes = (
+        list(STUDIO) + ["tracks"]
+        if not selection
+        else list(dict.fromkeys(selection.split(",")))
     )
-    logo = Image.open(root / "public/branding/jambaloop-logo-white.webp").convert("RGBA")
-    logo.thumbnail((196, 42), Image.Resampling.LANCZOS)
-    regular = ImageFont.truetype(str(root / "public/fonts/dmsans.woff2"), 34)
-    title = ImageFont.truetype(str(root / "public/fonts" / f"{fonts[id]}.woff2"), 36)
-    label = ImageFont.truetype(str(root / "public/fonts/dmsans.woff2"), 19)
-    bold = ImageFont.truetype(str(root / "public/fonts/dmsans.woff2"), 23)
-    for i, step in enumerate(steps):
-        im = Image.new("RGB", (960, 540), bg)
-        d = ImageDraw.Draw(im)
-        d.rounded_rectangle((28, 28, 932, 512), radius=22, fill="#101626", outline=ink, width=2)
-        im.paste(logo, (54, 51), logo)
-        d.text((731, 59), f"HOW TO PLAY  ·  {i+1} / 3", font=label, fill="#d4d7e1")
-        d.rounded_rectangle((54, 126, 328, 400), radius=18, fill="#111725")
-        mask = Image.new("L", (274, 274))
-        ImageDraw.Draw(mask).rounded_rectangle((0, 0, 273, 273), radius=16, fill=255)
-        im.paste(img, (54, 126), mask)
-        d.rounded_rectangle((54, 126, 328, 400), radius=16, outline=ink, width=2)
-        d.text((365, 132), game["name"].upper(), font=title, fill=ink, stroke_width=0)
-        d.rounded_rectangle((365, 193, 427, 229), radius=18, fill=ink)
-        d.text((384, 195), str(i + 1), font=bold, fill="#101626")
-        words = step.split()
-        lines = []
-        line = ""
-        for word in words:
-            candidate = (line + " " + word).strip()
-            if d.textlength(candidate, font=regular) > 508 and line:
-                lines.append(line)
-                line = word
-            else:
-                line = candidate
-        if line:
-            lines.append(line)
-        for n, line in enumerate(lines):
-            d.text((365, 247 + n * 44), line, font=regular, fill="#f8f8fc")
-        d.text((56, 446), "WATCH TOGETHER  ·  PLAY ON YOUR PHONE", font=label, fill="#aebace")
-        for j in range(3):
-            d.rounded_rectangle(
-                (536 + j * 125, 463, 645 + j * 125, 469), radius=3, fill=ink if j == i else "#505467"
-            )
-        im.save(f"{stage}/{id}-{i}.png")
-        # Artwork and instruction card are isolated from the static stage for motion.
-        frame = im.convert("RGBA")
-        art = frame.crop((52, 124, 331, 403))
-        art.save(f"{stage}/{id}-art-{i}.png")
-        copy = frame.crop((360, 185, 924, 435))
-        copy.save(f"{stage}/{id}-copy-{i}.png")
-        base = im.copy()
-        erase = ImageDraw.Draw(base)
-        erase.rectangle((52, 124, 330, 402), fill="#101626")
-        erase.rectangle((360, 185, 923, 434), fill="#101626")
-        base.save(f"{stage}/{id}-base-{i}.png")
-        dot = Image.new("RGBA", (12, 12), (0, 0, 0, 0))
-        ImageDraw.Draw(dot).ellipse((1, 1, 10, 10), fill="#ffffff")
-        dot.save(f"{stage}/{id}-dot-{i}.png")
-    im = Image.open(f"{stage}/{id}-0.png").convert("RGB")
-    im.save(root / "public/videos" / f"{id}.jpg", quality=88, optimize=True)
-    # Three animated scenes. Both the illustrated card and the instructions
-    # move independently, then each scene clears before the next.
-    cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-filter_complex_threads", "1"]
-    for i in range(3):
-        for layer in ("base", "art", "copy", "dot"):
-            cmd += ["-loop", "1", "-framerate", "20", "-t", "8", "-i", f"{stage}/{id}-{layer}-{i}.png"]
-    cmd += ["-stream_loop", "-1", "-i", str(root / "public/audio/music" / f"game-{id}.mp3")]
-    filters = []
-    for i in range(3):
-        bg, art, copy, dot = i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3
-        filters.append(
-            f"[{bg}:v][{art}:v]overlay=x='52+8*sin(2*PI*t/4)':y='124+6*sin(2*PI*t/5)':shortest=1[art{i}]"
-        )
-        filters.append(f"[{copy}:v]format=rgba,fade=t=in:st=0:d=0.45:alpha=1[text{i}]")
-        filters.append(
-            f"[art{i}][text{i}]overlay=x='360+if(lt(t,0.6),45*(1-t/0.6),0)':y=185:shortest=1[stage{i}]"
-        )
-        filters.append(
-            f"[stage{i}][{dot}:v]overlay=x='{536+i*125}+100*t/8':y=460:shortest=1,fade=t=in:st=0:d=0.25,fade=t=out:st=7.75:d=0.25,format=yuv420p[v{i}]"
-        )
-    filters.append("[v0][v1][v2]concat=n=3:v=1:a=0[v]")
-    filters.append("[12:a]volume=0.32,afade=t=in:st=0:d=0.4,afade=t=out:st=23:d=1[a]")
-    cmd += [
-        "-filter_complex",
-        ";".join(filters),
-        "-map",
-        "[v]",
-        "-map",
-        "[a]",
-        "-t",
-        "24",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        "28",
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "64k",
-        "-movflags",
-        "+faststart",
-        str(root / "public/videos" / f"{id}.mp4"),
-    ]
-    subprocess.run(cmd, check=True)
-    return id
-
-
-with ThreadPoolExecutor(max_workers=2) as pool:
-    for id in pool.map(run, data):
-        print("built", id, flush=True)
+    unknown = set(modes) - set(STUDIO) - {"tracks"}
+    if unknown:
+        parser.error(f"Unknown game(s): {', '.join(sorted(unknown))}")
+    tasks = [(mode, args.posters) for mode in modes]
+    with ProcessPoolExecutor(max_workers=min(len(tasks), max(1, args.jobs))) as pool:
+        list(pool.map(build, tasks))

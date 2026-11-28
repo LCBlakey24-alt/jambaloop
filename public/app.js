@@ -28,6 +28,7 @@ import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
 import { momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { createPromptReader } from './prompt-reader.js';
 import { openFilmGuide } from './game-film.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playTowerImpact } from './sound-cues.js';
@@ -44,7 +45,7 @@ import {connectSketchPainter,paintSketchBoard,clearSketch} from './sketch-canvas
 import { openLibrary, savedQuizzes } from './quiz-editor.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer } from './answer-controls.js';
 import { demoView, explainer, hasDemo, practiceView, samples } from './learning.js';
-import { choose2DGraphics, hasTouchscreen, isTvScreen, prefers2DGraphics, prepareTvScreen, readScreenChoice, rememberScreen, screenReport } from './device.js';
+import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
 import { isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, teamList, teamScoreboard, wheelView } from './game-views.js';
@@ -91,7 +92,7 @@ let offset = 0;
 let submittingAnswer;
 let raceSending = false;
 let raceTrackView;
-// One persistent WebGL circuit per race on the TV; re-attached after renders.
+// Each screen keeps its own WebGL context across question and race updates.
 let race3d;
 let race3dLoading;
 let race3dFailed;
@@ -203,13 +204,6 @@ function previewStyle(id) {
 
 function renderGraphics(s, previous, animateRoll) {
   const current = app.querySelector('#board-stage, .wheel-frame');
-  // The HTML board/dice already contains the authoritative positions and faces.
-  if (current?.id === 'board-stage' && prefers2DGraphics()) {
-    current.dataset.flat = 'true';
-    boardDisplay?.dispose();
-    boardDisplay = undefined;
-    return;
-  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration = () => reduced ? 0 : Math.max(0, (s.motion?.ends ?? 0) - Date.now() - offset);
   if (previous && current) {
@@ -228,11 +222,12 @@ function renderGraphics(s, previous, animateRoll) {
   if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
   boardModule ??= import('./board.js');
   boardModule.then(({ mountTable }) => {
-    if (current.isConnected && !prefers2DGraphics()) boardDisplay = mountTable(current, s, duration(), hit => {
+    if (current.isConnected) boardDisplay = mountTable(current, s, duration(), hit => {
       if (soundEnabled) playTowerImpact(sound, hit);
     });
   }).catch(() => {
-    // The team positions and dice result remain available on devices without WebGL.
+    // The HTML board stays playable if this browser cannot initialise WebGL.
+    current.dataset.flat = 'true';
   }).finally(() => {
     delete current.dataset.pending;
   });
@@ -264,7 +259,8 @@ function updateQuizRaceVisuals() {
       set('[data-race-clock]',`${Math.floor(Math.max(0,at-3000)/60000)}:${String(Math.floor(Math.max(0,at-3000)/1000)%60).padStart(2,'0')}`);
       const bar=app.querySelector('[data-replay-progress]');if(bar)bar.style.width=Math.min(100,100*play/loaded.timeline.duration).toFixed(1)+'%';
       const slowBadge=app.querySelector('[data-replay-slow]');if(slowBadge&&slowBadge.hidden===slow)slowBadge.hidden=!slow;
-      racers.forEach(r=>{const row=[...app.querySelectorAll('[data-race-rank]')].find(node=>node.dataset.raceRank===r.id);if(!row)return;
+      const rows=new Map(Array.from(app.querySelectorAll('[data-race-rank]'),row=>[row.dataset.raceRank,row]));
+      racers.forEach(r=>{const row=rows.get(r.id);if(!row)return;
         const rank=row.querySelector('.race-position');if(rank&&rank.textContent!==String(r.position))rank.textContent=r.position;
         // The rows move into the order of that moment, so the replay does not give the result away.
         if(row.style.order!==String(r.position))row.style.order=r.position;
@@ -300,7 +296,9 @@ function updateQuizRaceVisuals() {
     set('[data-race-speed]',(current?.speed??1)>1.04?'BOOSTING':(current?.speed??1)<.96?'SLOWED':current?.slip?'SLIPSTREAM':'CRUISING');
     if(own.question)set('[data-race-deadline]',Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s');
   }
-  snapshot.racers.forEach(r=>{const row=[...app.querySelectorAll('[data-race-rank]')].find(node=>node.dataset.raceRank===r.id);if(!row)return;
+  // Standings rows exist on the broadcast only; phones spend their frame budget on driving.
+  const rows=session.host ? app.querySelectorAll('[data-race-rank]') : [];
+  rows.forEach(row=>{const r=snapshot.racers.find(racer=>racer.id===row.dataset.raceRank);if(!r)return;
     const rank=row.querySelector('.race-position');if(rank)rank.textContent=r.position;
     if(row.style.order!==String(r.position))row.style.order=r.position;
     const percent=Math.min(100,Math.round(100*r.distance/snapshot.length));
@@ -790,17 +788,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="phone">This is a phone</button>
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
-    <label class="switch-row screen-graphics" for="use-2d-graphics"><input id="use-2d-graphics" type="checkbox" ${prefers2DGraphics() ? 'checked' : ''}>
-      <span>Use 2D boards and racing<small>Lightweight graphics for Board Race, Dice Rally and Quiz Race on this device.</small></span></label>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
-    const graphicsChoice = content.querySelector('#use-2d-graphics');
-    graphicsChoice.addEventListener('change', () => choose2DGraphics(graphicsChoice.checked));
-    // TV remotes send Enter for OK. Browsers use Space for native checkboxes.
-    graphicsChoice.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      if (!event.repeat) graphicsChoice.click();
-    });
   } else {
     content.innerHTML = `<div class="eyebrow">QUIZ NIGHT</div><h2>How to play</h2><ol>
     <li>Host a game in the TV browser or connect a laptop to the TV. Choose a game mode and create a room.</li>
@@ -848,6 +836,7 @@ document.addEventListener('input', event => { if (event.target.closest?.('#join-
 let pendingJoin;
 
 function startSession(next) {
+  promptReader.cancel();
   stream?.abort();
   stream = undefined;
   lastUpdate = 0;
@@ -886,7 +875,7 @@ function startSession(next) {
 
 function leave() {
   closeWelcome();
-  stopReading();
+  promptReader.cancel();
   closeGuide();
   stopMusic();
   stream?.abort();
@@ -978,7 +967,7 @@ document.addEventListener('submit', async event => {
       dialog.close();
       await refresh();
     } else if (form.id === 'host-form') {
-      const room = await api('', settings);
+      const room = await api('', { ...settings, seenQuestions: readQuestionHistory() });
       startSession({ code: room.code, key: room.host, host: true });
     } else {
       const known = rememberedPlayer(code);
@@ -1354,12 +1343,12 @@ function render(s) {
     ${Array.from({ length: s.total }, (_, index) => `<i class="${index < completed ? 'done' : index === s.index ? 'current' : ''}"></i>`).join('')}</div>` : '';
   // Once play starts, the TV is locked to the game: chrome hides until summoned.
   const immersive = host && !['lobby', 'waiting'].includes(s.phase);
-  loadLiveArt(['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode);
+  loadLiveArt(['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode, { controller: !host });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
   app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
-      <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
+      <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
       ${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
@@ -1367,7 +1356,7 @@ function render(s) {
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
-    ${host && soundEnabled && canReadAloud() ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="This device reads each question aloud">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
+    ${host && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
@@ -1423,21 +1412,29 @@ function render(s) {
   if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if(s.mode!=='quizrace'&&race3d) disposeRace3d();
+  if((s.mode!=='quizrace'||!s.race)&&(race3d||race3dLoading)) disposeRace3d();
   if(s.mode==='quizrace' && s.race){
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
-    // Each league race is on its own circuit, so the 3D scene is rebuilt for it.
-    const raceKey=s.code+'/'+s.game+'/'+(s.race.course??s.raceLength)+'/'+s.race.track;
-    const stage=host && !prefers2DGraphics() ? app.querySelector('.race-track-wrap') : null;
+    const stageSelector=host ? '.race-track-wrap' : '.race-driver-view';
+    const stage=app.querySelector(stageSelector);
+    const course=s.race.course??s.raceLength;
+    const raceKey=[s.code,s.game,course,s.race.track,host?'broadcast':s.player?.id].join('/');
     if(!stage||race3d?.key!==raceKey&&race3dLoading!==raceKey) disposeRace3d();
     if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey){
       race3dLoading=raceKey;
-      import('./race-3d.js').then(({mountRace3D})=>{
-        if(race3dLoading!==raceKey||race3d||prefers2DGraphics())return;
-        race3d=mountRace3D({key:raceKey,track:s.race.track,course:s.race.course??s.raceLength,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-        race3d.attach(app.querySelector('.race-track-wrap'));
-      }).catch(()=>{ race3dLoading=undefined; race3dFailed=raceKey; /* No WebGL: the SVG track (or the phone's drawn view) remains, and this race does not try again. */ });
+      const loader=host ? import('./race-3d.js').then(module=>module.mountRace3D)
+                        : import('./race-driver.js').then(module=>module.mountRaceDriver);
+      loader.then(mount=>{
+        const activeStage=app.querySelector(stageSelector);
+        if(race3dLoading!==raceKey||race3d||!activeStage)return;
+        race3d=mount({key:raceKey,track:s.race.track,course,playerId:s.player?.id,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
+        race3d.attach(activeStage);
+      }).catch(()=>{
+        if(race3dLoading!==raceKey)return;
+        disposeRace3d();
+        race3dFailed=raceKey; // Unsupported graphics: keep the fallback and all answer controls.
+      });
     }
     race3d?.attach(stage);
     // The 3D circuit draws when ready; otherwise the SVG track does.
@@ -1592,6 +1589,7 @@ function answerCount(state) {
 }
 
 function setConnectionStatus(value) {
+  if (value) promptReader.cancel();
   reconnecting = value;
   const strip = document.querySelector('#reconnect-status');
   if (strip) strip.hidden = !value;
@@ -1613,7 +1611,6 @@ function receive(next, current) {
     }
     else if (next.mode === 'potato' && next.party?.passes > state.party?.passes) playCue(sound, next.mode, 'pass');
     soundMoments(before, after);
-    readQuestion(next);
     raceCommentary(before, after);
     bloodmoonCommentary(state, next);
     showCommentary(state, next);
@@ -1626,7 +1623,12 @@ function receive(next, current) {
   const welcomeMoved = current.host && (state?.welcome ?? null) !== (next.welcome ?? null);
   const briefingMoved = current.host && ((state?.briefing ?? null) !== (next.briefing ?? null) || (next.briefing && state?.mode !== next.mode));
   if (!current.host && (['playing', 'skipping'].includes(next.welcome) || next.phase === 'finished')) markReturning();
+  // The public debate is visible on both screens. Record each draw once;
+  // waiting spectators and repeated connection updates add no history.
+  if (next.mode === 'debate' && next.phase.startsWith('debate-') && next.party?.historyId !== state?.party?.historyId)
+    rememberQuestion(next.party?.historyId);
   state = next;
+  readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
   if (!current.host) {
     rememberQuestion(next.question?.historyId);
@@ -1789,16 +1791,16 @@ function raceCommentary(before, next) {
   if (first && second && first.distance > length * 0.4 && first.distance - second.distance < length * 0.015) call('close', 20000);
 }
 
-// "Read questions aloud": an opt-in TV setting. The device's own voice reads
-// each public question as it opens; the hosts' recorded lines go first.
 let readQuestions = stored('jambaloop-read-aloud') === '1';
-let lastReadKey;
+const promptReader = createPromptReader({
+  speak: readAloud, stop: stopReading,
+  remembered: () => { try { return sessionStorage.getItem('jambaloop-heard-round'); } catch { return null; } },
+  remember: key => { try { sessionStorage.setItem('jambaloop-heard-round', key); } catch { /* Optional on restricted TVs. */ } },
+  now: () => Date.now() + offset,
+});
 function readQuestion(next) {
-  const [key, text] = publicPrompt(next) ?? [];
-  if (!key) { if (lastReadKey) { lastReadKey = undefined; stopReading(); } return; }
-  if (key === lastReadKey) return;
-  lastReadKey = key;
-  if (readQuestions && soundEnabled) setTimeout(() => { if (lastReadKey === key) readAloud(text); }, 1100);
+  const enabled = session?.host && soundEnabled && readQuestions && !document.hidden && !reconnecting && !next?.pausedAt;
+  promptReader.update(enabled ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
 }
 
 /** The waiting room has the house music; after that, the game in view has its own. */
@@ -2666,7 +2668,7 @@ document.addEventListener('click', async event => {
       const settings = chosen ? partySettings(chosen, previewTheme) : { mode: 'classic', category: 'mixed', count: 10, seconds: 20, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
       // A topic card starts a Classic Quiz party on that topic.
       if (chosen === 'classic' && categories.some(([id]) => id === button.dataset.category)) settings.category = button.dataset.category;
-      const room = await api('', { ...settings, picker: true });
+      const room = await api('', { ...settings, picker: true, seenQuestions: readQuestionHistory() });
       startSession({ code: room.code, key: room.host, host: true });
     } catch (error) {
       if (message) message.textContent = error.message;
@@ -2690,7 +2692,7 @@ document.addEventListener('click', async event => {
     } else if (action === 'read-aloud') {
       readQuestions = !readQuestions;
       store('jambaloop-read-aloud', readQuestions ? '1' : '0');
-      if (!readQuestions) stopReading();
+      readQuestion(state);
       render(state);
     } else if (action === 'sound') {
       soundEnabled = !soundEnabled;
@@ -2701,7 +2703,8 @@ document.addEventListener('click', async event => {
         playSfx(sound, 'ui-switch', { volume: 0.5 });
         preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
         roomMusic(state);
-      } else { stopMusic(); stopReading(); }
+      } else stopMusic();
+      readQuestion(state);
       render(state);
       updateTimer();
     } else if (action === 'fullscreen') {
@@ -2915,7 +2918,9 @@ window.addEventListener('pageshow', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') reconnectNow();
+  else promptReader.cancel();
 });
+window.addEventListener('pagehide', () => promptReader.cancel());
 setInterval(() => {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 26000) stream.abort();

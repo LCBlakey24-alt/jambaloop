@@ -1624,6 +1624,10 @@ function setConnectionStatus(value) {
 
 function receive(next, current) {
   if (current !== session || next.revision < (state?.revision ?? -1)) return;
+  if (next.marblePreview) {
+    location.replace('/marble-preview/room.html?room=' + encodeURIComponent(current.code));
+    return;
+  }
   offset = next.now - Date.now();
   setConnectionStatus(false);
   if (soundEnabled && current.host && state) {

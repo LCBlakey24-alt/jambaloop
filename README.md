@@ -6,6 +6,8 @@ This is an active development project. Draft pull requests are not necessarily d
 
 This development branch includes 26 games with a big-screen host, phone controllers and game-specific player limits. Some trivia paths are configured for large rooms, but the 300-player ceiling is not a verified load-test result. The question library includes multiple-choice, true-or-false, closest-number, and put-in-order formats, plus separate original prompt banks for the newer game-show modes. Choose from Jambaloop Classic, Christmas, Neon Arcade, and Winter Lodge visual styles. Christmas is a selectable category. Turn on **Include Christmas questions** to add it to Mixed Bag, Spin the Wheel, or Board Race.
 
+**Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
+
 ## Development roadmap and Claude Code handoff — 24 November 2026
 
 **November 25 snapshot** — 19 playable game modes (historical status: [docs/STATUS_2026-11-25.md](docs/STATUS_2026-11-25.md)). **Planned concepts are not live features.** Jambaloop's current core is a big-screen host with player phones, guest room codes and server-authoritative gameplay.

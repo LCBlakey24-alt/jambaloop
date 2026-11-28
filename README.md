@@ -207,7 +207,8 @@ No app store: phones install Jambaloop straight from the browser, and it then op
 - **iPhone and iPad:** in Safari, tap the Share button, then **Add to Home Screen**. The phone's home screen shows these steps.
 - The app is the website, so it never needs updating: new games appear by themselves. A QR code from the TV still opens the browser for guests who have not installed it.
 - Files: `public/manifest.webmanifest` (name, icons, colours), `public/app-icons/` (cut from the supplied logo), `public/sw.js` (shows `public/offline.html` when there is no internet; games and the room API never come from a cache), `public/install-app.js` (the install button). The TV is never offered it: the Fire TV has its own app.
-- Checked in Chrome: no installability errors, the button asks the browser, the offline page shows, the TV gets nothing. Not yet installed on a real phone.
+- **Updates:** game files are never cached by the app. A phone left open across a redeploy notices the new server build (`X-Jambaloop-Build` on room API replies, `public/app-build.js`) and reloads once, at most once per build and three times per tab, then rejoins its room if it still exists. Offline, the room strip and `offline.html` say that games are live and need a connection.
+- Checked in Chrome: no installability errors, the button asks the browser, the offline page shows, the TV gets nothing, and an update reloads a phone a bounded number of times and keeps its room. Not yet installed on a real phone.
 
 ### Playing on a TV stick (28 November 2026)
 

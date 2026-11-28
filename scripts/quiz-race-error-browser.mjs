@@ -46,11 +46,32 @@ try {
   assert.equal(pads[2].y, pads[3].y);
   assert.ok(pads[2].y > pads[0].y && pads[1].x > pads[0].x);
   assert.ok(pads.every(pad => pad.width >= 44 && pad.height >= 44));
+  // A delayed activation from an old, still-attached question must never
+  // consume a response against the newer question in the shared game state.
+  const ignoredOldCard = await page.locator('.race-question[data-question-id]').evaluate(question => {
+    const stale = question.cloneNode(true);
+    stale.dataset.questionId = '0';
+    question.after(stale);
+    stale.querySelector('[data-action="race-answer"]').click();
+    stale.remove();
+    return !question.querySelector('[data-action="race-answer"]').disabled;
+  });
+  assert.ok(ignoredOldCard, 'An old card cannot submit or disable the current question');
+  const ignoredOtherRace = await page.locator('.race-phone[data-race-round]').evaluate(phone => {
+    const stale = phone.cloneNode(true);
+    stale.dataset.raceRound = String(Number(phone.dataset.raceRound) + 1);
+    phone.after(stale);
+    stale.querySelector('[data-action="race-answer"]').click();
+    stale.remove();
+    return !phone.querySelector('[data-action="race-answer"]').disabled;
+  });
+  assert.ok(ignoredOtherRace, 'A matching question number from another race cannot submit');
   let intercepted = false;
   const endpoint = '**/api/rooms/' + code + '/race-answer';
   await page.route(endpoint, async route => {
     intercepted = true;
     const body = JSON.parse(route.request().postData());
+    assert.equal(body.raceRound, 0, 'The phone binds its answer to the displayed race');
     await route.continue({postData:JSON.stringify({...body, questionId:99999})});
   });
   await page.locator('[data-action="race-answer"]').first().click();
@@ -71,8 +92,57 @@ try {
   }, {timeout:10000});
   assert.equal((await page.locator('#game-error').innerText()).trim(),'',
     'Previous error should clear after a valid answer');
+
+  // A slow answer response may arrive after the server has issued the next
+  // question. That next card must be playable, and its own pending job must
+  // survive completion of the earlier request.
+  await page.locator('.race-question [data-action="race-answer"]').first().waitFor();
+  let releaseOld,releaseNew,recordOld,recordNew;
+  const oldBlocked=new Promise(resolve=>{releaseOld=resolve;});
+  const newBlocked=new Promise(resolve=>{releaseNew=resolve;});
+  const oldCaptured=new Promise(resolve=>{recordOld=resolve;});
+  const newCaptured=new Promise(resolve=>{recordNew=resolve;});
+  let firstRequest=true;
+  await page.route(endpoint,async route=>{
+    const body=route.request().postDataJSON();
+    if(firstRequest){
+      firstRequest=false;
+      const response=await route.fetch();
+      recordOld({body,status:response.status()});
+      await oldBlocked;
+      await route.fulfill({response});
+    }else{
+      recordNew(body);
+      await newBlocked;
+      await route.continue();
+    }
+  });
+  const delivered=id=>page.waitForResponse(response=>response.request().method()==='POST'
+    &&response.url().endsWith('/race-answer')&&response.request().postDataJSON().questionId===id);
+  try{
+    await page.locator('.race-question [data-action="race-answer"]').first().click();
+    const old=await oldCaptured;
+    assert.equal(old.status,204);
+    await page.waitForFunction(id=>Number(document.querySelector('[data-question-id]')?.dataset.questionId)>id,old.body.questionId,{timeout:2500});
+    const nextButton=page.locator('.race-question [data-action="race-answer"]').first();
+    assert.equal(await nextButton.isEnabled(),true,'The new question is playable while the old response is held');
+    await nextButton.click();
+    const newer=await Promise.race([newCaptured,page.waitForTimeout(2500).then(()=>{throw new Error('The new race question was blocked by the old pending answer');})]);
+    assert.ok(newer.questionId>old.body.questionId);
+    const olderResponse=delivered(old.body.questionId);
+    releaseOld();
+    assert.equal((await olderResponse).status(),204);
+    await page.waitForTimeout(100);
+    assert.equal(await nextButton.isEnabled(),false,'The older completion cannot unlock the newer pending question');
+    const newResponse=delivered(newer.questionId);
+    releaseNew();
+    assert.equal((await newResponse).status(),204);
+  }finally{
+    releaseOld();releaseNew();
+    await page.unroute(endpoint);
+  }
   assert.deepEqual(errors,[]);
-  console.log('PASS: stale Quiz Race action shows a lasting error; new valid answer succeeds');
+  console.log('PASS: stale race actions are isolated, valid answers succeed, and pending responses cannot block or unlock newer questions');
   await ctx.close();
 } finally {
   await browser.close();

@@ -3,17 +3,35 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const site=process.env.SITE||'http://127.0.0.1:32000';
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+// This suite exercises the real-time controls and commentary on the fallback circuit.
+// The separate Symbol Dash and driver-camera suites check both WebGL renderers.
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--disable-webgl','--autoplay-policy=no-user-gesture-required']});
 const errors=[];
+const presence=new AbortController();
 try{
   const api=await browser.newContext();
-  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'short'}})).json();
+  const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'long'}})).json();
   const players=[];for(const name of ['Ada','Bo'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
-  const tv=await open(host,true,{viewport:{width:1280,height:720}});
+  // Keep the second kart in this room while the graphical clients load.
+  const boLive=await fetch(site+'/api/rooms/'+code+'/live',{headers:{'x-game-key':players[1].key},signal:presence.signal});
+  assert.equal(boLive.status,200);
+  const tv=await open(host,true,{viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  // Record public UI events before the race. Reading the current caption after
+  // three other assertions loses short voice lines on faster hosted machines.
+  await tv.evaluate(()=>{
+    window.racePowerCalls={start:0,ram:false,shield:false};
+    new MutationObserver(()=>{
+      const caption=document.querySelector('.duo-caption[data-host="vince"]');
+      const text=caption?.textContent??'';
+      if(!window.racePowerCalls.start && /away we go|they.re off/i.test(text))window.racePowerCalls.start=performance.now();
+      if(/big hit|shunted|little bump/i.test(text))window.racePowerCalls.ram=true;
+      if([...document.querySelectorAll('.race-rank-status')].some(node=>node.textContent.includes('🛡')))window.racePowerCalls.shield=true;
+    }).observe(document.body,{subtree:true,childList:true,characterData:true});
+  });
   await tv.locator('[data-action="sound"]').waitFor({timeout:15000});await tv.locator('[data-action="sound"]').click();
-  const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});
   const ram=phone.locator('.race-power.is-ram'); const boost=phone.locator('.race-power.is-boost');
@@ -21,11 +39,15 @@ try{
   await phone.waitForFunction(()=>!document.querySelector('.race-power.is-ram')?.disabled,null,{timeout:15000});
   assert.match(await ram.innerText(),/Bo is alongside · 3 left/,'side by side off the line: Bo is alongside');
   await phone.screenshot({path:'browser-screenshots/race-powers-phone.png'});
+  // Race commentary intentionally leaves five seconds after a call before a hit
+  // can be announced. The opening line must also have left the narration channel.
+  await tv.waitForFunction(()=>window.racePowerCalls.start>0 &&
+    performance.now()-window.racePowerCalls.start>=5000 && !document.querySelector('.duo-caption'),null,{timeout:30000});
   await ram.click();
   await phone.waitForFunction(()=>/2 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.rams,2);
   assert.equal((await snap(players[1].key)).race.own.rammedBy,'Ada','Bo is told who nudged them');
-  await tv.waitForFunction(()=>document.querySelector('.duo-caption')?.dataset.host==='vince',null,{timeout:12000});
+  await tv.waitForFunction(()=>window.racePowerCalls.ram,null,{timeout:12000});
   console.log('PASS: Ada nudges Bo from her phone; Bo is slowed and told; Vince is on commentary');
   // The boost is armed for the next question, and stays armed until that question is answered.
   await boost.click();
@@ -41,8 +63,8 @@ try{
   await shield.click();
   await phone.waitForFunction(()=>/Up · \d+s/.test(document.querySelector('.race-power.is-shield')?.innerText??''),null,{timeout:8000});
   assert.equal((await snap(players[0].key)).race.own.shields,0);
-  await tv.waitForFunction(()=>[...document.querySelectorAll('.race-rank-status')].some(node=>node.textContent.includes('🛡')),null,{timeout:8000});
+  await tv.waitForFunction(()=>window.racePowerCalls.shield,null,{timeout:8000});
   console.log('PASS: the shield goes up from the phone and shows on the TV standings');
   const size=await phone.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(size.doc<=size.view+1,'no sideways scroll');
   assert.deepEqual(errors,[],'no page errors');
-}finally{await browser.close();}
+}finally{presence.abort();await browser.close();}

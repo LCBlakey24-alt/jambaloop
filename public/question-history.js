@@ -23,7 +23,9 @@ export function readQuestionHistory() {
 export function rememberQuestion(id) {
   if (!validQuestionHistoryId(id)) return;
   try {
-    const old = readQuestionHistory().filter(entry => entry !== id);
+    const history = readQuestionHistory();
+    if (history.at(-1) === id) return;
+    const old = history.filter(entry => entry !== id);
     old.push(id);
     localStorage.setItem(storageKey, JSON.stringify(old.slice(-questionHistoryLimit)));
   } catch { /* Privacy modes can disable local storage; the live game still works. */ }

@@ -29,26 +29,32 @@ test('every playable show has its own illustrated set and every stage prop is sh
   assert.equal(liveArtFamily('__proto__'), undefined);
 });
 
-test('rematches reuse the stylesheet, another family replaces it and a lobby clears it', () => {
-  let current;
-  let inserted = 0;
+test('TV and controller load their own styles, reuse them on rematch and clear them in the lobby', () => {
+  const links = new Set();
   const head = {
-    querySelector: () => current,
+    querySelector(selector) {
+      const attribute = selector.includes('controller-art') ? 'controllerArt' : 'liveArt';
+      return [...links].find(link => attribute in link.dataset);
+    },
     ownerDocument: { createElement: () => ({
       dataset: {},
-      remove() { current = undefined; },
-      replaceWith(link) { head.append(link); },
+      remove() { links.delete(this); },
+      replaceWith(link) { this.remove(); links.add(link); },
     }) },
-    append(link) { current = link; inserted++; },
+    append(link) { links.add(link); },
   };
-  loadLiveArt(undefined, head);
-  assert.equal(inserted, 0);
-  loadLiveArt('wheel', head);
-  assert.equal(current.href, '/live-art/trivia.css');
-  loadLiveArt('board', head);
-  assert.equal(inserted, 1);
-  loadLiveArt('tracks', head);
-  assert.equal(current.href, '/live-art/party.css');
-  loadLiveArt(undefined, head);
-  assert.equal(current, undefined);
+  const sources = () => [...links].map(link => link.href).sort();
+  loadLiveArt(undefined, {head});
+  assert.deepEqual(sources(), []);
+  loadLiveArt('wheel', {head});
+  assert.deepEqual(sources(), ['/live-art/trivia.css']);
+  const firstSheet = [...links][0];
+  loadLiveArt('board', {head});
+  assert.ok(links.has(firstSheet));
+  loadLiveArt('tracks', {head, controller:true});
+  assert.deepEqual(sources(), ['/live-art/controller.css', '/live-art/party.css']);
+  loadLiveArt('rare', {head, controller:true});
+  assert.deepEqual(sources(), ['/live-art/controller.css', '/live-art/survey.css']);
+  loadLiveArt(undefined, {head});
+  assert.equal(links.size, 0);
 });

@@ -3,25 +3,6 @@
 // pointer (the remote). So the TV is recognised three ways: by the browser saying it is a TV, by having no
 // touchscreen at all, or because someone pressed "This is my TV" (remembered on that device).
 const KEY = 'jambaloop-screen';
-const GRAPHICS_KEY = 'jambaloop-2d-graphics';
-let pageGraphicsChoice;
-
-export function prefers2DGraphics() {
-  if (pageGraphicsChoice !== undefined) return pageGraphicsChoice;
-  try { return globalThis.localStorage?.getItem(GRAPHICS_KEY) === '1'; }
-  catch { return false; }
-}
-
-export function choose2DGraphics(enabled) {
-  try {
-    if (enabled) localStorage.setItem(GRAPHICS_KEY, '1');
-    else localStorage.removeItem(GRAPHICS_KEY);
-    pageGraphicsChoice = undefined;
-  } catch {
-    pageGraphicsChoice = enabled;
-  }
-}
-
 // Fire TV model codes start with AFT; the rest are common smart-TV and console browser markers.
 // JambaloopTV is the Jambaloop Fire TV app (fire-tv-app/). Only names that mean a TV: brand names alone (Hisense, AQUOS) also appear on those brands' phones.
 const tvAgent = /\bJambaloopTV\b|\bAFT[A-Z0-9]{1,8}\b|AmazonWebAppPlatform|Android TV|Google ?TV|SMART-TV|SmartTV|\bTizen\b|Web0S|\bwebOS\b|NetCast|BRAVIA|HbbTV|\bCrKey\b|\bChromecast\b|AppleTV|\bRoku\b|VIDAA|Opera TV|PlayStation|\bXbox\b|\bViera\b|\bTV Safari\b/i;
@@ -60,6 +41,20 @@ export function screenKind(env = globalThis) {
 }
 export const isTvScreen = (env = globalThis) => screenKind(env) === 'tv';
 
+const LOADS = 'jambaloop-page-loads';
+/** Note this page load (and why, when the TV app says so), keeping the last ten. */
+export function recordPageLoad(env = globalThis) {
+  try {
+    const kind = env.performance?.getEntriesByType?.('navigation')?.[0]?.type ?? 'navigate';
+    const reason = new URLSearchParams(env.location?.search ?? '').get('back') ?? '';
+    const loads = JSON.parse(env.localStorage.getItem(LOADS) ?? '[]').slice(-9);
+    loads.push({ at: new Date().toISOString(), kind, reason });
+    env.localStorage.setItem(LOADS, JSON.stringify(loads));
+    return loads;
+  } catch { return []; }
+}
+const recentLoads = env => { try { return JSON.parse(env.localStorage.getItem(LOADS) ?? '[]'); } catch { return []; } };
+
 /** Everything the device reports, for the screen check (?device) when a TV is not recognised. */
 export function screenReport(env = globalThis) {
   const media = query => Boolean(env.matchMedia?.(query).matches);
@@ -69,6 +64,9 @@ export function screenReport(env = globalThis) {
     pixelRatio: env.devicePixelRatio, touchPoints: env.navigator?.maxTouchPoints ?? 0,
     pointer: media('(pointer: fine)') ? 'fine' : media('(pointer: coarse)') ? 'coarse' : media('(pointer: none)') ? 'none' : 'unknown',
     hover: media('(hover: hover)'),
+    // When the page last loaded: a reload here means the page really restarted (the TV app's engine was
+    // stopped, or the app was reopened); none means a flash came from the screen redrawing, not a reload.
+    loads: recentLoads(env).map(load => `${load.at.slice(5, 16).replace('T', ' ')} ${load.kind}${load.reason ? ' (' + load.reason + ')' : ''}`).join(' · ') || 'none recorded',
   };
 }
 

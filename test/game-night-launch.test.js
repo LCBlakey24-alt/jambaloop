@@ -1,0 +1,125 @@
+// Exercise the same settings and room endpoints used by the TV and the captain.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { after, before, test } from 'node:test';
+import { releasedGameIds } from '../released-games.js';
+import { partySettings } from '../public/game-night.js';
+
+let server;
+let origin;
+before(async () => {
+  server = spawn(process.execPath, ['server.js'], {
+    env: { ...process.env, PORT: '0', PUBLIC_URL: '' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const [output] = await once(server.stdout, 'data');
+  origin = String(output).match(/http:\/\/localhost:\d+/)[0];
+});
+after(() => server?.kill());
+
+async function request(path, key, body, expected = 200) {
+  const response = await fetch(origin + '/api/rooms' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', ...(key && { 'x-game-key': key }) },
+    body: JSON.stringify(body),
+  });
+  const data = response.status === 204 ? undefined : await response.json();
+  assert.equal(response.status, expected, path + ' ' + JSON.stringify(data));
+  return data;
+}
+
+// Five seats can start every released game, including Bloodmoon and Debate.
+async function createRoom(settings) {
+  const room = await request('', undefined, { mode: 'classic', category: 'mixed', count: 5, seconds: 0, ...settings }, 201);
+  const path = '/' + room.code;
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]);
+  const captain = await request(path + '/join', undefined, { name: 'Morgan', avatar: 'data:image/jpeg;base64,' + jpeg.toString('base64') }, 201);
+  const guests = await Promise.all(['Jo', 'Val', 'Sam', 'Kit'].map(name =>
+    request(path + '/join', undefined, { name }, 201)));
+  return { ...room, path, captain: captain.key, guest: guests[0].key, jpeg,
+    state: (key = room.host) => request(path, key) };
+}
+
+function advance(room, key, snapshot) {
+  const { game, phase, index, lobbyVersion } = snapshot;
+  return request(room.path + '/advance', key, { game, phase, index, lobbyVersion }, 204);
+}
+
+for (const controller of ['host', 'captain']) {
+  test(controller + ' can browse and select every released game from the party carousel', async t => {
+    const room = await createRoom({ picker: true });
+    for (const mode of releasedGameIds) {
+      await t.test(mode, async () => {
+        const { game } = await room.state();
+        const key = room[controller];
+        await request(room.path + '/browse', key, { open: true, skipIntro: true, game }, 204);
+        await request(room.path + '/browse', key, { game, mode }, 204);
+        const browsing = await room.state(room.guest);
+        assert.equal(browsing.picker.mode, mode);
+        await request(room.path + '/configure', key, {
+          ...partySettings(mode, browsing.theme), game, lobbyVersion: browsing.lobbyVersion,
+        }, 204);
+        const selected = await room.state(room.guest);
+        assert.equal(selected.mode, mode);
+        assert.equal(selected.picker, undefined);
+        assert.equal(selected.phase, 'lobby');
+        assert.equal(selected.playerCount, 5);
+      });
+    }
+  });
+}
+
+const oneQuestion = { title: 'Game night warm-up', questions: [
+  { type: 'boolean', prompt: 'A triangle has three sides.', correct: 0 },
+] };
+
+for (const [index, mode] of releasedGameIds.entries()) {
+  test('a finished game hands off to a playable ' + mode + ' without losing phones or standings', async () => {
+    const room = await createRoom({ customQuiz: oneQuestion });
+    const lobby = await room.state();
+    const key = index % 2 ? room.captain : room.host;
+    const later = mode === 'classic' ? 'wheel' : 'classic';
+    await request(room.path + '/playlist', key, {
+      queue: [mode, later], version: lobby.night.version, game: lobby.game,
+    }, 204);
+    await advance(room, key, lobby);
+    const question = await room.state();
+    await request(room.path + '/answer', room.captain, { game: question.game, index: question.index, option: 0 }, 204);
+    await advance(room, key, question);
+    await advance(room, key, await room.state());
+    const finished = await room.state();
+    assert.equal(finished.phase, 'finished');
+    assert.equal(finished.night.standings.length, 5);
+    assert.equal(finished.night.standings[0].name, 'Morgan');
+    assert.equal(finished.night.standings[0].stars, 3);
+    assert.equal(finished.night.standings[0].wins, 1);
+
+    const handoff = { game: finished.game, version: finished.night.version };
+    await request(room.path + '/playlist/next', room.guest, handoff, 403);
+    await request(room.path + '/playlist/next', key, handoff, 204);
+    await request(room.path + '/playlist/next', key, handoff, 409);
+    const next = await room.state();
+    assert.equal(next.mode, mode);
+    assert.equal(next.game, finished.game + 1);
+    assert.equal(next.phase, 'lobby');
+    assert.equal(next.captainId, lobby.captainId);
+    assert.deepEqual(next.roster, lobby.roster);
+    assert.deepEqual(next.night.queue, [later]);
+    assert.equal(next.night.played, finished.night.played + 1);
+    assert.deepEqual(next.night.standings, finished.night.standings);
+    const reconnected = await room.state(room.captain);
+    assert.ok(reconnected.isCaptain);
+    assert.equal(reconnected.player.id, lobby.captainId);
+    assert.deepEqual(reconnected.night.standings, finished.night.standings);
+    const photo = await fetch(origin + reconnected.player.avatar, { headers: { 'x-game-key': room.guest } });
+    assert.equal(photo.status, 200);
+    assert.deepEqual(Buffer.from(await photo.arrayBuffer()), room.jpeg);
+    await advance(room, key, next);
+    const live = await room.state(room.guest);
+    assert.equal(live.mode, mode);
+    assert.ok(!['lobby','finished','waiting'].includes(live.phase), mode + ' landed in ' + live.phase);
+    assert.equal(live.night.played, next.night.played);
+    assert.deepEqual(live.night.standings, next.night.standings);
+  });
+}

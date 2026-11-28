@@ -135,7 +135,7 @@
   }
   .host-screen[data-mode="debate"] .debate-stage > small { color: #f6c1a6; }
   .host-screen[data-mode="debate"] .debate-side { min-height: clamp(100px,19dvh,220px); }
-  .host-screen[data-mode="debate"] .debate-stage > [role="status"] { font-variant-numeric: tabular-nums; }
+  .host-screen[data-mode="debate"] .debate-stage > .debate-cue { font-variant-numeric: tabular-nums; }
   body.playing .host-screen[data-mode="tracks"] .fork-game {
     background: linear-gradient(180deg,#17201dc2 0,#15201be5 37%,#101917f5 80%), var(--live-set) center 45% / cover !important;
   }
@@ -259,5 +259,38 @@
     margin: 0;
     font: 680 clamp(21px,3.4dvh,42px)/1.15 var(--body),sans-serif;
     overflow-wrap: anywhere;
+  }
+}
+
+/* Speakers keep their own lectern colour even when only their side appears on the phone. */
+.game.player-only[data-mode="debate"] .debate-side[data-side="1"] {
+  --speaker-ink: #572918;
+  --speaker-paper: #ffc6a4;
+  border-radius: 18px 18px 2px 18px;
+}
+.game.player-only[data-mode="debate"] .debate-stage {
+  gap: clamp(8px, 2dvh, 18px);
+}
+.game.player-only[data-mode="debate"] .debate-stage h1 {
+  font-size: clamp(19px, 5.6vw, 29px);
+  line-height: 1.16;
+}
+.game.player-only[data-mode="debate"] .debate-side {
+  min-height: 48px;
+  padding: clamp(8px,1.5dvh,20px) 12px;
+}
+.game.player-only[data-mode="debate"] .debate-side strong {
+  font-size: clamp(17px, 4.9vw, 25px);
+}
+@media (min-width: 761px) and (min-height: 520px) {
+  .game.host-screen[data-mode="debate"] .debate-stage h1 {
+    max-width: 32ch;
+    align-self: center;
+    font-size: clamp(32px,6.5dvh,78px);
+    line-height: 1.07;
+  }
+  .game.host-screen[data-mode="debate"] .debate-side strong {
+    font-size: clamp(24px,4.9dvh,56px);
+    line-height: 1.07;
   }
 }

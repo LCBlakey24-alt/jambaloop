@@ -9,7 +9,7 @@ import {liveArtFamily} from '../public/live-art.js';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
   headless:true, executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
-  args:['--no-sandbox','--disable-dev-shm-usage'],
+  args:['--no-sandbox','--disable-dev-shm-usage',...(process.argv.includes('--no-webgl') ? ['--disable-webgl'] : [])],
 });
 await mkdir('browser-screenshots',{recursive:true});
 const report=[];
@@ -29,7 +29,8 @@ async function checkPhone(code,key,mode) {
     await page.goto(site,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(mode=>{
       const game=document.querySelector('.game.player-only');
-      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(');
+      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(') &&
+        Boolean(getComputedStyle(game).getPropertyValue('--hand-mark').trim());
     },mode,{timeout:15000});
     const metrics=await page.evaluate(()=>{
       const game=document.querySelector('.game.player-only');
@@ -64,10 +65,9 @@ async function stageFor(mode,width,height) {
       assert.equal(joined.status(),201,mode+' player '+i+' could not join: '+await joined.text());
       if (i===1) phoneKey=(await joined.json()).key;
     }
-    await context.addInitScript(({code,key,flat})=>{
+    await context.addInitScript(({code,key})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));
-      if (flat) localStorage.setItem('jambaloop-2d-graphics','1');
-    },{code,key:hostKey,flat:process.argv.includes('--2d')});
+    },{code,key:hostKey});
     const page=await context.newPage();
     const javascriptErrors=[];
     const liveImages=new Set();

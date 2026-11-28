@@ -36,9 +36,15 @@ try{
 
   // 2. Captain taps next twice and swipes once: everyone follows.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};
-  for(const mode of ['wheel','board']){await captain.locator('[data-action="picker-step"][data-direction="1"]').click();await settle(mode);await captain.waitForTimeout(400);}
+  for(const mode of ['wheel','board']){await captain.locator('[data-action="picker-step"][data-direction="1"]').click();await settle(mode);}
   // A thumb flick to the left on the captain's 3D shelf.
-  const shelf=await captain.locator('.picker-carousel .carousel-track').boundingBox();
+  const shelfNode = captain.locator('.picker-carousel .carousel-track');
+  // Hover uses Playwright's visible/stable action checks before reading bounds;
+  // waiting an arbitrary number of milliseconds does not establish a hit target.
+  await shelfNode.hover();
+  const shelf=await shelfNode.boundingBox();
+  assert.ok(await shelfNode.evaluate((track, point) => track.contains(document.elementFromPoint(point.x, point.y)),
+    {x:shelf.x+shelf.width*.8, y:shelf.y+shelf.height/2}), 'the swipe starts on the visible shelf');
   await captain.mouse.move(shelf.x+shelf.width*.8,shelf.y+shelf.height/2);await captain.mouse.down();
   await captain.mouse.move(shelf.x+shelf.width*.2,shelf.y+shelf.height/2,{steps:6});await captain.mouse.up();
   assert.equal(await captain.locator('.game').getAttribute('data-mode'),'dice','the phone wears the browsed game too');
@@ -50,6 +56,29 @@ try{
   await captain.screenshot({path:'browser-screenshots/picker-captain.png'});
   console.log('PASS: the TV and other phones follow the captain');
 
+  // A flick can finish beyond the shelf. Pointer capture must deliver its
+  // release once without pressing whatever lies under the release point.
+  await shelfNode.hover();
+  const edge = await shelfNode.boundingBox();
+  const release = { x: 1, y: edge.y + edge.height / 2 };
+  assert.ok(await shelfNode.evaluate((track, point) => !track.contains(document.elementFromPoint(point.x, point.y)), release),
+    'the regression releases beyond the shelf and all of its cards');
+  let browses = 0;
+  const countBrowse = request => { if (request.method() === 'POST' && request.url().endsWith('/browse')) browses++; };
+  captain.on('request', countBrowse);
+  await captain.mouse.move(edge.x + edge.width * .8, edge.y + edge.height / 2);
+  await captain.mouse.down();
+  await captain.mouse.move(release.x, release.y, {steps:6});
+  await captain.mouse.up();
+  assert.equal(await captain.locator('.game').getAttribute('data-mode'), 'knockout', 'an off-shelf release still moves one game');
+  await settle('knockout');
+  assert.equal(browses, 1, 'the flick submits one browse and no accidental button click');
+  captain.off('request', countBrowse);
+  await tv.waitForFunction(() => document.querySelector('.game')?.dataset.mode === 'knockout');
+  await captain.locator('[data-action="picker-step"][data-direction="-1"]').click();
+  await settle('dice');
+  console.log('PASS: a pointer flick can finish outside the shelf without losing or duplicating the move');
+
   // 3. Play chooses the game and closes the carousel; it can be reopened.
   await captain.locator('[data-action="picker-play"]').click();
   await tv.locator('.lobby-game').waitFor({timeout:5000});
@@ -60,5 +89,50 @@ try{
   assert.equal((await snap(host)).picker.mode,'dice','reopens on the chosen game');
   for(const page of [tv,captain,guest]){const s=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(s.doc<=s.view+1,'no sideways scroll '+JSON.stringify(s));}
   console.log('PASS: Play chooses the game; Browse all games reopens the carousel');
+  // Don’t Look! previously sent a round count the server rejected. Reach its
+  // tile using actual captain taps and require the server to accept Play.
+  const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
+  const currentTile = captain.locator('.carousel-card[aria-current]');
+  // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
+  // (only the cards near the middle are drawn, so their count is not the number of games).
+  await currentTile.waitFor();
+  const gameCount = await captain.evaluate(async () => (await import('/game-config.js')).modes.length);
+  for (let step = 0; step < gameCount; step++) {
+    if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
+    const before = await currentTile.getAttribute('data-mode');
+    const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
+    await previous.tap();
+    assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
+    // The reply can arrive before the shelf redraws: read the new current card, not the old one.
+    await captain.waitForFunction(mode => document.querySelector('.carousel-card[aria-current]')?.dataset.mode !== mode, before, {timeout: 5000});
+  }
+  assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
+  const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
+  await captain.locator('[data-action="picker-play"]').tap();
+  const response = await configured;
+  assert.equal(response.status(), 204, 'captain configures Don’t Look!');
+  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .lobby-game').waitFor();
+  await guest.locator('.player-only[data-mode="dontlook"] .phone-lobby').waitFor();
+  assert.equal((await snap(host)).playerCount, 2);
+
+  // A short preset must offer a whole playable lineup for these two people.
+  await tv.locator('.night-panel [data-action="night"]').click();
+  await tv.locator('[data-night-edit="preset"][data-minutes="15"]').click();
+  const editor = tv.locator('.playlist-editor li > strong');
+  assert.deepEqual(await editor.allTextContents(), ['Hot Potato', 'So Close', 'More or Less']);
+  assert.equal(await tv.locator('select[name="queuedMode"] option[value="rare"]:disabled').count(), 1);
+  const saved = tv.waitForResponse(r => r.url().endsWith('/playlist') && r.request().method() === 'POST');
+  await tv.locator('#night-form button[type="submit"]').click();
+  const savedResponse = await saved;
+  assert.equal(savedResponse.status(), 204, 'two-player preset saves');
+  assert.deepEqual((await snap(host)).night.queue, ['potato', 'soclose', 'moreless']);
+  await tv.locator('.night-panel h2').filter({hasText:'Hot Potato'}).waitFor();
+  await captain.locator('.game[data-mode="dontlook"]').waitFor();
+  assert.equal((await snap(bo.key)).player.name, 'Bo', 'the guest remains in the same room');
+  await tv.locator('.host-screen button[data-action="advance"]:visible').first().click();
+  for (const screen of [tv, captain, guest]) {
+    await screen.locator('.game[data-mode="dontlook"][data-phase="look-ready"]').waitFor();
+  }
+  console.log('PASS: captain selects Don’t Look!, the two-player room saves a playable preset and both phones reach the first turn');
   assert.deepEqual(errors,[],'no console errors');
 }finally{await browser.close();}

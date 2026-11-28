@@ -2,23 +2,32 @@
 // names the measurement and source where definitions can affect the comparison.
 const nasa = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
 const usgsRivers = 'https://www.usgs.gov/water-science-school/science/rivers-world-worlds-longest-rivers';
-const rsc = 'https://periodic-table.rsc.org/';
-const nps = 'https://www.nps.gov/neri/planyourvisit/nrgbridge.htm';
+const iupac = 'https://iupac.org/wp-content/uploads/2022/07/IUPAC_Periodic_Table-04May22_CRA.pdf';
+const riverSources = 'https://www2.census.gov/library/publications/2010/compendia/statab/129ed/tables/geo.pdf';
+const newRiver = 'https://www.nps.gov/places/new-river-gorge-bridge.htm';
+const brooklynRegister = 'https://npgallery.nps.gov/GetAsset/763eefb2-3e0e-44e3-be5e-c7bdd9608e7b/';
+const brooklynDot = 'https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml';
+const nistUnits = 'https://www.nist.gov/system/files/documents/2025/12/30/appc-26-HB44-20251222.pdf';
+const reviewed = '2026-11-28';
 
 export const comparisons = [
-  {id:'planet-day-earth-mars', direction:'less', prompt:'Which planet has the shorter solar day?', options:[{label:'Earth',value:24},{label:'Mars',value:24.7}], unit:'hours', source:nasa},
-  {id:'planet-day-jupiter-saturn', direction:'more', prompt:'Which planet has the longer solar day?', options:[{label:'Jupiter',value:9.9},{label:'Saturn',value:10.7}], unit:'hours', source:nasa},
-  {id:'planet-width-earth-venus', direction:'more', prompt:'Which planet has the larger equatorial diameter?', options:[{label:'Earth',value:12756},{label:'Venus',value:12104}], unit:'km', source:nasa},
-  {id:'planet-width-uranus-neptune', direction:'less', prompt:'Which planet has the smaller equatorial diameter?', options:[{label:'Uranus',value:51118},{label:'Neptune',value:49528}], unit:'km', source:nasa},
-  {id:'planet-orbit-earth-venus', direction:'more', prompt:'Which planet takes longer to orbit the Sun?', options:[{label:'Venus',value:224.7},{label:'Earth',value:365.2}], unit:'Earth days', source:nasa},
-  {id:'river-arkansas-ohio', direction:'less', prompt:'Which river is shorter, according to the USGS estimates?', options:[{label:'Arkansas River',value:1469},{label:'Ohio River',value:1310}], unit:'miles', source:usgsRivers},
-  {id:'river-arkansas-colorado', direction:'more', prompt:'Which river is longer, according to the USGS estimates?', options:[{label:'Arkansas River',value:1469},{label:'Colorado River',value:1450}], unit:'miles', source:usgsRivers},
-  {id:'river-yukon-rio-grande', direction:'less', prompt:'Which river is shorter, according to the USGS estimates?', options:[{label:'Yukon River',value:1980},{label:'Rio Grande',value:1900}], unit:'miles', source:usgsRivers},
-  {id:'river-ohio-red', direction:'more', prompt:'Which river is longer, according to the USGS estimates?', options:[{label:'Ohio River',value:1310},{label:'Red River of the South',value:1290}], unit:'miles', source:usgsRivers},
-  {id:'river-missouri-mississippi', direction:'more', prompt:'Which river is longer, according to the USGS estimates?', options:[{label:'Missouri River',value:2540},{label:'Mississippi River',value:2340}], unit:'miles', source:usgsRivers},
-  {id:'element-copper-cobalt', direction:'less', prompt:'Which element has the lower atomic number?', options:[{label:'Copper',value:29},{label:'Cobalt',value:27}], unit:'protons', source:rsc},
-  {id:'element-potassium-calcium', direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Potassium',value:19},{label:'Calcium',value:20}], unit:'protons', source:rsc},
-  {id:'element-gold-platinum', direction:'less', prompt:'Which element has the lower atomic number?', options:[{label:'Gold',value:79},{label:'Platinum',value:78}], unit:'protons', source:rsc},
-  {id:'element-silver-cadmium', direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Silver',value:47},{label:'Cadmium',value:48}], unit:'protons', source:rsc},
-  {id:'bridge-brooklyn-new-river', direction:'more', prompt:'Which bridge is longer overall?', options:[{label:'Brooklyn Bridge',value:5989},{label:'New River Gorge Bridge',value:3030}], unit:'feet', source:[nps,'https://npgallery.nps.gov/GetAsset/763eefb2-3e0e-44e3-be5e-c7bdd9608e7b/']},
+  {id:'planet-day-earth-mars', direction:'less', prompt:'Which planet has the shorter solar day?', options:[{label:'Earth',value:24},{label:'Mars',value:24.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
+  {id:'planet-day-jupiter-saturn', direction:'more', prompt:'Which planet has the longer solar day?', options:[{label:'Jupiter',value:9.9},{label:'Saturn',value:10.7}], unit:'hours', source:nasa, reviewedOn:reviewed},
+  {id:'planet-width-earth-venus', direction:'more', prompt:'Which planet has the larger equatorial diameter?', options:[{label:'Earth',value:12756},{label:'Venus',value:12104}], unit:'km', source:nasa, reviewedOn:reviewed},
+  {id:'planet-width-uranus-neptune', direction:'less', prompt:'Which planet has the smaller equatorial diameter?', options:[{label:'Uranus',value:51118},{label:'Neptune',value:49528}], unit:'km', source:nasa, reviewedOn:reviewed},
+  {id:'planet-orbit-earth-venus', direction:'more', prompt:'Which planet takes longer to orbit the Sun?', options:[{label:'Venus',value:224.7},{label:'Earth',value:365.2}], unit:'Earth days', source:nasa, reviewedOn:reviewed},
+  {id:'river-arkansas-ohio', direction:'less', prompt:'Which river system has the shorter USGS source-to-mouth length?', options:[{label:'Arkansas River',value:1469},{label:'Ohio via the Allegheny',value:1310}], unit:'miles', source:[usgsRivers,riverSources], reviewedOn:reviewed},
+  {id:'river-arkansas-colorado', direction:'more', prompt:'Which river is longer, according to the USGS estimates?', options:[{label:'Arkansas River',value:1469},{label:'Colorado River',value:1450}], unit:'miles', source:usgsRivers, reviewedOn:reviewed},
+  {id:'river-yukon-rio-grande', direction:'less', prompt:'Which river is shorter, according to the USGS estimates?', options:[{label:'Yukon River',value:1980},{label:'Rio Grande',value:1900}], unit:'miles', source:usgsRivers, reviewedOn:reviewed},
+  {id:'river-ohio-red', direction:'more', prompt:'Which river system has the longer USGS source-to-mouth length?', options:[{label:'Ohio via the Allegheny',value:1310},{label:'Red River of the South',value:1290}], unit:'miles', source:[usgsRivers,riverSources], reviewedOn:reviewed},
+  {id:'river-missouri-mississippi', direction:'more', prompt:'Which river is longer, according to the USGS estimates?', options:[{label:'Missouri River',value:2540},{label:'Mississippi River',value:2340}], unit:'miles', source:usgsRivers, reviewedOn:reviewed},
+  {id:'element-copper-cobalt', direction:'less', prompt:'Which element has the lower atomic number?', options:[{label:'Copper',value:29},{label:'Cobalt',value:27}], unit:'protons', source:iupac, reviewedOn:reviewed},
+  {id:'element-potassium-calcium', direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Potassium',value:19},{label:'Calcium',value:20}], unit:'protons', source:iupac, reviewedOn:reviewed},
+  {id:'element-gold-platinum', direction:'less', prompt:'Which element has the lower atomic number?', options:[{label:'Gold',value:79},{label:'Platinum',value:78}], unit:'protons', source:iupac, reviewedOn:reviewed},
+  {id:'element-silver-cadmium', direction:'more', prompt:'Which element has the higher atomic number?', options:[{label:'Silver',value:47},{label:'Cadmium',value:48}], unit:'protons', source:iupac, reviewedOn:reviewed},
+  {id:'bridge-brooklyn-new-river', direction:'more', prompt:'Which bridge is longer overall in its National Park Service description?', options:[{label:'Brooklyn Bridge',value:5989},{label:'New River Gorge Bridge',value:3030.5}], unit:'feet', source:[brooklynRegister,newRiver], reviewedOn:reviewed},
+  {id:'bridge-main-span-brooklyn-new-river', direction:'more', prompt:'Which bridge crosses farther in a single main span?', options:[{label:'Brooklyn Bridge',value:1595.5},{label:'New River Gorge Bridge',value:1700}], unit:'feet', source:[brooklynDot,newRiver], reviewedOn:reviewed},
+  {id:'planet-escape-earth-venus', direction:'less', prompt:'Which planet has the lower escape speed at its surface?', options:[{label:'Venus',value:10.4},{label:'Earth',value:11.2}], unit:'km/s', source:nasa, reviewedOn:reviewed},
+  {id:'volume-quarts-dry-liquid', direction:'more', prompt:'Which US measure holds the larger volume?', options:[{label:'One dry quart',value:1.101},{label:'One liquid quart',value:0.946}], unit:'litres', source:nistUnits, reviewedOn:reviewed},
+  {id:'mass-ounce-troy-ordinary', direction:'less', prompt:'Which ounce weighs less on the same scale?', options:[{label:'One troy ounce',value:31.103},{label:'One avoirdupois ounce',value:28.350}], unit:'grams', source:nistUnits, reviewedOn:reviewed},
 ];

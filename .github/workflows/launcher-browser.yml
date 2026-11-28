@@ -165,6 +165,15 @@ jobs:
           node scripts/dont-look-browser.mjs
           node scripts/catch-up-browser.mjs
           node scripts/tv-immersive-browser.mjs
+      - name: Check every game at both TV sizes on a fresh room server
+        env:
+          SITE: http://127.0.0.1:32001
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32001 node server.js > /tmp/jambaloop-tv-matrix.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
           node scripts/tv-all-modes.mjs
       - name: Upload screen captures on success or failure
         if: always()

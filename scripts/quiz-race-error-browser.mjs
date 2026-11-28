@@ -36,6 +36,16 @@ try {
   });
   assert.equal(started.status(), 204, await started.text());
   await page.locator('[data-action="race-answer"]').first().waitFor({timeout:15000});
+  await page.waitForFunction(() => document.querySelector('link[data-live-art="action"]')?.sheet);
+  const pads = await page.locator('.race-options .race-answer').evaluateAll(buttons => buttons.map(button => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x, y, width, height };
+  }));
+  assert.equal(pads.length, 4);
+  assert.equal(pads[0].y, pads[1].y, 'The first two thumb targets share a row on a portrait phone');
+  assert.equal(pads[2].y, pads[3].y);
+  assert.ok(pads[2].y > pads[0].y && pads[1].x > pads[0].x);
+  assert.ok(pads.every(pad => pad.width >= 44 && pad.height >= 44));
   let intercepted = false;
   const endpoint = '**/api/rooms/' + code + '/race-answer';
   await page.route(endpoint, async route => {

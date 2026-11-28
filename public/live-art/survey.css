@@ -130,7 +130,7 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
 
 /* Keep the 34px gesture pitch used by the controller. The two arrow buttons sit
    beside three visible wheel positions so the submit and captain controls fit. */
-@media (max-width: 600px) and (orientation: portrait) {
+@media (max-width: 600px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
   .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-wheel {
     grid-template-columns: 46px minmax(0, 1fr);
     grid-template-rows: repeat(2, minmax(44px, 1fr));
@@ -161,14 +161,7 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
     grid-template-areas: 'wheel steps lock' 'wheel entry lock';
     align-items: center;
   }
-  .game.player-only .so-close-editor .so-close-wheel {
-    grid-area: wheel; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: repeat(2, 1fr);
-  }
-  .game.player-only .so-close-wheel > button { grid-column: 1; align-self: stretch; }
-  .game.player-only .so-close-wheel > button:first-child { grid-row: 1; }
-  .game.player-only .so-close-wheel > button:last-child { grid-row: 2; }
-  .game.player-only .so-close-wheel > .ruler-wheel { grid-column: 2; grid-row: 1 / 3; height: calc(var(--pitch) * 3); }
-  .game.player-only .so-close-wheel .ruler-rows { margin-top: calc(var(--pitch) * -3); }
+  .game.player-only .so-close-editor .so-close-wheel { grid-area: wheel; }
   .game.player-only .so-close-precision { grid-area: steps; }
   .game.player-only .so-close-editor > label { grid-area: entry; display: flex; align-items: center; gap: .5em; }
   .game.player-only .so-close-editor input { min-width: 0; flex: 1; }
@@ -203,3 +196,9 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
 .game.host-screen[data-mode="rare"] .rare-wait .face-wall > li > b {
   position: static; width: 1.45em; height: 1.45em; font-size: 15px;
 }
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall:has(> li:nth-child(16)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
+  grid-auto-rows: minmax(39px, auto); gap: 4px;
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall:has(> li:nth-child(16)) > li { padding: 3px 6px; gap: 5px; }
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall:has(> li:nth-child(16)) .player-avatar { width: 30px; }

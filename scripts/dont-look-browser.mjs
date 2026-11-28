@@ -28,7 +28,12 @@ try {
   await call(`/${code}/advance`, host, { game: lobby.game, phase: 'lobby', index: lobby.index, lobbyVersion: lobby.lobbyVersion });
   await tv.locator('.look-game[data-look="ready"]').waitFor({ timeout: 15000 });
   assert.match(await tv.locator('.look-round').innerText(), /ROUND 1[\s\S]*Speaking only/i, 'the first round is announced');
-  await tv.waitForTimeout(3500); // let the title sting and wipes finish
+  await tv.bringToFront();
+  await tv.locator('.look-picker').evaluate(async picker => {
+    const animations = picker.getAnimations({ subtree: true }).filter(animation =>
+      ['look-reel', 'look-land'].includes(animation.animationName));
+    await Promise.all(animations.map(animation => animation.finished));
+  });
   // The picker reel has landed on the guesser, and the team boxes are walls of pictures.
   const stage = await tv.evaluate(() => {
     const reel = document.querySelector('.look-picker-reel'); const windowBox = document.querySelector('.look-picker-window').getBoundingClientRect();
@@ -63,9 +68,11 @@ try {
   assert.equal((await guesser.page.locator('section.game').innerText()).includes(word), false, 'the guesser’s phone never shows the word');
   assert.equal(await guesser.page.locator('[data-action="look-mark"]').count(), 0);
   assert.equal(await rival.page.locator('[data-action="look-mark"]').count(), 0, 'the other team cannot mark');
-  await tv.waitForTimeout(500);
-  const fits = await tv.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 2 && document.querySelector('.look-card strong').getBoundingClientRect().height >= 80);
-  assert.ok(fits, 'the word is huge and the TV does not scroll');
+  // A background TV tab can pause midway through the entrance transition.
+  await tv.bringToFront();
+  await tv.waitForFunction(() => document.documentElement.scrollHeight <= innerHeight + 2 &&
+    document.querySelector('.look-card strong')?.getBoundingClientRect().height >= 80, null,
+    { timeout: 8000 });
   await tv.waitForTimeout(2500); // let the title sting and wipes finish
   await tv.screenshot({ path: 'browser-screenshots/dont-look-tv-word.png' });
   await describer.page.screenshot({ path: 'browser-screenshots/dont-look-phone-describer.png' });

@@ -6,7 +6,7 @@ import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const port=process.env.LEAGUE_PORT||'32011';
 const site='http://127.0.0.1:'+port;
-const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.05'},stdio:'ignore'});
+const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.08'},stdio:'ignore'});
 for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
@@ -28,10 +28,22 @@ try{
     await tv.waitForFunction(n=>new RegExp('LEAGUE RACE '+n+' OF 3').test(document.querySelector('.race-broadcast .eyebrow')?.textContent??''),race,{timeout:20000});
     const running=await snap(host);
     assert.deepEqual([running.race.course,running.race.track],[circuits[race-1],themes[race-1]],'race '+race+' is on its own circuit and theme');
+    // Observe both live screens before the TV screenshot. A short test race
+    // can finish while a software renderer is capturing the long circuit.
+    await phone.waitForFunction(()=>/3 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:20000});
+    // Actual phone actions must keep working when question numbers restart in
+    // races two and three, and must carry the round shown on that phone.
+    for(const [action,endpoint] of [['race-power','race-power'],['race-pass','race-answer']]){
+      const selector=action==='race-power'?'.race-power.is-shield':'[data-action="race-pass"]';
+      const [response]=await Promise.all([
+        phone.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/'+endpoint)),
+        phone.locator(selector).click(),
+      ]);
+      assert.equal(response.status(),204,'the phone action works in race '+race);
+      assert.equal(response.request().postDataJSON().raceRound,race-1,'the phone sends its displayed race');
+    }
     await tv.waitForSelector('[data-race3d="ready"]',{timeout:30000});
     if(race===3) await tv.screenshot({path:'browser-screenshots/race-league-long.png'});
-    // Every race is a fresh grid: three nudges again.
-    await phone.waitForFunction(()=>/3 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:20000});
     if(race<3){
       await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:60000});
       const table=(await snap(host)).league;

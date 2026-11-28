@@ -52,8 +52,9 @@
 @media (prefers-reduced-motion:no-preference) {
   .shade-pin { animation:shade-drop .35s cubic-bezier(.2,1.5,.4,1); }
   .shade-board > i.is-target { animation:shade-found .8s cubic-bezier(.2,1.4,.3,1); }
-  .shade-zoom { animation:shade-in .25s ease-out; }
+  /* Preserve the physical size and position of every tap target as the lens opens. */
+  .shade-zoom { animation:shade-in .18s ease-out; }
 }
 @keyframes shade-drop { from { translate:0 -120%; opacity:0; } }
 @keyframes shade-found { from { scale:4; opacity:0; } }
-@keyframes shade-in { from { scale:.85; opacity:0; } }
+@keyframes shade-in { from { opacity:.6; } }

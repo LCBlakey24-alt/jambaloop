@@ -4,6 +4,7 @@ import * as THREE from '/vendor/three.module.js';
 import { boardRollDuration, categories } from './game-config.js';
 import { tableSurface, towerDieScale, towerExit, towerImpacts, towerOrigin, towerPose, towerRamps, towerSettle } from './tower-motion.js';
 import { boardPrint, brushedMetal, checkerFace, coated, dieFace, tileCard, tileDisc, tileFace, woodMaterial } from './table-materials.js';
+import { identityOf } from './game-identities.js';
 
 const diceFaces = [
   [1, [0, 1, 0]], [6, [0, -1, 0]], [2, [0, 0, 1]],
@@ -18,22 +19,22 @@ const pipPattern = [
 
 const yAxis = new THREE.Vector3(0, 1, 0);
 const tone = {
-  club: ['#1c2150', '#293783', '#a7b9ff'],
   christmas: ['#281c2a', '#492b40', '#f4a9c7'],
   arcade: ['#191735', '#372778', '#b8afff'],
   lodge: ['#232522', '#3d4939', '#f6cc8b'],
 };
 
 function tableTone(state) {
-  if (state.theme === 'club') {
-    return state.mode === 'board' ? ['#203326', '#385441', '#e8c591'] : ['#3e2321', '#623932', '#ffb87c'];
-  }
-  return tone[state.theme] ?? tone.club;
+  if (Object.hasOwn(tone,state.theme)) return tone[state.theme];
+  const show = identityOf(state.mode);
+  return [show.surface, show.surface2, show.accent];
 }
 
 // A nameplate texture drawn at the same shape as the plate it goes on, so the
 // lettering is never stretched. `aspect` is the plate's width divided by height.
-function label(text, background, foreground, detail, aspect = 1) {
+function label(text, background, foreground, detail, aspect = 1, mode = 'board') {
+  const show = identityOf(mode);
+  const type = size => `${show.weight} ${size}px "${show.display}", Georgia, serif`;
   const canvas = document.createElement('canvas');
   const width = 1024, height = Math.max(64, Math.round(width / aspect));
   canvas.width = width;
@@ -68,9 +69,9 @@ function label(text, background, foreground, detail, aspect = 1) {
   if (detail && aspect < 1.6) {
     // A squarer plate: the name above, the detail below.
     context.fillStyle = foreground;
-    context.font = `800 ${height * .26}px Georgia, 'Times New Roman', serif`;
+    context.font = type(height * .26);
     context.fillText(text, width / 2, height * .42, width - inset * 4);
-    context.font = `700 ${height * .1}px Georgia, 'Times New Roman', serif`;
+    context.font = type(height * .1);
     context.fillText(detail.toUpperCase(), width / 2, height * .66, width - inset * 4);
     const square = new THREE.CanvasTexture(canvas);
     square.colorSpace = THREE.SRGBColorSpace;
@@ -80,10 +81,10 @@ function label(text, background, foreground, detail, aspect = 1) {
   const words = detail ? `${text} ${detail.toUpperCase()}` : text;
   // One line of lettering, sized to the plate's height and never squeezed sideways.
   let size = height * .56;
-  context.font = `800 ${size}px Georgia, 'Times New Roman', serif`;
+  context.font = type(size);
   const room = width - inset * 7;
   const measured = context.measureText(words).width;
-  if (measured > room) { size *= room / measured; context.font = `800 ${size}px Georgia, 'Times New Roman', serif`; }
+  if (measured > room) { size *= room / measured; context.font = type(size); }
   context.fillStyle = '#00000055';
   context.fillText(words, width / 2 + 2, height / 2 + 3);
   context.fillStyle = foreground;
@@ -614,7 +615,7 @@ function buildRallyTray(scene, baseColor, tableColor, accent) {
     for (const z of [-1.09, -1, 1, 1.09]) tray.add(flatMesh(.44, .025, glyph, x, .059, z));
   }
   const center = flatMesh(1.53, 1.53, new THREE.MeshBasicMaterial({
-    map: label('DICE RALLY', tableColor, '#ffe0b3', 'Roll for points'), transparent: true, opacity: .86,
+    map: label('DICE RALLY', tableColor, identityOf('dice').ink, 'Roll for points', 1, 'dice'), transparent: true, opacity: .86,
   }), 0, .057, 0);
   const ring = new THREE.Mesh(new THREE.RingGeometry(.68, .699, 64), glyph);
   ring.rotation.x = -Math.PI / 2;
@@ -942,10 +943,12 @@ export function mountTable(container, state, duration, onImpact) {
     usable = false;
     cancelAnimationFrame(frame);
     delete container.dataset.rendered;
+    container.dataset.flat = 'true';
   }
 
   function restored() {
     usable = true;
+    delete container.dataset.flat;
     draw(performance.now());
   }
 

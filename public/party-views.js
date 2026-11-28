@@ -1,5 +1,6 @@
+import {moreLessView} from './more-less-view.js';
 import {debateView} from './debate-view.js';
-import { potatoCircleView, potatoSvg } from './potato-stage.js';
+import { potatoCircleView, potatoArt } from './potato-stage.js';
 import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
@@ -38,6 +39,7 @@ export function avatarView(player, escape) {
 }
 
 export function partyView(state, { host, canControl, escape, reply, icons }) {
+  if(state.mode==='moreless')return moreLessView(state,{host,canControl,escape,icons});
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
   if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons});
   if(state.mode==='catchup')return catchUpView(state,{host,canControl,escape,icons});
@@ -83,7 +85,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       ${potatoCircleView(party, escape, avatarView)}${rescue}</section>`;
     return `<section class="game-panel party-panel potato-panel"${party.holding ? ' data-holding' : ''}>
       <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
-      <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoSvg}</div></div>
+      <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
       <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
       <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}
@@ -106,7 +108,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
   const finished = phase === 'finished';
   const next = label => canControl ? `<div class="actions"><button class="button primary" data-action="advance">${label}</button></div>` : '';
   const vote = (id, label) => !host && voting && !party.voted
-    ? `<button class="button primary small party-vote-button" type="button" data-action="bluff-vote" data-id="${id}" aria-label="${label}">${label}</button>` : '';
+    ? `<button class="button primary small party-vote-button" type="button" data-action="bluff-vote" data-id="${id}" aria-label="${label}">Vote</button>` : '';
   const prompt = `<p class="bluff-prompt">${escape(party.prompt)}</p>`;
 
   let body;

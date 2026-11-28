@@ -11,8 +11,9 @@ export const hosts = {
   baz: { name: 'Baz', voice: '9rR45HW0vcBmpCbkc4m9' },     // Knockout ringside lead: "Nathaniel – Live Football Commentator"
   clive: { name: 'Clive', voice: '1TE7ou3jyxHsyRehUuMB' }, // Knockout ex-fighter pundit: "Eastend Steve"
   vince: { name: 'Vince', voice: '8oLiG8m8nM6NUEzIvzhz' }, // Quiz Race commentary box: "DJ Wibbly"
-  // Bloodmoon's narrator: an original character with a Transylvanian accent, not an impression of any actor or film.
-  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj' }, // "Paul – Engaging, Friendly and Mysterious" (Romanian)
+  // Count Vesper is an original character. Earlier intros and reactions use the Romanian voice Paul.
+  // The revised film and its fallback guide use George for a close-miked, restrained performance.
+  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj', guideVoice: 'JBFqnCBsd6RMkjVDRZzb' },
 };
 /** The regular presenters; guests take over for particular games. */
 export const presenters = ['max', 'poppy'];
@@ -34,7 +35,7 @@ export const duoIntros = {
   ],
   board: [
     ['max', '[excited] Welcome to Board Race!'],
-    ['poppy', '[cheerfully] Roll the dice, land on a square, and answer its question to keep moving.'],
+    ['poppy', '[cheerfully] Roll the die and move your piece. Everyone answers the square’s question for points.'],
     ['max', '[mischievously] Choose your path wisely. Some shortcuts are worth it...'],
     ['poppy', '[laughs] ...and some really are not. First to the finish wins!'],
   ],
@@ -118,6 +119,12 @@ export const duoIntros = {
     ['poppy', '[curious] Then predict what most of this room picked.'],
     ['max', '[laughs] No mystery survey. Just you lot!'],
   ],
+  moreless: [
+    ['max', 'Welcome to More or Less. Two choices, one right answer.'],
+    ['poppy', 'Pick the answer on your phone before everyone locks in.'],
+    ['max', 'Play for points or survive elimination. I predict a comfortable win.'],
+    ['poppy', 'For everyone else, perhaps. Let us play!'],
+  ],
   debate: [
     ['max','Welcome to Floor Time. Two speakers, one question.'],
     ['poppy','Take a side and win the room.'],
@@ -125,9 +132,9 @@ export const duoIntros = {
   ],
   rare: [
     ['max', '[curious] Welcome to Rare Find.'],
-    ['poppy', '[cheerfully] Give a correct answer you think nobody else will think of.'],
+    ['poppy', '[cheerfully] Give a correct answer that others might not think of.'],
     ['max', '[playfully] Type one answer on your phone, in private.'],
-    ['poppy', '[warmly] So dig deep, and find a gem.'],
+    ['poppy', '[playfully] Dig deep, Max. Your last gem was a potato.'],
   ],
   bloodmoon: [
     ['poppy', '[nervous] This next one is not really our sort of game.'],
@@ -367,8 +374,8 @@ export const raceCalls = {
 };
 
 /** Every reaction take by recording key, as a list of lines. */
-// Bloodmoon: Max and Poppy narrate the public beats only. Nothing here names
-// a player or a role; every line is fixed text recorded in advance.
+// Bloodmoon: Count Vesper narrates the public beats only. No line identifies
+// a player or their hidden role; every line is fixed text recorded in advance.
 export const bloodmoonCalls = {
   roles: [
     ['vesper', '[slow, ominous] Look at your phone. Learn what you are. [whispers] And tell no one.'],
@@ -389,7 +396,7 @@ export const bloodmoonCalls = {
   ],
   safe: [
     ['vesper', '[surprised] Dawn. And every one of you still breathes. [ominous] For now.'],
-    ['vesper', '[slow] Nobody was taken in the night. Someone was well guarded.'],
+    ['vesper', '[slow] Nobody was taken in the night.'],
     ['vesper', '[amused] A quiet night. The vampires go hungry. They will not like that.'],
   ],
   day: [
@@ -426,7 +433,7 @@ export const bloodmoonCalls = {
   ],
   vampires: [
     ['vesper', '[laughs darkly] The vampires win. The night belongs to us.'],
-    ['vesper', '[slow, ominous] Too late, village. There are more of us than of you. [whispers] Goodnight.'],
+    ['vesper', '[slow, ominous] Too late, village. [whispers] Goodnight.'],
   ],
 };
 

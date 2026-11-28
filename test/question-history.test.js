@@ -43,3 +43,22 @@ test('question history local storage gracefully handles privacy modes',()=>{
     else globalThis.localStorage=old;
   }
 });
+
+
+test('successive room updates for the same question only write history once', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let value, writes = 0;
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true, value:{
+    getItem: () => value,
+    setItem: (_, next) => { value = next; writes++; },
+  }});
+  try {
+    const a = questionHistoryId('First question'), b = questionHistoryId('Second question');
+    for (const id of [a, a, b, b, a]) rememberQuestion(id);
+    assert.deepEqual(readQuestionHistory(), [b, a]);
+    assert.equal(writes, 3);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else delete globalThis.localStorage;
+  }
+});

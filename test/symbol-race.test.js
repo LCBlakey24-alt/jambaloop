@@ -112,19 +112,19 @@ test('streaks are longer in the symbol race: a boost at ten in a row, on fire at
   assert.equal(useRacePower(race, 'b', 'ram').target, 'C');
 });
 
-test('the phone shows the target, a grid of symbol buttons and the driver\'s-eye window; the quiz race is unchanged', () => {
+test('the phone shows the target, a grid of symbol buttons and the driver\'s-eye window; the quiz has its own driver view and answers', () => {
   const race = start('hard');
   const base = { phase: 'race', mode: 'quizrace', playerCount: 3, player: { id: 'A' }, teams: [] };
   const kit = { host: false, canControl: false, icons: () => '', replayButtons: () => '', sending: false };
   const state = { ...base, race: publicRaceState(race, 'a', false) };
   const html = quizRaceView(state, kit);
   assert.match(html, /SYMBOL DASH/);
-    assert.match(html, /TAP THE/);
+  assert.match(html, /TAP THE/);
   assert.equal((html.match(/data-action="race-answer"/g) ?? []).length, 12);
   assert.match(html, /data-size="12"/);
   assert.doesNotMatch(html, /race-pass/);
   for (const id of state.race.own.question.symbols.tiles) assert.ok(html.includes(`aria-label="${tileName(id)}"`), 'every square is named for a screen reader');
-  assert.doesNotMatch(html, /data-race-cockpit|race-chase|race-3d/, 'no driver\'s-eye window on the phone: just the grid');
+  assert.match(html, /class="race-driver-view"/, 'the compact driver view sits alongside the grid');
   const tv = quizRaceView({ ...base, race: publicRaceState(race, undefined, true) }, { ...kit, host: true, canControl: true });
   assert.match(tv, /SYMBOL DASH · TAP THE MATCHING SYMBOL/);
   assert.match(tv, /Tap the matching symbol on your phone/);
@@ -133,6 +133,8 @@ test('the phone shows the target, a grid of symbol buttons and the driver\'s-eye
   const quizHtml = quizRaceView({ ...base, race: publicRaceState(quiz, 'a', false) }, kit);
   assert.match(quizHtml, /QUIZ RACE/);
   assert.match(quizHtml, /race-pass/);
-  assert.doesNotMatch(quizHtml, /data-race-cockpit|race-symbol-grid/);
+  assert.match(quizHtml, /class="race-driver-view"/);
+  assert.doesNotMatch(quizHtml, /race-symbol-grid/);
+  assert.doesNotMatch(tv, /class="race-driver-view"/);
 });
 

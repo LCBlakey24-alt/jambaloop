@@ -28,10 +28,13 @@ try{
     await tv.waitForFunction(n=>new RegExp('LEAGUE RACE '+n+' OF 3').test(document.querySelector('.race-broadcast .eyebrow')?.textContent??''),race,{timeout:20000});
     const running=await snap(host);
     assert.deepEqual([running.race.course,running.race.track],[circuits[race-1],themes[race-1]],'race '+race+' is on its own circuit and theme');
-    await tv.waitForSelector('[data-race3d="ready"]',{timeout:30000});
+    // Observe both live screens before the TV screenshot. A short test race
+    // can finish while a software renderer is capturing the long circuit.
+    await Promise.all([
+      tv.waitForSelector('[data-race3d="ready"]',{timeout:30000}),
+      phone.waitForFunction(()=>/3 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:20000}),
+    ]);
     if(race===3) await tv.screenshot({path:'browser-screenshots/race-league-long.png'});
-    // Every race is a fresh grid: three nudges again.
-    await phone.waitForFunction(()=>/3 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:20000});
     if(race<3){
       await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:60000});
       const table=(await snap(host)).league;

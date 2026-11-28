@@ -526,7 +526,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <label id="theme-field" class="advanced-setting">Visual style<select name="theme">${selected(themes, configured ? state.theme : previewTheme)}</select></label>
     <label class="switch-row advanced-setting"><input type="checkbox" name="autoReveal" ${configured && state.autoReveal ? 'checked' : ''}><span><strong>Auto-reveal answers</strong><small>Reveal when every eligible player has answered.</small></span></label>
     <label class="switch-row" id="christmas-field"><input type="checkbox" name="includeChristmas" ${configured && state.includeChristmas ? 'checked' : ''}><span>Include Christmas questions</span></label>
-    <label class="switch-row after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" ${configured && state.afterDark ? 'checked' : ''}>
+    <label class="switch-row after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" ${configured && (state.afterDark || state.afterHoursNight) ? 'checked' : ''}>
       <span><strong>After Hours · adults only (18+)</strong><small>Grown-up, darker prompts and cards instead of the family set. Off unless you switch it on. Not for children.</small></span></label>
     <p class="settings-note" id="scoring-note" aria-live="polite"></p>
     ${phoneSettings ? '<button type="button" class="button outline small more-settings-toggle" data-more-settings aria-expanded="false">More options</button>' : ''}
@@ -2710,6 +2710,12 @@ document.addEventListener('click', async event => {
   }
   if (action === 'picker-step' && session && state?.picker) return stepPicker(Number(button.dataset.direction));
   if (action === 'picker-settings' && session && state?.picker) return openDialog('configure', state.category, centredPick());
+  // After Hours (18+) for the whole night: the games with grown-up prompts use them; nothing else changes.
+  if (action === 'after-hours-night' && session && state && ['lobby', 'finished'].includes(state.phase)) {
+    button.disabled = true;
+    return api('/' + session.code + '/after-hours', { on: !state.afterHoursNight, game: state.game })
+      .catch(showGameError).finally(() => { if (button.isConnected) button.disabled = false; });
+  }
   if (action === 'picker-play' && session && state?.picker) {
     button.disabled = true;
     const mode = centredPick();

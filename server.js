@@ -64,6 +64,15 @@ app.use('/api', (_req, res, next) => {
   next();
 });
 
+// After Hours for the whole night: the switch on the game carousel. A game chosen without its full setup
+// form (from the carousel, the playlist or a quick replay) starts in After Hours when it has grown-up prompts
+// (afterHoursModes). Quizzes, Bloodmoon and every other game are unchanged. A game's own setting, when the
+// setup form sends one, still wins.
+function withAfterHoursNight(room, body) {
+  if (!body || body.afterDark !== undefined || !room.afterHoursNight || !afterHoursModes.includes(body.mode)) return body;
+  return { ...body, afterDark: true };
+}
+
 function readSettings(body = {}) {
   const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds, autoReveal = false, includeChristmas = false, teamCount = mode === 'tracks' ? 2 : 4, boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
@@ -398,7 +407,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // Names and selfies of everyone playing, so each screen can show a face beside a name.
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
     roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined,
-    includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
+    includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, afterHoursNight: room.afterHoursNight || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
     teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : room.teams,
     lastTurn: revealed && finalTurn(room), teamWinners: phase === 'finished' && room.teams.length ? winningTeams(room) : undefined, teamCount: room.teamCount, boardLength: room.boardLength,
     teamPreview: phase === 'lobby' && room.players.size &&
@@ -1554,7 +1563,7 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
   const mode = room.night.queue[0];
-  const nextSettings = readSettings(queuedSettings(mode, room.theme));
+  const nextSettings = readSettings(withAfterHoursNight(room, queuedSettings(mode, room.theme)));
   if (!nextSettings || nextSettings.mode !== mode) return res.status(409).json({ error: 'This queued game cannot be loaded with its current settings. Edit the playlist to continue.' });
   const players = groupSize(room);
   const tooMany = capacityError(mode, nextSettings.playStyle, players);
@@ -1577,7 +1586,7 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   if (req.body?.lobbyVersion !== undefined && req.body.lobbyVersion !== room.lobbyVersion)
     return res.status(409).json({error:'Lobby settings changed. Reopen setup to review the current choices.'});
   const body = req.body?.useRoomQuiz === true && room.customQuiz ? { ...req.body, customQuiz: room.customQuiz } : req.body;
-  const settings = readSettings(body);
+  const settings = readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings or saved quiz.' });
   const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
   if (tooMany) return res.status(409).json({ error: tooMany });
@@ -1684,6 +1693,25 @@ app.post('/api/rooms/:code/browse', (req, res) => {
   res.sendStatus(204);
 });
 
+// The game carousel's After Hours switch for the night (adults only, 18+). Off unless the TV host or captain
+// switches it on. It changes which prompts the games that have grown-up ones use; nothing else.
+app.post('/api/rooms/:code/after-hours', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can switch After Hours on or off.' });
+  const { on, game } = req.body ?? {};
+  if (typeof on !== 'boolean') return res.status(400).json({ error: 'Choose on or off.' });
+  if (!['lobby', 'finished'].includes(room.phase) || game !== room.game) return res.status(409).json({ error: 'Switch After Hours between games.' });
+  room.afterHoursNight = on;
+  // A game already chosen in the lobby follows the switch too (its prompts are drawn when it starts).
+  if (room.phase === 'lobby' && !room.picker && afterHoursModes.includes(room.mode) && Boolean(room.afterDark) !== on) {
+    room.afterDark = on;
+    room.settings = { ...room.settings, afterDark: on };
+    room.lobbyVersion = (room.lobbyVersion ?? 0) + 1;
+  }
+  publish(room);
+  res.sendStatus(204);
+});
+
 app.post('/api/rooms/:code/captain', (req, res) => {
   const { room, key } = res.locals;
   if (key !== room.host) return res.status(403).json({ error: 'Only the TV host can transfer the captain role.' });
@@ -1702,7 +1730,10 @@ app.post('/api/rooms/:code/rematch', (req, res) => {
     return res.status(409).json({ error: 'This game is no longer ready for a rematch.' });
   }
   const body = req.body?.useRoomQuiz === true && room.customQuiz ? { ...req.body, customQuiz: room.customQuiz } : req.body;
-  const settings = body?.sameGame === true ? room.settings : readSettings(body);
+  // Playing the same game again follows the night's After Hours switch if it was flipped since.
+  const again = room.afterHoursNight === undefined || !afterHoursModes.includes(room.settings.mode) ? room.settings
+    : { ...room.settings, afterDark: room.afterHoursNight };
+  const settings = body?.sameGame === true ? again : readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings.' });
   const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
   if (tooMany) return res.status(409).json({ error: tooMany });

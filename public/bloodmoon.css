@@ -190,3 +190,176 @@ button.blood-seat:focus-visible { border-color: var(--moon); outline: none; }
 .blood-grave { width: 1.15em; height: 1.15em; object-fit: contain; display: block; filter: saturate(.8) brightness(.95); }
 .blood-vampire { width: clamp(2.6rem, 8dvh, 4.6rem); height: clamp(2.6rem, 8dvh, 4.6rem); object-fit: contain; margin-bottom: -.2rem; }
 .blood-game[data-blood="night"] .blood-grave { filter: saturate(.5) brightness(.7); }
+
+/* A phone stays visually neutral until its owner deliberately opens a brief. */
+.blood-role-card:not([open]) .blood-peek-close,
+.blood-role-card[open] .blood-peek-open { display: none; }
+.game.player-only[data-mode="bloodmoon"] .blood-role-card { border-color: #675579; }
+.game.player-only[data-mode="bloodmoon"] .blood-role-card :is(.blood-role-icon,h2) { color: var(--moon); }
+.blood-role-card summary:focus-visible,
+.blood-cipher summary:focus-visible,
+.blood-change-choice summary:focus-visible,
+button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset: -3px; }
+.game.player-only[data-mode="bloodmoon"] .blood-role-body {
+  grid-template-columns: auto minmax(0,1fr); gap: .3rem .55rem; padding: 0 .75rem .75rem;
+  justify-items: start; align-items: center; text-align: left;
+}
+.game.player-only[data-mode="bloodmoon"] .blood-role-body .blood-role-icon { width: 1.35rem; height: 1.35rem; }
+.game.player-only[data-mode="bloodmoon"] .blood-role-body h2 { font-size: 1.2rem; }
+.blood-role-body > :is(p,ul,details) { grid-column: 1 / -1; }
+.blood-private-list { list-style: none; display: grid; gap: .2rem; margin: .2rem 0 0; padding: 0; }
+.blood-private-list li, .blood-role-body p { line-height: 1.3; }
+.blood-change-choice { width: 100%; }
+.blood-change-choice summary { justify-content: start; min-height: 44px; padding: .4rem 0; align-items: center; text-decoration: underline; }
+.game.player-only[data-mode="bloodmoon"] .blood-game { gap: .6rem; }
+.game.player-only[data-mode="bloodmoon"] :is(.blood-role-card,.blood-cipher) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: .45rem .7rem; box-sizing: border-box; }
+.game.player-only[data-mode="bloodmoon"] .blood-role-card summary em { color: #d6c8df; font: 600 .78rem/1.1 'House Sans', sans-serif; }
+.game.player-only[data-mode="bloodmoon"] .blood-night-seats,
+.game.player-only[data-mode="bloodmoon"] .blood-seats.is-picking {
+  grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; align-content: start;
+  max-height: min(40dvh,19rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.game.player-only[data-mode="bloodmoon"] .blood-seat {
+  min-height: 44px; height: 100%; padding: .3rem .45rem; gap: .3rem; border-radius: 11px; text-align: left;
+  grid-template-columns: auto minmax(0,1fr); justify-items: start; align-items: center; align-content: center;
+}
+.game.player-only[data-mode="bloodmoon"] .blood-seat .player-avatar { width: 1.6rem; height: 1.6rem; font-size: .82rem; }
+.game.player-only[data-mode="bloodmoon"] .blood-seat .blood-seat-name { font-size: clamp(.88rem,3.5vw,1.05rem); }
+.game.player-only[data-mode="bloodmoon"] .blood-seat :is(small,.blood-tag) { grid-column: 2; line-height: 1; }
+.game.player-only[data-mode="bloodmoon"] .blood-night-seats .blood-seat { height: 48px; }
+.game.player-only[data-mode="bloodmoon"] .blood-night-seats button:disabled { opacity: 1; cursor: default; color: #d7cfe0; }
+.game.player-only[data-mode="bloodmoon"] .blood-night-seats li:has(small) .blood-face { grid-row: span 2; }
+.game.player-only[data-mode="bloodmoon"] button.blood-seat:active:not(:disabled) { background: #2e1c3b; }
+.blood-cipher { position: relative; border: 1px solid #6a5877; border-radius: 13px; background: #181121; color: #ffefd4; overflow: auto; }
+.blood-cipher > summary { list-style: none; cursor: pointer; font-weight: 700; }
+.blood-cipher > summary::-webkit-details-marker { display: none; }
+.blood-cipher > summary::after { content: '+'; font: 600 1.2rem/1 'House Sans', sans-serif; }
+.blood-cipher[open] > summary::after { content: '−'; }
+.blood-cipher p { margin: 0; padding: 0 .7rem .55rem; line-height: 1.35; }
+.blood-cipher .blood-cipher-note { font-size: .82rem; color: #d8cce0; }
+.blood-cipher-options { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 .5rem .5rem; }
+.blood-cipher-options button { min-height: 44px; flex: 1 1 4rem; }
+.blood-own-result small { display: block; margin: .18rem 0 0; color: var(--mist); }
+@media (max-height: 700px) and (max-width: 760px) {
+  .game.player-only[data-mode="bloodmoon"] .blood-game { padding: .65rem; gap: .4rem; }
+  .game.player-only[data-mode="bloodmoon"] .blood-head { gap: .4rem; }
+  .game.player-only[data-mode="bloodmoon"] .blood-head h1 { font-size: 1.48rem; }
+  .game.player-only[data-mode="bloodmoon"] .blood-head p { font-size: .9rem; }
+  /* .blood-seats.blood-night-seats: the night list is also .blood-seats.is-picking, whose 40dvh cap outranked a
+     plain .blood-night-seats, so this short-phone cap never applied. The old fixed-height phone screen hid that by
+     squeezing the list; screens now grow and scroll instead (phone-simple.css). */
+  .game.player-only[data-mode="bloodmoon"] .blood-seats.blood-night-seats { max-height: min(35dvh,12rem); }
+}
+
+.blood-home .blood-cottage { width: 1.13em; height: 1em; display: block; }
+.game.host-screen[data-mode="bloodmoon"] .blood-home .blood-face .player-avatar {
+  width: clamp(20px,3.6dvh,32px); height: clamp(20px,3.6dvh,32px); font: 750 clamp(10px,1.7dvh,16px)/1 'House Sans', sans-serif;
+  background: #281f34; color: #ffecd0; border: 2px solid #988298;
+}
+
+/* Give the open puzzle its own working area on a short handset. Closing the
+   disclosure restores the names in place, even in a full sixteen-seat room. */
+@media (orientation:portrait) and (max-width:760px) and (max-height:740px) {
+  .game.player-only[data-mode="bloodmoon"] .blood-game:has(> .blood-cipher[open] .blood-cipher-options) > .blood-night-seats {
+    display: none;
+  }
+}
+
+/* A full legal name must still identify the right target on a narrow phone. */
+@media (max-width: 460px) {
+  .game.player-only[data-mode="bloodmoon"] .blood-seats[data-long-names] {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .game.player-only[data-mode="bloodmoon"] .blood-seats[data-long-names] .blood-seat {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    min-height: 48px;
+    height: auto;
+  }
+  .game.player-only[data-mode="bloodmoon"] .blood-seats[data-long-names] .blood-seat small { grid-column: 3; }
+  .game.player-only[data-mode="bloodmoon"] .blood-seats[data-long-names] li:has(small) .blood-face { grid-row: auto; }
+}
+
+/* Long names around a full circle would hide their distinguishing endings.
+   Arrange the same illustrated homes in streets beneath the public bulletin. */
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: clamp(6px,1.2dvh,14px);
+  gap: clamp(4px,.8dvh,10px);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] ul {
+  position: static;
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-rows: repeat(4,minmax(0,1fr));
+  gap: clamp(3px,.7dvh,10px);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] li {
+  position: static;
+  transform: none;
+  width: auto;
+  min-width: 0;
+  padding: .2rem .3rem;
+  grid-template-columns: auto minmax(0,1fr);
+  align-content: center;
+  align-items: center;
+  justify-items: start;
+  gap: 0 .42rem;
+  border: 1px solid #756476;
+  border-radius: 6px;
+  background: #241a2de8;
+  text-align: start;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-home {
+  grid-column: 1;
+  grid-row: span 2;
+  font-size: clamp(21px,3.8dvh,42px);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] li strong {
+  grid-column: 2;
+  margin: 0;
+  padding: 0;
+  background: none;
+  font: 750 clamp(15px,2.32dvh,25px)/1.12 'House Sans',sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-tag {
+  grid-column: 2;
+  font-size: clamp(11px,1.7dvh,18px);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-green {
+  position: static;
+  transform: none;
+  width: auto;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-green > .k-icon,
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-progress strong {
+  font-size: clamp(20px,4.2dvh,38px);
+}
+
+/* The phone shell is flex-based. Reserve the full tap areas for the closed
+   drawers and let the candidate list absorb the remaining height. */
+.game.player-only[data-mode="bloodmoon"] .blood-game > :is(.blood-role-card:not([open]), .blood-cipher:not([open]), .blood-actions) {
+  flex: none;
+}
+.game.player-only[data-mode="bloodmoon"] .blood-game > .blood-seats.is-picking {
+  min-height: 0;
+}
+#app .game.player-only[data-mode="bloodmoon"] .blood-cipher-options .button {
+  min-height: 44px;
+}
+
+.game.host-screen[data-mode="bloodmoon"] .blood-village[data-size="large"][data-long-names] .blood-home .player-avatar {
+  width: clamp(15px,2.4dvh,25px);
+  height: clamp(15px,2.4dvh,25px);
+  font-size: clamp(8px,1.3dvh,14px);
+}

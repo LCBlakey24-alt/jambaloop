@@ -128,6 +128,25 @@ export function momentFor(before, next) {
   }
 }
 
+/** Count Vesper names public developments; secret roles and ciphers never supply dialogue. */
+export function bloodmoonBeat(before, next) {
+  if (next.mode !== 'bloodmoon' || !next.party || before.phase === next.phase) return undefined;
+  const party = next.party;
+  switch (next.phase) {
+    case 'blood-roles': return 'roles';
+    case 'blood-day': return 'day';
+    case 'blood-vote': return 'vote';
+    case 'blood-night': return party.hiding === 1 && party.counts?.vampire > 1 && party.night > 1 ? 'onevampire' : 'night';
+    case 'blood-dawn': return party.dawn?.victim ? 'bitten' : 'safe';
+    case 'blood-verdict': {
+      const banished = party.verdict?.banished;
+      return banished ? (banished.role === 'vampire' ? 'caught' : 'wrong') : 'nobody';
+    }
+    case 'finished': return ['village', 'vampires'].includes(party.winner) ? party.winner : undefined;
+    default: return undefined;
+  }
+}
+
 /** Hot Potato's clock: the line owed when the time left crosses a mark. */
 export function potatoClockCall(previousMs, remainingMs) {
   if (!(previousMs > 0) || !(remainingMs > 0)) return undefined;

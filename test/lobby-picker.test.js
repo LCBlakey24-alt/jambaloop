@@ -170,3 +170,16 @@ test('a welcome the TV never ends times out, so phones are not left waiting', as
   await new Promise(resolve => setTimeout(resolve, 700));
   assert.equal((await call(path, captain.key)).data.welcome, undefined);
 });
+
+test('TV and phone show the requirements for the settings selected from the carousel', async () => {
+  const {pickerPhone, pickerTv} = await import('../public/lobby-picker.js');
+  const render = (view, mode, count) => view({
+    picker: {mode}, code: '120012', playerCount: count, players: [], captainName: 'Jo',
+  }, {escape: String, canDrive: true});
+  for (const view of [pickerPhone, pickerTv]) {
+    assert.match(render(view, 'board', 2), /Needs 4 players for 4 teams/);
+    assert.match(render(view, 'board', 8), /4\+ players · 4 teams/);
+    assert.match(render(view, 'quizrace', 13), /data-action="picker-play" disabled/);
+    assert.doesNotMatch(render(view, 'board', 2), /data-action="picker-play" disabled/);
+  }
+});

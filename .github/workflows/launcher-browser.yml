@@ -15,8 +15,37 @@ on:
       - 'public/room-avatars.js'
       - 'server.js'
       - 'public/mobile-deck.js'
+      - 'public/install-app.js'
+      - 'public/sw.js'
+      - 'public/manifest.webmanifest'
+      - 'scripts/install-app-browser.mjs'
+      - 'public/app-build.js'
+      - 'public/selfie.js'
+      - 'after-hours.js'
+      - 'fork-after-dark.js'
+      - 'debate.js'
+      - 'scripts/after-hours-browser.mjs'
+      - 'scripts/after-hours-night-browser.mjs'
+      - 'public/lobby-picker.js'
+      - 'public/game-carousel.css'
+      - 'room-http.js'
+      - 'scripts/selfie-browser.mjs'
+      - 'public/offline.html'
+      - 'public/phone-simple.css'
+      - 'public/phone-home.js'
+      - 'public/room-session.js'
+      - 'public/captain-controls.js'
+      - 'public/party-views.js'
+      - 'public/bluff-view.js'
+      - 'public/bloodmoon-view.js'
+      - 'scripts/phone-ballot-browser.mjs'
+      - 'scripts/phone-home-browser.mjs'
+      - 'scripts/live-layout-browser.mjs'
+      - 'scripts/bloodmoon-glance-browser.mjs'
+      - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/board-team-browser.mjs'
+      - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
       - 'scripts/same-page-browser.mjs'
       - 'scripts/tv-all-modes.mjs'
@@ -37,6 +66,9 @@ on:
       - 'scripts/legacy-party-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
+      - 'scripts/bloodmoon*.mjs'
+      - 'bloodmoon*.js'
+      - 'public/bloodmoon*'
       - 'scripts/sketch-browser.mjs'
       - 'public/sketch-*'
       - 'sketch-*'
@@ -173,13 +205,13 @@ jobs:
       matrix:
         include:
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff sketch bloodmoon
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
+            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
           - group: Racing
-            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv short-phone qr-scan game-guide
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv install-app phone-home selfie after-hours-night short-phone qr-scan game-guide
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

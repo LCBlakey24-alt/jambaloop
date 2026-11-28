@@ -124,6 +124,8 @@ try{
     if(grid)await context.addInitScript(()=>{try{localStorage.setItem('jambaloop-home-view','grid')}catch{}});
     const page=await context.newPage();
     await page.goto(site,{waitUntil:'domcontentloaded'});
+    // A phone opens on its own simple Join screen (28 November 2026); the tiles are under "See the games".
+    if(!grid)await page.locator('[data-action="phone-browse"]').click();
     await page.locator('.game-tile').first().waitFor({timeout:15000});
     await page.waitForTimeout(400);
     for(let pageNumber=0;pageNumber<4;pageNumber++){
@@ -151,5 +153,45 @@ try{
   await narrow.waitForTimeout(500);
   assert.equal(await narrow.evaluate(()=>document.documentElement.classList.contains('mobile-deck')),false,'no paged phone layout on the chosen TV');
   console.log('PASS: choosing "This screen is our TV" in a narrow window drops the phone layout');
+  // 7. The Jambaloop Fire TV app after Fire OS stops its page engine. The app opens a brand-new page (empty
+  // session storage, same local storage: here, a new page in the same browser context) at ?tv&back=engine.
+  // The TV goes straight back to the room it was hosting, so the phones are not left waiting; once the TV
+  // leaves the room, a new page opens the home screen instead.
+  const appAgent=fireAgent.replace('Silk/120.4.1 ','')+' JambaloopTV/1.2';
+  const tvApp=await browser.newContext(tvStick(appAgent));
+  const before=await tvApp.newPage();
+  before.on('pageerror',e=>errors.push('tv app: '+e.message));
+  await before.goto(site+'/?tv',{waitUntil:'domcontentloaded'});
+  await before.locator('[data-action="party"]').first().click();
+  await before.locator('.host-screen').first().waitFor({timeout:15000});
+  const hosted=await before.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')));
+  assert.equal(hosted.host,true,'the TV app is hosting');
+  const player=await (await tvApp.request.post(site+'/api/rooms/'+hosted.code+'/join',{data:{name:'Ada'}})).json();
+  assert.ok(player.key,'a phone joins');
+  await before.close();
+  const after=await tvApp.newPage();
+  after.on('pageerror',e=>errors.push('tv app after engine stop: '+e.message));
+  await after.goto(site+'/?tv&back=engine',{waitUntil:'domcontentloaded'});
+  await after.locator('.host-screen').first().waitFor({timeout:15000});
+  const rejoined=await after.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')));
+  assert.deepEqual(rejoined,hosted,'the fresh page is back in the same room as its host');
+  await after.locator('.host-screen',{hasText:'Ada'}).first().waitFor({timeout:10000});
+  assert.match(await after.evaluate(()=>localStorage.getItem('jambaloop-page-loads')),/"reason":"engine"/,'the TV notes why the page reloaded');
+  await after.screenshot({path:'browser-screenshots/fire-tv-app-back-in-room.png'});
+  await after.locator('[data-action="leave"]').first().click();
+  await after.locator('.carousel-card').first().waitFor({timeout:15000});
+  await after.close();
+  const fresh=await tvApp.newPage();
+  await fresh.goto(site+'/?tv&back=engine',{waitUntil:'domcontentloaded'});
+  await fresh.locator('.carousel-card').first().waitFor({timeout:15000});
+  assert.equal(await fresh.locator('.host-screen').count(),0,'after leaving, a fresh page opens the home screen');
+  // A browser on the same stick (Silk) keeps the room to its own tab, as before.
+  const silk=await browser.newContext(tvStick(fireAgent));
+  const silkHost=await silk.newPage();
+  await silkHost.goto(site+'/?tv',{waitUntil:'domcontentloaded'});
+  await silkHost.locator('[data-action="party"]').first().click();
+  await silkHost.locator('.host-screen').first().waitFor({timeout:15000});
+  assert.equal(await silkHost.evaluate(()=>localStorage.getItem('jambaloop-tv-app-room')),null,'nothing is kept beyond the tab in a browser');
+  console.log('PASS: the Fire TV app goes back to its room after its page engine stops, and to the home screen once it has left');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

@@ -69,6 +69,29 @@ try{
   await phone.locator('.results').waitFor({timeout:15000});
   assert.ok((await phone.evaluate(()=>document.scrollingElement.scrollWidth))<=392);
   await phone.screenshot({path:'browser-screenshots/game-night-phone-390x844.png'});
+  // Way Off used to queue successfully but fail when loaded. Exercise the
+  // editor and next-game button, and keep the same captain and game-night stars.
+  const before = await state();
+  await tv.locator('.night-panel [data-action="night"]').click();
+  await tv.locator('#night-form select').selectOption('wayoff');
+  await tv.locator('[data-night-edit="add"]').click();
+  await tv.locator('#night-form button[type="submit"]').click();
+  const load = tv.locator('.night-panel [data-action="night-next"]');
+  await load.waitFor();
+  const loaded = tv.waitForResponse(r => r.url().endsWith('/playlist/next') && r.request().method() === 'POST');
+  await load.click();
+  const nextResponse = await loaded;
+  assert.equal(nextResponse.status(), 204, 'next queued game loads');
+  await tv.locator('.host-screen[data-mode="wayoff"][data-phase="lobby"]').waitFor();
+  await phone.locator('.player-only[data-mode="wayoff"] .phone-lobby').waitFor();
+  const after = await state();
+  assert.equal(after.game, before.game + 1);
+  assert.equal(after.night.played, before.night.played + 1);
+  assert.deepEqual(after.night.queue, []);
+  assert.deepEqual(after.night.standings, before.night.standings);
+  assert.equal((await state(players[0])).isCaptain, true);
+  assert.deepEqual(after.players.map(p => p.id).sort(), before.players.map(p => p.id).sort());
+  console.log('PASS: loading queued Way Off preserves phone membership, captain and evening standings');
   assert.deepEqual(errors,[]);
   await mobile.close();
   await context.close();

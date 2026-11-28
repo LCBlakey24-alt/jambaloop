@@ -8,7 +8,9 @@ This development branch includes 26 games with a big-screen host, phone controll
 
 **Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
-## Development roadmap and Claude Code handoff — 24 November 2026
+## Development roadmap and coding handoff
+
+**28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.
 
 **November 25 snapshot** — 19 playable game modes (historical status: [docs/STATUS_2026-11-25.md](docs/STATUS_2026-11-25.md)). **Planned concepts are not live features.** Jambaloop's current core is a big-screen host with player phones, guest room codes and server-authoritative gameplay.
 
@@ -16,13 +18,13 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 
 **Next priorities:** fix reproducible multiplayer bugs and room-restart risk ([#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41)); deepen Hot Potato and Spot the Bluff ([#40](https://github.com/LCBlakey24-alt/jambaloop/issues/40)); keep increasing original prompts and source-reviewed trivia with no-repeat coverage; then prototype distinctly different games in isolated PRs.
 
-**New design-only concepts:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42) and [Bloodmoon Council — vampire day/night hidden-role deduction](docs/BLOODMOON_COUNCIL_DESIGN.md) ([#43](https://github.com/LCBlakey24-alt/jambaloop/issues/43)). Neither is implemented, registered in the launcher or released. Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
+**Design-only concept:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42). Bloodmoon is implemented; its current private-night rules are documented in [the Bloodmoon brief](docs/BLOODMOON_COUNCIL_DESIGN.md). Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
 
-**Deployment warning:** the Render service is set to auto-deploy `main` on commit, although every release so far has been a manual deploy (see [the status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release. The missing British narration MP3 pack (15 new files) is still a separate installation task; files in a plan do not imply the audio is bundled.
+**Deployment warning:** the Render service was configured to auto-deploy `main` on commit (see [the historical status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart until the current service configuration is checked. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release.
 
-### Future TV voiceover and co-host narration — planned only
+### TV voiceover, co-hosts and game guides
 
-[Full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) extends the existing short audio introductions to optional British spoken game instructions, **known/public** question or prompt readouts, stage transitions, rounds, voting, result reveals and rematches. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. A later opt-in **Double Act** format would feature two original presenters exchanging prerecorded, funny lines via ElevenLabs multi-speaker Dialogue mode, without impersonating real UK presenters or reading unpredictable player text.
+The [full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) records the original plan. This branch now includes recorded Double Act introductions, game guides and selected public stage and prompt narration. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. The two presenters are original characters. Private roles, ballots and clues remain excluded from public narration.
 
 All 26 games on this branch have a narrated how-to film with English captions. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
 
@@ -73,7 +75,7 @@ On the shared screen, the checkpoint starts at the previous standings and reveal
 
 ## Game Night playlists
 
-Choose **Build a playlist** in the lobby to line up the games that follow the current one. Add your own choices or start with an approximate 15-, 30-, or 60-minute preset covering both established and newer shows. The host and captain can reorder or skip upcoming games. Select **Load next game** from results to open the next lobby with the same room code, players, and avatars. Each game starts with fresh raw scores. The games-night table instead awards three, two or one stars for podium places, so a 10,000-point quiz is not unfairly added to a 200-point party game; tied places share the same stars. Set a different quiz or time limit in the next lobby before starting it.
+Choose **Build a playlist** in the lobby to line up the games that follow the current one. Add games yourself or choose **Quick mix**, **Variety mix** or **Full lineup**. The mixes use the number of people in the room and each game’s default team size. You can also plan a lineup before anyone joins. The host and captain can reorder or skip upcoming games. Select **Load next game** from results to open the next lobby with the same room code, players, and avatars. Each game starts with fresh raw scores. The games-night table instead awards three, two or one stars for podium places, so a 10,000-point quiz is not unfairly added to a 200-point party game; tied places share the same stars. Set a different quiz or time limit in the next lobby before starting it.
 
 The captain or host chooses **Phone display** in game setup. **Show question and answers** puts the question and controls on each phone. **Answer controls only** keeps the question prompt on the TV and sends the buttons, number scroller, or ordering list to the phones.
 
@@ -198,6 +200,16 @@ Set base points, a maximum time bonus, and a double-points schedule for Classic 
 
 Run `npm test` to verify room sizes, reconnect behavior, protected avatars and live streams, playlists and normalized standings, scoring, awards, readiness, pause and replay, newer game-show rules, Board Race difficulty, and dice-tower clearances. The reconnect test waits for the server’s actual grace period. Automated passes are not a substitute for a real multi-phone group playtest; see `docs/RELEASE_READINESS_2026-11-23.md` for the current evidence and blockers.
 
+### Jambaloop as an app on your phone (28 November 2026)
+
+No app store: phones install Jambaloop straight from the browser, and it then opens full screen from its own home-screen icon, like any other app.
+- **Android (Chrome, Edge, Samsung Internet):** tap **Install Jambaloop** on the phone's home screen, or the browser's ⋮ menu → **Install app** (some versions say **Add to Home screen**).
+- **iPhone and iPad:** in Safari, tap the Share button, then **Add to Home Screen**. The phone's home screen shows these steps.
+- The app is the website, so it never needs updating: new games appear by themselves. A QR code from the TV still opens the browser for guests who have not installed it.
+- Files: `public/manifest.webmanifest` (name, icons, colours), `public/app-icons/` (cut from the supplied logo), `public/sw.js` (shows `public/offline.html` when there is no internet; games and the room API never come from a cache), `public/install-app.js` (the install button). The TV is never offered it: the Fire TV has its own app.
+- **Updates:** game files are never cached by the app. A phone left open across a redeploy notices the new server build (`X-Jambaloop-Build` on room API replies, `public/app-build.js`) and reloads once, at most once per build and three times per tab, then rejoins its room if it still exists. Offline, the room strip and `offline.html` say that games are live and need a connection.
+- Checked in Chrome: no installability errors, the button asks the browser, the offline page shows, the TV gets nothing, and an update reloads a phone a bounded number of times and keeps its room. Not yet installed on a real phone.
+
 ### Playing on a TV stick (28 November 2026)
 
 - A Fire TV Stick's browser (Silk) reports a small 960×540 page and a remote instead of a mouse, so the site used to take it for a phone. It is now recognised as the TV: by name (Fire TV models report an `AFT…` code, and common smart-TV browsers are recognised too), by having no touchscreen, or by choice.
@@ -228,7 +240,9 @@ An adults-only (18+) deck of dark, morbid humour for the trolley game, in `fork-
 
 ### After Hours (27 November 2026)
 
-The adults-only setting now covers five games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff and Same Page. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag. Prompts are in `after-hours.js` (36 punchline set-ups, 34 blanks, 60 answer cards, 26 bluff prompts, 26 Same Page prompts) and `fork-after-dark.js`. A room uses either the family set or the After Hours set, never both.
+The adults-only setting covers six games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff, Same Page and (from 28 November 2026) Floor Time. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag, and the TV keeps a small AFTER HOURS 18+ badge in its corner while its top bar is out of view (Fork in the Tracks labels its own heading). Prompts are in `after-hours.js` (100 punchline set-ups, 90 blanks, 146 answer cards, 80 bluff prompts, 80 Same Page prompts, 24 Floor Time debates) and `fork-after-dark.js` (90 cards each side, 15 scenes). A room uses either the family set or the After Hours set, never both. `scripts/after-hours-browser.mjs` checks the labels on the TV and phones for every After Hours game.
+
+**After Hours for the whole night (28 November 2026).** On the game carousel, before any game is picked, the TV or the captain can switch on **After Hours 18+** for the night. Every game with grown-up prompts (the six above) then starts in After Hours when it is chosen, from the carousel, the playlist or Play again, and the carousel says so under the centred game. Quizzes, Bloodmoon and every other game play exactly as normal ("No After Hours version · plays as normal"). It is off unless switched on, other phones only see that it is on, and a game's own setup form can still turn it off for that game. Server: `POST /api/rooms/:code/after-hours` and `withAfterHoursNight` in `server.js`; tests: `test/after-hours-night.test.js`, `scripts/after-hours-night-browser.mjs`.
 
 ### Selfies as avatars (27 November 2026)
 

@@ -191,6 +191,13 @@ html.mobile-deck body:has(#app > .game.player-only:not([data-phase="lobby"]):not
 .mobile-deck .game.player-only .question-panel > .answers.binary-answers { grid-template-columns:1fr 1fr; grid-auto-rows:minmax(120px,1fr); }
 .mobile-deck .game.player-only .question-panel > .answers > .answer { min-height:0; height:100%; font-size:clamp(19px,5.6vw,26px); border-radius:var(--id-radius,14px); }
 .mobile-deck .game.player-only .question-panel > .answers.binary-answers > .answer { flex-direction:column; justify-content:center; text-align:center; }
+/* Board Race has separate question and power-up panels. Let both keep their
+   content height and scroll together; squeezing them into one screen lets the
+   power-up descriptions paint over the question's submit button. */
+.mobile-deck .game.player-only[data-mode="board"]:not([data-phase="lobby"]):not([data-phase="waiting"]):not([data-phase="finished"]) {
+  height:auto; min-height:100%; }
+.mobile-deck .game.player-only[data-mode="board"]:not([data-phase="lobby"]):not([data-phase="waiting"]):not([data-phase="finished"]) > .game-panel {
+  flex:0 0 auto; min-height:auto; }
 }
 /* The show's bar: its scene as the badge, its name in its own face. */
 .game.player-only .game-top .screen-mode-icon { background:var(--id-scene) center / cover no-repeat, var(--id-bg2) !important; border:2px solid var(--id-accent);

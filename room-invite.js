@@ -22,6 +22,14 @@ export function inviteOriginOptions({publicUrl, host, protocol = 'http', port, i
   const canonical = canonicalPublicOrigin(publicUrl);
   if (canonical) return [{label: 'Public website', origin: canonical}];
 
+  // A sandboxed host or a changing network can make OS adapter discovery fail.
+  // Keep the validated request origin usable, and skip discovery altogether
+  // when a public origin has already supplied the invitation address.
+  if (typeof interfaces === 'function') {
+    try { interfaces = interfaces(); }
+    catch { interfaces = {}; }
+  }
+
   let browserOrigin;
   try {
     // Host is read only from Host, never from attacker-supplied forwarded headers.
@@ -40,7 +48,7 @@ export function inviteOriginOptions({publicUrl, host, protocol = 'http', port, i
   const loopback = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(browserHost);
   if (browserOrigin && !loopback) add(browserOrigin, 'Current website · ' + browserHost);
 
-  const devices = Object.entries(interfaces).flatMap(([name, items]) =>
+  const devices = Object.entries(interfaces ?? {}).flatMap(([name, items]) =>
     (items || []).filter(item => (item.family === 'IPv4' || item.family === 4) &&
       !item.internal && privateAddress(item.address)).map(item => ({name, address: item.address})));
   devices.sort((a, b) => {

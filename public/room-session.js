@@ -2,13 +2,37 @@ const storageKey = 'quiz-club-room-history';
 const sessionKey = 'quizmas-session';
 const maxAge = 24 * 60 * 60 * 1000;
 
+// The Jambaloop Fire TV app (fire-tv-app/). When Fire OS stops its page engine, or closes the app in the
+// background, the app opens a brand-new page, and a new page starts with empty session storage. In that
+// app only, the room this TV was showing is also kept in local storage for up to 12 hours (a long games night), so the new page
+// can go straight back to it and the phones are not left waiting. It is cleared when the TV leaves the
+// room. Ordinary browsers keep the tab-only session storage, as before.
+const tvAppKey = 'jambaloop-tv-app-room';
+export const tvAppRoomMaxAge = 12 * 60 * 60 * 1000;
+const inTvApp = () => /\bJambaloopTV\//.test(globalThis.navigator?.userAgent ?? '');
+const valid = saved => typeof saved?.code === 'string' && /^\d{6}$/.test(saved.code) &&
+  typeof saved.key === 'string' && saved.key && typeof saved.host === 'boolean';
+
+function restoreTvAppRoom() {
+  if (!inTvApp()) return;
+  try {
+    const kept = JSON.parse(localStorage.getItem(tvAppKey) ?? 'null');
+    if (valid(kept?.session) && Number.isFinite(kept.saved) && Date.now() - kept.saved < tvAppRoomMaxAge) {
+      sessionStorage.setItem(sessionKey, JSON.stringify(kept.session));
+      return kept.session;
+    }
+    localStorage.removeItem(tvAppKey);
+  } catch {
+    // Without storage the TV app opens its home screen, as a browser would.
+  }
+}
+
 export function restoreRoomSession() {
   try {
     const raw = sessionStorage.getItem(sessionKey);
-    if (raw === null) return;
+    if (raw === null) return restoreTvAppRoom();
     const saved = JSON.parse(raw);
-    if (typeof saved?.code === 'string' && /^\d{6}$/.test(saved.code) &&
-        typeof saved.key === 'string' && saved.key && typeof saved.host === 'boolean') return saved;
+    if (valid(saved)) return saved;
   } catch {
     // Unavailable storage or a malformed value does not prevent opening the app.
   }
@@ -19,11 +43,19 @@ export function saveRoomSession(session) {
   try { sessionStorage.setItem(sessionKey, JSON.stringify(session)); } catch {
     // The active game remains playable without browser storage.
   }
+  if (inTvApp() && valid(session)) {
+    try { localStorage.setItem(tvAppKey, JSON.stringify({ session, saved: Date.now() })); } catch {
+      // The TV app still plays; it simply cannot rejoin by itself after its page engine is stopped.
+    }
+  }
 }
 
 export function clearRoomSession() {
   try { sessionStorage.removeItem(sessionKey); } catch {
     // The in-memory session is managed by the app.
+  }
+  try { localStorage.removeItem(tvAppKey); } catch {
+    // Nothing kept for the TV app.
   }
 }
 

@@ -27,6 +27,10 @@ async function request(path, key, data) {
 async function checkLayout(page, width, height) {
   await page.setViewportSize({ width, height });
   await page.locator(answer).first().waitFor({ timeout: 15000 });
+  // The phone layout sizes itself to the visible screen on the next frame (mobile-deck.js): measure once it has.
+  await page.waitForFunction(() => !document.documentElement.classList.contains('mobile-deck')
+    || getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === Math.round(visualViewport?.height ?? innerHeight) + 'px');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   const layout = await page.evaluate(() => {
     const rect = element => {
       const { x, y, width, height, right, bottom } = element.getBoundingClientRect();

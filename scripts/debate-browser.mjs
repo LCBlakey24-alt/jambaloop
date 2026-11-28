@@ -12,6 +12,11 @@ async function api(path,key,data){
  assert.ok(response.ok,await response.clone().text());
  return response.status===204?null:response.json();
 }
+// A click returns once it is dispatched, not when its request has finished: wait for the room to get there.
+async function reaches(path,key,phase){
+ for(let i=0;i<50;i++){const s=await api(path,key);if(s.phase===phase)return s;await new Promise(r=>setTimeout(r,100));}
+ return api(path,key);
+}
 await mkdir(captureDir,{recursive:true});
 try{
  const {code,host}=await api('',null,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0});
@@ -59,18 +64,19 @@ try{
    }
    await tv.getByRole('button',{name:'Next speaker'}).click();
    await tv.getByRole('button',{name:'Open ballot'}).click();
-   s=await api(path,host);
+   s=await reaches(path,host,'debate-vote');
    assert.equal(s.phase,'debate-vote');
    for(const seat of seats){
      const vote=seat.page.locator('[data-action="debate-vote"]');
      if(s.party.speakers.includes(seat.name)){assert.equal(await vote.count(),0);continue;}
      await vote.first().waitFor();
+     await vote.last().waitFor();
      const box=await vote.last().boundingBox();
      assert.ok(box.y>=0 && box.y+box.height<=seat.page.viewportSize().height,'Ballot fits the phone');
      if(i===0)await seat.page.screenshot({path:captureDir+'/floor-time-phone.png'});
      await vote.first().click();
    }
-   assert.equal((await api(path,host)).phase,'debate-reveal');
+   assert.equal((await reaches(path,host,'debate-reveal')).phase,'debate-reveal');
    await tv.getByRole('button',{name:i===3?'Final standings':'Next debate'}).click();
  }
  await tv.getByRole('heading',{name:'Final verdict'}).waitFor();

@@ -245,7 +245,10 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   .game.player-only[data-mode="bloodmoon"] .blood-head { gap: .4rem; }
   .game.player-only[data-mode="bloodmoon"] .blood-head h1 { font-size: 1.48rem; }
   .game.player-only[data-mode="bloodmoon"] .blood-head p { font-size: .9rem; }
-  .game.player-only[data-mode="bloodmoon"] .blood-night-seats { max-height: min(35dvh,12rem); }
+  /* .blood-seats.blood-night-seats: the night list is also .blood-seats.is-picking, whose 40dvh cap outranked a
+     plain .blood-night-seats, so this short-phone cap never applied. The old fixed-height phone screen hid that by
+     squeezing the list; screens now grow and scroll instead (phone-simple.css). */
+  .game.player-only[data-mode="bloodmoon"] .blood-seats.blood-night-seats { max-height: min(35dvh,12rem); }
 }
 
 .blood-home .blood-cottage { width: 1.13em; height: 1em; display: block; }

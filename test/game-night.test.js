@@ -586,3 +586,114 @@ test('after a game, "Choose another game" returns the room to the carousel witho
   assert.equal(lobby.picker?.mode, 'classic', 'the carousel opens on the game just played');
   assert.equal(lobby.gathering, undefined, 'the party is already under way');
 });
+
+test('Knockout game-night stars follow the surviving team even when the eliminated team scored more', async () => {
+  const room = await roomWith('knockout', 4, {playStyle:'teams', teamCount:2, customQuiz:checkpointQuiz(6)});
+  await room.advance();
+  const seats = await Promise.all(room.players.map(async ({key}) => ({key, ...(await room.state(key)).player})));
+  const fighter = seats.find(player => player.team === 1);
+  for (let round = 0; round < 6; round++) {
+    const {game, index} = await room.state();
+    for (const player of seats) {
+      if (round >= 3 && player.team === 1 && player !== fighter) continue;
+      const correct = player.team === 0 ? round < 3 : player === fighter && round >= 2;
+      await request(room.path + '/answer', player.key, {game, index, option:correct ? 0 : 1}, 204);
+    }
+    await room.advance(); // Show answers and remove hearts.
+    await room.advance(); // Next question or final result.
+  }
+  const end = await room.state();
+  assert.equal(end.phase, 'finished');
+  assert.deepEqual(end.teamWinners, [1]);
+  assert.ok(end.teams[0].score > end.teams[1].score, 'the early leaders were knocked out');
+  const winners = seats.filter(player => player.team === 1).map(player => player.id).sort();
+  assert.deepEqual([...end.night.results[0].winners].sort(), winners);
+  assert.deepEqual(end.night.standings.filter(player => player.stars === 3).map(player => player.id).sort(), winners);
+});
+
+for (const mode of ['catchup', 'dontlook']) {
+  test(mode + ' credits the whole winning side after the game breaks a tie', async () => {
+    const room = await roomWith('classic', 4, {playStyle:'teams', teamCount:2, customQuiz:checkpointQuiz(1)});
+    await room.advance();
+    await answerCheckpointRound(room, [0, 2]);
+    await room.advance();
+    const previous = await room.state();
+    assert.equal(previous.phase, 'finished');
+    assert.equal(previous.teams.length, 2);
+    const oldStars = new Map(previous.night.standings.map(player => [player.id, player.stars]));
+    await request(room.path + '/rematch', room.host, {game:previous.game, mode, count:1, seconds:0, category:'mixed'}, 204);
+    await room.advance(); // Build the sides.
+    await room.advance(); // First live leg or turn.
+    const screen = await room.state();
+    assert.equal(screen.teams.length, 0, 'the previous game’s platform teams have been cleared');
+    const phones = await Promise.all(room.players.map(({key}) => room.state(key)));
+    const actor = phones.findIndex(phone => mode === 'catchup' ? phone.party.canAnswer : phone.party.canMark);
+    assert.ok(actor >= 0);
+    // One submitted answer settles Catch Up on either right answers or mistakes.
+    // One pass leaves Don't Look level on correct answers but decides its tie-break.
+    const action = mode === 'catchup' ? {action:'answer', option:0} : {action:'mark', result:'pass'};
+    await request(room.path + '/party', room.players[actor].key, {game:screen.game, step:screen.party.step, ...action}, 204);
+    let finish = await room.state();
+    for (let move = 0; move < 20 && finish.phase !== 'finished'; move++) {
+      await room.advance();
+      finish = await room.state();
+    }
+    assert.equal(finish.phase, 'finished');
+    assert.ok(['answers', 'mistakes', 'passes'].includes(finish.party.decidedBy));
+    const sides = mode === 'catchup' ? finish.party.sides : finish.party.teams;
+    const winners = sides.find(side => side.id === finish.party.champion).members.map(player => player.id).sort();
+    assert.deepEqual([...finish.night.results.at(-1).winners].sort(), winners);
+    for (const person of finish.night.standings) {
+      assert.equal(person.stars - oldStars.get(person.id), winners.includes(person.id) ? 3 : 2);
+    }
+  });
+}
+
+test('Bloodmoon Games Night stars follow the dealt factions, including fallen winners and excluding an undealt spectator', async t => {
+  const room = await roomWith('bloodmoon', 7, {count: 1});
+  const [spectator, ...active] = room.players;
+  // One player leaves the lobby open without a live connection, misses the
+  // deal and returns to watch. They still belong to the room roster.
+  const streams = await Promise.all(active.map(({key}) => openStream(room.path, key)));
+  t.after(() => streams.forEach(stream => stream.abort()));
+  await until(room.state, state => state.connected === active.length, reconnectWindow + 6000);
+  await room.advance();
+  const seats = await Promise.all(active.map(async ({key}) => {
+    const state = await room.state(key);
+    return {key, id: state.player.id, role: state.party.you.role};
+  }));
+  const watcher = await room.state(spectator.key);
+  assert.equal(watcher.party.watching, true);
+  assert.equal(watcher.party.you, undefined);
+  const vampire = seats.find(seat => seat.role === 'vampire');
+  const victim = seats.find(seat => seat.role === 'villager');
+  const villageIds = seats.filter(seat => seat.role !== 'vampire').map(seat => seat.id).sort();
+
+  await room.advance(); // First night.
+  const night = await room.state();
+  const act = (seat, action, id) => request(room.path + '/party', seat.key,
+    {game: night.game, night: night.party.night, action, id}, 204);
+  await act(vampire, 'night', victim.id);
+  await room.advance(); // Close the night; there was no guard.
+  assert.equal((await room.state()).party.dawn.victim.id, victim.id);
+  await room.advance(); // Daytime discussion.
+  await room.advance(); // Open the village vote.
+  const livingVoter = seats.find(seat => seat.id !== victim.id && seat.id !== vampire.id);
+  await act(livingVoter, 'vote', vampire.id);
+  await room.advance(); // Verdict.
+  await room.advance(); // Winning faction and evening stars.
+
+  const end = await room.state();
+  assert.equal(end.phase, 'finished');
+  assert.equal(end.party.winner, 'village');
+  const standings = new Map(end.night.standings.map(row => [row.id, row]));
+  assert.equal(standings.get(victim.id)?.stars, 3, 'a bitten member of the winning village shares first');
+  assert.deepEqual([...end.night.results.at(-1).winners].sort(), villageIds);
+  for (const seat of seats) {
+    const row = standings.get(seat.id);
+    assert.equal(row.stars, seat.role === 'vampire' ? 2 : 3);
+    assert.equal(row.wins, seat.role === 'vampire' ? 0 : 1);
+    assert.equal(row.games, 1);
+  }
+  assert.equal(standings.has(watcher.player.id), false, 'an undealt spectator earns no placing');
+});

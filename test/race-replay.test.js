@@ -112,15 +112,15 @@ test('during the replay the TV shows the track with a replay strip, phones point
   assert.match(after, /data-action="replay-again"/);
 });
 
-test('the app plays the replay on the TV only, holds the confetti until the results, and the phone has no 3D window', () => {
+test('the app plays the replay on the TV only, holds the confetti until the results, and gives active drivers their own camera', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /if\(session\.host&&replayPlaying\(state\)\)\{/);
   assert.match(app, /s\.raceReplay\?\.playing &&/, 'the end of the replay changes the state every screen compares, so nobody is left on the replay');
   assert.match(app, /raceTrackView\?\.update\(racers,loaded\.data\.length,0,reducedReplay,at\);/, 'the replay draws through the same track view as the live race');
   assert.match(app, /if \(replayPlaying\(s\)\) return;/, 'no celebration during the replay');
   assert.match(app, /if \(s\.phase === 'finished' && !replayPlaying\(s\)\) \{/, 'no Game Night panel under the replay');
-  assert.match(app, /const stage=host\?app\.querySelector\('\.race-track-wrap'\):null;/, 'the 3D scene is on the TV only');
-  assert.doesNotMatch(app, /race-cockpit|drawCockpit|data-race-chase/);
+  assert.match(app, /const stageSelector=host \? '\.race-track-wrap' : '\.race-driver-view';/);
+  assert.match(app, /import\('\.\/race-driver\.js'\)\.then\(module=>module\.mountRaceDriver\)/);
 });
 
 let server, origin;

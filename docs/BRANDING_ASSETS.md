@@ -14,6 +14,7 @@ The site loads display-ready transparent WebP files:
 - `/branding/jambaloop-logo-navy.webp` on light backgrounds.
 - `/branding/jambaloop-logo-white.webp` on dark and Arcade backgrounds.
 - `/branding/jambaloop-icon.png` as the browser favicon / touch icon.
+- `/app-icons/` (28 November 2026): the home-screen icons for installing Jambaloop as an app on a phone (192 and 512 pixels, a 512-pixel maskable icon with extra margin, and a 180-pixel iPhone icon). They are the symbol from `jambaloop-logo-navy-original.png`, cut out at full resolution and centred on white, so the controller's dark half stays visible. No new artwork.
 
 The wordmarks are shown in the global header and footer. `branding.css` chooses the correct variant based on the existing `body.playing` and `data-theme` switches. Do not apply CSS colour inversion to the colourful artwork.
 
@@ -28,10 +29,11 @@ The original application's internal Quiz Club identifiers, README descriptions a
 | `public/audio/sfx/ui-tap.mp3`, `ui-click.mp3`, `ui-switch.mp3` | Soft interface clicks on the TV (browsing games, turning sound on) | Kenney UI Pack 2.0, kenney.nl (owner supplied the download, 27 November 2026) | Creative Commons Zero (CC0); licence text kept at `public/audio/licences/kenney-ui-pack-CC0.txt` |
 | `public/audio/sfx/dice-shake.mp3`, `dice-throw-1.mp3`, `dice-throw-2.mp3`, `card-place-1.mp3`, `card-place-2.mp3`, `card-slide.mp3` | Dice rolls in Board Race and Dice Rally; cards going down in the trolley and card games (TV only) | Kenney Boardgame Pack, kenney.nl (owner supplied, 27 November 2026) | CC0; text at `public/audio/licences/kenney-boardgame-pack-CC0.txt` |
 | `public/icons/kenney/*.svg` (36 icons) | Game icons, recoloured through CSS (`currentColor`) | Kenney Board Game Icons, kenney.nl (owner supplied, 27 November 2026). Converted on import: view box added, white fill replaced by `currentColor`. | CC0; text at `public/icons/kenney/LICENCE-CC0.txt` |
+| `public/marble-preview/assets/*.glb` and `Textures/colormap.png` | Marble Race track, ramps, trackside fixtures and marbles. The race adds original course geometry and twelve marble finishes. | Kenney Marble Kit 2.0, 22 May 2024, from the owner’s asset library. | CC0. The original notice is at `public/marble-preview/assets/License.txt`. |
 | `public/models/cars/kart-*.glb` (5 models) and `Textures/colormap.png` | Quiz Race cars on the TV: each racer drives a kart, tinted and badged in their colour | Kenney Car Kit, kenney.nl (owner supplied, 27 November 2026) | CC0; text at `public/models/cars/LICENCE-CC0.txt` |
 | `public/models/racing/*.glb` (9 models: two grandstands, pit garage, pit office, light tower, two banner towers, chequered flag, marquee) | Quiz Race trackside on the TV only: stands behind the back of the lap, pits by the start straight, light towers, towers and flags at the finish | Kenney Racing Kit 2.0, kenney.nl (owner supplied, 28 November 2026). Used as supplied. | CC0; text at `public/models/racing/LICENCE-CC0.txt` |
-| `public/models/sprites/gravestone-*.webp`, `character-vampire.webp` | Bloodmoon TV: gravestones for fallen players and the vampire on the count | Renders of Kenney Graveyard Kit 5.0 models made with `scripts/render-model-sprites.mjs` (owner supplied the kit, 27 November 2026) | CC0; text at `public/models/sprites/LICENCE-graveyard-kit-CC0.txt` |
-| `public/models/sprites/train-tram-round.webp`, `track-tile.webp` | The tram and the rails in Fork in the Tracks | Render of a Kenney Train Kit model, same script | CC0; text at `public/models/sprites/LICENCE-train-kit-CC0.txt` |
+| `public/models/sprites/gravestone-*.webp`, `character-vampire.webp` | Bloodmoon scene-guide props; the live village uses flat illustrated symbols | Renders of Kenney Graveyard Kit 5.0 models made with `scripts/render-model-sprites.mjs` (owner supplied the kit, 27 November 2026) | CC0; text at `public/models/sprites/LICENCE-graveyard-kit-CC0.txt` |
+| `public/models/sprites/train-tram-round.webp`, `track-tile.webp` | Legacy Fork scene-guide props; the live track uses the illustrated tram and drawn rails | Render of a Kenney Train Kit model, same script | CC0; text at `public/models/sprites/LICENCE-train-kit-CC0.txt` |
 | `public/qr/jsQR.js` | Reads a room's QR code from the phone camera where the browser has no built-in reader (iPhones) | jsQR 1.4.0 from npm, unmodified | Apache-2.0; text at `public/qr/LICENSE-jsQR-Apache-2.0.txt` |
 | `public/three-addons/*.js` | Loads the 3D models | three.js example modules, import paths adjusted for this site | MIT; text at `public/three-addons/LICENSE-three-MIT.txt` |
 
@@ -58,3 +60,9 @@ Shade is an original colour-clue game: its name, board (30 by 16 squares generat
 ## Don't Look! (added 27 November 2026)
 
 Don't Look! is an original describe-and-guess game: its name, rules text, look and its 256 words (`dont-look-words.js`, written for Jambaloop, no brand names or real people) are ours. Its typeface is Paytone One (SIL Open Font License, `public/fonts/paytoneone-OFL.txt`). Its theme, title sting, intro and guide were made with the same ElevenLabs tools and voices as the other games.
+
+## Live game sets
+
+The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours and type, with small functional props where needed. A player joining a room never needs to download the full TV set.
+
+The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares its main WebP as `--live-set` in its family stylesheet. Existing interface colours and layouts remain available while artwork loads.

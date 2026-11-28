@@ -1,0 +1,57 @@
+// After Hours is labelled 18+ on every screen during play (CLAUDE.md). On the TV the top bar and its tag slide
+// out of view while a game is on, so the TV keeps a small 18+ badge in its corner. For each After Hours game:
+// the badge is on the TV during play, nothing readable or pressable sits under it, phones show their tag, and
+// a family room shows neither.
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {partySettings} from '../public/game-night.js';
+const site=process.env.SITE||'http://127.0.0.1:32000';
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
+const api=async(path,key,data)=>{const r=await fetch(site+'/api/rooms'+path,{method:data?'POST':'GET',headers:{'content-type':'application/json',...(key&&{'x-game-key':key})},body:data&&JSON.stringify(data)});
+  if(!r.ok)throw new Error(path+' '+r.status+' '+await r.text());return r.status===204?null:r.json();};
+const errors=[];
+const games=['tracks','punchline','cards','bluff','samepage','debate'];
+try{
+  for(const mode of games)for(const afterDark of [true,false]){
+    const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark})});
+    const keys=[];for(const name of ['Ada','Bo','Cy','Di'])keys.push((await api('/'+made.code+'/join',null,{name})).key);
+    const ctx=await browser.newContext({viewport:{width:1280,height:720}});
+    await ctx.addInitScript(({code,key})=>{sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));sessionStorage.setItem('jambaloop-welcomed',code);},{code:made.code,key:made.host});
+    const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(mode+': '+e.message));
+    await tv.goto(site+'/?tv');await tv.locator('.host-screen').first().waitFor({timeout:15000});
+    const s=await api('/'+made.code,made.host);
+    await api('/'+made.code+'/advance',made.host,{game:s.game,index:s.index,phase:s.phase,lobbyVersion:s.lobbyVersion});
+    await tv.waitForFunction(()=>document.querySelector('.game')?.dataset.phase!=='lobby',null,{timeout:15000});
+    await tv.waitForTimeout(6000); // past the title card and scene transition
+    const badge=await tv.evaluate(()=>{const b=document.querySelector('.tv-after-hours-badge');if(!b)return null;const r=b.getBoundingClientRect();
+      // Anything with its own text, or anything pressable, under the badge.
+      const under=[...document.querySelectorAll('.game *')].filter(n=>n!==b&&!b.contains(n)&&n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})).filter(n=>{
+        const q=n.getBoundingClientRect();if(q.width<1||q.height<1||q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom)return false;
+        const ownText=[...n.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());return ownText||n.matches('button,a,input,select,[data-action]');})
+        .filter(n=>!n.closest('.game-top')||n.getBoundingClientRect().bottom>0).map(n=>n.tagName+'.'+[...n.classList].join('.')+': '+(n.textContent||'').trim().slice(0,30));
+      return {text:b.textContent,inView:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.width>0,under};});
+    if(mode==='tracks'){
+      // Fork in the Tracks labels itself in its heading on the TV, so it has no corner badge.
+      assert.equal(badge,null,'Fork has no corner badge');
+      const own=await tv.evaluate(()=>{const t=document.querySelector('.fork-after-dark');if(!t)return null;const r=t.getBoundingClientRect();return {text:t.textContent,inView:r.width>0&&r.top>=0&&r.bottom<=innerHeight};});
+      assert.equal(own?.text??null,afterDark?'AFTER HOURS 18+':null,'Fork labels its own heading 18+ only in After Hours');
+      if(afterDark)assert.ok(own.inView,'Fork’s own 18+ label is on screen');
+      if(afterDark)await tv.screenshot({path:`browser-screenshots/after-hours-${mode}-tv.png`});
+    }else if(afterDark){
+      assert.ok(badge,`${mode}: the TV shows the 18+ badge during play`);
+      assert.equal(badge.text,'AFTER HOURS 18+');
+      assert.ok(badge.inView,`${mode}: the badge is on screen`);
+      assert.deepEqual(badge.under,[],`${mode}: the badge covers nothing readable or pressable`);
+      await tv.screenshot({path:`browser-screenshots/after-hours-${mode}-tv.png`});
+    }else assert.equal(badge,null,`${mode}: a family room has no 18+ badge`);
+    const phone=await (await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})).newPage();
+    await phone.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code:made.code,key:keys[1]});
+    await phone.goto(site);await phone.locator('.game.player-only').first().waitFor({timeout:15000});await phone.waitForTimeout(800);
+    const phoneTag=await phone.evaluate(()=>{const t=[...document.querySelectorAll('.after-hours-tag, .fork-after-dark')].find(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});if(!t)return false;const r=t.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});
+    assert.equal(phoneTag,afterDark,`${mode}: the phone ${afterDark?'shows':'has no'} 18+ tag`);
+    await ctx.close();await phone.context().close();
+    if(afterDark)console.log(`PASS: ${mode} labels After Hours 18+ on the TV and phones without covering anything`);
+  }
+  assert.deepEqual(errors,[],'no page errors');
+  console.log('PASS: family rooms show no 18+ labels');
+}finally{await browser.close();}

@@ -521,9 +521,10 @@ for (const [category, formats] of Object.entries(levelled)) {
 }
 for (const pack of [sportEstimate, screenEstimate]) addPack(estimates, pack);
 for (const pack of [sportOrder, screenOrder]) addPack(orders, pack);
+const reviewedChoiceRow = ({prompt,answer,distractors}) => [prompt, answer, ...distractors];
 for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
   banks[category] ??= [];
-  banks[category].push(...items.map(({prompt,answer,distractors}) => [prompt, answer, ...distractors]));
+  banks[category].push(...items.map(reviewedChoiceRow));
 }
 
 const hasSeen = (seen, prompt) => seen.has(prompt) || seen.has(questionHistoryId(prompt));
@@ -624,6 +625,10 @@ export function boardQuestion(category, format, level, seen) {
     ? [boardExpert[category][format], ...(format === 'choice' ? difficultyQuestions.challenge.filter(([id]) => id === category).map(([, ...row]) => row) : [])]
     : ranks.filter((_, index) => Math.floor(index * 5 / ranks.length) + 1 === level).map(index => bank[index]);
   candidates.push(...(levelled[category]?.[format]?.[level] ?? []));
+  if (format === 'choice') {
+    const reviewed = verifiedChoiceQuestions[category] ?? [];
+    candidates.push(...reviewed.filter(item => item.difficulty === level).map(reviewedChoiceRow));
+  }
   const shuffled = shuffle(candidates);
   const row = shuffled.find(([prompt]) => !hasSeen(seen,prompt)) ?? shuffled[0];
   const question = formatQuestion(category, format, format === 'boolean' ? [row[0], row[1] ? 'True' : 'False'] : row);

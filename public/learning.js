@@ -1,4 +1,5 @@
-import { modes } from './game-config.js';
+import { filmPlayer } from './game-film.js';
+import { fixedQuestionModes, formatTypes, isEstimateShow, modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
 
@@ -8,10 +9,11 @@ const summaries = {
   wheel: 'The host spins for a category before each question. Everyone answers on their phone.',
   board: 'Roll the die from your phone. Its face sets the move, base points and difficulty. The space you land on sets the genre.',
   dice: 'A pair of dice sets the multiplier for the whole room. Totals of 2–6 score ×1, 7–10 score ×2, and 11–12 score ×3.',
-  punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points.' ,
+  punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. Vote for the bluff: a correct vote earns 100 points, while an uncaught bluff earns 100 escape points. Roles rotate and scores carry into the finale.',
+  bloodmoon: 'Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
   potato: 'One phone at a time has the potato. Get a question right to pass it. Whoever holds it when the shared two-minute timer ends loses.',
   showdown: 'Join a balanced team and answer on your own phone. Each team scores the average of its players’ points. The highest team score wins.',
   knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it.',
@@ -26,23 +28,15 @@ const summaries = {
   sketch: 'Choose three, five or seven rounds. One artist receives a secret word or silly scene and draws on a phone while the sketch appears live on TV. Everyone else guesses privately. The first correct guess earns 150 points, then 100 and 75; the artist earns 50 if somebody recognises the drawing.',
 };
 
-const videoModes = new Set(['classic', 'wheel', 'board', 'dice', 'knockout', 'punchline', 'cards', 'tracks', 'bluff', 'potato', 'showdown']);
-
 export function explainer(mode, play) {
   const game = modes.find(([id]) => id === mode);
   if (!game) return '';
   const title = game[1];
   const steps = launcherCopy(mode).steps;
-  const summary = summaries[mode] || steps.join(' ');
-  const narrated = mode === 'tracks';
-  const note = narrated ? 'Narrated by Max and Poppy. English captions available.' : 'Video contains music. Instructions are below.';
-  const video = videoModes.has(mode) ? `
-    <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
-      <source src="/videos/${mode}.mp4" type="video/mp4">
-      ${narrated ? '<track kind="captions" src="/videos/tracks.vtt" srclang="en" label="English" default>' : ''}
-    </video><p class="explainer-video-note">${note}</p>` : '';
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${video}<p>${summary}</p>${video ? `<ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>` : ''}</details>`;
+    ${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>
+    ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
+    <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }
 
 export const samples = {
@@ -52,9 +46,42 @@ export const samples = {
   order: { type: 'order', prompt: 'Put these numbers in order, smallest first.', options: ['Eight', 'Two', 'Five'], correct: [1, 2, 0] },
 };
 
+/**
+ * The answer types a room's questions really use, so practice never shows one the game will not ask.
+ * Party games and Symbol Dash ask none. So Close and Way Off have their own number wheel, so their
+ * practice would not match the game and is not offered.
+ */
+export function roomAnswerTypes(room) {
+  const { mode } = room;
+  if (mode === 'quizrace') return room.raceStyle === 'symbols' ? [] : ['choice'];
+  if (isEstimateShow(mode) || !(fixedQuestionModes.includes(mode) || ['wheel', 'board'].includes(mode))) return [];
+  let types = room.quizTypes ?? formatTypes(room.format);
+  // Knockout asks multiple choice or true or false (multiple choice if neither is picked), then a closest-number decider.
+  if (mode === 'knockout') {
+    const asked = room.quizTypes ?? types.filter(type => type === 'choice' || type === 'boolean');
+    types = [...(asked.length ? asked : ['choice']), 'estimate'];
+  }
+  return helpTypes.filter(type => types.includes(type));
+}
+
+/**
+ * The practice that fits a room's game: a short walk-through of the game itself (`demo`), or a sample
+ * question in each answer type the room asks (`types`). Games with neither have no practice (undefined).
+ * Outside a room, such as the home page's How to play, every answer type can be tried.
+ */
+export function practicePlan(room) {
+  if (!room?.mode) return { demo: false, types: [...helpTypes] };
+  const types = roomAnswerTypes(room);
+  if (hasDemo(room.mode)) return { demo: true, types };
+  return types.length ? { demo: false, types } : undefined;
+}
+
 export function practiceView(practice, escape) {
   const { sample, draft } = practice;
-  const types = helpTypes.map(id => `<button class="button outline small" data-action="practice-type" data-type="${id}" aria-pressed="${sample.type === id}">${answerGuide(id)[0]}</button>`).join('');
+  const offered = practice.types?.length ? practice.types : [sample.type];
+  // One answer type needs no switcher: its name is enough.
+  const types = offered.length > 1 ? offered.map(id => `<button class="button outline small" data-action="practice-type" data-type="${id}" aria-pressed="${sample.type === id}">${answerGuide(id)[0]}</button>`).join('')
+    : `<strong class="practice-type-name">${answerGuide(sample.type)[0]}</strong>`;
   const editor = sample.type === 'choice' || sample.type === 'boolean'
     ? `<div class="practice-choices">${sample.options.map((option, index) => `<button type="button" class="button outline" data-action="practice-choice" data-option="${index}">${option}</button>`).join('')}</div>`
     : specialAnswer(sample, { draft }, escape);
@@ -80,6 +107,11 @@ const demonstrations = {
     ['Your private prompt', 'Name an awkward thing to carry on a bus. The bluff has to invent a reply without seeing this prompt.', 'write'],
     ['Who was bluffing?', 'Ari wrote “a huge birthday cake”. Sam wrote “at 6 pm”. Casey wrote “a cello”. Tap the reply that seems out of place.', ['Vote Ari', 'Vote Sam', 'Vote Casey']],
     ['Bluff revealed', 'Sam was the bluff. In a real game everyone’s votes decide whether the bluff is caught.', []],
+  ],
+  bloodmoon: [
+    ['A villager after dark', 'You are a Villager in this practice village. Pick someone you suspect. Your hunch stays on your phone and has no effect on the bite.', ['Ari', 'Sam', 'Casey']],
+    ['The morning after', 'Your phone remembers your hunch for the day. The village discusses what happened. When voting opens, choose a suspect to banish or abstain.', ['Vote Ari', 'Vote Sam', 'Abstain']],
+    ['The verdict', 'A tie banishes nobody. In a real game the TV reveals vote totals and the role of anyone banished. Living players return to their phones when the next night begins.', []],
   ],
   punchline: [
     ['Write a punchline', 'What should a dragon never say at a job interview? Try a short reply.', 'write'],

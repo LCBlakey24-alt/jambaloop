@@ -130,3 +130,30 @@ test('a round each is settled on right answers, so Catch Up rarely ends level', 
   assert.equal(publicCatchUp(third.room, 'host').champion, null);
   third.stop();
 });
+
+test('real answers from all four legs settle a tied Catch Up match', () => {
+  for (const {rightByLeg, wrongLeg, expected} of [
+    {rightByLeg:[3, 1, 1, 0], expected:[0, 'answers']},
+    {rightByLeg:[1, 0, 1, 0], wrongLeg:1, expected:[0, 'mistakes']},
+    {rightByLeg:[1, 0, 1, 0], expected:[null, undefined]},
+  ]) {
+    const {room, party, answer, go, stop} = table(4);
+    try {
+      const [a, b] = party.sides.map(side => side.keys[0]);
+      const players = [a, b, b, a];
+      for (const [leg, key] of players.entries()) {
+        go();
+        for (let n = 0; n < rightByLeg[leg]; n++) assert.equal(answer(key)[0], 204);
+        if (leg === wrongLeg) assert.equal(answer(key, false)[0], 204);
+        go();
+        if (leg % 2 === 1) go();
+      }
+      assert.equal(room.phase, 'finished');
+      assert.deepEqual(party.wins, [1, 1]);
+      const result = publicCatchUp(room, 'host');
+      assert.deepEqual([result.champion, result.decidedBy], expected);
+    } finally {
+      stop();
+    }
+  }
+});

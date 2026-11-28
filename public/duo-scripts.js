@@ -11,8 +11,9 @@ export const hosts = {
   baz: { name: 'Baz', voice: '9rR45HW0vcBmpCbkc4m9' },     // Knockout ringside lead: "Nathaniel – Live Football Commentator"
   clive: { name: 'Clive', voice: '1TE7ou3jyxHsyRehUuMB' }, // Knockout ex-fighter pundit: "Eastend Steve"
   vince: { name: 'Vince', voice: '8oLiG8m8nM6NUEzIvzhz' }, // Quiz Race commentary box: "DJ Wibbly"
-  // Bloodmoon's narrator: an original character with a Transylvanian accent, not an impression of any actor or film.
-  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj' }, // "Paul – Engaging, Friendly and Mysterious" (Romanian)
+  // Count Vesper is an original character. Earlier intros and reactions use the Romanian voice Paul.
+  // The revised film and its fallback guide use George for a close-miked, restrained performance.
+  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj', guideVoice: 'JBFqnCBsd6RMkjVDRZzb' },
 };
 /** The regular presenters; guests take over for particular games. */
 export const presenters = ['max', 'poppy'];
@@ -373,8 +374,8 @@ export const raceCalls = {
 };
 
 /** Every reaction take by recording key, as a list of lines. */
-// Bloodmoon: Max and Poppy narrate the public beats only. Nothing here names
-// a player or a role; every line is fixed text recorded in advance.
+// Bloodmoon: Count Vesper narrates the public beats only. No line identifies
+// a player or their hidden role; every line is fixed text recorded in advance.
 export const bloodmoonCalls = {
   roles: [
     ['vesper', '[slow, ominous] Look at your phone. Learn what you are. [whispers] And tell no one.'],
@@ -395,7 +396,7 @@ export const bloodmoonCalls = {
   ],
   safe: [
     ['vesper', '[surprised] Dawn. And every one of you still breathes. [ominous] For now.'],
-    ['vesper', '[slow] Nobody was taken in the night. Someone was well guarded.'],
+    ['vesper', '[slow] Nobody was taken in the night.'],
     ['vesper', '[amused] A quiet night. The vampires go hungry. They will not like that.'],
   ],
   day: [
@@ -432,7 +433,7 @@ export const bloodmoonCalls = {
   ],
   vampires: [
     ['vesper', '[laughs darkly] The vampires win. The night belongs to us.'],
-    ['vesper', '[slow, ominous] Too late, village. There are more of us than of you. [whispers] Goodnight.'],
+    ['vesper', '[slow, ominous] Too late, village. [whispers] Goodnight.'],
   ],
 };
 

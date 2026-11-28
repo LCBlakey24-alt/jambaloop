@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { duoIntros, hosts, reactionTakes, skipQuips, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings } from '../public/duo-recordings.js';
-import { gameGuides } from '../public/guide-scripts.js';
+import { gameGuides, panelGuide } from '../public/guide-scripts.js';
 
 const api = 'https://api.elevenlabs.io/v1';
 const headers = { 'xi-api-key': process.env.XI_API_KEY || 'proxy-injected', 'content-type': 'application/json' };
@@ -20,6 +20,7 @@ const redo = args.includes('--redo');
 const scripts = { ...duoIntros, welcome: welcomeScript, 'welcome-back': welcomeBack,
   ...Object.fromEntries(skipQuips.map((lines, index) => [`skip-${index + 1}`, lines])),
   ...reactionTakes,
+  'guide-panel': panelGuide,
   ...Object.fromEntries(Object.entries(gameGuides).map(([mode, lines]) => [`guide-${mode}`, lines])) };
 const wanted = args.filter(arg => !arg.startsWith('--'));
 const keys = wanted.length ? wanted : Object.keys(scripts);
@@ -51,7 +52,8 @@ for (const key of jobs) {
   const response = await fetch(`${api}/text-to-dialogue/with-timestamps?output_format=mp3_44100_96`, {
     method: 'POST', headers,
     body: JSON.stringify({ model_id: 'eleven_v3', settings: { stability: 0.5 },
-      inputs: lines.map(([host, text]) => ({ text, voice_id: hosts[host].voice })) }),
+      inputs: lines.map(([host, text]) => ({ text, voice_id: key === 'guide-bloodmoon' && host === 'vesper'
+        ? hosts.vesper.guideVoice : hosts[host].voice })) }),
   });
   if (!response.ok) throw new Error(`${key}: ${response.status} ${await response.text()}`);
   const take = await response.json();

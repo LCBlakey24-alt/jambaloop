@@ -81,7 +81,20 @@ try{
     const text=await page.locator('.so-close-editor').innerText();
     assert.doesNotMatch(await page.locator('.game').innerText(),new RegExp(question.prompt.slice(0,25).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')),'Phone defaults to answer-only controls');
     if(question.unit&&question.unit!=='year')assert.ok(text.includes(question.unit),'Wheel shows the unit');
+    assert.equal(await page.locator('.question-panel .round-status').count(),0,'Open estimate uses its own wheel instructions');
     await noSideScroll(page,'phone '+i+' question');
+    // A zero-scroll document can still crop its submit button below the stage.
+    // Check the real hit target without allowing Playwright to scroll it into view.
+    await page.waitForFunction(()=>{
+      const panel=document.querySelector('.so-close-editor');
+      if(!panel)return false;
+      const buttons=[panel.querySelector('[data-action="submit-special"]'),document.querySelector('.captain-next')].filter(Boolean);
+      return buttons.every(button=>{
+        const rect=button.getBoundingClientRect();
+        const hit=document.elementFromPoint(rect.left+rect.width/2,rect.bottom-4);
+        return rect.top>=0 && rect.bottom<=innerHeight && button.contains(hit);
+      });
+    },null,{timeout:6000});
   }
   await tv.page.locator('.question-panel').waitFor();
   assert.ok((await tv.page.locator('.game').innerText()).includes(question.prompt),'TV shows the question');
@@ -139,17 +152,19 @@ try{
   assert.equal(early.estimateReveal.stage,'guesses');
   assert.equal(early.question.correct,undefined);
   assert.equal(early.answerCorrect,undefined);
+  // Start the real phone refresh while the server is withholding the answer.
+  // The reveal keeps running independently of how long this device takes to load.
+  const rejoining=phones[1].page.reload({waitUntil:'domcontentloaded'});
   await tv.page.locator('.so-close-guess-card').first().waitFor({timeout:5000});
-  await tv.page.screenshot({path:'browser-screenshots/so-close-reveal-guesses-1280x720.png'});
   assert.equal(await tv.page.locator('.so-close-round-winner').count(),0,'No winner during the guesses');
   assert.doesNotMatch(await tv.page.locator('.phase-caption').innerText(),/revealed/i,'Header must not announce the answer yet');
-  // A phone that reloads mid-reveal rejoins the same sequence.
-  await phones[1].page.reload({waitUntil:'domcontentloaded'});
-  await phones[1].page.locator('#so-close-frame').waitFor({timeout:15000});
-  assert.equal(await phones[1].page.locator('.so-close-round-winner').count(),0);
-  await phones[1].page.screenshot({path:'browser-screenshots/so-close-reveal-phone-320x640.png'});
-  // Skip from the TV goes straight to results everywhere.
+  await tv.page.screenshot({path:'browser-screenshots/so-close-reveal-guesses-1280x720.png'});
+  // Exercise the actual TV skip control before waiting for the slower phone.
   await tv.page.locator('[data-action="estimate-reveal-skip"]').click();
+  await rejoining;
+  await phones[1].page.locator('.so-close-round-winner').waitFor({timeout:15000});
+  assert.equal((await snap(players[1].key)).estimateReveal.skipped,true,'Rejoined phone is on the host-skipped result');
+  await phones[1].page.screenshot({path:'browser-screenshots/so-close-reveal-phone-320x640.png'});
   await tv.page.locator('.so-close-round-winner').waitFor({timeout:10000});
   await tv.page.locator('.so-close-reveal-actions [data-action="advance"]:not([hidden])').waitFor({timeout:5000});
   assert.equal(await tv.page.locator('.so-close-guesses li').count(),3,'All guesses listed');

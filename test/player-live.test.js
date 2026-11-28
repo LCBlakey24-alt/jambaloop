@@ -15,7 +15,7 @@ test('live quiz phones identify pending, locked and revealed answers without alt
   assert.match(app, /Correct answer!/);
   assert.match(app, /class="player-timer"/);
   assert.match(app, /class="time-track"/);
-  assert.match(app, /submittingAnswer = answer/);
+  assert.match(app, /submittingAnswer = submission/);
 });
 
 test('active question controls are kept on a single scrollable mobile surface', async () => {
@@ -24,7 +24,7 @@ test('active question controls are kept on a single scrollable mobile surface', 
     source('public/player-live.css'),
     source('public/index.html')
   ]);
-  assert.match(deck, /\.game\.player-only:not\(\[data-phase="lobby"\]\):not\(\[data-phase="waiting"\]\)/);
+  assert.doesNotMatch(deck, /data-deck-hidden|mobile-pager/, 'live controls are never split into pages');
   assert.match(style, /overflow-y: auto;/);
   assert.match(style, /min-height: 65px/);
   assert.match(style, /prefers-reduced-motion: reduce/);

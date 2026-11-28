@@ -203,7 +203,7 @@ test('Board Race power-ups: any teammate can play one at any time, and each does
     assert.equal(s.phase,'question');
     // New Question: a fresh question for everyone, answers so far cleared.
     const first=s.question.prompt;
-    await call(path+'/answer',rival,{game:s.game,index:s.index,option:0});
+    await call(path+'/answer',rival,{game:s.game,index:s.index,questionVersion:s.questionVersion,option:0});
     assert.equal((await play(rival,'skip')).status,204);
     s=await state();
     assert.equal(s.phase,'question');
@@ -221,11 +221,11 @@ test('Board Race power-ups: any teammate can play one at any time, and each does
     assert.equal(tv.removedOptions,undefined,'nor does the TV');
     // Double Points: before your team answers, not after.
     const keep=[0,1,2,3].filter(option=>!mine.removedOptions.includes(option));
-    await call(path+'/answer',rival,{game:s.game,index:s.index,option:0});
+    await call(path+'/answer',rival,{game:s.game,index:s.index,questionVersion:s.questionVersion,option:0});
     assert.equal((await play(rival,'points')).status,409,'too late once a teammate has answered');
     assert.equal((await play(active,'points')).status,204);
     assert.equal((await play(active,'points')).status,409,'already in play');
-    for(const key of keys)for(const option of keep)await call(path+'/answer',key,{game:s.game,index:s.index,option});
+    for(const key of keys)for(const option of keep)await call(path+'/answer',key,{game:s.game,index:s.index,questionVersion:s.questionVersion,option});
     await call(path+'/advance',host,{game:s.game,phase:'question',index:s.index});
     s=await state();
     assert.equal(s.phase,'reveal');
@@ -297,7 +297,7 @@ test('Board Race power-ups work everyone-against-everyone (up to 8) and with 2 t
       assert.equal((await state()).removedOptions,undefined,label+': TV');
       // Double Points for side 0 only; then everyone answers something their 50/50 kept.
       assert.equal((await play(first(0),'points')).status,204,label);
-      for(const [i,key] of keys.entries())for(const option of [0,1,2,3].filter(o=>!views[i].removedOptions.includes(o)))await call(path+'/answer',key,{game:s.game,index:s.index,option});
+      for(const [i,key] of keys.entries())for(const option of [0,1,2,3].filter(o=>!views[i].removedOptions.includes(o)))await call(path+'/answer',key,{game:s.game,index:s.index,questionVersion:s.questionVersion,option});
       assert.equal((await play(first(1),'points')).status,409,label+': too late after answering');
       await call(path+'/advance',host,{game:s.game,phase:'question',index:s.index});
       s=await state();

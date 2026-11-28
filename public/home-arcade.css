@@ -409,3 +409,9 @@ html.tv-screen body:not(.playing) .home-shell:not([data-carousel-scheme="light"]
   html.tv-screen body:not(.playing) .carousel-steps { font-size: clamp(16px, 2.1dvh, 21px); line-height: 1.32; }
   html.tv-screen body:not(.playing) .carousel-description { font-size: clamp(16px, 2.1dvh, 22px); }
 }
+
+@media (max-width: 460px) {
+  .home-tabs { gap: 2px; }
+  .home-tabs .home-tab { padding-inline: clamp(4px, 1.5vw, 7px); }
+  .home-tabs .home-tab span { display: none; }
+}

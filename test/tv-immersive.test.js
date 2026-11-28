@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { raceLengths } from '../quiz-race.js';
-import { circuitPoints, circuits, coursePath, courseSegments } from '../public/race-course.js';
+import { circuitPoints, circuits, coursePath, courseSegments, kartPlacement } from '../public/race-course.js';
 import { raceTrackMarkup } from '../public/quiz-race-track.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -29,7 +29,7 @@ test('the 2D and 3D race tracks share one course with reflected S controls', () 
 
 test('the 3D circuit is a figure-of-eight lap whose second pass bridges the first', () => {
   assert.match(race3d, /import \{ circuits \} from '\.\/race-course\.js'/);
-  assert.match(race3d, /CatmullRomCurve3\(points[^\n]*, true, 'centripetal'/, 'closed lap: start and finish share a line');
+  assert.match(read('public/race-world.js'), /CatmullRomCurve3\(points[^\n]*, true, 'centripetal'/, 'closed lap: start and finish share a line');
   assert.equal(circuits.medium.points, circuitPoints, 'the medium race is the figure of eight');
   const middle = circuitPoints.map((point, order) => ({ point, order })).filter(({ point: [x, , z] }) => Math.hypot(x, z) < .5);
   assert.equal(middle.length, 2, 'the course crosses the middle twice');
@@ -37,7 +37,20 @@ test('the 3D circuit is a figure-of-eight lap whose second pass bridges the firs
   assert.ok(over.order > under.order + 4, 'the crossing passes are far apart in the lap');
   assert.ok(over.point[1] - under.point[1] >= 1.5, 'cars clear the bridge');
   // Grandstand, gantry and pillars dress the circuit; twelve cars fit in rows of six.
-  assert.match(race3d, /const LANES = 6;/);
+  const twelve = Array.from({length:12}, (_, i) => kartPlacement({marker:i+1,distance:0,speed:1},12,100,90,0));
+  assert.equal(new Set(twelve.map(k => k.lane)).size, 6);
+  for(let marker=1;marker<=12;marker++){
+    const finish=kartPlacement({marker,distance:100,speed:1,finishedAt:90000},12,100,90,320);
+    assert.equal(finish.u,0,'every grid slot reaches the finish arch at the server finish');
+  }
+  for (let i=0;i<6;i++) {
+    assert.equal(twelve[i].lane, twelve[i+6].lane);
+    assert.ok(twelve[i].u > twelve[i+6].u, 'second row starts behind the matching lane');
+  }
+  const moving = {marker:2,distance:25,speed:1.5};
+  const pose = (r, ahead) => kartPlacement(r, 12, 100, 90, ahead);
+  assert.ok(pose(moving,300).u > pose(moving,0).u, 'both cameras interpolate the live snapshot');
+  assert.deepEqual(pose({...moving,finishedAt:32000},300),pose(moving,0));
   assert.match(race3d, /Start\/finish gantry: a post either side/);
   for (const [x, y, z] of circuitPoints) assert.ok(Math.abs(x) < 19.5 && Math.abs(z) < 9 && y >= 0);
 });
@@ -57,7 +70,8 @@ test('three circuits, one per race length: short, the figure of eight, and a lon
       assert.ok(Math.hypot(x - ox, z - oz) > 4.2, `${name}: points ${i} and ${j} are too close`);
     }));
   }
-  assert.match(app, /mountRace3D\(\{key:raceKey,track:s\.race\.track,course:s\.race\.course\?\?s\.raceLength,/, 'the TV draws the circuit of the race being run');
+  assert.match(app, /const course=s\.race\.course\?\?s\.raceLength;/);
+  assert.match(app, /mount\(\{key:raceKey,track:s\.race\.track,course,playerId:s\.player\?\.id,/, 'both screens draw the circuit of the race being run');
   // The crowd is made of little people, drawn in two instanced meshes, and it bobs unless motion is reduced.
   assert.match(race3d, /new THREE\.InstancedMesh\(new THREE\.CapsuleGeometry/);
   assert.match(race3d, /if \(!reducedMotion\) placeCrowd\(performance\.now\(\)\);/);
@@ -80,7 +94,7 @@ test('only the TV becomes immersive, and only once play starts', () => {
   assert.match(app, /const immersive = host && !\['lobby', 'waiting'\]\.includes\(s\.phase\);/);
   assert.match(app, /\$\{immersive \? 'immersive' : ''\}/);
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sheets.slice(-4), ['/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css']);
+  assert.deepEqual(sheets.slice(-5), ['/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/phone-simple.css']);
 });
 
 test('immersive mode hides chrome and scoreboards but keeps controls reachable', () => {
@@ -107,7 +121,8 @@ test('3D motion is opt-out and the circuit fails safe', () => {
   for (const name of ['tv-card-swing', 'tv-answer-flip', 'tv-answer-pop']) assert.ok(motion.includes(name));
   assert.match(race3d, /webglcontextlost/);
   // No WebGL: the SVG track (or the phone's drawn view) remains, and that race does not try 3D again.
-  assert.match(app, /catch\(\(\)=>\{ race3dLoading=undefined; race3dFailed=raceKey; \/\* No WebGL/);
+  assert.match(app, /if\(race3dLoading!==raceKey\)return;\s*disposeRace3d\(\);\s*race3dFailed=raceKey;/);
+  assert.match(read('public/race-driver.js'), /webglcontextlost/);
   assert.match(css, /\.race-track-wrap\[data-race3d="ready"\] \.quiz-race-scene \{ visibility:hidden; \}/);
   // One persistent context per race, disposed when leaving or changing game.
   assert.ok((app.match(/disposeRace3d\(\)/g) ?? []).length >= 4);

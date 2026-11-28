@@ -180,7 +180,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclo
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.
 // Games with an adults-only After Hours prompt set. The host must switch it on.
-export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage']);
+export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
   mode === 'debate' ? 12 : mode === 'quizrace' ? 12

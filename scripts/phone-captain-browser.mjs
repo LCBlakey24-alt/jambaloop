@@ -63,7 +63,9 @@ try{
       const bounds = document.querySelector('#dialog-content').getBoundingClientRect();
       const rect = element.getBoundingClientRect();
       return {name: element.textContent.trim() || element.tagName, fits: rect.height > 0 && rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1
-        && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1};
+        && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
+        // and nothing (such as the pinned Save button) sits on top of it
+        && element.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12)))};
     });
     assert.ok(fit.fits, `Fork setup clips ${fit.name}`);
     seen.add(fit.name);

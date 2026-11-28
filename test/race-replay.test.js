@@ -119,7 +119,7 @@ test('the app plays the replay on the TV only, holds the confetti until the resu
   assert.match(app, /raceTrackView\?\.update\(racers,loaded\.data\.length,0,reducedReplay,at\);/, 'the replay draws through the same track view as the live race');
   assert.match(app, /if \(replayPlaying\(s\)\) return;/, 'no celebration during the replay');
   assert.match(app, /if \(s\.phase === 'finished' && !replayPlaying\(s\)\) \{/, 'no Game Night panel under the replay');
-  assert.match(app, /const stage=host\?app\.querySelector\('\.race-track-wrap'\):null;/, 'the 3D scene is on the TV only');
+  assert.match(app, /const stage=host && !prefers2DGraphics\(\) \? app\.querySelector\('\.race-track-wrap'\) : null;/, 'only the TV with 3D enabled can mount the scene');
   assert.doesNotMatch(app, /race-cockpit|drawCockpit|data-race-chase/);
 });
 

@@ -44,7 +44,7 @@ import {connectSketchPainter,paintSketchBoard,clearSketch} from './sketch-canvas
 import { openLibrary, savedQuizzes } from './quiz-editor.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer } from './answer-controls.js';
 import { demoView, explainer, hasDemo, practiceView, samples } from './learning.js';
-import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, rememberScreen, screenReport } from './device.js';
+import { choose2DGraphics, hasTouchscreen, isTvScreen, prefers2DGraphics, prepareTvScreen, readScreenChoice, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
 import { isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, teamList, teamScoreboard, wheelView } from './game-views.js';
@@ -203,6 +203,13 @@ function previewStyle(id) {
 
 function renderGraphics(s, previous, animateRoll) {
   const current = app.querySelector('#board-stage, .wheel-frame');
+  // The HTML board/dice already contains the authoritative positions and faces.
+  if (current?.id === 'board-stage' && prefers2DGraphics()) {
+    current.dataset.flat = 'true';
+    boardDisplay?.dispose();
+    boardDisplay = undefined;
+    return;
+  }
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const duration = () => reduced ? 0 : Math.max(0, (s.motion?.ends ?? 0) - Date.now() - offset);
   if (previous && current) {
@@ -221,7 +228,7 @@ function renderGraphics(s, previous, animateRoll) {
   if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
   boardModule ??= import('./board.js');
   boardModule.then(({ mountTable }) => {
-    if (current.isConnected) boardDisplay = mountTable(current, s, duration(), hit => {
+    if (current.isConnected && !prefers2DGraphics()) boardDisplay = mountTable(current, s, duration(), hit => {
       if (soundEnabled) playTowerImpact(sound, hit);
     });
   }).catch(() => {
@@ -783,7 +790,17 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="phone">This is a phone</button>
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
+    <label class="switch-row screen-graphics" for="use-2d-graphics"><input id="use-2d-graphics" type="checkbox" ${prefers2DGraphics() ? 'checked' : ''}>
+      <span>Use 2D boards and racing<small>Lightweight graphics for Board Race, Dice Rally and Quiz Race on this device.</small></span></label>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
+    const graphicsChoice = content.querySelector('#use-2d-graphics');
+    graphicsChoice.addEventListener('change', () => choose2DGraphics(graphicsChoice.checked));
+    // TV remotes send Enter for OK. Browsers use Space for native checkboxes.
+    graphicsChoice.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!event.repeat) graphicsChoice.click();
+    });
   } else {
     content.innerHTML = `<div class="eyebrow">QUIZ NIGHT</div><h2>How to play</h2><ol>
     <li>Host a game in the TV browser or connect a laptop to the TV. Choose a game mode and create a room.</li>
@@ -1412,12 +1429,12 @@ function render(s) {
     const svgTrack=mountQuizRaceTrack(app);
     // Each league race is on its own circuit, so the 3D scene is rebuilt for it.
     const raceKey=s.code+'/'+s.game+'/'+(s.race.course??s.raceLength)+'/'+s.race.track;
-    const stage=host?app.querySelector('.race-track-wrap'):null;
+    const stage=host && !prefers2DGraphics() ? app.querySelector('.race-track-wrap') : null;
     if(!stage||race3d?.key!==raceKey&&race3dLoading!==raceKey) disposeRace3d();
     if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey){
       race3dLoading=raceKey;
       import('./race-3d.js').then(({mountRace3D})=>{
-        if(race3dLoading!==raceKey||race3d)return;
+        if(race3dLoading!==raceKey||race3d||prefers2DGraphics())return;
         race3d=mountRace3D({key:raceKey,track:s.race.track,course:s.race.course??s.raceLength,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
         race3d.attach(app.querySelector('.race-track-wrap'));
       }).catch(()=>{ race3dLoading=undefined; race3dFailed=raceKey; /* No WebGL: the SVG track (or the phone's drawn view) remains, and this race does not try again. */ });

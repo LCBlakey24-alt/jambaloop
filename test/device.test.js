@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { looksLikeTvBrowser, prepareTvScreen, readScreenChoice, rememberScreen, screenKind, tvLayoutWidth } from '../public/device.js';
+import { choose2DGraphics, looksLikeTvBrowser, prefers2DGraphics, prepareTvScreen, readScreenChoice, rememberScreen, screenKind, tvLayoutWidth } from '../public/device.js';
 
 // A tiny stand-in for the browser: what the device reports, and a localStorage.
 const store = new Map();
@@ -117,4 +117,29 @@ test('a phone that hosted "as the TV" once is a phone again when it joins a game
   rememberScreen();
   assert.equal(screenKind(device()), undefined);
   delete globalThis.sessionStorage;
+});
+
+test('2D graphics are a device preference independent of the screen role', () => {
+  store.clear();
+  assert.equal(prefers2DGraphics(), false);
+  choose2DGraphics(true);
+  assert.equal(prefers2DGraphics(), true);
+  rememberScreen('tv');
+  assert.equal(prefers2DGraphics(), true);
+  choose2DGraphics(false);
+  assert.equal(prefers2DGraphics(), false);
+  assert.equal(screenKind(device()), 'tv');
+  store.clear();
+});
+
+test('graphics choice works for this page when browser storage rejects writes', () => {
+  const storage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = { getItem: () => null, setItem() { throw new Error('Storage blocked'); } };
+    choose2DGraphics(true);
+    assert.equal(prefers2DGraphics(), true);
+  } finally {
+    globalThis.localStorage = storage;
+    choose2DGraphics(false);
+  }
 });

@@ -163,3 +163,19 @@
   .board-fallback .fallback-tile { font-size: .68rem; }
   .roll-recap .die-badge { --face-size: 32px; }
 }
+
+/* The lightweight view animates the server's die face directly. */
+@media (prefers-reduced-motion: no-preference) {
+  .game[data-phase="rolling"] .board-stage[data-flat] :is(.dice-fallback,.fallback-center) .die-badge {
+    animation: flat-die-roll .72s cubic-bezier(.22,.68,.32,1);
+  }
+  .game[data-phase="rolling"] .board-stage[data-flat] .dice-fallback .die-badge + .die-badge {
+    animation-delay: .07s;
+  }
+}
+@keyframes flat-die-roll {
+  0% { translate: -8px -10px; rotate: -33deg; }
+  45% { translate: 5px 0; rotate: 16deg; }
+  70% { translate: 0 -5px; rotate: -6deg; }
+  100% { translate: 0 0; rotate: 0deg; }
+}

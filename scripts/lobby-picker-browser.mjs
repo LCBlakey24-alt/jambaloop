@@ -93,8 +93,11 @@ try{
   // tile using actual captain taps and require the server to accept Play.
   const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
   const currentTile = captain.locator('.carousel-card[aria-current]');
-  const tileCount = await captain.locator('.carousel-card').count();
-  for (let step = 0; step < tileCount; step++) {
+  // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
+  // (only the cards near the middle are drawn, so their count is not the number of games).
+  await currentTile.waitFor();
+  const gameCount = await captain.evaluate(async () => (await import('/game-config.js')).modes.length);
+  for (let step = 0; step < gameCount; step++) {
     if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
     const before = await currentTile.getAttribute('data-mode');
     const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');

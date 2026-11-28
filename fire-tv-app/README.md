@@ -10,6 +10,16 @@ updating when the games change.
 - **Built by GitHub:** `.github/workflows/fire-tv-app.yml` builds `app-debug.apk` on every change to this folder.
 - **Download:** the current build is served by the site itself at `/tv.apk` (`public/tv.apk`, copied from the
   build artifact of the commit that added it; replace it when the app changes).
+- **Staying steady (source version 1.2):** display, font and remote changes never restart the app. If Fire OS
+  stops the page's engine, the app opens a fresh page at the Jambaloop page the TV was showing, and the site
+  takes the TV back to the room it was hosting (inside this app only, `public/room-session.js` keeps that room
+  for up to 12 hours, until the TV leaves it). It does this by itself twice in three minutes; a third time shows
+  "Jambaloop had to stop", and OK tries again, so a page that keeps running out of memory cannot reload in a
+  loop. If Fire OS closes the app in the background, only the page address is saved and reopened.
+  `check/PageRecoveryCheck.java` checks those rules in CI.
+- **Which build is served:** `public/tv.apk` is still the 1.1 build. The 1.2 source has not been installed on a
+  real stick yet. After a physical test, replace `public/tv.apk` with the 1.2 build artifact from the Fire TV app
+  workflow, signed as before.
 
 ## Installing on a Fire TV Stick
 

@@ -7,6 +7,7 @@ import { boostGates } from './heat.js';
 const radius = 1.42;
 const segments = [7.2, Math.PI * radius, 6.2, Math.PI * radius, 6.9];
 const length = segments.reduce((sum, value) => sum + value, 0);
+const raceDistance = progress => 0.32 + progress * (length - 0.64);
 const lanes = [-0.54, -0.18, 0.18, 0.54];
 const models = ['straight-wide','support-color-single-bottom','support-color-single-middle','support-color-single-top','banner-hanging-double','tree','marble-center-butterfly-low'];
 function frame(distance) {
@@ -79,7 +80,7 @@ function paintedLines(scene) {
     for (const side of [-0.36,0,0.36]) quad(d,d+0.22,side-.010,side+.010,'#84929a');
   }
   for (const gate of boostGates) for (const delta of [-0.11, 0.08]) {
-    for (const [a,b] of [[-0.57,0],[0,0.57]]) quad(gate * length + delta, gate * length + delta + 0.09, a, b, '#ffce59', 0.19);
+    for (const [a,b] of [[-0.57,0],[0,0.57]]) quad(raceDistance(gate) + delta, raceDistance(gate) + delta + 0.09, a, b, '#ffce59', 0.19);
   }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) {
     const left = -0.60 + i * 0.15;
@@ -218,7 +219,6 @@ export async function mountCourse(element) {
     element.dispatchEvent(new Event('marble-context-lost'));
   }
   try {
-    canvas.addEventListener('webglcontextlost',lost);
     renderer.setClearColor(0x000000,0);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     const loader=new GLTFLoader();
@@ -227,7 +227,9 @@ export async function mountCourse(element) {
     for(let i=0;i<loads.length;i++)if(loads[i].status==='fulfilled'){
       kit[models[i]]=loads[i].value.scene;sources.push(loads[i].value.scene);
     }
-    if(dead||loads.some(item=>item.status==='rejected'))throw new Error('The marble kit could not be loaded.');
+    if(loads.some(item=>item.status==='rejected'))throw new Error('The marble kit could not be loaded.');
+    if(renderer.getContext().isContextLost())throw new Error('WebGL became unavailable.');
+    canvas.addEventListener('webglcontextlost',lost);
     const track=kit['straight-wide'].getObjectByProperty('isMesh',true);
     scene.add(channel(track));paintedLines(scene);scenery(scene,kit);
     // Bake just this static set's shadows once. Heat frames render the colour
@@ -277,7 +279,7 @@ export async function mountCourse(element) {
         if(!Number.isInteger(racer.id)||racer.id<0||racer.id>=lanes.length)continue;
         const entry=runners.get(racer.id)??makeRacer(scene,kit['marble-center-butterfly-low'],racer);
         runners.set(racer.id,entry);
-        const p=THREE.MathUtils.clamp(Number(racer.progress)||0,0,1), d=.32+p*(length-.64);
+        const p=THREE.MathUtils.clamp(Number(racer.progress)||0,0,1), d=raceDistance(p);
         const f=frame(d),lane=lanes[racer.id];
         entry.head.position.set(...place(f,lane,floorHeight(lane)+.162));
         entry.head.rotation.y=Math.atan2(f.dx,f.dz);

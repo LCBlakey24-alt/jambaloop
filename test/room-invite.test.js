@@ -41,3 +41,25 @@ test('Bad configured origins and invalid codes are rejected', () => {
   assert.equal(inviteOriginOptions({host:'evil.com@localhost:3000',port:3000,interfaces:wifi})[0].origin,
     'http://192.168.1.83:3000');
 });
+
+test('network discovery is lazy and a missing adapter list never blocks a valid invitation', () => {
+  let calls = 0;
+  const unavailable = () => { calls++; throw new Error('Network interface lookup unavailable'); };
+  assert.deepEqual(inviteOriginOptions({
+    publicUrl: 'https://play.example.org', host: 'localhost:3000', port: 3000, interfaces: unavailable,
+  }), [{origin: 'https://play.example.org', label: 'Public website'}]);
+  assert.equal(calls, 0, 'a configured public origin does not need local interface access');
+  const lan = inviteOriginOptions({host: '192.168.1.97:3000', port: 3000, interfaces: unavailable});
+  assert.equal(calls, 1, 'attempt discovery when no public origin is configured');
+  assert.equal(lan[0].origin, 'http://192.168.1.97:3000');
+  const local = inviteOriginOptions({host: 'localhost:3000', port: 3000, interfaces: unavailable});
+  assert.equal(local[0].origin, 'http://localhost:3000');
+  assert.match(local[0].label, /cannot connect a phone/);
+  const invalid = inviteOriginOptions({host: 'evil.com@localhost:3000', port: 3000, interfaces: unavailable});
+  assert.equal(invalid[0].origin, 'http://localhost:3000', 'failure never bypasses host validation');
+});
+
+test('successful deferred discovery keeps the preferred Wi-Fi address', () => {
+  const options = inviteOriginOptions({host: 'localhost:3000', port: 3000, interfaces: () => wifi});
+  assert.equal(options[0].origin, 'http://192.168.1.83:3000');
+});

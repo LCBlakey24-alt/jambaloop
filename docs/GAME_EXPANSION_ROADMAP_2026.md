@@ -131,3 +131,13 @@ Before a new **home-page game tile** is approved, its design document must answe
 - A wrong prediction or an equal rank ends the turn, loses the run and preserves the bank. A Joker wipes both the run and the bank. A first-card Joker can be replaced before the penalty. Keeping it or drawing another Joker on the replacement wipes the bank.
 - At **bank + run = target − 5**, this is the final banking opportunity. At 15 against 20, bank or push. From 16 through 19 banking is locked. Reach 20 combined to win immediately. The corresponding last-bank totals are 25 and 35.
 - The TV shows the current card, bank and run. Only the active phone can replace, choose higher/lower or bank. The future draw stays on the server. Confirm the Joker count in a physical-deck playtest before tuning the odds.
+
+### Marble Race — Switchback Circuit playtest
+
+Open `/marble-preview/` to practise against three computer marbles, or choose **Race with phones**. The TV creates a room, then each player scans the QR code and locks a different marble. Two to twelve people race at once. Each racer has three boosts and three jumps for the entire descent. The first marble across the finish wins. A player who has spent every charge keeps rolling.
+
+The 397-metre track drops about 42 metres through nine sectors. Gravity and banking carry each marble across the width of the track. Side impacts transfer momentum between marbles, rails rebound them, and a marble can push a hinged gate open for the racer behind it. Ramps, bumps and gaps reward a well-timed jump. A catch net returns a fallen marble to the race. The TV follows the first three marbles. A driver sees the track from their own marble and can use either action from the phone. With reduced motion or unavailable WebGL, the same race appears on a flat course map. The coloured marks distinguish marbles on the picker, course and standings.
+
+Room sessions use the existing Jambaloop host, QR origin and player keys. Race physics runs on the server. Phones send an action and the expected charge count. A reconnecting phone resumes its original marble with its actual remaining charges. After a heat the host or captain can open another starting grid or return everyone to the games-night lobby.
+
+A [side-by-side practice replay still](previews/marble-race-cameras.webp) shows the TV following the lead group as Magma’s phone approaches Tide. Open Marble Race from the homepage game navigation. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.

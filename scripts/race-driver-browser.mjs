@@ -27,6 +27,10 @@ async function request(path, key, data) {
 async function checkLayout(page, width, height) {
   await page.setViewportSize({ width, height });
   await page.locator(answer).first().waitFor({ timeout: 15000 });
+  // The phone layout sizes itself to the visible screen on the next frame (mobile-deck.js): measure once it has.
+  await page.waitForFunction(() => !document.documentElement.classList.contains('mobile-deck')
+    || getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === Math.round(visualViewport?.height ?? innerHeight) + 'px');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   const layout = await page.evaluate(() => {
     const rect = element => {
       const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
@@ -67,7 +71,14 @@ try {
   await request(path + '/advance', room.host, { game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion });
   await page.locator(ready).waitFor({ timeout: 25000 });
   const initial = await request(path, racer.key);
-  const first = await touchRaceAnswer(page, () => ({index:0}));
+  // Software rendering can finish warming up near the end of a live question.
+  // Start native touches on an active question with time left for dispatch.
+  const chooseAnswer = async id => {
+    const { race } = await request(path, racer.key);
+    const question = race.own.question;
+    return question?.id === id && question.deadline - race.time > 4000 ? { index: 0 } : null;
+  };
+  const first = await touchRaceAnswer(page, chooseAnswer);
   const after = await request(path, racer.key);
   assert.equal(after.race.own.correct + after.race.own.wrong, 1);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -80,11 +91,17 @@ try {
     if (!extension) throw Error('The test browser does not expose real WebGL context loss');
     extension.loseContext();
   });
-  await page.locator('.race-driver-view:not([data-race3d])').waitFor({ timeout: 8000 });
-  const flat = page.locator('.race-driver-view .race-driver-flat');
-  assert.equal(await flat.evaluate(el=>getComputedStyle(el).visibility), 'visible');
-  assert.equal(await page.locator('.race-driver-canvas').evaluate(el=>getComputedStyle(el).visibility), 'hidden');
-  await touchRaceAnswer(page, () => ({index:0}), first.id);
+  // An incoming race snapshot can replace the phone pane. Inspect the current
+  // connected fallback and its lost canvas in the same browser task.
+  await page.waitForFunction(() => {
+    const view = document.querySelector('.race-driver-view');
+    const flat = view?.querySelector('.race-driver-flat');
+    const canvas = view?.querySelector('.race-driver-canvas');
+    return flat && canvas && !view.hasAttribute('data-race3d') &&
+      canvas.getContext('webgl2')?.isContextLost() && getComputedStyle(canvas).visibility === 'hidden' &&
+      getComputedStyle(flat).visibility === 'visible' && flat.getBoundingClientRect().height > 0;
+  }, null, { timeout: 8000 });
+  await touchRaceAnswer(page, chooseAnswer, first.id);
   const fallback = await request(path, racer.key);
   assert.equal(fallback.race.own.correct + fallback.race.own.wrong, 2);
   await page.screenshot({ path: 'browser-screenshots/race-driver-after-gpu-loss.png' });

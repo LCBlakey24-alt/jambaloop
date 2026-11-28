@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {startDebate,voteDebate,advanceDebate,publicDebate,expireDebate,drawDebateScenario} from '../debate.js';
 import {stopDeadline} from '../room-clock.js';
 import {debateScenarios} from '../debate-scenarios.js';
+import {afterHoursDebates} from '../after-hours.js';
 import {debateView} from '../public/debate-view.js';
 
 for(const size of [4,5,12])test('Floor Time rotates both speaking positions for '+size+' players',()=>{
@@ -129,5 +130,31 @@ test('TV, each speaker, the jury and its locked phones receive the right present
    assert.match(locked,/Vote locked/);
    assert.ok(!locked.includes('data-action="debate-vote"'));
    assert.match(view(false,'debate-reveal',1,false,old),/Alex wins 2 points/);
+ }
+});
+
+test('After Hours debates follow the same rules and are never mixed with the family debates',()=>{
+ const familyIds=new Set(debateScenarios.map(s=>s.id)), familyPremises=new Set(debateScenarios.map(s=>s.premise));
+ const ids=new Set(), premises=new Set();
+ assert.ok(afterHoursDebates.length>=24,'enough grown-up debates for several games');
+ for(const {id,premise,choices} of afterHoursDebates){
+   assert.match(id,/^ah-[a-z0-9-]+$/,'After Hours ids stay apart from family ids in a room’s history');
+   assert.ok(!familyIds.has(id)&&!familyPremises.has(premise));
+   assert.ok(!ids.has(id)&&!premises.has(premise)); ids.add(id); premises.add(premise);
+   assert.match(premise,/\?$/);
+   assert.ok(premise.length>=30&&premise.length<=120,premise);
+   assert.ok(choices.length>=4,premise);
+   assert.equal(new Set(choices.map(c=>c.trim().toLowerCase())).size,choices.length);
+   assert.ok(choices.every(choice=>choice===choice.trim()&&choice.length>0&&choice.length<=44));
+ }
+ const seen=new Set();
+ for(let game=0;game<6;game++){
+   const played=new Set();
+   for(let turn=0;turn<12;turn++){
+     const adult=drawDebateScenario(seen,played,true);
+     assert.ok(ids.has(adult.id),'an After Hours room only draws After Hours debates');
+   }
+   const family=drawDebateScenario(seen,new Set(),false);
+   assert.ok(familyIds.has(family.id),'a family room never draws an After Hours debate');
  }
 });

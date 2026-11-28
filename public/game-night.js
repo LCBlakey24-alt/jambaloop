@@ -1,4 +1,5 @@
-import { capacityError, defaultScoreInterval, fixedQuestionModes, maximumPlayers, minimumPlayers, modes, supportsScoreCheckpoints } from './game-config.js';
+import { defaultPlayStyle, requiredPlayers } from './team-play.js';
+import { defaultScoreInterval, fixedQuestionModes, isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity, supportsScoreCheckpoints } from './game-config.js';
 
 export const playlistLimit = 12;
 
@@ -8,13 +9,61 @@ export const gameNightPresets = {
   60: ['classic', 'rare', 'spotlight', 'board', 'samepage', 'brain', 'topanswers', 'punchline', 'tracks', 'potato', 'quizrace', 'showdown'],
 };
 
-export function queuedSettings(mode, theme) {
+const modesById = new Map(modes.map(mode => [mode[0], mode]));
+const unavailableName = 'Unavailable game';
+const presetNames = {15: 'Quick mix', 30: 'Variety mix', 60: 'Full lineup'};
+const presetAlternatives = ['soclose', 'moreless', 'classic', 'quizrace', 'dontlook', 'wheel', 'catchup', 'knockout', 'dice'];
+
+function queuedLimits(mode) {
+  const settings = queuedSettings(mode);
   return {
-    mode, theme, ...(mode==='rare'?{rareScoring:'panel'}:{}), count: mode === 'debate' ? 1 : mode === 'board' ? 12 : mode === 'spotlight' ? 1 : mode === 'topanswers' ? 3 : mode === 'rare' ? 3 : 5, category: 'mixed', seconds: 20,
-    format: mode === 'soclose' ? 'estimate' : 'choice', autoReveal: true,
+    min: requiredPlayers(mode, settings.playStyle, settings.teamCount, minimumPlayers(mode)),
+    max: maximumPlayers(mode, settings.playStyle),
+    teams: settings.playStyle === 'teams' ? settings.teamCount : 0,
+  };
+}
+
+function minimumLabel({min, teams}) {
+  return `Needs ${min} ${min === 1 ? 'player' : 'players'}${teams ? ' for ' + teams + ' teams' : ''}`;
+}
+
+export function capacityLabel(mode) {
+  const {min, max, teams} = queuedLimits(mode);
+  const range = max === roomCapacity ? `${min}+` : `${min}–${max}`;
+  return `${range} players${teams ? ' · ' + teams + ' teams' : ''}`;
+}
+
+export function queuedGameIssue(mode, players) {
+  if (!modesById.has(mode)) return unavailableName;
+  const limits = queuedLimits(mode);
+  if (players > 0 && players < limits.min) return minimumLabel(limits);
+  if (players > limits.max) return `Up to ${limits.max} players`;
+  return '';
+}
+
+export function presetLineup(preset, players = 0) {
+  const preferred = gameNightPresets[preset];
+  if (!preferred) return [];
+  const candidates = new Set([...preferred, ...presetAlternatives, ...modes.map(([id]) => id)]);
+  return [...candidates].filter(id => !queuedGameIssue(id, players)).slice(0, preferred.length);
+}
+
+export const playlistGroupSize = state => (state?.playerCount ?? 0) + (state?.waitingCount ?? 0);
+
+export function queuedSettings(mode, theme) {
+  const category = 'mixed';
+  const estimate = isEstimateShow(mode);
+  const format = estimate ? 'estimate' : 'choice';
+  const counts = questionCounts(mode, format, category);
+  const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
+  return {
+    mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
+    seconds: 20, autoReveal: true,
+    playStyle: defaultPlayStyle(mode), teamCount: mode === 'tracks' ? 2 : 4,
+    ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
-    difficulty: fixedQuestionModes.includes(mode) && !['showdown','soclose'].includes(mode) ? 'family' : 'standard',
+    difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',
   };
 }
 
@@ -25,7 +74,8 @@ export function queuedSettings(mode, theme) {
 export function partySettings(mode, theme) {
   const quick = queuedSettings(mode, theme);
   if (!['classic', 'dice', 'knockout', 'wheel', 'board'].includes(mode)) return quick;
-  return { ...quick, format: 'mixed', difficulty: 'standard', ...(mode === 'board' ? {} : { count: 10 }) };
+  const counts = questionCounts(mode, 'mixed', quick.category);
+  return { ...quick, format: 'mixed', difficulty: 'standard', count: counts.includes(10) ? 10 : quick.count };
 }
 
 export function replayButtons(state, icons) {
@@ -38,44 +88,54 @@ export function gameNightView(state, { canControl, escape, icons }) {
   const { queue, played, standings = [] } = state.night;
   if (!queue.length && !played && !canControl) return '';
   const finished = state.phase === 'finished';
-  const nameOf = mode => modes.find(([id]) => mode === id)[1];
+  const nameOf = mode => modesById.get(mode)?.[1] ?? unavailableName;
   const upcoming = queue[0];
-  const title = upcoming ? escape(nameOf(upcoming)) : played ? 'Your lineup is complete' : 'Plan the next game';
-  const help = upcoming ? `Needs ${minimumPlayers(upcoming)} ${minimumPlayers(upcoming) === 1 ? 'player' : 'players'} · Same room and phones`
-    : played ? `${played} queued ${played === 1 ? 'game' : 'games'} loaded in this room` : 'Queue games and keep everyone in this room.';
-  const url = upcoming && modes.find(([id]) => id === upcoming)[3];
+  const title = queue.length ? escape(nameOf(upcoming)) : played ? 'Your lineup is complete' : 'Plan the next game';
+  const upcomingIssue = queue.length ? queuedGameIssue(upcoming, playlistGroupSize(state)) : '';
+  let help = played ? `${played} queued ${played === 1 ? 'game' : 'games'} loaded in this room` : 'Queue games and keep everyone in this room.';
+  if (queue.length) {
+    if (!modesById.has(upcoming)) help = 'Remove this game from the lineup to continue.';
+    else help = upcomingIssue ? `${upcomingIssue} · Edit the lineup or change the group size.` : `${capacityLabel(upcoming)} · Same room and phones`;
+  }
+  const icon = modesById.get(upcoming)?.[3] ?? 'list-start';
   return `<section class="game-panel night-panel">
-    <div class="night-main"><span class="night-icon">${icons(url || 'list-start')}</span><div>
-      <div class="eyebrow">${upcoming ? 'UP NEXT' : 'GAME NIGHT'}</div><h2>${title}</h2><p>${help}</p>
+    <div class="night-main"><span class="night-icon">${icons(icon)}</span><div>
+      <div class="eyebrow">${queue.length ? 'UP NEXT' : 'GAME NIGHT'}</div><h2>${title}</h2><p>${help}</p>
     </div></div>
     ${queue.length > 1 ? `<ol class="night-preview" aria-label="Later games">${queue.slice(1).map(id => `<li>${escape(nameOf(id))}</li>`).join('')}</ol>` : ''}
     ${standings.length ? `<div class="night-standings"><div><span class="eyebrow">GAME NIGHT STANDINGS</span><small>3 / 2 / 1 stars for a podium place · ties share stars</small></div>
       <ol>${standings.slice(0, 5).map((player, index) => `<li><b>${index + 1}</b><span>${escape(player.name)}</span><strong>${player.stars} ★</strong><small>${player.wins} ${player.wins === 1 ? 'win' : 'wins'}</small></li>`).join('')}</ol></div>` : ''}
     ${canControl ? `<div class="actions">
-      ${finished && upcoming ? `<button class="button primary" data-action="night-next">Load next game ${icons('arrow-right')}</button>` : ''}
+      ${finished && queue.length ? `<button class="button primary" data-action="night-next" ${upcomingIssue ? 'disabled' : ''}>Load next game ${icons('arrow-right')}</button>` : ''}
       <button class="button outline small" data-action="night">${icons('list-ordered')} ${queue.length ? 'Edit playlist' : 'Build a playlist'}</button>
     </div>` : ''}</section>`;
 }
 
-// `players` is the current group size; games it exceeds are flagged and cannot be added.
+// Without a roster the host can plan ahead. Once phones join, every control
+// uses the start requirements for the actual queued game settings.
 export function playlistEditor(queue, escape, icons, players = 0) {
-  const tooBig = id => players > maximumPlayers(id);
+  const issues = new Map(modes.map(([id]) => [id, queuedGameIssue(id, players)]));
+  const anyAvailable = [...issues.values()].some(issue => !issue);
+  const unfitQueue = queue.some(id => !issues.has(id) || issues.get(id));
   const ordered = queue.map((id, index) => {
-    const mode = modes.find(([mode]) => mode === id);
-    return `<li ${tooBig(id) ? 'class="playlist-unfit"' : ''}><span class="playlist-number">${index + 1}</span><strong>${escape(mode[1])}${tooBig(id) ? `<small>Up to ${maximumPlayers(id)} players · remove to save</small>` : ''}</strong><div class="playlist-buttons">
-      <button type="button" class="button outline small" data-night-edit="up" data-index="${index}" ${index ? '' : 'disabled'} aria-label="Move ${escape(mode[1])} up">${icons('arrow-up')}</button>
-      <button type="button" class="button outline small" data-night-edit="down" data-index="${index}" ${index < queue.length - 1 ? '' : 'disabled'} aria-label="Move ${escape(mode[1])} down">${icons('arrow-down')}</button>
-      <button type="button" class="button outline small" data-night-edit="remove" data-index="${index}" aria-label="${index ? 'Remove' : 'Skip'} ${escape(mode[1])}">${icons('x')}</button>
+    const name = modesById.get(id)?.[1] ?? unavailableName;
+    const issue = issues.get(id) ?? 'Unavailable in this version';
+    return `<li ${issue ? 'class="playlist-unfit"' : ''}><span class="playlist-number">${index + 1}</span><strong>${escape(name)}${issue ? `<small>${issue} · remove to save</small>` : ''}</strong><div class="playlist-buttons">
+      <button type="button" class="button outline small" data-night-edit="up" data-index="${index}" ${index ? '' : 'disabled'} aria-label="Move ${escape(name)} up">${icons('arrow-up')}</button>
+      <button type="button" class="button outline small" data-night-edit="down" data-index="${index}" ${index < queue.length - 1 ? '' : 'disabled'} aria-label="Move ${escape(name)} down">${icons('arrow-down')}</button>
+      <button type="button" class="button outline small" data-night-edit="remove" data-index="${index}" aria-label="${index ? 'Remove' : 'Skip'} ${escape(name)}">${icons('x')}</button>
     </div></li>`;
   }).join('');
   return `<div class="eyebrow">GAME NIGHT</div><h2 id="dialog-title">Build your lineup</h2>
-    <p>These games follow the one on screen. You can reorder or skip them here.</p>
-    <div class="playlist-presets" aria-label="Playlist presets">${Object.keys(gameNightPresets).map(minutes =>
-      `<button class="button outline small" data-night-edit="preset" data-minutes="${minutes}">About ${minutes} min</button>`).join('')}</div>
+    <p>${players ? `Choose games for ${players} ${players === 1 ? 'player' : 'players'}.` : 'Plan your games before the phones join.'} Your lineup follows the current game.</p>
+    <div class="playlist-presets" aria-label="Playlist presets">${Object.keys(gameNightPresets).map(preset => {
+      const size = presetLineup(preset, players).length;
+      return `<button type="button" class="button outline small" data-night-edit="preset" data-minutes="${preset}" ${size ? '' : 'disabled'}>${presetNames[preset]} · ${size} ${size === 1 ? 'game' : 'games'}</button>`;
+    }).join('')}</div>
     ${queue.length ? `<ol class="playlist-editor">${ordered}</ol>` : '<p class="playlist-empty">Your playlist is empty.</p>'}
-    <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode">
-      ${modes.map(([id, name]) => `<option value="${id}" ${tooBig(id) ? 'disabled' : ''}>${escape(name)}${tooBig(id) ? ' (up to ' + maximumPlayers(id) + ' players)' : ''}</option>`).join('')}</select></label>
-      <button type="button" class="button outline small" data-night-edit="add" ${queue.length >= playlistLimit ? 'disabled' : ''}>Add ${icons('plus')}</button></div>
-      <p class="lobby-rule">Times are estimates and depend on your group’s pace.</p><p class="error" role="alert"></p>
-      <button class="button primary" type="submit">Save playlist ${icons('check')}</button></form>`;
+    <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode" ${anyAvailable ? '' : 'disabled'}>
+      ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id)}</option>`).join('')}</select></label>
+      <button type="button" class="button outline small" data-night-edit="add" ${queue.length >= playlistLimit || !anyAvailable ? 'disabled' : ''}>Add ${icons('plus')}</button></div>
+      <p class="error" role="alert"></p>
+      <button class="button primary" type="submit" ${unfitQueue ? 'disabled' : ''}>Save playlist ${icons('check')}</button></form>`;
 }

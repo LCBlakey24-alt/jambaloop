@@ -1,0 +1,422 @@
+import { marbleRaceCapacity, marbles } from './layout.js';
+import { mountFlatCourse } from './flat-course.js';
+import { clearRoomSession, forgetPlayer, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
+import { prepareMarbleScreen } from './screen.js';
+
+const $ = id => document.getElementById(id);
+const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
+const catalog = new Map(marbles.map(marble => [marble.id, marble]));
+const invited = parseRoomCode(new URLSearchParams(location.search).get('room') ?? '');
+const saved = restoreRoomSession();
+let session = invited && saved?.code !== invited ? rememberedPlayer(invited) : saved;
+prepareMarbleScreen({roomCode:invited, isHost:() => Boolean(session?.host)});
+let current;
+let ordinary;
+let pickPage = 0;
+let rankPage = 0;
+let pollTimer;
+let epoch = 0;
+let pending = new Set();
+let goHome = false;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let scene;
+let sceneKey = '';
+let sceneVersion = 0;
+let frame;
+let positions = [];
+let previous = new Map();
+let sampledAt = 0;
+let blendTime = 200;
+const flat = mountFlatCourse($('flat-course'));
+const rankRows = new Map();
+const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','jumpHeight','roll','spin'];
+let joinedHere = false;
+
+function normalLobby() {
+  if (goHome) return;
+  goHome = true;
+  location.replace('/');
+}
+
+async function request(path, body, key = session?.key) {
+  const headers = {};
+  if (key) headers['x-game-key'] = key;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
+  try {
+    const response = await fetch('/api/rooms' + path, {
+      method: body === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(body),
+      cache: 'no-store', signal: controller.signal,
+    });
+    if (response.status === 204) return;
+    const value = await response.json();
+    if (!response.ok) throw Object.assign(new Error(value.error || 'The room could not complete that action.'), {
+      status: response.status, inactive: value.active === false,
+    });
+    return value;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function remember(next) {
+  session = next;
+  saveRoomSession(next);
+  rememberPlayer(next);
+  history.replaceState(null, '', '?room=' + next.code);
+}
+
+function clearScene() {
+  sceneVersion++;
+  sceneKey = '';
+  cancelAnimationFrame(frame);
+  scene?.dispose();
+  scene = undefined;
+  $('flat-course').hidden = false;
+}
+
+async function selectScene(show, viewpoint) {
+  if (!show) {
+    if (sceneKey) clearScene();
+    return;
+  }
+  const key = [viewpoint.view, viewpoint.marbleId, reduced.matches].join('-');
+  if (sceneKey === key) return;
+  clearScene();
+  sceneKey = key;
+  if (reduced.matches) return;
+  const version = sceneVersion;
+  try {
+    const {mountCourse} = await import('./course.js');
+    if (version !== sceneVersion) return;
+    const ready = await mountCourse($('world'), viewpoint);
+    if (version !== sceneVersion) { ready.dispose(); return; }
+    scene = ready;
+    $('flat-course').hidden = true;
+    paint();
+  } catch {
+    if (version === sceneVersion) $('flat-course').hidden = false;
+  }
+}
+
+function visualRows(now) {
+  const fraction = Math.min(1, Math.max(0, (now - sampledAt) / blendTime));
+  if (reduced.matches || fraction === 1) return positions;
+  return positions.map(row => {
+    const before = previous.get(row.id);
+    if (!before) return row;
+    const snapshot = {...row};
+    for (const prop of imageFields) {
+      if (Number.isFinite(before[prop]) && Number.isFinite(row[prop])) {
+        snapshot[prop] = before[prop] + (row[prop] - before[prop]) * fraction;
+      }
+    }
+    return snapshot;
+  });
+}
+
+function paint() {
+  cancelAnimationFrame(frame);
+  if (document.hidden || $('circuit').hidden) return;
+  const now = performance.now();
+  const rows = visualRows(now);
+  if (scene) {
+    try { scene.draw(rows); }
+    catch { const failed = sceneKey; clearScene(); sceneKey = failed; }
+  }
+  if (!scene) flat.draw(rows, current?.own ?? null, current?.elapsed ?? 0);
+  if (current?.phase === 'racing' && !reduced.matches && now - sampledAt < blendTime) frame = requestAnimationFrame(paint);
+}
+
+function sample(rows, reset) {
+  const now = performance.now();
+  previous = new Map((reset ? [] : visualRows(now)).map(row => [row.id, row]));
+  blendTime = Math.max(90, Math.min(360, now - sampledAt));
+  sampledAt = now;
+  positions = rows;
+  paint();
+}
+
+function showPicks(state) {
+  const owned = new Map(state.picks.map(p => [p.id, p.player]));
+  const pageSize = 4, pages = Math.ceil(marbles.length / pageSize);
+  $('pick-pages').hidden = pages <= 1;
+  $('previous-picks').disabled = pickPage === 0;
+  $('next-picks').disabled = pickPage === pages - 1;
+  text($('pick-page'), (pickPage + 1) + ' / ' + pages);
+  for (const button of $('picks').children) {
+    const id = Number(button.dataset.pick);
+    const occupant = owned.get(id);
+    button.hidden = Math.floor(marbles.findIndex(m => m.id === id) / pageSize) !== pickPage;
+    button.disabled = (id !== state.own && (occupant !== undefined || state.own !== null || state.picks.length >= marbleRaceCapacity)) || pending.has('pick');
+    button.setAttribute('aria-pressed', String(state.own === id));
+    text(button.querySelector('small'), id === state.own ? 'Yours' : occupant ?? 'Available');
+  }
+}
+
+function rankings(rows, owners, phase) {
+  const list = $('rankings');
+  const size = session.host ? 6 : 4;
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  rankPage = Math.min(rankPage, pages - 1);
+  const offset = rankPage * size;
+  const page = rows.slice(offset, offset + size);
+  $('ranking-pages').hidden = pages === 1;
+  $('rank-prev').disabled = !rankPage;
+  $('rank-next').disabled = rankPage === pages - 1;
+  text($('rank-page'), (offset + 1) + '–' + (offset + page.length) + ' of ' + rows.length);
+  for (const [id, node] of rankRows) if (!page.some(row => row.id === id)) { node.remove(); rankRows.delete(id); }
+  $('no-picks').hidden = rows.length > 0;
+  page.forEach((row, index) => {
+    const marble = catalog.get(row.id);
+    let item = rankRows.get(row.id);
+    if (!item) {
+      item = document.createElement('li');
+      item.dataset.marbleId = row.id;
+      item.innerHTML = '<span></span><i class="ball" aria-hidden="true"></i><b></b><small></small>';
+      item.style.setProperty('--paint', marble.color);
+      item.children[1].textContent = marble.mark;
+      rankRows.set(row.id, item);
+    }
+    if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
+    const rank = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : offset + index + 1;
+    text(item.children[0], phase === 'lobby' ? '' : String(rank));
+    text(item.children[2], owners.get(row.id) ?? marble.name);
+    const result = phase === 'lobby' ? marble.name : row.finished ? (row.finish / 1000).toFixed(2) + ' s' : Math.floor(row.progress * 100) + '%';
+    text(item.children[3], result);
+  });
+}
+
+function render(next) {
+  const reset = !current || current.heat !== next.heat || current.phase !== next.phase;
+  const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
+  if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
+    pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
+  }
+  if (reset) rankPage = 0;
+  current = next;
+  const lobby = next.phase === 'lobby';
+  const racing = next.phase === 'racing';
+  const finished = next.phase === 'finished';
+  const host = session.host;
+  const own = catalog.get(next.own);
+  const owns = new Map(next.picks.map(pick => [pick.id, pick.player]));
+  const rows = lobby ? next.picks.map(pick => ({id:pick.id})) : next.racers;
+  const driver = next.racers.find(row => row.id === next.own);
+  const leader = next.racers[0];
+  $('entry').hidden = true; $('room').hidden = false; $('practice').hidden = true;
+  document.querySelector('main').dataset.role = host ? 'tv' : 'phone';
+  document.querySelector('main').dataset.phase = next.phase;
+  document.querySelector('main').dataset.spectating = String(next.spectating || Boolean(driver?.finished));
+  text($('phase-label'), lobby ? 'Marble Race' : finished ? 'Marble Race · Finish' : 'Marble Race · Live');
+  const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
+  const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
+  const driving = !host && driver && !driver.finished;
+  document.querySelector('main').dataset.winner = String(Boolean(winnerTitle) && !driving);
+  const raceTitle = driving ? own.name : winnerTitle || (host ? 'Downhill race' : 'Race in progress');
+  text($('phase-heading'), lobby ? 'Starting grid' : raceTitle);
+  text($('code'), next.code);
+  $('join-panel').hidden = !(host && lobby);
+  if (host && lobby && next.joinUrl) {
+    const url = new URL(next.joinUrl);
+    $('invite').href = url.href;
+    text($('invite'), url.host + ' · ' + next.code);
+    if (next.qr && $('qr').getAttribute('src') !== next.qr) $('qr').src = next.qr;
+  }
+  $('pick-panel').hidden = host || !lobby || next.spectating;
+  if (!host && lobby) showPicks(next);
+  const showCircuit = racing || (finished && host);
+  $('circuit').hidden = !showCircuit;
+  $('phone-lane').hidden = host || !racing || !driver || driver.finished;
+  if (driver && !host && racing) {
+    const rank = next.racers.findIndex(r => r.id === driver.id) + 1;
+    text($('own-name'), 'Race position'); text($('place'), '#' + rank + ' of ' + rows.length);
+    $('own-progress').style.width = Math.min(100, driver.progress * 100) + '%';
+    $('own-progress').style.setProperty('--paint', own.color);
+    const ahead = driver.nextHazard;
+    const tip = driver.finished ? 'Across the line' : driver.stunned ? 'Rolling again after contact' :
+      ahead && ahead.etaMs <= 1200 && driver.jumpsLeft ? 'Jump now · ' + ahead.name :
+      ahead && ahead.etaMs <= 6000 ? ahead.name + ' ahead' : driver.sector.name;
+    text($('hazard'), tip);
+    for (const [id, remaining, available] of [['boost',driver.boostsLeft,driver.canBoost],['jump',driver.jumpsLeft,driver.canJump]]) {
+      const control = $(id);
+      control.disabled = pending.has(id) || !available || driver.finished;
+      text(control.firstElementChild, String(remaining));
+      control.setAttribute('aria-label', id + ', ' + remaining + ' remaining');
+    }
+  }
+  if (!lobby) {
+    const watch = host || !driver ? leader : driver;
+    text($('section-title'), watch?.sector?.name ?? 'Finish');
+    const seconds = Math.floor(next.elapsed / 1000);
+    text($('clock'), Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
+  }
+  text($('rank-heading'), lobby ? 'Marbles on the grid' : finished ? 'Finish order' : 'Race order');
+  rankings(rows, owns, next.phase);
+  let finishStatus;
+  if (finished) {
+    if (driver) {
+      const place = 1 + next.racers.filter(row => row.finish < driver.finish).length;
+      finishStatus = 'You finished ' + place + ' of ' + rows.length + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.';
+    } else {
+      finishStatus = 'All ' + rows.length + ' racers have finished.';
+    }
+  }
+  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
+    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
+    finished ? finishStatus : driver && !host ?
+    (driver.finished ? 'You finished. Watch the rest of the field.' : 'Boost for speed. Jump to clear obstacles.') :
+    next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
+  text($('status'), status);
+  $('start').hidden = !next.canControl || !lobby;
+  $('start').disabled = next.picks.length < 2 || pending.has('start');
+  $('rematch').disabled = pending.has('rematch');
+  $('exit').disabled = pending.has('exit');
+  $('rematch').hidden = !next.canControl || !finished;
+  $('exit').hidden = !next.canControl || racing;
+  if (racing || finished && reset) {
+    const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
+    sample(labelled, reset);
+  }
+  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} : {view:'tv'});
+  if (reset || (hadDrivingFocus && !driving)) {
+    const target = finished && next.canControl ? $('rematch') : $('phase-heading');
+    target.focus({preventScroll:true});
+  }
+}
+
+async function sync() {
+  if (!session || goHome || document.hidden) return;
+  clearTimeout(pollTimer);
+  const version = ++epoch;
+  const updateSession = session;
+  try {
+    const data = await request('/' + session.code + '/marble');
+    if (version !== epoch || session !== updateSession) return;
+    ordinary = undefined;
+    if (current?.phase === 'racing' && current.heat === data.heat && data.phase === 'racing' && data.elapsed < current.elapsed) return;
+    render(data);
+    if ($('notice').dataset.connection === 'lost') clearNotice();
+  } catch (error) {
+    if (version !== epoch || session !== updateSession) return;
+    if (error.inactive) {
+      if (current || joinedHere || (invited && !updateSession.host)) return normalLobby();
+      try { ordinary = await request('/' + session.code); }
+      catch { $('notice').dataset.connection = 'lost'; text($('notice'), 'Reconnecting to the room…'); return; }
+      if (version !== epoch) return;
+      const eligible = ['lobby','finished'].includes(ordinary.phase) && (session.host || ordinary.isCaptain);
+      $('host-room').disabled = !eligible;
+      text($('host-room'), 'Race in room ' + session.code);
+      text($('host-info'), eligible ? 'Your group keeps its room code and phones.' : 'The host or captain can open the race between games.');
+    } else if (error.status === 403 || error.status === 404) {
+      clearRoomSession();
+      if (!session.host) forgetPlayer(session.code);
+      session = undefined; current = undefined; ordinary = undefined; clearScene();
+      $('room').hidden = true; $('entry').hidden = false; $('practice').hidden = false;
+      text($('notice'), 'This room session has ended. Join again or host a race.');
+    } else {
+      $('notice').dataset.connection = 'lost';
+      text($('notice'), 'Reconnecting to the race…');
+    }
+  } finally {
+    if (version === epoch && session && !ordinary && !goHome && !document.hidden) {
+      pollTimer = setTimeout(sync, current?.phase === 'racing' ? 160 : 750);
+    }
+  }
+}
+
+function clearNotice() { delete $('notice').dataset.connection; text($('notice'), ''); }
+
+async function perform(control, operation) {
+  if (pending.has(control)) return;
+  pending.add(control); clearNotice();
+  if (control === 'pick' && current) showPicks(current);
+  else if ($(control)) $(control).disabled = true;
+  try { await operation(); }
+  catch (error) { text($('notice'), error.message || 'Please try again.'); }
+  finally {
+    pending.delete(control);
+    if (session && !goHome) await sync();
+    if (!current && $(control)) $(control).disabled = control === 'host-room' && ordinary &&
+      (!['lobby','finished'].includes(ordinary.phase) || !session?.host && !ordinary.isCaptain);
+  }
+}
+
+function action(type, extra = {}) {
+  if (!current || !session) return;
+  return perform(type, async () => {
+    const updated = await request('/' + session.code + '/marble/' + type, {heat:current.heat, ...extra});
+    if (type === 'exit') return normalLobby();
+    if (updated?.heat && (!current || updated.heat > current.heat ||
+        (updated.heat === current.heat && updated.elapsed >= current.elapsed))) render(updated);
+  });
+}
+
+for (const marble of marbles) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.dataset.pick = marble.id;
+  button.innerHTML = '<i aria-hidden="true"></i><span><b></b><small></small></span>';
+  button.style.setProperty('--paint', marble.color);
+  button.querySelector('i').textContent = marble.mark; button.querySelector('b').textContent = marble.name;
+  button.addEventListener('click', () => { if (current?.own !== marble.id) action('pick', {id: marble.id}); });
+  $('picks').append(button);
+}
+function bindPager(back, forward, change) {
+  for (const [id, alternate, step] of [[back, forward, -1], [forward, back, 1]]) {
+    $(id).onclick = () => {
+      const usedFocus = document.activeElement === $(id);
+      change(step);
+      if (usedFocus && $(id).disabled && !$(alternate).disabled) {
+        $(alternate).focus({preventScroll:true});
+      }
+    };
+  }
+}
+bindPager('rank-prev', 'rank-next', step => { rankPage += step; render(current); });
+bindPager('previous-picks', 'next-picks', step => { pickPage += step; showPicks(current); });
+for (const name of ['start','rematch','exit']) $(name).onclick = () => action(name);
+for (const name of ['boost','jump']) $(name).onclick = () => {
+  const driver = current?.racers.find(r => r.id === current.own);
+  if (driver) action(name, {remaining: name === 'boost' ? driver.boostsLeft : driver.jumpsLeft});
+};
+$('host-room').onclick = () => perform('host-room', async () => {
+  if (ordinary && session) {
+    await request('/' + session.code + '/marble/enter', {game:ordinary.game, lobbyVersion:ordinary.lobbyVersion});
+    ordinary = undefined;
+  } else {
+    const created = await request('', {mode:'classic', category:'mixed', count:5, seconds:20, marblePreview:true}, null);
+    remember({code:created.code, key:created.host, host:true});
+  }
+});
+$('join-form').onsubmit = event => {
+  event.preventDefault();
+  const code = parseRoomCode($('join-code').value);
+  const name = $('join-name').value.trim();
+  if (!code || !name) return;
+  perform('join-room', async () => {
+    const joined = await request('/' + code + '/join', {name}, null);
+    joinedHere = true;
+    remember({code, key:joined.key, host:false, name});
+    ordinary = undefined;
+  });
+};
+$('world').addEventListener('marble-context-lost', () => {
+  const key = sceneKey;
+  clearScene(); sceneKey = key;
+  paint();
+});
+reduced.addEventListener('change', () => { if (current) render(current); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(pollTimer); cancelAnimationFrame(frame); }
+  else { sync(); paint(); }
+});
+window.addEventListener('online', sync);
+window.addEventListener('pagehide', () => { ++epoch; clearTimeout(pollTimer); clearScene(); });
+window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+text($('host-info'), 'Open the starting grid for 2–' + marbleRaceCapacity + ' racers.');
+if (invited) {
+  $('join-code').value = invited;
+  $('host-area').hidden = !session;
+}
+if (session) sync();

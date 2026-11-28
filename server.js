@@ -417,6 +417,19 @@ function finishRanks(room, rows, compare) {
 
 // Every returned place is keyed by the stable player ID, including team awards.
 function nightPlacings(room) {
+  if (room.mode === 'bloodmoon') {
+    const places = new Map();
+    const {winner, roles} = room.party ?? {};
+    if (winner !== 'village' && winner !== 'vampires') return places;
+    // Survival and Night Cipher bonuses affect personal scores. The faction
+    // verdict decides evening stars for everyone who actually received a role.
+    for (const [key, role] of roles) {
+      const player = room.players.get(key);
+      const faction = role === 'vampire' ? 'vampires' : 'village';
+      if (player) places.set(player.id, faction === winner ? 1 : 2);
+    }
+    return places;
+  }
   // These games form their own sides. Their final verdict includes tie-breaks
   // (answers and mistakes, or fewer passes) that raw player points do not encode.
   if (room.mode === 'catchup' || room.mode === 'dontlook') {
@@ -638,8 +651,15 @@ app.post('/api/rooms/:code/potato-rescue', (req, res) => {
   return res.sendStatus(status);
 });
 
+// Private night feedback does not change a public score/progress count or
+// trigger an observable room-wide notification.
+function notifyPlayers(room, recipients) {
+  for (const [client, key] of room.clients) {
+    if (recipients.includes(key)) sendState(room, key, client);
+  }
+}
 app.post('/api/rooms/:code/party', (req, res) => {
-  const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish);
+  const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);
   if (message) return res.status(status).json({ error: message });
   if (status === 204 && ['party-write', 'party-vote'].includes(res.locals.room.phase)) {
     for (const [client, key] of res.locals.room.clients) {

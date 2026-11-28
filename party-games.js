@@ -21,7 +21,7 @@ import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} f
 import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} from './shade-game.js';
 import {startLook,advanceLook,expireLook,submitLook,publicLook} from './dont-look.js';
 import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} from './catch-up.js';
-import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon} from './bloodmoon.js';
+import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
 import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
 export { partyModes };
@@ -241,13 +241,13 @@ export function advanceParty(room, publish) {
   if (socialModes.includes(room.mode)) return advanceSocial(room, publish);
 }
 
-export function submitParty(room, key, data, publish) {
+export function submitParty(room, key, data, publish, notify) {
   if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
   if(room.mode==='debate')return voteDebate(room,key,data,publish);
   if(room.mode==='catchup')return submitCatchUp(room,key,data,publish);
   if(room.mode==='dontlook')return submitLook(room,key,data,publish);
   if(room.mode==='shade')return submitShade(room,key,data,publish);
-  if(room.mode==='bloodmoon')return submitBloodmoon(room,key,data,publish);
+  if(room.mode==='bloodmoon')return submitBloodmoon(room,key,data,publish,notify);
   if(room.mode==='sketch')return submitSketch(room,key,data,publish);
   expireParty(room, publish);
   if (room.mode === 'rare') {
@@ -395,7 +395,7 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'catchup') return false;
   if (room.mode === 'dontlook') return false;
   if (room.mode === 'shade') return advanceShadeWhenReady(room, publish);
-  if (room.mode === 'bloodmoon') return false;
+  if (room.mode === 'bloodmoon') return bloodmoonWhenReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);

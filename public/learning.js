@@ -13,6 +13,7 @@ const summaries = {
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. Vote for the bluff: a correct vote earns 100 points, while an uncaught bluff earns 100 escape points. Roles rotate and scores carry into the finale.',
+  bloodmoon: 'Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
   potato: 'One phone at a time has the potato. Get a question right to pass it. Whoever holds it when the shared two-minute timer ends loses.',
   showdown: 'Join a balanced team and answer on your own phone. Each team scores the average of its players’ points. The highest team score wins.',
   knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it.',
@@ -73,6 +74,11 @@ const demonstrations = {
     ['Your private prompt', 'Name an awkward thing to carry on a bus. The bluff has to invent a reply without seeing this prompt.', 'write'],
     ['Who was bluffing?', 'Ari wrote “a huge birthday cake”. Sam wrote “at 6 pm”. Casey wrote “a cello”. Tap the reply that seems out of place.', ['Vote Ari', 'Vote Sam', 'Vote Casey']],
     ['Bluff revealed', 'Sam was the bluff. In a real game everyone’s votes decide whether the bluff is caught.', []],
+  ],
+  bloodmoon: [
+    ['A villager after dark', 'You are a Villager in this practice village. Pick someone you suspect. Your hunch stays on your phone and has no effect on the bite.', ['Ari', 'Sam', 'Casey']],
+    ['The morning after', 'Your phone remembers your hunch for the day. The village discusses what happened. When voting opens, choose a suspect to banish or abstain.', ['Vote Ari', 'Vote Sam', 'Abstain']],
+    ['The verdict', 'A tie banishes nobody. In a real game the TV reveals vote totals and the role of anyone banished. Living players return to their phones when the next night begins.', []],
   ],
   punchline: [
     ['Write a punchline', 'What should a dragon never say at a job interview? Try a short reply.', 'write'],

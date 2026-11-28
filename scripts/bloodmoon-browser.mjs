@@ -71,8 +71,15 @@ try {
   await phase(vampirePhone, 'blood-roles');
   await phase(villagerPhone, 'blood-roles');
   await tvIsNeutral('deal');
-  assert.match(await vampirePhone.locator('.blood-role-card h2').innerText(), /Vampire/);
-  assert.match(await villagerPhone.locator('.blood-role-card h2').innerText(), /Villager/);
+  for (const [phone, expected] of [[vampirePhone, 'Vampire'], [villagerPhone, 'Villager']]) {
+    const brief = phone.locator('.blood-role-card');
+    assert.equal(await brief.locator('h2').isVisible(), false, 'role is sealed on first deal');
+    await brief.locator('summary').click();
+    assert.equal(await brief.locator('h2').innerText(), expected);
+    assert.equal(await brief.locator('.blood-peek-close').isVisible(), true);
+    await brief.locator('summary').click();
+    assert.equal(await brief.locator('h2').isVisible(), false);
+  }
   assert.ok(!/Vampire/.test(await villagerPhone.locator('.blood-game').innerText()), 'a villager\'s phone names no vampire');
   await shot(tv, 'tv-1-roles'); await shot(vampirePhone, 'phone-vampire-1-role'); await shot(villagerPhone, 'phone-villager-1-role');
   console.log('PASS: roles are dealt to phones only');
@@ -89,20 +96,75 @@ try {
   assert.equal(await vampirePhone.locator('.blood-seat[data-action="blood-pick"]').count(), 5, 'the vampire can pick any of the five others');
   assert.equal(await villagerPhone.locator('.blood-seat[data-action="blood-pick"]').count(), 5, 'a villager\'s phone looks just as busy');
   // At a glance the two phones look alike: same heading, same closed role card.
-  const glance = page => page.evaluate(() => [document.querySelector('.blood-head h1').textContent, getComputedStyle(document.querySelector('.blood-role-card')).borderColor, document.querySelector('.blood-role-card').open]);
+  const glance = page => page.evaluate(() => [
+    document.querySelector('.blood-head h1').textContent,
+    document.querySelector('.blood-head p').textContent,
+    document.querySelector('.blood-role-card').innerText,
+    getComputedStyle(document.querySelector('.blood-role-card')).borderColor,
+    document.querySelector('.blood-role-card').open,
+    [...document.querySelectorAll('.blood-night-seats button')].map(button => {
+      return [button.offsetWidth, button.offsetHeight];
+    }),
+  ]);
   assert.deepEqual(await glance(vampirePhone), await glance(villagerPhone), 'night screens give no role away at a glance');
+  for (const phone of [vampirePhone, villagerPhone]) {
+    assert.doesNotMatch(await phone.locator('.blood-game').innerText(), /vampire|villager|bite|guard|hunch|partner|oracle/i);
+  }
+  const viewportContains = (page, selector) => page.locator(selector).evaluateAll(elements => elements.every(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1 && rect.top >= 0;
+  }));
+  assert.ok(await viewportContains(tv, '.blood-village,.blood-chronicle,[data-action="advance"]'), '720p map and host action in view');
+  await villagerPhone.setViewportSize({ width: 360, height: 640 });
+  await villagerPhone.emulateMedia({ reducedMotion: 'reduce' });
+  assert.ok(await viewportContains(villagerPhone, '.blood-game > .blood-night-seats,.blood-role-card > summary,.blood-cipher > summary'), 'night choices and cipher fit small phone');
+  await shot(villagerPhone, 'phone-360-reduced-motion');
+  await villagerPhone.setViewportSize({ width: 390, height: 844 });
   const overflow = await vampirePhone.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 1, 'no sideways scroll on the phone');
   const tap = await vampirePhone.locator('.blood-seat[data-action="blood-pick"]').first().boundingBox();
   assert.ok(tap.height >= 44 && tap.width >= 44, 'big tap targets');
   await shot(tv, 'tv-2-night'); await shot(vampirePhone, 'phone-vampire-2-night'); await shot(villagerPhone, 'phone-villager-2-night');
 
+  // Each living phone has an optional cipher that never appears on the TV.
+  const cipher = vampirePhone.locator('.blood-cipher');
+  const initialCipher = (await snap(vampire.key)).party.you.nightCipher;
+  assert.equal(initialCipher.locked, false);
+  assert.equal(initialCipher.solution, undefined);
+  assert.equal(await tv.locator('.blood-cipher').count(), 0);
+  await cipher.locator('summary').click();
+  const choices = cipher.locator('[data-action="blood-cipher"]');
+  assert.deepEqual(await choices.allTextContents(), initialCipher.options);
+  await shot(vampirePhone, 'phone-night-cipher');
+  await choices.first().tap();
+  await cipher.locator('.blood-cipher-outcome').waitFor();
+  const submitted = (await snap(vampire.key)).party.you.nightCipher;
+  assert.equal(submitted.correct, submitted.solution === initialCipher.options[0]);
+  assert.equal((await snap(villagers[0].key)).party.you.nightCipher.locked, false);
+  assert.equal((await snap(host)).phase, 'blood-night');
+  await vampirePhone.reload({ waitUntil: 'domcontentloaded' });
+  await phase(vampirePhone, 'blood-night');
+  assert.equal(await cipher.locator('[data-action="blood-cipher"]').count(), 0);
+  assert.equal((await snap(vampire.key)).party.you.nightCipher.locked, true);
+  console.log('PASS: private night cipher submits once, survives reload, and leaves name choices open');
+
   // The vampire bites a villager; the Warden guards someone else.
   const victim = villagers[1];
   await vampirePhone.locator(`.blood-seat[data-id="${victim.id}"]`).click();
   await vampirePhone.locator('.blood-locked').waitFor({ timeout: 5000 });
-  await villagerPhone.locator('.blood-seat[data-action="blood-pick"]').first().click();
+  const privateBrief = villagerPhone.locator('.blood-role-card');
+  await privateBrief.locator('summary').click();
+  assert.match(await privateBrief.innerText(), /private hunch/);
+  await privateBrief.locator('summary').focus();
+  const refreshed = villagerPhone.waitForFunction(previous => document.querySelector('.blood-role-card') !== previous, await privateBrief.elementHandle());
   assert.equal((await act(oracle, { action: 'night', id: vampire.id })).status(), 204);
+  await refreshed;
+  assert.equal(await privateBrief.evaluate(el => el.open && el.querySelector('summary') === document.activeElement), true, 'another phone’s choice preserves this brief and focus');
+  await villagerPhone.locator(`.blood-seat[data-id="${vampire.id}"]`).click();
+  await villagerPhone.locator('.blood-game[data-night-choice] .blood-locked').waitFor();
+  assert.equal(await privateBrief.evaluate(el => el.open), false, 'locking the name seals the brief');
+  assert.equal(await vampirePhone.locator('.blood-locked').innerText(), await villagerPhone.locator('.blood-locked').innerText(), 'identical receipt across different roles');
+  await shot(villagerPhone, 'phone-choice-received');
   assert.equal((await act(warden, { action: 'night', id: villagers[2].id })).status(), 204);
   assert.equal((await act(villagers[2], { action: 'night', id: vampire.id })).status(), 204);
   assert.equal((await snap(host)).phase, 'blood-night', 'the night waits for everyone');
@@ -112,6 +174,11 @@ try {
   const oracleView = await snap(oracle.key);
   assert.deepEqual(oracleView.party.you.findings.map(f => [f.name, f.vampire]), [[vampire.name, true]], 'only the Oracle learns the result');
   assert.equal((await snap(host)).party.you, undefined);
+  await phase(villagerPhone, 'blood-dawn');
+  assert.doesNotMatch(await villagerPhone.locator('.blood-game').innerText(), /you suspected/i);
+  await villagerPhone.locator('.blood-role-card summary').click();
+  assert.match(await villagerPhone.locator('.blood-role-body').innerText(), new RegExp('You suspected ' + vampire.name));
+  assert.doesNotMatch(await tv.locator('.blood-game').innerText(), /hunch|you suspected|vision|cipher/i);
   await shot(tv, 'tv-3-dawn');
   console.log('PASS: night resolves, the TV announces the bite, the Oracle\'s finding stays private');
 

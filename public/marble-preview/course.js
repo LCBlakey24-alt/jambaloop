@@ -156,6 +156,29 @@ function terrainY(x,z){
   }
   return ground;
 }
+// A painted, seamless mountain horizon adds depth to downhill POV without
+// scattering distant meshes or animating another background scene.
+function skyline(){
+  const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=256;
+  const ctx=sheet.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,256);
+  sky.addColorStop(0,'#5594ad');sky.addColorStop(.42,'#9ccbd2');
+  sky.addColorStop(.55,'#d6e0cf');sky.addColorStop(1,'#b1c7b5');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,1024,256);
+  const makeRidge=(base,amplitude,offset,color)=>{
+    ctx.beginPath();ctx.moveTo(0,256);
+    for(let i=0;i<=128;i++){
+      const angle=i*Math.PI/64;
+      const y=base-amplitude*(.49*Math.sin(3*angle+offset)+.24*Math.sin(7*angle-offset)
+        +.19*Math.cos(11*angle+offset)+.08*Math.sin(24*angle));
+      ctx.lineTo(8*i,y);
+    }
+    ctx.lineTo(1024,256);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  };
+  makeRidge(117,9,.7,'#97b6b9');makeRidge(126,8,1.9,'#7b9fa4');
+  const map=new THREE.CanvasTexture(sheet);map.colorSpace=THREE.SRGBColorSpace;
+  map.mapping=THREE.EquirectangularReflectionMapping;
+  return map;
+}
 function landscape(scene,kit) {
   const mesh=meshBuilder(),palette=['#244950','#2e5358','#375d5f','#426766','#3a575c','#526d67'];
   const color=palette.map(c=>new THREE.Color(c));
@@ -379,6 +402,7 @@ function release(scene, sources, renderer) {
       for (const value of Object.values(m)) if (value?.isTexture) textures.add(value);
     }
   });
+  if(scene.background?.isTexture)textures.add(scene.background);
   for(const g of geometries)g.dispose();
   for(const m of materials)m.dispose();
   const images=new Set();
@@ -417,6 +441,7 @@ export async function mountCourse(element, options={}) {
     canvas.addEventListener('webglcontextlost',lost);
     runningSurface(scene,kit['straight-wide'].getObjectByProperty('isMesh',true),kit['ramp-start-c'].getObjectByProperty('isMesh',true));
     paintRoad(scene);landscape(scene,kit);
+    if(cameraView==='pov')scene.background=skyline();
     const furniture=fixtures(scene,kit);
     renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
     scene.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
@@ -446,6 +471,8 @@ export async function mountCourse(element, options={}) {
     }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     function tvFrame(leaders,dt) {
+      hood.visible=false;
+      if(canvas.dataset.follow!==undefined)delete canvas.dataset.follow;
       const points=[];
       function point(x,y,z,pad){
         projected.set(x,y,z).applyMatrix4(tv.matrixWorldInverse);
@@ -483,9 +510,11 @@ export async function mountCourse(element, options={}) {
         label.scale.set(w,labelH,1);label.visible=true;
         label.position.set(x,position,projected.z).applyMatrix4(tv.matrixWorld);
         target.set(x,position+(projected.y<position?-1:1)*labelH*.48,projected.z).applyMatrix4(tv.matrixWorld);
-        const line=m.tether.geometry.attributes.position;
-        line.setXYZ(0,m.position.x,m.position.y,m.position.z);line.setXYZ(1,target.x,target.y,target.z);
-        line.needsUpdate=true;m.tether.visible=true;
+        if(m.tether){
+          const line=m.tether.geometry.attributes.position;
+          line.setXYZ(0,m.position.x,m.position.y,m.position.z);line.setXYZ(1,target.x,target.y,target.z);
+          line.needsUpdate=true;m.tether.visible=true;
+        }
       }
       const ids=leaders.map(r=>r.id).join(',');
       if(canvas.dataset.leaders!==ids)canvas.dataset.leaders=ids;

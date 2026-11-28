@@ -80,10 +80,12 @@ try {
       text: alike(game.innerText).split('\n').map(line => line.trim())
         .filter(line => line && !captain.includes(line) && !puzzleText.includes(line) && !/^(TIME LEFT|\d+(:\d\d)?s?)$/.test(line)).sort(),
       buttons: buttons.map(node => alike(node.innerText.trim())).sort(),
-      chosen: game.querySelectorAll('[data-chosen]').length,
+      // A highlighted pick that is painted (a vampire's "Change my choice" list inside the closed brief is not).
+      chosen: [...game.querySelectorAll('[data-chosen]')].filter(shown).length,
       tags: game.querySelectorAll('.blood-tag').length,
       card: card && { open: card.open, height: Math.round(card.getBoundingClientRect().height), border: getComputedStyle(card).borderColor, background: getComputedStyle(card).backgroundColor },
-      seatHeight: Math.round(game.querySelector('.blood-seats')?.getBoundingClientRect().height ?? 0),
+      // The open list of players, not the one inside the closed brief.
+      seatHeight: Math.round([...game.querySelectorAll('.blood-seats')].find(node => !node.closest('.blood-role-card'))?.getBoundingClientRect().height ?? 0),
       overflow: document.documentElement.scrollWidth - innerWidth,
     };
   }, names);
@@ -99,7 +101,7 @@ try {
     console.log(`PASS: ${label}: vampire, Oracle, Warden and villager phones look alike (${seen[0].view.buttons.length} to tap, card closed)`);
   };
   // Close a brief only if it is still open (the newer night closes it itself when this player locks a name).
-  const closeBrief = async page => { if (await page.locator('.blood-role-card').evaluate(card => card.open)) await page.locator('.blood-role-card summary').click(); };
+  const closeBrief = async page => { if (await page.locator('.blood-role-card').evaluate(card => card.open)) await page.locator('.blood-role-card > summary').click(); };
   const shots = async label => { for (const { player, page } of phones) await page.screenshot({ path: `${out}/${label}-${player.role}.png` }); };
 
   // The deal.
@@ -119,23 +121,23 @@ try {
 
   // The vampire peeks at the card; it stays open while the others tap and the screen redraws.
   const vampirePhone = phones[0].page;
-  await vampirePhone.locator('.blood-role-card summary').click();
+  await vampirePhone.locator('.blood-role-card > summary').click();
   assert.match(await vampirePhone.locator('.blood-role-card').innerText(), new RegExp(`Fellow vampire ${partner.name}`));
   assert.equal((await act(partner, { action: 'night', id: others[0].id })).status(), 204);
   await vampirePhone.locator('.blood-role-card .blood-private-list', { hasText: `${partner.name} chose ${others[0].name}` }).waitFor({ timeout: 5000 });
   assert.equal(await vampirePhone.locator('.blood-role-card').evaluate(card => card.open), true, 'a peeked card stays open when the screen redraws');
   await vampirePhone.screenshot({ path: `${out}/3-night-vampire-card-open.png` });
-  await vampirePhone.locator('.blood-role-card summary').click();
+  await vampirePhone.locator('.blood-role-card > summary').click();
 
   // Everyone taps a seat on the open list; the Warden guards themselves from inside the card.
   await vampirePhone.locator(`.blood-seat[data-id="${others[1].id}"]`).click();
   for (const { page, player } of phones.slice(1)) {
     if (player === warden) {
-      await page.locator('.blood-role-card summary').click();
+      await page.locator('.blood-role-card > summary').click();
       await page.screenshot({ path: `${out}/3-night-warden-card-open.png` });
       await page.locator('.blood-role-card [data-action="blood-pick"]', { hasText: 'Guard yourself' }).click();
       await page.locator('.blood-locked').waitFor({ timeout: 5000 });
-      await page.locator('.blood-role-card summary').click();
+      await page.locator('.blood-role-card > summary').click();
       await page.locator('.blood-role-card', { hasText: `You chose ${warden.name}` }).waitFor({ timeout: 5000 });
       await closeBrief(page);
     } else await page.locator(`.blood-seat[data-id="${(player === oracle ? vampire : partner).id}"]`).click();
@@ -147,7 +149,7 @@ try {
   await shots('4-night-locked');
 
   // The vampire changes their mind from inside the card, to agree with their partner; the night ends.
-  await vampirePhone.locator('.blood-role-card summary').click();
+  await vampirePhone.locator('.blood-role-card > summary').click();
   await vampirePhone.locator('.blood-change-choice summary').click();
   const changeTo = vampirePhone.locator(`.blood-change-choice [data-action="blood-pick"][data-id="${others[0].id}"]`);
   await changeTo.scrollIntoViewIfNeeded();
@@ -158,11 +160,11 @@ try {
   const dawn = await snap(host);
   assert.equal(dawn.party.dawn.victim?.id, others[0].id, 'the changed pick counted');
   await compare('dawn');
-  await phones[1].page.locator('.blood-role-card summary').click();
+  await phones[1].page.locator('.blood-role-card > summary').click();
   await phones[1].page.waitForTimeout(600);
   assert.match(await phones[1].page.locator('.blood-role-card .blood-private-list').innerText(), new RegExp(`Night 1 · ${vampire.name} is a vampire`), 'the Oracle\'s vision is in the card');
   await phones[1].page.screenshot({ path: `${out}/5-dawn-oracle-card-open.png` });
-  await phones[1].page.locator('.blood-role-card summary').click();
+  await phones[1].page.locator('.blood-role-card > summary').click();
 
   await advance();
   for (const { page } of phones) await phase(page, 'blood-day');

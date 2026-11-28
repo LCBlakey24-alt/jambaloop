@@ -495,8 +495,13 @@ export async function mountCourse(element, options={}) {
     tv.position.set(24,112,94);tv.lookAt(0,16,0);tv.updateMatrixWorld();
     // A roller shell peeks into the bottom of the driver's view like a kart nose;
     // its centre is otherwise clear and the camera never rotates with the ball.
-    const hood=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshStandardMaterial({color:'#55d9c5',roughness:.25}));
-    hood.scale.set(.31,.20,.25);hood.position.set(0,-.48,-.62);hood.frustumCulled=false;hood.visible=false;
+    // The flattened outline belongs to the still outer group; only the round
+    // sphere inside it turns with the marble. Turning the flattened shape itself
+    // made its outline swell, shrink and tip as the ball rolled: a wobble.
+    const hood=new THREE.Group();
+    const hoodBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshStandardMaterial({color:'#55d9c5',roughness:.25}));
+    hoodBall.frustumCulled=false;hood.add(hoodBall);
+    hood.scale.set(.31,.20,.25);hood.position.set(0,-.48,-.62);hood.visible=false;
     pov.add(hood);scene.add(pov);
     canvas.setAttribute('aria-hidden','true');canvas.dataset.view=cameraView;element.append(canvas);
     const runners=new Map(), projected=new THREE.Vector3(), target=new THREE.Vector3(), eye=new THREE.Vector3();
@@ -582,8 +587,8 @@ export async function mountCourse(element, options={}) {
         m.badgeTop.visible=true;m.badgeTop.scale.set(h,h,1);
         m.badgeTop.position.copy(m.position);m.badgeTop.position.y+=m.radius+h*.8;
       }
-      hood.visible=true;hood.rotation.x=entry.ball.rotation.x;hood.rotation.z=entry.ball.rotation.z;
-      if(hood.material!==entry.material){if(!hood.userData.shared)hood.material.dispose();hood.material=entry.material;hood.userData.shared=true;}
+      hood.visible=true;hoodBall.rotation.x=entry.ball.rotation.x;hoodBall.rotation.z=entry.ball.rotation.z;
+      if(hoodBall.material!==entry.material){if(!hoodBall.userData.shared)hoodBall.material.dispose();hoodBall.material=entry.material;hoodBall.userData.shared=true;}
       if(canvas.dataset.follow!==String(owner.id))canvas.dataset.follow=String(owner.id);
       renderer.render(scene,pov);
     }

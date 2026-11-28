@@ -210,3 +210,11 @@
   .race-phone .race-symbol-grid { max-width: min(52dvh,100%); gap: 5px; margin: 5px auto; }
   .race-phone .race-symbol-grid:is([data-size="6"],[data-size="12"]) { max-width: min(64dvh,100%); }
 }
+
+/* The captain already sees speed and lap progress above the camera. On a
+   portrait handset reserve the duplicate telemetry footer's space for pause
+   and longer trivia questions. */
+@media (orientation:portrait) and (max-width:600px) {
+  .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
+  .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}

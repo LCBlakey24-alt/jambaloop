@@ -65,6 +65,10 @@ on:
       - 'public/team-play*'
       - 'released-games.js'
       - 'public/tv-immersive.css'
+      - 'scripts/race-driver-browser.mjs'
+      - 'scripts/race-touch-test.mjs'
+      - 'public/race-driver.js'
+      - 'public/race-world.js'
       - 'public/race-3d.js'
       - 'public/race-course.js'
       - 'public/quiz-race*'
@@ -88,6 +92,11 @@ on:
       - 'scripts/host-reactions-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
+      - 'public/prompt-reader.js'
+      - 'public/moment-calls.js'
+      - 'public/debate-recordings.js'
+      - 'public/audio/debate/**'
+      - 'debate-scenarios.js'
       - 'public/duo-scripts.js'
       - 'public/lobby-picker.js'
       - 'public/knockout-ladder.js'
@@ -193,4 +202,35 @@ jobs:
         with:
           name: launcher-responsive-review
           path: browser-screenshots/
+          if-no-files-found: ignore
+
+  driver-camera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install application and browser runner
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Race on a phone, reconnect and answer after losing WebGL
+        env:
+          SITE: http://127.0.0.1:32000
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32000 node server.js > /tmp/jambaloop-driver.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          node scripts/race-driver-browser.mjs
+      - name: Upload phone race captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: race-driver-phone
+          path: browser-screenshots/race-driver-*.png
           if-no-files-found: ignore

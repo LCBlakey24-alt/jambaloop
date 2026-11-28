@@ -615,6 +615,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const cameraTarget = new THREE.Vector3();
   const cameraPosition = new THREE.Vector3();
   let cameraReady = false;
+  let lastSim, lastAhead, lastDraw = -Infinity;
 
   function resize() {
     if (!container) return;
@@ -624,6 +625,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     camera.aspect = width / height;
     camera.fov = 36;
     camera.updateProjectionMatrix();
+    lastDraw = -Infinity;
   }
 
   function frame(players, trackLength, msAhead, sim) {
@@ -746,11 +748,16 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     },
     update(players, trackLength, msAhead = 0, _reduced = false, sim) {
       if (lost || !container?.isConnected) return false;
+      // Pausing the server clock also pauses full-speed drawing. A slow refresh
+      // lets newly loaded track props appear while the host is holding the race.
+      const now = performance.now();
+      if (sim === lastSim && msAhead === lastAhead && now - lastDraw < 500) return true;
+      lastSim = sim; lastAhead = msAhead; lastDraw = now;
       frame(players, trackLength, msAhead, sim);
       return true;
     },
     /** Cut straight to the next shot instead of gliding there (used when an action replay starts or ends). */
-    snapCamera() { cameraReady = false; },
+    snapCamera() { cameraReady = false; lastDraw = -Infinity; },
     dispose() {
       tornDown = true;
       observer?.disconnect();

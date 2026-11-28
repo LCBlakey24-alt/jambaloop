@@ -68,7 +68,7 @@ Local Chromium launch is blocked by this environment's operating-system socket r
 
 ## Next work
 
-1. Review the continuation's exact commit and CI evidence, then reconcile the remaining #145 phone and native Fire TV work against these newer views. Preserve both the newer private Bloodmoon night and the simpler phone experience.
+1. Review the continuation's exact commit and CI evidence, then reconcile the remaining #145 phone and native Fire TV work against these newer views. Preserve both the newer private Bloodmoon night and the simpler phone experience. **Done in a follow-up draft:** see `docs/PHONE_AND_FIRE_TV_RECONCILIATION_2026-11-28.md`.
 2. Play the combined build with a real TV and phones: room creation/join, carousel swipe, captain controls, stale-answer retries, game-night handoffs, and Marble Race remote navigation and input timing.
 3. Confirm the intended release stack, current Render deployment and a suitable release window before integrating into `main`. Rooms still live in process memory; persistence is a separate architectural task.
 4. Keep optional accounts, additional game concepts and paid media generation outside this stability continuation.

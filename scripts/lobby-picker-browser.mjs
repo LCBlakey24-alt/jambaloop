@@ -93,12 +93,18 @@ try{
   // tile using actual captain taps and require the server to accept Play.
   const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
   const currentTile = captain.locator('.carousel-card[aria-current]');
-  const tileCount = await captain.locator('.carousel-card').count();
-  for (let step = 0; step < tileCount; step++) {
+  // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
+  // (only the cards near the middle are drawn, so their count is not the number of games).
+  await currentTile.waitFor();
+  const gameCount = await captain.evaluate(async () => (await import('/game-config.js')).modes.length);
+  for (let step = 0; step < gameCount; step++) {
     if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
+    const before = await currentTile.getAttribute('data-mode');
     const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
     await previous.tap();
     assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
+    // The reply can arrive before the shelf redraws: read the new current card, not the old one.
+    await captain.waitForFunction(mode => document.querySelector('.carousel-card[aria-current]')?.dataset.mode !== mode, before, {timeout: 5000});
   }
   assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');

@@ -2,13 +2,16 @@ package com.rookiequest.jambaloop;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -21,28 +24,68 @@ import android.webkit.WebViewClient;
  * The game itself runs on the website, so the app never needs updating when the games change.
  * ?tv tells the site this screen is the TV; it then lays the page out at 1280 wide (the size the
  * TV screens are designed for) and the WebView scales it to fit the television.
+ *
+ * Staying steady on a small stick:
+ * - The app never restarts itself when the TV, the remote or the display changes (configChanges in the
+ *   manifest).
+ * - If Fire OS stops the page's engine to free memory, the app opens a fresh page at the Jambaloop page
+ *   the TV was showing, instead of closing. A fresh page has no session storage, so the site keeps this
+ *   TV's room for the app (public/room-session.js) and goes straight back to it. PageRecovery limits how
+ *   often that happens by itself, so a page that keeps running out of memory cannot reload in a loop.
+ * - If Fire OS closes the app in the background, only the last page address is saved (not the whole page
+ *   history, which can be too large to save and can fail to restore), and the app reopens that page.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "jambaloop-family-test.onrender.com";
     private static final String HOME = "https://" + HOST + "/?tv";
-    private static final String OFFLINE = "<html><body style=\"margin:0;background:#14183a;color:#fff;font-family:sans-serif;"
-            + "display:flex;align-items:center;justify-content:center;height:100vh;text-align:center\"><div>"
-            + "<h1 style=\"font-size:48px;margin:0 0 16px\">Jambaloop can't reach the internet</h1>"
-            + "<p style=\"font-size:26px;opacity:.8\">Check the Fire TV is online, then press OK to try again.</p>"
-            + "</div></body></html>";
+    private static final String SAVED_PAGE = "jambaloop.page";
+    private static final int BACKGROUND = Color.parseColor("#101226");
+    private static final String OFFLINE = noticePage("Jambaloop can't reach the internet",
+            "Check the Fire TV is online, then press OK to try again.");
+    private static final String STOPPED = noticePage("Jambaloop had to stop",
+            "The TV ran short of memory a few times in a row. The room stays open for the phones: press OK to go back to it.");
 
+    private final PageRecovery recovery = new PageRecovery();
     private WebView web;
-    private boolean offline;
+    /** The last Jambaloop page shown: where the app goes back to after its page engine stops. */
+    private String lastPage = HOME;
+    /** A notice (offline, or had to stop) is on screen: OK opens the last page again. */
+    private boolean notice;
+    /** The Jambaloop page now loading failed. Its late "finished" call must not switch OK off on the notice. */
+    private boolean loadFailed;
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private static String noticePage(String title, String line) {
+        return "<html><body style=\"margin:0;background:#101226;color:#fff;font-family:sans-serif;"
+                + "display:flex;align-items:center;justify-content:center;height:100vh;text-align:center\"><div>"
+                + "<h1 style=\"font-size:48px;margin:0 0 16px\">" + title + "</h1>"
+                + "<p style=\"font-size:26px;opacity:.8;max-width:900px;margin:0 auto\">" + line + "</p>"
+                + "</div></body></html>";
+    }
+
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().getDecorView().setBackgroundColor(BACKGROUND);
+        web = buildWebView();
+        setContentView(web);
+        // Reopened after Fire OS closed the app in the background: go back to the page it was showing.
+        String saved = state == null ? null : state.getString(SAVED_PAGE);
+        if (PageRecovery.onSite(saved, HOST)) {
+            lastPage = saved;
+            web.loadUrl(PageRecovery.reopen(saved, HOME, HOST, "restore"));
+        } else {
+            web.loadUrl(HOME);
+        }
+        web.requestFocus();
+        hideSystemBars();
+    }
 
-        web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#14183a"));
-        WebSettings settings = web.getSettings();
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView buildWebView() {
+        WebView view = new WebView(this);
+        view.setBackgroundColor(BACKGROUND);
+        WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         // Music, voices and sound effects play without anyone touching the screen first.
@@ -51,49 +94,83 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/1.2");
 
-        web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient() {
+        view.setWebChromeClient(new WebChromeClient());
+        view.setWebViewClient(new WebViewClient() {
             // Stay on Jambaloop: links anywhere else are not opened inside the app.
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return !HOST.equals(Uri.parse(url).getHost());
             }
 
             @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 return !HOST.equals(request.getUrl().getHost());
             }
 
             @Override
-            public void onReceivedError(WebView view, int code, String description, String url) {
-                showOffline();
+            public void onPageStarted(WebView v, String url, Bitmap favicon) {
+                if (v == web && PageRecovery.onSite(url, HOST)) loadFailed = false;
             }
 
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (Build.VERSION.SDK_INT >= 21 && request.isForMainFrame()) showOffline();
+            public void onReceivedError(WebView v, int code, String description, String url) {
+                if (v != web) return;
+                loadFailed = true;
+                showNotice(OFFLINE);
             }
 
             @Override
-            public void onPageFinished(WebView view, String url) {
-                if (url != null && url.startsWith("https://")) offline = false;
+            public void onReceivedError(WebView v, WebResourceRequest request, WebResourceError error) {
+                if (v != web || Build.VERSION.SDK_INT < 21 || !request.isForMainFrame()) return;
+                loadFailed = true;
+                showNotice(OFFLINE);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (v != web || loadFailed) return;
+                if (PageRecovery.onSite(url, HOST)) {
+                    notice = false;
+                    lastPage = url;
+                }
+            }
+
+            // The site moves between screens without loading a new page (history.replaceState): keep up.
+            @Override
+            public void doUpdateVisitedHistory(WebView v, String url, boolean isReload) {
+                if (v == web && PageRecovery.onSite(url, HOST)) lastPage = url;
+            }
+
+            // Fire OS can stop the page's engine to free memory. Without this the whole app would close.
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                if (v != web) return true;
+                replacePage(recovery.engineStopped(SystemClock.elapsedRealtime()));
+                return true;
             }
         });
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
+        return view;
+    }
 
-        web.setFocusable(true);
-        web.setFocusableInTouchMode(true);
+    /** The stopped page engine cannot be reused: swap in a fresh page, then reopen the last page or say why not. */
+    private void replacePage(boolean reopen) {
+        WebView dead = web;
+        web = buildWebView();
         setContentView(web);
-        if (state != null) web.restoreState(state);
-        else web.loadUrl(HOME);
+        if (dead != null) dead.destroy();
+        if (reopen) web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "engine"));
+        else showNotice(STOPPED);
         web.requestFocus();
         hideSystemBars();
     }
 
-    private void showOffline() {
-        offline = true;
-        web.loadDataWithBaseURL(null, OFFLINE, "text/html", "utf-8", null);
+    private void showNotice(String html) {
+        notice = true;
+        web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
 
     private void hideSystemBars() {
@@ -110,10 +187,11 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // On the "can't reach the internet" page, OK tries again.
-        if (offline && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-            offline = false;
-            web.loadUrl(HOME);
+        // On the "can't reach the internet" or "had to stop" notice, OK opens the last page again.
+        if (notice && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            notice = false;
+            recovery.reset();
+            web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "retry"));
             return true;
         }
         // The remote's menu button takes you back to the Jambaloop home screen.
@@ -133,7 +211,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        web.saveState(state);
+        state.putString(SAVED_PAGE, lastPage);
     }
 
     @Override

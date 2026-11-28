@@ -198,7 +198,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   const v2=await import('../creative-expansion-v2.js'), v4=await import('../creative-expansion-v4.js'), v5=await import('../creative-expansion-v5.js');
   const family=new Set([...forkGoodCards,...forkBadCards,...v2.v2ForkGood,...v2.v2ForkBad,...v4.forkGoodV4,...v4.forkBadV4,...v5.forkGoodV5,...v5.forkBadV5]);
   const adult=new Set([...afterDarkGood,...afterDarkBad]);
-  assert.ok(afterDarkGood.length>=40&&afterDarkBad.length>=40);
+  assert.ok(afterDarkGood.length>=90&&afterDarkBad.length>=90,'deep enough for many rounds without repeats');
   assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');
   for(const card of adult){
     assert.ok(!family.has(card),'not in the family deck: '+card);
@@ -206,7 +206,8 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   }
   assert.equal(afterDarkStages.length,3);
   assert.deepEqual(afterDarkStages.map(stage=>stage.kind),['good','bad','good']);
-  assert.ok(afterDarkScenes.length>=5);
+  assert.ok(afterDarkScenes.length>=15);
+  assert.equal(new Set(afterDarkScenes).size,afterDarkScenes.length,'no repeated scenes');
   await liveServer(async({request,makeRoom})=>{
     const base={playStyle:'teams',teamCount:2,category:'mixed',format:'mixed',count:5,seconds:0};
     // Only the trolley game may ask for it, and only with a real boolean.
@@ -235,13 +236,14 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   });
 });
 
-test('After Hours covers Punchline, Fill the Blank, Spot the Bluff and Same Page: opt-in, labelled, never mixed',async()=>{
+test('After Hours covers Punchline, Fill the Blank, Spot the Bluff, Same Page and Floor Time: opt-in, labelled, never mixed',async()=>{
   const adult=await import('../after-hours.js');
   const {afterHoursModes}=await import('../public/game-config.js');
-  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','punchline','samepage','tracks']);
+  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','debate','punchline','samepage','tracks']);
   const pools={punchline:adult.afterHoursPunchlines,cards:adult.afterHoursBlanks,bluff:adult.afterHoursBluffs,samepage:adult.afterHoursSamePage};
   for(const [name,pool] of [...Object.entries(pools),['answer cards',adult.afterHoursCards]]){
-    assert.ok(pool.length>=24,name+' size');
+    // Deep enough that a group can play many rounds without repeats (content round, 28 November 2026).
+    assert.ok(pool.length>=(name==='answer cards'?140:80),name+' size');
     assert.equal(new Set(pool).size,pool.length,name+' has no repeats');
     assert.ok(pool.every(text=>typeof text==='string'&&text.length>=4&&text.length<=170),name+' lengths');
   }
@@ -264,6 +266,26 @@ test('After Hours covers Punchline, Fill the Blank, Spot the Bluff and Same Page
         const hands=views.flatMap(view=>view.party?.hand??[]);
         assert.ok(hands.length>0);
         assert.ok(hands.every(card=>adult.afterHoursCards.includes(card)===afterDark),'answer cards match the room’s setting');
+      }
+    }
+  });
+});
+
+test('Floor Time After Hours: the host switches it on, the room shows an 18+ debate, and family rooms never do',async()=>{
+  const {afterHoursDebates}=await import('../after-hours.js');
+  const adultPremises=new Set(afterHoursDebates.map(d=>d.premise));
+  await liveServer(async({request})=>{
+    for(const afterDark of [false,true]){
+      const setup=await request('',undefined,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0,...(afterDark&&{afterDark})},201);
+      const path='/'+setup.code;const keys=[];
+      for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'P'+i},201)).key);
+      let now=await request(path,setup.host);
+      assert.equal(now.afterDark,afterDark||undefined,'lobby flag');
+      await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase,lobbyVersion:now.lobbyVersion},204);
+      for(const key of [setup.host,...keys]){
+        const view=await request(path,key);
+        assert.equal(view.afterDark,afterDark||undefined,'every screen knows it is After Hours, for its 18+ tag');
+        assert.equal(adultPremises.has(view.party.scenario.premise),afterDark,`"${view.party.scenario.premise}"`);
       }
     }
   });

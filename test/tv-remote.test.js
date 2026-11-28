@@ -36,10 +36,32 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.match(activity, /HOME = "https:\/\/" \+ HOST \+ "\/\?tv"/);
   assert.match(activity, /setMediaPlaybackRequiresUserGesture\(false\)/);
   assert.match(activity, /setUseWideViewPort\(true\)/);
-  assert.match(activity, /JambaloopTV\/1\.0/);
+  assert.match(activity, /JambaloopTV\/1\.\d/);
+  // Steady on a small stick: a stopped page engine is replaced instead of closing the app, at the page the
+  // TV was showing, a limited number of times (PageRecovery; checked in fire-tv-app/check/), and display,
+  // remote or font changes never restart it.
+  assert.match(activity, /public boolean onRenderProcessGone\(WebView v, RenderProcessGoneDetail detail\) \{[\s\S]*?replacePage\(recovery\.engineStopped\(SystemClock\.elapsedRealtime\(\)\)\);\s+return true;/);
+  assert.match(activity, /if \(reopen\) web\.loadUrl\(PageRecovery\.reopen\(lastPage, HOME, HOST, "engine"\)\);\s+else showNotice\(STOPPED\);/, 'reopens the last page, or says it had to stop');
+  assert.match(activity, /if \(dead != null\) dead\.destroy\(\);/, 'the stopped page is destroyed');
+  // Only the page address is saved (a whole WebView history can be too large to save, and can fail to restore).
+  assert.doesNotMatch(activity, /saveState|restoreState/);
+  assert.match(activity, /state\.putString\(SAVED_PAGE, lastPage\);/);
+  assert.match(activity, /String saved = state == null \? null : state\.getString\(SAVED_PAGE\);\s+if \(PageRecovery\.onSite\(saved, HOST\)\)/);
+  // A failed load's late "finished" call cannot switch OK off on the offline notice.
+  assert.match(activity, /public void onPageFinished\(WebView v, String url\) \{\s+if \(v != web \|\| loadFailed\) return;/);
+  assert.equal((activity.match(/loadFailed = true;\s+showNotice\(OFFLINE\);/g) ?? []).length, 2, 'both error callbacks mark the load failed');
+  // OK on a notice tries again and starts the count afresh.
+  assert.match(activity, /notice = false;\s+recovery\.reset\(\);\s+web\.loadUrl\(PageRecovery\.reopen\(lastPage, HOME, HOST, "retry"\)\);/);
+  const recovery = read('app/src/main/java/com/rookiequest/jambaloop/PageRecovery.java');
+  assert.match(recovery, /static final int LIMIT = 3;/);
+  assert.match(recovery, /static final long WINDOW_MS = 3 \* 60 \* 1000;/);
+  assert.match(readFileSync(new URL('../.github/workflows/fire-tv-app.yml', import.meta.url), 'utf8'), /java -cp build\/check com\.rookiequest\.jambaloop\.PageRecoveryCheck/, 'CI runs the recovery check');
   assert.match(activity, /return !HOST\.equals\(/, 'it stays on Jambaloop');
   const manifest = read('app/src/main/AndroidManifest.xml');
   assert.match(manifest, /android\.intent\.category\.LEANBACK_LAUNCHER/);
+  for (const change of ['screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'fontScale', 'keyboard', 'keyboardHidden', 'navigation', 'uiMode']) {
+    assert.match(manifest, new RegExp(`android:configChanges="[^"]*\\b${change}\\b`), `a ${change} change does not restart the app`);
+  }
   assert.match(manifest, /android:banner="@drawable\/banner"/);
   assert.match(manifest, /android\.hardware\.touchscreen" android:required="false"/);
   assert.match(read('app/build.gradle'), /minSdk 22/);
@@ -53,4 +75,68 @@ test('the built app is served at /tv.apk, so a Fire TV can download it with Down
   assert.equal(bytes.subarray(0, 2).toString(), 'PK', 'an APK is a zip archive');
   assert.ok(bytes.includes(Buffer.from('AndroidManifest.xml')) && bytes.includes(Buffer.from('classes.dex')));
   assert.match(readFileSync(new URL('../fire-tv-app/README.md', import.meta.url), 'utf8'), /jambaloop-family-test\.onrender\.com\/tv\.apk/);
+});
+
+test('the TV keeps its last ten page loads, so the screen check shows whether a flash was a reload', async () => {
+  const { recordPageLoad, screenReport } = await import('../public/device.js');
+  const store = new Map();
+  const env = {
+    localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
+    performance: { getEntriesByType: () => [{ type: 'reload' }] },
+    location: { search: '?tv&back=engine' }, navigator: { userAgent: 'JambaloopTV/1.1', maxTouchPoints: 0 }, matchMedia: () => ({ matches: false }), screen: {},
+  };
+  for (let i = 0; i < 12; i++) recordPageLoad(env);
+  assert.equal(JSON.parse(store.get('jambaloop-page-loads')).length, 10, 'only the last ten');
+  assert.match(screenReport(env).loads, /reload \(engine\)/);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(isTvScreen\(\)\) recordPageLoad\(\);/);
+  assert.match(app, /\['Page loads', report\.loads\]/);
+});
+
+test('in the Fire TV app only, a fresh page goes back to the room the TV was hosting', async () => {
+  const { restoreRoomSession, saveRoomSession, clearRoomSession, tvAppRoomMaxAge } = await import('../public/room-session.js');
+  const storage = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key), values }; };
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const page = (agent, local) => {
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: agent }, configurable: true });
+    globalThis.sessionStorage = storage();
+    globalThis.localStorage = local;
+  };
+  const room = { code: '123456', key: 'host-key', host: true };
+  const tvApp = 'Mozilla/5.0 (Linux; Android 9; AFTSSS) AppleWebKit/537.36 Chrome/120 Safari/537.36 JambaloopTV/1.2';
+  try {
+    // The TV app hosts a room, then Fire OS stops its page engine: the new page has empty session storage.
+    const kept = storage();
+    page(tvApp, kept);
+    saveRoomSession(room);
+    page(tvApp, kept);
+    assert.deepEqual(restoreRoomSession(), room, 'the fresh page rejoins the room');
+    assert.equal(sessionStorage.getItem('quizmas-session'), JSON.stringify(room), 'and keeps it for this page');
+    // Leaving the room clears it, so the next fresh page opens the home screen.
+    clearRoomSession();
+    page(tvApp, kept);
+    assert.equal(restoreRoomSession(), undefined);
+    // An old room (over 12 hours) is not rejoined, and is forgotten.
+    kept.setItem('jambaloop-tv-app-room', JSON.stringify({ session: room, saved: Date.now() - tvAppRoomMaxAge - 1 }));
+    page(tvApp, kept);
+    assert.equal(restoreRoomSession(), undefined);
+    assert.equal(kept.getItem('jambaloop-tv-app-room'), null);
+    // A malformed value is ignored.
+    kept.setItem('jambaloop-tv-app-room', '{"session":{"code":"12","key":"","host":"yes"},"saved":1}');
+    page(tvApp, kept);
+    assert.equal(restoreRoomSession(), undefined);
+    // An ordinary browser (a phone, or Silk on the TV) keeps the room to its own tab only, as before.
+    for (const agent of ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) Safari/604.1', 'Mozilla/5.0 (Linux; Android 9; AFTSSS) Silk/120 like Chrome']) {
+      const local = storage();
+      page(agent, local);
+      saveRoomSession({ code: '654321', key: 'player-key', host: false });
+      assert.equal(local.values.size, 0, `${agent}: nothing is kept beyond the tab`);
+      page(agent, local);
+      assert.equal(restoreRoomSession(), undefined);
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    delete globalThis.sessionStorage;
+    delete globalThis.localStorage;
+  }
 });

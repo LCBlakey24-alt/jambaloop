@@ -200,6 +200,16 @@ Set base points, a maximum time bonus, and a double-points schedule for Classic 
 
 Run `npm test` to verify room sizes, reconnect behavior, protected avatars and live streams, playlists and normalized standings, scoring, awards, readiness, pause and replay, newer game-show rules, Board Race difficulty, and dice-tower clearances. The reconnect test waits for the server’s actual grace period. Automated passes are not a substitute for a real multi-phone group playtest; see `docs/RELEASE_READINESS_2026-11-23.md` for the current evidence and blockers.
 
+### Jambaloop as an app on your phone (28 November 2026)
+
+No app store: phones install Jambaloop straight from the browser, and it then opens full screen from its own home-screen icon, like any other app.
+- **Android (Chrome, Edge, Samsung Internet):** tap **Install Jambaloop** on the phone's home screen, or the browser's ⋮ menu → **Install app** (some versions say **Add to Home screen**).
+- **iPhone and iPad:** in Safari, tap the Share button, then **Add to Home Screen**. The phone's home screen shows these steps.
+- The app is the website, so it never needs updating: new games appear by themselves. A QR code from the TV still opens the browser for guests who have not installed it.
+- Files: `public/manifest.webmanifest` (name, icons, colours), `public/app-icons/` (cut from the supplied logo), `public/sw.js` (shows `public/offline.html` when there is no internet; games and the room API never come from a cache), `public/install-app.js` (the install button). The TV is never offered it: the Fire TV has its own app.
+- **Updates:** game files are never cached by the app. A phone left open across a redeploy notices the new server build (`X-Jambaloop-Build` on room API replies, `public/app-build.js`) and reloads once, at most once per build and three times per tab, then rejoins its room if it still exists. Offline, the room strip and `offline.html` say that games are live and need a connection.
+- Checked in Chrome: no installability errors, the button asks the browser, the offline page shows, the TV gets nothing, and an update reloads a phone a bounded number of times and keeps its room. Not yet installed on a real phone.
+
 ### Playing on a TV stick (28 November 2026)
 
 - A Fire TV Stick's browser (Silk) reports a small 960×540 page and a remote instead of a mouse, so the site used to take it for a phone. It is now recognised as the TV: by name (Fire TV models report an `AFT…` code, and common smart-TV browsers are recognised too), by having no touchscreen, or by choice.
@@ -230,7 +240,9 @@ An adults-only (18+) deck of dark, morbid humour for the trolley game, in `fork-
 
 ### After Hours (27 November 2026)
 
-The adults-only setting now covers five games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff and Same Page. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag. Prompts are in `after-hours.js` (36 punchline set-ups, 34 blanks, 60 answer cards, 26 bluff prompts, 26 Same Page prompts) and `fork-after-dark.js`. A room uses either the family set or the After Hours set, never both.
+The adults-only setting covers six games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff, Same Page and (from 28 November 2026) Floor Time. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag, and the TV keeps a small AFTER HOURS 18+ badge in its corner while its top bar is out of view (Fork in the Tracks labels its own heading). Prompts are in `after-hours.js` (100 punchline set-ups, 90 blanks, 146 answer cards, 80 bluff prompts, 80 Same Page prompts, 24 Floor Time debates) and `fork-after-dark.js` (90 cards each side, 15 scenes). A room uses either the family set or the After Hours set, never both. `scripts/after-hours-browser.mjs` checks the labels on the TV and phones for every After Hours game.
+
+**After Hours for the whole night (28 November 2026).** On the game carousel, before any game is picked, the TV or the captain can switch on **After Hours 18+** for the night. Every game with grown-up prompts (the six above) then starts in After Hours when it is chosen, from the carousel, the playlist or Play again, and the carousel says so under the centred game. Quizzes, Bloodmoon and every other game play exactly as normal ("No After Hours version · plays as normal"). It is off unless switched on, other phones only see that it is on, and a game's own setup form can still turn it off for that game. Server: `POST /api/rooms/:code/after-hours` and `withAfterHoursNight` in `server.js`; tests: `test/after-hours-night.test.js`, `scripts/after-hours-night-browser.mjs`.
 
 ### Selfies as avatars (27 November 2026)
 

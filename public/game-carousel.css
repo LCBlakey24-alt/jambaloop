@@ -641,3 +641,20 @@ body.playing .host-screen[data-phase="finished"] .results .actions [data-action=
 .guide-cinema .guide-head strong { font-size: clamp(16px, 2.8dvh, 32px); }
 .guide-cinema .guide-film-toggle { margin-inline-start: auto; }
 .guide-cinema video { display: block; width: 100%; height: 100%; object-fit: contain; background: #080b13; }
+
+/* After Hours (18+) for the night: the carousel's switch, and what the centred game will do with it on. */
+.picker-night { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:48px; margin-top:8px; text-align:left; }
+.picker-night strong { font-weight:800; letter-spacing:.04em; }
+.picker-night span { font-size:.85em; opacity:.85; white-space:nowrap; }
+/* Each game's theme styles its buttons; the 18+ switch keeps its own colours so it reads the same on all of them. */
+#app .picker-night[aria-pressed="true"], #app .picker-night[aria-pressed="true"] :is(strong, span) { background:#7a1626; border-color:#ff9aa8; color:#ffe1e4; }
+#app .picker-night[aria-pressed="true"] :is(strong, span) { background:none; }
+.picker-night-on { margin:8px 0 0; padding:.3em .7em; border-radius:8px; background:#7a1626; color:#ffe1e4; font-weight:800; letter-spacing:.04em; text-align:center; }
+.picker-night-note { display:block; width:fit-content; max-width:100%; margin-top:6px; padding:.15em .55em; border-radius:6px; font-weight:700; background:rgba(16,18,38,.82); color:#fff; }
+.picker-night-note.is-adult { background:#7a1626; color:#ffe1e4; }
+.picker-phone .picker-night-note { margin-inline:auto; }
+.picker-phone .picker-night-note { margin-top:2px; }
+/* Above the phone-wide button size (mobile-deck.css uses an id in its selector). */
+html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-block:6px; }
+#app .picker-night-note { color:#fff; }
+#app .picker-night-note.is-adult { color:#ffe1e4; }

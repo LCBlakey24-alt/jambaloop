@@ -106,8 +106,8 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       optionsPanel(party,phase,{host,escape})+roleMessage+
       (locked?'<p role="status" class="spotlight-locked">Your selection is locked in.</p>':'')+
       revealSummary+source+'</div>';
-    // When the captain is the expert or contestant, their phone is an answer
-    // controller. The TV still has a fallback to end an unresponsive turn.
+    // The captain's phone never offers to skip the captain's own turn: as the expert they advise, and as the
+    // contestant they answer. Skipping is for someone else's slow turn. The TV keeps every button.
     const ownTurn=!host&&(phase==='spotlight-expert'&&party.expertTurn||phase==='spotlight-answer'&&party.contestantTurn);
     if(canControl&&!ownTurn){
       controls=phase==='spotlight-expert'

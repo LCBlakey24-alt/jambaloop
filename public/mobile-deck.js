@@ -8,6 +8,7 @@ const groups = [
   '.players', '.ranking', '.podium', '.award-grid', '.review-list', '.lobby-guide dl', '.team-scoreboard',
   '.mode-list', '.cards', '#post-ceremony', '#quiz-library', '.saved-quizzes', '.saved-quizzes > section',
   '.form-row', 'form', 'fieldset', 'details[open]', '.quiz-source', '.playlist-editor',
+  '.explainer-slot', '.setup-look', '.mode-explainer[open] > ol',
   '.recent-rooms', '.practice-demo', '.practice-scene', '.practice-choices', '.theme-options', '#ceremony-frame', '.ceremony-slide', '.ceremony-ranks',
 ].join(',');
 const fixed = [
@@ -89,6 +90,9 @@ function track(element, nav, getKey) {
     const text = `${current + 1} / ${pages.length}`;
     if (status.textContent !== text) status.textContent = text;
     if (focus) {
+      for (const video of element.querySelectorAll('.mode-explainer video')) {
+        if (!video.paused && video.closest('[data-deck-hidden]')) video.pause();
+      }
       const target = (focus === before && !before.disabled ? before : focus === after && !after.disabled ? after
         : focus === before || focus === after ? (before.disabled ? after : before) : focus);
       target?.focus({ preventScroll: true });

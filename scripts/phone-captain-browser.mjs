@@ -44,5 +44,33 @@ try{
   assert.equal(shown.display,'none','a hidden Next button is not displayed during the staged reveal');
   await phone.screenshot({path:'browser-screenshots/phone-captain-soclose-reveal.png'});
   console.log('PASS: So Close keeps the captain\'s Next button hidden during the staged reveal');
+  // The film, its captions and the written rules must fit the real captain setup pager.
+  const fork = await room({mode:'tracks', category:'mixed', count:3, seconds:0, format:'choice'});
+  const captain = await open(fork.code, fork.captain.key, {width:390, height:844});
+  await captain.locator('[data-action="configure"]').click();
+  const dialog = captain.locator('dialog[open]');
+  const next = dialog.locator('[data-deck-next]');
+  const guide = dialog.locator('.mode-explainer');
+  while (!await guide.isVisible() && await next.isEnabled()) await next.click();
+  await guide.locator('summary').click();
+  await guide.locator('video:visible').waitFor();
+  const seen = new Set();
+  do {
+    const items = await guide.locator('video:visible, li:visible').evaluateAll(elements => {
+      const bounds = document.querySelector('#dialog-content').getBoundingClientRect();
+      return elements.map(element => {
+        const rect = element.getBoundingClientRect();
+        return {name: element.textContent.trim() || element.tagName, fits: rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1};
+      });
+    });
+    for (const item of items) {
+      assert.ok(item.fits, `Fork setup clips ${item.name}`);
+      seen.add(item.name);
+    }
+    if (!await next.isEnabled()) break;
+    await next.click();
+  } while (true);
+  assert.equal(seen.size, 4, 'the film and all three rules are reachable through the pager');
+  console.log('PASS: Fork film and all three written steps fit the captain’s phone');
   assert.deepEqual(errors,[],'no page errors');
 }finally{await browser.close();}

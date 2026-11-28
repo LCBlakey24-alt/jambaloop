@@ -6,12 +6,13 @@ import {chromium} from 'playwright';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
 const errors=[];
+const captureDir=process.env.CAPTURE_DIR||'browser-screenshots';
 async function api(path,key,data){
  const response=await fetch(site+'/api/rooms'+path,{method:data?'POST':'GET',headers:{'content-type':'application/json',...(key&&{'x-game-key':key})},body:data&&JSON.stringify(data)});
  assert.ok(response.ok,await response.clone().text());
  return response.status===204?null:response.json();
 }
-await mkdir('browser-screenshots',{recursive:true});
+await mkdir(captureDir,{recursive:true});
 try{
  const {code,host}=await api('',null,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0});
  const path='/'+code;
@@ -35,7 +36,27 @@ try{
  await api(path+'/advance',host,{phase:'lobby',game:s.game,index:0,lobbyVersion:s.lobbyVersion});
  for(let i=0;i<4;i++){
    await tv.getByRole('button',{name:'Next speaker'}).waitFor();
-   if(i===0)await tv.screenshot({path:'browser-screenshots/floor-time-tv.png'});
+   s=await api(path,host);
+   const {premise,choices}=s.party.scenario;
+   assert.equal(await tv.locator('.debate-stage h1').textContent(),premise);
+   assert.deepEqual(await tv.locator('.debate-side strong').allTextContents(),choices);
+   const speaking=seats.find(seat=>seat.name===s.party.speakers[0]).page;
+   await speaking.getByText('Make the case for your side').waitFor();
+   assert.deepEqual(await speaking.locator('.debate-side strong').allTextContents(),[choices[0]]);
+   for(const page of [tv,...seats.map(seat=>seat.page)]) {
+     await page.waitForFunction(id=>JSON.parse(localStorage.getItem('jambaloop-question-history-v1')??'[]').includes(id), s.party.historyId);
+   }
+   if(i===0){
+     await tv.screenshot({path:captureDir+'/floor-time-tv.png'});
+     await speaking.screenshot({path:captureDir+'/floor-time-speaker.png'});
+     for(const viewport of [{width:1024,height:768},{width:1920,height:1080}]){
+       await tv.setViewportSize(viewport);
+       const button=await tv.getByRole('button',{name:'Next speaker'}).boundingBox();
+       assert.ok(button.y>=0&&button.y+button.height<=viewport.height, 'Host control fits at '+viewport.width);
+       assert.equal(await tv.evaluate(()=>document.documentElement.scrollWidth),viewport.width);
+     }
+     await tv.setViewportSize({width:1280,height:720});
+   }
    await tv.getByRole('button',{name:'Next speaker'}).click();
    await tv.getByRole('button',{name:'Open ballot'}).click();
    s=await api(path,host);
@@ -46,7 +67,7 @@ try{
      await vote.first().waitFor();
      const box=await vote.last().boundingBox();
      assert.ok(box.y>=0 && box.y+box.height<=seat.page.viewportSize().height,'Ballot fits the phone');
-     if(i===0)await seat.page.screenshot({path:'browser-screenshots/floor-time-phone.png'});
+     if(i===0)await seat.page.screenshot({path:captureDir+'/floor-time-phone.png'});
      await vote.first().click();
    }
    assert.equal((await api(path,host)).phase,'debate-reveal');

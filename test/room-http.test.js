@@ -3,7 +3,11 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
+import {makeQuestions} from '../questions.js';
+import {questionHistoryId} from '../public/question-history.js';
 import {requestBudget} from '../room-http.js';
+import {drawDebateScenario} from '../debate.js';
+import {debateScenarios} from '../debate-scenarios.js';
 
 const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const settings = {mode: 'classic', category: 'mixed', count: 5, seconds: 0};
@@ -148,4 +152,64 @@ test('budget buckets expire without evicting active addresses', () => {
   assert.equal(budget.retryIn('three', 1), 60);
   assert.equal(budget.retryIn('one', 59_999), 1);
   assert.equal(budget.retryIn('three', 60_000), 0);
+});
+
+test('new Floor Time rooms honour a returning TV or phone’s anonymous matchup history', async t => {
+  const {origin, post} = await start(t);
+  const history = new Set(), candidates = [];
+  const total = debateScenarios.reduce((n, scene) => n+scene.choices.length*(scene.choices.length-1)/2, 0);
+  let played;
+  for (let i=0; i<total; i++) {
+    if (i%12===0) played = new Set();
+    const draw = drawDebateScenario(history, played);
+    if (draw.id==='long-weekend' && candidates.length<2) candidates.push(draw.historyId);
+  }
+  const previous = [...history].filter(id => !candidates.includes(id));
+  assert.equal(previous.length, total-2);
+  async function firstRound(tvHistory, phoneHistory) {
+    const made = await post('/api/rooms', {mode:'debate', category:'mixed', count:1, seconds:0, seenQuestions:tvHistory});
+    assert.equal(made.status, 201);
+    const {code, host} = await made.json();
+    const path = '/api/rooms/'+code;
+    const headers = {'x-game-key':host};
+    for (const [index, name] of ['Alex','Jo','Morgan','Sam'].entries()) {
+      const joined = await post(path+'/join', {name, seenQuestions:index===0?phoneHistory:[]});
+      assert.equal(joined.status, 201);
+    }
+    const state = () => fetch(origin+path, {headers}).then(r=>r.json());
+    const lobby = await state();
+    const started = await post(path+'/advance', {phase:'lobby', game:lobby.game, index:0, lobbyVersion:lobby.lobbyVersion}, headers);
+    assert.equal(started.status, 204);
+    const {party} = await state();
+    assert.equal(party.scenario.choices.length, 2);
+    assert.equal(party.scenario.id, 'long-weekend');
+    assert.match(party.historyId, /^q1-[0-9a-f]{8}$/);
+    return party.historyId;
+  }
+  const first = await firstRound(previous, []);
+  assert.ok(candidates.includes(first));
+  const expected = candidates.find(id => id!==first);
+  const returning = [...previous, first];
+  assert.equal(await firstRound([], returning), expected, 'returning phone supplied the other 239 pairs');
+  assert.equal(await firstRound(returning, []), expected, 'returning TV supplied the other 239 pairs');
+  const invalid = await post('/api/rooms', {...settings, seenQuestions:['A theme park']});
+  assert.equal(invalid.status, 400);
+});
+
+
+test('a returning TV and new phones start a quiz with an unseen question', async t => {
+  const {origin, post} = await start(t);
+  const pool = makeQuestions('space', 2000, new Set(), 'choice');
+  const [fresh, ...previous] = pool;
+  assert.ok(previous.length > 10);
+  const created = await post('/api/rooms', {...settings, category:'space', format:'choice', seenQuestions:previous.map(q=>questionHistoryId(q.prompt))});
+  assert.equal(created.status, 201);
+  const {host, code} = await created.json();
+  const path = '/api/rooms/'+code;
+  const headers = {'x-game-key': host};
+  assert.equal((await post(path+'/join', {name:'New player'})).status, 201);
+  const state = () => fetch(origin+path, {headers}).then(response=>response.json());
+  const lobby = await state();
+  assert.equal((await post(path+'/advance', {phase:lobby.phase, index:lobby.index, game:lobby.game, lobbyVersion:lobby.lobbyVersion}, headers)).status, 204);
+  assert.equal((await state()).question.prompt, fresh.prompt);
 });

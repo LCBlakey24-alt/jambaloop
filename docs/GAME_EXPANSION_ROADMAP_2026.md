@@ -120,7 +120,7 @@ Before a new **home-page game tile** is approved, its design document must answe
 
 ## Creator update · 28 November 2026
 
-**Floor Time** has a playable development build. Two speakers argue opposing sides of an original prompt, with up to 60 seconds each. Everyone else casts one private ballot. The winner earns the vote margin and a tie earns zero. Each person speaks twice, opening once and closing once. Playtest how long a full rotation feels at four, eight and twelve people.
+**Floor Time** has a playable development build. Each round gives the room one situation and deals two distinct sides. The 24 original scenarios each offer five sides, giving 240 unordered matchups. For example, a family choosing a long weekend can weigh a lakeside campsite against a castle sleepover. Each speaker gets up to 60 seconds to make their case. The room remembers used matchups across rematches and games-night changes. Every match uses different situations. Returning TVs and phones carry played matchup IDs into new rooms through the existing 2,000-entry local history. Clearing browser storage, switching device or playing on a different origin starts that device with fresh history. Everyone else casts one private ballot. The winner earns the vote margin and a tie earns zero. Each person speaks twice, opening once and closing once. Playtest how long a full rotation feels at four, eight and twelve people.
 
 **Courtroom** is a planned role-playing game. The existing Case Closed entry covers cooperative investigation. For the courtroom prototype, give two advocates the same fictional case file, then let a jury weigh their arguments against the evidence. Cases, roles, verdict scoring and the working title still need a design pass.
 

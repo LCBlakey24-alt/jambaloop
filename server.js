@@ -132,16 +132,25 @@ function resetGame(room, settings) {
   }
 }
 
+// The TV and phones share the same bounded, opaque history format.
+function deviceHistory(body) {
+  const ids = body?.seenQuestions ?? [];
+  return Array.isArray(ids) && ids.length <= questionHistoryLimit && ids.every(validQuestionHistoryId) ? ids : undefined;
+}
+const invalidHistoryMessage = 'Your question history could not be loaded. Clear local game history and retry.';
+
 app.post('/api/rooms', async (req, res) => {
   const retry = createBudget.retryIn(req.ip);
   if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
   const settings = readSettings(req.body);
   if (!settings) return res.status(400).json({ error: 'Choose a game mode, category, question count and timer.' });
+  const seenQuestions = deviceHistory(req.body);
+  if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
   let code;
   do { code = String(randomInt(100000, 1000000)); } while (rooms.has(code));
   const host = token();
-  const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], played: 0, version: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
+  const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], played: 0, version: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
   resetGame(room, settings);
   // Lobby-first hosting: the room opens on a game carousel the captain drives.
   // It starts as a waiting room: nobody browses games until the party is started.
@@ -574,10 +583,8 @@ app.post('/api/rooms/:code/join', (req, res) => {
     return res.status(400).json({ error: 'Use a smaller selfie or join without a photo.' });
   }
   const id = token();
-  const seenQuestions = req.body?.seenQuestions ?? [];
-  if (!Array.isArray(seenQuestions) || seenQuestions.length > questionHistoryLimit ||
-      seenQuestions.some(id => !validQuestionHistoryId(id)))
-    return res.status(400).json({ error: 'Your question history could not be loaded. Clear local game history and retry.' });
+  const seenQuestions = deviceHistory(req.body);
+  if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
   const player = { id, name, ready: false, avatar: avatar ? '/api/rooms/' + room.code + '/avatar/' + id : undefined,
     // This phone has already seen the welcome or played before.
     returning: req.body?.returning === true };

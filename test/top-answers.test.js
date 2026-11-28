@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {topAnswersView} from '../public/top-answers-view.js';
 import {topAnswersPrompts,chooseTopAnswersPrompt} from '../top-answers.js';
 
 async function withServer(run){
@@ -203,4 +204,11 @@ test('Top Answers enforces 30 player poll limit',async()=>{
     const refused=await request('/'+room.code+'/join',null,{name:'Voter 31'},409);
     assert.match(refused.error,/full/i);
   });
+});
+
+test('Top Answers final display shares ranks for tied room scores',()=>{
+  const players=[{name:'Maya',score:160},{name:'Kit',score:160},{name:'Leo',score:80}];
+  const view=topAnswersView({mode:'topanswers',party:{type:'topanswers'},phase:'finished',players},
+    {host:true,canControl:false,escape:String,icons:()=>''});
+  assert.deepEqual([...view.matchAll(/<b>(\d+)\.<\/b>/g)].map(match=>Number(match[1])),[1,1,3]);
 });

@@ -29,8 +29,11 @@ export function requestBudget(limit, windowMs = 60_000, bucketLimit = 4096) {
   return {retryIn, sweep};
 }
 
+export const AVATAR_MAX_LENGTH = 64_000;
+
 export function readAvatar(value) {
-  if (typeof value !== 'string' || value.length > 14_000) return;
+  // A 320 x 320 selfie (public/selfie.js) is about 25 KB as a data URL; a very busy photo stays well under this.
+  if (typeof value !== 'string' || value.length > AVATAR_MAX_LENGTH) return;
   const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
   if (!match) return;
   const bytes = Buffer.from(match[1], 'base64');

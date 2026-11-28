@@ -36,3 +36,18 @@ test('Fork practice describes the card phases and the rotating driver', () => {
   assert.match(second, /sabotage.*final defence.*Trolley Driver.*spared team earns 100 points/i);
   assert.doesNotMatch(second, /vote locked/i);
 });
+
+test('Bloodmoon explains private hunches, the optional faction challenge and its end-of-game cap', () => {
+  const html = explainer('bloodmoon', true);
+  assert.match(html, /your private brief.*peek.*tap again to hide/i);
+  assert.match(html, /only you can see your hunch/i);
+  assert.match(html, /how many night decisions remain/i);
+  assert.match(html, /Night Cipher is optional/i);
+  assert.match(html, /at least half.*living, connected.*nightfall.*everyone on your side earns 5.*finale.*fallen teammates/i);
+  assert.match(html, /both sides.*up to 15 points per player/i);
+  const practice = step => demoView({ mode: 'bloodmoon', step }, '', value => value);
+  assert.match(practice(0), /hunch.*no effect on the bite/i);
+  assert.match(practice(1), /abstain/i);
+  assert.match(practice(2), /a tie banishes nobody/i);
+  assert.doesNotMatch(practice(2), /data-action="demo-answer"/);
+});

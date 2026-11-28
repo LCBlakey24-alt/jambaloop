@@ -4,14 +4,46 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {modes,minimumPlayers,isEstimateShow,questionCounts} from '../public/game-config.js';
+import {liveArtFamily} from '../public/live-art.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
   headless:true, executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
-  args:['--no-sandbox','--disable-dev-shm-usage'],
+  args:['--no-sandbox','--disable-dev-shm-usage',...(process.argv.includes('--no-webgl') ? ['--disable-webgl'] : [])],
 });
 await mkdir('browser-screenshots',{recursive:true});
 const report=[];
+
+// Check the same room on an ordinary player's phone, including a real
+// session restore. Decorative TV sets should never use phone bandwidth.
+async function checkPhone(code,key,mode) {
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  try {
+    await context.addInitScript(({code,key})=>{
+      sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false}));
+      sessionStorage.setItem('jambaloop-welcomed',code);
+    },{code,key});
+    const page=await context.newPage(), errors=[], resources=new Set();
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('request',r=>resources.add(r.url()));
+    await page.goto(site,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(mode=>{
+      const game=document.querySelector('.game.player-only');
+      return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(') &&
+        Boolean(getComputedStyle(game).getPropertyValue('--hand-mark').trim());
+    },mode,{timeout:15000});
+    const metrics=await page.evaluate(()=>{
+      const game=document.querySelector('.game.player-only');
+      const url=getComputedStyle(game).getPropertyValue('--live-set').match(/url\(["']?([^'")]+)["']?\)/)[1];
+      return {mainSet:new URL(url,location.href).href, width:document.scrollingElement.scrollWidth};
+    });
+    await page.screenshot({path:`browser-screenshots/phone-${mode}-390x844.png`});
+    assert.deepEqual(errors,[],mode+' phone JavaScript errors');
+    assert.equal(resources.has(metrics.mainSet),false,mode+' fetched the full TV background on a phone');
+    assert.ok(metrics.width<=391,mode+' phone has horizontal document overflow');
+    console.log('PASS: Phone '+mode+' 390x844 · session, stage and asset loading');
+  } finally {await context.close();}
+}
 
 async function stageFor(mode,width,height) {
   const format=isEstimateShow(mode)?'estimate':'choice';
@@ -27,25 +59,47 @@ async function stageFor(mode,width,height) {
     assert.equal(created.status(),201,mode+' setup returned '+await created.text());
     const {code,host:hostKey}=await created.json();
     const number=Math.max(3,minimumPlayers(mode));
+    let phoneKey;
     for(let i=0;i<number;i++){
       const joined=await context.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Audience '+i}});
       assert.equal(joined.status(),201,mode+' player '+i+' could not join: '+await joined.text());
+      if (i===1) phoneKey=(await joined.json()).key;
     }
     await context.addInitScript(({code,key})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));
     },{code,key:hostKey});
     const page=await context.newPage();
     const javascriptErrors=[];
+    const liveImages=new Set();
     page.on('pageerror',err=>javascriptErrors.push(err.message));
+    page.on('response',response=>{
+      const path=new URL(response.url()).pathname;
+      if (path.startsWith('/live-art/') && path.endsWith('.webp') && response.ok()) liveImages.add(path);
+    });
     await page.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
     await page.locator('.game.host-screen').waitFor({timeout:15000});
+    assert.equal(liveImages.size,0,mode+' downloaded gameplay scenery in the lobby');
     const started=await context.request.post(site+'/api/rooms/'+code+'/advance',{
       headers:{'x-game-key':hostKey},data:{phase:'lobby',index:0,game:1},
     });
     assert.equal(started.status(),204,mode+' could not start: '+await started.text());
-    await page.waitForFunction(()=>document.querySelector('section.game')?.dataset.phase!=='lobby',{
+    await page.waitForFunction(()=>document.querySelector('section.game')?.dataset.phase!=='lobby',undefined,{
       timeout:15000,
     });
+    await page.waitForFunction(family=>{
+      const scene=document.querySelector('.game.host-screen.immersive > .scene-backdrop');
+      return scene && document.querySelector('link[data-live-art]')?.dataset.liveArt === family &&
+        getComputedStyle(scene).backgroundImage.includes('/live-art/');
+    }, liveArtFamily(mode), {timeout:15000});
+    if (isEstimateShow(mode)) {
+      const stake=await page.locator('.question-panel .round-value').innerText();
+      assert.match(stake,mode==='soclose' ? /100 points for closest.*200 for exact/ : /avoiding the furthest guess/);
+      assert.doesNotMatch(stake,/base points|for speed/,mode+' must show the rules that decide its round');
+    }
+    if (mode==='quizrace') {
+      const opacity=await page.locator('.race-broadcast').evaluate(panel=>getComputedStyle(panel).opacity);
+      assert.equal(opacity,'1','The race track must be visible as soon as the show opens');
+    }
     await page.evaluate(()=>document.fonts.ready);
     // Measure the settled layout: finite entrance animations move panels with transforms.
     await page.evaluate(()=>Promise.race([
@@ -75,8 +129,11 @@ async function stageFor(mode,width,height) {
     if(javascriptErrors.length)warning.push('JavaScript errors: '+javascriptErrors.join('; '));
     const file=`browser-screenshots/tv-${mode}-${width}x${height}.png`;
     await page.screenshot({path:file,fullPage:false});
+    assert.ok(liveImages.size>0,mode+' needs a successful live-stage artwork request');
+    assert.deepEqual(javascriptErrors,[],mode+' host JavaScript errors');
     report.push({mode,width,height,...metrics,warning,file});
     console.log(`${warning.length?'REVIEW':'PASS'}: TV ${mode} ${width}x${height} · ${metrics.phase}${warning.length?' · '+warning.join(', '):''}`);
+    if (width===1280) await checkPhone(code,phoneKey,mode);
   } finally {await context.close();}
 }
 

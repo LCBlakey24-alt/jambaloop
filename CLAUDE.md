@@ -50,3 +50,6 @@ Read [the next development handoff](docs/CLAUDE_NEXT_DEVELOPMENT_HANDOFF_2026-11
 
 ## Current status (25 November 2026)
 [docs/STATUS_2026-11-25.md](docs/STATUS_2026-11-25.md) is the latest snapshot: `main` 630732a is live with 19 games; open review PRs (#78 code-audit hardening, trivia specialist packs, party prompts v4); the Render auto-deploy vs `render.yaml` mismatch. It supersedes deploy and game-count statements in the 24 November files.
+
+## Phone and Fire TV reconciliation (28 November 2026, late)
+[docs/PHONE_AND_FIRE_TV_RECONCILIATION_2026-11-28.md](docs/PHONE_AND_FIRE_TV_RECONCILIATION_2026-11-28.md) records PR #145 (one-screen phones, phone home, install as an app, captain controls, Bloodmoon glance, Fire TV steadiness) integrated onto the PR #157 continuation, what was already present or left out, the Fire TV room-recovery fix, the update/offline handling and the test results. It is a draft PR stacked on #157, not merged or deployed; `public/tv.apk` is unchanged. Read [docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md) first for the base.

@@ -60,5 +60,44 @@ try{
   assert.equal((await snap(host)).picker.mode,'dice','reopens on the chosen game');
   for(const page of [tv,captain,guest]){const s=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,view:innerWidth}));assert.ok(s.doc<=s.view+1,'no sideways scroll '+JSON.stringify(s));}
   console.log('PASS: Play chooses the game; Browse all games reopens the carousel');
+  // Don’t Look! previously sent a round count the server rejected. Reach its
+  // tile using actual captain taps and require the server to accept Play.
+  const previous = captain.locator('[data-action="picker-step"][data-direction="-1"]');
+  const currentTile = captain.locator('.carousel-card[aria-current]');
+  const tileCount = await captain.locator('.carousel-card').count();
+  for (let step = 0; step < tileCount; step++) {
+    if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
+    const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
+    await previous.tap();
+    assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
+  }
+  assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
+  const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');
+  await captain.locator('[data-action="picker-play"]').tap();
+  const response = await configured;
+  assert.equal(response.status(), 204, 'captain configures Don’t Look!');
+  await tv.locator('.host-screen[data-mode="dontlook"][data-phase="lobby"] .lobby-game').waitFor();
+  await guest.locator('.player-only[data-mode="dontlook"] .phone-lobby').waitFor();
+  assert.equal((await snap(host)).playerCount, 2);
+
+  // A short preset must offer a whole playable lineup for these two people.
+  await tv.locator('.night-panel [data-action="night"]').click();
+  await tv.locator('[data-night-edit="preset"][data-minutes="15"]').click();
+  const editor = tv.locator('.playlist-editor li > strong');
+  assert.deepEqual(await editor.allTextContents(), ['Hot Potato', 'So Close', 'More or Less']);
+  assert.equal(await tv.locator('select[name="queuedMode"] option[value="rare"]:disabled').count(), 1);
+  const saved = tv.waitForResponse(r => r.url().endsWith('/playlist') && r.request().method() === 'POST');
+  await tv.locator('#night-form button[type="submit"]').click();
+  const savedResponse = await saved;
+  assert.equal(savedResponse.status(), 204, 'two-player preset saves');
+  assert.deepEqual((await snap(host)).night.queue, ['potato', 'soclose', 'moreless']);
+  await tv.locator('.night-panel h2').filter({hasText:'Hot Potato'}).waitFor();
+  await captain.locator('.game[data-mode="dontlook"]').waitFor();
+  assert.equal((await snap(bo.key)).player.name, 'Bo', 'the guest remains in the same room');
+  await tv.locator('.host-screen button[data-action="advance"]:visible').first().click();
+  for (const screen of [tv, captain, guest]) {
+    await screen.locator('.game[data-mode="dontlook"][data-phase="look-ready"]').waitFor();
+  }
+  console.log('PASS: captain selects Don’t Look!, the two-player room saves a playable preset and both phones reach the first turn');
   assert.deepEqual(errors,[],'no console errors');
 }finally{await browser.close();}

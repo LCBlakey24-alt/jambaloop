@@ -13,7 +13,7 @@ import { mountQuizRaceTrack } from './quiz-race-track.js';
 import { mobileDeck } from './mobile-deck.js';
 import { awardView, currentFrame, frameView, revealFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightPresets, gameNightView, partySettings, playlistEditor, playlistLimit, queuedSettings, replayButtons } from './game-night.js';
+import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -698,7 +698,7 @@ function openDialog(mode, value, gameMode, quizId) {
     update();
   } else if (mode === 'night') {
     playlistDraft = { queue: [...state.night.queue], version: state.night.version, game: state.game };
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, (state?.playerCount ?? 0) + (state?.waitingCount ?? 0));
+    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
   } else if (mode === 'library') {
     content.innerHTML = '<div id="quiz-library"></div>';
     openLibrary(content.firstElementChild, escape, id => {
@@ -1380,7 +1380,7 @@ function render(s) {
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
     <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>Reconnecting to this room…</div>
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
-    ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0])}</strong>
+    ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(raceError)}</p></section>`;
   if (guideWasOpen) {
@@ -1622,6 +1622,21 @@ function setConnectionStatus(value) {
   if (strip) strip.hidden = !value;
 }
 
+// A lobby can gain players while its host edits a playlist. Keep the draft,
+// current selection and keyboard focus when eligibility changes.
+function refreshPlaylistSize(next) {
+  if (!dialog.open || playlistGroupSize(state) === playlistGroupSize(next)) return;
+  const select = content.querySelector('#night-form select');
+  if (!select) return;
+  const selected = select.value;
+  const focusIndex = [...content.querySelectorAll('button, select')].indexOf(document.activeElement);
+  content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(next));
+  const updated = content.querySelector('#night-form select');
+  if ([...updated.options].some(option => option.value === selected && !option.disabled)) updated.value = selected;
+  const focused = content.querySelectorAll('button, select')[focusIndex];
+  if (focused) (focused.disabled ? updated : focused).focus({preventScroll: true});
+}
+
 function receive(next, current) {
   if (current !== session || next.revision < (state?.revision ?? -1)) return;
   offset = next.now - Date.now();
@@ -1643,6 +1658,7 @@ function receive(next, current) {
     showCommentary(state, next);
   }
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
+  refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
@@ -1702,7 +1718,7 @@ function receive(next, current) {
     // Follow the room, except just after this screen moved it itself.
     // The TV ticks softly as the captain browses the games (sound on only).
     if (current.host && soundEnabled && browsed) playSfx(sound, 'ui-tap', { volume: 0.5 });
-    if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape);
+    if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape, playlistGroupSize(next));
   }
   const responseProgress = document.querySelector('#response-progress');
   if (responseProgress) {
@@ -1948,7 +1964,7 @@ function stepPicker(direction) {
   if (!state?.picker) return;
   const next = stepMode(centredPick(), direction);
   lastLocalPick = Date.now();
-  movePicker(app, next, escape);
+  movePicker(app, next, escape, playlistGroupSize(state));
   browseTo(next);
 }
 
@@ -2340,14 +2356,18 @@ document.addEventListener('click', async event => {
   if (playlistButton) {
     const { nightEdit, index, minutes } = playlistButton.dataset;
     const queue = playlistDraft.queue;
-    if (nightEdit === 'preset') playlistDraft.queue = [...gameNightPresets[minutes]];
-    else if (nightEdit === 'add' && queue.length < playlistLimit) queue.push(content.querySelector('[name="queuedMode"]').value);
+    const players = playlistGroupSize(state);
+    if (nightEdit === 'preset') playlistDraft.queue = presetLineup(minutes, players);
+    else if (nightEdit === 'add' && queue.length < playlistLimit) {
+      const mode = content.querySelector('[name="queuedMode"]').value;
+      if (mode && !queuedGameIssue(mode, players)) queue.push(mode);
+    }
     else if (nightEdit === 'remove') queue.splice(Number(index), 1);
     else if (['up', 'down'].includes(nightEdit)) {
       const to = Number(index) + (nightEdit === 'up' ? -1 : 1);
       [queue[index], queue[to]] = [queue[to], queue[index]];
     }
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, (state?.playerCount ?? 0) + (state?.waitingCount ?? 0));
+    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
     const focused = nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
       : nightEdit === 'add' || nightEdit === 'remove' ? content.querySelector('[name="queuedMode"]')
       : content.querySelector(`[data-index="${Number(index) + (nightEdit === 'up' ? -1 : 1)}"]:not(:disabled)`);

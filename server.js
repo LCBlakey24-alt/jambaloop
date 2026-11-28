@@ -4,7 +4,7 @@ import { revealPlan as estimateRevealPlan } from './public/so-close-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
-import { playlistLimit, queuedSettings } from './public/game-night.js';
+import { playlistLimit, queuedGameIssue, queuedSettings } from './public/game-night.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
@@ -1450,9 +1450,14 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
-  const nextSettings = readSettings(queuedSettings(room.night.queue[0], room.theme));
-  const tooMany = capacityError(nextSettings.mode, nextSettings.playStyle, groupSize(room));
+  const mode = room.night.queue[0];
+  const nextSettings = readSettings(queuedSettings(mode, room.theme));
+  if (!nextSettings || nextSettings.mode !== mode) return res.status(409).json({ error: 'This queued game cannot be loaded with its current settings. Edit the playlist to continue.' });
+  const players = groupSize(room);
+  const tooMany = capacityError(mode, nextSettings.playStyle, players);
   if (tooMany) return res.status(409).json({ error: tooMany + ' Edit the playlist to continue.' });
+  const issue = queuedGameIssue(mode, players);
+  if (issue) return res.status(409).json({ error: issue + '. Invite more players or edit the playlist.' });
   room.night.queue.shift();
   room.night.played++;
   room.night.version++;

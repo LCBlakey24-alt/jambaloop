@@ -5,12 +5,47 @@ on:
       - 'public/home-*'
       - 'public/index.html'
       - 'public/app.js'
+      - 'public/videos/**'
+      - 'public/game-film.js'
+      - 'public/learning.js'
+      - 'public/guide-scripts.js'
+      - 'public/duo-recordings.js'
+      - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
       - 'public/room-avatars.js'
       - 'server.js'
       - 'public/mobile-deck.js'
+      - 'public/install-app.js'
+      - 'public/sw.js'
+      - 'public/manifest.webmanifest'
+      - 'scripts/install-app-browser.mjs'
+      - 'public/app-build.js'
+      - 'public/selfie.js'
+      - 'after-hours.js'
+      - 'fork-after-dark.js'
+      - 'debate.js'
+      - 'scripts/after-hours-browser.mjs'
+      - 'scripts/after-hours-night-browser.mjs'
+      - 'public/lobby-picker.js'
+      - 'public/game-carousel.css'
+      - 'room-http.js'
+      - 'scripts/selfie-browser.mjs'
+      - 'public/offline.html'
+      - 'public/phone-simple.css'
+      - 'public/phone-home.js'
+      - 'public/room-session.js'
+      - 'public/captain-controls.js'
+      - 'public/party-views.js'
+      - 'public/bluff-view.js'
+      - 'public/bloodmoon-view.js'
+      - 'scripts/phone-ballot-browser.mjs'
+      - 'scripts/phone-home-browser.mjs'
+      - 'scripts/live-layout-browser.mjs'
+      - 'scripts/bloodmoon-glance-browser.mjs'
+      - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/board-team-browser.mjs'
+      - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
       - 'scripts/same-page-browser.mjs'
       - 'scripts/tv-all-modes.mjs'
@@ -31,6 +66,9 @@ on:
       - 'scripts/legacy-party-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
+      - 'scripts/bloodmoon*.mjs'
+      - 'bloodmoon*.js'
+      - 'public/bloodmoon*'
       - 'scripts/sketch-browser.mjs'
       - 'public/sketch-*'
       - 'sketch-*'
@@ -59,6 +97,10 @@ on:
       - 'public/team-play*'
       - 'released-games.js'
       - 'public/tv-immersive.css'
+      - 'scripts/race-driver-browser.mjs'
+      - 'scripts/race-touch-test.mjs'
+      - 'public/race-driver.js'
+      - 'public/race-world.js'
       - 'public/race-3d.js'
       - 'public/race-course.js'
       - 'public/quiz-race*'
@@ -82,6 +124,11 @@ on:
       - 'scripts/host-reactions-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
+      - 'public/prompt-reader.js'
+      - 'public/moment-calls.js'
+      - 'public/debate-recordings.js'
+      - 'public/audio/debate/**'
+      - 'debate-scenarios.js'
       - 'public/duo-scripts.js'
       - 'public/lobby-picker.js'
       - 'public/knockout-ladder.js'
@@ -89,6 +136,10 @@ on:
       - 'public/show-scenes.js'
       - 'public/scenes/**'
       - 'public/game-identities.*'
+      - 'public/live-art.js'
+      - 'public/live-art/**'
+      - 'public/device.js'
+      - 'scripts/device-graphics-browser.mjs'
       - 'public/score-break.js'
       - '.github/workflows/launcher-browser.yml'
   workflow_dispatch:
@@ -119,52 +170,23 @@ jobs:
           done
           cat /tmp/jambaloop-launcher.log
           exit 1
-      - name: Test responsive launcher, no page scroll and game previews
+      - name: Test the responsive launcher and animated game previews
         env:
           SITE: http://127.0.0.1:32000
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
-          node scripts/board-team-browser.mjs
-          node scripts/fork-browser.mjs
-          node scripts/same-page-browser.mjs
-          node scripts/spotlight-browser.mjs
-          node scripts/brain-ladder-browser.mjs
-          node scripts/top-answers-browser.mjs
-          node scripts/rare-find-browser.mjs
-          node scripts/debate-browser.mjs
-          node scripts/more-less-browser.mjs
-          node scripts/game-night-browser.mjs
-          node scripts/player-live-browser.mjs
-          node scripts/quiz-race-error-browser.mjs
-          node scripts/legacy-party-browser.mjs
-          node scripts/party-cards-browser.mjs
-          node scripts/bluff-browser.mjs
-          node scripts/sketch-browser.mjs
-          node scripts/so-close-browser.mjs
-          node scripts/question-types-browser.mjs
-          node scripts/show-moments-browser.mjs
-          node scripts/knockout-browser.mjs
-          node scripts/lobby-picker-browser.mjs
-          node scripts/welcome-show-browser.mjs
-          node scripts/host-reactions-browser.mjs
-          node scripts/commentators-browser.mjs
-          node scripts/race-powers-browser.mjs
-          node scripts/race-league-browser.mjs
-          node scripts/symbol-race-browser.mjs
-          node scripts/race-replay-browser.mjs
-          node scripts/phone-captain-browser.mjs
-          node scripts/fire-tv-browser.mjs
-          node scripts/bloodmoon-browser.mjs
-          node scripts/live-guesses-browser.mjs
-          node scripts/short-phone-browser.mjs
-          node scripts/qr-scan-browser.mjs
-          node scripts/game-guide-browser.mjs
-          node scripts/shade-browser.mjs
-          node scripts/dont-look-browser.mjs
-          node scripts/catch-up-browser.mjs
-          node scripts/tv-immersive-browser.mjs
+          node scripts/film-library-browser.mjs
+      - name: Check every game at both TV sizes on a fresh room server
+        env:
+          SITE: http://127.0.0.1:32001
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32001 node server.js > /tmp/jambaloop-tv-matrix.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
           node scripts/tv-all-modes.mjs
       - name: Upload screen captures on success or failure
         if: always()
@@ -172,4 +194,82 @@ jobs:
         with:
           name: launcher-responsive-review
           path: browser-screenshots/
+          if-no-files-found: ignore
+
+  multiplayer-browser:
+    name: Multiplayer browser / ${{ matrix.group }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: Party
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+          - group: Quiz
+            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
+          - group: Racing
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+          - group: Controllers
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv install-app phone-home selfie after-hours-night short-phone qr-scan game-guide
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install application and browser runner
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Exercise real multiplayer rooms
+        env:
+          SITE: http://127.0.0.1:32000
+          SUITES: ${{ matrix.suites }}
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32000 node server.js > /tmp/jambaloop-rooms.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          for suite in $SUITES; do
+            node "scripts/${suite}-browser.mjs"
+          done
+      - name: Upload multiplayer review captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiplayer-${{ matrix.group }}
+          path: browser-screenshots/
+          if-no-files-found: ignore
+
+  driver-camera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install application and browser runner
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Race on a phone, reconnect and answer after losing WebGL
+        env:
+          SITE: http://127.0.0.1:32000
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32000 node server.js > /tmp/jambaloop-driver.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          node scripts/race-driver-browser.mjs
+      - name: Upload phone race captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: race-driver-phone
+          path: browser-screenshots/race-driver-*.png
           if-no-files-found: ignore

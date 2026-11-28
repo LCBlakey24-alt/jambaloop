@@ -5,6 +5,8 @@ const base=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage']});
 const tvContext=await browser.newContext({viewport:{width:1280,height:720}});
 const phoneContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+const guessContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const otherConnection=new AbortController();
 const errors=[];
 await mkdir('browser-screenshots',{recursive:true});
 try{
@@ -23,6 +25,9 @@ try{
  const artistIndex=clients.findIndex(s=>s.party.drawing);
  assert.ok(artistIndex>=0);
  const artist=keys[artistIndex],answer=clients[artistIndex].party.prompt;
+ const [writer, otherGuesser]=keys.filter(key=>key!==artist);
+ const live=await fetch(base+'/api/rooms'+path+'/live',{headers:{'x-game-key':otherGuesser},signal:otherConnection.signal});
+ assert.equal(live.status,200,'The third player stays in the room for the next drawing');
  assert.equal((await state()).party.prompt,undefined);
  await tvContext.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true})),{code:created.code,key:created.host});
  await phoneContext.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code:created.code,key:artist});
@@ -51,7 +56,23 @@ try{
  assert.ok(pixels>15,'TV must display the real drawn lines');
  await tv.screenshot({path:'browser-screenshots/sketch-drawing-tv-1280x720.png'});
  await phone.screenshot({path:'browser-screenshots/sketch-drawing-phone-390x844.png'});
- for(const key of keys)if(key!==artist)await api(path+'/party',key,{game:1,index:0,action:'guess',text:answer},204);
+ await guessContext.addInitScript(({code,key})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false})),{code:created.code,key:writer});
+ const guessingPhone=await guessContext.newPage();
+ guessingPhone.on('pageerror',e=>errors.push('Guesser: '+e.message));
+ await guessingPhone.goto(base,{waitUntil:'domcontentloaded'});
+ const guess=guessingPhone.getByRole('textbox',{name:'Your guess'});
+ await guess.fill('unfinished sketch');
+ await guess.evaluate(input=>input.setSelectionRange(2,7));
+ await api(path+'/party',otherGuesser,{game:1,index:0,action:'guess',text:answer},204);
+ await guessingPhone.getByText(/1 correct guess$/).waitFor();
+ assert.equal(await guess.inputValue(),'unfinished sketch','Another player solving the sketch must preserve the draft');
+ assert.deepEqual(await guess.evaluate(input=>[input===document.activeElement,input.selectionStart,input.selectionEnd]),[true,2,7]);
+ await guessingPhone.getByRole('button',{name:'Guess',exact:true}).click();
+ await guessingPhone.getByText('1 of 5 tries used').waitFor();
+ assert.equal(await guess.inputValue(),'','A submitted wrong guess clears for the next try');
+ await guess.fill(answer);
+ await guessingPhone.getByRole('button',{name:'Guess',exact:true}).click();
+ await tv.locator('.sketch-reveal').waitFor();
  const revealed=await state();assert.equal(revealed.phase,'sketch-reveal');
  assert.equal(revealed.party.answer,answer);
  assert.equal(revealed.players.reduce((n,p)=>n+p.score,0),300,'150 + 100 for guesses and 50 for the artist');
@@ -76,4 +97,4 @@ try{
  assert.equal(next.party.prompt,undefined);
  assert.deepEqual(errors,[]);
  console.log('PASS: Sketch Sprint live phone drawing, TV pixels, secrets, scoring and 720p/1080p/390px layouts');
-}finally{await phoneContext.close();await tvContext.close();await browser.close();}
+}finally{otherConnection.abort();await guessContext.close();await phoneContext.close();await tvContext.close();await browser.close();}

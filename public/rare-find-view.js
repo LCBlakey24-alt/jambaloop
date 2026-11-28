@@ -4,6 +4,7 @@ import {replayButtons} from './game-night.js';
 import { answerWall } from './party-views.js';
 import { face } from './player-face.js';
 import { teamScoreboard } from './game-views.js';
+import { tvStepNote } from './captain-controls.js';
 function revealRows(p,escape){
  const groups=p.results?.groups||[];
  const invalid=p.results?.invalid||[];
@@ -68,7 +69,7 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
   stage=finalRows(s,escape,host);
   if(canControl)footer=`<div class="rare-footer">${replayButtons(s,icons)}</div>`;
  }else{
-  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ORIGINAL CHALLENGE</span>
+  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ${p.panelSize ? 'UK RESEARCH PANEL' : 'ROOM RARITY'}</span>
     <h1>${escape(p.prompt)}</h1>
     <p>${p.panelSize?(review?'Match a spelling to its listed answer for full credit. An unlisted valid answer earns 20 base points.':write?'Choose quietly. Score more when fewer of the 20 UK participants named your answer. A shared answer costs 5 points.':'Out of 20 UK participants, how many named each answer in one minute?'):write?'Try for a valid answer nobody else will choose. Unique: 200 pts · two matches: 100 each · 3+: 50 each.':
       review?'Unrecognised entries must be checked before any round results can be revealed.':
@@ -81,17 +82,19 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
       <textarea id="rare-answer" name="reply" maxlength="60" rows="2" required placeholder="Type something correct but unexpected">${escape(reply??'')}</textarea>
       <button class="button primary" type="submit">Lock in my answer ${icons('check')}</button>
       </form>`;
-    if(host)footer='<div class="rare-footer"><button type="button" class="button outline" data-action="advance">Close answers / review</button></div>';
+    // The captain's phone can close the answers too (for someone who has wandered off); the TV wording is unchanged.
+    if(canControl)footer=`<div class="rare-footer"><button type="button" class="button outline" data-action="advance">${host?'Close answers / review':'Close answers'}</button></div>`;
   }else if(review){
     body=host?reviewQueue(p,escape):`<div class="rare-wait"><div class="rare-gem" aria-hidden="true">◆</div>
-      <strong>Answers are being checked</strong><p>The TV host is reviewing unusual answers before the scores appear.</p></div>`;
+      <strong>Answers are being checked</strong><p>The TV host is reviewing unusual answers before the scores appear.</p>
+      ${canControl?`<p class="captain-tv-step" role="note">${escape(tvStepNote('rare',phase))}</p>`:''}</div>`;
     if(host)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance" ${p.remaining?'disabled':''}>
       ${p.remaining?'Review all answers to continue':'Reveal real answers and points'} ${icons('arrow-right')}</button></div>`;
   }else if(reveal){
     if(host) body=`<div class="rare-reveal-head"><strong>${p.results.valid} valid responses</strong><span>${p.results.responded} submitted · ${p.results.invalidCount} unaccepted</span></div>`+revealRows(p,escape)+
       (p.source?`<p class="rare-source"><a href="${escape(p.source)}" target="_blank" rel="noopener noreferrer">${p.panelSize?'Panel data · Banks &amp; Connell':'Review reference source'}</a></p>`:'');
     else body=`<div class="rare-locked" role="status"><span>${escape(p.ownAnswer||'No answer submitted')}</span><strong>+${p.earned} pts</strong><p>${p.panelSize?(p.earned?(p.results.groups.find(g=>g.members.some(m=>m.id===s.player?.id))?.matchPenalty?'Shared answer · 5 points deducted.':'Scored against the research panel.'):'No scoring answer this round.'):p.earned===200?'Only you chose this answer.':p.earned===100?'Two players chose this answer.':p.earned===50?'At least three players chose this answer.':p.answered?'Answer not accepted.':'Round closed.'}</p></div>`;
-    if(host)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance">
+    if(canControl)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance">
       ${s.index+1<s.total?'Next rarity round':'Show final standings'} ${icons('arrow-right')}</button></div>`;
   }
   const team=s.teams?.find(entry=>entry.id===s.player?.team);

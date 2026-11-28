@@ -2,24 +2,80 @@ import {randomInt} from 'node:crypto';
 import {connectedPlayers,isConnected} from './room-presence.js';
 import {clockExpired,stopDeadline,watchDeadline} from './room-clock.js';
 
-const topics=[
- ['The best family holiday','A theme park','A beach house'],
- ['One free ticket','A concert','A cup final'],
- ['The best rainy afternoon','Board games','A film marathon'],
- ['Your dream kitchen perk','A personal chef','Someone to do the washing up'],
- ['The best way to explore','A train journey','A road trip'],
- ['One tiny superpower','Always find lost things','Always catch the bus'],
- ['The perfect birthday cake','Chocolate fudge','Lemon drizzle'],
- ['The best seat','The front row','The balcony'],
- ['A free Saturday lesson','Pottery','Salsa dancing'],
- ['One wild neighbour','A chatty parrot','A curious penguin'],
- ['A school trip for grown-ups','A space centre','A chocolate factory'],
- ['A perfect picnic spot','The riverbank','A hilltop'],
- ['Keep one holiday tradition','Sending postcards','Bringing home souvenirs'],
- ['A surprise weekend away','A treehouse','A lighthouse'],
- ['The best midnight snack','Toast','Cereal'],
- ['One extra room at home','A tiny cinema','A games room'],
-];
+import {debateScenarios} from './debate-scenarios.js';
+import {afterHoursDebates} from './after-hours.js';
+import {questionHistoryId} from './public/question-history.js';
+
+const scenarioKey = id => 'debate:scene:'+id;
+const buildMatchups = scenarios => scenarios.map(scenario => {
+  const pairs = [];
+  for (let left=0; left<scenario.choices.length; left++) {
+    for (let right=left+1; right<scenario.choices.length; right++) {
+      const key='debate:pair:'+scenario.id+':'+left+'-'+right;
+      pairs.push({key, historyId:questionHistoryId(key), left, right});
+    }
+  }
+  return {scenario, pairs};
+});
+// The family debates, and the adults-only After Hours debates (after-hours.js), used only when the host
+// switches After Hours on for the room. The two are never mixed in one game.
+const matchups = buildMatchups(debateScenarios);
+const afterHoursMatchups = buildMatchups(afterHoursDebates);
+const legacyTopics = new Map(matchups.filter(({scenario}) => scenario.legacy)
+  .map(item => ['debate:'+item.scenario.legacy, item]));
+
+const deviceMatchups = new Map([...matchups, ...afterHoursMatchups].flatMap(({scenario, pairs}) =>
+  pairs.map(pair => [pair.historyId, {scenario:scenarioKey(scenario.id), pair:pair.key}])));
+
+function remember(seen, key) {
+  seen.delete(key);
+  seen.add(key);
+}
+
+export function drawDebateScenario(seen, played, afterDark = false) {
+  // Room history survives rematches and playlist changes. Each opaque ID
+  // identifies one unordered pair and its scene, regardless of speaker order.
+  const recency = new Map();
+  let turn = 0;
+  for (const key of seen) {
+    const device = deviceMatchups.get(key);
+    if (device) {
+      recency.set(device.pair, ++turn);
+      recency.set(device.scenario, turn);
+      continue;
+    }
+    if (!key.startsWith('debate:')) continue;
+    recency.set(key, ++turn);
+    const old = legacyTopics.get(key);
+    if (old) {
+      recency.set(scenarioKey(old.scenario.id), turn);
+      recency.set(old.pairs[0].key, turn);
+    }
+  }
+  const available = (afterDark ? afterHoursMatchups : matchups)
+    .filter(({scenario}) => !played.has(scenario.id) && !played.has(scenario.legacy))
+    .map(({scenario, pairs}) => ({
+      scenario, pairs,
+      fresh: pairs.filter(pair => !recency.has(pair.key)).length,
+      last: recency.get(scenarioKey(scenario.id)) ?? 0,
+    }));
+  // Prefer scenes with the largest share of unseen pairs. Among equally
+  // fresh scenes sample from the older half so rematches change order.
+  const best = Math.max(...available.map(item => item.fresh / item.pairs.length));
+  const ranked = available.filter(item => item.fresh / item.pairs.length === best)
+    .sort((a,b) => a.last-b.last);
+  const cutoff = ranked[Math.floor((ranked.length-1)/2)].last;
+  const pool = ranked.filter(item => item.last<=cutoff);
+  const {scenario, pairs} = pool[randomInt(pool.length)];
+  const oldest = Math.min(...pairs.map(pair => recency.get(pair.key) ?? 0));
+  const fresh = pairs.filter(pair => (recency.get(pair.key) ?? 0) === oldest);
+  const pair = fresh[randomInt(fresh.length)];
+  const choices = [scenario.choices[pair.left], scenario.choices[pair.right]];
+  if (randomInt(2)) choices.reverse();
+  played.add(scenario.id);
+  remember(seen, pair.historyId);
+  return {id:scenario.id, premise:scenario.premise, choices, historyId:pair.historyId};
+}
 
 function openPitch(room,phase,publish){
  room.phase=phase;
@@ -43,13 +99,8 @@ export function startDebate(room,publish){
  }
  const seats=room.debateSeats;
  const start=room.debateOrder[room.index];
- const unused=topics.filter(([title])=>!room.debateTopics.has(title));
- const fresh=unused.filter(([title])=>!room.seen.has('debate:'+title));
- const pool=fresh.length?fresh:unused;
- const topic=pool[randomInt(pool.length)];
- room.debateTopics.add(topic[0]);
- room.seen.add('debate:'+topic[0]);
- room.party={type:'debate',topic,speakers:[seats[start],seats[(start+1)%seats.length]],votes:new Map()};
+ const scenario = drawDebateScenario(room.seen, room.debateTopics, Boolean(room.afterDark));
+ room.party={type:'debate',scenario,speakers:[seats[start],seats[(start+1)%seats.length]],votes:new Map()};
  openPitch(room,'debate-first',publish);
 }
 
@@ -102,6 +153,10 @@ export function voteDebate(room,key,data,publish){
 export function publicDebate(room,key){
  const p=room.party;
  if(p?.type!=='debate')return;
- return {type:p.type,topic:p.topic,speakers:p.speakers.map(k=>room.players.get(k).name),
+ // Older room snapshots store a three-string topic. Keep that wire format
+ // alongside the named fields while restricting both to the actual draw.
+ const {historyId,...scenario}=p.scenario ?? {premise:p.topic[0],choices:p.topic.slice(1,3),
+   historyId:legacyTopics.get('debate:'+p.topic[0])?.pairs[0].historyId};
+ return {type:p.type,scenario,historyId,topic:[scenario.premise,...scenario.choices],speakers:p.speakers.map(k=>room.players.get(k).name),
    mySide:p.speakers.indexOf(key),locked:p.votes.has(key),voted:p.votes.size,counts:p.counts};
 }

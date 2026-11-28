@@ -36,9 +36,14 @@ function scores(state,escape,host){
   const best=scores[0]?.score??0;
   const winners=scores.filter(row=>row.score===best);
   const headline=winners.length===1?escape(winners[0].name)+' read the room!':'A shared top answer!';
+  let rank=1;
+  const standings=scores.map((row,index)=>{
+    if(index && row.score!==scores[index-1].score) rank=index+1;
+    return '<li><span><b>'+rank+'.</b> '+face(row)+escape(row.name)+'</span><strong>'+asNumber(row.score)+' PTS</strong></li>';
+  }).join('');
   return '<div class="top-finale"><span class="top-hero-tag">THE FINAL REVEAL</span>'+
     '<h1>'+headline+'</h1>'+partyFinale(state,{host,escape})+'<p>The real votes are in. Here are the final scores.</p>'+
-    '<ol class="top-final-scores">'+scores.map((row,index)=>'<li><span><b>'+(index+1)+'.</b> '+face(row)+escape(row.name)+'</span><strong>'+asNumber(row.score)+' PTS</strong></li>').join('')+'</ol>'+
+    '<ol class="top-final-scores">'+standings+'</ol>'+
     '</div>';
 }
 

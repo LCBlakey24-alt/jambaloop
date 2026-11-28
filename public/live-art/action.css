@@ -1,0 +1,168 @@
+/* Show sets for the host. Controller panels use the show's ink and accent colours
+   without loading the illustrated sets. The playing surfaces stay unobstructed. */
+.game[data-mode="quizrace"] {
+  --live-set: url('/live-art/neon-pit-lane.webp');
+  --live-set-position: center 57%;
+  --live-set-base: #130924;
+}
+.game[data-mode="showdown"] {
+  --live-set: url('/live-art/showdown-arena.webp');
+  --live-set-position: center 60%;
+  --live-set-base: #061946;
+}
+.game[data-mode="catchup"] {
+  --live-set: url('/live-art/relay-stadium.webp');
+  --live-set-position: center 63%;
+  --live-set-base: #0b1649;
+}
+.game[data-mode="sketch"] {
+  --live-set: url('/live-art/sketch-workbench.webp');
+  --live-set-base: #efe4ca;
+}
+.game[data-mode="potato"] {
+  --live-set: url('/live-art/potato-kitchen.webp');
+  --live-set-position: center 56%;
+  --live-set-base: #521d16;
+}
+
+/* The pit-lane illustration lives around the actual race camera. */
+body.playing .game.host-screen[data-mode="quizrace"] :is(.race-broadcast, .race-finish-panel) {
+  background: linear-gradient(90deg,#110b21e8 0%,#1608209e 46%,#270d418c 72%,#16091ed6),
+    var(--live-set) var(--live-set-position) / cover no-repeat, #130924 !important;
+}
+.game.host-screen[data-mode="quizrace"] .race-broadcast-head {
+  border-inline-start: 4px solid #fa57cb;
+  padding-inline-start: .75em;
+}
+.game.host-screen[data-mode="quizrace"] .race-broadcast-time {
+  color: #c4fffc;
+  background-color: #120e29;
+}
+.game.player-only[data-mode="quizrace"] .race-phone-speed {
+  color: #9efbf6;
+  background: #183a45;
+  border: 1px solid #39818b;
+}
+
+/* Stadium floodlights frame the question and the scoreboard, with a dark
+   sightline at reading height behind questions, team names and totals. */
+body.playing .game.host-screen[data-mode="showdown"] :is(.question-panel, .score-break, .results) {
+  background: linear-gradient(95deg,#071945ee 4%,#102c62ca 50%,#08194680),
+    var(--live-set) var(--live-set-position) / cover no-repeat, #061946 !important;
+  border-color: #5fcfe7 !important;
+}
+.game.host-screen[data-mode="showdown"] .round-value > *,
+.game.host-screen[data-mode="showdown"] .score-break-count {
+  color: #ebfaff;
+  background-color: #0c2151;
+}
+.game.player-only[data-mode="showdown"] .question-panel {
+  box-shadow: inset 0 3px #4fd9ec, inset 0 -2px #fe8e49;
+}
+
+/* A real runner marks the server's current chase count. Its movement uses the
+   existing positioning/transition of the score marker. */
+body.playing .game.host-screen[data-mode="catchup"] .catch-game {
+  background: linear-gradient(100deg,#081743eb 0%,#0b1b4da6 46%,#111b4c73),
+    var(--live-set) var(--live-set-position) / cover no-repeat, #0c1745 !important;
+}
+.game.host-screen[data-mode="catchup"] .catch-team {
+  background: linear-gradient(160deg,#101d47ed,#0c1849c4);
+}
+.game.host-screen[data-mode="catchup"] .catch-track {
+  background: repeating-linear-gradient(90deg,#cae5ff55 0 2px,transparent 2px 5%),
+    linear-gradient(#1c4b86,#12335f);
+}
+.game.host-screen[data-mode="catchup"] .catch-runner {
+  top: 44%;
+  width: clamp(32px,5.3dvh,60px);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+  background: url('/live-art/relay-runner.webp') center / contain no-repeat;
+}
+.game.player-only[data-mode="catchup"] .catch-score {
+  border-inline-start: 4px solid var(--side,#c8ff3d);
+}
+
+/* The workbench surrounds the drawing paper. The canvas itself stays clean
+   and has its original aspect ratio and hit area on every controller. */
+body.playing .game.host-screen[data-mode="sketch"] .sketch-game {
+  background: var(--live-set) center / cover no-repeat, #ecdfc5 !important;
+}
+.game.host-screen[data-mode="sketch"] .sketch-head {
+  color: #17284d;
+  background: #fff2da;
+  border-inline-start: 5px solid #2554a4;
+  padding-inline: .75em;
+}
+.game.host-screen[data-mode="sketch"] .sketch-head h1 {
+  color: #132649;
+}
+.game.host-screen[data-mode="sketch"] .sketch-frame {
+  border-color: #fff9eb;
+  box-shadow: 0 3px 0 #173866, 0 10px 24px #1f234346;
+}
+.game.player-only[data-mode="sketch"] .sketch-secret {
+  border-inline-start: 3px solid #2755a0;
+  padding-inline-start: .5em;
+}
+
+/* Kitchen, seats and the flying spud are independent layers: the existing
+   live seat coordinates and handoff animation continue to drive the prop. */
+body.playing .game.host-screen[data-mode="potato"] .potato-circle-stage {
+  background: radial-gradient(ellipse at center,#351110f0 8%,#421c19ce 40%,#7b311a4a 82%),
+    var(--live-set) var(--live-set-position) / cover no-repeat, #521d16 !important;
+}
+.game.host-screen[data-mode="potato"] .potato-ring::before {
+  background: radial-gradient(ellipse at center,#42191687 0 46%,#ffb75312 62%,transparent 70%);
+  box-shadow: inset 0 0 0 2px #ffcc835c;
+}
+.game.host-screen[data-mode="potato"] .hot-potato {
+  width: clamp(88px,20cqh,205px);
+}
+.game[data-mode="potato"] .hot-potato-pulse {
+  filter: none;
+}
+.game.player-only[data-mode="potato"] .potato-panel[data-holding] {
+  box-shadow: inset 0 4px #ffd36d;
+}
+
+@media (forced-colors: active) {
+  .game.host-screen[data-mode="catchup"] .catch-runner {
+    border: 2px solid ButtonText;
+    border-radius: 50%;
+    background: Canvas;
+  }
+}
+
+/* Two thumb columns leave room for powers and the captain's pause control.
+   Long questions and large text can still extend the document naturally. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .game.player-only[data-mode="quizrace"] .race-options {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+  }
+  .game.player-only[data-mode="quizrace"] .race-options .race-answer {
+    min-height: 58px;
+    padding: 8px;
+    gap: 7px;
+    line-height: 1.18;
+  }
+  .game.player-only[data-mode="quizrace"] .race-options .race-answer span {
+    width: 25px;
+    height: 25px;
+  }
+  .game.player-only[data-mode="quizrace"] .race-phone-progress { margin-block: 9px; }
+  .game.player-only[data-mode="quizrace"] .race-question h2 { margin-block: 6px 10px; }
+  .game.player-only[data-mode="quizrace"] .race-pass { margin-block: 8px; }
+  .game.player-only[data-mode="quizrace"] .race-phone-foot { margin-top: 8px; padding: 8px; }
+  .game.player-only[data-mode="quizrace"] .race-power-alert:empty { min-height: 0; }
+}
+
+/* The race clock is already running when this panel mounts. Keep the starting
+   grid visible from its first paint, including on a busy TV compositor. */
+.game.host-screen[data-mode="quizrace"]:is([data-phase="race-countdown"],[data-phase="race"]).phase-enter > .race-broadcast,
+.game.host-screen[data-mode="quizrace"][data-phase="race"].phase-enter .race-track-wrap {
+  animation: none;
+}

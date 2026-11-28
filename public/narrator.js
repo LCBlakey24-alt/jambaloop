@@ -24,6 +24,10 @@ function presentation(mode, playing, message = '') {
 }
 
 export function stopNarration() {
+  stopReading();
+  stopHost();
+}
+function stopHost() {
   generation += 1;
   const previous = currentMode;
   const audio = currentAudio;
@@ -45,7 +49,7 @@ export function stopNarration() {
 
 function finished(mode, token, message = '') {
   if (token !== generation || currentMode !== mode) return;
-  stopNarration();
+  stopHost();
   if (message) presentation(mode, false, message);
 }
 
@@ -92,12 +96,15 @@ function showCaption(host, text) {
 
 function hideCaption() { caption?.remove(); duckMusic(false); }
 
+const lowerVoices = new Set(['max', 'baz', 'clive', 'vince', 'vesper']);
+
 function hostVoice(host) {
   const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(voice => /^en-GB/i.test(voice.lang)) : [];
   const male = /male|daniel|george|arthur|ryan|oliver|thomas|brian/i;
   const female = /female|serena|kate|martha|libby|sonia|hazel|susan|amy|emma|lily/i;
-  const pick = host === 'max' ? voices.find(voice => male.test(voice.name) && !/female/i.test(voice.name)) : voices.find(voice => female.test(voice.name));
-  return pick ?? voices[host === 'max' ? 0 : Math.min(1, voices.length - 1)] ?? null;
+  const lowerVoice = lowerVoices.has(host);
+  const pick = lowerVoice ? voices.find(voice => male.test(voice.name) && !/female/i.test(voice.name)) : voices.find(voice => female.test(voice.name));
+  return pick ?? voices[lowerVoice ? 0 : Math.min(1, voices.length - 1)] ?? null;
 }
 
 function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone } = {}) {
@@ -120,13 +127,22 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone } = {}) 
       showCaption(host, spoken(text));
       onLine?.(index, lines[index]);
     };
+    const fallback = () => {
+      // Some browsers both reject play() and fire an error for the same failure.
+      if (!live() || currentAudio !== audio) return;
+      currentAudio = null;
+      audio.onerror = null;
+      audio.onended = null;
+      audio.pause();
+      speakLines(mode, token, lines, { onLine, onDone });
+    };
     audio.ontimeupdate = follow;
     audio.onplaying = follow;
     audio.onended = done;
-    audio.onerror = () => { currentAudio = null; speakLines(mode, token, lines, { onLine, onDone }); };
+    audio.onerror = fallback;
     presentation(mode, true, 'Playing Max and Poppy');
     // If the browser refuses to play, the device voice (or timed captions) carries on.
-    audio.play()?.catch(() => { if (live()) { currentAudio = null; speakLines(mode, token, lines, { onLine, onDone }); } });
+    try { audio.play()?.catch(fallback); } catch { fallback(); }
     return;
   }
   speakLines(mode, token, lines, { onLine, onDone });
@@ -148,7 +164,7 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     utterance.lang = 'en-GB';
     utterance.voice = hostVoice(host);
     // Two hosts, two sounds, even when a device has only one British voice.
-    utterance.pitch = host === 'max' ? 0.88 : 1.18;
+    utterance.pitch = lowerVoices.has(host) ? 0.88 : 1.18;
     utterance.rate = 1.04;
     utterance.volume = 0.86;
     // No voice on this device: the caption still stays up for reading time.
@@ -179,34 +195,76 @@ export function playScript(key, lines, { onLine, onDone } = {}) {
   playDuo(key, token, { lines, onLine, onDone });
 }
 
-// Reading a public question aloud with the device's own British voice. It is
-// opt-in on the TV, never blocks a timer, and steps aside for the hosts.
+// A single cancellable channel for the optional TV question reader. A recorded
+// fragment may fail independently; its device-voice fallback reads that fragment.
 let reading;
 export const canReadAloud = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export function stopReading() {
-  if (!reading) return;
+  const job = reading;
+  if (!job) return;
   reading = undefined;
-  if (canReadAloud()) speechSynthesis.cancel();
-  duckMusic(false);
+  clearTimeout(job.timer);
+  if (job.audio) {
+    job.audio.onended = job.audio.onerror = null;
+    job.audio.pause();
+  }
+  if (job.speech && canReadAloud()) speechSynthesis.cancel();
+  if (job.started && !currentMode) duckMusic(false);
 }
-export function readAloud(text, tries = 0) {
+export function readAloud(text, clips, { allowed = () => true, onStart, delay = 700 } = {}) {
   stopReading();
-  if (!canReadAloud() || !text) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  reading = utterance;
-  // A host line that is already playing finishes first.
-  if (currentMode && tries < 24) { setTimeout(() => { if (reading === utterance) readAloud(text, tries + 1); }, 300); return; }
-  utterance.lang = 'en-GB';
-  utterance.rate = 1.04;
-  utterance.volume = 0.9;
-  utterance.voice = hostVoice('poppy');
-  const done = () => { if (reading === utterance) { reading = undefined; duckMusic(false); } };
-  utterance.onend = done;
-  utterance.onerror = done;
-  duckMusic(true);
-  try { speechSynthesis.speak(utterance); } catch { done(); }
+  if (!text || (!clips?.length && !canReadAloud())) return;
+  const job = { parts: clips?.length ? clips : [{ text }], index: 0 };
+  reading = job;
+  const begin = () => {
+    if (!allowed() || document.hidden) { stopReading(); return; }
+    if (!job.started) { job.started = true; onStart?.(); duckMusic(true); }
+  };
+  function next() {
+    if (reading !== job) return;
+    if (!allowed() || document.hidden || job.index >= job.parts.length) { stopReading(); return; }
+    if (currentMode) { job.timer = setTimeout(next, 200); return; }
+    const part = job.parts[job.index++];
+    function device() {
+      if (reading !== job) return;
+      if (!canReadAloud() || !allowed()) { stopReading(); return; }
+      const utterance = new SpeechSynthesisUtterance(part.text);
+      job.speech = utterance;
+      utterance.lang = 'en-GB';
+      utterance.voice = hostVoice(part.speaker ?? 'poppy');
+      utterance.rate = 1.04;
+      utterance.volume = 0.9;
+      utterance.onstart = () => { if (reading === job) begin(); };
+      utterance.onend = utterance.onerror = () => {
+        if (reading !== job || job.speech !== utterance) return;
+        job.speech = undefined;
+        next();
+      };
+      try { speechSynthesis.speak(utterance); } catch { stopReading(); }
+    }
+    if (!part.url) { device(); return; }
+    const audio = new Audio(part.url);
+    job.audio = audio;
+    audio.volume = 0.9;
+    audio.onplaying = () => { if (reading === job && job.audio === audio) begin(); };
+    const finish = fallback => {
+      if (reading !== job || job.audio !== audio) return;
+      job.audio = undefined;
+      audio.onplaying = audio.onended = audio.onerror = null;
+      if (fallback) { audio.pause(); device(); } else next();
+    };
+    audio.onended = () => finish(false);
+    audio.onerror = () => finish(true);
+    try { audio.play()?.catch(() => finish(true)); } catch { finish(true); }
+  }
+  job.timer = setTimeout(next, delay);
 }
 
+// Muting TV sound interrupts an automatic call without closing a guide that
+// someone independently chose to play with its Listen control.
+export function stopGameCommentary() {
+  if (currentMode?.startsWith('react-')) stopNarration();
+}
 export const narrationPlaying = () => currentMode ?? (reading ? 'reading' : undefined);
 export const isWelcomeNarration = () => ['welcome', 'welcome-back'].includes(currentMode) || /^skip-/.test(currentMode ?? '');
 

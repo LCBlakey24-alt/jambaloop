@@ -21,6 +21,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Check how the app recovers its page (plain Java, no Android needed)
+        working-directory: fire-tv-app
+        run: |
+          javac -d build/check app/src/main/java/com/rookiequest/jambaloop/PageRecovery.java check/PageRecoveryCheck.java
+          java -cp build/check com.rookiequest.jambaloop.PageRecoveryCheck
       - name: Build the app
         working-directory: fire-tv-app
         run: gradle assembleDebug --no-daemon --stacktrace

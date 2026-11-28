@@ -62,6 +62,15 @@ try {
       assert.equal(joined.status(),201,await joined.text());
       keys.push((await joined.json()).key);
     }
+    // The API contestants also keep a phone connection open during TV screenshots.
+    const presence = new AbortController();
+    ctx.once('close', () => presence.abort());
+    for (const key of keys.slice(1)) {
+      const stream = await fetch(site + '/api/rooms/' + code + '/live', {
+        headers: { 'x-game-key': key }, signal: presence.signal,
+      });
+      assert.equal(stream.status, 200);
+    }
     const state=async(key=hostKey)=>{
       const response=await ctx.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}});
       assert.equal(response.status(),200);

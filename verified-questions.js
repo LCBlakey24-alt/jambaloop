@@ -1,7 +1,9 @@
+import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
+
 // New authored multiple-choice questions: answer and distractors independently
 // reviewed against the primary reference URL on the listed verification date.
 // Historical bank entries in questions.js are NOT covered by this status.
-export const verifiedChoiceQuestions = Object.freeze({
+const catalogue = {
   "space": [
     {
       "prompt": "Which moon is the largest in our solar system?",
@@ -16,16 +18,20 @@ export const verifiedChoiceQuestions = Object.freeze({
       "status": "verified"
     },
     {
+      "id": "venus-hottest-terrestrial-surface",
+      "difficulty": 2,
+      "mayChange": false,
       "prompt": "Which planet has the hottest surface in our solar system?",
       "answer": "Venus",
       "distractors": [
         "Mercury",
-        "Mars",
-        "Jupiter"
+        "Earth",
+        "Mars"
       ],
       "source": "https://science.nasa.gov/venus/venus-facts/",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "NASA identifies Venus as the hottest planet, hotter than Mercury despite its greater distance from the Sun. All four choices have solid surfaces."
     },
     {
       "prompt": "Which pair of planets have no natural moons?",
@@ -40,6 +46,9 @@ export const verifiedChoiceQuestions = Object.freeze({
       "status": "verified"
     },
     {
+      "id": "saturn-lowest-planet-density",
+      "difficulty": 4,
+      "mayChange": false,
       "prompt": "Which planet is least dense?",
       "answer": "Saturn",
       "distractors": [
@@ -47,9 +56,10 @@ export const verifiedChoiceQuestions = Object.freeze({
         "Uranus",
         "Neptune"
       ],
-      "source": "https://science.nasa.gov/uranus/facts/",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "source": "https://science.nasa.gov/mission/cassini/faq/",
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "The Cassini FAQ identifies Saturn as the least dense of the Solar System planets. All four choices are giant planets."
     },
     {
       "prompt": "Which planet is the seventh from the Sun?",
@@ -64,16 +74,20 @@ export const verifiedChoiceQuestions = Object.freeze({
       "status": "verified"
     },
     {
+      "id": "solar-system-formation-age",
+      "difficulty": 4,
+      "mayChange": false,
       "prompt": "Approximately how long ago did the solar system form?",
       "answer": "4.6 billion years ago",
       "distractors": [
-        "460 million years ago",
-        "46 million years ago",
-        "13.8 billion years ago"
+        "3.8 billion years ago",
+        "5.4 billion years ago",
+        "6.2 billion years ago"
       ],
       "source": "https://science.nasa.gov/solar-system/solar-system-facts/",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "NASA dates formation to about 4.6 billion years ago. All four options use the same units and precision."
     },
     {
       "prompt": "Jupiter is named after which figure in Roman mythology?",
@@ -102,28 +116,36 @@ export const verifiedChoiceQuestions = Object.freeze({
   ],
   "history": [
     {
+      "id": "yellowstone-establishment-year",
+      "difficulty": 5,
+      "mayChange": false,
       "prompt": "In what year was Yellowstone National Park established?",
       "answer": "1872",
       "distractors": [
-        "1902",
-        "1916",
-        "1849"
+        "1868",
+        "1876",
+        "1880"
       ],
-      "source": "https://www.nps.gov/yell/planyourvisit/parkfacts.htm",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "source": "https://www.nps.gov/articles/000/president-grant-and-the-yellowstone-national-park-protection-act.htm",
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "The National Park Service dates the establishing Act to March 1, 1872. The alternative years bracket the same period."
     },
     {
+      "id": "yellowstone-establishing-president",
+      "difficulty": 4,
+      "mayChange": false,
       "prompt": "Which US president signed the law establishing Yellowstone National Park?",
       "answer": "Ulysses S. Grant",
       "distractors": [
-        "Abraham Lincoln",
-        "Theodore Roosevelt",
-        "Woodrow Wilson"
+        "Andrew Johnson",
+        "Rutherford B. Hayes",
+        "Chester A. Arthur"
       ],
-      "source": "https://www.nps.gov/articles/npshistory-origins.htm",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "source": "https://www.nps.gov/articles/000/president-grant-and-the-yellowstone-national-park-protection-act.htm",
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "The National Park Service identifies Ulysses S. Grant as the president who signed the Act on March 1, 1872."
     }
   ],
   "geography": [
@@ -154,29 +176,83 @@ export const verifiedChoiceQuestions = Object.freeze({
   ],
   "science": [
     {
+      "id": "freshwater-in-ice-share",
+      "difficulty": 4,
+      "mayChange": true,
       "prompt": "Roughly how much of Earth's freshwater is stored in ice and glaciers?",
       "answer": "About 69%",
       "distractors": [
-        "About 10%",
-        "About 30%",
-        "About 95%"
+        "About 57%",
+        "About 78%",
+        "About 87%"
       ],
       "source": "https://www.usgs.gov/water-science-school/science/how-much-water-there-earth",
-      "verifiedOn": "2026-11-22",
-      "status": "verified"
+      "verifiedOn": "2026-11-28",
+      "status": "verified",
+      "evidence": "The USGS global water table gives 68.7% of freshwater for ice caps, glaciers and permanent snow, which rounds to 69%."
     }
   ]
-});
+};
+
+for (const [category, entries] of Object.entries(verifiedNovember28)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+export const verifiedChoiceQuestions = Object.freeze(catalogue);
+
+const normalise = text => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validSource(value) {
+  try {
+    return typeof value === 'string' && new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export function questionAudit(questions = verifiedChoiceQuestions) {
-  const errors = [], seen = new Set();
-  for (const [category, rows] of Object.entries(questions)) for (const item of rows) {
-    const key = item.prompt.normalize('NFKC').trim().toLowerCase();
-    if (seen.has(key)) errors.push('Duplicate prompt: '+item.prompt);
-    seen.add(key);
-    if (!item.prompt.endsWith('?')) errors.push('Missing question mark: '+item.prompt);
-    if (item.status !== 'verified' || !/^https:\/\//.test(item.source) || !/^\d{4}-\d{2}-\d{2}$/.test(item.verifiedOn)) errors.push('Unverified: '+item.prompt);
-    if (!item.answer || !Array.isArray(item.distractors) || item.distractors.length !== 3 || new Set([item.answer,...item.distractors].map(v=>v.trim().toLowerCase())).size !== 4) errors.push('Invalid answer options: '+item.prompt);
-    if (!category) errors.push('Missing category: '+item.prompt);
+  const errors = [];
+  const prompts = new Set();
+  const ids = new Set();
+  for (const [category, rows] of Object.entries(questions)) {
+    if (!category.trim() || !Array.isArray(rows)) {
+      errors.push('Invalid category: ' + category);
+      continue;
+    }
+    for (const [index, item] of rows.entries()) {
+      if (typeof item?.prompt !== 'string' || !item.prompt.trim()) {
+        errors.push(`Missing prompt: ${category} entry ${index + 1}`);
+        continue;
+      }
+      const key = normalise(item.prompt);
+      if (prompts.has(key)) errors.push('Duplicate prompt: ' + item.prompt);
+      prompts.add(key);
+      if (!key.endsWith('?')) errors.push('Missing question mark: ' + item.prompt);
+      if (item.status !== 'verified' || !validSource(item.source) || !validDate(item.verifiedOn)) {
+        errors.push('Unverified: ' + item.prompt);
+      }
+      const options = [item.answer, ...(Array.isArray(item.distractors) ? item.distractors : [])];
+      if (options.length !== 4 || options.some(option => typeof option !== 'string' || !option.trim())
+        || new Set(options.map(normalise)).size !== 4) {
+        errors.push('Invalid answer options: ' + item.prompt);
+      }
+      // Earlier verified rows may predate editorial IDs and evidence notes.
+      // Rows with any of the extended metadata must have a complete record.
+      if (['id', 'difficulty', 'mayChange', 'evidence'].some(field => field in item)) {
+        if (typeof item.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id)
+          || !Number.isInteger(item.difficulty) || item.difficulty < 1 || item.difficulty > 6
+          || typeof item.mayChange !== 'boolean' || typeof item.evidence !== 'string' || !item.evidence.trim()) {
+          errors.push('Incomplete review record: ' + item.prompt);
+        }
+        if (ids.has(item.id)) errors.push('Duplicate question ID: ' + item.id);
+        ids.add(item.id);
+      }
+    }
   }
   return errors;
 }

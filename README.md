@@ -240,7 +240,7 @@ An adults-only (18+) deck of dark, morbid humour for the trolley game, in `fork-
 
 ### After Hours (27 November 2026)
 
-The adults-only setting now covers five games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff and Same Page. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag. Prompts are in `after-hours.js` (36 punchline set-ups, 34 blanks, 60 answer cards, 26 bluff prompts, 26 Same Page prompts) and `fork-after-dark.js`. A room uses either the family set or the After Hours set, never both.
+The adults-only setting covers six games: Fork in the Tracks, Punchline Party, Fill the Blank, Spot the Bluff, Same Page and (from 28 November 2026) Floor Time. The host switches on "After Hours · adults only (18+)" in the game's settings; the lobby and every screen during play show an 18+ tag, and the TV keeps a small AFTER HOURS 18+ badge in its corner while its top bar is out of view (Fork in the Tracks labels its own heading). Prompts are in `after-hours.js` (100 punchline set-ups, 90 blanks, 146 answer cards, 80 bluff prompts, 80 Same Page prompts, 24 Floor Time debates) and `fork-after-dark.js` (90 cards each side, 15 scenes). A room uses either the family set or the After Hours set, never both. `scripts/after-hours-browser.mjs` checks the labels on the TV and phones for every After Hours game.
 
 ### Selfies as avatars (27 November 2026)
 

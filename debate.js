@@ -3,10 +3,11 @@ import {connectedPlayers,isConnected} from './room-presence.js';
 import {clockExpired,stopDeadline,watchDeadline} from './room-clock.js';
 
 import {debateScenarios} from './debate-scenarios.js';
+import {afterHoursDebates} from './after-hours.js';
 import {questionHistoryId} from './public/question-history.js';
 
 const scenarioKey = id => 'debate:scene:'+id;
-const matchups = debateScenarios.map(scenario => {
+const buildMatchups = scenarios => scenarios.map(scenario => {
   const pairs = [];
   for (let left=0; left<scenario.choices.length; left++) {
     for (let right=left+1; right<scenario.choices.length; right++) {
@@ -16,10 +17,14 @@ const matchups = debateScenarios.map(scenario => {
   }
   return {scenario, pairs};
 });
+// The family debates, and the adults-only After Hours debates (after-hours.js), used only when the host
+// switches After Hours on for the room. The two are never mixed in one game.
+const matchups = buildMatchups(debateScenarios);
+const afterHoursMatchups = buildMatchups(afterHoursDebates);
 const legacyTopics = new Map(matchups.filter(({scenario}) => scenario.legacy)
   .map(item => ['debate:'+item.scenario.legacy, item]));
 
-const deviceMatchups = new Map(matchups.flatMap(({scenario, pairs}) =>
+const deviceMatchups = new Map([...matchups, ...afterHoursMatchups].flatMap(({scenario, pairs}) =>
   pairs.map(pair => [pair.historyId, {scenario:scenarioKey(scenario.id), pair:pair.key}])));
 
 function remember(seen, key) {
@@ -27,7 +32,7 @@ function remember(seen, key) {
   seen.add(key);
 }
 
-export function drawDebateScenario(seen, played) {
+export function drawDebateScenario(seen, played, afterDark = false) {
   // Room history survives rematches and playlist changes. Each opaque ID
   // identifies one unordered pair and its scene, regardless of speaker order.
   const recency = new Map();
@@ -47,7 +52,7 @@ export function drawDebateScenario(seen, played) {
       recency.set(old.pairs[0].key, turn);
     }
   }
-  const available = matchups
+  const available = (afterDark ? afterHoursMatchups : matchups)
     .filter(({scenario}) => !played.has(scenario.id) && !played.has(scenario.legacy))
     .map(({scenario, pairs}) => ({
       scenario, pairs,
@@ -94,7 +99,7 @@ export function startDebate(room,publish){
  }
  const seats=room.debateSeats;
  const start=room.debateOrder[room.index];
- const scenario = drawDebateScenario(room.seen, room.debateTopics);
+ const scenario = drawDebateScenario(room.seen, room.debateTopics, Boolean(room.afterDark));
  room.party={type:'debate',scenario,speakers:[seats[start],seats[(start+1)%seats.length]],votes:new Map()};
  openPitch(room,'debate-first',publish);
 }

@@ -21,6 +21,10 @@ on:
       - 'scripts/install-app-browser.mjs'
       - 'public/app-build.js'
       - 'public/selfie.js'
+      - 'after-hours.js'
+      - 'fork-after-dark.js'
+      - 'debate.js'
+      - 'scripts/after-hours-browser.mjs'
       - 'room-http.js'
       - 'scripts/selfie-browser.mjs'
       - 'public/offline.html'
@@ -198,7 +202,7 @@ jobs:
       matrix:
         include:
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot sketch bloodmoon bloodmoon-glance
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
           - group: Racing

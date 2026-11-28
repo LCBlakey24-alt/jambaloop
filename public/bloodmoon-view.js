@@ -84,11 +84,20 @@ const tvStage = (party, escape, centre) => `<div class="blood-stage">${village(p
 const progress = (party, label) => party.expected ? `<p class="blood-progress" role="status"><strong>${party.done} / ${party.expected}</strong><span>${label}</span></p>` : '';
 const clock = state => state.ends ? '<div class="blood-timer"><small>TIME LEFT</small><span id="timer" class="timer"></span></div>' : '';
 
-function nightGrid(party, you, selfId, escape) {
+// Who this role may pick tonight. Only used inside the private brief (a vampire's change of mind).
+const allowedPick = (you, selfId) => seat => seat.id !== you.barred && (you.role === 'warden' || seat.id !== selfId)
+  && !(you.role === 'vampire' && you.mates?.some(mate => mate.id === seat.id));
+
+/**
+ * The open night grid looks the same on every role's phone (PR #145, a glance at a neighbour's phone): every
+ * other living player is a button, whatever the role. A vampire's partner or the Warden's guard from last
+ * night is an ordinary button; the server refuses it with the same "Choose someone else." for every role,
+ * and the private brief says who this role cannot pick. The Warden guards themselves from inside the brief.
+ */
+function nightGrid(party, you, selfId, escape, { inBrief = false } = {}) {
   return seats(party, escape, {
-    action: 'blood-pick', chosen: you.pick, selfId, night: true,
-    pickable: seat => seat.id !== you.barred && (you.role === 'warden' || seat.id !== selfId)
-      && !(you.role === 'vampire' && you.mates?.some(mate => mate.id === seat.id)),
+    action: 'blood-pick', chosen: inBrief ? you.pick : undefined, selfId, night: true,
+    pickable: inBrief ? allowedPick(you, selfId) : seat => seat.id !== selfId,
   });
 }
 
@@ -110,10 +119,13 @@ function roleCard(you, party, escape, { night = false, selfId } = {}) {
   const reminder = night && you.barred ? `<p>You guarded ${nameOf(you.barred)} last night. Pick someone else tonight.</p>` : '';
   const selected = night && you.pick ? `<p>You chose <strong>${nameOf(you.pick)}</strong>.</p>` : '';
   const change = night && you.pick && you.role === 'vampire'
-    ? `<details class="blood-change-choice"><summary>Change my choice</summary>${nightGrid(party, you, selfId, escape)}</details>` : '';
+    ? `<details class="blood-change-choice"><summary>Change my choice</summary>${nightGrid(party, you, selfId, escape, { inBrief: true })}</details>` : '';
+  // Only the Warden may guard themselves; that button lives in the brief so every open grid matches.
+  const guardSelf = night && !you.pick && you.role === 'warden' && selfId && you.barred !== selfId
+    ? `<div class="blood-repick"><button type="button" class="button outline small" data-action="blood-pick" data-id="${escape(selfId)}">Guard yourself</button></div>` : '';
   return `<details class="blood-role-card" data-role="${you.role}">
     <summary><span>Your private brief</span><em class="blood-peek-open">Tap to peek</em><em class="blood-peek-close">Tap to hide</em></summary>
-    <div class="blood-role-body">${roleIcon(you.role)}<h2>${escape(you.name)}</h2><p>${escape(night ? orders[you.role] : you.brief)}</p>${reminder}${mates}${findings}${hunch}${selected}${change}</div></details>`;
+    <div class="blood-role-body">${roleIcon(you.role)}<h2>${escape(you.name)}</h2><p>${escape(night ? orders[you.role] : you.brief)}</p>${reminder}${guardSelf}${mates}${findings}${hunch}${selected}${change}</div></details>`;
 }
 
 function winnerBanner(party) {

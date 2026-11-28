@@ -91,3 +91,10 @@ html.mobile-deck #dialog-content #join-form .join-room-submit {
 .brain-verdict:is(.is-wrong, .is-out) { border-left-color: #ff6b8a; background: #ff6b8a1a; }
 .brain-verdict.is-watching { border-left-color: #9aa3d6; }
 .catch-watch-count strong { font-size: 1.6rem; }
+/* ---- Bloodmoon: no role given away at a glance (from PR #145, fitted to the private-brief night) ----
+   Every role's phone shows the same list with the same buttons; what only this player should know is inside
+   the private brief they tap to peek. Scoped to .game.player-only: the brief is never drawn on the TV. */
+/* Every row of players is the same height, so where your own "You" seat falls never changes the layout. */
+.game.player-only .blood-seats { grid-auto-rows: 1fr; }
+.game.player-only .blood-repick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.game.player-only .blood-repick .button { min-height: 44px; }

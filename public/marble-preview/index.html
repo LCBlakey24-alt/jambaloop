@@ -3,30 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#11242c">
-<title>Marble Race · Jambaloop Playtest</title>
+<meta name="theme-color" content="#101e26">
+<title>Marble Race · Jambaloop</title>
 <link rel="icon" href="/branding/jambaloop-icon.png">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="./preview.css">
 </head>
-<body>
+<body data-phase="ready">
 <main>
-  <header><a href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop"></a><span>Practice heat</span></header>
+  <header class="masthead">
+    <a id="home-link" href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop"></a>
+    <a id="room-link" class="room-link" href="/marble-preview/room.html" hidden>Race with phones <span class="link-arrow" aria-hidden="true"></span></a>
+  </header>
   <section class="race" aria-labelledby="title">
     <div class="track">
-      <div class="title"><h1 id="title">Marble Race</h1><p>Switchback Circuit</p></div>
-      <div id="world" aria-hidden="true"></div>
-      <div id="map" aria-hidden="true"><div class="map-lanes"></div></div>
-      <div class="track-footer"><span><i></i> Start</span><span>Finish <b>⚑</b></span></div>
+      <div class="track-heading"><div><p class="series">Switchback Circuit</p><h1 id="title">Marble <em>Race</em></h1></div>
+        <div class="clock"><span>Heat time</span><strong id="clock">0:00.0</strong></div>
+      </div>
+      <div class="viewport">
+        <div id="world" aria-hidden="true"></div>
+        <div id="map" aria-hidden="true"></div>
+        <div id="finish" class="winner" role="status" hidden></div>
+      </div>
+      <div class="track-strip"><div><span class="strip-label">On track</span><strong id="sector-name">Starting grid</strong></div>
+        <div class="cue" id="cue" data-kind="ready" role="status"><i aria-hidden="true"></i><span>Choose your marble</span></div>
+      </div>
     </div>
-    <div class="desk">
-      <section class="positions"><h2 id="standings-title">Starting grid</h2><ol id="grid" aria-labelledby="standings-title"></ol></section>
-      <section class="driver"><h2 id="driver-title">You race Lagoon</h2>
-        <p id="call" role="status">Race three computer marbles. Use your one boost when Lagoon reaches a gold gate.</p>
+    <aside class="desk" aria-label="Race controls and standings">
+      <section class="driver">
+        <div class="driver-head"><span class="kicker">Solo practice</span><span class="charge-note" id="charge-note" hidden></span>
+          <div id="picker-pages" role="group" aria-label="Marble styles">
+            <button id="skin-prev" type="button" aria-label="Previous marble styles">‹</button>
+            <span id="skin-page" aria-live="polite"></span>
+            <button id="skin-next" type="button" aria-label="Next marble styles">›</button>
+          </div>
+        </div>
+        <h2 id="driver-title">Choose your marble</h2>
+        <div id="ball-picker" role="group" aria-label="Your marble"></div>
+        <p id="race-status" role="status">Three boosts, three jumps. Boost on gold gates. Jump just before obstacles.</p>
         <div class="meter" aria-hidden="true"><div class="gates"></div><i id="needle"></i></div>
-        <button id="action" type="button">Start heat <span aria-hidden="true">↗</span></button>
+        <button id="start" class="start" type="button">Start heat <span aria-hidden="true">➜</span></button>
+        <div class="drive-controls" id="controls" hidden>
+          <button id="boost" type="button" data-remaining="3"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 4 5 6-5 6m8-12 5 6-5 6"/></svg> Boost</span><b></b></button>
+          <button id="jump" type="button" data-remaining="3"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14m-7-4V3m-5 5 5-5 5 5"/></svg> Jump</span><b></b></button>
+        </div>
+        <button id="rematch" class="start" type="button" hidden>Race again <span aria-hidden="true">⟳</span></button>
       </section>
-    </div>
+      <section class="positions"><h2 id="standings-title">Starting grid</h2><ol id="grid" aria-labelledby="standings-title"></ol></section>
+    </aside>
   </section>
 </main>
 <noscript>Enable JavaScript to race the marbles.</noscript>

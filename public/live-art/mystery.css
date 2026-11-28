@@ -1,0 +1,215 @@
+/* Each illustration is a lightweight crop from its own game's animated set.
+   All private roles and answers stay in the game's existing view. */
+.game[data-mode="bloodmoon"] {
+  --live-set: url("/live-art/blood-village.webp");
+  --live-set-base: #1c1225;
+  --live-set-position: center 43%;
+}
+.game[data-mode="shade"] {
+  --live-set: url("/live-art/shade-gallery.webp");
+  --live-set-base: #202021;
+  --live-set-position: right 55%;
+}
+.game[data-mode="dontlook"] {
+  --live-set: url("/live-art/look-studio.webp");
+  --live-set-base: #50132d;
+}
+.game[data-mode="brain"] {
+  --live-set: url("/live-art/brain-lab.webp");
+  --live-set-base: #051425;
+}
+.game[data-mode="spotlight"] {
+  --live-set: url("/live-art/spot-theatre.webp");
+  --live-set-base: #371226;
+  --live-set-position: center 56%;
+}
+
+/* Bloodmoon. The town changes with the public time of day. A player's role
+   never chooses a background, colour cast or image request on the TV or phone. */
+.game.host-screen[data-mode="bloodmoon"] .blood-game {
+  --village-plate: var(--live-set);
+  border-color: #775664;
+  background: linear-gradient(105deg, #201325, #342231 70%, #231a28);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-game:is([data-blood="dawn"], [data-blood="day"], [data-blood="vote"], [data-blood="verdict"], [data-winner="village"]) {
+  --village-plate: url("/live-art/blood-dawn.webp");
+  border-color: #9d7665;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village {
+  border: 1px solid #b79a8680;
+  border-radius: 14px;
+  background: linear-gradient(0deg, #170d20b3, #170d201a 40%, #170d204d), var(--village-plate) center / cover;
+  box-shadow: inset 0 0 0 4px #1a102350;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-village li strong {
+  max-width: 100%;
+  padding-inline: .38em;
+  border-radius: 3px;
+  background: #1a1123f0;
+  color: #fff2e0;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-green {
+  padding: .35em .5em;
+  border-radius: 12px;
+  background: #201324ed;
+  box-shadow: 0 0 0 1px #d0a99070;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-chronicle {
+  background: linear-gradient(135deg,#352232,#201625);
+  border-color: #865e67;
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-finished {
+  --stage-panel-art: var(--village-plate);
+  --stage-panel-wash: linear-gradient(90deg,#241527f7 12%,#251428dd 50%,#25142855);
+  background: var(--stage-panel-wash), var(--stage-panel-art) center 45% / cover;
+}
+.game[data-mode="bloodmoon"] .blood-head h1 { font-family: 'Show Bloodmoon', Georgia, serif; }
+.game.player-only[data-mode="bloodmoon"] .blood-locked { border-inline-start: 4px solid #e2c9a4; }
+.game.player-only[data-mode="bloodmoon"] .blood-seat:focus-visible { outline: 3px solid #ffdeac; outline-offset: 2px; }
+
+/* Shade. Keep the entire sampling field and its immediate surround neutral.
+   Only the curator's information panel is illustrated. */
+.game.host-screen[data-mode="shade"] .shade-game {
+  border-color: #77756d;
+  background: #222323;
+}
+.game.host-screen[data-mode="shade"] .shade-side {
+  background: #282725;
+  border: 1px solid #a19a85;
+  border-radius: 5px;
+  box-shadow: inset 0 -3px #4f4940;
+}
+.game.host-screen[data-mode="shade"] .shade-side::before {
+  content: "";
+  display: block;
+  justify-self: stretch;
+  height: clamp(40px, 10vh, 96px);
+  border: 1px solid #a59a8555;
+  background: #292823 var(--live-set) 92% 48% / cover;
+  pointer-events: none;
+}
+.game.host-screen[data-mode="shade"] .shade-board {
+  background: #202121;
+}
+.game[data-mode="shade"] :is(.shade-side h2,.shade-head h1) {
+  font-family: 'Show Shade', 'House Sans', sans-serif;
+}
+.game.player-only[data-mode="shade"] .shade-game {
+  border-color: #73716a;
+  background: #252525;
+}
+.game.player-only[data-mode="shade"] .shade-note {
+  border-color: #716e65;
+  background: #1b1c1c;
+}
+
+/* Don't Look! The word lives on a paper-screen CRT. The studio illustration
+   contains no prompt. Only the existing word card can reveal a word. */
+.game.host-screen[data-mode="dontlook"] .look-game {
+  background: linear-gradient(100deg,#50132df2 0%,#51132ddd 50%,#421027a8), var(--live-set) center / cover;
+  border-color: #ef8ea8;
+}
+.game.host-screen[data-mode="dontlook"] .look-picker {
+  background: linear-gradient(90deg,#400822db,#471227b8), var(--live-set) right / cover;
+  box-shadow: inset 0 0 0 3px #421327, 0 4px #380d22;
+}
+.game.host-screen[data-mode="dontlook"] .look-card {
+  border: clamp(5px, .65vw, 10px) solid #5ce2cb;
+  border-radius: clamp(19px, 3vw, 45px);
+  color: #29202a;
+  background:
+    radial-gradient(circle at 2px 2px,#604b360f 1px,transparent 1.5px) 0 0 / 7px 7px,
+    #fff4d9;
+  box-shadow: inset 0 0 0 3px #302329, inset 0 -7px #cfc1a2, 0 4px #321625;
+}
+.game.host-screen[data-mode="dontlook"] .look-card small {
+  background: #3a1830;
+  color: #fff2ab;
+  padding: .28em .62em;
+  border-radius: 2px;
+}
+.game[data-mode="dontlook"] .look-card strong { font-family: 'Show DontLook','House Sans',sans-serif; }
+.game.player-only[data-mode="dontlook"] .look-phone-word {
+  background: #fff3d3;
+  color: #30182a;
+  border-color: #5ed9c8;
+}
+.game.player-only[data-mode="dontlook"] .look-blind {
+  color: #fff2bd;
+  border-color: #f6d673;
+}
+
+/* Brain Ladder. Each real level cuts across the illustrated ladder behind it.
+   The puzzle and answer controls retain an opaque, uncluttered reading surface. */
+.game.host-screen[data-mode="brain"] .brain-game {
+  --brain-cyan: #73edff;
+  --brain-gold: #cdff78;
+  --stage-panel-art: none;
+  --stage-panel-wash: linear-gradient(110deg,#08253a,#061829 70%,#092137);
+  border-color: #2b91a5;
+  background: var(--stage-panel-wash);
+}
+.game.host-screen[data-mode="brain"] .brain-rail {
+  background: linear-gradient(180deg,#06172738,#06162266 50%,#041321e8), var(--live-set) 78% 47% / cover;
+  border-radius: 7px;
+  border-color: #4da7b7;
+}
+.game.host-screen[data-mode="brain"] .brain-steps li {
+  color: #cee4eb;
+  background: linear-gradient(90deg,#061b2cf5 10%,#07243bb3 58%,#0621384d);
+}
+.game.host-screen[data-mode="brain"] .brain-steps li.is-cleared { color: #b6ffe0; }
+.game.host-screen[data-mode="brain"] .brain-steps li.is-current {
+  color: #ecffd0;
+  border-color: #c4fb6f;
+  background: linear-gradient(90deg,#133a35f8,#0d4442dc 62%,#10413acf);
+}
+.game[data-mode="brain"] .brain-brand {
+  font-family: 'Show Brain','House Sans',sans-serif;
+  color: #edfaff;
+}
+.game[data-mode="brain"] .brain-brand span { color: #70e7fc; }
+.game.player-only[data-mode="brain"] .brain-answer:focus-visible {
+  outline: 3px solid #c8fe78;
+  outline-offset: 2px;
+}
+
+/* Spotlight Wheel. The working wheel, pointer and player portraits remain
+   unobstructed in the foreground of the velvet theatre set. */
+.game.host-screen[data-mode="spotlight"] .spotlight-game {
+  --spot-gold: #ffd58b;
+  --spot-rose: #f6a6c8;
+  --stage-panel-art: none;
+  --stage-panel-wash: radial-gradient(ellipse at 64% 22%,#541d3d,#31152b 65%,#211522);
+  border-color: #ad835d;
+  background: var(--stage-panel-wash);
+}
+.game.host-screen[data-mode="spotlight"] .spotlight-wheel-side {
+  background: linear-gradient(0deg,#2a1027f0 3%,#2a102779 28%,#4716350a), var(--live-set) 60% 48% / cover;
+  border: 1px solid #b990699c;
+  border-radius: 8px 8px 14px 14px;
+  box-shadow: inset 0 0 0 3px #36102666;
+}
+.game.host-screen[data-mode="spotlight"] .spotlight-person {
+  background: #32152df0;
+  border-color: #d3a575a6;
+}
+.game.host-screen[data-mode="spotlight"] .spotlight-final {
+  background: linear-gradient(90deg,#36162bf5 5%,#36162be6 51%,#36162b8c), var(--live-set) right 50% / cover;
+  border-radius: 8px;
+}
+.game[data-mode="spotlight"] .spotlight-brand { font-family: 'Show Spotlight', Georgia, serif; }
+.game.player-only[data-mode="spotlight"] .spotlight-locked {
+  border-inline-start: 4px solid #ffd789;
+}
+
+/* The global stage normally paints the game's cover on the panel. Shade's
+   colour sampler needs a neutral surround on both ends of the connection. */
+.game[data-mode="shade"] .shade-game {
+  --stage-panel-art: none;
+  --stage-panel-wash: linear-gradient(#252525,#252525);
+}
+.game.host-screen[data-mode="bloodmoon"] .blood-game:not(.blood-finished) {
+  --stage-panel-art: none;
+  --stage-panel-wash: linear-gradient(105deg,#201325,#342231 70%,#231a28);
+}

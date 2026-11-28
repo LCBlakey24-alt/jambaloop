@@ -9,15 +9,15 @@ const slotNames=['DEFEND','SABOTAGE','DEFEND'];
 const revealTitles=['FIRST CARDS ON THE TRACKS','THE SABOTAGE IS REVEALED','THE LAST CARDS ARE DOWN'];
 const trackLetters=['A','B'];
 
-// The tram is a render of the Kenney Train Kit's round tram (CC0), made by scripts/render-model-sprites.mjs.
-const tram = '<img class="fork-tram" src="/models/sprites/train-tram-round.webp" alt="" width="320" height="320">';
+// The illustrated carriage shares its profile with the guide film.
+const tram = '<img class="fork-tram" src="/live-art/tracks-tram.webp" alt="" width="346" height="204" decoding="async">';
 
 // The junction: a trolley on one rail that forks to Track A and Track B. Each
 // track has three square slots, filled one placement at a time.
-function trackBoard(state, escape) {
+function trackBoard(state, escape, host) {
   const party=state.party;
   return `<div class="fork-junction" ${party.hit===0||party.hit===1?`data-hit="${party.hit}"`:''}>
-    <div class="fork-lead" aria-hidden="true">${tram}
+    <div class="fork-lead" aria-hidden="true">${host ? tram : ''}
       <i class="fork-rail fork-rail-a"></i><i class="fork-rail fork-rail-b"></i><svg class="fork-switch" viewBox="0 0 100 200" preserveAspectRatio="none" focusable="false"><path d="M0 100C55 100 45 50 100 50"/><path d="M0 100C55 100 45 150 100 150"/></svg></div>
     <div class="fork-tracks" aria-label="Two trolley tracks">${state.teams.map((team,index)=>{
     const cards=party.placements[index];
@@ -91,7 +91,7 @@ export function forkView(state, {host,escape,icons,replayButtons}) {
       <h1>${title}</h1><p>${scene}</p>${prompt?`<strong class="fork-your-role">${prompt}</strong>`:''}</div>
       <span class="fork-judge-label">${party.driverTurn?'YOU ARE THE DRIVER':'TROLLEY DRIVER: '+face(party.driver)+escape(party.driver.name)}</span></div>
     ${scores(state,escape)}
-    ${trackBoard(state,escape)}
+    ${trackBoard(state,escape,host)}
     ${progress}${controls}
   </section>`;
 }

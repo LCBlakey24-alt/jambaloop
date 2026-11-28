@@ -1,6 +1,6 @@
 import {moreLessView} from './more-less-view.js';
 import {debateView} from './debate-view.js';
-import { potatoCircleView, potatoSvg } from './potato-stage.js';
+import { potatoCircleView, potatoArt } from './potato-stage.js';
 import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
@@ -85,7 +85,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       ${potatoCircleView(party, escape, avatarView)}${rescue}</section>`;
     return `<section class="game-panel party-panel potato-panel"${party.holding ? ' data-holding' : ''}>
       <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
-      <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoSvg}</div></div>
+      <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
       <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
       <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}

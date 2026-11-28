@@ -1,0 +1,263 @@
+/* The illustrated sets stay at the edges of the action. These are neutral
+   locations and props; the current room supplies every prompt and answer. */
+.game[data-mode="punchline"] {
+  --live-set: url('/live-art/punchline-set.webp');
+  --live-set-position: 82% 43%;
+  --live-set-base: #3b241a;
+  --live-set-veil: #281b19a6;
+  --paper-stock: #ffdf65;
+  --paper-edge: #221922;
+}
+.game[data-mode="cards"] {
+  --live-set: url('/live-art/cards-set.webp');
+  --live-set-position: 77% 43%;
+  --live-set-base: #193029;
+  --live-set-veil: #192920a3;
+  --paper-stock: #f3e6d0;
+  --paper-edge: #78513f;
+}
+.game[data-mode="tracks"] {
+  --live-set: url('/live-art/tracks-set.webp');
+  --live-set-position: 50% 49%;
+  --live-set-base: #202522;
+  --live-set-veil: #171f1bc2;
+}
+.game[data-mode="bluff"] {
+  --live-set: url('/live-art/bluff-set.webp');
+  --live-set-position: 78% 52%;
+  --live-set-base: #131719;
+  --live-set-veil: #101518b3;
+}
+.game[data-mode="samepage"] {
+  --live-set: url('/live-art/samepage-set.webp');
+  --live-set-position: 79% 51%;
+  --live-set-base: #073d3d;
+  --live-set-veil: #033538aa;
+}
+.game[data-mode="debate"] {
+  --live-set: url('/live-art/debate-set.webp');
+  --live-set-position: 75% 38%;
+  --live-set-base: #102622;
+  --live-set-veil: #0a2620a8;
+}
+
+/* Ballots and controls carry the show's printing style on TV and phone. */
+.game[data-mode="punchline"] :is(.party-vote-card,.party-panel .bluff-prompt) {
+  background-color: #fff4d3;
+  color: #241a20;
+  border: 2px solid #241a20;
+  border-radius: 5px;
+  box-shadow: 3px 3px 0 #34252b;
+}
+.game[data-mode="cards"] :is(.play-card,.party-vote-card) {
+  background-color: #fff7e7;
+  color: #351c32;
+  border-radius: 9px;
+  border: 1px solid #946f52;
+  box-shadow: inset 0 0 0 4px #fff7e7, inset 0 0 0 5px #d1b899;
+}
+.game[data-mode="samepage"] .samepage-game { --same-mint: #ffe76c; --same-lilac: #ffafd1; }
+.game[data-mode="samepage"] .samepage-group.matched { border-left: 4px solid #ffe76c; }
+.game[data-mode="samepage"] .samepage-group.single { border-left: 4px solid #ffafd1; }
+.game[data-mode="bluff"] .bluff-game { --bluff-mint: #d4f253; }
+.game[data-mode="bluff"] :is(.bluff-show-logo,.bluff-show-round,.bluff-show-phase) { font-family: var(--id-display), monospace; }
+.game[data-mode="bluff"] .bluff-show-cards .bluff-card {
+  color: #f2f1e2;
+  background: #252a29;
+  border: 1px solid #667065;
+  border-top: 3px solid #bdc4ad;
+  border-radius: 3px;
+}
+.game[data-mode="bluff"] .bluff-show-cards .revealed-bluff { border-color: #e7d37e; background: #3a3225; }
+.game[data-mode="debate"] .debate-side {
+  --speaker-ink: #16443f;
+  --speaker-paper: #b9e5d4;
+  background: var(--speaker-paper);
+  color: var(--speaker-ink);
+  border: 1px solid var(--speaker-ink);
+  border-bottom-width: 5px;
+}
+.game[data-mode="debate"] .debate-side:nth-child(2) { --speaker-ink: #572918; --speaker-paper: #ffc6a4; }
+.game[data-mode="debate"] .debate-side[data-speaking="true"] { outline: 3px solid #fff0d8; outline-offset: 2px; }
+.game[data-mode="debate"] .debate-side:is(button):focus-visible { outline: 3px solid #fff0d8; outline-offset: 2px; }
+
+/* Host art is a full-size panel illustration during open writing. Once ballots
+   fill the screen, the figures recede and every entry gets the full width. */
+@media (min-width: 761px) and (min-height: 520px) {
+  body.playing .host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"])[data-phase="party-write"] .party-panel {
+    padding-inline: clamp(24px, 4vw, 78px) 35%;
+    align-items: flex-start;
+    text-align: left;
+    gap: clamp(9px,1.8dvh,24px);
+    background: linear-gradient(105deg, var(--paper-stock) 0 58%, var(--paper-edge) 58.15% 58.5%, transparent 58.6%), var(--live-set) 100% 50% / auto 100% no-repeat, var(--paper-edge) !important;
+  }
+  body.playing .host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"])[data-phase="party-write"] .party-panel > h1 {
+    font-size: clamp(24px,4.2dvh,58px);
+  }
+  body.playing .host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"])[data-phase="party-write"] .bluff-prompt {
+    align-self: stretch;
+    font-size: clamp(27px,5.9dvh,78px);
+    padding: 0;
+    max-width: 23ch;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    text-align: left;
+  }
+  body.playing .host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"])[data-phase="party-write"] .answer-wall { max-width: 100%; align-self: stretch; }
+  body.playing .host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"]) .face-wall > li > span:not(.player-avatar) { color: #fff !important; }
+  .host-screen:is([data-mode="cards"],[data-mode="punchline"]):is([data-phase="party-vote"],[data-phase="party-reveal"]) .bluff-prompt {
+    padding: .35em 1em;
+    border-inline-start: 5px solid var(--id-accent);
+    text-align: start;
+    background: var(--id-surface2);
+    color: var(--id-ink);
+  }
+  body.playing .host-screen.immersive[data-mode="bluff"][data-phase="party-write"] .bluff-game,
+  body.playing .host-screen.immersive[data-mode="samepage"][data-phase="party-write"] .samepage-game {
+    padding-inline-end: 35%;
+    background: linear-gradient(92deg,var(--live-set-base) 0 55%,transparent 72%), var(--live-set) 100% 50% / auto 100% no-repeat, var(--live-set-base) !important;
+  }
+  .host-screen[data-mode="bluff"] .bluff-show-header { border-bottom-color: #77835c; }
+  .host-screen[data-mode="bluff"] .bluff-show-round { color: #eceddf; border-color: #687257; border-radius: 2px; }
+  .host-screen[data-mode="bluff"] .bluff-show-phase { color: #dcf084; }
+  .host-screen[data-mode="bluff"][data-phase="party-write"] .bluff-show-intro,
+  .host-screen[data-mode="samepage"][data-phase="party-write"] .samepage-prompt { margin-inline: 0; text-align: start; }
+  body.playing .host-screen.immersive[data-mode="bluff"][data-phase="party-write"] .bluff-show-intro h1 { font-size: clamp(31px,6.7dvh,82px); }
+  .host-screen[data-mode="samepage"] .samepage-logo { font-family: var(--id-display), sans-serif; }
+  .host-screen[data-mode="samepage"][data-phase="party-write"] .samepage-orbits { display: none; }
+  .host-screen[data-mode="samepage"][data-phase="party-write"] .samepage-host-wait { align-content: center; }
+  .host-screen[data-mode="samepage"] .samepage-round { color: #d6ece6; }
+  .host-screen[data-mode="samepage"] .samepage-live { border-color: #c6ba69; }
+  body.playing .host-screen.immersive[data-mode="debate"] .debate-stage {
+    background: linear-gradient(0deg,#0c2724f2 0%,#0c2724d4 51%,#112f2c8a 100%), var(--live-set) center 45% / cover !important;
+    color: #ffefd9;
+  }
+  .host-screen[data-mode="debate"] .debate-stage > small { color: #f6c1a6; }
+  .host-screen[data-mode="debate"] .debate-side { min-height: clamp(100px,19dvh,220px); }
+  .host-screen[data-mode="debate"] .debate-stage > [role="status"] { font-variant-numeric: tabular-nums; }
+  body.playing .host-screen[data-mode="tracks"] .fork-game {
+    background: linear-gradient(180deg,#17201dc2 0,#15201be5 37%,#101917f5 80%), var(--live-set) center 45% / cover !important;
+  }
+  .host-screen[data-mode="tracks"] .fork-intro { border-bottom: 1px solid #9b8858; }
+  .host-screen[data-mode="tracks"] .fork-judge-label { color: #f6dfae; background: #263029; border-color: #b29a65; }
+}
+
+/* Shape the live response wall as a row of named player tickets. Avatars
+   with a room photo keep that photo; initials get an ink-and-paper seat. */
+@media (min-width: 761px) and (min-height: 520px) {
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall ul.face-wall {
+    height: clamp(92px,16dvh,176px);
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall ul.face-wall:has(> li:nth-child(13)) { height: clamp(132px,25dvh,274px); }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall { --seat-paper: #f0c990; --seat-ink: #37292c; }
+  .host-screen[data-mode="bluff"] .answer-wall { --seat-paper: #c0c5ae; --seat-ink: #262d27; }
+  .host-screen[data-mode="samepage"] .answer-wall { --seat-paper: #ade3c8; --seat-ink: #164840; }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall li { border: 1px solid var(--seat-ink); border-radius: 9px; }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall ul.face-wall > li.is-waiting { filter: none; }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall li > .player-avatar:not([data-room-avatar]) {
+    color: var(--seat-ink);
+    font-family: var(--id-display), sans-serif;
+    background: repeating-linear-gradient(135deg,transparent 0 7px,#1f25210b 7px 8px), var(--seat-paper);
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .answer-wall li > .player-avatar:not([data-room-avatar]) + span {
+    background: #24312d;
+    color: #fff !important;
+    font-size: clamp(12px,1.9dvh,22px);
+  }
+}
+
+/* Controllers keep the writable space and controls on a flat, quiet surface. */
+.player-only[data-mode="bluff"] .bluff-show-entry textarea {
+  color: #f3f2df;
+  background: #181d1c;
+  border: 1px solid #899773;
+  border-radius: 5px;
+}
+.player-only[data-mode="samepage"] .samepage-game textarea {
+  color: #f3fff4;
+  background: #083f45;
+  border-color: #8ebdb3;
+}
+.player-only:is([data-mode="punchline"],[data-mode="cards"],[data-mode="bluff"],[data-mode="samepage"]) .game-panel textarea:focus-visible {
+  outline: 2px solid var(--id-accent);
+  outline-offset: 2px;
+}
+.player-only:is([data-mode="cards"],[data-mode="punchline"],[data-mode="bluff"],[data-mode="samepage"]) .game-panel :is(.play-card, button[type="submit"], form > .button.primary) {
+  min-height: 44px;
+}
+
+@media (min-width: 761px) and (min-height: 520px) {
+  /* In a large room the answers wall takes the full row. Only the headline
+     keeps the illustrated margin, so names and ready marks retain space. */
+  body.playing .game.host-screen.immersive:is([data-mode="punchline"],[data-mode="cards"],[data-mode="samepage"],[data-mode="bluff"])[data-phase="party-write"] .game-panel:has(.face-wall > li:nth-child(13)) { padding-inline-end: clamp(18px,3vw,54px); }
+  .host-screen:is([data-mode="bluff"],[data-mode="samepage"])[data-phase="party-write"] .game-panel:has(.face-wall > li:nth-child(13)) :is(.samepage-prompt,.bluff-show-intro) { max-width: 68%; }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"])[data-phase="party-write"] .game-panel:has(.face-wall > li:nth-child(13)) > .bluff-prompt { max-width: min(66%,25ch); }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"],[data-mode="samepage"],[data-mode="bluff"]) .answer-wall:has(.face-wall > li:nth-child(13)) > p { padding: .12em .58em; border-radius: .3em; color: var(--id-ink); background: var(--id-surface); }
+}
+
+@media (min-width: 1000px) and (min-height: 520px) {
+  /* Each lectern carries one of the two microphones from the opening film. */
+  .host-screen[data-mode="debate"] .debate-side {
+    --lectern-mic: url('/live-art/debate-mint-mic.webp');
+    background: var(--lectern-mic) right 5% bottom 3% / auto 86% no-repeat,
+      linear-gradient(122deg,#e0f2db,var(--speaker-paper) 53%,#84bea9);
+    padding-inline: clamp(20px,2.5vw,48px) clamp(77px,7vw,145px);
+    text-align: start;
+  }
+  .host-screen[data-mode="debate"] .debate-side:nth-child(2) {
+    --lectern-mic: url('/live-art/debate-peach-mic.webp');
+    background: var(--lectern-mic) right 5% bottom 3% / auto 86% no-repeat,
+      linear-gradient(122deg,#ffe4bf,var(--speaker-paper) 53%,#e3a582);
+  }
+  .host-screen[data-mode="debate"] .debate-side > small { font-size: clamp(16px,2.2dvh,26px); }
+}
+
+/* The public board reads like the film's wooden points cabinet. Keep each
+   team's coloured lettering and the spared/hit treatments from the game. */
+.host-screen[data-mode="tracks"] .fork-track:not([data-hit],[data-saved]) { background: #1c2723ec; }
+.host-screen[data-mode="tracks"] .fork-slot.fork-tile.empty { background: #17211ed6; }
+.host-screen[data-mode="tracks"] .fork-slot.fork-tile.empty strong { color: #b4c1af; }
+.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled {
+  background: linear-gradient(135deg,#fff2cb,#e3c99b);
+  color: #26382e;
+  border-radius: 6px;
+  border-color: #718f76;
+  box-shadow: inset 0 0 0 3px #f4e1b3, inset 0 0 0 4px #a2875f;
+}
+.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled.sabotage {
+  background: linear-gradient(140deg,#ffedcf,#ecbe9b);
+  color: #512b20;
+  border-color: #bc7e5a;
+}
+.host-screen[data-mode="tracks"] .fork-slot.fork-tile.filled :is(strong,small) { color: inherit; }
+
+/* A family-size ballot leaves enough room to read every punchline from the
+   sofa. Larger ballots keep the existing compact grid and scrolling access. */
+@media (min-width: 761px) and (min-height: 560px) {
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"]):is([data-phase="party-vote"],[data-phase="party-reveal"]) .party-panel > h1 {
+    margin-block: .22em;
+    font-size: clamp(27px,5.4dvh,70px);
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"]):is([data-phase="party-vote"],[data-phase="party-reveal"]) .bluff-prompt {
+    margin-block: .3em .65em;
+    font-size: clamp(19px,3.1dvh,35px);
+    line-height: 1.25;
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"]) .party-vote-list:not(:has(> :nth-child(7))) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: clamp(9px,1.7dvh,21px);
+    margin-block: clamp(9px,1.6dvh,22px);
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"]) .party-vote-list:not(:has(> :nth-child(7))) > article {
+    display: grid; gap: .22em; align-content: center;
+    min-height: clamp(66px,11.8dvh,145px);
+    padding: clamp(8px,1.4dvh,18px) clamp(12px,1.6vw,32px);
+    background: var(--id-surface);
+  }
+  .host-screen:is([data-mode="punchline"],[data-mode="cards"]) .party-vote-list:not(:has(> :nth-child(7))) p {
+    margin: 0;
+    font: 680 clamp(21px,3.4dvh,42px)/1.15 var(--body),sans-serif;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,205 @@
+/* The set paintings carry no prompt text, measurements, poll counts or solutions.
+   Only a host's active stage paints them. The controller keeps the show's material colours. */
+.game[data-mode="rare"] {
+  --live-set: url('/live-art/survey-rare.webp');
+  --live-set-position: center 52%;
+  --live-set-base: #23180e;
+  --survey-glaze: linear-gradient(90deg, #21130977, #24190ec9 25%, #20170dbd 76%, #21130977);
+  --survey-metal: #c39761;
+  --survey-desk: #291e15;
+}
+.game[data-mode="topanswers"] {
+  --live-set: url('/live-art/survey-topanswers.webp');
+  --live-set-base: #411b15;
+  --survey-glaze: linear-gradient(90deg, #3419152b, #30180e99 19%, #321b10a6 77%, #31181038);
+  --survey-metal: #edb866;
+  --survey-desk: #482219;
+}
+.game[data-mode="soclose"] {
+  --live-set: url('/live-art/survey-soclose.webp');
+  --live-set-position: right center;
+  --live-set-base: #073238;
+  --survey-glaze: linear-gradient(94deg, #042b30ef 4%, #07363beb 36%, #072b2ad9 62%, #132e2e6b 100%);
+  --survey-metal: #99c9b6;
+  --survey-desk: #103c40;
+}
+.game[data-mode="wayoff"] {
+  --live-set: url('/live-art/survey-wayoff.webp');
+  --live-set-position: 45% center;
+  --live-set-base: #243012;
+  --survey-glaze: linear-gradient(90deg, #262b147d, #202e12ed 31%, #20290fee 68%, #2b33149c);
+  --survey-metal: #d6ba57;
+  --survey-desk: #303a1c;
+}
+.game[data-mode="moreless"] {
+  --live-set: url('/live-art/survey-moreless.webp');
+  --live-set-base: #16192f;
+  --survey-glaze: linear-gradient(90deg, #1918294d, #16182c9c 27%, #15172b9c 73%, #1718284d);
+  --survey-metal: #d3a673;
+  --survey-desk: #242039;
+}
+
+/* The immersive stage usually fills the viewport, so the art must also reach the
+   inner stage. One URL per game, shared with the outer shell and browser cache. */
+body.playing .game.host-screen[data-mode="rare"] .rare-game,
+body.playing .game.host-screen[data-mode="topanswers"] .top-game,
+body.playing .game.host-screen[data-mode="moreless"] .moreless-stage,
+body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :is(.question-panel, .so-close-broadcast) {
+  background: var(--survey-glaze), var(--live-set) var(--live-set-position, center) / cover no-repeat, var(--live-set-base) !important;
+  border-color: var(--survey-metal) !important;
+  box-shadow: inset 0 0 0 1px #f5e4bd2a, inset 0 0 0 5px #1714194d;
+}
+
+/* The vault's plaques are solid where names, answers and review controls appear. */
+.game[data-mode="rare"] .rare-wordmark { font-family: var(--id-display), Georgia, serif; }
+.game.host-screen[data-mode="rare"] :is(.rare-head, .rare-wait, .rare-review-area, .rare-answer-row, .rare-invalid-list) {
+  background: #241e17ec;
+  border-color: #a78353;
+}
+.game.host-screen[data-mode="rare"] .rare-head { padding: .4em .85em; }
+.game.host-screen[data-mode="rare"] .rare-prompt p { color: #f6ebd9; font-size: clamp(15px, 2.15vh, 22px); }
+.game.host-screen[data-mode="rare"] :is(.rare-stage, .rare-footer) { width: min(100%, 76rem); margin-inline: auto; }
+.game.host-screen[data-mode="rare"] .rare-answer-symbol {
+  background: #183b3c; color: #96f2e6; border: 1px solid #64968b;
+}
+.game.host-screen[data-mode="rare"] .rare-answer-score { color: #ffe0a5; font-variant-numeric: tabular-nums; }
+.game.host-screen[data-mode="rare"] .rare-review-buttons select {
+  background: #201d17; border-color: #a98b60; color: #fff2d7;
+}
+.game[data-mode="rare"] .rare-locked { background: #213a34; border-color: #75bca7; }
+
+/* A warm marquee surrounds real audience votes. The shared answer letters and
+   phone colours continue to identify the same choices on both screens. */
+.game.host-screen[data-mode="topanswers"] :is(.top-header, .top-progress) {
+  background: #3b211cec; border-color: #ca9557;
+}
+.game.host-screen[data-mode="topanswers"] .top-header { padding: .42em .8em; }
+.game[data-mode="topanswers"] .top-wordmark { font-family: var(--id-display), sans-serif; }
+.game.host-screen[data-mode="topanswers"] .top-stage { width: min(87%, 78rem); margin-inline: auto; }
+.game.host-screen[data-mode="topanswers"] .top-question p { color: #fff0d8; font-size: clamp(15px, 2.2vh, 22px); }
+.game.host-screen[data-mode="topanswers"] .top-question h1 { text-shadow: 0 2px 5px #211009; }
+.game[data-mode="topanswers"] .top-option.is-revealed {
+  border-color: #bc8452; background: #48271c; color: #fff0da;
+}
+.game[data-mode="topanswers"] .top-option.is-leader { border-color: #ffe09a; box-shadow: inset 0 0 0 1px #ffe09a; }
+.game[data-mode="topanswers"] .top-bar-track { background: #211716; }
+.game[data-mode="topanswers"] .top-number-one { background: #ffe094; color: #321f13; }
+
+/* Surveyor's notched brass rule; the arcade keeps the same accessible number
+   wheel, with range rings and a clearly visible elimination banner. */
+.game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :is(.so-close-no-range, .so-close-guess-card) {
+  background: var(--survey-desk); border-color: var(--survey-metal);
+}
+.game.host-screen[data-mode="soclose"] .so-close-scale {
+  background: repeating-linear-gradient(90deg, #eac278 0 1px, transparent 1px 5%) top / 100% 35% no-repeat, #174c4e;
+  border-color: #e4bd76;
+}
+.game.host-screen[data-mode="wayoff"] :is(.so-close-round-winner, .way-out) { background: #28371b; border-color: #e6c667; }
+.game.host-screen[data-mode="wayoff"] .way-out-player { background: #414a25; }
+.game[data-mode="wayoff"] .so-close-actual { color: #ffe078; }
+.game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) .round-value strong { font-variant-numeric: tabular-nums; }
+
+/* A pair of matching scale pans. The metal corners and value readouts do not
+   signal a winner until the server includes .is-correct. */
+.game.host-screen[data-mode="moreless"] .moreless-stage { padding-inline: clamp(20px, 7vw, 120px); }
+.game[data-mode="moreless"] .moreless-option {
+  background: linear-gradient(145deg, #353145, #242137 75%);
+  border: 2px solid #c89f70; box-shadow: inset 0 0 0 4px #242036, inset 0 0 0 5px #74624c;
+}
+.game[data-mode="moreless"] .moreless-letter {
+  display: inline-grid; place-items: center; min-width: 1.85em; height: 1.85em; border: 1px solid #d0a579;
+  border-radius: 50%; color: #ffe5b5; background: #37293b;
+}
+.game[data-mode="moreless"] .moreless-option.is-correct { border-color: #89e7dc; outline-color: #89e7dc; }
+.game[data-mode="moreless"] .moreless-value { color: #ffe3aa; font-variant-numeric: tabular-nums; }
+.game[data-mode="moreless"] .moreless-correct { background: #a1ede3; color: #12302e; }
+
+/* The controller needs contrast and a thumb-sized lock, including landscape.
+   All stage images above are selected only by a .host-screen rule. */
+.game.player-only[data-mode="rare"] .rare-entry-form textarea {
+  background: #201c18; border-color: #b99965; color: #fff4de; font-size: max(16px, 1rem);
+}
+.game.player-only[data-mode="rare"] :is(.rare-entry-form, .rare-locked) { border-color: #9c805b; }
+.game.player-only[data-mode="rare"] .rare-entry-form .button { min-height: 44px; }
+.game.player-only[data-mode="moreless"] .moreless-option.is-selected { border-color: #fff3d2; }
+.game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-wheel > button { min-height: 44px; }
+@media (max-height: 470px) and (orientation: landscape) {
+  .game.player-only[data-mode="moreless"] .moreless-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game.player-only[data-mode="moreless"] .moreless-option { flex-direction: row; min-height: 48px; }
+}
+
+/* Keep the 34px gesture pitch used by the controller. The two arrow buttons sit
+   beside three visible wheel positions so the submit and captain controls fit. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-wheel {
+    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(44px, 1fr));
+    column-gap: 7px;
+  }
+  .game.player-only .so-close-wheel > button { grid-column: 1; align-self: stretch; }
+  .game.player-only .so-close-wheel > button:first-child { grid-row: 1; }
+  .game.player-only .so-close-wheel > button:last-child { grid-row: 2; }
+  .game.player-only .so-close-wheel > .ruler-wheel {
+    grid-column: 2; grid-row: 1 / 3; height: calc(var(--pitch) * 3);
+  }
+  .game.player-only .so-close-wheel .ruler-rows { margin-top: calc(var(--pitch) * -3); }
+}
+
+@media (orientation: portrait) and (max-height: 680px), (orientation: landscape) and (max-height: 500px) {
+  html.mobile-deck body.playing .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) > .question-panel.game-panel {
+    gap: 3px;
+  }
+  .mobile-deck .game.player-only .so-close-editor { margin-block: 1px; gap: 4px; }
+  .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .question-panel .round-footer {
+    margin-top: 3px; gap: 3px;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .game.player-only .so-close-editor {
+    display: grid;
+    grid-template-columns: minmax(130px, .95fr) minmax(170px, 1.4fr) minmax(90px, .6fr);
+    grid-template-areas: 'wheel steps lock' 'wheel entry lock';
+    align-items: center;
+  }
+  .game.player-only .so-close-editor .so-close-wheel {
+    grid-area: wheel; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: repeat(2, 1fr);
+  }
+  .game.player-only .so-close-wheel > button { grid-column: 1; align-self: stretch; }
+  .game.player-only .so-close-wheel > button:first-child { grid-row: 1; }
+  .game.player-only .so-close-wheel > button:last-child { grid-row: 2; }
+  .game.player-only .so-close-wheel > .ruler-wheel { grid-column: 2; grid-row: 1 / 3; height: calc(var(--pitch) * 3); }
+  .game.player-only .so-close-wheel .ruler-rows { margin-top: calc(var(--pitch) * -3); }
+  .game.player-only .so-close-precision { grid-area: steps; }
+  .game.player-only .so-close-editor > label { grid-area: entry; display: flex; align-items: center; gap: .5em; }
+  .game.player-only .so-close-editor input { min-width: 0; flex: 1; }
+  .game.player-only .so-close-editor > .button { grid-area: lock; min-height: 48px; }
+  .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .round-footer > .captain-next { flex: 0 1 auto; }
+}
+
+/* A nameplate and lock lamp for each real entrant. Circular frames also work
+   for selfies. A room of thirty wraps without shrinking names to avatar labels. */
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  grid-auto-rows: minmax(44px, auto); height: auto; max-height: 32vh;
+  overflow-y: auto; gap: 7px;
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall > li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: .55em; padding: 6px 9px; border: 1px solid #826640; border-radius: 8px;
+  background: linear-gradient(120deg, #433323, #2a231b); filter: none;
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall > li.is-in {
+  border-color: #83d3bc; box-shadow: inset 3px 0 #83d3bc; background: #20382f;
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall > li > .player-avatar {
+  position: static; width: clamp(30px, 5.2vh, 58px); height: auto; aspect-ratio: 1;
+  border-radius: 50%; border: 1px solid #bb9c70; background-color: #57422b;
+  color: #ffedc5; font-size: clamp(17px, 3vh, 28px);
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall > li > span:not(.player-avatar) {
+  position: static; padding: 0; background: none; text-align: left;
+  font-size: clamp(14px, 2.05vh, 21px); line-height: 1.15; color: #fff0d8;
+}
+.game.host-screen[data-mode="rare"] .rare-wait .face-wall > li > b {
+  position: static; width: 1.45em; height: 1.45em; font-size: 15px;
+}

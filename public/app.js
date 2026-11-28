@@ -38,6 +38,7 @@ import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCa
 import {teamPlayModes, defaultPlayStyle} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
+import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
 import {connectSketchPainter,paintSketchBoard,clearSketch} from './sketch-canvas.js';
 import { openLibrary, savedQuizzes } from './quiz-editor.js';
@@ -309,6 +310,7 @@ function updateQuizRaceVisuals() {
 
 function renderHome() {
   stopNarration();
+  loadLiveArt();
   boardDisplay?.dispose();
   boardDisplay = undefined;
   raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
@@ -1333,6 +1335,7 @@ function render(s) {
     ${Array.from({ length: s.total }, (_, index) => `<i class="${index < completed ? 'done' : index === s.index ? 'current' : ''}"></i>`).join('')}</div>` : '';
   // Once play starts, the TV is locked to the game: chrome hides until summoned.
   const immersive = host && !['lobby', 'waiting'].includes(s.phase);
+  loadLiveArt(['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode);
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
   app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}<div class="game-top">

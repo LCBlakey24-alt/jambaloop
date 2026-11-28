@@ -189,8 +189,29 @@ html body .tile-art:is([data-show="cards"],[data-show="sketch"],[data-show="punc
 
 /* Gameplay panels retain the quieter vector scenes under their content. */
 body .game[data-mode] .game-panel:not(.game-panel .game-panel) {
-  background:linear-gradient(160deg,color-mix(in srgb,var(--id-surface2) 93%,transparent),color-mix(in srgb,var(--id-surface) 96%,transparent)),
-    var(--id-scene) center / cover no-repeat, var(--id-surface) !important;
+  background:var(--stage-panel-wash, linear-gradient(160deg,color-mix(in srgb,var(--id-surface2) 93%,transparent),color-mix(in srgb,var(--id-surface) 96%,transparent))),
+    var(--stage-panel-art, var(--id-scene)) var(--live-set-position, center) / cover no-repeat, var(--id-surface) !important;
+}
+
+/* The TV frames the action in its illustrated set. The phone keeps its
+   original compact surfaces. The quiet centre carries questions and scores. */
+@media (forced-colors: none) {
+  body .game.host-screen.immersive[data-mode] {
+    --stage-panel-art:var(--live-set, var(--id-scene));
+    --stage-panel-wash:linear-gradient(100deg,
+      color-mix(in srgb,var(--id-surface) 52%,transparent),
+      color-mix(in srgb,var(--id-surface2) 93%,transparent) 27%,
+      color-mix(in srgb,var(--id-surface) 94%,transparent) 69%,
+      color-mix(in srgb,var(--id-surface) 55%,transparent));
+  }
+  body .game.host-screen.immersive[data-mode] > .scene-backdrop {
+    background:linear-gradient(var(--live-set-veil, #090c183d),var(--live-set-veil, #090c183d)),
+      var(--live-set, var(--id-scene)) var(--live-set-position, center) / cover no-repeat,
+      var(--live-set-base, var(--id-bg2));
+    opacity:1;
+    mix-blend-mode:normal;
+  }
+  body .game.host-screen.immersive[data-mode] > .scene-backdrop > i { display:none; }
 }
 .lobby-tile { display:grid; place-items:center; flex:none; width:clamp(56px,9vw,92px); aspect-ratio:1; overflow:hidden;
   border-radius:var(--id-radius,10px); border:2px solid var(--id-accent);

@@ -40,8 +40,9 @@ function seats(party, escape, { pickable, action, chosen, barred, mates = [], se
 }
 
 const kicon = name => `<i class="k-icon" style="--icon:url(/icons/kenney/${name}.svg)" aria-hidden="true"></i>`;
-// Renders of Kenney Graveyard Kit models (CC0), made by scripts/render-model-sprites.mjs.
-const graves = ['gravestone-round', 'gravestone-cross', 'gravestone-bevel', 'gravestone-decorative'];
+// Flat public map markers. A fallen seat carries the same marker for every role.
+const grave = '<svg class="blood-grave" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 41h32l3 4H5zM12 39V20a12 12 0 0 1 24 0v19z" fill="#a79caf" stroke="#302337" stroke-width="2"/><path d="M16 37V21a8 8 0 0 1 16 0" fill="none" stroke="#e1cfc3" stroke-width="2"/><path d="m24 19 1.8 4.5 4.2 1.5-4.2 1.6L24 31l-1.6-4.4L18 25l4.4-1.5z" fill="#513e59"/></svg>';
+const publicFangs = '<svg class="blood-vampire" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#482134" stroke="#ae7d83" stroke-width="1.5"/><path d="M9 17q15 8 30 0" fill="none" stroke="#ffadb3" stroke-width="3"/><path d="m11 18 10 4-6 13zm26 0-10 4 6 13z" fill="#fbe4c7"/></svg>';
 const talkingPoints = [
   'Who has been very quiet?', 'Who changed their story?', 'Who is steering the vote?', 'Who seems far too relaxed?',
   'Who accused first, and why?', 'Who has not been suspected yet?',
@@ -58,7 +59,7 @@ function village(party, escape, centre) {
     const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
     const out = !seat.alive;
     return `<li style="left:${(50 + 43 * Math.cos(angle)).toFixed(2)}%;top:${(50 + 39 * Math.sin(angle)).toFixed(2)}%"${out ? ' data-out' : ''}${seat.connected === false && !out ? ' data-away' : ''}>
-      <span class="blood-home">${out ? `<img class="blood-grave" src="/models/sprites/${graves[index % graves.length]}.webp" alt="">` : kicon('structure-house')}<span class="blood-face">${avatarView(seat, escape)}</span></span>
+      <span class="blood-home">${out ? grave : kicon('structure-house')}<span class="blood-face">${avatarView(seat, escape)}</span></span>
       <strong>${escape(seat.name)}</strong>${out && seat.role ? `<b class="blood-tag" data-role="${seat.role}">${roleNames[seat.role]}</b>` : ''}</li>`;
   }).join('');
   return `<div class="blood-village" data-size="${count > 10 ? 'large' : count > 7 ? 'medium' : 'small'}"><ul>${homes}</ul>
@@ -71,7 +72,7 @@ function chronicle(party, escape) {
   const events = fallen.map(seat => `<li data-how="${seat.how}">${kicon(seat.how === 'bitten' ? 'fire' : 'flag-triangle')}<span><small>${seat.how === 'bitten' ? 'Night' : 'Day'} ${seat.fellNight ?? ''}</small>
     <strong>${escape(seat.name)}</strong> ${seat.how === 'bitten' ? 'was bitten' : 'was banished'}${seat.role ? ` · <b class="blood-tag" data-role="${seat.role}">${roleNames[seat.role]}</b>` : ''}</span></li>`).join('');
   return `<aside class="blood-chronicle" aria-label="The story so far">
-    <div class="blood-stats"><div data-kind="vampires"><img class="blood-vampire" src="/models/sprites/character-vampire.webp" alt=""><strong>${party.hiding ?? party.counts.vampire}</strong><span>${(party.hiding ?? party.counts.vampire) === 1 ? 'vampire' : 'vampires'} still hiding</span></div>
+    <div class="blood-stats"><div data-kind="vampires">${publicFangs}<strong>${party.hiding ?? party.counts.vampire}</strong><span>${(party.hiding ?? party.counts.vampire) === 1 ? 'vampire' : 'vampires'} still hiding</span></div>
       <div data-kind="village">${kicon('structure-house')}<strong>${party.aliveCount}</strong><span>still in the village</span></div></div>
     <h2>The story so far</h2>
     ${events ? `<ol>${events}</ol>` : '<p class="blood-quiet">Nobody has fallen yet.</p>'}</aside>`;

@@ -19,15 +19,8 @@ export function potatoSpot(seat) {
 
 const percent = value => value.toFixed(2) + '%';
 
-// An original, hand-drawn style potato: lumpy body, eyes and rising steam.
-export const potatoSvg = `<svg class="hot-potato-art" viewBox="0 0 120 110" aria-hidden="true" focusable="false">
-  <defs><radialGradient id="potato-skin" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#f3c27a"/><stop offset=".55" stop-color="#c98a43"/><stop offset="1" stop-color="#7c4a1f"/></radialGradient></defs>
-  <g class="hot-potato-steam" fill="none" stroke="#fff3" stroke-width="5" stroke-linecap="round">
-    <path d="M42 26c-6-7 4-11-2-19"/><path d="M60 22c-6-7 4-11-2-19"/><path d="M78 26c-6-7 4-11-2-19"/></g>
-  <path d="M20 66c-6-20 10-36 32-38 13-1 22 3 34 2 18-1 30 14 28 32-2 21-20 36-49 37-28 1-40-14-45-33z" fill="url(#potato-skin)" stroke="#5b3413" stroke-width="3"/>
-  <g fill="#6d3f17" opacity=".75"><ellipse cx="44" cy="58" rx="4" ry="2.6"/><ellipse cx="74" cy="52" rx="3.4" ry="2.2"/><ellipse cx="86" cy="76" rx="4" ry="2.4"/><ellipse cx="55" cy="84" rx="3" ry="2"/><ellipse cx="33" cy="78" rx="2.6" ry="1.8"/></g>
-  <path d="M34 48c8-6 18-8 26-6" stroke="#fff8" stroke-width="4" stroke-linecap="round" fill="none"/>
-</svg>`;
+// The illustrated film prop is decorative. Holder and countdown are live text.
+export const potatoArt = '<img class="hot-potato-art" src="/live-art/spud-in-flight.webp" width="320" height="153" alt="" draggable="false">';
 
 /** The circle of players with the potato in front of the current holder. */
 export function potatoCircleView(party, escape, avatarView) {
@@ -45,7 +38,7 @@ export function potatoCircleView(party, escape, avatarView) {
       <h1>${escape(party.holder.name)} has the potato</h1>
       <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p>
     </div>
-    <div class="hot-potato" data-potato-holder="${escape(party.holder.id)}" style="--x:${percent(spot.x)};--y:${percent(spot.y)}"><div class="hot-potato-pulse">${potatoSvg}</div></div>
+    <div class="hot-potato" data-potato-holder="${escape(party.holder.id)}" style="--x:${percent(spot.x)};--y:${percent(spot.y)}"><div class="hot-potato-pulse">${potatoArt}</div></div>
   </div>`;
 }
 

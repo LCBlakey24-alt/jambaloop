@@ -4,30 +4,28 @@ import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
 
-test('each setup has readable instructions, and only existing videos are offered on request', () => {
+test('every game setup has an on-demand film, poster, timed English captions and written rules', () => {
   for (const [mode] of modes) {
     const html = explainer(mode, true);
     assert.doesNotMatch(html, /undefined|autoplay/i, mode);
     assert.match(html, /How to play/);
-    const video = html.match(/src="(\/videos\/[^"]+\.mp4)"/);
-    if (video) {
-      assert.ok(existsSync(new URL('../public' + video[1], import.meta.url)), mode);
-      assert.match(html, mode === 'tracks' ? /English captions available/ : /Video contains music/);
-      assert.match(html, /<ol>/);
-      assert.match(html, /preload="none"/);
+    assert.match(html, /controls playsinline preload="none"/);
+    assert.match(html, /<ol>/);
+    for (const ext of ['mp4','jpg','vtt']) {
+      const path = `/videos/${mode}.${ext}`;
+      assert.ok(html.includes(path), path);
+      assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
     }
+    assert.match(html, /kind="captions"[^>]+srclang="en"[^>]+default/);
+    const captions = readFileSync(new URL(`../public/videos/${mode}.vtt`, import.meta.url), 'utf8');
+    assert.match(captions, /^WEBVTT/);
+    assert.ok((captions.match(/ --> /g) || []).length >= 5, mode);
   }
+  assert.equal(explainer('missing-game', true), '');
 });
 
-test('Fork offers a native English caption track for its narrated film and explains individual scoring', () => {
-  const html = explainer('tracks', true);
-  const path = html.match(/<track kind="captions" src="([^"]+)" srclang="en" label="English" default>/)?.[1];
-  assert.equal(path, '/videos/tracks.vtt');
-  const captions = readFileSync(new URL('../public' + path, import.meta.url), 'utf8');
-  assert.match(captions, /^WEBVTT/);
-  assert.match(captions, /\d{2}:\d{2}\.\d{3} --> /);
-  assert.match(html, /Each player on the spared team earns 100 points/);
-  assert.doesNotMatch(explainer('classic', true), /<track /);
+test('Fork explains how each player on the spared track scores', () => {
+  assert.match(explainer('tracks', true), /Each player on the spared team earns 100 points/);
 });
 
 test('Fork practice describes the card phases and the rotating driver', () => {

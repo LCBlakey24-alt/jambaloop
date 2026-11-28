@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { gameGuides } from '../public/guide-scripts.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=document-user-activation-required'] });
 const errors = [];
 const watch = page => { page.on('pageerror', error => errors.push(error.message)); page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()); }); };
 const api = await browser.newContext();
@@ -15,7 +15,7 @@ const call = async (path, key, data) => (await api.request.post(site + '/api/roo
 const read = async (code, key) => (await api.request.get(site + '/api/rooms/' + code, { headers: { 'x-game-key': key } })).json();
 try {
   const tv = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); watch(tv);
-  await tv.goto(site, { waitUntil: 'domcontentloaded' });
+  await tv.goto(site + '/?tv', { waitUntil: 'domcontentloaded' });
   await tv.locator('[data-action="party"]').first().click();
   await tv.locator('[data-gather-tv]').waitFor({ timeout: 15000 });
   const { code, key: host } = JSON.parse(await tv.evaluate(() => sessionStorage.getItem('quizmas-session')));
@@ -32,8 +32,15 @@ try {
   // 1. Pick the game in view: the guide opens on the TV.
   await phone.locator('[data-action="picker-play"]').click();
   await tv.locator('.guide-show').waitFor({ timeout: 8000 });
-  assert.equal(await tv.locator('.guide-stage').getAttribute('data-scene'), 'title');
-  await tv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.length > 5, null, { timeout: 8000 });
+  await tv.waitForFunction(() => {
+    const film = document.querySelector('.guide-cinema video');
+    return film?.currentTime > 0 && film.textTracks[0]?.cues?.length > 0;
+  }, null, { timeout: 15000 });
+  assert.equal(await phone.locator('.guide-cinema video').count(), 0);
+  await tv.locator('.guide-film-toggle').click();
+  assert.ok(await tv.locator('.guide-cinema video').evaluate(video => video.paused));
+  await tv.locator('.guide-film-toggle').click();
+  await tv.waitForFunction(() => !document.querySelector('.guide-cinema video')?.paused);
   await phone.locator('.guide-phone-note').waitFor({ timeout: 8000 });
   await tv.waitForTimeout(1500);
   await tv.screenshot({ path: 'browser-screenshots/guide/flow-tv.png' });
@@ -46,9 +53,60 @@ try {
   assert.equal(await phone.locator('.guide-phone-note').count(), 0);
   await tv.locator('[data-action="guide-play"]').first().click();
   await tv.locator('.guide-show').waitFor({ timeout: 8000 });
-  await tv.locator('.guide-skip').click();
+  await tv.keyboard.press('ArrowRight');
+  assert.ok(await tv.locator('.guide-skip').evaluate(button => button === document.activeElement));
+  await tv.keyboard.press('Enter');
   await tv.locator('.guide-show').waitFor({ state: 'detached', timeout: 8000 });
-  console.log('PASS: the captain skips from their phone, and How to play replays it');
+  console.log('PASS: the captain skips from their phone, and the TV replays and skips with the remote');
+
+  // Let the media element fire a real ended event at the tail of the replay.
+  await tv.locator('[data-action="guide-play"]').first().click();
+  await tv.waitForFunction(() => document.querySelector('.guide-cinema video')?.currentTime > 0);
+  await tv.locator('.guide-cinema video').evaluate(video => { video.currentTime = video.duration - 0.35; });
+  await tv.locator('.guide-show').waitFor({ state: 'detached', timeout: 8000 });
+  assert.ok(!(await read(code, host)).briefing, 'end releases the room briefing');
+  console.log('PASS: the film ending returns the connected room to the lobby');
+
+  // A TV without the film can still run and skip the narrated scene guide.
+  await tv.route('**/videos/*.mp4', route => route.fulfill({ status: 404, body: '' }));
+  await tv.locator('[data-action="guide-play"]').first().click();
+  await tv.locator('.guide-stage[data-scene="title"]').waitFor({timeout:12000});
+  await tv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.length > 5);
+  await tv.locator('.guide-skip').click();
+  await tv.locator('.guide-show').waitFor({state:'detached'});
+  await tv.unroute('**/videos/*.mp4');
+
+  await tv.emulateMedia({reducedMotion:'reduce'});
+  await tv.locator('[data-action="guide-play"]').first().click();
+  await tv.locator('.guide-stage').waitFor();
+  assert.equal(await tv.locator('.guide-cinema').count(), 0);
+  await tv.locator('.guide-skip').click();
+  await tv.locator('.guide-show').waitFor({state:'detached'});
+  await tv.emulateMedia({reducedMotion:'no-preference'});
+  console.log('PASS: failed media and reduced motion both use the narrated scene guide');
+
+  // A restored TV has no sticky user activation. Load a fresh document and
+  // call the player from its own module script so this is a real policy denial.
+  const fresh = await browser.newContext();
+  const restored = await fresh.newPage(); watch(restored);
+  await restored.route('**/film-policy-check', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html><body><script type="module">
+      import { openFilmGuide } from '/game-film.js';
+      window.fellBack = false;
+      window.player = openFilmGuide(document.body, 'classic', 'Classic Quiz', {
+        onFallback() { window.fellBack = true; }, onMusic() {}, onSkip() {}, onEnd() {},
+      });
+    </script>`
+  }));
+  await restored.goto(site + '/film-policy-check');
+  await restored.getByRole('button', {name: 'Play film', exact: true}).waitFor();
+  assert.ok(await restored.locator('.guide-film-toggle').evaluate(button => button === document.activeElement));
+  await restored.keyboard.press('Enter');
+  await restored.waitForFunction(() => document.querySelector('video')?.currentTime > 0);
+  assert.equal(await restored.evaluate(() => window.fellBack), false);
+  await fresh.close();
+  console.log('PASS: remote Select starts the film on a TV that blocks autoplay');
 
   // 3. Every scene of every guide draws.
   const { openGuide } = await tv.evaluate(async () => { window.guideShow = await import('/guide-show.js'); return { openGuide: true }; });

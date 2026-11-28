@@ -5,6 +5,12 @@ on:
       - 'public/home-*'
       - 'public/index.html'
       - 'public/app.js'
+      - 'public/videos/**'
+      - 'public/game-film.js'
+      - 'public/learning.js'
+      - 'public/guide-scripts.js'
+      - 'public/duo-recordings.js'
+      - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
       - 'public/room-avatars.js'
       - 'server.js'
@@ -126,6 +132,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
+          node scripts/film-library-browser.mjs
           node scripts/board-team-browser.mjs
           node scripts/fork-browser.mjs
           node scripts/same-page-browser.mjs

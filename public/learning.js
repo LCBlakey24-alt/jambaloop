@@ -1,3 +1,4 @@
+import { filmPlayer } from './game-film.js';
 import { modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
@@ -8,7 +9,7 @@ const summaries = {
   wheel: 'The host spins for a category before each question. Everyone answers on their phone.',
   board: 'Roll the die from your phone. Its face sets the move, base points and difficulty. The space you land on sets the genre.',
   dice: 'A pair of dice sets the multiplier for the whole room. Totals of 2–6 score ×1, 7–10 score ×2, and 11–12 score ×3.',
-  punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points.' ,
+  punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. Vote for the bluff: a correct vote earns 100 points, while an uncaught bluff earns 100 escape points. Roles rotate and scores carry into the finale.',
@@ -26,23 +27,15 @@ const summaries = {
   sketch: 'Choose three, five or seven rounds. One artist receives a secret word or silly scene and draws on a phone while the sketch appears live on TV. Everyone else guesses privately. The first correct guess earns 150 points, then 100 and 75; the artist earns 50 if somebody recognises the drawing.',
 };
 
-const videoModes = new Set(['classic', 'wheel', 'board', 'dice', 'knockout', 'punchline', 'cards', 'tracks', 'bluff', 'potato', 'showdown']);
-
 export function explainer(mode, play) {
   const game = modes.find(([id]) => id === mode);
   if (!game) return '';
   const title = game[1];
   const steps = launcherCopy(mode).steps;
-  const summary = summaries[mode] || steps.join(' ');
-  const narrated = mode === 'tracks';
-  const note = narrated ? 'Narrated by Max and Poppy. English captions available.' : 'Video contains music. Instructions are below.';
-  const video = videoModes.has(mode) ? `
-    <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
-      <source src="/videos/${mode}.mp4" type="video/mp4">
-      ${narrated ? '<track kind="captions" src="/videos/tracks.vtt" srclang="en" label="English" default>' : ''}
-    </video><p class="explainer-video-note">${note}</p>` : '';
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${video}<p>${summary}</p>${video ? `<ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>` : ''}</details>`;
+    ${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>
+    ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
+    <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }
 
 export const samples = {

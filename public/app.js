@@ -28,9 +28,10 @@ import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
 import { momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { openFilmGuide } from './game-film.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playTowerImpact } from './sound-cues.js';
-import { duckMusic, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
+import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -1848,9 +1849,22 @@ function showGuide(s) {
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
   const script=panel?panelGuide:gameGuides[mode];
-  guide = openGuide(document.body, mode, { script, onSkip: () => briefingAction('skip') });
-  guide.line(0);
-  playScript(panel?'guide-panel':'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: () => briefingAction('end') });
+  const onSkip = () => briefingAction('skip');
+  const onEnd = () => briefingAction('end');
+  const playScenes = () => {
+    guide = openGuide(document.body, mode, { script, onSkip });
+    guide.line(0);
+    playScript(panel ? 'guide-panel' : 'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: onEnd });
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    playScenes();
+    return;
+  }
+  stopNarration();
+  guide = openFilmGuide(document.body, mode, modes.find(([id]) => id === mode)[1], {
+    onSkip, onEnd, onFallback: playScenes, onMusic: muteMusicForFilm,
+    scoreSetting: mode === 'rare' ? (panel ? 'UK panel scoring' : 'Room scoring') : '',
+  });
 }
 function closeGuide() {
   if (!guide) return;

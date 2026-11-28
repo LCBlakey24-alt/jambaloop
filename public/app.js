@@ -1304,6 +1304,9 @@ function render(s) {
   const stage = enter && !animateRoll ? null : app.querySelector('#board-stage, .wheel-frame');
   const backdrop = enter ? null : app.querySelector('.scene-backdrop');
   const focused = document.activeElement;
+  const sketchDraft = !enter && s.phase === 'sketch-draw' && app.querySelector('#sketch-guess-input');
+  const sketchCaret = sketchDraft && sketchDraft === focused
+    ? [sketchDraft.selectionStart, sketchDraft.selectionEnd, sketchDraft.selectionDirection] : null;
   const guideWasOpen = !enter && !host && s.phase === 'lobby' && Boolean(app.querySelector('.player-game-guide')?.open);
   const guideHadFocus = guideWasOpen && Boolean(focused?.closest('.player-game-guide'));
   // Re-rendering an unchanged live phase must not jump the player to the top
@@ -1437,6 +1440,18 @@ function render(s) {
     const textarea = app.querySelector('#bluff-form textarea');
     textarea?.focus({ preventScroll: true });
     textarea?.setSelectionRange(...writing);
+  }
+  // Other players solving a drawing update the shared count while this phone
+  // is still typing. Keep its unsubmitted guess until its own attempt changes.
+  if (sketchDraft && Number(sketchDraft.dataset.attempts) === s.party.guessesMade) {
+    const input = app.querySelector('#sketch-guess-input');
+    if (input) {
+      input.replaceWith(sketchDraft);
+      if (sketchCaret) {
+        sketchDraft.focus({ preventScroll: true });
+        sketchDraft.setSelectionRange(...sketchCaret);
+      }
+    }
   }
   updateSoCloseReveal(s);
   if (enter && /^(lobby|ready|question|reveal|score-break|finished|party-)/.test(s.phase)) {

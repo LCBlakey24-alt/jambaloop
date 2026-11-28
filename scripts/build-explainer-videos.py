@@ -3,12 +3,12 @@
 
 Run from any directory with Node, ffmpeg and Pillow installed:
     python scripts/build-explainer-videos.py
-Set JAMBALOOP_VIDEOS=tracks,board to rebuild a subset. The slide copy for most
-games comes from launcherCopy. Verify the three overrides below whenever rules
+The Fork film also uses numpy. Set JAMBALOOP_VIDEOS=tracks,board to rebuild a subset. The slide copy for most
+games comes from launcherCopy. Verify the overrides below whenever rules
 change. Music, cover art and fonts are existing self-hosted Jambaloop assets.
 """
 
-import atexit, json, os, shutil, subprocess, tempfile
+import atexit, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageDraw, ImageFont
@@ -44,11 +44,6 @@ new = {
         "Wrong and missed answers cost a life. Eliminated players can watch.",
         "Six levels get harder. If several players survive, a closest-number question decides it.",
     ],
-    "tracks": [
-        "A new Trolley Driver takes the lever each round. Everyone gets a turn.",
-        "The other players form two teams. Choose a good card, sabotage the other track, then add another good card.",
-        "The Driver chooses which track gets hit. The spared team scores. Teams and hands change next round.",
-    ],
     "showdown": [
         "Players join two to four balanced teams.",
         "Everyone answers on their own phone.",
@@ -59,6 +54,9 @@ new = {
 
 def run(game):
     id = game["id"]
+    if id == "tracks":
+        subprocess.run([sys.executable, str(root / "scripts/build-fork-film.py")], check=True)
+        return id
     steps = new.get(id, game["steps"])
     ink = {"cards": "#ff9ab8", "punchline": "#ff9a98"}.get(id, game["accent"])
     bg = game["bg"][1]

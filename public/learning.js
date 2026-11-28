@@ -10,7 +10,7 @@ const summaries = {
   dice: 'A pair of dice sets the multiplier for the whole room. Totals of 2–6 score ×1, 7–10 score ×2, and 11–12 score ×3.',
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
-  tracks: 'A different Trolley Driver takes the lever each round. The other players split into two teams and choose good, sabotage and final defence cards. The Driver chooses which track is hit, and the spared team scores.',
+  tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. Vote for the bluff: a correct vote earns 100 points, while an uncaught bluff earns 100 escape points. Roles rotate and scores carry into the finale.',
   potato: 'One phone at a time has the potato. Get a question right to pass it. Whoever holds it when the shared two-minute timer ends loses.',
   showdown: 'Join a balanced team and answer on your own phone. Each team scores the average of its players’ points. The highest team score wins.',
@@ -34,10 +34,13 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   const summary = summaries[mode] || steps.join(' ');
+  const narrated = mode === 'tracks';
+  const note = narrated ? 'Narrated by Max and Poppy. English captions available.' : 'Video contains music. Instructions are below.';
   const video = videoModes.has(mode) ? `
-    <video aria-label="How to play ${title}. The video has music and the steps are written below." controls playsinline preload="none" poster="/videos/${mode}.jpg">
+    <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
       <source src="/videos/${mode}.mp4" type="video/mp4">
-    </video><p class="explainer-video-note">Video contains music. Instructions are below.</p>` : '';
+      ${narrated ? '<track kind="captions" src="/videos/tracks.vtt" srclang="en" label="English" default>' : ''}
+    </video><p class="explainer-video-note">${note}</p>` : '';
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
     ${video}<p>${summary}</p>${video ? `<ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>` : ''}</details>`;
 }
@@ -90,7 +93,7 @@ const demonstrations = {
   ],
   tracks: [
     ['Defend your track', 'Your team picks a good card for its own track.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],
-    ['The Driver decides', 'In a real round, each team also plays one sabotage card and one final defence card. The Trolley Driver chooses which track gets hit. The spared team scores.', []],
+    ['The Driver decides', 'In a real round, each team also plays one sabotage card and one final defence card. The Trolley Driver chooses which track gets hit. Each player on the spared team earns 100 points.', []],
   ],
   debate: [
     ['Take the floor','Choose a side for a practice debate.', ['A beach holiday','A city break']],

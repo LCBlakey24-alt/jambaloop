@@ -47,6 +47,9 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.doesNotMatch(activity, /saveState|restoreState/);
   assert.match(activity, /state\.putString\(SAVED_PAGE, lastPage\);/);
   assert.match(activity, /String saved = state == null \? null : state\.getString\(SAVED_PAGE\);\s+if \(PageRecovery\.onSite\(saved, HOST\)\)/);
+  // A failed load's late "finished" call cannot switch OK off on the offline notice.
+  assert.match(activity, /public void onPageFinished\(WebView v, String url\) \{\s+if \(v != web \|\| loadFailed\) return;/);
+  assert.equal((activity.match(/loadFailed = true;\s+showNotice\(OFFLINE\);/g) ?? []).length, 2, 'both error callbacks mark the load failed');
   // OK on a notice tries again and starts the count afresh.
   assert.match(activity, /notice = false;\s+recovery\.reset\(\);\s+web\.loadUrl\(PageRecovery\.reopen\(lastPage, HOME, HOST, "retry"\)\);/);
   const recovery = read('app/src/main/java/com/rookiequest/jambaloop/PageRecovery.java');

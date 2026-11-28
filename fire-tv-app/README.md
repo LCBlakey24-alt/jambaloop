@@ -17,6 +17,8 @@ updating when the games change.
   "Jambaloop had to stop", and OK tries again, so a page that keeps running out of memory cannot reload in a
   loop. If Fire OS closes the app in the background, only the page address is saved and reopened.
   `check/PageRecoveryCheck.java` checks those rules in CI.
+  Fire OS reports a stopped page engine only on Android 8.0 or later (Fire OS 7, such as the owner's stick on
+  Fire OS 7.7). Older Fire OS 5 and 6 sticks do not get that recovery; there the app closes as before.
 - **Which build is served:** `public/tv.apk` is still the 1.1 build. The 1.2 source has not been installed on a
   real stick yet. After a physical test, replace `public/tv.apk` with the 1.2 build artifact from the Fire TV app
   workflow, signed as before.

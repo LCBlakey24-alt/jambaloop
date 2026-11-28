@@ -2,6 +2,7 @@ package com.rookiequest.jambaloop;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -50,6 +51,8 @@ public class MainActivity extends Activity {
     private String lastPage = HOME;
     /** A notice (offline, or had to stop) is on screen: OK opens the last page again. */
     private boolean notice;
+    /** The Jambaloop page now loading failed. Its late "finished" call must not switch OK off on the notice. */
+    private boolean loadFailed;
 
     private static String noticePage(String title, String line) {
         return "<html><body style=\"margin:0;background:#101226;color:#fff;font-family:sans-serif;"
@@ -107,18 +110,27 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPageStarted(WebView v, String url, Bitmap favicon) {
+                if (v == web && PageRecovery.onSite(url, HOST)) loadFailed = false;
+            }
+
+            @Override
             public void onReceivedError(WebView v, int code, String description, String url) {
-                if (v == web) showNotice(OFFLINE);
+                if (v != web) return;
+                loadFailed = true;
+                showNotice(OFFLINE);
             }
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest request, WebResourceError error) {
-                if (v == web && Build.VERSION.SDK_INT >= 21 && request.isForMainFrame()) showNotice(OFFLINE);
+                if (v != web || Build.VERSION.SDK_INT < 21 || !request.isForMainFrame()) return;
+                loadFailed = true;
+                showNotice(OFFLINE);
             }
 
             @Override
             public void onPageFinished(WebView v, String url) {
-                if (v != web) return;
+                if (v != web || loadFailed) return;
                 if (PageRecovery.onSite(url, HOST)) {
                     notice = false;
                     lastPage = url;

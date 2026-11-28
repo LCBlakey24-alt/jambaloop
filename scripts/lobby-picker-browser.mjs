@@ -96,9 +96,12 @@ try{
   const tileCount = await captain.locator('.carousel-card').count();
   for (let step = 0; step < tileCount; step++) {
     if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
+    const before = await currentTile.getAttribute('data-mode');
     const browsed = captain.waitForResponse(r => r.url().endsWith('/browse') && r.request().method() === 'POST');
     await previous.tap();
     assert.ok((await browsed).ok(), 'captain can navigate the shared carousel');
+    // The reply can arrive before the shelf redraws: read the new current card, not the old one.
+    await captain.waitForFunction(mode => document.querySelector('.carousel-card[aria-current]')?.dataset.mode !== mode, before, {timeout: 5000});
   }
   assert.equal(await currentTile.getAttribute('data-mode'), 'dontlook');
   const configured = captain.waitForResponse(r => r.url().endsWith('/configure') && r.request().method() === 'POST');

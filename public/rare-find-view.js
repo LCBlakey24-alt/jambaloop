@@ -68,7 +68,7 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
   stage=finalRows(s,escape,host);
   if(canControl)footer=`<div class="rare-footer">${replayButtons(s,icons)}</div>`;
  }else{
-  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ORIGINAL CHALLENGE</span>
+  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ${p.panelSize ? 'UK RESEARCH PANEL' : 'ROOM RARITY'}</span>
     <h1>${escape(p.prompt)}</h1>
     <p>${p.panelSize?(review?'Match a spelling to its listed answer for full credit. An unlisted valid answer earns 20 base points.':write?'Choose quietly. Score more when fewer of the 20 UK participants named your answer. A shared answer costs 5 points.':'Out of 20 UK participants, how many named each answer in one minute?'):write?'Try for a valid answer nobody else will choose. Unique: 200 pts · two matches: 100 each · 3+: 50 each.':
       review?'Unrecognised entries must be checked before any round results can be revealed.':

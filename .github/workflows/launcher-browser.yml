@@ -181,7 +181,7 @@ jobs:
       matrix:
         include:
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff sketch bloodmoon
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot sketch bloodmoon
           - group: Quiz
             suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
           - group: Racing

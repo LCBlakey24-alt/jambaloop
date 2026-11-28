@@ -131,3 +131,11 @@ Before a new **home-page game tile** is approved, its design document must answe
 - A wrong prediction or an equal rank ends the turn, loses the run and preserves the bank. A Joker wipes both the run and the bank. A first-card Joker can be replaced before the penalty. Keeping it or drawing another Joker on the replacement wipes the bank.
 - At **bank + run = target − 5**, this is the final banking opportunity. At 15 against 20, bank or push. From 16 through 19 banking is locked. Reach 20 combined to win immediately. The corresponding last-bank totals are 25 and 35.
 - The TV shows the current card, bank and run. Only the active phone can replace, choose higher/lower or bank. The future draw stays on the server. Confirm the Joker count in a physical-deck playtest before tuning the odds.
+
+### Marble Race — Switchback Circuit playtest
+
+Run `npm start` and open `/marble-preview/` on the development branch. This single-device practice heat tests one question for game night: is it fun to watch your marble and choose the moment for one boost? Lagoon races three labelled computer opponents on a downhill switchback. Each heat draws new sector speeds for all four entrants. Any boost helps; timing it near the centre of one of the three gold gates earns more speed. Finish order uses elapsed race time, including the boost. Replay starts a fresh heat.
+
+The course uses seven models and the colour atlas from Kenney’s **Marble Kit 2.0**. The original CC0 notice is in `public/marble-preview/assets/License.txt`. The game loads these models only on its preview page. Reduced motion and devices without WebGL use the same race clock and finish order on a flat track display.
+
+For a room playtest, the proposed next step is to let each phone own a marble and send one boost to the room server. Keep the TV on the action, restore a returning player's charge state, and test how network delay affects gate timing. Compare this with the spectator version where the group predicts a winner. The preview is separate from the 26-game room catalogue.

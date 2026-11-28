@@ -406,22 +406,49 @@ function finishRanks(room, rows, compare) {
   return orderedFinishRanks(rows, compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
 }
 
+// Every returned place is keyed by the stable player ID, including team awards.
+function nightPlacings(room) {
+  // These games form their own sides. Their final verdict includes tie-breaks
+  // (answers and mistakes, or fewer passes) that raw player points do not encode.
+  if (room.mode === 'catchup' || room.mode === 'dontlook') {
+    const outcome = publicParty(room, room.host);
+    const sides = outcome?.sides ?? outcome?.teams;
+    if (sides?.length === 2) {
+      const places = new Map();
+      for (const side of sides) {
+        const place = outcome.champion === null || side.id === outcome.champion ? 1 : 2;
+        for (const member of side.members) places.set(member.id, place);
+      }
+      return places;
+    }
+  }
+  // Fork teams change each round and the final Driver has no track. Their
+  // accumulated individual points decide the match. Quiz Race uses finish order.
+  const stableTeams = room.teams.length && room.mode !== 'tracks' && room.mode !== 'quizrace' &&
+    (room.playStyle === 'teams' || room.mode === 'board');
+  if (stableTeams) {
+    const compare = finalTeamOrder(room);
+    const teamRanks = placementRanks([...room.teams].sort(compare), compare);
+    const places = new Map();
+    for (const team of room.teams) {
+      for (const member of team.members) places.set(member.id, teamRanks.get(team.id));
+    }
+    return places;
+  }
+  return finishRanks(room, rankings(room), comparePlayers);
+}
+
 function recordNightResult(room) {
   if (room.phase !== 'finished' || room.night.lastScoredGame === room.game) return;
-  const teamResult = room.teams.length && room.mode !== 'quizrace' &&
-    (room.playStyle === 'teams' || room.mode === 'board');
-  const compare = teamResult ? compareTeams(room.mode, room.boardLength) : comparePlayers;
-  const rows = teamResult ? [...room.teams].sort(compare) : rankings(room);
-  // Quiz Race players all approach 100 score at the finish line. Use their
-  // actual race finishing order; point-based games still preserve shared places.
-  const ranks = teamResult ? placementRanks(rows, compare) : finishRanks(room, rows, compare);
+  const ranks = nightPlacings(room);
   const caught = caughtHolder(room);
+  const winners = new Set();
+  const byPlayer = new Map(room.night.standings.map(entry => [entry.id, entry]));
 
   for (const player of room.players.values()) {
-    const resultId = teamResult ? player.team : player.id;
-    const placing = ranks.get(resultId);
+    const placing = ranks.get(player.id);
     if (!placing) continue;
-    let standing = room.night.standings.find(entry => entry.id === player.id);
+    let standing = byPlayer.get(player.id);
     if (!standing) {
       standing = {id: player.id, name: player.name, avatar: player.avatar, stars: 0, wins: 0, podiums: 0, games: 0};
       room.night.standings.push(standing);
@@ -431,17 +458,17 @@ function recordNightResult(room) {
     standing.games++;
     const award = nightAward(placing, player.id === caught);
     standing.stars += award.stars;
-    if (award.win) standing.wins++;
+    if (award.win) {
+      standing.wins++;
+      winners.add(player.id);
+    }
     if (award.podium) standing.podiums++;
   }
   room.night.standings.sort((a, b) => b.stars - a.stars || b.wins - a.wins || a.name.localeCompare(b.name));
   room.night.results.push({
     game: room.game,
     mode: room.mode,
-    winners: room.night.standings.filter(entry => {
-      const player = [...room.players.values()].find(candidate => candidate.id === entry.id);
-      return player && ranks.get(teamResult ? player.team : player.id) === 1;
-    }).map(entry => entry.id),
+    winners: room.night.standings.filter(entry => winners.has(entry.id)).map(entry => entry.id),
   });
   room.night.results = room.night.results.slice(-24);
   room.night.lastScoredGame = room.game;
@@ -615,18 +642,29 @@ app.post('/api/rooms/:code/party', (req, res) => {
   res.sendStatus(status);
 });
 
+// A Knockout team can have the most points and still lose all its hearts.
+// Use the same survival result on the TV and when awarding Games Night stars.
+function finalTeamOrder(room) {
+  const comparePoints = compareTeams(room.mode, room.boardLength);
+  if (room.mode !== 'knockout') return comparePoints;
+  const living = new Map();
+  for (const player of room.players.values()) {
+    if (player.lives > 0) living.set(player.team, (living.get(player.team) ?? 0) + 1);
+  }
+  return (a, b) => {
+    const aliveA = living.get(a.id) ?? 0;
+    const aliveB = living.get(b.id) ?? 0;
+    if (aliveA || aliveB) return aliveB - aliveA;
+    return comparePoints(a, b);
+  };
+}
+
 function winningTeams(room) {
   if (room.mode === 'quizrace' && room.race) {
     const winner = room.league ? room.players.get(leagueTable(room)[0]?.key)?.id : racePlacings(room.race)[0]?.id;
     return room.teams.filter(team => team.members.some(member => member.id === winner)).map(team => team.id);
   }
-  if (room.mode === 'knockout') {
-    const living = team => team.members.filter(member =>
-      [...room.players.values()].some(player => player.id === member.id && player.lives > 0)).length;
-    const count = Math.max(...room.teams.map(living));
-    if (count > 0) return room.teams.filter(team => living(team) === count).map(team => team.id);
-  }
-  const compare = compareTeams(room.mode,room.boardLength);
+  const compare = finalTeamOrder(room);
   const ordered = [...room.teams].sort(compare);
   return ordered.filter(team => compare(team, ordered[0]) === 0).map(team => team.id);
 }

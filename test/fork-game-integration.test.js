@@ -124,7 +124,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
   });
 });
 
-test('every joined player drives once before the game ends',async()=>{
+test('every player drives once, and the last Driver can win Games Night on earlier points',async()=>{
   await liveServer(async({makeRoom})=>{
     const room=await makeRoom(3,7);
     await room.advance();
@@ -144,7 +144,10 @@ test('every joined player drives once before the game ends',async()=>{
         await room.advance();
       }
       assert.equal((await room.state()).phase,'party-judge');
-      await room.party(room.keys[driver],'judge',{track:round%2});
+      // Spare the final Driver while they are still playing for a track.
+      const finalDriver = states.at(-1);
+      const track = finalDriver.party.driverTurn ? 0 : 1 - finalDriver.player.team;
+      await room.party(room.keys[driver],'judge',{track});
       assert.equal((await room.state()).phase,'party-reveal');
       await room.advance();
     }
@@ -152,6 +155,12 @@ test('every joined player drives once before the game ends',async()=>{
     const finished=await room.state();
     assert.equal(finished.phase,'finished');
     assert.equal(finished.playerCount,3);
+    const finalDriver = (await room.state(room.keys.at(-1))).player;
+    assert.equal(finalDriver.team, undefined);
+    assert.equal(finalDriver.score, 200);
+    assert.equal(finished.players[0].id, finalDriver.id);
+    assert.deepEqual(finished.night.results[0].winners, [finalDriver.id]);
+    assert.deepEqual(finished.night.standings.map(row => row.stars), [3, 2, 1]);
   });
 });
 

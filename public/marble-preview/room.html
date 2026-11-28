@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10262b">
+<title>Marble Race · Jambaloop</title>
+<link rel="icon" href="/branding/jambaloop-icon.png">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="./room.css">
+<link rel="stylesheet" href="/tv-screen.css">
+</head>
+<body>
+<main>
+<header><a href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="1561" height="324"></a><a href="./" id="practice">Solo practice ↗</a></header>
+<section id="entry">
+  <div class="intro"><p class="label">Race with phones</p><h1>Marble<br>Race</h1><p class="lead">Pick a marble. Three boosts, three jumps. First across the finish wins.</p>
+    <div class="race-stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="entry-controls">
+    <section id="host-area"><h2>Big screen</h2><p id="host-info">Open the starting grid for your group.</p><button class="gold" id="host-room" type="button">Host a race</button></section>
+    <form id="join-form"><h2>Join on your phone</h2>
+      <label>Room code <input id="join-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+      <label>Your name <input id="join-name" maxlength="24" autocomplete="nickname" required></label>
+      <button id="join-room" type="submit">Join race</button>
+    </form>
+  </div>
+</section>
+<section id="room" hidden>
+  <div class="room-heading"><div><p class="label" id="phase-label"></p><h1 id="phase-heading" tabindex="-1"></h1></div>
+    <div class="code-plate"><small>Room</small><strong id="code"></strong></div></div>
+  <div class="room-grid">
+    <section id="join-panel" class="panel" hidden><div><h2>Join the starting grid</h2><p>Scan with your phone and pick a marble.</p><a id="invite"></a></div><img id="qr" width="220" height="220" alt="Scan to join this Marble Race"></section>
+    <section id="pick-panel" class="panel" hidden><h2>Your marble</h2><div id="picks" role="group" aria-label="Choose a marble"></div><div id="pick-pages" hidden><button id="previous-picks" aria-label="Previous marbles">‹</button><span id="pick-page"></span><button id="next-picks" aria-label="More marbles">›</button></div></section>
+    <div id="circuit" class="panel" hidden><div class="track-heading"><span class="label" id="section-title"></span><time id="clock"></time></div><div id="world" aria-hidden="true"></div><div id="flat-course" aria-hidden="true"></div></div>
+    <section id="phone-lane" class="panel" hidden><div class="lane-heading"><b id="own-name"></b><span id="place"></span></div><div class="progress-line"><i id="own-progress"></i></div><p id="hazard"></p>
+      <div class="powers"><button type="button" id="boost" class="gold">Boost <span></span></button><button type="button" id="jump">Jump <span></span></button></div>
+    </section>
+    <section class="panel leaderboard" id="table"><h2 id="rank-heading">Starting grid</h2><ol id="rankings" aria-labelledby="rank-heading"></ol><div id="ranking-pages" hidden><button id="rank-prev" aria-label="Previous racers">‹</button><span id="rank-page"></span><button id="rank-next" aria-label="More racers">›</button></div><p id="no-picks">Waiting for the first marble.</p></section>
+  </div>
+  <div class="controls-strip"><p id="status" role="status"></p><div class="host-controls">
+    <button type="button" id="start" class="gold" hidden>Start race</button><button type="button" id="rematch" class="gold" hidden>Race again</button><button type="button" class="quiet" id="exit" hidden>Back to games night</button></div></div>
+</section>
+<p id="notice" role="alert"></p>
+</main>
+<noscript>Enable JavaScript to race with your phones.</noscript>
+<script type="module" src="./room-client.js"></script>
+</body>
+</html>

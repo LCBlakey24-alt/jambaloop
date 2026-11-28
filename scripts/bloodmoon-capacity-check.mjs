@@ -54,9 +54,14 @@ export async function checkBloodmoonCapacity(browser, site, out) {
     assert.equal(await names.count(),16);
     const clipped=await names.evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent));
     assert.deepEqual(clipped,[],'each complete TV name must be readable');
-    const buttons=phone.locator('.blood-game > .blood-night-seats button[data-action="blood-pick"]');
+    // Every seat is drawn, and every role (the Warden here) can tap the 15 other players: the Warden's own
+    // seat is not a button on the open list, so the list looks the same on every role's phone. The Warden
+    // guards themselves from inside the private brief instead.
+    const buttons=phone.locator('.blood-game > .blood-night-seats button');
     await buttons.first().waitFor();
     assert.equal(await buttons.count(),16);
+    assert.equal(await phone.locator('.blood-game > .blood-night-seats button[data-action="blood-pick"]').count(),15);
+    assert.equal(await phone.locator('.blood-role-card [data-action="blood-pick"]',{hasText:'Guard yourself'}).count(),1);
     assert.equal(await buttons.evaluateAll(list=>list.filter(b=>{
       const box=b.getBoundingClientRect(),label=b.querySelector('.blood-seat-name').getBoundingClientRect();
       return box.height<44 || box.width<44 || label.top<box.top || label.bottom>box.bottom;
@@ -67,7 +72,7 @@ export async function checkBloodmoonCapacity(browser, site, out) {
       return r.height>=44 && r.top>=0 && r.bottom<=innerHeight;
     }),'the optional cipher has a visible full-sized opener');
     await Promise.all([tv.screenshot({path:out+'/tv-16-names.png'}),phone.screenshot({path:out+'/phone-16-names.png'})]);
-    const last=buttons.last();
+    const last=phone.locator('.blood-game > .blood-night-seats button[data-action="blood-pick"]').last();
     const id=await last.getAttribute('data-id');
     await last.tap();
     await phone.locator('.blood-locked').waitFor();

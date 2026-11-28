@@ -4,8 +4,16 @@ on:
   pull_request:
     paths:
       - 'public/marble-preview/**'
-      - 'scripts/marble-preview-browser.mjs'
-      - 'test/marble-preview.test.js'
+      - 'scripts/marble-*.mjs'
+      - 'public/index.html'
+      - 'public/app.js'
+      - 'public/home-arcade.css'
+      - 'public/device.js'
+      - 'public/tv-remote.js'
+      - 'public/tv-screen.css'
+      - 'test/marble-*.test.js'
+      - 'marble-*.js'
+      - 'server.js'
       - '.github/workflows/marble-preview.yml'
   workflow_dispatch:
 
@@ -13,9 +21,14 @@ permissions:
   contents: read
 
 jobs:
-  boost-and-replay:
+  play-races:
+    name: ${{ matrix.surface }} browser race
     runs-on: ubuntu-latest
-    timeout-minutes: 7
+    strategy:
+      fail-fast: false
+      matrix:
+        surface: [preview, room, fallback, remote]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,12 +49,20 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/marble-preview/" > /dev/null
-          node --test test/marble-preview.test.js
-          node scripts/marble-preview-browser.mjs
+          node --test test/marble-*.test.js
+          case "${{ matrix.surface }}" in
+            preview) node scripts/marble-preview-browser.mjs ;;
+            room) node scripts/marble-room-browser.mjs ;;
+            remote) node scripts/marble-remote-browser.mjs ;;
+            fallback)
+              node scripts/marble-room-browser.mjs --flat
+              node scripts/marble-room-layout.mjs
+              ;;
+          esac
       - name: Save heat screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: marble-race-heat
+          name: marble-${{ matrix.surface }}-heat
           path: ${{ runner.temp }}/marble-race/*.png
           if-no-files-found: ignore

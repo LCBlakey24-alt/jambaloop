@@ -1,0 +1,250 @@
+// Three phone sessions in one authoritative race, including the finish and return to the games-night lobby.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdir, mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+
+let site = process.env.SITE || 'http://127.0.0.1:32000';
+const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jambaloop-marble-room-'));
+await mkdir(output, {recursive: true});
+const browsers = [];
+const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+const fallbackOnly = process.argv.includes('--flat');
+// Keep this GPU-only run at each camera landmark until Chromium paints it. The
+// fallback job uses the actual wall clock. Both use the unmodified game server.
+let server;
+let elapsed = 0;
+if (!fallbackOnly) {
+  const preloader = `let now=0; Object.defineProperty(performance,'now',{value:()=>now});
+    process.on('message',value=>{ now=value; process.send(now); });`;
+  server = spawn(process.execPath, ['--import','data:text/javascript,'+encodeURIComponent(preloader),'server.js'],
+    {cwd:new URL('../',import.meta.url), env:{...process.env, PORT:'0'}, stdio:['ignore','pipe','inherit','ipc']});
+  process.once('exit', () => server.kill());
+  const [banner] = await once(server.stdout, 'data', {signal:AbortSignal.timeout(15000)});
+  site = 'http://127.0.0.1:' + String(banner).match(/localhost:(\d+)/)[1];
+}
+async function advance(ms) {
+  elapsed += ms;
+  const acknowledged = once(server,'message', {signal:AbortSignal.timeout(5000)});
+  server.send(elapsed);
+  assert.equal((await acknowledged)[0], elapsed);
+}
+const errors = [];
+const contexts = [];
+const phones = [];
+async function screen(phone, reduced = false) {
+  // Each real device has its own compositor and foreground tab. Chromium's
+  // background-tab throttling otherwise pauses TV/phone rendering in this test.
+  const browser = fallbackOnly && browsers.length ? browsers[0] : await launch();
+  if (!browsers.includes(browser)) browsers.push(browser);
+  const context = await browser.newContext({viewport: phone ? {width:390, height:844} : {width:1280, height:720},
+    deviceScaleFactor: fallbackOnly ? 1 : 0.65, isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
+  contexts.push(context);
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  return page;
+}
+async function reachable(page, selector) {
+  const box = await page.locator(selector).boundingBox();
+  assert.ok(box, `${selector} is visible`);
+  const {width, height} = page.viewportSize();
+  assert.ok(box.x >= -1 && box.y >= -1 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1,
+    `${selector} fits ${width}x${height}: ${JSON.stringify(box)}`);
+  assert.ok(box.width >= 44 && box.height >= 44, `${selector} touch area too small`);
+}
+const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`), scale:'css'});
+async function spend(page, control) {
+  await page.bringToFront();
+  await page.waitForFunction(control => {
+    const button = document.getElementById(control);
+    return !button.disabled && button.getBoundingClientRect().height > 0;
+  }, control, {polling:100, timeout:6000});
+  const box = await page.locator('#'+control).boundingBox();
+  const response = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/marble/'+control) &&
+    res.request().method() === 'POST', {timeout:4000});
+  const [result] = await Promise.all([response, page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)]);
+  assert.ok(result.ok(), `${control} received ${result.status()}`);
+  await page.waitForFunction(control => document.querySelector('#'+control+' span')?.textContent === '2',control);
+}
+async function waitCamera(page, selector) {
+  const canvas = page.locator(selector);
+  await canvas.waitFor({state:'attached',timeout:25000});
+  const raster = await canvas.evaluate(el => [el.width,el.height,Boolean(el.getContext('webgl2'))]);
+  assert.ok(raster[0]>1 && raster[1]>1 && raster[2], `${selector} mounted with a valid WebGL surface: ${raster}`);
+  console.log(`${selector} mounted at ${raster[0]}×${raster[1]}.`);
+  return page.locator(selector);
+}
+const tv = await screen(false, true);
+try {
+  await tv.goto(new URL('/', site).href);
+  await tv.getByRole('link', {name: 'Marble Race playtest'}).click();
+  await tv.locator('#room-link').click();
+  await tv.waitForURL(url => url.pathname === '/marble-preview/room.html');
+  await tv.locator('#host-room').click();
+  await tv.waitForFunction(() => /\d{6}/.test(document.querySelector('#code')?.textContent));
+  const code = (await tv.locator('#code').textContent()).trim().match(/\d{6}/)[0];
+  await tv.locator('#invite').waitFor();
+  const displayed = new URL(await tv.locator('#invite').getAttribute('href'), site);
+  assert.equal(displayed.pathname, '/marble-preview/room.html');
+  assert.equal(displayed.searchParams.get('room'), code);
+  const invite = new URL(displayed.pathname + displayed.search, site);
+  await tv.waitForFunction(() => document.querySelector('#qr')?.naturalWidth > 0);
+  await snap(tv, 'lobby');
+  console.log(`Room ${code} is open; joining the three phone contexts.`);
+  const entrants = [{name:'Nora', pick:6}, {name:'Jules', pick:7}, {name:'Rio', pick:1}];
+  for (const {name, pick} of entrants) {
+    const page = await screen(true, true);
+    await page.bringToFront();
+    phones.push(page);
+    await page.goto(invite.href);
+    await page.locator('#join-name').fill(name);
+    await reachable(page, '#join-room');
+    await page.locator('#join-room').tap();
+    const selector = `[data-pick="${pick}"]`;
+    await page.locator('#picks').waitFor();
+    if (pick >= 4) await page.locator('#next-picks').tap();
+    await page.locator(selector).waitFor();
+    await reachable(page, selector);
+    await page.locator(selector).tap();
+    await page.locator(selector + '[aria-pressed="true"]').waitFor();
+    const alternatives = await page.locator('#picks [data-pick][aria-pressed=false]:visible').evaluateAll(buttons =>
+      buttons.map(button => button.disabled));
+    assert.ok(alternatives.length && alternatives.every(Boolean), 'After locking, alternative picks visibly disable');
+    if (phones.length === 1) assert.ok(await tv.locator('#start').isDisabled(), 'A second racer is required to start');
+  }
+  await tv.bringToFront();
+  await reachable(tv, '#start');
+  await tv.locator('#start').click();
+  console.log('All three entrants locked. Race started.');
+  for (const page of phones) {
+    await page.locator('#boost').waitFor();
+    await reachable(page, '#boost');
+    await reachable(page, '#jump');
+  }
+  await spend(phones[0],'boost');
+  await spend(phones[1],'jump');
+  console.log('Both phone inputs accepted.');
+  if (fallbackOnly) {
+    await phones[0].reload();
+    await phones[0].locator('#boost[aria-label="boost, 2 remaining"]').waitFor();
+    await snap(tv,'flat-race');
+    await snap(phones[0],'flat-phone');
+  } else {
+    await advance(3000);
+    await tv.emulateMedia({reducedMotion:'no-preference'});
+    console.log('Rendering the TV at 3.0 seconds.');
+    const tvCamera = await waitCamera(tv, '#world canvas[data-view=tv]');
+    const sorted = entrants.map(({pick}) => pick).sort();
+    await tv.waitForFunction(ids => {
+      const leaders = document.querySelector('#world canvas[data-view=tv]')?.dataset.leaders;
+      const rows = [...document.querySelectorAll('#rankings li')].map(row => row.dataset.marbleId);
+      return leaders === rows.join(',') && rows.length === ids.length && rows.map(Number).sort().join() === ids.join();
+    }, sorted, {polling:180, timeout:7000});
+    console.log('TV is following the three ranked marbles.');
+    await snap(tv, 'tv-racing');
+    await phones[2].locator('#flat-course:not([hidden])').waitFor();
+    assert.equal(await phones[2].locator('#circuit canvas').count(), 0, 'Reduced-motion phone uses the flat course');
+    await snap(phones[2], 'reduced-motion');
+    // Real phones have separate GPUs. Exercise the two perspectives successively on the single CI GPU.
+    for (const [index, {pick}] of entrants.slice(0, 2).entries()) {
+      const page = phones[index];
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const cameraSelector = `#circuit canvas[data-view=pov][data-follow="${pick}"]`;
+      const camera = await waitCamera(page, cameraSelector);
+      assert.ok(await camera.evaluate(el => Boolean(el.getContext('webgl2'))), 'Phone POV is a live WebGL renderer');
+      if (index === 0) {
+        assert.ok(await tvCamera.isVisible(), 'The TV can follow the leaders while a real phone renders its own POV');
+        await tv.emulateMedia({reducedMotion:'reduce'});
+      }
+      assert.ok(!await page.locator('#start').isVisible(), 'Racers have phone controls only');
+      const box = await camera.boundingBox();
+      assert.ok(box.width >= 220 && box.height >= 85 && box.y >= 0 && box.y + box.height <= 845, 'Phone camera fits');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+        document.documentElement.scrollHeight <= innerHeight + 1), 'Phone race fits without scrolling');
+      const control = index === 0 ? 'jump' : 'boost';
+      for (let i=0; i<8 && !await page.locator('#'+control).isEnabled(); i++) {
+        await advance(500);
+        await page.waitForTimeout(250);
+      }
+      await spend(page,control);
+      const firstFrame = await page.screenshot({clip:box, scale:'css'});
+      const progress = await page.locator('#own-progress').evaluate(el => el.style.width);
+      await advance(4500);
+      await page.waitForFunction(previous => document.getElementById('own-progress').style.width !== previous, progress, {polling:120, timeout:5000});
+      assert.ok(!(await page.screenshot({clip:box, scale:'css'})).equals(firstFrame), 'POV course pixels move with the racer');
+      await snap(page, index === 0 ? 'phone-racing' : 'phone-pov-second');
+      if (index === 0) {
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await page.reload();
+        await page.locator('#boost[aria-label="boost, 2 remaining"]').waitFor();
+        assert.equal((await page.locator('#boost span').textContent()).trim(), '2', 'Refresh preserves the spent boost');
+        assert.equal(await page.locator('#phase-heading').textContent(), 'Magma');
+        assert.equal(await page.locator('#rankings li[data-marble-id="6"] b').textContent(), 'Nora');
+      } else {
+        await camera.evaluate(canvas => {
+          const extension = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+          if (!extension) throw Error('Missing WebGL context loss extension');
+          extension.loseContext();
+        });
+        await page.locator('#flat-course:not([hidden])').waitFor();
+        await reachable(page, '#boost');
+        await snap(page, 'pov-fallback');
+      }
+    }
+  }
+  for (const [index, page] of phones.entries()) {
+    const values = await page.locator('#phone-lane .powers span').allTextContents();
+    const expected = index === 2 ? ['3','3'] : !fallbackOnly ? ['2','2'] : index === 0 ? ['2','3'] : ['3','2'];
+    assert.deepEqual(values,expected,'Only the acting driver spends a charge');
+  }
+  console.log(fallbackOnly ? 'Map controls and reconnect verified. Waiting for finish.' :
+    'Both moving phone POVs, touch actions, graphics loss and reconnect verified. Waiting for finish.');
+  if (!fallbackOnly) await advance(180000);
+  await tv.locator('#rematch').waitFor({timeout: 150000});
+  const rows = await tv.locator('#rankings li').allTextContents();
+  for (const {name} of entrants) assert.ok(rows.some(row => row.includes(name)), `${name} missed from final results`);
+  assert.equal(rows.length, entrants.length, 'One result per real entrant');
+  await reachable(tv, '#rematch');
+  await snap(tv, 'final');
+  await snap(phones[0], 'phone-final');
+  await tv.locator('#rematch').click();
+  await tv.locator('#start').waitFor();
+  for (const [index, {pick}] of entrants.entries()) {
+    const page = phones[index];
+    await page.locator('#picks').waitFor();
+    if (!await page.locator(`[data-pick="${pick}"]`).isVisible()) await page.locator('#next-picks').tap();
+    await page.locator(`[data-pick="${pick}"]`).waitFor();
+  }
+  await reachable(tv, '#exit');
+  await tv.locator('#exit').click();
+  await tv.waitForURL(url => url.pathname !== '/marble-preview/room.html');
+  const lobby = tv.locator('.game.host-screen[data-phase=lobby]');
+  await lobby.waitFor();
+  assert.ok((await lobby.innerText()).includes(code), 'The games-night room code survives the race');
+  for (const [index, {name}] of entrants.entries()) {
+    await phones[index].waitForURL(url => url.pathname === '/');
+    await phones[index].locator('.game.player-only[data-phase=lobby]').waitFor();
+    assert.ok((await lobby.innerText()).includes(name), `${name} remained in the original lobby`);
+  }
+  assert.deepEqual(errors, []);
+  console.log(`PASS ${fallbackOnly ? 'flat room' : 'room'} ${code}: three controllers picked, raced, refreshed, finished and rematched. Returned TV to ${tv.url()}`);
+} catch (error) {
+  for (const page of [tv, ...phones]) console.error(await page.evaluate(() => ({
+    path:location.pathname, phase:document.querySelector('main')?.dataset.phase,
+    heading:document.querySelector('#phase-heading')?.textContent, status:document.querySelector('#notice')?.textContent,
+    visible:document.visibilityState, online:navigator.onLine,
+    camera:[...document.querySelectorAll('#world canvas')].map(c=>({view:c.dataset.view, follow:c.dataset.follow,
+      leaders:c.dataset.leaders, width:c.width, height:c.height, cssWidth:c.clientWidth, cssHeight:c.clientHeight})),
+  })).catch(() => 'Page unavailable'));
+  console.error('Browser exceptions', errors);
+  await Promise.allSettled([snap(tv, 'failure-tv'), ...phones.map((page, i) => snap(page, `failure-phone-${i}`))]);
+  throw error;
+} finally {
+  await Promise.allSettled(contexts.map(context => context.close()));
+  await Promise.allSettled(browsers.map(browser => browser.close()));
+  server?.kill();
+}

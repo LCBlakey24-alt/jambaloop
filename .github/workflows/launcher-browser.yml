@@ -20,6 +20,9 @@ on:
       - 'public/manifest.webmanifest'
       - 'scripts/install-app-browser.mjs'
       - 'public/app-build.js'
+      - 'public/selfie.js'
+      - 'room-http.js'
+      - 'scripts/selfie-browser.mjs'
       - 'public/offline.html'
       - 'public/phone-simple.css'
       - 'public/phone-home.js'
@@ -201,7 +204,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv install-app phone-home short-phone qr-scan game-guide
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv install-app phone-home selfie short-phone qr-scan game-guide
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

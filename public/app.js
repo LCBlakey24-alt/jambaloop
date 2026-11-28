@@ -14,6 +14,7 @@ import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
 import { buildWatcher, connectionMessage, noteBuild } from './app-build.js';
+import { avatarDataUrl, squareSelfie } from './selfie.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
@@ -180,40 +181,9 @@ let homeTab = 'games';
 let tvFocus = false;
 let partyReply = '';
 let joinAvatar;
-// The plain selfie, kept so the cartoon version can be switched on and off; and the running QR scan, if any.
-let joinPhoto;
+// The running QR scan, if any.
 let stopScan;
 
-/**
- * A drawn version of a selfie: colours flattened into a few bands, a touch more
- * saturation, and dark ink lines where the picture has strong edges. All done
- * on the phone; only the finished avatar is ever sent.
- */
-function cartoonAvatar(source) {
-  const size = source.width;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const context = canvas.getContext('2d');
-  context.filter = 'blur(0.6px) saturate(1.5) contrast(1.1)';
-  context.drawImage(source, 0, 0);
-  context.filter = 'none';
-  const image = context.getImageData(0, 0, size, size);
-  const pixels = image.data;
-  const grey = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i++) grey[i] = .299 * pixels[i * 4] + .587 * pixels[i * 4 + 1] + .114 * pixels[i * 4 + 2];
-  const bands = 5, step = 255 / (bands - 1);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const i = y * size + x, at = i * 4;
-    for (let channel = 0; channel < 3; channel++) pixels[at + channel] = Math.round(pixels[at + channel] / step) * step;
-    if (x && y && x < size - 1 && y < size - 1) {
-      const across = grey[i + 1] - grey[i - 1], down = grey[i + size] - grey[i - size];
-      const edge = Math.hypot(across, down);
-      if (edge > 46) { const ink = Math.max(.15, 1 - (edge - 46) / 60); pixels[at] *= ink; pixels[at + 1] *= ink; pixels[at + 2] *= ink; }
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
-}
 let playlistDraft;
 let reconnecting = false;
 let lastPoll = 0;
@@ -763,7 +733,6 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="join">Join another room</button>`;
   } else if (mode === 'join') {
     joinAvatar = undefined;
-    joinPhoto = undefined;
     const roomCode = parseRoomCode(String(value ?? ''));
     content.innerHTML = `<div class="join-intro">
       <div class="eyebrow">YOUR PHONE IS THE CONTROLLER</div>
@@ -796,7 +765,6 @@ function openDialog(mode, value, gameMode, quizId) {
         <div class="selfie-picker"><img id="selfie-preview" class="player-avatar" alt="Your avatar preview" hidden>
           <label class="button outline small file-button">Take a selfie<input data-selfie type="file" accept="image/*" capture="user" aria-label="Take a selfie"></label>
           <label class="button outline small file-button">Choose photo<input data-selfie type="file" accept="image/*" aria-label="Choose photo"></label>
-          <button type="button" class="button outline small" data-action="cartoon-selfie" aria-pressed="false" hidden>Draw me as a cartoon</button>
           <button type="button" class="button outline small" data-action="clear-selfie" hidden>Remove photo</button>
         </div>
         <small class="photo-privacy">Your photo is optional and only visible to players who have joined the same room.</small>
@@ -2328,20 +2296,16 @@ document.addEventListener('change', async event => {
   submit.disabled = true;
   try {
     if (input.files[0].size > 12000000) throw new Error('Choose a photo under 12 MB.');
-    const bitmap = await createImageBitmap(input.files[0]);
-    const size = Math.min(bitmap.width, bitmap.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 96;
-    canvas.getContext('2d').drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 96, 96);
+    // A photo taken with the camera or chosen from the phone, turned upright as the phone shows it.
+    const bitmap = await createImageBitmap(input.files[0], { imageOrientation: 'from-image' });
+    // A sharp square: the TV shows faces far bigger than a phone does (selfie.js).
+    const canvas = squareSelfie(bitmap);
     bitmap.close();
     if (!form.isConnected) return;
-    joinPhoto = canvas;
-    const cartoon = form.querySelector('[data-action="cartoon-selfie"]');
-    joinAvatar = (cartoon.getAttribute('aria-pressed') === 'true' ? cartoonAvatar(canvas) : canvas).toDataURL('image/jpeg', .72);
+    joinAvatar = avatarDataUrl(canvas);
     const preview = form.querySelector('#selfie-preview');
     preview.src = joinAvatar;
     preview.hidden = false;
-    cartoon.hidden = false;
     form.querySelector('[data-action="clear-selfie"]').hidden = false;
     updateJoinCard(form);
     message.textContent = '';
@@ -2447,18 +2411,6 @@ document.addEventListener('click', async event => {
     toggleNarration(button.dataset.mode);
     return;
   }
-  if (action === 'cartoon-selfie') {
-    // Redraw the same photo as a flat-colour cartoon with ink outlines, or put the photo back.
-    const on = button.getAttribute('aria-pressed') !== 'true';
-    button.setAttribute('aria-pressed', String(on));
-    button.textContent = on ? 'Use my real photo' : 'Draw me as a cartoon';
-    if (joinPhoto) {
-      joinAvatar = (on ? cartoonAvatar(joinPhoto) : joinPhoto).toDataURL('image/jpeg', .72);
-      content.querySelector('#selfie-preview').src = joinAvatar;
-      updateJoinCard();
-    }
-    return;
-  }
   if (action === 'scan-start' || action === 'scan-stop') {
     const scanner = content.querySelector('[data-scanner]');
     const status = content.querySelector('[data-scan-status]');
@@ -2494,9 +2446,6 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'clear-selfie') {
-    joinPhoto = undefined;
-    const cartoon = content.querySelector('[data-action="cartoon-selfie"]');
-    if (cartoon) { cartoon.hidden = true; cartoon.setAttribute('aria-pressed', 'false'); cartoon.textContent = 'Draw me as a cartoon'; }
     joinAvatar = undefined;
     const preview = content.querySelector('#selfie-preview');
     preview.removeAttribute('src');

@@ -1814,3 +1814,8 @@ setInterval(() => {
 }, 12000).unref();
 
 const server = app.listen(port, '0.0.0.0', () => console.log(`Quiz Club listening on http://localhost:${server.address().port}`));
+// Keep idle connections open longer than a proxy in front of the server (Render's) or a client reusing them.
+// Node's default is 5 seconds: a request sent on a connection just as the server closed it failed with
+// "socket hang up" (seen in CI), and behind a proxy the same race shows as an occasional 502.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;

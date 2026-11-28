@@ -1,5 +1,7 @@
 # Jambaloop — Claude Code instructions
 
+**Current development snapshot (28 November 2026):** read [the Codex continuation review](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md) first. The review branch has 26 registered games plus the separate Marble Race playtest, and recorded game-guide films. The older game-count, audio and unimplemented-Bloodmoon statements below are historical; current source and the dated review take precedence. The review branch is separate from `main` and is not a deployment.
+
 **Read these files before touching code:**
 1. [README.md](README.md) — what is shipped and how to run.
 2. [docs/CLAUDE_CODE_HANDOFF_2026-11-24.md](docs/CLAUDE_CODE_HANDOFF_2026-11-24.md) — recent implementation snapshot, issue priorities and next-work sequence.

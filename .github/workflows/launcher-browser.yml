@@ -17,6 +17,7 @@ on:
       - 'public/mobile-deck.js'
       - 'scripts/launcher-browser.mjs'
       - 'scripts/board-team-browser.mjs'
+      - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
       - 'scripts/same-page-browser.mjs'
       - 'scripts/tv-all-modes.mjs'
@@ -178,7 +179,7 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff sketch bloodmoon
           - group: Quiz
-            suites: board-team brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
+            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive
           - group: Controllers

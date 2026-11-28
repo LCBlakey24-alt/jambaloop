@@ -4,7 +4,7 @@ import { revealPlan as estimateRevealPlan } from './public/so-close-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
-import { playlistLimit, queuedSettings } from './public/game-night.js';
+import { playlistLimit, queuedGameIssue, queuedSettings } from './public/game-night.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
@@ -119,7 +119,7 @@ function resetGame(room, settings) {
   stopDeadline(room);
   clearEstimateTimers(room);
   Object.assign(room, settings, {
-    settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, pausedAt: 0,
+    settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), estimateReveal: undefined, estimateGuesses: undefined,
     phase: 'lobby', index: 0, opened: 0, ends: 0, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, privateReview: new Map(), privateRound: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
@@ -165,7 +165,7 @@ app.post('/api/rooms', async (req, res) => {
   // Do not use x-forwarded-host/proto when generating invite links.
   room.joinOptions = inviteOriginOptions({
     publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL, host: req.get('host'), protocol: req.protocol,
-    port: server.address().port, interfaces: networkInterfaces()
+    port: server.address().port, interfaces: networkInterfaces
   });
   room.joinUrl = qrJoinUrl(room.joinOptions[0].origin, code);
   rooms.set(code, room);
@@ -351,7 +351,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   }) : undefined;
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
-  return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, total: room.count, seconds, game, opened, ends, answered: answers.size,
+  return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     lockIns, lockCount, lockRight,
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? room.remaining : undefined,
@@ -1006,7 +1006,10 @@ function reveal(room) {
   publish(room);
 }
 
-function openQuestion(room) {
+function openQuestion(room, { replacement = false } = {}) {
+  // Board Race can replace a question without changing its turn index. A
+  // delayed answer or wheel update must still belong to the card it came from.
+  room.questionVersion = replacement ? room.questionVersion + 1 : 0;
   if (room.mode === 'wayoff') {
     room.wayOut = undefined;
     room.count = Math.max(room.count, room.index + 1);
@@ -1218,7 +1221,7 @@ app.post('/api/rooms/:code/board-power', (req, res) => {
     room.fifty = new Map();
     room.skipped = { index: room.index, by: team.id };
     team.powers[power]--;
-    openQuestion(room);
+    openQuestion(room, { replacement: true });
     return res.sendStatus(204);
   }
   team.powers[power]--;
@@ -1327,7 +1330,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can advance the game.' });
   if (req.body?.lobbyVersion !== undefined && req.body.lobbyVersion !== room.lobbyVersion)
     return res.status(409).json({error:'Lobby settings changed. Review them before starting.'});
-  if (['tracks','spotlight','rare','sketch','debate'].includes(room.mode) && room.phase !== 'lobby' && key !== room.host)
+  if (['tracks','rare','debate'].includes(room.mode) && room.phase !== 'lobby' && key !== room.host)
     return res.status(403).json({error:'Only the TV host advances rounds in this game; contestants and experts answer on their phones.'});
   if (req.body?.game !== room.game || req.body?.phase !== room.phase || req.body?.index !== room.index) return res.sendStatus(204);
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
@@ -1370,7 +1373,9 @@ app.post('/api/rooms/:code/advance', (req, res) => {
 app.post('/api/rooms/:code/race-answer', (req, res) => {
   const {room, key} = res.locals;
   if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return res.status(403).json({error:'Join an active Quiz Race to answer.'});
-  if (req.body?.game !== room.game || !['race', 'race-countdown'].includes(room.phase)) return res.status(409).json({error:'This race is no longer active.'});
+  // Question numbers restart each league race. Missing round is only safe for
+  // single races and the league's first race (the pre-versioned client format).
+  if (req.body?.game !== room.game || (req.body?.raceRound ?? 0) !== (room.league?.round ?? 0) || !['race', 'race-countdown'].includes(room.phase)) return res.status(409).json({error:'This race is no longer active.'});
   advanceQuizRace(room.race, performance.now());
   const result = submitRaceAnswer(room.race, key, {questionId:req.body?.questionId, option:req.body?.option, pass:req.body?.pass}, room.race.time);
   if (result.status !== 204) return res.status(result.status).json({error: result.error});
@@ -1403,7 +1408,7 @@ app.post('/api/rooms/:code/race-replay', (req, res) => {
 app.post('/api/rooms/:code/race-power', (req, res) => {
   const {room, key} = res.locals;
   if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return res.status(403).json({error:'Join an active Quiz Race to use power-ups.'});
-  if (req.body?.game !== room.game || room.phase !== 'race') return res.status(409).json({error:'Power-ups work once the race is under way.'});
+  if (req.body?.game !== room.game || (req.body?.raceRound ?? 0) !== (room.league?.round ?? 0) || room.phase !== 'race') return res.status(409).json({error:'Power-ups work once the race is under way.'});
   advanceQuizRace(room.race, performance.now());
   const result = useRacePower(room.race, key, req.body?.kind, room.race.time);
   if (result.status !== 204) return res.status(result.status).json({error: result.error});
@@ -1417,10 +1422,10 @@ app.post('/api/rooms/:code/race-power', (req, res) => {
 app.post('/api/rooms/:code/draft', (req, res) => {
   const { room, key } = res.locals;
   const player = room.players.get(key);
-  const { value, index, game } = req.body ?? {};
+  const { value, index, game, questionVersion = 0 } = req.body ?? {};
   if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
   const question = room.questions[index];
-  const open = room.phase === 'question' && game === room.game && index === room.index && !clockExpired(room) && !room.pausedAt;
+  const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt;
   if (!open || room.privateQuestions || question?.type !== 'estimate' || player.lives === 0 || room.answers.has(key)
     || !Number.isSafeInteger(value) || value < Math.min(0, question.min) || value > ESTIMATE_LIMIT) return res.sendStatus(204);
   room.drafts ??= new Map();
@@ -1446,9 +1451,9 @@ function liveGuesses(room) {
 app.post('/api/rooms/:code/answer', (req, res) => {
   const { room, key } = res.locals;
   const player = room.players.get(key);
-  const { option, index, game } = req.body ?? {};
+  const { option, index, game, questionVersion = 0 } = req.body ?? {};
   if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
-  if (room.phase !== 'question' || game !== room.game || index !== room.index || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
+  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
   if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
   const question = room.privateRound?.get(key) ?? room.questions[index];
   // Estimates show no range while guessing, so any whole number is a fair guess.
@@ -1533,9 +1538,14 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
-  const nextSettings = readSettings(queuedSettings(room.night.queue[0], room.theme));
-  const tooMany = capacityError(nextSettings.mode, nextSettings.playStyle, groupSize(room));
+  const mode = room.night.queue[0];
+  const nextSettings = readSettings(queuedSettings(mode, room.theme));
+  if (!nextSettings || nextSettings.mode !== mode) return res.status(409).json({ error: 'This queued game cannot be loaded with its current settings. Edit the playlist to continue.' });
+  const players = groupSize(room);
+  const tooMany = capacityError(mode, nextSettings.playStyle, players);
   if (tooMany) return res.status(409).json({ error: tooMany + ' Edit the playlist to continue.' });
+  const issue = queuedGameIssue(mode, players);
+  if (issue) return res.status(409).json({ error: issue + '. Invite more players or edit the playlist.' });
   room.night.queue.shift();
   room.night.played++;
   room.night.version++;

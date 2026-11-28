@@ -1,5 +1,8 @@
 import {boostGates, createHeat, gateRadius, hazards, inGate, jumpWindowMs, marbles, planOpponents, practiceFieldIds, sectors, standings, useBoost, useJump} from './heat.js';
 import {mountFlatCourse} from './flat-course.js';
+import {prepareMarbleScreen} from './screen.js';
+
+prepareMarbleScreen();
 
 const $ = selector => document.querySelector(selector);
 const map = $('#map');

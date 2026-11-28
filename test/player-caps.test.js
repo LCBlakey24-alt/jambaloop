@@ -102,7 +102,26 @@ test('a rematch into a smaller game is refused, the same game still works', asyn
 test('the phone playlist editor flags outgrown games and disables adding them', () => {
   const html = playlistEditor(['quizrace', 'samepage'], String, () => '', 13);
   assert.match(html, /class="playlist-unfit"[\s\S]*Quiz Race<small>Up to 12 players/);
-  assert.match(html, /<option value="quizrace" disabled>Quiz Race \(up to 12 players\)/);
-  assert.match(html, /<option value="samepage" >Same Page</);
+  assert.match(html, /<option value="quizrace" disabled>Quiz Race · Up to 12 players<\/option>/);
+  assert.match(html, /<option value="samepage"\s*>Same Page · 3\+ players<\/option>/);
   assert.doesNotMatch(playlistEditor(['quizrace'], String, () => '', 4), /playlist-unfit|disabled>Quiz/);
+});
+
+test('a lineup planned before anyone joins waits for enough players and can then load without requeuing', async () => {
+  const room = await roomWith(0);
+  const lobby = await room.state();
+  await request(room.path + '/playlist', room.host, {game: lobby.game, version: lobby.night.version, queue: ['board']}, 204);
+  for (const name of ['Jo', 'Kit', 'Bo']) await request(room.path + '/join', undefined, {name}, 201);
+  const finished = await finish(room);
+  const next = {game: finished.game, version: finished.night.version};
+  const refused = await request(room.path + '/playlist/next', room.host, next, 409);
+  assert.match(refused.error, /4 players for 4 teams/);
+  assert.deepEqual((await room.state()).night, finished.night);
+  const fourth = await request(room.path + '/join', undefined, {name: 'Ari'}, 201);
+  await request(room.path + '/playlist/next', room.host, next, 204);
+  const player = await request(room.path, fourth.key);
+  assert.equal(player.playerCount, 4);
+  assert.equal(player.player.name, 'Ari');
+  assert.equal(player.mode, 'board');
+  assert.equal(player.phase, 'lobby');
 });

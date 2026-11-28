@@ -73,8 +73,8 @@ test('Spotlight rotates contestant, keeps expert hints confidential and scores b
       const contestant=s.party.contestant;
       assert.ok(contestant?.id);
       used.push(contestant.id);
-      await advance(keys[0]);
-      assert.equal((await state()).phase,'spotlight-ready','Player cannot advance the TV stage');
+      await advance(keys[1]);
+      assert.equal((await state()).phase,'spotlight-ready','A player who is not the captain cannot advance the TV stage');
       await advance();
       s=await state();
       assert.equal(s.phase,'spotlight-expert');

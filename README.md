@@ -8,7 +8,9 @@ This development branch includes 26 games with a big-screen host, phone controll
 
 **Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
-## Development roadmap and Claude Code handoff — 24 November 2026
+## Development roadmap and coding handoff
+
+**28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.
 
 **November 25 snapshot** — 19 playable game modes (historical status: [docs/STATUS_2026-11-25.md](docs/STATUS_2026-11-25.md)). **Planned concepts are not live features.** Jambaloop's current core is a big-screen host with player phones, guest room codes and server-authoritative gameplay.
 
@@ -16,13 +18,13 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 
 **Next priorities:** fix reproducible multiplayer bugs and room-restart risk ([#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41)); deepen Hot Potato and Spot the Bluff ([#40](https://github.com/LCBlakey24-alt/jambaloop/issues/40)); keep increasing original prompts and source-reviewed trivia with no-repeat coverage; then prototype distinctly different games in isolated PRs.
 
-**New design-only concepts:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42) and [Bloodmoon Council — vampire day/night hidden-role deduction](docs/BLOODMOON_COUNCIL_DESIGN.md) ([#43](https://github.com/LCBlakey24-alt/jambaloop/issues/43)). Neither is implemented, registered in the launcher or released. Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
+**Design-only concept:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42). Bloodmoon is implemented; its current private-night rules are documented in [the Bloodmoon brief](docs/BLOODMOON_COUNCIL_DESIGN.md). Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
 
-**Deployment warning:** the Render service is set to auto-deploy `main` on commit, although every release so far has been a manual deploy (see [the status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release. The missing British narration MP3 pack (15 new files) is still a separate installation task; files in a plan do not imply the audio is bundled.
+**Deployment warning:** the Render service was configured to auto-deploy `main` on commit (see [the historical status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart until the current service configuration is checked. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release.
 
-### Future TV voiceover and co-host narration — planned only
+### TV voiceover, co-hosts and game guides
 
-[Full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) extends the existing short audio introductions to optional British spoken game instructions, **known/public** question or prompt readouts, stage transitions, rounds, voting, result reveals and rematches. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. A later opt-in **Double Act** format would feature two original presenters exchanging prerecorded, funny lines via ElevenLabs multi-speaker Dialogue mode, without impersonating real UK presenters or reading unpredictable player text.
+The [full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) records the original plan. This branch now includes recorded Double Act introductions, game guides and selected public stage and prompt narration. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. The two presenters are original characters. Private roles, ballots and clues remain excluded from public narration.
 
 All 26 games on this branch have a narrated how-to film with English captions. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
 
@@ -73,7 +75,7 @@ On the shared screen, the checkpoint starts at the previous standings and reveal
 
 ## Game Night playlists
 
-Choose **Build a playlist** in the lobby to line up the games that follow the current one. Add your own choices or start with an approximate 15-, 30-, or 60-minute preset covering both established and newer shows. The host and captain can reorder or skip upcoming games. Select **Load next game** from results to open the next lobby with the same room code, players, and avatars. Each game starts with fresh raw scores. The games-night table instead awards three, two or one stars for podium places, so a 10,000-point quiz is not unfairly added to a 200-point party game; tied places share the same stars. Set a different quiz or time limit in the next lobby before starting it.
+Choose **Build a playlist** in the lobby to line up the games that follow the current one. Add games yourself or choose **Quick mix**, **Variety mix** or **Full lineup**. The mixes use the number of people in the room and each game’s default team size. You can also plan a lineup before anyone joins. The host and captain can reorder or skip upcoming games. Select **Load next game** from results to open the next lobby with the same room code, players, and avatars. Each game starts with fresh raw scores. The games-night table instead awards three, two or one stars for podium places, so a 10,000-point quiz is not unfairly added to a 200-point party game; tied places share the same stars. Set a different quiz or time limit in the next lobby before starting it.
 
 The captain or host chooses **Phone display** in game setup. **Show question and answers** puts the question and controls on each phone. **Answer controls only** keeps the question prompt on the TV and sends the buttons, number scroller, or ordering list to the phones.
 

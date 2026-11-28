@@ -1,8 +1,7 @@
 import { marbleRaceCapacity, marbles } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
-import { enableRemote } from '../tv-remote.js';
-import { isTvScreen } from '../device.js';
+import { prepareMarbleScreen } from './screen.js';
 
 const $ = id => document.getElementById(id);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
@@ -10,6 +9,7 @@ const catalog = new Map(marbles.map(marble => [marble.id, marble]));
 const invited = parseRoomCode(new URLSearchParams(location.search).get('room') ?? '');
 const saved = restoreRoomSession();
 let session = invited && saved?.code !== invited ? rememberedPlayer(invited) : saved;
+prepareMarbleScreen({roomCode:invited, isHost:() => Boolean(session?.host)});
 let current;
 let ordinary;
 let pickPage = 0;
@@ -414,7 +414,6 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', sync);
 window.addEventListener('pagehide', () => { ++epoch; clearTimeout(pollTimer); clearScene(); });
 window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
-enableRemote(() => Boolean(session?.host) || isTvScreen());
 text($('host-info'), 'Open the starting grid for 2–' + marbleRaceCapacity + ' racers.');
 if (invited) {
   $('join-code').value = invited;

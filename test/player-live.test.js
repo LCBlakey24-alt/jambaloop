@@ -15,7 +15,7 @@ test('live quiz phones identify pending, locked and revealed answers without alt
   assert.match(app, /Correct answer!/);
   assert.match(app, /class="player-timer"/);
   assert.match(app, /class="time-track"/);
-  assert.match(app, /submittingAnswer = answer/);
+  assert.match(app, /submittingAnswer = submission/);
 });
 
 test('active question controls are kept on a single scrollable mobile surface', async () => {

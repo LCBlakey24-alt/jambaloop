@@ -13,7 +13,7 @@ import { mountQuizRaceTrack } from './quiz-race-track.js';
 import { mobileDeck } from './mobile-deck.js';
 import { awardView, currentFrame, frameView, revealFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightPresets, gameNightView, partySettings, playlistEditor, playlistLimit, queuedSettings, replayButtons } from './game-night.js';
+import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -91,7 +91,11 @@ let streamReady = false;
 let nextConnect = 0;
 let offset = 0;
 let submittingAnswer;
-let raceSending = false;
+let raceSending;
+const answerIsPending = s => Boolean(submittingAnswer && submittingAnswer.session === session
+  && submittingAnswer.game === s.game && submittingAnswer.index === s.index && submittingAnswer.questionVersion === (s.questionVersion ?? 0));
+const raceAnswerIsPending = s => Boolean(raceSending && raceSending.session === session
+  && raceSending.game === s.game && raceSending.raceRound === (s.league?.round ?? 0) && raceSending.questionId === s.race?.own?.question?.id);
 let raceNotice;
 let raceTrackView;
 // Each screen keeps its own WebGL context across question and race updates.
@@ -698,7 +702,7 @@ function openDialog(mode, value, gameMode, quizId) {
     update();
   } else if (mode === 'night') {
     playlistDraft = { queue: [...state.night.queue], version: state.night.version, game: state.game };
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, (state?.playerCount ?? 0) + (state?.waitingCount ?? 0));
+    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
   } else if (mode === 'library') {
     content.innerHTML = '<div id="quiz-library"></div>';
     openLibrary(content.firstElementChild, escape, id => {
@@ -851,6 +855,7 @@ function startSession(next) {
   state = undefined;
   draftKey = undefined;
   submittingAnswer = undefined;
+  raceSending = undefined;
   document.body.classList.add('playing');
   signature = undefined;
   saveRoomSession(next);
@@ -886,7 +891,7 @@ function leave() {
   switchAvatarSession();
   tvFocus = false;
   submittingAnswer = undefined;
-  raceSending = false; raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
+  raceSending = undefined; raceTrackView?.dispose(); raceTrackView = undefined; disposeRace3d();
   cancelAnimationFrame(raceAnimationFrame);raceAnimationFrame=0;
   document.body.classList.remove('playing');
   clearRoomSession();
@@ -1148,7 +1153,7 @@ function render(s) {
   const ownTeam = s.teams[s.player?.team];
   let body;
   let timer = '';
-  const raceError = !host && s.phase === 'race' && raceNotice?.session === session && raceNotice.game === s.game
+  const raceError = !host && s.phase === 'race' && raceNotice?.session === session && raceNotice.game === s.game && raceNotice.raceRound === (s.league?.round ?? 0)
     ? raceNotice.message : '';
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
@@ -1157,7 +1162,7 @@ function render(s) {
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
     if (host && replayPlaying(s)) loadRaceReplay(s);
-    body = quizRaceView({...s, categoryName: categoryName(s.category)}, {host,canControl,icons,replayButtons,sending:raceSending,replaying:replayPlaying(s)});
+    body = quizRaceView({...s, categoryName: categoryName(s.category)}, {host,canControl,icons,replayButtons,sending:raceAnswerIsPending(s),replaying:replayPlaying(s)});
   } else if (s.pausedAt) {
     body = `<section class="game-panel round-break">
       <span class="pause-mark">${icons('pause')}</span><div class="eyebrow">ROUND ON HOLD</div><h1>Timer paused<span class="brand-dot">.</span></h1>
@@ -1238,11 +1243,11 @@ function render(s) {
   } else {
     const revealed = s.phase === 'reveal';
     const locked = s.selection !== undefined;
-    const sending = submittingAnswer?.game === s.game && submittingAnswer?.index === s.index;
+    const sending = answerIsPending(s);
     const selection = s.selection ?? (sending ? submittingAnswer.option : undefined);
     const question = s.question;
     const special = ['estimate', 'order'].includes(question.type);
-    const key = `${s.game}/${s.index}`;
+    const key = `${s.game}/${s.index}/${s.questionVersion ?? 0}`;
     if (draftKey !== key) {
       draftKey = key;
       draft = createDraft(question);
@@ -1274,7 +1279,7 @@ function render(s) {
         <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
-    body = `${host ? '<div class="tv-round">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}">
+    body = `${host ? '<div class="tv-round">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
       <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
         <span>${escape(s.quizTitle || categoryName(question.category))}</span><span>${answerGuide(question.type)[0]}</span></div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${lifeInfo}
@@ -1380,7 +1385,7 @@ function render(s) {
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
     <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>Reconnecting to this room…</div>
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
-    ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0])}</strong>
+    ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(raceError)}</p></section>`;
   if (guideWasOpen) {
@@ -1622,6 +1627,21 @@ function setConnectionStatus(value) {
   if (strip) strip.hidden = !value;
 }
 
+// A lobby can gain players while its host edits a playlist. Keep the draft,
+// current selection and keyboard focus when eligibility changes.
+function refreshPlaylistSize(next) {
+  if (!dialog.open || playlistGroupSize(state) === playlistGroupSize(next)) return;
+  const select = content.querySelector('#night-form select');
+  if (!select) return;
+  const selected = select.value;
+  const focusIndex = [...content.querySelectorAll('button, select')].indexOf(document.activeElement);
+  content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(next));
+  const updated = content.querySelector('#night-form select');
+  if ([...updated.options].some(option => option.value === selected && !option.disabled)) updated.value = selected;
+  const focused = content.querySelectorAll('button, select')[focusIndex];
+  if (focused) (focused.disabled ? updated : focused).focus({preventScroll: true});
+}
+
 function receive(next, current) {
   if (current !== session || next.revision < (state?.revision ?? -1)) return;
   if (next.marblePreview) {
@@ -1647,6 +1667,7 @@ function receive(next, current) {
     showCommentary(state, next);
   }
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
+  refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
@@ -1706,7 +1727,7 @@ function receive(next, current) {
     // Follow the room, except just after this screen moved it itself.
     // The TV ticks softly as the captain browses the games (sound on only).
     if (current.host && soundEnabled && browsed) playSfx(sound, 'ui-tap', { volume: 0.5 });
-    if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape);
+    if (Date.now() - lastLocalPick > 700) movePicker(app, picker.mode, escape, playlistGroupSize(next));
   }
   const responseProgress = document.querySelector('#response-progress');
   if (responseProgress) {
@@ -1952,7 +1973,7 @@ function stepPicker(direction) {
   if (!state?.picker) return;
   const next = stepMode(centredPick(), direction);
   lastLocalPick = Date.now();
-  movePicker(app, next, escape);
+  movePicker(app, next, escape, playlistGroupSize(state));
   browseTo(next);
 }
 
@@ -2073,8 +2094,8 @@ function shareDraft(value) {
   if (!session || session.host || state?.phase !== 'question' || state.question?.type !== 'estimate' || state.selection !== undefined) return;
   clearTimeout(draftTimer);
   const { code, key } = session;
-  const { game, index } = state;
-  const send = () => { draftSentAt = Date.now(); api('/' + code + '/draft', { game, index, value }, key).catch(() => {}); };
+  const { game, index, questionVersion = 0 } = state;
+  const send = () => { draftSentAt = Date.now(); api('/' + code + '/draft', { game, index, questionVersion, value }, key).catch(() => {}); };
   const wait = 220 - (Date.now() - draftSentAt);
   if (wait <= 0) send(); else draftTimer = setTimeout(send, wait);
 }
@@ -2344,14 +2365,18 @@ document.addEventListener('click', async event => {
   if (playlistButton) {
     const { nightEdit, index, minutes } = playlistButton.dataset;
     const queue = playlistDraft.queue;
-    if (nightEdit === 'preset') playlistDraft.queue = [...gameNightPresets[minutes]];
-    else if (nightEdit === 'add' && queue.length < playlistLimit) queue.push(content.querySelector('[name="queuedMode"]').value);
+    const players = playlistGroupSize(state);
+    if (nightEdit === 'preset') playlistDraft.queue = presetLineup(minutes, players);
+    else if (nightEdit === 'add' && queue.length < playlistLimit) {
+      const mode = content.querySelector('[name="queuedMode"]').value;
+      if (mode && !queuedGameIssue(mode, players)) queue.push(mode);
+    }
     else if (nightEdit === 'remove') queue.splice(Number(index), 1);
     else if (['up', 'down'].includes(nightEdit)) {
       const to = Number(index) + (nightEdit === 'up' ? -1 : 1);
       [queue[index], queue[to]] = [queue[to], queue[index]];
     }
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, (state?.playerCount ?? 0) + (state?.waitingCount ?? 0));
+    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
     const focused = nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
       : nightEdit === 'add' || nightEdit === 'remove' ? content.querySelector('[name="queuedMode"]')
       : content.querySelector(`[data-index="${Number(index) + (nightEdit === 'up' ? -1 : 1)}"]:not(:disabled)`);
@@ -2503,39 +2528,47 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'race-power' && session && state?.race?.own) {
+    const activeSession = session;
+    const game = state.game;
+    const raceRound = Number(button.closest('[data-race-round]')?.dataset.raceRound);
+    if (raceRound !== (state.league?.round ?? 0)) return;
     button.dataset.sending = '1';
     button.disabled = true;
     try {
-      await api('/' + session.code + '/race-power', { game: state.game, kind: button.dataset.kind });
+      await api('/' + activeSession.code + '/race-power', { game, raceRound, kind: button.dataset.kind }, activeSession.key);
       try { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(button.dataset.kind === 'ram' ? [40, 30, 80] : 60); } catch {}
-    } catch (error) { showGameError(error); }
+    } catch (error) {
+      if (session === activeSession && state?.game === game && (state.league?.round ?? 0) === raceRound) showGameError(error);
+    }
     delete button.dataset.sending;
-    await refresh();
+    if (session === activeSession) await refresh();
     return;
   }
   if (action === 'race-answer' || action === 'race-pass') {
-    if (raceSending || !state.race?.own?.question) return;
+    if (!session || !state?.race?.own?.question || raceAnswerIsPending(state)) return;
     const activeSession = session;
     const game = state.game;
+    const raceRound = Number(button.closest('[data-race-round]')?.dataset.raceRound);
     const qid = Number(button.closest('[data-question-id]')?.dataset.questionId);
-    if (qid !== state.race.own.question.id) return;
+    if (raceRound !== (state.league?.round ?? 0) || qid !== state.race.own.question.id) return;
     const answer = action === 'race-pass' ? { pass: true } : { option: Number(button.dataset.raceOption) };
     const controls = document.querySelectorAll('[data-action="race-answer"], [data-action="race-pass"]');
-    raceSending = true;
+    const submission = {session: activeSession, game, raceRound, questionId: qid};
+    raceSending = submission;
     controls.forEach(control => control.disabled = true);
     raceNotice = undefined;
     try {
-      await api('/' + activeSession.code + '/race-answer', { game, questionId: qid, ...answer }, activeSession.key);
+      await api('/' + activeSession.code + '/race-answer', { game, raceRound, questionId: qid, ...answer }, activeSession.key);
       if (session === activeSession) await refresh();
     } catch (error) {
-      if (session === activeSession) {
+      if (raceSending === submission && session === activeSession && state?.game === game && (state.league?.round ?? 0) === raceRound) {
         // The 409 response means a question may have expired. Refresh the
         // controls first, then keep the explanation visible on the new screen.
-        raceNotice = {session: activeSession, game, message: error.message};
+        raceNotice = {session: activeSession, game, raceRound, message: error.message};
         await refresh();
       }
     } finally {
-      raceSending = false;
+      if (raceSending === submission) raceSending = undefined;
       if (session === activeSession && state?.mode === 'quizrace' && state.game === game) {
         signature = undefined;
         render(state);
@@ -2801,25 +2834,31 @@ document.addEventListener('click', async event => {
     } else if (action === 'advance') {
       await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion });
       await refresh();
-    } else if (['answer', 'submit-special'].includes(action) && !submittingAnswer && state.phase === 'question' && state.selection === undefined) {
-      const answer = { index: state.index, option: action === 'answer' ? Number(button.dataset.option) : specialValue, game: state.game };
-      submittingAnswer = answer;
+    } else if (['answer', 'submit-special'].includes(action) && !answerIsPending(state) && state.phase === 'question' && state.selection === undefined) {
+      const questionVersion = Number(button.closest('[data-question-version]')?.dataset.questionVersion);
+      if (questionVersion !== (state.questionVersion ?? 0)) return;
+      const answer = { index: state.index, questionVersion, option: action === 'answer' ? Number(button.dataset.option) : specialValue, game: state.game };
+      const stillCurrent = () => session === current && state?.game === answer.game && state.index === answer.index
+        && (state.questionVersion ?? 0) === answer.questionVersion && state.phase === 'question';
+      const submission = {session: current, ...answer};
+      submittingAnswer = submission;
       render(state);
       updateTimer();
       try {
         await api('/' + current.code + '/answer', answer);
-        if (session === current && state.game === answer.game && state.index === answer.index && state.phase === 'question') {
-          state.selection ??= answer.option;
-        }
+        if (stillCurrent()) state.selection ??= answer.option;
+      } catch (error) {
+        // A late response to the replaced card must not mark or alarm the new one.
+        if (stillCurrent()) throw error;
       } finally {
-        if (submittingAnswer === answer) submittingAnswer = undefined;
+        if (submittingAnswer === submission) submittingAnswer = undefined;
         if (current === session) {
           signature = undefined;
           render(state);
           updateTimer();
         }
       }
-      await refresh();
+      if (session === current) await refresh();
     }
   } catch (error) {
     const warning = document.querySelector('#game-error');

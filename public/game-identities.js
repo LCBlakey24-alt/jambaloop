@@ -8,6 +8,8 @@
 // accent / accent2: highlights. question: whether prompts use the display
 // face ('display') or the readable house sans ('body').
 export const identities = {
+  moreless: { title:'The Comparison Studio', display:'Show MoreLess', weight:700, question:'body', upper:false, scheme:'dark',
+    bg:['#76618f','#191528'], surface:'#211b36', surface2:'#2b2341', ink:'#fff8e9', muted:'#e2d6e7', accent:'#ffb862', accent2:'#7de7dd', radius:'12px' },
   debate: { title:'The Listening Room', display:'Show Debate', weight:700, question:'display', upper:false, scheme:'dark',
     bg:['#284d49','#0d2426'], surface:'#143332', surface2:'#214441', ink:'#fff6e8', muted:'#c6ddd6', accent:'#ffad8e', accent2:'#99e1d2', radius:'12px' },
   classic:    { title: 'Golden Hour', display: 'Show Classic', weight: 700, question: 'display', upper: false, scheme: 'dark',
@@ -64,14 +66,16 @@ export const identityOf = mode => Object.hasOwn(identities, mode) ? identities[m
 
 /** CSS custom properties for a game's screens and launcher tile. */
 export function identityVariables(mode) {
-  const id = identityOf(mode);
+  const key = Object.hasOwn(identities, mode) ? mode : 'classic';
+  const id = identities[key];
   return [
     `--id-display:'${id.display}'`, `--id-weight:${id.weight}`,
     `--id-question:${id.question === 'display' ? `'${id.display}'` : "'House Sans'"}`,
     `--id-case:${id.upper ? 'uppercase' : 'none'}`, `--id-bg1:${id.bg[0]}`, `--id-bg2:${id.bg[1]}`,
     `--id-surface:${id.surface}`, `--id-surface2:${id.surface2}`, `--id-ink:${id.ink}`, `--id-muted:${id.muted}`,
     `--id-accent:${id.accent}`, `--id-accent2:${id.accent2}`, `--id-radius:${id.radius}`,
-    // The show's illustrated scene: launcher tile artwork and game backdrop.
-    `--id-scene:url('/scenes/${Object.hasOwn(identities, mode) ? mode : 'classic'}.svg')`,
+    `--id-cover:url('/covers/${key}.webp')`, `--id-cover-small:url('/covers/${key}-small.webp')`,
+    // Lightweight vector scene underneath the game panels.
+    `--id-scene:url('/scenes/${key}.svg')`,
   ].join(';');
 }

@@ -46,6 +46,17 @@ try {
   assert.equal(pads[2].y, pads[3].y);
   assert.ok(pads[2].y > pads[0].y && pads[1].x > pads[0].x);
   assert.ok(pads.every(pad => pad.width >= 44 && pad.height >= 44));
+  // A delayed activation from an old, still-attached question must never
+  // consume a response against the newer question in the shared game state.
+  const ignoredOldCard = await page.locator('.race-question[data-question-id]').evaluate(question => {
+    const stale = question.cloneNode(true);
+    stale.dataset.questionId = '0';
+    question.after(stale);
+    stale.querySelector('[data-action="race-answer"]').click();
+    stale.remove();
+    return !question.querySelector('[data-action="race-answer"]').disabled;
+  });
+  assert.ok(ignoredOldCard, 'An old card cannot submit or disable the current question');
   let intercepted = false;
   const endpoint = '**/api/rooms/' + code + '/race-answer';
   await page.route(endpoint, async route => {

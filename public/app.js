@@ -91,6 +91,7 @@ let nextConnect = 0;
 let offset = 0;
 let submittingAnswer;
 let raceSending = false;
+let raceNotice;
 let raceTrackView;
 // Each screen keeps its own WebGL context across question and race updates.
 let race3d;
@@ -1146,6 +1147,8 @@ function render(s) {
   const ownTeam = s.teams[s.player?.team];
   let body;
   let timer = '';
+  const raceError = !host && s.phase === 'race' && raceNotice?.session === session && raceNotice.game === s.game
+    ? raceNotice.message : '';
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
@@ -1364,7 +1367,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0])}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert"></p></section>`;
+    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -2488,12 +2491,13 @@ document.addEventListener('click', async event => {
     if (raceSending || !state.race?.own?.question) return;
     const activeSession = session;
     const game = state.game;
-    const qid = state.race.own.question.id;
+    const qid = Number(button.closest('[data-question-id]')?.dataset.questionId);
+    if (qid !== state.race.own.question.id) return;
     const answer = action === 'race-pass' ? { pass: true } : { option: Number(button.dataset.raceOption) };
     const controls = document.querySelectorAll('[data-action="race-answer"], [data-action="race-pass"]');
     raceSending = true;
     controls.forEach(control => control.disabled = true);
-    let errorText;
+    raceNotice = undefined;
     try {
       await api('/' + activeSession.code + '/race-answer', { game, questionId: qid, ...answer }, activeSession.key);
       if (session === activeSession) await refresh();
@@ -2501,7 +2505,7 @@ document.addEventListener('click', async event => {
       if (session === activeSession) {
         // The 409 response means a question may have expired. Refresh the
         // controls first, then keep the explanation visible on the new screen.
-        errorText = error.message;
+        raceNotice = {session: activeSession, game, message: error.message};
         await refresh();
       }
     } finally {
@@ -2509,8 +2513,7 @@ document.addEventListener('click', async event => {
       if (session === activeSession && state?.mode === 'quizrace' && state.game === game) {
         signature = undefined;
         render(state);
-        const notice = document.querySelector('#game-error');
-        if (notice && errorText) notice.textContent = errorText;
+
       } else {
         // Never redraw another room after an old request has finished.
         controls.forEach(control => { if (control.isConnected) control.disabled = false; });

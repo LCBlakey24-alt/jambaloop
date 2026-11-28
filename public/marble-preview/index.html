@@ -3,18 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101e26">
+<meta name="theme-color" content="#082f35">
 <title>Marble Race · Jambaloop</title>
 <link rel="icon" href="/branding/jambaloop-icon.png">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="./preview.css">
 <link rel="stylesheet" href="/tv-screen.css">
+<link rel="stylesheet" href="./brand.css">
+<link rel="stylesheet" href="./guide.css">
 </head>
-<body data-phase="ready">
+<body class="marble-game" data-phase="ready">
 <main>
   <header class="masthead">
     <a id="home-link" href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop"></a>
-    <a id="room-link" class="room-link" href="/marble-preview/room.html" hidden>Race with phones <span class="link-arrow" aria-hidden="true"></span></a>
+    <nav class="marble-header-actions" aria-label="Marble Race">
+      <a id="room-link" class="room-link" href="/marble-preview/room.html" hidden>Race with phones <span class="link-arrow" aria-hidden="true"></span></a>
+      <button type="button" data-marble-guide><span class="marble-guide-label">How to play</span><span class="marble-guide-icon" aria-hidden="true">?</span></button>
+    </nav>
   </header>
   <section class="race" aria-labelledby="title">
     <div class="track">
@@ -56,5 +61,6 @@
 </main>
 <noscript>Enable JavaScript to race the marbles.</noscript>
 <script type="module" src="./preview.js"></script>
+<script type="module" src="./guide.js"></script>
 </body>
 </html>

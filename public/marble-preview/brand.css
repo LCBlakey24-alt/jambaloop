@@ -1,0 +1,78 @@
+/* Marble Race shares one face and palette across its standalone entry and play screens. */
+@font-face { font-family:'Marble Display'; font-style:normal; font-weight:800; font-display:swap; src:url('/fonts/grandstander.woff2') format('woff2'); }
+.marble-game {
+  --marble-cream:#fff2d8; --marble-night:#082f35; --marble-mint:#6fe4c0; --marble-orange:#ff7547;
+  --ink:var(--marble-cream); --soft:#c1dcd3; --muted:#c1dcd3; --line:#487873; --surface:#113e43;
+  --teal:var(--marble-mint); --display:'Marble Display','House Sans',sans-serif;
+  color:var(--ink); background:radial-gradient(ellipse at 20% 0%,#215a59,transparent 55%),var(--marble-night);
+}
+.marble-game :is(h1,h2,button,.code-plate strong,.lane-heading b,.clock strong,#sector-name,.winner), .marble-game #grid strong {
+  font-family:'Marble Display','House Sans',sans-serif; font-weight:800;
+}
+.marble-game h1 { letter-spacing:-.035em; }
+.marble-game .marble-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
+.marble-game [data-marble-guide] {
+  min-height:44px; padding:.55em .85em; border:1px solid var(--marble-mint); border-radius:12px;
+  color:var(--marble-cream); background:var(--marble-night); font-size:clamp(.82rem,1.05vw,1.05rem); cursor:pointer;
+}
+.marble-game [data-marble-guide]:disabled { opacity:.5; cursor:default; }
+.marble-guide-icon { display:none; }
+.marble-game :is(button,a,input):focus-visible { outline:4px solid var(--marble-mint); outline-offset:3px; }
+.marble-game .room-link { border-color:#4a8e7d; color:var(--marble-mint); background:#123c41; }
+.marble-game .intro {
+  background:linear-gradient(90deg,#082f35e8 0%,#082f35bb 34%,#082f3510 68%,transparent 85%),
+    url('/marble-preview/marble-hero.webp') center / cover no-repeat,var(--marble-night);
+  padding:clamp(24px,3vw,58px); min-height:clamp(360px,49vh,660px); color:var(--marble-cream);
+}
+.marble-game .intro h1 { font-size:clamp(3.5rem,5.8vw,6.5rem); max-width:5ch; line-height:.92; margin:.13em 0 .24em; }
+.marble-game .intro h1 br { display:initial; }
+.marble-game .intro .label { color:var(--marble-mint); }
+.marble-game .intro .lead { color:var(--marble-cream); font-size:clamp(1rem,1.35vw,1.4rem); line-height:1.35; max-width:24ch; }
+.marble-game .intro .race-stripes { display:none; }
+.marble-game :is(#host-room,#start,#rematch) { background:var(--marble-orange); color:var(--marble-night); border-color:var(--marble-orange); }
+.marble-game :is(#host-room,#start,#rematch):disabled { background:#31585b; border-color:#4b6e70; color:#c1d3ce; }
+.marble-game .track, .marble-game .desk { border-color:var(--line); }
+.marble-game .track-heading h1 em { color:var(--marble-mint); }
+.marble-game #join-panel { background:linear-gradient(125deg,#225751,#10383e); }
+.marble-game .label, .marble-game .series { color:var(--marble-mint); }
+
+/* Use the same square illustrated poster and lower wordmark as the library.
+   The real link stays outside the released game/room catalogue. */
+.game-tile[data-mode="marble"] { text-decoration:none; }
+.carousel-card[data-mode="marble"] .marble-playtest {
+  position:absolute; z-index:3; top:5%; right:5%; padding:4px 7px; border-radius:6px;
+  color:#fff2d8; background:#082f35; border:1px solid #6fe4c0;
+  font:750 clamp(9px,3.5cqw,13px)/1.1 'House Sans',sans-serif;
+}
+@media (max-width:760px) {
+  .marble-game .marble-header-actions { gap:6px; }
+  .marble-game [data-marble-guide] { font-size:.8rem; padding:.45em .65em; }
+}
+@media (max-width:520px) {
+  .marble-game .masthead, .marble-game > main > header { gap:8px; align-items:flex-start; }
+  .marble-game .marble-header-actions { max-width:calc(100% - 110px); }
+  .marble-game .intro {
+    min-height:300px; padding:22px 18px;
+    background:linear-gradient(90deg,#082f35f5 0%,#082f35e8 42%,#082f3555 76%,#082f3520),
+      url('/marble-preview/marble-hero.webp') 65% center / cover no-repeat,var(--marble-night);
+  }
+  .marble-game .intro h1 { font-size:3.4rem; }
+  .marble-game .intro .lead { max-width:19ch; font-size:.95rem; }
+}
+@media (max-width:680px) and (orientation:portrait) {
+  /* The live phone room code already occupies the top-right corner. */
+  .marble-game main[data-role="phone"] > header { gap:8px; }
+  .marble-game main[data-role="phone"] > header img { width:100px; }
+  .marble-game main[data-role="phone"] .marble-header-actions { margin-right:80px; max-width:none; }
+  .marble-game main[data-role="phone"][data-phase="racing"] [data-marble-guide] { display:none; }
+}
+@media (max-width:380px) {
+  /* Keep practice's two header actions on one line on short narrow phones. */
+  .marble-game [data-marble-guide] { min-width:44px; padding:7px; font-size:1.15rem; }
+  .marble-guide-icon { display:inline; }
+  .marble-guide-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (orientation:landscape) and (max-height:625px) {
+  .marble-game .intro { min-height:280px; padding:22px; }
+  .marble-game .intro h1 { font-size:3.4rem; }
+}

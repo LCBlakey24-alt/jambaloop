@@ -1,0 +1,55 @@
+{
+  "stem": "public/audio/duo/guide-marble.mp3",
+  "music": "public/audio/music/game-catchup.mp3",
+  "duration": 61.0,
+  "cues": [
+    {
+      "start": 0.45,
+      "end": 6.21,
+      "speaker": "Max",
+      "text": "Welcome to Marble Race! Pick your marble and take on the twisting Switchback Circuit."
+    },
+    {
+      "start": 6.39,
+      "end": 13.83,
+      "speaker": "Poppy",
+      "text": "Two to twelve players can race. Join on your phone, choose an available marble, and your host or captain starts."
+    },
+    {
+      "start": 14.01,
+      "end": 23.21,
+      "speaker": "Max",
+      "text": "Your marble rolls automatically. You don’t steer. The TV follows the leaders; your phone shows the view from your marble."
+    },
+    {
+      "start": 23.39,
+      "end": 30.51,
+      "speaker": "Poppy",
+      "text": "Three boosts for the whole race. Tap Boost for speed; time it on the gold track markings for a stronger burst."
+    },
+    {
+      "start": 30.69,
+      "end": 37.25,
+      "speaker": "Max",
+      "text": "Three jumps, too! Watch for hurdles, bumps and gaps. Tap Jump just before you reach the obstacle."
+    },
+    {
+      "start": 37.43,
+      "end": 45.67,
+      "speaker": "Poppy",
+      "text": "Wait until a control is ready before using it again. Once your three of each are gone, your marble keeps rolling."
+    },
+    {
+      "start": 45.85,
+      "end": 52.17,
+      "speaker": "Max",
+      "text": "Collisions can change your line. Fall off, and you’re returned to the course. You’re still in the race!"
+    },
+    {
+      "start": 52.35,
+      "end": 59.95,
+      "speaker": "Poppy",
+      "text": "First across the line wins. Everyone gets to finish, then the host or captain can open another race. Ready to roll?"
+    }
+  ]
+}

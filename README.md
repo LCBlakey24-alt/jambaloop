@@ -8,6 +8,11 @@ This development branch includes 26 games with a big-screen host, phone controll
 
 **Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
+Marble has its own square illustrated tile in the home shelf/grid, Grandstander
+lettering and teal/cream/mint/orange identity. Its practice and room pages offer
+an on-demand 61-second explanation film with Max/Poppy narration, English
+captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
+
 ## Development roadmap and coding handoff
 
 **28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.

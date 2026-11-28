@@ -18,6 +18,7 @@ import re
 import subprocess
 
 import numpy as np
+from marble_source import load_source as load_marble_source
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -26,6 +27,7 @@ FPS = 24
 SAMPLE_FPS = 4
 SAMPLE_W, SAMPLE_H = 96, 54
 SOURCES = json.loads((HERE / "audio-source.json").read_text())
+SOURCES["marble"] = load_marble_source()
 VIDEO = ROOT / "public/videos"
 TIME = re.compile(r"(?:(\d{2,}):)?([0-5]\d):([0-5]\d)\.(\d{3})$")
 RANGE = re.compile(r"^(\S+) --> (\S+)(?:\s+.*)?$")

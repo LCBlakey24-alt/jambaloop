@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'public/marble-preview/**'
+      - 'public/covers/marble*.webp'
+      - 'public/videos/marble.*'
+      - 'public/game-film.js'
+      - 'public/home-launcher.js'
+      - 'public/game-carousel.js'
       - 'scripts/marble-*.mjs'
       - 'public/index.html'
       - 'public/app.js'
@@ -27,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [preview, room, fallback, remote]
+        surface: [preview, room, fallback, remote, guide]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -54,6 +59,7 @@ jobs:
             preview) node scripts/marble-preview-browser.mjs ;;
             room) node scripts/marble-room-browser.mjs ;;
             remote) node scripts/marble-remote-browser.mjs ;;
+            guide) node scripts/marble-guide-browser.mjs ;;
             fallback)
               node scripts/marble-room-browser.mjs --flat
               node scripts/marble-room-layout.mjs

@@ -4,6 +4,7 @@ import { modeStyle, modeVariables } from './mode-style.js';
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken } from './duo-scripts.js';
 import { duoRecordings } from './duo-recordings.js';
+import { identityOf, identityVariables } from './game-identities.js';
 
 export const LAUNCHER_PAGE_SIZE = 8;
 
@@ -44,16 +45,41 @@ export function launcherModes(filter = 'all') {
   return modes.filter(([id]) => filter === 'all' || partyModes.includes(id) === (filter === 'party'));
 }
 
+// Marble Race is a separate playtest route, not a room mode or a games-night
+// choice. Only the public home catalogue adds this presentation entry.
+const marble = {
+  mode: ['marble', 'Marble Race', 'Roll down Switchback Circuit. Time your boosts and jumps to reach the finish first.'],
+  href: '/marble-preview/', lines: ['MARBLE', 'RACE'], kind: 'PLAYTEST',
+  steps: ['Choose a marble: practise solo or race with two to twelve players.',
+    'Your marble rolls automatically. Time three boosts and three jumps for the whole race.',
+    'First across the line wins. Everyone gets to finish.'],
+  theme: {title:'Switchback Circuit', display:'Marble Display', weight:800, scheme:'dark'},
+};
+const marbleVariables = "--id-display:'Marble Display';--id-weight:800;--id-case:uppercase;--id-question:'House Sans';--id-bg1:#215a59;--id-bg2:#082f35;--id-surface:#113e43;--id-surface2:#215a59;--id-ink:#fff2d8;--id-muted:#c1dcd3;--id-accent:#6fe4c0;--id-accent2:#ff7547;--id-radius:18px;--id-cover:url('/covers/marble.webp');--id-cover-small:url('/covers/marble-small.webp');--mode-type:'Marble Display';--mode-weight:800;--game-accent:#6fe4c0;--mode-backdrop:#082f35;--mode-panel:#113e43;--mode-edge:#6fe4c066";
+
+export const launcherRoute = id => id === 'marble' ? marble.href : undefined;
+export const launcherTheme = id => id === 'marble' ? marble.theme : identityOf(id);
+export const launcherVariables = id => id === 'marble' ? marbleVariables : identityVariables(id);
+
+export function homeLauncherModes(filter = 'all') {
+  const list = launcherModes(filter);
+  if (filter === 'party') return list;
+  // Keep the separate race discoverable on the first phone page too.
+  const at = list.findIndex(([id]) => id === 'board') + 1;
+  return [...list.slice(0, at), marble.mode, ...list.slice(at)];
+}
+
 export function launcherPageCount(filter = 'all') {
   return Math.max(1, Math.ceil(launcherModes(filter).length / LAUNCHER_PAGE_SIZE));
 }
 
 function identity(id) {
+  if (id === 'marble') return marble;
   return identities[id] ?? {lines:[id.toUpperCase()],strap:'PLAY TOGETHER',kind:'GAME',steps:[]};
 }
 
 export function tileArt(id, isPreview = false) {
-  const style = modeStyle(id);
+  const style = id === 'marble' ? {motif:'marbles'} : modeStyle(id);
   const {lines} = identity(id);
   return `<span class="tile-art ${isPreview?'tile-art-preview':''}" data-motif="${style.motif}" data-show="${id}" aria-hidden="true">
     <span class="tile-wordmark">${lines.map(line=>`<span>${line}</span>`).join('')}</span>
@@ -62,6 +88,10 @@ export function tileArt(id, isPreview = false) {
 
 export function launcherTile(mode) {
   const [id,name,description] = mode;
+  if (launcherRoute(id)) return `<a class="game-tile" data-mode="marble" href="${marble.href}"
+      style="${marbleVariables}" aria-label="Marble Race playtest. Open solo practice or race with phones.">
+    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">Playtest</span><span class="tile-minimum">2–12</span></span>
+  </a>`;
   const {kind} = identity(id);
   const players = minimumPlayers(id);
   return `<button type="button" class="game-tile" data-action="preview-mode" data-mode="${id}"

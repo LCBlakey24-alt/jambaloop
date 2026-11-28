@@ -32,6 +32,7 @@ CUES = {
     "sketch": [(2, 0.19, "ui-tap"), (4, 0.65, "lockin"), (5, 0.53, "correct")],
     "moreless": [(3, 0.60, "lockin"), (4, 0.58, "reveal"), (5, 0.64, "correct")],
     "debate": [(2, 0.30, "bell"), (4, 0.65, "lockin"), (5, 0.55, "reveal")],
+    "marble": [(1, 0.52, "ui-tap"), (3, 0.42, "whoosh"), (4, 0.42, "whoosh"), (6, 0.29, "ui-tap"), (7, 0.78, "cheer")],
 }
 
 
@@ -44,7 +45,7 @@ def mix(mode, source, output):
         "-stream_loop",
         "-1",
         "-i",
-        AUDIO / "music" / f"game-{mode}.mp3",
+        ROOT / source["music"] if source.get("music") else AUDIO / "music" / f"game-{mode}.mp3",
     ]
     fmt = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
     filters = [

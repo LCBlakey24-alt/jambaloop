@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import {modes} from '../public/game-config.js';
+import {homeLauncherModes} from '../public/home-launcher.js';
+
+const modes = homeLauncherModes();
 
 const base = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({

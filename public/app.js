@@ -26,7 +26,7 @@ import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import {readQuestionHistory, rememberQuestion} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
-import { launcherTile, launcherPreview, launcherModes, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
+import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
@@ -341,7 +341,7 @@ function renderHome() {
   const topicCount=app.querySelector('[data-action="home-tab"][data-tab="topics"] span');
   if(topicCount)topicCount.textContent=String(categories.length-1);
   const gameCount=app.querySelector('[data-action="home-tab"][data-tab="games"] span');
-  if(gameCount)gameCount.textContent=String(modes.length);
+  if(gameCount)gameCount.textContent=String(homeLauncherModes().length);
 }
 
 function showHomeTab(tab) {
@@ -360,7 +360,7 @@ function showHomeTab(tab) {
 
 function homePageSize() {
   // Show every game on ordinary desktop screens; small/short displays retain paging.
-  if (matchMedia('(min-width: 1100px) and (min-height: 700px)').matches) return modes.length;
+  if (matchMedia('(min-width: 1100px) and (min-height: 700px)').matches) return homeLauncherModes().length;
   if (matchMedia('(max-width: 760px)').matches) return 4;
   if (matchMedia('(max-width: 900px)').matches) return 6;
   return LAUNCHER_PAGE_SIZE;
@@ -372,10 +372,11 @@ function carouselActive() {
 
 function renderModeCards(group = homeFilter) {
   stopNarration();
+  clearTimeout(carouselTimer);
   const list = app.querySelector('#mode-list');
   if (!list) return;
   homeFilter = group;
-  const matches = launcherModes(homeFilter);
+  const matches = homeLauncherModes(homeFilter);
   const shell = app.querySelector('[data-home-shell]');
   const carousel = app.querySelector('#game-carousel');
   const toggle = app.querySelector('[data-action="carousel-view"]');
@@ -2481,21 +2482,22 @@ document.addEventListener('click', async event => {
   }
   if (action === 'carousel-step' || action === 'carousel-go') {
     if (action === 'carousel-go' && performance.now() - carouselSwipedAt < 400) return;
-    const list = launcherModes(homeFilter);
+    const list = homeLauncherModes(homeFilter);
     if (action === 'carousel-go') {
       const target = list.findIndex(([id]) => id === button.dataset.mode);
       // On the landing showcase the centre card opens its details; hosting is a separate tap.
-      if (target === wrapIndex(carouselIndex, list.length)) return button.closest('#game-carousel')?.querySelector('.carousel-info [data-action="preview-mode"]')?.click();
+      if (target === wrapIndex(carouselIndex, list.length)) return button.closest('#game-carousel')?.querySelector('.carousel-info [data-action="preview-mode"], .carousel-info [data-launcher-route]')?.click();
       stepCarousel(target - wrapIndex(carouselIndex, list.length));
     } else stepCarousel(Number(button.dataset.direction));
     return;
   }
   if (action === 'carousel-voice') {
     carouselVoice = !carouselVoice;
-    const list = launcherModes(homeFilter);
+    const list = homeLauncherModes(homeFilter);
     stopNarration();
     moveCarousel(app.querySelector('#game-carousel'), list, carouselIndex, carouselVoice);
-    if (carouselVoice) toggleNarration(list[wrapIndex(carouselIndex, list.length)][0]);
+    const mode = list[wrapIndex(carouselIndex, list.length)][0];
+    if (carouselVoice && !launcherRoute(mode)) toggleNarration(mode);
     app.querySelector('.carousel-voice')?.focus({ preventScroll: true });
     return;
   }
@@ -2930,7 +2932,7 @@ new MutationObserver(syncPhoneHome).observe(document.documentElement, { attribut
 function stepCarousel(delta) {
   const carousel = app.querySelector('#game-carousel');
   if (!carousel || carousel.hidden || !delta) return;
-  const list = launcherModes(homeFilter);
+  const list = homeLauncherModes(homeFilter);
   carouselIndex = wrapIndex(carouselIndex + delta, list.length);
   if (!moveCarousel(carousel, list, carouselIndex, carouselVoice)) carousel.innerHTML = carouselView(list, carouselIndex, carouselVoice);
   const mode = list[carouselIndex][0];
@@ -2938,7 +2940,7 @@ function stepCarousel(delta) {
   stopNarration();
   clearTimeout(carouselTimer);
   // Speak only once the shelf settles, so quick browsing stays quiet.
-  if (carouselVoice) carouselTimer = setTimeout(() => { if (!carousel.hidden) toggleNarration(mode); }, 700);
+  if (carouselVoice) carouselTimer = setTimeout(() => { if (!carousel.hidden && !launcherRoute(mode)) toggleNarration(mode); }, 700);
 }
 
 function carouselInput(event) {

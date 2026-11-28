@@ -95,6 +95,10 @@ on:
       - 'public/show-scenes.js'
       - 'public/scenes/**'
       - 'public/game-identities.*'
+      - 'public/live-art.js'
+      - 'public/live-art/**'
+      - 'public/device.js'
+      - 'scripts/device-graphics-browser.mjs'
       - 'public/score-break.js'
       - '.github/workflows/launcher-browser.yml'
   workflow_dispatch:
@@ -163,6 +167,7 @@ jobs:
           node scripts/race-replay-browser.mjs
           node scripts/phone-captain-browser.mjs
           node scripts/fire-tv-browser.mjs
+          node scripts/device-graphics-browser.mjs
           node scripts/bloodmoon-browser.mjs
           node scripts/live-guesses-browser.mjs
           node scripts/short-phone-browser.mjs

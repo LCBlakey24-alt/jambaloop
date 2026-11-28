@@ -10,6 +10,7 @@ const out = process.env.OUT || 'browser-screenshots/bloodmoon';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 await mkdir(out, { recursive: true });
 const errors = [];
+const presence = new AbortController();
 try {
   const api = await browser.newContext();
   const created = await api.request.post(site + '/api/rooms', { data: { mode: 'bloodmoon', category: 'mixed', count: 1, seconds: 0, playStyle: 'individual' } });
@@ -58,6 +59,13 @@ try {
   const warden = players.find(player => player.role === 'warden');
   const villagers = players.filter(player => player.role === 'villager');
   assert.equal(villagers.length, 3, 'six players: one vampire, Oracle, Warden and three villagers');
+  // These four play through the API but must remain present throughout the night.
+  for (const player of players.filter(member => member !== vampire && member !== villagers[0])) {
+    const stream = await fetch(site + '/api/rooms/' + code + '/live', {
+      headers: { 'x-game-key': player.key }, signal: presence.signal,
+    });
+    assert.equal(stream.status, 200);
+  }
   const vampirePhone = await open(vampire.key, false, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const villagerPhone = await open(villagers[0].key, false, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phase(vampirePhone, 'blood-roles');
@@ -135,5 +143,6 @@ try {
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: vote, verdict and village win');
 } finally {
+  presence.abort();
   await browser.close();
 }

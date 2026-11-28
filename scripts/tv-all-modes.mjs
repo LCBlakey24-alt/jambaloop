@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir,writeFile} from 'node:fs/promises';
-import {modes,minimumPlayers} from '../public/game-config.js';
+import {modes,minimumPlayers,isEstimateShow,questionCounts} from '../public/game-config.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -14,9 +14,11 @@ await mkdir('browser-screenshots',{recursive:true});
 const report=[];
 
 async function stageFor(mode,width,height) {
-  const setup={mode,format:['soclose','wayoff'].includes(mode)?'estimate':'choice',category:'mixed',
-    count:mode==='board'?12:['spotlight','bloodmoon','catchup','shade','dontlook'].includes(mode)?1:['tracks','samepage'].includes(mode)?3:5,
-    seconds:mode==='quizrace'||['tracks','samepage'].includes(mode)?0:20,
+  const format=isEstimateShow(mode)?'estimate':'choice';
+  const category='mixed';
+  const setup={mode,format,category,
+    count:questionCounts(mode,format,category)[0],
+    seconds:['quizrace','tracks','samepage','debate'].includes(mode)?0:20,
     ...(mode==='board'||mode==='tracks'||mode==='showdown'?{playStyle:'teams',teamCount:2}:{playStyle:'individual'}),
   };
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});

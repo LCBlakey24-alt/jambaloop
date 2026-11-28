@@ -1,3 +1,5 @@
+import { recordedDebateClips } from './debate-recordings.js';
+
 // Which host line fits the public moment the TV has just reached. Pure: it
 // reads two successive TV states and returns [game, kind, delayMs] for a line
 // in momentCalls (public/duo-scripts.js), or nothing. Every condition uses
@@ -134,19 +136,26 @@ export function potatoClockCall(previousMs, remainingMs) {
   return undefined;
 }
 
-/**
- * The public question now on the TV, as [key, text], for reading aloud. Only
- * prompts every player may already see: never a private question, a prompt
- * hidden from someone, an answer or anything a player typed.
- */
+const publicQuizModes = new Set(['classic', 'wheel', 'board', 'dice', 'knockout', 'showdown', 'soclose', 'wayoff']);
+
+/** Only content that is on the shared TV during an open question or pitch. */
 export function publicPrompt(state) {
-  if (!state) return undefined;
-  const party = state.party ?? {};
-  let prompt;
-  if (state.phase === 'question' && !state.privateQuestions) prompt = state.question?.prompt;
-  else if (['spotlight-expert', 'brain-question'].includes(state.phase)) prompt = party.question?.prompt;
-  else if (['rare-write', 'top-poll'].includes(state.phase)) prompt = party.prompt;
-  else if (state.phase === 'party-write' && ['punchline', 'cards', 'samepage'].includes(state.mode)) prompt = party.prompt;
+  if (!state || state.privateQuestions) return undefined;
+  const { mode, phase, party = {} } = state;
+  let prompt, clips;
+  if (publicQuizModes.has(mode) && phase === 'question') prompt = state.question?.prompt;
+  else if ((mode === 'brain' && phase === 'brain-question') || (mode === 'spotlight' && phase === 'spotlight-expert')) prompt = party?.question?.prompt;
+  else if ((mode === 'rare' && phase === 'rare-write') || (mode === 'topanswers' && phase === 'top-poll')) prompt = party?.prompt;
+  else if (['punchline', 'cards', 'samepage'].includes(mode) && phase === 'party-write') prompt = party?.prompt;
+  else if ((mode === 'debate' && phase === 'debate-first') || (mode === 'moreless' && phase === 'moreless-vote')) {
+    const scenario = party?.scenario;
+    const premise = mode === 'debate' ? scenario?.premise ?? party?.topic?.[0] : party?.prompt;
+    const choices = mode === 'debate' ? scenario?.choices ?? party?.topic?.slice(1) : party?.options;
+    if (typeof premise !== 'string' || !Array.isArray(choices) || choices.length !== 2 || !choices.every(item => typeof item === 'string' && item.trim())) return undefined;
+    const lines = [premise, ...choices];
+    prompt = lines.map(line => /[.?!]$/.test(line) ? line : line + '.').join(' ');
+    if (mode === 'debate') clips = recordedDebateClips(scenario?.id, premise, choices);
+  }
   if (typeof prompt !== 'string' || !prompt.trim()) return undefined;
-  return [`${state.game}/${state.index}/${state.phase}/${prompt}`, prompt.replace(/_{2,}/g, 'blank')];
+  return [JSON.stringify([state.code, state.game, mode, state.index]), prompt.replace(/_{2,}/g, 'blank'), clips];
 }

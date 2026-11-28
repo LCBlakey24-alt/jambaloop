@@ -4,7 +4,10 @@ on:
   pull_request:
     paths:
       - 'public/marble-preview/**'
-      - 'scripts/marble-*-browser.mjs'
+      - 'scripts/marble-*.mjs'
+      - 'public/index.html'
+      - 'public/app.js'
+      - 'public/home-arcade.css'
       - 'test/marble-*.test.js'
       - 'marble-*.js'
       - 'server.js'
@@ -21,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [preview, room]
+        surface: [preview, room, fallback]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +47,14 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/marble-preview/" > /dev/null
           node --test test/marble-*.test.js
-          node "scripts/marble-${{ matrix.surface }}-browser.mjs"
+          case "${{ matrix.surface }}" in
+            preview) node scripts/marble-preview-browser.mjs ;;
+            room) node scripts/marble-room-browser.mjs ;;
+            fallback)
+              node scripts/marble-room-browser.mjs --flat
+              node scripts/marble-room-layout.mjs
+              ;;
+          esac
       - name: Save heat screenshots
         if: always()
         uses: actions/upload-artifact@v4

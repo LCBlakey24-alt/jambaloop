@@ -10,12 +10,13 @@ const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jamba
 await mkdir(output, {recursive: true});
 const browser = await chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+const fallbackOnly = process.argv.includes('--flat');
 const errors = [];
 const contexts = [];
 const phones = [];
 async function screen(phone, reduced = false) {
   const context = await browser.newContext({viewport: phone ? {width:390, height:844} : {width:1280, height:720},
-    isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
+    deviceScaleFactor: fallbackOnly ? 1 : 0.65, isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   contexts.push(context);
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
@@ -29,8 +30,29 @@ async function reachable(page, selector) {
     `${selector} fits ${width}x${height}: ${JSON.stringify(box)}`);
   assert.ok(box.width >= 44 && box.height >= 44, `${selector} touch area too small`);
 }
-const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`)});
-const tv = await screen(false);
+const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`), scale:'css'});
+async function spend(page, control) {
+  await page.bringToFront();
+  await page.waitForFunction(control => {
+    const button = document.getElementById(control);
+    return !button.disabled && button.getBoundingClientRect().height > 0;
+  }, control, {polling:100, timeout:6000});
+  const box = await page.locator('#'+control).boundingBox();
+  const response = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/marble/'+control) &&
+    res.request().method() === 'POST', {timeout:4000});
+  const [result] = await Promise.all([response, page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)]);
+  assert.ok(result.ok(), `${control} received ${result.status()}`);
+  await page.waitForFunction(control => document.querySelector('#'+control+' span')?.textContent === '2',control);
+}
+async function waitCamera(page, selector) {
+  await page.bringToFront();
+  await page.waitForFunction(selector => {
+    const canvas = document.querySelector(selector);
+    return canvas?.width > 1 && canvas?.height > 1 && Boolean(canvas.getContext('webgl2'));
+  }, selector, {polling:180, timeout:60000});
+  return page.locator(selector);
+}
+const tv = await screen(false, fallbackOnly);
 try {
   await tv.goto(new URL('/', site).href);
   await tv.getByRole('link', {name: 'Marble Race playtest'}).click();
@@ -49,7 +71,8 @@ try {
   console.log(`Room ${code} is open; joining the three phone contexts.`);
   const entrants = [{name:'Nora', pick:6}, {name:'Jules', pick:7}, {name:'Rio', pick:1}];
   for (const {name, pick} of entrants) {
-    const page = await screen(true, name === 'Rio');
+    const page = await screen(true, true);
+    await page.bringToFront();
     phones.push(page);
     await page.goto(invite.href);
     await page.locator('#join-name').fill(name);
@@ -67,6 +90,7 @@ try {
     assert.ok(alternatives.length && alternatives.every(Boolean), 'After locking, alternative picks visibly disable');
     if (phones.length === 1) assert.ok(await tv.locator('#start').isDisabled(), 'A second racer is required to start');
   }
+  await tv.bringToFront();
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log('All three entrants locked. Race started.');
@@ -75,64 +99,71 @@ try {
     await reachable(page, '#boost');
     await reachable(page, '#jump');
   }
-  const tvCamera = tv.locator('#world canvas[data-view=tv]');
-  await tvCamera.waitFor();
-  const sorted = entrants.map(({pick}) => pick).sort();
-  await tv.waitForFunction(ids => {
-    const leaders = document.querySelector('#world canvas[data-view=tv]')?.dataset.leaders;
-    const rows = [...document.querySelectorAll('#rankings li')].map(row => row.dataset.marbleId);
-    return leaders === rows.join(',') && rows.length === ids.length && rows.map(Number).sort().join() === ids.join();
-  }, sorted);
-  const firstFrames = [];
-  for (const [index, {pick}] of entrants.slice(0, 2).entries()) {
-    assert.ok(!await phones[index].locator('#start').isVisible(), 'Racers have phone controls only');
-    const camera = phones[index].locator(`#circuit canvas[data-view=pov][data-follow="${pick}"]`);
-    await camera.waitFor();
-    firstFrames.push(await camera.screenshot());
-    assert.ok(await camera.evaluate(el => Boolean(el.getContext('webgl2'))), 'Phone POV is a live WebGL renderer');
-    const box = await camera.boundingBox();
-    assert.ok(box.width >= 220 && box.height >= 85 && box.y >= 0 && box.y + box.height <= 845, 'Phone camera fits');
-    assert.ok(await phones[index].evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
-      document.documentElement.scrollHeight <= innerHeight + 1), 'Phone race fits without scrolling');
-  }
-  await phones[2].locator('#flat-course:not([hidden])').waitFor();
-  assert.equal(await phones[2].locator('#circuit canvas').count(), 0, 'Reduced-motion phone uses the flat course');
-  for (const [index, control] of ['boost', 'jump'].entries()) {
-    const page = phones[index];
-    const response = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/marble/' + control) &&
-      res.request().method() === 'POST');
-    await page.locator('#' + control).tap();
-    const result = await response;
-    assert.ok(result.ok(), `Phone ${index + 1} ${control} returned ${result.status()}`);
+  await spend(phones[0],'boost');
+  await spend(phones[1],'jump');
+  console.log('Both phone inputs accepted.');
+  if (fallbackOnly) {
+    await phones[0].reload();
+    await phones[0].locator('#boost[aria-label="boost, 2 remaining"]').waitFor();
+    await snap(tv,'flat-race');
+    await snap(phones[0],'flat-phone');
+  } else {
+    const tvCamera = await waitCamera(tv, '#world canvas[data-view=tv]');
+    const sorted = entrants.map(({pick}) => pick).sort();
+    await tv.waitForFunction(ids => {
+      const leaders = document.querySelector('#world canvas[data-view=tv]')?.dataset.leaders;
+      const rows = [...document.querySelectorAll('#rankings li')].map(row => row.dataset.marbleId);
+      return leaders === rows.join(',') && rows.length === ids.length && rows.map(Number).sort().join() === ids.join();
+    }, sorted, {polling:180, timeout:7000});
+    console.log('TV is following the three ranked marbles.');
+    await snap(tv, 'tv-racing');
+    await phones[2].locator('#flat-course:not([hidden])').waitFor();
+    assert.equal(await phones[2].locator('#circuit canvas').count(), 0, 'Reduced-motion phone uses the flat course');
+    await snap(phones[2], 'reduced-motion');
+    // Real phones have separate GPUs. Exercise the two perspectives successively on the single CI GPU.
+    for (const [index, {pick}] of entrants.slice(0, 2).entries()) {
+      const page = phones[index];
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      const cameraSelector = `#circuit canvas[data-view=pov][data-follow="${pick}"]`;
+      const camera = await waitCamera(page, cameraSelector);
+      assert.ok(await camera.evaluate(el => Boolean(el.getContext('webgl2'))), 'Phone POV is a live WebGL renderer');
+      if (index === 0) {
+        assert.ok(await tvCamera.isVisible(), 'The TV can follow the leaders while a real phone renders its own POV');
+        await tv.emulateMedia({reducedMotion:'reduce'});
+      }
+      assert.ok(!await page.locator('#start').isVisible(), 'Racers have phone controls only');
+      const box = await camera.boundingBox();
+      assert.ok(box.width >= 220 && box.height >= 85 && box.y >= 0 && box.y + box.height <= 845, 'Phone camera fits');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+        document.documentElement.scrollHeight <= innerHeight + 1), 'Phone race fits without scrolling');
+      const firstFrame = await page.screenshot({clip:box, scale:'css'});
+      const progress = await page.locator('#own-progress').evaluate(el => el.style.width);
+      await page.waitForFunction(previous => document.getElementById('own-progress').style.width !== previous, progress, {polling:120, timeout:5000});
+      assert.ok(!(await page.screenshot({clip:box, scale:'css'})).equals(firstFrame), 'POV course pixels move with the racer');
+      await snap(page, index === 0 ? 'phone-racing' : 'phone-pov-second');
+      if (index === 0) {
+        await page.reload();
+        await waitCamera(page, cameraSelector);
+        assert.equal((await page.locator('#boost span').textContent()).trim(), '2', 'Refresh preserves the spent boost');
+        await page.emulateMedia({reducedMotion:'reduce'});
+      } else {
+        await camera.evaluate(canvas => {
+          const extension = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
+          if (!extension) throw Error('Missing WebGL context loss extension');
+          extension.loseContext();
+        });
+        await page.locator('#flat-course:not([hidden])').waitFor();
+        await reachable(page, '#boost');
+        await snap(page, 'pov-fallback');
+      }
+    }
   }
   for (const [index, page] of phones.entries()) {
-    await page.waitForFunction(expected => ['boost', 'jump'].every((control, i) =>
-      document.querySelector(`#${control} span`)?.textContent.trim() === String(expected[i])),
-      index === 0 ? [2, 3] : index === 1 ? [3, 2] : [3, 3]);
+    const values = await page.locator('#phone-lane .powers span').allTextContents();
+    assert.deepEqual(values,index === 0 ? ['2','3'] : index === 1 ? ['3','2'] : ['3','3'], 'Only the acting driver spends a charge');
   }
-  for (const [index, page] of phones.slice(0, 2).entries()) {
-    const camera = page.locator('#circuit canvas[data-view=pov]');
-    assert.ok(!(await camera.screenshot()).equals(firstFrames[index]), 'The POV draws a moving course during play');
-  }
-  await snap(phones[0], 'phone-racing');
-  await snap(tv, 'tv-racing');
-  await snap(phones[1], 'phone-pov-second');
-  await snap(phones[2], 'reduced-motion');
-  console.log('TV leaders and both moving phone POVs verified; waiting for the real race clock.');
-  await phones[1].locator('#circuit canvas[data-view=pov]').evaluate(canvas => {
-    const extension = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
-    if (!extension) throw Error('Missing WebGL context loss extension');
-    extension.loseContext();
-  });
-  await phones[1].locator('#flat-course:not([hidden])').waitFor();
-  await reachable(phones[1], '#boost');
-  await snap(phones[1], 'pov-fallback');
-  // Refresh one phone mid-heat. Its identity and the remaining charges must come back from the room.
-  await phones[0].reload();
-  await phones[0].locator('#jump').waitFor();
-  await reachable(phones[0], '#boost');
-  await phones[0].locator('#circuit canvas[data-view=pov][data-follow="6"]').waitFor();
-  assert.equal((await phones[0].locator('#boost span').textContent()).trim(), '2', 'Refresh preserves the spent boost');
+  console.log(fallbackOnly ? 'Map controls and reconnect verified. Waiting for finish.' :
+    'Both moving phone POVs, touch actions, graphics loss and reconnect verified. Waiting for finish.');
   await tv.locator('#rematch').waitFor({timeout: 150000});
   const rows = await tv.locator('#rankings li').allTextContents();
   for (const {name} of entrants) assert.ok(rows.some(row => row.includes(name)), `${name} missed from final results`);
@@ -160,7 +191,7 @@ try {
     assert.ok((await lobby.innerText()).includes(name), `${name} remained in the original lobby`);
   }
   assert.deepEqual(errors, []);
-  console.log(`PASS room ${code}: three controllers picked, raced, refreshed, finished and rematched. Returned TV to ${tv.url()}`);
+  console.log(`PASS ${fallbackOnly ? 'flat room' : 'room'} ${code}: three controllers picked, raced, refreshed, finished and rematched. Returned TV to ${tv.url()}`);
 } catch (error) {
   for (const page of [tv, ...phones]) console.error(await page.evaluate(() => ({
     path:location.pathname, phase:document.querySelector('main')?.dataset.phase,

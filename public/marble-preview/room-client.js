@@ -190,6 +190,7 @@ function rankings(rows, owners, phase) {
 
 function render(next) {
   const reset = !current || current.heat !== next.heat || current.phase !== next.phase;
+  const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
   if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
     pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
   }
@@ -211,7 +212,10 @@ function render(next) {
   text($('phase-label'), lobby ? 'Marble Race' : finished ? 'Marble Race · Finish' : 'Marble Race · Live');
   const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
-  text($('phase-heading'), lobby ? 'Starting grid' : winnerTitle || (host ? 'Downhill race' : own?.name ?? 'Race in progress'));
+  const driving = !host && driver && !driver.finished;
+  document.querySelector('main').dataset.winner = String(Boolean(winnerTitle) && !driving);
+  const raceTitle = driving ? own.name : winnerTitle || (host ? 'Downhill race' : 'Race in progress');
+  text($('phase-heading'), lobby ? 'Starting grid' : raceTitle);
   text($('code'), next.code);
   $('join-panel').hidden = !(host && lobby);
   if (host && lobby && next.joinUrl) {
@@ -271,9 +275,12 @@ function render(next) {
   $('exit').disabled = pending.has('exit');
   $('rematch').hidden = !next.canControl || !finished;
   $('exit').hidden = !next.canControl || racing;
-  if (racing || finished && reset) sample(next.racers, reset);
+  if (racing || finished && reset) {
+    const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
+    sample(labelled, reset);
+  }
   selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} : {view:'tv'});
-  if (reset) {
+  if (reset || (hadDrivingFocus && !driving)) {
     const target = finished && next.canControl ? $('rematch') : $('phase-heading');
     target.focus({preventScroll:true});
   }

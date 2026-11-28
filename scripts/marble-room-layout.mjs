@@ -1,0 +1,154 @@
+// Screen-fit and remote-focus regression using the real room engine. Each phone
+// and TV receives its ordinary role-filtered snapshot from a frozen heat.
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {chromium} from 'playwright';
+import QRCode from 'qrcode';
+import {marbleAction, marbleSnapshot, newMarbleRoom} from '../marble-room.js';
+import {createHeat, marbles, standings} from '../public/marble-preview/heat.js';
+
+const site=process.env.SITE || 'http://127.0.0.1:32000';
+const output=process.env.SCREENSHOT_DIR;
+const code='529861';
+const invite=new URL('/marble-preview/room.html?room='+code,site);
+const names=['Christopher Montgomery','Alexandria Greensborough','Elizabeth Wetherington',
+  'SophisticatedSnowLeopard','NameWithoutAnySpacesHere','Maximilian Harrington',
+  'TheSpeediestMarbleRacer','Vivienne Winterbottom','MarblesMcMarbleface',
+  'Emilia Double-Barrelled','Eleanor Spinmeister','Poppy Starling','Thirteenth observer'];
+function raceRandom() {
+  let seed=38;
+  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+}
+const ids=marbles.map(marble=>marble.id);
+const first=standings(createHeat(raceRandom(),ids),130000)[0];
+const winner=first.id;
+names[winner]='W'.repeat(24); // longest permitted unbroken wide-character name
+const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),marble:newMarbleRoom()};
+for (const id of ids) assert.equal(marbleAction(room,'p'+id,'pick',{heat:1,id},0),undefined);
+const host='host',captain='p0',driver='p11',spectator='p12';
+function snapshot(time) {
+  return Object.fromEntries([host,captain,driver,spectator].map(key=>[key,marbleSnapshot(room,key,time)]));
+}
+const lobby=snapshot(0);
+lobby.host.joinUrl=invite.href;
+lobby.host.qr=await QRCode.toDataURL(invite.href);
+assert.equal(marbleAction(room,host,'start',{heat:1},0,raceRandom()),undefined);
+const racing=snapshot(35000),crossing=snapshot(first.finish+20),finished=snapshot(130000);
+assert.equal(crossing.host.phase,'racing');
+assert.ok(crossing.host.racers.some(row=>row.finished) && crossing.host.racers.some(row=>!row.finished));
+assert.deepEqual(finished.host.winners,[winner]);
+const scenes={lobby,racing,crossing,finished};
+const cases=[
+  [320,568,captain],[320,568,spectator],[390,844,driver],[390,844,spectator],
+  [667,375,captain],[667,375,spectator],[844,390,driver],[1024,768,captain],
+  [1024,768,host],[1280,720,host],[1920,1080,host],
+];
+if (output) await mkdir(output,{recursive:true});
+const browser=await chromium.launch({
+  executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu'],
+});
+const errors=[];
+
+async function checkFit(page,label) {
+  const problems=await page.evaluate(()=>{
+    const {scrollWidth,scrollHeight}=document.documentElement;
+    const issues=[];
+    if (scrollWidth>innerWidth+1 || scrollHeight>innerHeight+1) issues.push('document '+scrollWidth+'×'+scrollHeight);
+    const controls=document.querySelectorAll('#room button, #room a[href]');
+    for (const element of controls) {
+      if (!element.getClientRects().length) continue;
+      const {left,top,right,bottom,width,height}=element.getBoundingClientRect();
+      if (left< -1 || top< -1 || right>innerWidth+1 || bottom>innerHeight+1) issues.push('offscreen '+element.outerHTML.slice(0,65));
+      if (element.matches('button') && (width<43.99 || height<43.99)) issues.push('small '+element.id);
+      const hit=document.elementFromPoint(left+width/2,top+height/2);
+      if (hit!==element && !element.contains(hit)) issues.push('covered '+(element.id||element.dataset.pick));
+    }
+    return issues;
+  });
+  assert.deepEqual(problems,[],label);
+}
+
+async function checkPages(page,label) {
+  const list=page.locator('#rankings li');
+  const seen=new Set();
+  const next=page.locator('#rank-next'),prev=page.locator('#rank-prev');
+  assert.ok(await prev.isDisabled(),label+' begins at the first page');
+  do {
+    for (const id of await list.evaluateAll(rows=>rows.map(row=>Number(row.dataset.marbleId)))) seen.add(id);
+    if (await next.isDisabled()) break;
+    await next.focus();
+    await page.keyboard.press('Enter');
+  } while (true);
+  assert.equal(seen.size,12,label+' all 12 entrants are reachable');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');
+  while (await prev.isEnabled()) {
+    await prev.focus();
+    await page.keyboard.press('Enter');
+  }
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-next',label+' focus at the first page');
+}
+
+try {
+  for (const [width,height,key] of cases) {
+    const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',hasTouch:key!==host});
+    try {
+      await context.addInitScript(data=>sessionStorage.setItem('quizmas-session',JSON.stringify(data)),{code,key,host:key===host});
+      const page=await context.newPage();
+      page.on('pageerror',error=>errors.push(error.message));
+      let current=lobby[key];
+      await page.route('**/api/rooms/'+code+'/marble',route=>route.fulfill({json:current}));
+      await page.goto(invite.href,{waitUntil:'domcontentloaded'});
+      for (const [phase,set] of Object.entries(scenes)) {
+        const label=width+'×'+height+' '+key+' '+phase;
+        if (phase==='crossing' && key==='p'+winner) {
+          const power=page.locator('#phone-lane button:enabled').first();
+          assert.ok(await power.isVisible(),label+' may use a power before finishing');
+          await power.focus();
+        }
+        current=set[key];
+        await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+        await page.waitForFunction(phase=>document.querySelector('main').dataset.phase===phase,current.phase);
+        if (phase==='crossing') {
+          const sec=Math.floor(current.elapsed/1000);
+          const clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+          await page.waitForFunction(clock=>document.querySelector('#clock').textContent===clock,clock);
+          if (key==='p'+winner) assert.equal(await page.evaluate(()=>document.activeElement.id),'phase-heading',label+' retiring controls');
+          if (key===spectator) assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-next',label+' spectator focus stays put');
+        }
+        await page.evaluate(()=>document.fonts.ready);
+        await checkFit(page,label);
+        const table=page.locator('#table');
+        if (key===spectator) {
+          assert.ok(await table.isVisible(),label+' spectator has standings');
+          assert.ok(await page.locator('#pick-panel').isHidden(),label+' no unusable picks');
+          assert.ok(await page.locator('#phone-lane').isHidden(),label+' no driver controls');
+        }
+        if (phase==='racing' || phase==='finished') {
+          const focus=phase==='finished' && current.canControl ? 'rematch' : 'phase-heading';
+          assert.equal(await page.evaluate(()=>document.activeElement.id),focus,label+' phase focus');
+        }
+        if (current.phase==='racing' && key!==host && key!==spectator) {
+          if (current.racers.find(row=>row.id===current.own).finished) {
+            assert.ok(await page.locator('#phone-lane').isHidden() && await table.isVisible(),label+' finished driver watches the field');
+          } else {
+            assert.ok(await page.locator('#boost').isVisible() && await page.locator('#jump').isVisible(),label+' still-driving phone');
+          }
+        }
+        if (phase==='lobby' && key!==host && key!==spectator) {
+          const back=page.locator('#previous-picks'),next=page.locator('#next-picks');
+          while (await back.isEnabled()) {await back.focus();await page.keyboard.press('Enter');}
+          while (await next.isEnabled()) {await next.focus();await page.keyboard.press('Enter');}
+          assert.equal(await page.evaluate(()=>document.activeElement.id),'previous-picks',label+' pick pager end');
+          while (await back.isEnabled()) {await back.focus();await page.keyboard.press('Enter');}
+          assert.equal(await page.evaluate(()=>document.activeElement.id),'next-picks',label+' pick pager beginning');
+        }
+        if (await table.isVisible()) await checkPages(page,label);
+        if (output) await page.screenshot({path:join(output,[width,key,phase].join('-')+'.png')});
+      }
+    } finally { await context.close(); }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('44 reduced-motion room layouts passed with 12 racers, a spectator, maximum-length winner, paged rankings and remote focus.');
+} finally {await browser.close();}

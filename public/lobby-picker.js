@@ -2,22 +2,26 @@
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
 // the carousel and the TV introduces it.
-import { afterHoursModes, modes, maximumPlayers } from './game-config.js';
+import { afterHoursModes, maximumPlayers } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
 import { carouselOffsets, wrapIndex, CAROUSEL_REACH } from './game-carousel.js';
-import { identityOf, identityVariables } from './game-identities.js';
-import { tileArt, launcherCopy } from './home-launcher.js';
+import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
 import { modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
 
-const ids = modes.map(([id]) => id);
-const info = id => modes.find(([key]) => key === id);
+const pickerModes = homeLauncherModes();
+const ids = pickerModes.map(([id]) => id);
+const info = id => pickerModes.find(([key]) => key === id);
 const indexOf = id => Math.max(0, ids.indexOf(id));
 
-const groupLabel = (mode, count) => queuedGameIssue(mode, count) || capacityLabel(mode);
+const groupLabel = (mode, count) => mode === 'marble'
+  ? count > 12 ? '12 racing spots · other players watch' : '2–12 racers · TV + phones'
+  : queuedGameIssue(mode, count) || capacityLabel(mode);
+const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
+const settingsLabel = mode => mode === 'marble' ? 'Race setup' : 'Game settings';
 
 function chooseButton(mode, count) {
-  return `<button type="button" class="button primary" data-action="picker-play" ${count > maximumPlayers(mode) ? 'disabled' : ''}>Choose this game</button>`;
+  return `<button type="button" class="button primary" data-action="picker-play" ${tooMany(mode, count) ? 'disabled' : ''}>Choose this game</button>`;
 }
 
 /**
@@ -41,8 +45,8 @@ function nightSwitch(state, canDrive) {
 
 function centreInfo(id, escape, count, night) {
   const [, name, description] = info(id);
-  return `<div class="picker-info" style="${identityVariables(id)}">
-    <p class="picker-kind">${launcherCopy(id).kind} · ${groupLabel(id, count)} · ${escape(identityOf(id).title)}</p>
+  return `<div class="picker-info" style="${launcherVariables(id)}">
+    <p class="picker-kind">${launcherCopy(id).kind} · ${groupLabel(id, count)} · ${escape(launcherTheme(id).title)}</p>
     <h2 class="picker-name">${escape(name)}</h2><p class="picker-description">${escape(description)}</p>${nightNote(id, night)}</div>`;
 }
 
@@ -52,7 +56,7 @@ function shelf(mode, count) {
   const offsets = carouselOffsets(ids.length, centre);
   return `<div class="carousel-track" data-centre="${mode}" data-players="${count}" aria-hidden="true">${ids.map((id, i) => {
     const distance = Math.abs(offsets[i]);
-    return `<div class="carousel-card" data-mode="${id}" style="${identityVariables(id)};--offset:${offsets[i]};--distance:${distance}"${i === centre ? ' aria-current="true"' : ''}${distance > CAROUSEL_REACH ? ' aria-hidden="true"' : ''}>${tileArt(id)}</div>`;
+    return `<div class="carousel-card" data-mode="${id}" style="${launcherVariables(id)};--offset:${offsets[i]};--distance:${distance}"${i === centre ? ' aria-current="true"' : ''}${distance > CAROUSEL_REACH ? ' aria-hidden="true"' : ''}>${tileArt(id)}</div>`;
   }).join('')}</div>`;
 }
 
@@ -74,7 +78,7 @@ export function pickerTv(state, { escape, canDrive }) {
         <ul class="players face-wall is-strip" style="--cols:${Math.max(3, Math.min(9, (state.players ?? []).length))}">${(state.players ?? []).slice(0, 18).map(player => `<li>${avatarView(player, escape)}<span>${escape(player.name)}</span></li>`).join('')}${(state.players?.length ?? 0) > 18 ? `<li class="players-more">+${state.players.length - 18} more</li>` : ''}</ul>
         <p class="picker-hint">${state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join'}</p>
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings">Game settings</button>
+        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings">${settingsLabel(state.picker.mode)}</button>
         <button type="button" class="button outline" data-action="welcome-play">▶ Play the welcome</button></span>` : ''}
         ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
@@ -141,7 +145,9 @@ export function movePicker(root, mode, escape, count) {
   const fit = root.querySelector('[data-picker-players]');
   if (fit) fit.textContent = groupLabel(mode, count);
   const choose = root.querySelector('[data-action="picker-play"]');
-  if (choose) choose.disabled = count > maximumPlayers(mode);
+  if (choose) choose.disabled = tooMany(mode, count);
+  const settings = root.querySelector('[data-action="picker-settings"]');
+  if (settings) settings.textContent = settingsLabel(mode);
   themeTo(root, mode);
   return true;
 }
@@ -151,7 +157,7 @@ export function themeTo(root, mode) {
   const view = root.querySelector('.game');
   if (!view || view.dataset.mode === mode) return;
   view.dataset.mode = mode;
-  view.setAttribute('style', modeVariables(mode));
+  view.setAttribute('style', mode === 'marble' ? launcherVariables(mode) : modeVariables(mode));
 }
 
 /** A phone: the same 3D shelf as the TV. The captain swipes; others watch. */
@@ -168,7 +174,7 @@ export function pickerPhone(state, { escape, canDrive }) {
     ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
       ${chooseButton(state.picker.mode, count)}
       <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
-      <button type="button" class="button outline picker-settings" data-action="picker-settings">Game settings</button></div>` : ''}
+      <button type="button" class="button outline picker-settings" data-action="picker-settings">${settingsLabel(state.picker.mode)}</button></div>` : ''}
     ${nightSwitch(state, canDrive)}
   </section>`;
 }

@@ -61,6 +61,7 @@ export function queuedSettings(mode, theme) {
     seconds: ['bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: !['bank', 'gridgambit'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
+    ...(mode === 'moreless' ? {moreLessDifficulty:'easy'} : {}),
     ...(mode === 'gridgambit' ? {phoneView:'full'} : {}),
     ...(mode === 'bank' ? {bankTarget:defaultBankTarget, bankJokerCount:defaultBankJokerCount, phoneView:'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,

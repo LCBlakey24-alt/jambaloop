@@ -130,6 +130,47 @@ async function startServer(t, controlPhysicsClock = false, env = {}) {
   return {api,clock};
 }
 
+test('the shared carousel enters Marble with captain authorization and exact selection freshness', async t => {
+  const {api} = await startServer(t);
+  const created = await api('', null, {mode:'classic', category:'mixed', count:5, seconds:0, picker:true});
+  assert.equal(created.status, 201);
+  const {code, host} = created.body;
+  const call = (suffix, key, body) => api('/' + code + suffix, key, body);
+  const captain = (await call('/join', null, {name:'Maya'})).body.key;
+  const guest = (await call('/join', null, {name:'Oliver'})).body.key;
+  const before = (await call('', host)).body;
+  const browse = key => call('/browse', key, {mode:'marble', skipIntro:true, game:before.game});
+  assert.equal((await browse(guest)).status, 403);
+  assert.equal((await browse(captain)).status, 204);
+  const selected = (await call('', host)).body;
+  assert.equal(selected.picker.mode, 'marble');
+  assert.equal(selected.mode, 'classic', 'browsing does not manufacture a registered game mode');
+  const entry = {game:selected.game, lobbyVersion:selected.lobbyVersion, pickerVersion:selected.picker.version};
+  assert.equal((await call('/marble/enter', guest, entry)).status, 403);
+  assert.equal((await call('/marble/enter', captain, {...entry, pickerVersion:entry.pickerVersion - 1})).status, 409);
+  assert.equal((await call('/marble/enter', captain, {...entry, game:entry.game + 1})).status, 409);
+  assert.equal((await call('/browse', host, {mode:'dice', game:entry.game})).status, 204);
+  assert.equal((await call('/marble/enter', captain, entry)).status, 409, 'a changed selection cannot open Marble');
+  assert.equal((await browse(captain)).status, 204);
+  const latest = (await call('', captain)).body;
+  const entered = await call('/marble/enter', captain, {...entry, pickerVersion:latest.picker.version});
+  assert.equal(entered.status, 200);
+  assert.equal(entered.body.canControl, true);
+  assert.equal(entered.body.code, code);
+  assert.equal(entered.body.phase, 'lobby');
+  const during = (await call('', host)).body;
+  assert.equal(during.marblePreview, true, 'existing room clients receive the route transition');
+  assert.deepEqual(during.players.map(player => player.id).sort(), before.players.map(player => player.id).sort());
+  assert.deepEqual(during.night, before.night, 'Marble does not invent playlist results or stars');
+  assert.equal((await call('/browse', host, {mode:'classic', game:entry.game})).status, 409);
+  assert.equal((await call('/marble/pick', guest, {heat:entered.body.heat, id:1})).status, 200);
+  assert.equal((await call('/marble/exit', captain, {heat:entered.body.heat})).status, 200);
+  const returned = (await call('', guest)).body;
+  assert.equal(returned.player.name, 'Oliver');
+  assert.equal(returned.phase, 'lobby');
+  assert.equal(returned.marblePreview, undefined);
+});
+
 test('shared room API uses existing membership, trusted QR and private controls and returns the same party to its lobby', async t => {
   const {api} = await startServer(t);
   const {status,body:{code,host}} = await api('',null,{mode:'classic',category:'mixed',seconds:0,count:1,marblePreview:true,customQuiz:{title:'One round',questions:[{type:'boolean',prompt:'A square has four sides.',correct:0}]}});

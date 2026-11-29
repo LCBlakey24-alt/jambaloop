@@ -8,7 +8,9 @@ This development branch includes 28 registered games with a big-screen host, pho
 
 **Grid Gambit** seats 2–12 individual players. Six random topics fill the columns of a shared board. On your turn, choose one of six difficulty levels and answer on your phone for 100–600 points. A wrong answer closes the square for zero. The highest total after 36 squares wins, with tied leaders sharing victory.
 
-**Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
+**More or Less** quick start uses **Easy, levels 1–2**. In Settings, choose **Medium, levels 3–4**, or **Hard, levels 5–6**. The selected band applies to every comparison in the game, including when older questions need to be reused. Points and elimination, 3/5/7/10-round games and replay settings remain available. This setting is separate from other games' question packs and from Bank's card-only higher/lower predictions.
+
+**Marble Race** has a **Host game** entry on the home shelf and is selectable by the host or captain from the shared party-lobby picker. Players join with the ordinary room code or QR link, choose one of twelve marbles, and race with three boosts and three jumps. The TV follows the leaders in 3D; each phone shows its own marble's driver's-eye view. Two to twelve people can race, with additional room members watching. Returning to the lobby keeps the same room and phone sessions. **Solo practice** remains a secondary choice at `/marble-preview/`; its grid includes three computer opponents. Marble heats have their own results and do not currently award Game Night playlist stars. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
 Marble has its own square illustrated tile in the home shelf/grid, Grandstander
 lettering and teal/cream/mint/orange identity. Its practice and room pages offer
@@ -16,6 +18,8 @@ an on-demand 61-second explanation film with Max/Poppy narration, English
 captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
 
 ## Development roadmap and coding handoff
+
+**29 November accessibility update:** [Easier More or Less, normal Marble Host entry and screen transitions](docs/GAME_ACCESSIBILITY_UPDATE_2026-11-29.md), including source review, verification and the next playtest feedback. Check the PR and deployment status before calling branch changes live.
 
 **28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.
 
@@ -44,6 +48,8 @@ The 27 previously registered games retain their narrated how-to films with Engli
 ### Next-wave design portfolio — planned only
 
 The [detailed game concepts and implementation priorities](docs/GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) describe **Question Vault** (limited yes/no cooperative deduction, [#49](https://github.com/LCBlakey24-alt/jambaloop/issues/49)), **Mystery Market** (fictional sealed bids, [#48](https://github.com/LCBlakey24-alt/jambaloop/issues/48)), a full **Sketch Relay** turn loop, and additional traditional card / visual-memory / original sound options. The document includes proposed scoring, TV-versus-phone contracts, content and testing gates. **None of these new games is live.**
+
+**Added to the roadmap on 29 November:** [two original card-game concepts](docs/ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md): a family fantasy card brawler and a colour/number shedding game with players around the TV table and private phone hands. These are design briefs only, with provisional names and rules, no added game tiles, and no copied commercial cards or artwork.
 
 Priority stays with [single-screen mobile controls #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45), [room recovery #41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) and [existing social-game depth #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40). Build one distinct prototype at a time; reusable modes and content packs should not automatically become additional tiles.
 

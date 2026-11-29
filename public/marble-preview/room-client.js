@@ -8,7 +8,9 @@ import { buildWatcher, noteBuild } from '../app-build.js';
 const $ = id => document.getElementById(id);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const catalog = new Map(marbles.map(marble => [marble.id, marble]));
-const invited = parseRoomCode(new URLSearchParams(location.search).get('room') ?? '');
+const entryParams = new URLSearchParams(location.search);
+const invited = parseRoomCode(entryParams.get('room') ?? '');
+const hostRequested = !invited && entryParams.get('host') === '1';
 const saved = restoreRoomSession();
 let session = invited && saved?.code !== invited ? rememberedPlayer(invited) : saved;
 prepareMarbleScreen({roomCode:invited, isHost:() => Boolean(session?.host)});
@@ -329,6 +331,8 @@ function endSession() {
   if (!session.host) forgetPlayer(session.code);
   session = undefined; current = undefined; ordinary = undefined; clearScene();
   $('room').hidden = true; $('entry').hidden = false; $('practice').hidden = false;
+  $('host-room').disabled = false;
+  text($('host-room'), 'Host game');
   text($('notice'), 'This room session has ended. Join again or host a race.');
 }
 
@@ -366,7 +370,7 @@ async function sync() {
       if (version !== epoch) return;
       const eligible = ['lobby','finished'].includes(ordinary.phase) && (session.host || ordinary.isCaptain);
       $('host-room').disabled = !eligible;
-      text($('host-room'), 'Race in room ' + session.code);
+      text($('host-room'), 'Host game in room ' + session.code);
       text($('host-info'), eligible ? 'Your group keeps its room code and phones.' : 'The host or captain can open the race between games.');
     } else if (error.status === 403 || error.status === 404) {
       endSession();
@@ -375,8 +379,10 @@ async function sync() {
       text($('notice'), 'Reconnecting to the race…');
     }
   } finally {
-    if (version === epoch && session && !ordinary && !goHome && !document.hidden) {
-      pollTimer = setTimeout(sync, current?.phase === 'racing' && $('notice').dataset.connection !== 'lost' ? 160 : 750);
+    if (version === epoch && session && !goHome && !document.hidden) {
+      // A player who opened this entry page before the captain chose Marble
+      // still follows the same room when its starting grid opens.
+      pollTimer = setTimeout(sync, ordinary ? 1500 : current?.phase === 'racing' && $('notice').dataset.connection !== 'lost' ? 160 : 750);
     }
   }
 }
@@ -440,6 +446,7 @@ $('host-room').onclick = () => perform('host-room', async () => {
     await request('/' + session.code + '/marble/enter', {game:ordinary.game, lobbyVersion:ordinary.lobbyVersion});
     ordinary = undefined;
   } else {
+    if (session) throw new Error('Wait for your current room to reconnect before hosting.');
     const created = await request('', {mode:'classic', category:'mixed', count:5, seconds:20, marblePreview:true}, null);
     remember({code:created.code, key:created.host, host:true});
   }
@@ -474,4 +481,11 @@ if (invited) {
   $('join-code').value = invited;
   $('host-area').hidden = !session;
 }
-if (session) sync();
+if (session) $('host-room').disabled = true;
+async function openEntry() {
+  if (session) await sync();
+  // This intent comes from the explicit Host game link on the home shelf.
+  // Invitations never create rooms, and an existing game is never abandoned.
+  if (hostRequested && !current && !$('host-room').disabled) $('host-room').click();
+}
+openEntry();

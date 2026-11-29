@@ -3,6 +3,21 @@
 **Repository:** LCBlakey24-alt/jambaloop
 **Status:** DESIGN ONLY — no gameplay, UI, database, authentication, or deployment changes authorised by this document.
 
+## Current creator addendum — 29 November 2026
+
+The older dated entries below are historical planning snapshots. Bank has since been implemented and merged in [PR #188](https://github.com/LCBlakey24-alt/jambaloop/pull/188); its current rules are in [the integration record](BANK_INTEGRATION_2026-11-29.md). Verify deployment separately. The registered catalogue has 28 games, with Marble Race also available through its own room experience. Current source takes precedence over old game counts and “not implemented” statements below.
+
+Two further **card-only games are now on the roadmap**, following the creator's family-game request:
+
+| Concept | Intended experience | Status |
+| --- | --- | --- |
+| **Fantasy card brawler** (working title: Relic Riot) | Original heroes with private hands, quick attacks, protection, healing and short combinations; public health and effects on a shared TV arena | Design exploration only; write and balance our own rules, decks and identity |
+| **Colour-and-number shedding game** (working title: Colour Circuit) | Match cards and manage turn-changing actions; player seats and card backs around the TV table, own hand on the phone | Design exploration only; settle draw/stacking/end rules and original deck before prototyping |
+
+See [the full original-card-games brief](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md) for proposed loops, TV/phone layouts, privacy, accessibility, art preparation and open design decisions. Dungeon Mayhem and UNO describe the requested inspiration; neither title nor its characters, text, artwork, deck or distinctive presentation is licensed for reuse. Underlying methods and protected expression are different questions: renaming an exact copy is not legal clearance. Names above are unverified placeholders. These ideas add no tiles and do not alter Bank.
+
+Immediate work remains **Easy-by-default More or Less (levels 1–2; Medium 3–4; Hard 5–6)**, normal **Marble Race Host/phone discovery**, and responsive **screen/question transitions**. Implement and verify those existing-game improvements before starting another production game.
+
 ## Purpose
 Add genuinely different games inspired by popular *types* of browser/tabletop party entertainment, without copying another publisher's names, artwork, wording, card decks, branding, audio or distinctive presentation. Jambaloop games must each have their own central player decision, moment-to-moment loop, win condition, and TV/phone experience. Expand existing games by introducing *modes* when the core experience would otherwise be redundant.
 

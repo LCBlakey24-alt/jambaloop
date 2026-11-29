@@ -37,7 +37,7 @@ export const comparisonsNovember29 = [
   comparison('sherman-canopy-ground-girth', 6, 'more', 'In the National Park Service measurements of the General Sherman tree, which is greater?',
     ['Average crown spread', 106.5], ['Trunk circumference at ground level', 102.6], 'ft', 'https://www.nps.gov/seki/learn/nature/sherman.htm',
     'The National Park Service tree description gives 106.5 and 102.6 feet respectively. The comparison uses those published measurements.'),
-  comparison('osaka-expo-venus-orbit-days', 2, 'less', 'Which lasted fewer days: Expo 2025 in Osaka or a single orbit of Venus around the Sun?',
+  comparison('osaka-expo-venus-orbit-days', 4, 'less', 'Which lasted fewer days: Expo 2025 in Osaka or a single orbit of Venus around the Sun?',
     ['Expo 2025 Osaka', 184], ['A year on Venus', 225], 'Earth days',
     ['https://www.expo2025.or.jp/en/overview/', 'https://science.nasa.gov/venus/venus-facts/'],
     'Expo’s organiser gives the event duration as 184 days. NASA gives Venus’s orbital period as approximately 225 Earth days.'),

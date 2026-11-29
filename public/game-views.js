@@ -6,6 +6,7 @@ import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';
 import { asksFacts, factsCheckedLabel } from './content-date.js';
 import { showMark } from './show-identity.js';
+import {moreLessDifficultyLabel} from './more-less-settings.js';
 
 export function wheelView(state) {
   const entries = wheelCategories(state.includeChristmas);
@@ -143,7 +144,7 @@ function partySummary(state) {
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return 'Two speaking turns each · one minute per pitch · secret audience vote';
-    case 'moreless': return `${rounds} · pick the bigger or smaller answer · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
+    case 'moreless': return `${rounds} · ${moreLessDifficultyLabel(state.moreLessDifficulty)} · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
     case 'topanswers': return `${counted(state.total, 'live room poll')} · choose then predict · 3+ players`;
     case 'brain': return `${counted(state.total, 'logic level')} · two lives each · points increase as you climb`;
     case 'potato': return state.total > 1 ? `${state.total} potatoes · ${counted((state.potatoSeconds ?? 120) / 60, 'minute')} each · fewest catches wins` : `One shared ${(state.potatoSeconds ?? 120) / 60}-minute countdown`;

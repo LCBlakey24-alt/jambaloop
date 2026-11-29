@@ -14,7 +14,8 @@ test('the new paired measurements reach the game without revealing values before
   for (const [index, question] of comparisonsNovember29.entries()) {
     assert.equal(question.reviewedOn, '2026-11-29');
     assert.ok(question.evidence && question.unit && question.source);
-    const room = {mode:'moreless', moreLessStyle:'points', phase:'lobby', index:0, count:3, game:1,
+    const moreLessDifficulty = question.difficulty <= 2 ? 'easy' : question.difficulty <= 4 ? 'medium' : 'hard';
+    const room = {mode:'moreless', moreLessStyle:'points', moreLessDifficulty, phase:'lobby', index:0, count:3, game:1,
       seen:new Set(comparisons.filter(row => row.id !== question.id).map(row => questionHistoryId('moreless:'+row.id))),
       players:new Map([['a', {score:0,wins:0}]]), lastSeen:new Map([['a',Date.now()]]), liveConnections:new Map()};
     startMoreLess(room, () => {});

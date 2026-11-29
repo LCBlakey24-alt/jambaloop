@@ -13,7 +13,7 @@ const api=async(path,key,data)=>{
 };
 await mkdir('browser-screenshots',{recursive:true});
 try {
- for (const style of ['points','elimination']) {
+ for (const [style,tier,levels] of [['points','easy',[1,2]],['elimination','easy',[1,2]],['points','medium',[3,4]],['points','hard',[5,6]]]) {
   const {code,host}=await api('',null,{mode:'moreless',moreLessStyle:style,category:'mixed',format:'choice',count:3,seconds:0});
   const path='/'+code;
   async function screen(key,isHost) {
@@ -32,24 +32,42 @@ try {
    const {key}=await api(path+'/join',null,{name});
    seats.push({key,page:await screen(key,false)});
   }
+  assert.equal((await api(path,host)).moreLessDifficulty,'easy','Every fresh quick-start room defaults to Easy');
+  // Exercise the captain's actual phone settings, including reopening them.
+  const captain=seats[0].page;
+  await captain.locator('[data-action="configure"]').click();
+  const select=captain.locator('select[name="moreLessDifficulty"]');
+  await select.waitFor({state:'visible'});
+  assert.equal(await select.inputValue(),'easy');
+  assert.deepEqual(await select.locator('option').allTextContents(),['Easy · levels 1–2','Medium · levels 3–4','Hard · levels 5–6']);
+  await select.selectOption(tier);
+  await captain.getByRole('button',{name:'Save settings',exact:true}).click();
+  await captain.locator('#configure-form').waitFor({state:'hidden'});
+  assert.equal((await api(path,host)).moreLessDifficulty,tier);
+  await captain.locator('[data-action="configure"]').click();
+  assert.equal(await select.inputValue(),tier,'Selected tier survives reopening settings');
+  await captain.getByRole('button',{name:'Save settings',exact:true}).click();
+  await captain.locator('#configure-form').waitFor({state:'hidden'});
   let s=await api(path,host);
   await api(path+'/advance',host,{phase:'lobby',game:s.game,index:0,lobbyVersion:s.lobbyVersion});
   const rounds=style==='points'?3:1;
   for(let i=0;i<rounds;i++) {
    await tv.getByRole('button',{name:'Reveal answer'}).waitFor();
    s=await api(path,host);
+   assert.equal(s.moreLessDifficulty,tier);
+   assert.ok(levels.includes(s.party.difficulty),`${tier} only serves its chosen levels`);
    const q=comparisons.find(item=>item.id===s.party.id);
    const values=q.options.map(item=>item.value);
    const wanted=q.direction==='less'?Math.min(...values):Math.max(...values);
    const choice=s.party.options.indexOf(q.options.find(item=>item.value===wanted).label);
-   if(i===0 && style==='points')await tv.screenshot({path:'browser-screenshots/more-less-tv.png'});
+   if(i===0 && style==='points')await tv.screenshot({path:`browser-screenshots/more-less-${tier}-tv.png`});
    for(const [seatIndex,seat] of seats.entries()) {
     const buttons=seat.page.locator('[data-action="moreless-vote"]');
     await buttons.first().waitFor();
     assert.equal(await seat.page.getByText('undefined',{exact:true}).count(),0,'Phone phase label is present');
     const box=await buttons.last().boundingBox();
     assert.ok(box.y>=0 && box.y+box.height<=844,'Both answers fit on the phone');
-    if(i===0 && style==='points' && seatIndex===0)await seat.page.screenshot({path:'browser-screenshots/more-less-phone.png'});
+    if(i===0 && style==='points' && seatIndex===0)await seat.page.screenshot({path:`browser-screenshots/more-less-${tier}-phone.png`});
     await buttons.nth(style==='elimination'&&seatIndex>0?1-choice:choice).click();
    }
    await tv.getByText('CORRECT',{exact:true}).waitFor();
@@ -62,5 +80,5 @@ try {
   for(const page of [tv,...seats.map(seat=>seat.page)]) await page.close();
  }
  assert.deepEqual(errors,[]);
- console.log('PASS: More or Less points and elimination on TV and phone, voting and final results');
+ console.log('PASS: More or Less Easy quick start, phone tier settings and persistence, all three level bands, points and elimination on TV and phone');
 } finally {await browser.close();}

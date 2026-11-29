@@ -72,6 +72,8 @@ on:
       - 'scripts/rare-find-browser.mjs'
       - 'scripts/debate-browser.mjs'
       - 'scripts/more-less-browser.mjs'
+      - 'scripts/screen-transitions-browser.mjs'
+      - 'public/screen-transitions*'
       - 'more-less*.js'
       - 'public/more-less*'
       - 'debate.js'
@@ -236,7 +238,7 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less screen-transitions so-close question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

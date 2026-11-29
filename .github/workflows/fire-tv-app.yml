@@ -1,6 +1,6 @@
 name: Fire TV app
 # Builds the Jambaloop Fire TV app (fire-tv-app/): a full-screen window onto the website, set up as the TV.
-# The APK is kept as this run's artifact, to install on a Fire TV Stick with the Downloader app.
+# Debug APKs are test artifacts. The unsigned release candidate needs the existing signing key before publication.
 on:
   push:
     paths:
@@ -26,9 +26,11 @@ jobs:
         run: |
           javac -d build/check app/src/main/java/com/rookiequest/jambaloop/PageRecovery.java check/PageRecoveryCheck.java
           java -cp build/check com.rookiequest.jambaloop.PageRecoveryCheck
+      - name: Check the native TV launcher artwork
+        run: python3 fire-tv-app/check/LauncherArtworkCheck.py
       - name: Build the app
         working-directory: fire-tv-app
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
       - name: Check the app
         run: |
           APK=fire-tv-app/app/build/outputs/apk/debug/app-debug.apk
@@ -39,4 +41,9 @@ jobs:
         with:
           name: jambaloop-fire-tv
           path: fire-tv-app/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jambaloop-fire-tv-unsigned-release
+          path: fire-tv-app/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error

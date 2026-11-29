@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/1.2");
+        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/1.3");
 
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new WebViewClient() {

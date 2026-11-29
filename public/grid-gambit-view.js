@@ -161,6 +161,6 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     if (party.canSkip) controls = `<div class="gg-disconnected"><span>${name} disconnected</span><button type="button" class="gg-next" data-action="grid-skip">Skip turn</button></div>`;
     else if (party.canPass) controls = '<button type="button" class="gg-back" data-action="grid-pass">Pass turn</button>';
   }
-  return `<section class="game-panel gg-stage ${host ? 'gg-tv' : 'gg-phone'}" data-gg-phase="${escape(state.phase)}" aria-label="Grid Gambit">${header(state,host)}
+  return `<section class="game-panel gg-stage ${host ? 'gg-tv' : 'gg-phone'}" data-gg-phase="${escape(state.phase)}" data-gg-turn="${party.turn}" data-gg-selected="${escape(party.selected?.id ?? '')}" aria-label="Grid Gambit">${header(state,host)}
     <div class="gg-body">${content}</div>${controls ? `<footer class="gg-controls">${controls}</footer>` : ''}</section>`;
 }

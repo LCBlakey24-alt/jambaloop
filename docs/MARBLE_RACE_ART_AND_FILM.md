@@ -1,6 +1,6 @@
 # Marble Race — artwork and explanation film
 
-28 November 2026. Reviewable artwork, presentation and media changes for the separate Marble Race playtest. The implementation is based on `main` at `3026d93e70eb3b51cbeb08f4392c47ba4bcee64f`. Publishing this branch does not merge or deploy it.
+Initial implementation: 28 November 2026. Approved artwork correction: 29 November 2026. Reviewable artwork, presentation and media changes for the separate Marble Race playtest. The initial implementation was based on `main` at `3026d93e70eb3b51cbeb08f4392c47ba4bcee64f`; the approved artwork follow-up starts from `86fb6c9590670ee820b01f0fbdffb69267399f4d`, after PR #161 was merged. Publishing the follow-up branch does not merge or deploy it.
 
 ## Design decisions
 
@@ -8,20 +8,20 @@ Marble Race now uses **Grandstander ExtraBold**, with deep teal `#082F35`, warm 
 
 The owner identified three problems with the first art draft: a wide composition did not fit the square game tiles, the smooth dimensional treatment differed from the other illustrated covers, and a finish at the high end made the course read as uphill. That draft is not used by this change.
 
-The replacement has bold ink outlines, restrained colours and halftone print texture. Its supported track descends from the upper left to the lower right, with the finish at the low end. It has a quiet lower title area, matching the existing cover system. **The square cover and landscape film background are separate compositions.** Do not stretch or crop the film plate into a game tile.
+The replacement has bold ink outlines, restrained colours and halftone print texture. Its supported track descends from the upper left to the lower right and continues out of the frame at full width. A visible gold boost band spans the entire road ahead of the leading marble. It has a quiet lower title area, matching the existing cover system. **The square cover and landscape film background are separate compositions.** Do not stretch or crop the film plate into a game tile.
 
 ### Production art brief
 
-The approved square cover was generated with the existing Quiz Race and Board Race covers as visual style references: a native square, thumbnail-first screen-print illustration; strong dark ink contours, limited teal/mint/cream/orange colours and visible halftone; one large mint wave-patterned glass marble and a smaller coral swirl marble on a supported descending track; motion trailing behind and above the marbles; the checkered finish at the low right-hand end; a quiet deep-teal lower quarter for later typesetting. No generated lettering, UI, floating gates, coins or pickups.
+The square cover was originally generated with the existing Quiz Race and Board Race covers as visual style references: a native square, thumbnail-first screen-print illustration; strong dark ink contours, limited teal/mint/cream/orange colours and visible halftone; one large mint wave-patterned glass marble and a smaller coral swirl marble on a supported descending track; motion trailing behind and above the marbles; a quiet deep-teal lower quarter for later typesetting. The owner approved the corrected square on 29 November: the gold boost band crosses the whole road, both track edges continue beyond the lower-right crop, and the decorative checkered finish is removed. The committed square master is a lossless, pixel-identical export of that approved image. No generated lettering, UI, floating gates, coins or pickups.
 
-The landscape opening plate was generated as a new composition referencing that square cover: the left 42% is a quiet dark-teal title area, while the right-hand action follows a high-to-low track to a lower finish. The teaching plate uses the same ink treatment on printed cream, with small track fragments confined to the corners and the centre left clear for accurate animated examples. These are source briefs for future matching work; the committed masters preserve the approved results.
+The landscape opening plate was regenerated from the approved square, using the existing landscape plate only as a layout reference: the left 42% is a quiet dark-teal title area, while the right-hand action follows a continuous descending track with a full-width gold boost band. The teaching plate uses the same ink treatment on printed cream, with small track fragments confined to the corners and the centre left clear for accurate animated examples. These are source briefs for future matching work; the committed masters preserve the results.
 
 | Asset | Dimensions / use |
 | --- | --- |
 | `scripts/show-films/art/marble-cover.webp` | 1254 × 1254 square production master |
 | `public/covers/marble.webp` | 410 × 410, matching the other full-size covers |
 | `public/covers/marble-small.webp` | 192 × 192, matching the smaller covers |
-| `scripts/show-films/art/marble-circuit.webp` | Separate landscape title/background illustration |
+| `scripts/show-films/art/marble-circuit.webp` | 1672 × 941 separate landscape title/background master |
 | `scripts/show-films/art/marble-workbench.webp` | Quiet printed-cream background for animated teaching examples |
 | `public/marble-preview/marble-hero.webp` | 1440 × 810 landscape room-entry background |
 | `public/marble-preview/logo/marble-race.svg` and `.png` | Cream/mint transparent wordmark; SVG lettering is outlined, PNG is 1520 × 840 RGBA |
@@ -39,7 +39,7 @@ Reduced-motion users get written rules first and can explicitly choose the film.
 
 ## Finished explanation video
 
-`public/videos/marble.mp4` is **61.000 seconds**, 1280 × 720, 24 fps, H.264/YUV420P, with stereo AAC at 48 kHz and a fast-start container. It is 7,013,851 bytes. The lightweight poster is `public/videos/marble.jpg`; the eight measured English caption cues are `public/videos/marble.vtt`.
+`public/videos/marble.mp4` is **61.000 seconds**, 1280 × 720, 24 fps, H.264/YUV420P, with stereo AAC at 48 kHz and a fast-start container. The approved-artwork rebuild is 6,716,278 bytes. The lightweight poster is `public/videos/marble.jpg`; the eight measured English caption cues are `public/videos/marble.vtt`.
 
 The exact recorded script and timings are in `scripts/show-films/marble-audio-source.json`. The eight scenes explain:
 
@@ -80,11 +80,11 @@ python scripts/show-films/verify.py marble
 
 The film builder uses the committed dialogue stem and measured cue source. Captions remain the separately committed VTT; any script change must update the spoken recording, cues, captions, animations and written guide together.
 
-## Verification record
+## Initial implementation verification
 
 The pre-change Node suite passed all 605 tests. The completed change passed the full suite with **608 tests**, no failures or skips (75.9 seconds). Focused checks also passed the launcher routing, carousel identity, stylesheet ordering, existing guide/duo collection and TV screen contracts. Three new launcher regressions confirm that Marble is discoverable at home while remaining outside normal room modes, uses its real route and has its own shelf theme.
 
-The complete rendered film passed decode, frame count, format, audio/video duration, all eight caption ranges and all eight movement samples. Programme loudness measured **−16.6 LUFS**, with **−4.50 dBTP** true peak. SHA-256: `395ae8537e6f52ededb3325f2cf45431da6e766ebd8b21b0afa023fbc04b6e85`.
+The initial rendered film passed decode, frame count, format, audio/video duration, all eight caption ranges and all eight movement samples. Programme loudness measured **−16.6 LUFS**, with **−4.50 dBTP** true peak. The current artwork rebuild is recorded separately below.
 
 Review images extracted from the encoded film are in `docs/previews/marble-race-art/`. Both cover sizes and the PNG alpha channel were checked. The square cover was reviewed beside existing covers at 192 pixels.
 
@@ -141,3 +141,33 @@ the completed results were produced. Both before/after image pairs were
 visually checked for actual rendered track detail and changed race position.
 This confirms the complete local flow;
 the PR checks record acceptance on GitHub's separate browser environment.
+
+### Approved track correction — 29 November 2026
+
+The owner approved the revised square illustration after requesting a boost
+that spans the entire road and a track that continues downhill instead of
+ending in a point. That exact image is preserved in the lossless square master,
+with a pixel-by-pixel equality check against the approved PNG. The separate
+landscape composition carries those corrections into the room-entry background
+and the opening of the guide.
+
+Both cover sizes, the 1440 × 810 hero, the full 61-second MP4 and its poster
+were rebuilt through the existing exporters. The encoded film poster and
+eight-scene contact sheet were refreshed. Narration, soundtrack inputs,
+caption timings, teaching scenes and game code retain their existing content;
+the actual instructional finish sequence still shows the finish line.
+
+`python scripts/show-films/verify.py marble` passed on the rebuilt video:
+61.00 seconds, all eight captions, movement in all eight scenes, **−16.6 LUFS**
+and **−4.50 dBTP** true peak. The poster and encoded contact sheet were visually
+reviewed for legible titles, a visible full-width boost and continuous track.
+Current MP4 SHA-256:
+`00f58e8cc8be13bb2a9436598cc6eb5eaccd196aae83883cf650202f69a8acee`.
+
+Focused browser checks passed against the actual application on desktop and
+phone. The square tile remained visible and clickable in the shelf/gallery;
+the room-entry artwork had no title collisions or clipping. On both devices
+the native guide opened, played, paused at four seconds and closed, with the
+61-second video decoded and all eight caption cues loaded and showing. No
+page exceptions occurred. The four tracked shelf, desktop gallery, phone
+gallery and room-entry screenshots were refreshed from these checks.

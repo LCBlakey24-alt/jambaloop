@@ -73,6 +73,12 @@ softly rendered draft. The production masters are
 `scripts/show-films/art/marble-cover.webp`, `marble-circuit.webp` and
 `marble-workbench.webp`.
 
+On 29 November 2026 the owner approved a corrected square illustration with
+a full-width gold boost and a track that continues downhill beyond the frame.
+The square master is a lossless export of that exact approved image. A new
+landscape composition made from it updates the room-entry background and film
+opening; both retain the original ink/halftone style and palette.
+
 The eight original Marble guide lines were newly recorded with the existing
 Max and Poppy ElevenLabs voices using `eleven_v3`. The film reuses the existing
 `game-catchup.mp3` instrumental and existing sound effects with music ducking.

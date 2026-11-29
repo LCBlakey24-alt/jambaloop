@@ -25,3 +25,8 @@ World News grew from 44 to 70 playable prompts. All 26 additions concern complet
 Seven previously published astronomy and geography records were rechecked and received missing review metadata. NASA supports the largest moon, moonless planets, order of Uranus, origin of Jupiter’s name and length of Venus’s rotation relative to its year. Royal Museums Greenwich defines the Greenwich meridian and east/west longitude. Their source and evidence notes are in [the catalogue](../verified-questions.js).
 
 This was a targeted content review. The lobby’s full-library review date remains 27 November. World News still has room for more recent international politics, arts, environmental and regional reporting. A family playtest should gather aggregate accuracy by grade before any claim about measured difficulty.
+
+
+## More or Less
+
+Ten new comparisons bring the deck from 19 to 29. Paintings are identified as the Met’s versions because multiple works share titles. The sports comparisons use completed tournaments and the official final standings. The tree comparison explicitly uses the published measurements. [Reviewed values, units and primary references](../more-less-pack-2026-11-29.js)

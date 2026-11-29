@@ -1,3 +1,4 @@
+import { comparisonsNovember29 } from './more-less-pack-2026-11-29.js';
 // The values are published approximations, not live statistics. Question wording
 // names the measurement and source where definitions can affect the comparison.
 const nasa = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
@@ -30,4 +31,5 @@ export const comparisons = [
   {id:'planet-escape-earth-venus', difficulty:4, direction:'less', prompt:'Which planet has the lower escape speed at its surface?', options:[{label:'Venus',value:10.4},{label:'Earth',value:11.2}], unit:'km/s', source:nasa, reviewedOn:reviewed},
   {id:'volume-quarts-dry-liquid', difficulty:5, direction:'more', prompt:'Which US measure holds the larger volume?', options:[{label:'One dry quart',value:1.101},{label:'One liquid quart',value:0.946}], unit:'litres', source:nistUnits, reviewedOn:reviewed},
   {id:'mass-ounce-troy-ordinary', difficulty:5, direction:'less', prompt:'Which ounce weighs less on the same scale?', options:[{label:'One troy ounce',value:31.103},{label:'One avoirdupois ounce',value:28.350}], unit:'grams', source:nistUnits, reviewedOn:reviewed},
+  ...comparisonsNovember29,
 ];

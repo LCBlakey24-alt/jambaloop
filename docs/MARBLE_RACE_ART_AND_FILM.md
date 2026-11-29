@@ -99,4 +99,34 @@ home narration timer is also cancelled when Voice is switched off or Topics
 opens, with a real media/caption browser regression. The PR's latest checks
 record the rerun of those corrections.
 
-`scripts/marble-guide-browser.mjs` exercises real shelf/gallery/phone routing, playback, captions, Play/Pause/Close, end-of-film cleanup, reduced motion, failed-video recovery, and an actual server heat starting while TV and phone guides are open. It also saves screenshots of the square tile, room entry and player. It is wired into the existing Marble GitHub browser workflow as the `guide` surface. Local browser execution was unavailable: the installed Chromium wrapper had no browser binary and Playwright's browser download returned HTTP 403. Use the PR's actual GitHub check results for browser acceptance. A physical Fire TV and phone/speaker playtest remains separate from automated checks.
+`scripts/marble-guide-browser.mjs` exercises real shelf/gallery/phone routing, playback, captions, Play/Pause/Close, end-of-film cleanup, reduced motion, failed-video recovery, and an actual server heat starting while TV and phone guides are open. It also saves screenshots of the square tile, room entry and player. It is wired into the existing Marble GitHub browser workflow as the `guide` surface. At the initial upload, local browser execution was unavailable: the installed Chromium wrapper had no browser binary and Playwright's browser download returned HTTP 403. Use the PR's actual GitHub check results for browser acceptance. A physical Fire TV and phone/speaker playtest remains separate from automated checks.
+
+### 29 November continuation
+
+The saved desktop shelf, desktop gallery, first phone page and encoded film
+contact sheet were reviewed together. The square Marble tile retains the
+existing ink/halftone treatment and lower wordmark; the film and cover show a
+descending track. The 1280 × 720 gallery shows all 27 home tiles on one screen.
+
+The GitHub guide, remote navigation, practice and fallback browser jobs passed
+on `ec25e1f`. The room-camera job stopped at its first full phone screenshot,
+after verifying live WebGL movement, with no browser exceptions. The same
+screenshot timeout also occurred before this artwork change. It must not be
+treated as a completed room test because finishing, reconnecting and returning
+to the lobby are asserted later.
+
+The room test now captures at the configured device raster density. Its GPU
+contexts deliberately render at 0.65 DPR; upscaling each screenshot to CSS
+pixels enlarged the capture surface. All existing CSS viewport, touch-target,
+camera-motion, input, reconnect, graphics-loss, finish, rematch and lobby-return
+assertions remain in place, with the same timeouts and no screenshot retries.
+
+A local browser became available using an isolated, pinned
+`@sparticuz/chromium@158.0.0` package and `playwright@1.56.1`; these are temporary
+test tools and are not application dependencies. The original current-head
+room test passed locally, and the revised capture run also completed the full
+three-phone race, both moving phone perspectives, real touch actions, graphics
+loss, refreshed charge state, final results, rematch and return of all players
+to the original games-night lobby. Screenshots of both phone perspectives and
+the completed results were produced. This confirms the complete local flow;
+the PR checks record acceptance on GitHub's separate browser environment.

@@ -56,7 +56,10 @@ async function reachable(page, selector) {
     `${selector} fits ${width}x${height}: ${JSON.stringify(box)}`);
   assert.ok(box.width >= 44 && box.height >= 44, `${selector} touch area too small`);
 }
-const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`), scale:'css'});
+// Keep captures at the context's actual raster density. Scaling the software-
+// rendered .65-DPR page up to CSS pixels enlarges Chromium's capture surface;
+// layout and touch assertions still use the full CSS viewport.
+const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`), scale:'device'});
 async function spend(page, control) {
   await page.bringToFront();
   await page.waitForFunction(control => {
@@ -178,11 +181,11 @@ try {
         await page.waitForTimeout(250);
       }
       await spend(page,control);
-      const firstFrame = await page.screenshot({clip:box, scale:'css'});
+      const firstFrame = await page.screenshot({clip:box, scale:'device'});
       const progress = await page.locator('#own-progress').evaluate(el => el.style.width);
       await advance(4500);
       await page.waitForFunction(previous => document.getElementById('own-progress').style.width !== previous, progress, {polling:120, timeout:5000});
-      assert.ok(!(await page.screenshot({clip:box, scale:'css'})).equals(firstFrame), 'POV course pixels move with the racer');
+      assert.ok(!(await page.screenshot({clip:box, scale:'device'})).equals(firstFrame), 'POV course pixels move with the racer');
       await snap(page, index === 0 ? 'phone-racing' : 'phone-pov-second');
       if (index === 0) {
         await page.emulateMedia({reducedMotion:'reduce'});

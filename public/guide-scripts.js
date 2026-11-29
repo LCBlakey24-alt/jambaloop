@@ -129,7 +129,7 @@ export const gameGuides = {
     ['max', '[conversational] Everyone sits in a circle up on the TV, and one of you starts with the potato.', 'potato'],
     ['poppy', '[cheerfully] If you are holding it, a question appears on your phone. Only yours.', 'answer'],
     ['max', '[playfully] Answer correctly and the potato flies to someone else at random. Get it wrong, and you get another question.', 'potato'],
-    ['poppy', '[whispers] You have two minutes in all. The countdown is on every screen, and it does not stop.', 'timer', '2:00'],
+    ['poppy', '[quietly] The countdown is on every screen. If you skip a question, you keep the potato.', 'timer', '2:00'],
     ['max', '[excited] When it runs out, whoever is holding the potato is burned.', 'out'],
     ['poppy', '[cheerfully] So be quick and be right. The best holders barely touch it.', 'speed'],
     ['max', '[excited] It is getting warm. Go!', 'go'],

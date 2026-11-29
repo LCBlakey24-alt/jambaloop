@@ -35,7 +35,7 @@ export function practiceFieldIds(selectedId=0, random=Math.random) {
   return [selected,...shuffle(others,random).slice(0,3)];
 }
 
-export function createHeat(random=Math.random, ids=[0,1,2,3]) {
+export function createHeatWorld(random=Math.random, ids=[0,1,2,3]) {
   const field = [...new Set(ids)].map(id=>marbles.find(marble=>marble.id===id)).filter(Boolean).slice(0,marbleRaceCapacity);
   // Registration order, colour and CPU status confer no preferred starting cell.
   const grid = shuffle(field.map((_,slot)=>slot),random);
@@ -46,9 +46,19 @@ export function createHeat(random=Math.random, ids=[0,1,2,3]) {
     return {...skin,slot,body,boosts:[],jumps:[]};
   });
   const world = {racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0,plans:new Map()};
-  worlds.set(racers,world);
-  for (const racer of racers) worlds.set(racer,world);
-  return racers;
+  attachHeatWorld(world);
+  return world;
+}
+
+// Room handover preserves all physical bodies, their references and the exact
+// fixed-step clock. Reconnect the decoded objects to the engine's local index.
+export function attachHeatWorld(world) {
+  worlds.set(world.racers,world);
+  for (const racer of world.racers) worlds.set(racer,world);
+}
+
+export function createHeat(random, ids) {
+  return createHeatWorld(random, ids).racers;
 }
 
 const progressOf = body => body.finish!=null ? 1 : clamp(body.s/courseLength);

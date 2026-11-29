@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const jpeg='/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
@@ -9,6 +10,7 @@ const browser=await chromium.launch({
   args:['--no-sandbox','--disable-dev-shm-usage'],
 });
 await mkdir('browser-screenshots',{recursive:true});
+const streams=new AbortController();
 try{
   const context=await browser.newContext({viewport:{width:1280,height:720}});
   const errors=[];
@@ -26,6 +28,7 @@ try{
     assert.equal(joined.status(),201,await joined.text());
     players.push((await joined.json()).key);
   }
+  await keepTestSeatsOnline(site,code,players.slice(1).map(key => ({key})),streams.signal);
   const state=async key=>{
     const response=await context.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key||host}});
     assert.equal(response.status(),200);
@@ -96,4 +99,4 @@ try{
   await mobile.close();
   await context.close();
   console.log('PASS: protected avatars and normalized game-night standings at 1280x720 and 390x844');
-}finally{await browser.close();}
+}finally{streams.abort();await browser.close();}

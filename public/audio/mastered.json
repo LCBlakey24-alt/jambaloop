@@ -27,7 +27,7 @@
  "duo/board.mp3": {
   "tempo": 1.08,
   "loudness": -15.4,
-  "seconds": 13.98
+  "seconds": 17.27
  },
  "duo/brain.mp3": {
   "tempo": 1.08,
@@ -56,8 +56,8 @@
  },
  "duo/potato.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 11.96
+  "loudness": -15.4,
+  "seconds": 15.49
  },
  "duo/punchline.mp3": {
   "tempo": 1.08,
@@ -71,8 +71,8 @@
  },
  "duo/rare.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 12.04
+  "loudness": -15.4,
+  "seconds": 11.26
  },
  "duo/react-everybody-1.mp3": {
   "tempo": 1.08,
@@ -915,178 +915,178 @@
  },
  "duo/bloodmoon.mp3": {
   "tempo": 1.08,
-  "loudness": -15.6,
-  "seconds": 27.45
+  "loudness": -15.7,
+  "seconds": 36
  },
  "duo/react-count-bitten-1.mp3": {
   "tempo": 1.08,
-  "loudness": -16.8,
-  "seconds": 4.86
+  "loudness": -15.5,
+  "seconds": 3.74
  },
  "duo/react-count-bitten-2.mp3": {
   "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 4.13
+  "loudness": -16.1,
+  "seconds": 3.92
  },
  "duo/react-count-bitten-3.mp3": {
   "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 5.25
+  "loudness": -15.9,
+  "seconds": 4.1
  },
  "duo/react-count-bitten-4.mp3": {
   "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 2.72
+  "loudness": -15.7,
+  "seconds": 2.25
  },
  "duo/react-count-caught-1.mp3": {
   "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 4.75
+  "loudness": -16.2,
+  "seconds": 4.13
  },
  "duo/react-count-caught-2.mp3": {
   "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 4.44
+  "loudness": -15.9,
+  "seconds": 3.37
  },
  "duo/react-count-caught-3.mp3": {
   "tempo": 1.08,
-  "loudness": -15.9,
-  "seconds": 5.17
+  "loudness": -15.5,
+  "seconds": 3.53
  },
  "duo/react-count-day-1.mp3": {
   "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 4.28
+  "loudness": -15.9,
+  "seconds": 3.84
  },
  "duo/react-count-day-2.mp3": {
   "tempo": 1.08,
-  "loudness": -16.9,
-  "seconds": 7.16
+  "loudness": -16,
+  "seconds": 4.94
  },
  "duo/react-count-day-3.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.6,
-  "seconds": 5.54
- },
- "duo/react-count-day-4.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.7,
-  "seconds": 4.13
- },
- "duo/react-count-night-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.8,
-  "seconds": 4.21
- },
- "duo/react-count-night-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.1,
-  "seconds": 3.53
- },
- "duo/react-count-night-3.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 3.45
- },
- "duo/react-count-night-4.mp3": {
-  "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 5.62
- },
- "duo/react-count-night-5.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.3,
-  "seconds": 4.94
- },
- "duo/react-count-nobody-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.7,
-  "seconds": 3.76
- },
- "duo/react-count-nobody-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.4,
-  "seconds": 3.47
- },
- "duo/react-count-onevampire-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -16,
-  "seconds": 5.09
- },
- "duo/react-count-roles-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.3,
-  "seconds": 5.17
- },
- "duo/react-count-roles-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.8,
-  "seconds": 3.4
- },
- "duo/react-count-safe-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 5.59
- },
- "duo/react-count-safe-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 4.65
- },
- "duo/react-count-safe-3.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.7,
-  "seconds": 5.69
- },
- "duo/react-count-vampires-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.1,
-  "seconds": 6.64
- },
- "duo/react-count-vampires-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.6,
-  "seconds": 4.78
- },
- "duo/react-count-village-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.9,
-  "seconds": 6.87
- },
- "duo/react-count-village-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.8,
-  "seconds": 5.54
- },
- "duo/react-count-vote-1.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.6,
-  "seconds": 4.28
- },
- "duo/react-count-vote-2.mp3": {
-  "tempo": 1.08,
-  "loudness": -16.2,
-  "seconds": 4.94
- },
- "duo/react-count-vote-3.mp3": {
   "tempo": 1.08,
   "loudness": -15.8,
   "seconds": 3.32
  },
+ "duo/react-count-day-4.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 3.45
+ },
+ "duo/react-count-night-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.53
+ },
+ "duo/react-count-night-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.29
+ },
+ "duo/react-count-night-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -16.8,
+  "seconds": 2.93
+ },
+ "duo/react-count-night-4.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 4.49
+ },
+ "duo/react-count-night-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 3.97
+ },
+ "duo/react-count-nobody-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 3.34
+ },
+ "duo/react-count-nobody-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -16.2,
+  "seconds": 3.08
+ },
+ "duo/react-count-onevampire-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 4.57
+ },
+ "duo/react-count-roles-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 5.02
+ },
+ "duo/react-count-roles-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.8,
+  "seconds": 2.48
+ },
+ "duo/react-count-safe-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 4.57
+ },
+ "duo/react-count-safe-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 1.96
+ },
+ "duo/react-count-safe-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.9,
+  "seconds": 4.34
+ },
+ "duo/react-count-vampires-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -16,
+  "seconds": 4.05
+ },
+ "duo/react-count-vampires-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -16,
+  "seconds": 2.8
+ },
+ "duo/react-count-village-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -16,
+  "seconds": 7.24
+ },
+ "duo/react-count-village-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 5.38
+ },
+ "duo/react-count-vote-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.8,
+  "seconds": 4.26
+ },
+ "duo/react-count-vote-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 3.6
+ },
+ "duo/react-count-vote-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -16.1,
+  "seconds": 2.64
+ },
  "duo/react-count-wrong-1.mp3": {
   "tempo": 1.08,
-  "loudness": -16.3,
-  "seconds": 4.6
+  "loudness": -16.1,
+  "seconds": 4.81
  },
  "duo/react-count-wrong-2.mp3": {
   "tempo": 1.08,
-  "loudness": -16.3,
-  "seconds": 4.21
+  "loudness": -16.4,
+  "seconds": 3.6
  },
  "duo/react-count-wrong-3.mp3": {
   "tempo": 1.08,
-  "loudness": -15.6,
-  "seconds": 5.02
+  "loudness": -15.8,
+  "seconds": 3.74
  },
  "music/game-bloodmoon.mp3": {
   "tempo": 1,
@@ -1245,8 +1245,8 @@
  },
  "duo/guide-potato.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 37.96
+  "loudness": -15.4,
+  "seconds": 35.16
  },
  "duo/guide-punchline.mp3": {
   "tempo": 1.08,
@@ -1500,8 +1500,8 @@
  },
  "duo/react-potato-burned-2.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 5.3
+  "loudness": -15.4,
+  "seconds": 5.46
  },
  "duo/react-potato-minute-1.mp3": {
   "tempo": 1.08,
@@ -1510,23 +1510,23 @@
  },
  "duo/react-potato-minute-2.mp3": {
   "tempo": 1.08,
-  "loudness": -15.4,
-  "seconds": 3
+  "loudness": -15.3,
+  "seconds": 3.08
  },
  "duo/react-potato-start-1.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 3.53
+  "loudness": -15.4,
+  "seconds": 3
  },
  "duo/react-potato-start-2.mp3": {
   "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 3.37
+  "loudness": -15.4,
+  "seconds": 3.89
  },
  "duo/react-potato-twenty-1.mp3": {
   "tempo": 1.08,
-  "loudness": -15.4,
-  "seconds": 2.8
+  "loudness": -15.3,
+  "seconds": 3
  },
  "duo/react-potato-twenty-2.mp3": {
   "tempo": 1.08,
@@ -1907,5 +1907,75 @@
   "tempo": 1,
   "loudness": -17.1,
   "seconds": 34.59
+ },
+ "duo/debate.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 9.46
+ },
+ "duo/moreless.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 15.05
+ },
+ "duo/react-bluff-vote-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 3.21
+ },
+ "duo/react-board-junction-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.72
+ },
+ "duo/react-catch-target-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.77
+ },
+ "duo/react-funny-vote-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.64
+ },
+ "duo/react-potato-burned-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.85
+ },
+ "duo/react-potato-minute-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 4.6
+ },
+ "duo/react-potato-start-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.97
+ },
+ "duo/react-potato-twenty-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.64
+ },
+ "duo/react-rare-review-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.35
+ },
+ "duo/react-samepage-write-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.6
+ },
+ "duo/react-wayoff-finaltwo-3.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.8
+ },
+ "duo/react-wheel-spin-4.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.6
  }
 }

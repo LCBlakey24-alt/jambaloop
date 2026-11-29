@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {setTimeout as delay} from 'node:timers/promises';
 import {test} from 'node:test';
 import {makeQuestions} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
@@ -12,10 +11,16 @@ import {debateScenarios} from '../debate-scenarios.js';
 const jpeg = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAACAAIDAREAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAB//EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAGCP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AFAwQU//2Q==';
 const settings = {mode: 'classic', category: 'mixed', count: 5, seconds: 0};
 
-async function start(t, overrides = {}) {
-  const server = spawn(process.execPath, ['server.js'], {
-    env: {...process.env, PUBLIC_URL: '', TRUST_PROXY: '', PORT: '0', ...overrides},
-    stdio: ['ignore', 'pipe', 'inherit'],
+async function start(t, overrides = {}, clock = false) {
+  // Only the idle-room test advances this isolated server's wall clock and sweep.
+  const preload = `import {mock} from 'node:test';
+    mock.timers.enable({apis:['Date', 'setInterval'], now:Date.now()});
+    process.on('message', ms => { mock.timers.tick(ms); process.send(ms); });`;
+  const args = clock ? ['--import', 'data:text/javascript,' + encodeURIComponent(preload), 'server.js'] : ['server.js'];
+  const stdio = ['ignore', 'pipe', 'inherit'];
+  if (clock) stdio.push('ipc');
+  const server = spawn(process.execPath, args, {
+    env: {...process.env, PUBLIC_URL: '', TRUST_PROXY: '', PORT: '0', ...overrides}, stdio,
   });
   t.after(() => server.kill());
   const origin = await Promise.race([
@@ -28,6 +33,11 @@ async function start(t, overrides = {}) {
   });
   return {
     origin, post,
+    async advance(ms) {
+      const reply = once(server, 'message', {signal:AbortSignal.timeout(15000)});
+      server.send(ms);
+      assert.equal((await reply)[0], ms);
+    },
     async room() {
       const response = await post('/api/rooms', settings);
       assert.equal(response.status, 201, await response.clone().text());
@@ -82,26 +92,13 @@ test('room creation and repeated joins have independent bounded budgets', async 
 });
 
 test('anonymous requests cannot extend an idle room and expiry frees capacity', async t => {
-  // Start the idle interval after the capacity assertion. A busy browser run can
-  // otherwise legitimately expire this room between creation and the second POST.
   const idleMs = 1000;
-  const {origin, post, room} = await start(t, {ROOM_IDLE_MS: String(idleMs), MAX_ROOMS: '1'});
+  const {origin, post, room, advance} = await start(t, {ROOM_IDLE_MS: String(idleMs), MAX_ROOMS: '1'}, true);
   const {path, host} = await room();
-  const connection = new AbortController();
-  try {
-    const stream = await fetch(origin + path + '/live', {headers: {'x-game-key': host}, signal: connection.signal});
-    assert.equal(stream.status, 200);
-    assert.equal((await post('/api/rooms', settings)).status, 503);
-  } finally {
-    connection.abort();
-  }
-  const deadline = Date.now() + idleMs * 4;
-  while (Date.now() < deadline) {
-    const status = (await fetch(origin + path)).status;
-    if (status === 404) break;
-    assert.equal(status, 403);
-    await delay(55);
-  }
+  assert.equal((await post('/api/rooms', settings)).status, 503);
+  await advance(idleMs - 1);
+  assert.equal((await fetch(origin + path)).status, 403, 'an anonymous request just before expiry');
+  await advance(1);
   assert.equal((await fetch(origin + path, {headers: {'x-game-key': host}})).status, 404);
   await room();
 });

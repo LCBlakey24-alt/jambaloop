@@ -3,22 +3,47 @@
 // Starts its own server with very short races (RACE_LENGTH_SCALE), so it does not need the shared test server.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {replayTimeline} from '../public/race-replay.js';
 import {chromium} from 'playwright';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 const port=process.env.REPLAY_PORT||'32012';
 const site='http://127.0.0.1:'+port;
-const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.08'},stdio:'ignore'});
-for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+// The first replay holds real recorded frames until the software GPU paints
+// them. Physics, network timers, animation frames and the second replay run normally.
+const startWall = Date.now();
+function installReplayClock(initial) {
+  const realNow = Date.now.bind(Date);
+  let held = initial;
+  let offset = 0;
+  Date.now = () => held ?? realNow() + offset;
+  globalThis.setReplayWall = value => {
+    if (value === null) offset = Date.now() - realNow();
+    held = value;
+  };
+}
+const preloader = `(${installReplayClock})(${startWall});
+  process.on('message', ({value}) => { setReplayWall(value); process.send({value}); });`;
+const server=spawn(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(preloader),'server.js'],{
+  cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.08'},
+  stdio:['ignore','pipe','inherit','ipc'],
+});
+process.once('exit',()=>server.kill());
+await once(server.stdout,'data',{signal:AbortSignal.timeout(15000)});
+server.stdout.resume();
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
+const connections=new AbortController();
 try{
   const api=await browser.newContext();
   const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'quizrace',category:'mixed',count:5,seconds:0,format:'choice',raceLength:'medium',raceStyle:'symbols',raceDifficulty:'easy'}})).json();
   const players=[];for(const name of ['Ada','Bo','Cy'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
-  const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
+  const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(installReplayClock,startWall);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
   const tv=await open(host,true,{viewport:{width:1280,height:720}});
   const captainKey=(await Promise.all(players.map(async p=>((await snap(p.key)).isCaptain?p.key:undefined)))).find(Boolean);
   const phone=await open(captainKey,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await keepTestSeatsOnline(site,code,players.filter(player => player.key !== captainKey),connections.signal);
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});
   // Ada taps every right tile, Bo every other one, Cy sits still: a race with a winner and a straggler.
@@ -38,38 +63,73 @@ try{
   }
   assert.equal(state.phase,'finished');
   // The replay starts on its own.
-  await tv.locator('.race-replay-panel').waitFor({timeout:10000});
-  assert.match(await tv.locator('.race-replay-panel h1').innerText(),/Action replay/i);
-  await tv.waitForSelector('.race-replay-panel .race-track-wrap[data-race3d="ready"]',{timeout:30000});
-  assert.equal(await tv.locator('.results-winner-banner, .game-night').count(),0,'no results or Game Night panel during the replay');
-  await phone.locator('.race-replay-phone').waitFor({timeout:10000});
-  assert.match(await phone.locator('.race-replay-phone').innerText(),/Watch the TV/i);
-  // It plays: the progress strip moves, and the finish is in slow motion.
-  const width=()=>tv.evaluate(()=>parseFloat(document.querySelector('[data-replay-progress]')?.style.width??'0'));
-  const first=await width();
-  await tv.waitForTimeout(1500);
-  assert.ok(await width()>first,'the replay moves on');
-  await tv.waitForFunction(()=>document.querySelector('[data-replay-slow]')?.hidden===false,null,{timeout:20000});
+  // The phone and broadcast run against the same server deadline. Observe both
+  // together so warming the TV's 3D renderer cannot consume the phone's window.
+  const checkPhone = async () => {
+    const panel = phone.locator('.race-replay-phone');
+    await panel.waitFor({timeout:15000});
+    assert.match(await panel.innerText(),/Watch the TV/i);
+    await phone.screenshot({path:'browser-screenshots/race-replay-phone.png'});
+  };
+  const checkScreen = async () => {
+    await tv.locator('.race-replay-panel').waitFor({timeout:15000});
+    assert.match(await tv.locator('.race-replay-panel h1').innerText(),/Action replay/i);
+    assert.equal(await tv.locator('.results-winner-banner, .game-night').count(),0,'no results or Game Night panel during the replay');
+    await tv.waitForSelector('.race-replay-panel .race-track-wrap[data-race3d="ready"]',{timeout:30000});
+  };
+  async function setReplayTime(value) {
+    const ack = once(server,'message',{signal:AbortSignal.timeout(10000)});
+    server.send({value});
+    await Promise.all([tv,phone].map(page=>page.evaluate(t=>window.setReplayWall(t),value)));
+    assert.equal((await ack)[0].value,value);
+  }
+  await Promise.all([checkScreen(),checkPhone()]);
+  const canvas = tv.locator('.race-replay-panel .race-track-wrap canvas').first();
+  assert.ok(await canvas.evaluate(el=>Boolean(el.width && el.height && el.getContext('webgl2') && !el.getContext('webgl2').isContextLost())), 'the replay owns a live 3D surface');
+  // Only the app writes this width, after it loads the genuine recorded frames.
+  await tv.waitForFunction(()=>Number.isFinite(parseFloat(document.querySelector('[data-replay-progress]')?.style.width)),null,{timeout:30000});
+  const first = await tv.locator('[data-replay-progress]').evaluate(el=>parseFloat(el.style.width));
+  const recorded = await api.request.get(site+'/api/rooms/'+code+'/race-replay',{headers:{'x-game-key':host}});
+  assert.equal(recorded.status(),200);
+  const timeline = replayTimeline(await recorded.json());
+  assert.equal(timeline.duration,state.raceReplay.until-state.raceReplay.startedAt);
+  let slowAt = 0;
+  for (let t=0; t<timeline.duration; t+=100) {
+    if (timeline.at(t).slow) slowAt=t;
+  }
+  assert.ok(slowAt>0 && timeline.at(slowAt).at>timeline.at(0).at,'the slow-motion finish is later in the genuine recording');
+  await setReplayTime(state.raceReplay.startedAt+slowAt);
+  await tv.waitForFunction(p=>parseFloat(document.querySelector('[data-replay-progress]')?.style.width)>p &&
+    document.querySelector('[data-replay-slow]')?.hidden===false &&
+    [...document.querySelectorAll('.race-replay-panel .race-rank-percent')].some(el=>parseFloat(el.textContent)>0),
+    first,{timeout:30000});
   await tv.screenshot({path:'browser-screenshots/race-replay-tv.png'});
-  await phone.screenshot({path:'browser-screenshots/race-replay-phone.png'});
   // The captain skips it from the phone: the results come up on the TV.
   await phone.locator('[data-action="replay-skip"]').click();
   await tv.locator('.race-finish-panel').waitFor({timeout:10000});
   assert.match(await tv.locator('.race-finish-panel h1').innerText(),/Ada wins/i);
   await phone.locator('.race-phone-finish:not(.race-replay-phone)').waitFor({timeout:10000});
   // Watch it again from the TV, and this time let it run to the end.
+  await setReplayTime(null);
   await tv.locator('[data-action="replay-again"]').click();
   await tv.locator('.race-replay-panel').waitFor({timeout:10000});
   const replay=await snap(host);
   const remaining=replay.raceReplay.until-replay.now;
   assert.ok(remaining>3000&&remaining<60000,'the replay runs for a while but well under a minute: '+remaining);
   await phone.locator('.race-replay-phone').waitFor({timeout:10000});
-  await tv.locator('.race-finish-panel').waitFor({timeout:remaining+8000});
-  // Phones move on by themselves when the replay ends, not only the TV.
-  await phone.locator('.race-phone-finish:not(.race-replay-phone)').waitFor({timeout:8000});
+  // No skip on the encore. The server's running clock must end the same
+  // replay unaided, then both actual clients must display the final results.
+  await new Promise(resolve=>setTimeout(resolve,remaining+100));
+  const ended = await snap(host);
+  assert.equal(ended.raceReplay.id,replay.raceReplay.id);
+  assert.equal(ended.raceReplay.playing,false);
+  await Promise.all([
+    tv.locator('.race-finish-panel').waitFor({timeout:30000}),
+    phone.locator('.race-phone-finish:not(.race-replay-phone)').waitFor({timeout:30000}),
+  ]);
   await tv.waitForTimeout(800);
   await tv.screenshot({path:'browser-screenshots/race-replay-after-tv.png'});
   assert.equal(await tv.locator('.race-replay-panel').count(),0);
   assert.deepEqual(errors,[],'no page errors');
   console.log('PASS: action replay plays on the TV after the race (sped up, slow-motion finish), phones point at the TV, captain skips, TV watches it again');
-}finally{await browser.close();server.kill();}
+}finally{connections.abort();await browser.close();server.kill();}

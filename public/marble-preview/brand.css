@@ -33,8 +33,51 @@
 .marble-game :is(#host-room,#start,#rematch):disabled { background:#31585b; border-color:#4b6e70; color:#c1d3ce; }
 .marble-game .track, .marble-game .desk { border-color:var(--line); }
 .marble-game .track-heading h1 em { color:var(--marble-mint); }
-.marble-game #join-panel { background:linear-gradient(125deg,#225751,#10383e); }
+.marble-game :is(#join-panel,#pick-panel,#phone-lane,.driver) {
+  background:linear-gradient(95deg,#092f34ed,#082f354d),
+    url('./circuit-map.webp') right center / cover no-repeat,#113e43;
+}
+.marble-game :is(#pick-panel,#phone-lane,.driver) { border-top:3px solid #5fa99b; }
 .marble-game .label, .marble-game .series { color:var(--marble-mint); }
+
+/* The paper tickets and two pedals share the course's inks. The counters,
+   selection text and native controls stay readable with images disabled. */
+.marble-game :is([data-pick],#ball-picker button) {
+  border-color:#63938b;
+  border-radius:4px 14px 4px 14px;
+  background:linear-gradient(110deg,#204b49,#10393d);
+  box-shadow:inset 3px 0 var(--paint);
+}
+.marble-game :is([data-pick],#ball-picker button)[aria-pressed=true] {
+  color:#fff8e9;
+  background:#28564f;
+  outline:2px solid var(--paint);
+  outline-offset:-3px;
+}
+.marble-game [data-pick]:disabled:not([aria-pressed=true]) { border-color:#536c69; background:#233f40; }
+.marble-game :is(#pick-pages,#ranking-pages,#picker-pages) button {
+  border:1px solid #75aa9b; border-radius:12px 4px;
+  background:#103b40; color:var(--marble-cream);
+}
+.marble-game :is(#pick-pages,#ranking-pages,#picker-pages) button:disabled { border-color:#455f5c; color:#99aaa6; background:#203638; }
+.marble-game :is(.powers,.drive-controls) button {
+  --pedal:#ffd06c;
+  color:#102e31; border:1px solid #fff0ca; border-radius:6px 16px;
+  background:repeating-linear-gradient(120deg,transparent 0 5px,#18353619 5px 8px) right / 18% 100% no-repeat,var(--pedal);
+  box-shadow:inset 0 -3px #0a383c52;
+}
+.marble-game :is(.powers,.drive-controls) #jump { --pedal:#86ebca; background-color:var(--pedal); }
+.marble-game .powers button::before {
+  content:""; width:1.1em; height:1.1em; flex:0 0 1.1em; background:currentColor;
+  clip-path:polygon(0 10%,25% 10%,56% 50%,25% 90%,0 90%,31% 50%,0 10%,46% 10%,70% 10%,100% 50%,70% 90%,46% 90%,76% 50%,46% 10%);
+}
+.marble-game .powers #jump::before { clip-path:polygon(0 43%,50% 0,100% 43%,70% 43%,70% 72%,30% 72%,30% 43%,0 43%,0 88%,100% 88%,100% 100%,0 100%); }
+.marble-game .powers span { margin-inline-start:auto; }
+.marble-game :is(.powers,.drive-controls) :is(#boost,#jump):disabled {
+  background:#2b4444; border-color:#68827a; color:#d3dfd9; box-shadow:none;
+}
+.marble-game :is(.powers,.drive-controls) button:active:enabled { box-shadow:inset 0 2px #0a383c60; }
+.marble-game :is([data-pick],#ball-picker button):focus-visible { outline:3px solid white; outline-offset:1px; }
 
 /* Use the same square illustrated poster and lower wordmark as the library.
    The real link stays outside the released game/room catalogue. */
@@ -55,9 +98,9 @@
      full race standings below the phone's track and driving controls. */
   .marble-game .room-link { padding-inline:.5em; gap:.4em; }
   .marble-game .intro {
-    min-height:300px; padding:22px 18px;
-    background:linear-gradient(90deg,#082f35f5 0%,#082f35e8 42%,#082f3555 76%,#082f3520),
-      url('/marble-preview/marble-hero.webp') 65% center / cover no-repeat,var(--marble-night);
+    min-height:clamp(155px,28svh,235px); padding:18px;
+    background:linear-gradient(90deg,#082f35f7 0%,#082f35de 36%,#082f3599 55%,#082f3520 80%,transparent),
+      url('./marble-hero-phone.webp') center / cover no-repeat,var(--marble-night);
   }
   .marble-game .intro h1 { font-size:3.4rem; }
   .marble-game .intro .lead { max-width:19ch; font-size:.95rem; }
@@ -74,6 +117,11 @@
   .marble-game [data-marble-guide] { min-width:44px; padding:7px; font-size:1.15rem; }
   .marble-guide-icon { display:inline; }
   .marble-guide-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (max-width:520px) and (max-height:460px) {
+  .marble-game #entry:has(#join-form input:focus) { grid-template-columns:minmax(0,1fr); }
+  .marble-game #entry:has(#join-form input:focus) .intro { display:none; }
+  .marble-game #entry:has(#join-form input:focus) #host-area { display:none; }
 }
 @media (orientation:landscape) and (max-height:625px) {
   .marble-game .intro { min-height:280px; padding:22px; }

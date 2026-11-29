@@ -100,6 +100,10 @@ export const afterDarkGood = Object.freeze([
   'the person who found a cure and has not written it down yet',
   'a wedding photographer with every photo on one memory card',
   'a mum carrying the birthday cake to the party',
+  'a locksmith coming to let you into your flat at three in the morning',
+  'the accountant who spotted your double rent payment',
+  'a mate holding your lost wallet at the taxi rank',
+  'a freshly made spare bed after a spectacular breakup',
 ]);
 
 /** Things the world would not miss: played to sabotage the other track. */
@@ -194,6 +198,10 @@ export const afterDarkBad = Object.freeze([
   'a plague doctor who has given up washing',
   'the ghost of a Victorian workhouse master',
   'a tyrant king in a tiny crown, demanding snacks',
+  'a landlord charging a viewing fee to stand on the pavement',
+  'a reunion DJ about to play your old answerphone messages',
+  'a printer that emails every expense claim to your ex',
+  'a ticket tout selling spaces in the queue for the bar',
 ]);
 
 /** Scene-setters for the After Dark deck. */

@@ -14,6 +14,7 @@ const out = process.env.OUT || 'browser-screenshots/bloodmoon-glance';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 await mkdir(out, { recursive: true });
 const errors = [];
+const presence = new AbortController();
 const phoneSize = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 try {
   const api = await browser.newContext();
@@ -58,8 +59,15 @@ try {
   const villager = pick('villager');
   const others = players.filter(player => player.role === 'villager' && player !== villager);
   const watched = [vampire, oracle, warden, villager];
-  const phones = [];
-  for (const player of watched) phones.push({ player, page: await open(player.key) });
+  // API-driven players are live participants too. A long screenshot run must
+  // not silently mark the other four seats away and close the phase early.
+  await Promise.all(players.filter(player => !watched.includes(player)).map(async player => {
+    const response = await fetch(site + '/api/rooms/' + code + '/live', {
+      headers: {'x-game-key': player.key}, signal: presence.signal,
+    });
+    assert.equal(response.status, 200);
+  }));
+  const phones = await Promise.all(watched.map(async player => ({ player, page: await open(player.key) })));
 
   /** What a neighbour sees: the open screen with names made alike, the timer and the captain's button left out. */
   const signature = page => page.evaluate(names => {
@@ -102,7 +110,8 @@ try {
   };
   // Close a brief only if it is still open (the newer night closes it itself when this player locks a name).
   const closeBrief = async page => { if (await page.locator('.blood-role-card').evaluate(card => card.open)) await page.locator('.blood-role-card > summary').click(); };
-  const shots = async label => { for (const { player, page } of phones) await page.screenshot({ path: `${out}/${label}-${player.role}.png` }); };
+  const shots = label => Promise.all(phones.map(({ player, page }) =>
+    page.screenshot({ path: `${out}/${label}-${player.role}.png` })));
 
   // The deal.
   for (const { page } of phones) await phase(page, 'blood-roles');
@@ -181,5 +190,6 @@ try {
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: the role card holds every secret; a peeked card stays open; changed picks and self-guard work from the card');
 } finally {
+  presence.abort();
   await browser.close();
 }

@@ -59,6 +59,23 @@
 .home-shell[data-carousel-scheme="light"] .carousel-arrow { background:var(--id-surface); }
 .home-shell[data-home-view="carousel"] .home-actions .button.primary { background:var(--id-accent); border-color:var(--id-accent); color:color-mix(in srgb,var(--id-bg2) 90%,#000); }
 
+/* One box for every game (owner, 29 November 2026): the same size and shape whichever game is centred, with
+   Host a party, Full details and Voice guide in one line along the bottom. Each game still sets the colours
+   and the name's typeface; long descriptions and steps are trimmed to fit rather than growing the box. */
+.carousel-info { --info-height:clamp(214px,31dvh,330px); height:var(--info-height); width:min(1100px,calc(100vw - 48px)); justify-self:center; box-sizing:border-box; overflow:hidden; border-radius:18px;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto; row-gap:0; align-items:start; }
+.carousel-info > .carousel-kind { grid-row:1; }
+.carousel-info > .carousel-name { grid-row:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+  font-size:clamp(26px,4.6dvh,44px); line-height:1.05; }
+.carousel-info > .carousel-description { grid-row:3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+.carousel-info > .carousel-steps { grid-row:1 / span 3; align-self:stretch; overflow:hidden; align-content:start; }
+.carousel-info > .carousel-steps { list-style:none; padding-left:0; counter-reset:shelf-step; }
+.carousel-info > .carousel-steps li { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; counter-increment:shelf-step; }
+.carousel-info > .carousel-steps li::before { content:counter(shelf-step) '. '; color:var(--id-accent); font-weight:900; }
+.carousel-info > .carousel-actions { grid-column:1 / -1; grid-row:4; flex-wrap:nowrap; margin-top:clamp(6px,1dvh,12px); }
+.carousel-info > .carousel-actions .button { flex:1 1 0; min-width:0; justify-content:center; white-space:nowrap; }
+.carousel-info > .carousel-voice-note { grid-column:1 / -1; grid-row:5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
 /* Laptops and short TVs: tighter shelf, one row of actions. */
 @media (max-height:820px) {
   .game-carousel { --card:clamp(170px,30dvh,260px); gap:8px; }

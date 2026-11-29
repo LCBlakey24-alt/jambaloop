@@ -30,9 +30,42 @@ function card([id, name], offset) {
     ${tileArt(id)}${launcherRoute(id) ? '<span class="marble-playtest" aria-hidden="true">Playtest</span>' : ''}</button>`;
 }
 
+// Three short steps for the box under the shelf (owner, 29 November 2026): every game's box is the same size
+// and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
+export const shelfSteps = {
+  classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
+  wheel: ['Spin for the next category.', 'Answer on your phone.', 'Score points across the rounds.'],
+  board: ['Split into teams and pick a board.', 'Roll, then answer the square you land on.', 'First team round the board wins.'],
+  marble: ['Pick your marble.', 'It rolls by itself: time your boosts and jumps.', 'First across the line wins.'],
+  dice: ['Roll two dice to set the multiplier.', 'Answer on your phone.', 'Big rolls, big points.'],
+  knockout: ['Everyone starts with three lives.', 'A wrong answer costs a life.', 'Last one standing wins.'],
+  moreless: ['Read the comparison.', 'Choose your answer on your phone.', 'Play for points, or one miss and you are out.'],
+  soclose: ['Read the question and its unit.', 'Scroll to your best guess.', 'Closest wins. Spot on scores double.'],
+  wayoff: ['Everyone guesses the same number.', 'The furthest guess is out.', 'Last one left wins.'],
+  punchline: ['Read a ridiculous prompt.', 'Write your funniest reply.', 'Vote for the best one.'],
+  cards: ['Get a private hand of phrase cards.', 'Pick the funniest way to finish the prompt.', 'Vote for the best one.'],
+  tracks: ['One player drives; the rest form two teams.', 'Play cards to defend or sabotage a track.', 'Argue your case. The Driver pulls the lever.'],
+  bluff: ['One player never sees the secret prompt.', 'Everyone answers privately.', 'Vote to catch the bluffer.'],
+  bloodmoon: ['Peek at your secret role on your phone.', 'By night, the vampires bite.', 'By day, talk and vote to banish someone.'],
+  potato: ['Someone starts with the hot potato.', 'Answer right to pass it on.', 'Do not be holding it at the end.'],
+  quizrace: ['Everyone races at once.', 'Fast right answers boost your speed.', 'First across the line wins.'],
+  showdown: ['Split into two to four teams.', 'Answer the team questions on phones.', 'Most team points wins.'],
+  samepage: ['Everyone answers the same prompt privately.', 'Answers are grouped on the TV.', 'Score for every answer matching yours.'],
+  spotlight: ['The wheel picks a topic and an expert.', 'The expert suggests an answer.', 'The contestant makes the final call.'],
+  brain: ['Climb a ladder of logic puzzles.', 'Two lives: a miss costs one.', 'Higher levels earn bigger points.'],
+  topanswers: ['Secretly pick your own favourite.', 'Then predict the room\'s favourite.', 'Score for reading the room.'],
+  rare: ['Everyone answers the same question.', 'The fewer people who would say it, the better.', 'Rare answers score the most.'],
+  catchup: ['Two sides, sixty seconds each.', 'One side sets a target of right answers.', 'The other side tries to catch it.'],
+  shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Guess the square on your phone.'],
+  dontlook: ['One player turns their back to the TV.', 'Their team describes the word on screen.', 'Tap Correct or Pass on your phones.'],
+  sketch: ['The artist draws a secret prompt.', 'Everyone else guesses on their phone.', 'Quick guesses score the most.'],
+  debate: ['Two speakers take opposite sides.', 'Each has sixty seconds to argue.', 'Everyone votes for the better case.'],
+};
+
 /** Info for the centred game, set in that game's own face and colours. */
 export function carouselInfo([id, name, description], voiceOn) {
-  const { kind, steps } = launcherCopy(id);
+  const { kind } = launcherCopy(id);
+  const steps = shelfSteps[id] ?? launcherCopy(id).steps.slice(0, 3);
   if (launcherRoute(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">PLAYTEST · 2–12 players · Switchback Circuit</p>
     <h2 class="carousel-name">Marble Race</h2><p class="carousel-description">${escapeHtml(description)}</p>

@@ -13,6 +13,8 @@ const families = [
   [
     'In chess, which piece moves only diagonally?',
     'Which chess piece can only ever move diagonally?',
+    'Which chess piece slides diagonally and can never move along a rank or file?',
+    // Retired wording also described the queen. Accept its previously issued hash.
     'In chess, which piece can move diagonally any number of unobstructed squares?',
   ],
   [
@@ -35,4 +37,8 @@ export function triviaFactId(prompt) {
 export function hasSeenTriviaFact(seen, prompt) {
   const family = byPrompt.get(prompt);
   return family ? family.keys.some(key => seen.has(key)) : seen.has(prompt) || seen.has(questionHistoryId(prompt));
+}
+
+export function reviewedChessSourceFor(prompt) {
+  return byPrompt.has(prompt) ? 'https://handbook.fide.com/chapter/E012023' : undefined;
 }

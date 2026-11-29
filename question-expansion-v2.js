@@ -727,7 +727,7 @@ export const extraChoiceQuestions = Object.freeze({
       "Build the longest word"
     ]),
     graded(3, [
-      "In chess, which piece can move diagonally any number of unobstructed squares?",
+      "Which chess piece slides diagonally and can never move along a rank or file?",
       "Bishop",
       "Pawn",
       "Knight",

@@ -1,7 +1,7 @@
 import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
-import { hasSeenTriviaFact as hasSeen, triviaFactId } from './related-trivia-facts.js';
+import { hasSeenTriviaFact as hasSeen, reviewedChessSourceFor, triviaFactId } from './related-trivia-facts.js';
 import { soCloseBank } from './so-close-bank.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
@@ -557,7 +557,7 @@ for (const [topic, entries] of Object.entries(reviewedArtGames)) {
     verifiedSources.set(entry.prompt, entry.source);
   }
 }
-export const verifiedSourceFor = prompt => verifiedSources.get(prompt);
+export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedChessSourceFor(prompt);
 export const questionCategories = Object.keys(banks);
 
 // Inspect each authored variant before the live selector deduplicates it.

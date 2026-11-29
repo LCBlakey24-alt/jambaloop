@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { touchRaceAnswer } from './race-touch-test.mjs';
+import { verifiedNewsNovember29 } from '../verified-news-2026-11-29.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
@@ -24,14 +25,23 @@ async function request(path, key, data) {
   return response.status() === 204 ? undefined : response.json();
 }
 
-async function checkLayout(page, width, height) {
+async function checkLayout(page, width, height, fixture) {
   await page.setViewportSize({ width, height });
   await page.locator(answer).first().waitFor({ timeout: 15000 });
   // The phone layout sizes itself to the visible screen on the next frame (mobile-deck.js): measure once it has.
   await page.waitForFunction(() => !document.documentElement.classList.contains('mobile-deck')
     || getComputedStyle(document.documentElement).getPropertyValue('--phone-height').trim() === Math.round(visualViewport?.height ?? innerHeight) + 'px');
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-  const layout = await page.evaluate(() => {
+  const layout = await page.evaluate(fixture => {
+    // Clamp the layout probe to the real long answer labels that originally hid
+    // the captain button. Apply and measure in one task between server frames.
+    if (fixture) {
+      document.querySelector('.race-question h2').textContent = fixture.prompt;
+      document.querySelectorAll('.race-answer').forEach((button,index) => {
+        button.replaceChildren(button.querySelector('span'), document.createTextNode(fixture.options[index]));
+      });
+      document.querySelector('[data-race-alert]').textContent = fixture.alert;
+    }
     const rect = element => {
       const { x, y, width, height, right, bottom } = element.getBoundingClientRect();
       return { x, y, width, height, right, bottom };
@@ -40,8 +50,9 @@ async function checkLayout(page, width, height) {
     const controls = [...document.querySelectorAll('.race-question button, .race-powers button, .race-phone [data-action="clock"]')];
     return { driver: rect(driver), controls: controls.map(rect), width: innerWidth, height: innerHeight,
       scroll: document.documentElement.scrollWidth, canvas: driver.querySelector('canvas')?.clientWidth };
-  });
-  await page.screenshot({ path: 'browser-screenshots/race-driver-' + width + 'x' + height + '.png' });
+  }, fixture);
+  const suffix = fixture ? '-long-question' : '';
+  await page.screenshot({ path: 'browser-screenshots/race-driver-' + width + 'x' + height + suffix + '.png' });
   assert.equal(layout.controls.length, 9, 'Four answers, pass, three powers and captain pause');
   assert.ok(layout.driver.height > 0 && layout.canvas > 0, 'A real driver viewport occupies space');
   assert.ok(layout.scroll <= width + 1);
@@ -114,6 +125,12 @@ try {
     console.log('PASS: live driver viewport ' + width + 'x' + height + ', camera ' +
       Math.round(layout.driver.width) + 'x' + Math.round(layout.driver.height));
   }
+  const juice = verifiedNewsNovember29.find(row => row.id === 'news-juice-agency-2023');
+  assert.ok(juice, 'Real long-answer race question must be available');
+  const wrapped = {prompt:juice.prompt, options:[juice.distractors[1],juice.distractors[2],juice.answer,juice.distractors[0]]};
+  await checkLayout(page,360,640,{...wrapped,alert:''});
+  await checkLayout(page,360,640,{...wrapped,alert:'🛡 Your shield stopped The Longest Racing Name!'});
+  console.log('PASS: long real question, agency names and power notification leave all nine controls reachable');
   assert.deepEqual(errors, []);
 
 } finally {

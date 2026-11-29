@@ -121,12 +121,23 @@ pixels enlarged the capture surface. All existing CSS viewport, touch-target,
 camera-motion, input, reconnect, graphics-loss, finish, rematch and lobby-return
 assertions remain in place, with the same timeouts and no screenshot retries.
 
+Native-density captures alone still timed out on GitHub while copying a live
+phone canvas. The GPU room test now uses Playwright's clock only around those
+copies: it allows 400ms for the current interpolation (capped at 360ms) to
+settle, pauses timed polling/rendering for the screenshot, and resumes in a
+`finally` block. The real server, touch input, request responses and progress
+checks run outside the pause. Both before/after samples are saved for review,
+and the test asserts that the same connected WebGL canvas retains its context
+through both captures. The wall-clock fallback run is unchanged.
+
 A local browser became available using an isolated, pinned
 `@sparticuz/chromium@158.0.0` package and `playwright@1.56.1`; these are temporary
 test tools and are not application dependencies. The original current-head
-room test passed locally, and the revised capture run also completed the full
+room test passed locally, and the revised held-frame capture run completed the full
 three-phone race, both moving phone perspectives, real touch actions, graphics
 loss, refreshed charge state, final results, rematch and return of all players
 to the original games-night lobby. Screenshots of both phone perspectives and
-the completed results were produced. This confirms the complete local flow;
+the completed results were produced. Both before/after image pairs were
+visually checked for actual rendered track detail and changed race position.
+This confirms the complete local flow;
 the PR checks record acceptance on GitHub's separate browser environment.

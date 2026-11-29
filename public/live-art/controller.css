@@ -159,6 +159,16 @@
     border-radius: 1px; background: var(--hand-trim); opacity: .45;
   }
 
+  /* Letter keys stay recognisable through every A–D game. Each show's own
+     typeface and key shape tie the phone choices to their TV labels. */
+  .game.player-only[data-mode] .game-panel :is(.answer > strong, .brain-answer > strong,
+    .spotlight-choice-letter, .top-option-letter, .moreless-letter) {
+    font-family: var(--id-display), var(--body), sans-serif;
+    font-weight: var(--id-weight);
+    border-radius: var(--hand-radius);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent);
+  }
+
   /* Physical keys have a distinct face, edge and pressed state. Preserve the
      A–D colour and every gameplay label, including long player-written cards. */
   .game.player-only[data-mode] .game-panel :is(.answers > button.answer, button.brain-answer,
@@ -285,4 +295,92 @@
 @media (orientation:portrait) and (max-width:600px) {
   .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (forced-colors: none) {
+  html body.playing .game.player-only[data-mode] > .game-panel {
+    background-size: 100% 100%, cover !important;
+    background-position: center, center 62% !important;
+  }
+}
+
+/* Spread a six-card hand across a short phone so its redraw action stays
+   reachable. Every card keeps its full wording and a finger-sized target. */
+@media (orientation: portrait) and (max-height: 740px), (orientation: landscape) and (max-height: 540px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] > .party-panel:has(.play-card) {
+    gap: 3px !important;
+    align-content: start;
+    justify-content: flex-start;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] :is(.play-card, [data-action="social-redraw"]) {
+    min-height: 46px !important;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .bluff-replies:has(> .play-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin-block: 5px;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .play-card {
+    padding: 5px 6px;
+    font-size: clamp(14px, 3.9vw, 16px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] :is(.bluff-prompt, .bluff-replies, .party-hand-options, .actions, h1) {
+    margin-block: 2px !important;
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 540px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] > .party-panel:has(.play-card) {
+    display: grid !important;
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    grid-template-areas: "label hand" "title hand" "bonus hand" "prompt hand" "advance redraw";
+    column-gap: 12px !important;
+    align-items: start;
+  }
+  .party-panel:has(.play-card) > .eyebrow { grid-area: label; }
+  .party-panel:has(.play-card) > h1 {
+    grid-area: title;
+    font-size: clamp(20px, 3vw, 25px) !important;
+    line-height: 1.1;
+  }
+  .party-panel:has(.play-card) > .party-final-bonus { grid-area: bonus; }
+  .party-panel:has(.play-card) > .bluff-prompt {
+    grid-area: prompt;
+    font-size: clamp(16px, 2.2vw, 19px) !important;
+    line-height: 1.18;
+    padding-block: 4px;
+  }
+  .party-panel:has(.play-card) > .bluff-replies { grid-area: hand; }
+  .party-panel:has(.play-card) > .party-hand-options { grid-area: redraw; }
+  .party-panel:has(.play-card) > .actions { grid-area: advance; }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .bluff-replies:has(> .play-card) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-hand-options:has(button) {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-hand-options button {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  /* The header already says to choose a card. Leave room for long prompts
+     and the final bonus while preserving the heading for screen readers. */
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-panel:has(.play-card) > h1 {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-final-bonus {
+    margin-block: 2px;
+    padding-block: 5px;
+  }
 }

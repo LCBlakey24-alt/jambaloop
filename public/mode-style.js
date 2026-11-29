@@ -1,6 +1,7 @@
 // Display fonts and scene colours share the same palette on every device.
 import { identityOf, identityVariables } from './game-identities.js';
 const styles = {
+  bank: { font:'Show Bank',weight:400,accent:'#f2d88f',backdrop:'#081625',panel:'#10263b',edge:'#91b4cc',motif:'cards',notes:[220,293.66,349.23],wave:'triangle' },
   gridgambit: { font:'Show GridGambit',weight:400,accent:'#ffcd72',backdrop:'#102c26',panel:'#12372f',edge:'#548478',motif:'tiles',notes:[220,330,415],wave:'triangle' },
   soclose: { font:'Club Tracks', weight:700, accent:'#ffbf68', backdrop:'#08282d', panel:'#123e42', edge:'#559a93', motif:'tiles', notes:[330,440,550], wave:'triangle' },
   quizrace: { font: 'Club Knockout', weight: 700, accent: '#1dd9be', backdrop: '#07061a', panel: '#120f33', edge: '#3a2f86', motif: 'orbit', notes: [523, 622, 784], wave: 'triangle' },

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { gameGuides } from '../public/guide-scripts.js';
+import {queuedSettings} from '../public/game-night.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=document-user-activation-required'] });
@@ -84,6 +85,37 @@ try {
   await tv.locator('.guide-show').waitFor({state:'detached'});
   await tv.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS: failed media and reduced motion both use the narrated scene guide');
+
+  // Bank has no recorded film or voice: choose its real room guide directly,
+  // show captions immediately, and keep the captain's Skip control working.
+  const bankRoomResponse = await api.request.post(site + '/api/rooms', {data: queuedSettings('bank', 'club')});
+  assert.equal(bankRoomResponse.status(), 201);
+  const bankRoom = await bankRoomResponse.json();
+  const bankPlayer = await (await api.request.post(site + '/api/rooms/' + bankRoom.code + '/join', {data:{name:'Bank guide captain'}})).json();
+  const bankTvContext = await browser.newContext({viewport:{width:1280,height:720}});
+  const bankPhoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const bankMediaRequests = [];
+  const unavailableBankMedia = /\/(?:videos\/bank\.(?:mp4|jpg|vtt)|audio\/(?:duo\/(?:guide-)?bank|narrator\/bank|music\/game-bank|sfx\/sting-bank)\.mp3)$/;
+  for (const [context, key, hostRole] of [[bankTvContext, bankRoom.host, true], [bankPhoneContext, bankPlayer.key, false]]) {
+    context.on('request', request => { if (unavailableBankMedia.test(new URL(request.url()).pathname)) bankMediaRequests.push(request.url()); });
+    await context.addInitScript(({code,key,host}) => sessionStorage.setItem('quizmas-session', JSON.stringify({code,key,host})), {code:bankRoom.code,key,host:hostRole});
+  }
+  const bankTv = await bankTvContext.newPage(); watch(bankTv);
+  const bankPhone = await bankPhoneContext.newPage(); watch(bankPhone);
+  await bankTv.goto(site + '/?tv', {waitUntil:'domcontentloaded'});
+  await bankPhone.goto(site, {waitUntil:'domcontentloaded'});
+  await bankTv.locator('[data-action="guide-play"]').first().click();
+  await bankTv.locator('.guide-show[data-mode="bank"] .guide-stage').waitFor();
+  assert.equal(await bankTv.locator('.guide-cinema').count(), 0);
+  await bankTv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.includes('Bank'));
+  await bankPhone.locator('.guide-phone-note').waitFor();
+  await bankPhone.locator('[data-action="guide-skip"]').click();
+  await bankTv.locator('.guide-show').waitFor({state:'detached'});
+  assert.equal((await read(bankRoom.code, bankRoom.host)).briefing, undefined);
+  assert.deepEqual(bankMediaRequests, [], 'Bank must not discover unavailable assets by requesting them');
+  await bankTvContext.close();
+  await bankPhoneContext.close();
+  console.log('PASS: Bank uses illustrated scenes and captions directly, with captain Skip and no unpublished media requests');
 
   // A restored TV has no sticky user activation. Load a fresh document and
   // call the player from its own module script so this is a real policy denial.

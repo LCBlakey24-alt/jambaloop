@@ -1,9 +1,11 @@
 // Serve the app first. SITE and CHROME_BIN select the server and Chromium binary.
-// FILM_MODES=tracks,rare runs a preview; omit it to require the whole catalogue.
+// FILM_MODES=tracks,rare runs a preview; omit it to require the whole catalogue,
+// including the deliberate illustrated/text fallback for a show without a film.
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
+import {hasFilm} from '../public/game-media.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const executablePath = process.env.CHROME_BIN ||
@@ -70,6 +72,17 @@ async function checkDevice({name, ...options}) {
         document.getElementById('dialog-content').replaceChildren(playerSlot);
       }, id);
       const player = page.locator('.mode-explainer video');
+      if (!hasFilm(id)) {
+        assert.equal(id, 'bank', 'only the deliberately supported fallback may omit a film');
+        assert.equal(await player.count(), 0);
+        assert.equal(await page.locator('.mode-explainer ol li').count(), 3);
+        assert.match(await page.locator('.mode-explainer').innerText(), /Illustrated TV guide.*captions and optional device voice/);
+        assert.match(await page.locator('.mode-explainer').innerText(), /card game with no questions/);
+        assert.equal(forThisFilm(), before, 'Bank never requests an unpublished film');
+        assert.deepEqual(errors, []);
+        console.log('PASS', name, id, 'written rules and illustrated-guide fallback; no film request');
+        continue;
+      }
       await player.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => {
         const url = document.querySelector('video').poster;
@@ -133,7 +146,7 @@ async function checkDevice({name, ...options}) {
 }
 try {
   for (const device of devices) await checkDevice(device);
-  console.log(games.length * devices.length + ' preview play, seek, caption and pause checks passed.');
+  console.log(games.filter(([id]) => hasFilm(id)).length * devices.length + ' recorded-film play, seek, caption and pause checks passed; ' + games.filter(([id]) => !hasFilm(id)).length * devices.length + ' explicit guide fallbacks checked.');
 } finally {
   await browser.close();
 }

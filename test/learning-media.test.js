@@ -3,14 +3,22 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
+import { hasFilm, recordedShowIds } from '../public/game-media.js';
 
-test('every game setup has an on-demand film, poster, timed English captions and written rules', () => {
+test('every setup has written rules and only published films advertise playable media', () => {
+  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), [...recordedShowIds]);
   for (const [mode] of modes) {
     const html = explainer(mode, true);
     assert.doesNotMatch(html, /undefined|autoplay/i, mode);
     assert.match(html, /How to play/);
-    assert.match(html, /controls playsinline preload="none"/);
     assert.match(html, /<ol>/);
+    if (!hasFilm(mode)) {
+      assert.equal(mode, 'bank', 'only an explicitly reviewed fallback may omit a film');
+      assert.doesNotMatch(html, /<video|\/videos\//);
+      assert.match(html, /Illustrated TV guide.*captions and optional device voice/);
+      continue;
+    }
+    assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {
       const path = `/videos/${mode}.${ext}`;
       assert.ok(html.includes(path), path);

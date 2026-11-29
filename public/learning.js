@@ -1,9 +1,10 @@
-import { filmPlayer } from './game-film.js';
+import { filmPlayer, hasFilm } from './game-film.js';
 import { fixedQuestionModes, formatTypes, isEstimateShow, modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
 
 const summaries = {
+  bank: 'Bank is a card game with no questions. Ace is 1 and King is 13. Starter and replacement earn zero; each correct Higher/Lower call earns one run point. Bank after the first correct call. A wrong call or equal pair ends the turn and loses the run, while your saved bank stays. A Joker wipes both; you may replace an opening Joker before its penalty. Your last Bank chance is at 15, 25 or 35 for targets of 20, 30 or 40. Above it, keep going: bank plus run reaching the target wins immediately. Cards return and reshuffle each turn.',
   gridgambit: 'Take turns picking an unused square from six random topics and six levels. Only the picker answers. Correct answers earn 100 times the level. Misses and skips use the square for zero. After all 36 squares, the highest total wins and tied leaders share victory.',
   soclose: 'Scroll or enter a number privately. The closest estimate earns 100 points; an exact answer earns 200. Ties share the same award.',
   classic: 'Choose a topic, answer on your phone, and compete for the highest score.',
@@ -35,7 +36,7 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>
+    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : '<p class="explainer-video-note">Illustrated TV guide · captions and optional device voice.</p>'}
     ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
     <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }

@@ -8,6 +8,8 @@
 // accent / accent2: highlights. question: whether prompts use the display
 // face ('display') or the readable house sans ('body').
 export const identities = {
+  bank: { title: 'The Midnight Card Room', display: 'Show Bank', weight: 400, question: 'body', upper: true, scheme: 'dark',
+    bg: ['#506a85', '#081625'], surface: '#10263b', surface2: '#20364c', ink: '#fff1d1', muted: '#c9d9e6', accent: '#f2d88f', accent2: '#8de7f3', radius: '12px' },
   gridgambit: { title: 'The Brass Exchange', display: 'Show GridGambit', weight: 400, question: 'body', upper: false, scheme: 'dark',
     bg: ['#25492a', '#102c26'], surface: '#12372f', surface2: '#20453a', ink: '#fff4da', muted: '#daead8', accent: '#ffcd72', accent2: '#91dfb9', radius: '9px' },
   moreless: { title:'The Comparison Studio', display:'Show MoreLess', weight:700, question:'body', upper:false, scheme:'dark',

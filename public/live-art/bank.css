@@ -1,0 +1,12 @@
+/* Bank's prepared original card-room artwork. Only the TV paints the large set. */
+.game[data-mode="bank"] {
+  --live-set: url('/live-art/bank-set.webp');
+  --live-set-position: center;
+  --live-set-base: #081625;
+}
+.game.host-screen[data-mode="bank"] {
+  background: linear-gradient(#081625b8, #081625e0), var(--live-set) var(--live-set-position) / cover no-repeat fixed;
+}
+.game.host-screen[data-mode="bank"] .game-panel {
+  box-shadow: 0 16px 48px #0004;
+}

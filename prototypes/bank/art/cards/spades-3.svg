@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="336" viewBox="0 0 240 336" role="img" aria-labelledby="bank-spades-3-title bank-spades-3-desc" data-card-id="spades-3" data-card-kind="standard" data-suit="spades" data-rank="3" data-pip-count="3">
+<title id="bank-spades-3-title">3 of spades</title>
+<desc id="bank-spades-3-desc">3 of spades, rank 3. 3 central spades symbols and two clear corner indices. Original Jambaloop Bank card.</desc>
+<defs><path id="bank-spades-3-suit" d="M0-30C-10-18-26-6-26 7C-26 24-7 29 0 12C7 29 26 24 26 7C26-6 10-18 0-30ZM-5 12C-4 21-10 27-15 31H15C10 27 4 21 5 12Z"/></defs>
+<rect x="3" y="3" width="234" height="330" rx="18" fill="#fbf5e7" stroke="#506a85" stroke-width="2"/>
+<rect x="11" y="11" width="218" height="314" rx="12" fill="#fbf5e7" stroke="#c8bda5" stroke-width="1.2"/>
+<g data-corner="top"><g data-rank-label="3" transform="translate(20.75 22) scale(0.9375)" fill="none" stroke="#111f36" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M3 5C10-1 22 1 22 9C22 14 17 16 10 16C17 16 22 18 22 23C22 31 10 34 3 27"/></g><use href="#bank-spades-3-suit" transform="translate(32 73) rotate(0) scale(0.27)" fill="#111f36" data-corner-suit="true"/></g>
+<g data-corner="bottom" transform="rotate(180 120 168)"><g data-rank-label="3" transform="translate(20.75 22) scale(0.9375)" fill="none" stroke="#111f36" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M3 5C10-1 22 1 22 9C22 14 17 16 10 16C17 16 22 18 22 23C22 31 10 34 3 27"/></g><use href="#bank-spades-3-suit" transform="translate(32 73) rotate(0) scale(0.27)" fill="#111f36" data-corner-suit="true"/></g>
+<g data-pip-field="true"><use href="#bank-spades-3-suit" transform="translate(120 94) rotate(0) scale(0.65)" fill="#111f36" data-pip="true" data-pip-index="1"/><use href="#bank-spades-3-suit" transform="translate(120 168) rotate(0) scale(0.65)" fill="#111f36" data-pip="true" data-pip-index="2"/><use href="#bank-spades-3-suit" transform="translate(120 242) rotate(180) scale(0.65)" fill="#111f36" data-pip="true" data-pip-index="3"/></g>
+</svg>

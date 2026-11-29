@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="336" viewBox="0 0 240 336" role="img" aria-labelledby="bank-spades-12-title bank-spades-12-desc" data-card-id="spades-12" data-card-kind="standard" data-suit="spades" data-rank="12" data-pip-count="0">
+<title id="bank-spades-12-title">Queen of spades</title>
+<desc id="bank-spades-12-desc">Queen of spades, rank 12. Original geometric crown and medallion with two clear corner indices. Jambaloop Bank card.</desc>
+<defs><path id="bank-spades-12-suit" d="M0-30C-10-18-26-6-26 7C-26 24-7 29 0 12C7 29 26 24 26 7C26-6 10-18 0-30ZM-5 12C-4 21-10 27-15 31H15C10 27 4 21 5 12Z"/></defs>
+<rect x="3" y="3" width="234" height="330" rx="18" fill="#fbf5e7" stroke="#506a85" stroke-width="2"/>
+<rect x="11" y="11" width="218" height="314" rx="12" fill="#fbf5e7" stroke="#c8bda5" stroke-width="1.2"/>
+<g data-corner="top"><g data-rank-label="Q" transform="translate(20.75 22) scale(0.9375)" fill="none" stroke="#111f36" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M12 2C-2 2-2 28 12 28S26 2 12 2ZM14 21 23 31"/></g><use href="#bank-spades-12-suit" transform="translate(32 73) rotate(0) scale(0.27)" fill="#111f36" data-corner-suit="true"/></g>
+<g data-corner="bottom" transform="rotate(180 120 168)"><g data-rank-label="Q" transform="translate(20.75 22) scale(0.9375)" fill="none" stroke="#111f36" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M12 2C-2 2-2 28 12 28S26 2 12 2ZM14 21 23 31"/></g><use href="#bank-spades-12-suit" transform="translate(32 73) rotate(0) scale(0.27)" fill="#111f36" data-corner-suit="true"/></g>
+<g data-court="Q">
+<path d="M120 89 182 132V211L120 250 58 211V132Z" fill="#dfdfd3" stroke="#506a85" stroke-width="1.4"/>
+<circle cx="120" cy="174" r="59" fill="#111f36" stroke="#cb9237" stroke-width="3"/>
+<circle cx="120" cy="174" r="51" fill="none" stroke="#506a85" stroke-width="1.3"/>
+<g fill="#cb9237" stroke="#111f36" stroke-width="2" stroke-linejoin="round"><path d="M84 131 79 107 98 119 105 97 120 113 135 97 142 119 161 107 156 131Z"/><path d="M113 97 120 87 127 97 120 104Z"/><path d="M85 134H155V141H85Z"/></g>
+<g  transform="translate(103.125 151) scale(1.40625)" fill="none" stroke="#fbf5e7" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(0 0)" d="M12 2C-2 2-2 28 12 28S26 2 12 2ZM14 21 23 31"/></g>
+<use href="#bank-spades-12-suit" transform="translate(120 221) rotate(0) scale(0.3)" fill="#111f36" data-court-suit="true"/>
+<path d="M67 159 72 164 67 169 62 164ZM173 159 178 164 173 169 168 164Z" fill="#cb9237"/>
+</g>
+</svg>

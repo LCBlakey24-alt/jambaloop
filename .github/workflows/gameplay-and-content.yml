@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'server.js'
+      - 'bank-*.js'
       - 'questions.js'
       - 'verified-questions.js'
       - 'verified-pack-*.js'
@@ -31,7 +32,7 @@ jobs:
         run: npm ci
       - name: Syntax-check changed game modules
         run: |
-          for file in server.js questions.js verified-questions.js verified-pack-*.js quiz-race.js fork-game.js bloodmoon*.js public/question-history.js public/fork-view.js public/app.js; do
+          for file in server.js bank-game.js bank-room.js questions.js verified-questions.js verified-pack-*.js quiz-race.js fork-game.js bloodmoon*.js public/question-history.js public/fork-view.js public/bank-view.js public/app.js; do
             node --check "$file"
           done
       - name: Check every newly sourced question is structurally reviewed

@@ -8,6 +8,18 @@
 // scripts/generate-duo-voices.mjs. Games with their own host get a handover
 // from Max and Poppy first. All original; no real people or shows.
 export const gameGuides = {
+  bank: [
+    ['poppy', 'This is Bank. A card game of Higher or Lower, and knowing when to stop.', 'title'],
+    ['max', 'Choose a target of twenty, thirty or forty. Ace is one, and King is thirteen.', 'banksetup'],
+    ['poppy', 'Keep the first card by calling Higher or Lower, or replace it once. Starters earn zero. The replacement is final.', 'bankstarter'],
+    ['max', 'On your phone, choose Higher or Lower. Each correct call earns one unbanked point.', 'bankpredict'],
+    ['poppy', 'After your first correct call, Bank the whole run and pass, or keep going.', 'bankrun'],
+    ['max', 'A wrong call or an equal pair ends your turn. The run disappears, and your saved bank stays.', 'bankfail'],
+    ['poppy', 'A Joker wipes run and bank. You may replace an opening Joker first; keeping it or drawing a replacement Joker wipes both.', 'bankjoker'],
+    ['max', 'Your last Bank chance is five short of the target: fifteen, twenty-five or thirty-five. Past that, you must push on.', 'bankstretch'],
+    ['poppy', 'Reach your chosen target with bank plus run and you win immediately. No final Bank press needed.', 'win'],
+    ['max', 'The cards reshuffle for every new turn. Keep your nerve. Let us play Bank!', 'go'],
+  ],
   gridgambit: [
     ["poppy", "[confident] This is Grid Gambit. Six topics and thirty-six questions start on the board.", "title"],
     ["max", "[warmly] Each game draws six topics. When your name lights up, choose a topic and a level on your phone.", "pick"],

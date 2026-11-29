@@ -8,6 +8,7 @@ on:
       - 'public/room-keeper.js'
       - 'public/videos/**'
       - 'public/game-film.js'
+      - 'public/game-media.js'
       - 'public/learning.js'
       - 'public/guide-scripts.js'
       - 'public/duo-recordings.js'
@@ -15,6 +16,11 @@ on:
       - 'public/game-night*'
       - 'public/room-avatars.js'
       - 'server.js'
+      - 'bank-*.js'
+      - 'public/bank*'
+      - 'public/bank/**'
+      - 'scripts/bank-browser.mjs'
+      - 'scripts/bank-restore-browser.mjs'
       - 'room-handover.js'
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
@@ -208,6 +214,7 @@ jobs:
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           RESTORE_PORT=32140 node scripts/room-restore-browser.mjs
+          BANK_RESTORE_PORT=32142 node scripts/bank-restore-browser.mjs
       - name: Upload screen captures on success or failure
         if: always()
         uses: actions/upload-artifact@v4
@@ -224,6 +231,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - group: Cards
+            suites: bank
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

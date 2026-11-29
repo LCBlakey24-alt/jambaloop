@@ -22,6 +22,12 @@ export const presenters = ['max', 'poppy'];
 export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, similarity_boost: .8, style: .45, use_speaker_boost: true } };
 
 export const duoIntros = {
+  bank: [
+    ['max', 'Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
+    ['poppy', 'Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],
+    ['max', 'Your last Bank chance is five points short of the target. After that, push on.'],
+    ['poppy', 'Reach your chosen target to win. No questions, just cards and nerve.'],
+  ],
   gridgambit: [
     ["max", "[warmly] Welcome to Grid Gambit. Six topics, thirty-six tiles. Where would you start?"],
     ["poppy", "[playfully] Pick a tile on your phone. Climb a level and more points are up for grabs."],

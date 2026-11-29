@@ -13,6 +13,7 @@ import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requ
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask } from './party-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
+import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
 import express from 'express';
 import QRCode from 'qrcode';
 import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
@@ -116,6 +117,10 @@ function readSettings(body = {}) {
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
+  const bankTarget = body?.bankTarget ?? 20;
+  const bankJokerCount = body?.bankJokerCount ?? 2;
+  if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
+    || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   const privateTeam = mode === 'showdown' && privateQuestions;
   if (privateTeam && customQuiz !== null) return;
   if (!boardLengths.includes(boardLength) || !['full', 'answers'].includes(phoneView) || !Number.isInteger(teamCount) || teamCount < 2 || teamCount > maximumTeams(mode)) return;
@@ -138,8 +143,8 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
-    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: mode === 'gridgambit' ? 0 : seconds, autoReveal: mode === 'gridgambit' ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
+  return { mode, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: ['bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: ['bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
 
@@ -176,7 +181,7 @@ function resetGame(room, settings) {
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, privateReview: new Map(), privateRound: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, privateReview: new Map(), privateRound: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
     questions: settings.customQuiz ? prepareCustomQuiz(settings.customQuiz) : fixedQuestionModes.includes(settings.mode) ? roundQuestions(settings, room.seen) : [],
@@ -439,6 +444,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
+    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount,
+    bank: waiting ? undefined : publicBank(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? room.remaining : undefined,
     out: room.mode === 'wayoff' && player ? player.lives === 0 : undefined,
@@ -823,6 +830,18 @@ app.post('/api/rooms/:code/potato-rescue', (req, res) => {
   const [status,message]=rescuePotato(room,publish);
   if(message)return res.status(status).json({error:message});
   return res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/bank', (req, res) => {
+  const [status, message] = submitBank(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/bank-pass', (req, res) => {
+  const [status, message] = passBank(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
 });
 
 // Private night feedback does not change a public score/progress count or
@@ -1217,6 +1236,7 @@ function startGame(room) {
     team.used = undefined;
   }
   if (room.mode === 'quizrace') return startRace(room);
+  if (room.mode === 'bank') return startBank(room, publish);
   if (partyModes.includes(room.mode)) return startParty(room, publish);
   if (room.privateQuestions) for (const key of room.players.keys()) room.privateReview.set(key, []);
   if (room.mode === 'wayoff') {
@@ -1423,6 +1443,9 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     const tooMany = capacityError(room.mode, room.playStyle, room.players.size);
     if (tooMany) return res.status(409).json({ error: tooMany });
     startGame(room);
+  } else if (room.mode === 'bank') {
+    const [status, message] = advanceBank(room, key, publish);
+    if (message) return res.status(status).json({error:message});
   } else if (room.mode === 'quizrace' && room.phase === 'race-standings') {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
@@ -1863,7 +1886,7 @@ setInterval(() => {
     const presence = [...counts.ids].join('/');
     if (room.presence === presence) return;
     room.presence = presence;
-    publish(room, true);
+    publish(room, room.mode !== 'bank');
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
   });

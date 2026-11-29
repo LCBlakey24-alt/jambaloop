@@ -1,5 +1,9 @@
+import { hasFilm } from './game-media.js';
+export { hasFilm } from './game-media.js';
+
 // Only trusted catalogue IDs and titles are passed in by the guide and game setup.
 export function filmPlayer(mode, title) {
+  if (!hasFilm(mode)) return '';
   return `<video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
     <source src="/videos/${mode}.mp4" type="video/mp4">
     <track kind="captions" src="/videos/${mode}.vtt" srclang="en" label="English" default>
@@ -8,6 +12,7 @@ export function filmPlayer(mode, title) {
 
 /** A room briefing owns exactly one TV player; the captain still controls skipping. */
 export function openFilmGuide(root, mode, title, { onSkip, onEnd, onFallback, onMusic, scoreSetting }) {
+  if (!hasFilm(mode)) return onFallback?.() ?? { close() {} };
   const overlay = document.createElement('dialog');
   overlay.className = 'guide-show guide-cinema';
   overlay.dataset.mode = mode;

@@ -1,6 +1,7 @@
 // Original Jambaloop intros: always offer readable text as well as optional sound.
 // 'recorded' identifies only audio files already committed to this branch.
 export const narration = {
+  bank: "Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone. Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank. Your last Bank chance is five points short of the target. After that, push on. Reach your chosen target to win. No questions, just cards and nerve.",
   moreless: "Welcome to More or Less. Compare the two choices and lock in your answer. Play for points, or see who survives elimination.",
   soclose: "Welcome to So Close! Scroll to your best estimate, then lock it in. Above or below, it makes no difference. The nearest guess earns the points, and an exact answer earns double!",
   gridgambit: "Welcome to Grid Gambit! Six topics, six levels. On your turn, pick an open tile and answer on your phone. Get it right to earn the value shown, from a hundred to six hundred points. A miss earns zero. Either way, the tile closes and the turn moves on. When the board is empty, the highest score wins. Tied leaders share the win!",

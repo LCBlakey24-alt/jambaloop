@@ -72,18 +72,18 @@ A new original social-deduction game using the broad classic night/day hidden-ro
 
 Only **3 ElevenLabs narrator MP3s** are actually committed to main as of the plan; the 15 previously supplied exported intros still require actual binary integration. Complete those first, then add small, fixed, prerecorded stage cues with priority/cancel/once-per-phase rules and no runtime voice-generation costs. Two-person dialogue is a later opt-in style, not approved for production generation or celebrity imitation. This sits behind reliability [#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) and mobile controller simplicity [#45](https://github.com/LCBlakey24-alt/jambaloop/issues/45).
 
-## Future platform enhancement — player accounts and statistics (planned only)
+## Future platform enhancement — usage, discovery and player statistics (updated 29 November 2026; planned only)
 
-[Issue #59](https://github.com/LCBlakey24-alt/jambaloop/issues/59) and [the dedicated player stats roadmap](PLAYER_PROFILES_AND_STATS_ROADMAP.md) record a **later** feature, not a new game or a feature that is coded, merged or deployed.
+[Issue #59](https://github.com/LCBlakey24-alt/jambaloop/issues/59) and [the existing statistics roadmap](PLAYER_PROFILES_AND_STATS_ROADMAP.md) now cover two connected future features: aggregate Jambaloop usage/popularity without player identities, and optional private personal records. This remains planning, with no tracking, account system or paid service introduced.
 
-- Allow **optional accounts** while preserving existing guest-friendly room-code play without registration. Later investigate Google/Microsoft and other secure login methods, with no provider or spending commitment.
-- Track **server-confirmed completed games** and per-mode performance: games played, wins, shared places, team victories separately, personal bests, selected achievements and personal games-night recaps.
-- Give every signed-in user a **private-by-default** My Stats screen. On the TV, show selected player stats before a game **only when the player opts in**, and keep phones almost entirely focused on game controls.
-- Show “8 wins from 20 finished Dice Rally games (40% historical win rate)” rather than “40% chance of winning tonight.” Don't combine different game scoring systems or publish unsupported small-sample odds; any future probability estimate needs specific validation and clear caveats.
-- Write an explicit result/eligibility mapping for all **18 existing games**, including individual ties, team wins, collaborative or non-winner modes and disconnected/aborted matches. Prevent duplicates on refresh, rematch and server retries.
-- Treat account security, persistent database costs, privacy, deletion/export, children's protection and account-linked identity as prerequisites. Existing in-memory room reliability [#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) is a separate blocker.
+- Count actual starts, completed matches and accepted answers separately. Refreshes, retries, tests, guides and unused rooms must not inflate public play totals; private answers and social submissions are never stored in the statistics record.
+- Add measured **Top 5**, **Top 10** and **Most popular** game labels to the wheel/shelf only after minimum samples exist. Keep weekly and all-time windows distinct, respect ties and exclude test/bot traffic and obvious self-inflation. Guest play can contribute without registration.
+- Use release metadata for timed **New Game** and **Updated** badges, with a short explanation of a meaningful update. These badges do not need an analytics system.
+- Preserve optional, private-by-default **My Stats**: completed games, individual/team/shared wins, personal bests and positive achievements. Personal TV spotlights, public records and recap cards require a player's separate opt-in. Show historical results with sample sizes, never unsupported winning probabilities.
+- Define eligibility across every currently released game, including standalone Marble heats, multi-round matches, ties, team/cooperative outcomes and abandonment. Agree retention, deletion and access controls before collecting data; keep long-term records separate from live room recovery.
+- Follow the future **Rookie Quest presents Jambaloop** identity in [the brand guide](ROOKIE_QUEST_GAMES_JAMBALOOP_BRAND.md). Shared branding does not imply shared login, cross-product tracking or linked personal data.
 
-**Implementation priority: AFTER** the current multiplayer quality and [single-screen mobile redesign #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45). Do not begin building user accounts or add a new paid data store because this planning section exists.
+**Implementation priority: AFTER** ongoing multiplayer quality and [single-screen mobile work #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45). The detailed roadmap stages release badges, a private aggregate pilot, honest public discovery and then optional profiles/awards. No provider or spending commitment follows from this planning section.
 ## Detailed game mechanics and next-wave portfolio — 24 November 2026
 
 The new [Next-wave Game Design Portfolio](GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) adds a playable first-pass loop, provisional scoring, TV-versus-phone responsibilities, privacy contracts, content targets and QA requirements to the strongest candidates. It gives Claude Code a detailed starting point, **not permission to publish a new mode without tests**.

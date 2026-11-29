@@ -49,6 +49,13 @@ try{
     await phone.goto(site);await phone.locator('.game.player-only').first().waitFor({timeout:15000});await phone.waitForTimeout(800);
     const phoneTag=await phone.evaluate(()=>{const t=[...document.querySelectorAll('.after-hours-tag, .fork-after-dark')].find(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});if(!t)return false;const r=t.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});
     assert.equal(phoneTag,afterDark,`${mode}: the phone ${afterDark?'shows':'has no'} 18+ tag`);
+    if (mode === 'punchline' || mode === 'cards') {
+      const {party} = await api('/'+made.code, made.host);
+      for (const device of [tv, phone]) {
+        await device.waitForFunction(id =>
+          JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').includes(id), party.historyId);
+      }
+    }
     await ctx.close();await phone.context().close();
     if(afterDark)console.log(`PASS: ${mode} labels After Hours 18+ on the TV and phones without covering anything`);
   }

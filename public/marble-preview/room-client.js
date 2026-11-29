@@ -113,7 +113,7 @@ async function selectScene(show, viewpoint) {
   if (sceneKey === key) return;
   clearScene();
   sceneKey = key;
-  if (reduced.matches) return;
+  if (reduced.matches) { paint(); return; }
   const version = sceneVersion;
   try {
     const {mountCourse} = await import('./course.js');
@@ -218,6 +218,7 @@ function rankings(rows, owners, phase) {
 
 function render(next) {
   const reset = !current || current.heat !== next.heat || current.phase !== next.phase || current.clockVersion !== next.clockVersion;
+  const previousElapsed = current?.elapsed;
   const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
   if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
     pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
@@ -303,7 +304,14 @@ function render(next) {
   $('exit').disabled = pending.has('exit');
   $('rematch').hidden = !next.canControl || !finished;
   $('exit').hidden = !next.canControl || racing;
-  if (racing || finished && reset) {
+  // Two polls (or an action and its follow-up poll) can carry the same physics
+  // sample. Keep the phone controls live without restarting the GPU interpolation.
+  const newFrame = reset || next.elapsed !== previousElapsed || next.racers.some((row, index) => {
+    const before = positions[index];
+    return !before || row.id !== before.id || row.boostsLeft !== before.boostsLeft ||
+      row.jumpsLeft !== before.jumpsLeft || (owns.get(row.id) ?? row.name) !== before.name;
+  });
+  if ((racing || finished) && newFrame) {
     const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
     sample(labelled, reset);
   }

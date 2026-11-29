@@ -50,6 +50,7 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
       sessionStorage.setItem('jambaloop-welcomed', code);
     }
     window.__screenEntrances = [];
+    window.__screenMarks = [];
     window.__screenAnimationEvents = [];
     document.addEventListener('animationstart', event => {
       if (!event.animationName.startsWith('screen-')) return;
@@ -71,7 +72,14 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
     // finished on a busy CI runner. Hold the real CSS animation at its midpoint
     // as soon as the controller marks the incoming DOM, then hit its real button.
     // This tests interaction during motion without relying on runner speed.
-    new MutationObserver(() => {
+    new MutationObserver(records => {
+      for (const {target:element} of records) {
+        if (!element.isConnected || !element.dataset.screenEnter) continue;
+        const animation = getComputedStyle(element).animationName;
+        if (!animation.startsWith('screen-')) continue;
+        window.__screenMarks.push({animation, classes:String(element.className),
+          cycle:element.dataset.screenCycle, question:element.dataset.questionId});
+      }
       const click = window.__clickDuringEntrance;
       const element = click && document.querySelector(`${click.surface}[data-screen-enter]`);
       const button = element?.querySelector(click.button);
@@ -104,7 +112,7 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
 }
 
 const entries = page => page.evaluate(() => window.__screenEntrances);
-const clearEntries = page => page.evaluate(() => { window.__screenEntrances = []; });
+const clearEntries = page => page.evaluate(() => { window.__screenEntrances = []; window.__screenMarks = []; });
 async function arrived(page, phase, selectorClass) {
   await page.waitForFunction(({phase, selectorClass}) => window.__screenEntrances.some(entry =>
     entry.phase === phase && entry.classes.includes(selectorClass)), {phase, selectorClass}, {timeout:15000});
@@ -232,8 +240,11 @@ try {
     const question = document.querySelector('.race-question');
     return question && question.dataset.questionId !== first;
   }, firstQuestion, {timeout:15000});
-  await racer.waitForFunction(first => window.__screenEntrances.some(entry =>
-    entry.classes.includes('race-question') && entry.question !== first), firstQuestion);
+  // A software-rendered 3D TV plus phone can consume the short paint window on
+  // CI. Check that the actual next question received the real CSS entrance;
+  // the earlier cases separately verify animation frames and mid-motion input.
+  await racer.waitForFunction(first => window.__screenMarks.some(entry =>
+    entry.animation === 'screen-content-in' && entry.classes.includes('race-question') && entry.question !== first), firstQuestion);
   assert.equal(await racer.locator('.race-question').count(), 1, 'No old phone question is retained');
   assert.equal(await raceTv.evaluate(() => document.querySelector('.race-track-wrap canvas') === window.__keptRaceCanvas), true,
     'Phone question transitions preserve the live TV canvas');

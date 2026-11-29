@@ -6,7 +6,9 @@ import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 const port=process.env.LEAGUE_PORT||'32011';
 const site='http://127.0.0.1:'+port;
-const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.08'},stdio:'ignore'});
+// At base speed the first 70-unit circuit now runs for 28 seconds. A 5.6s
+// heat could end while the software renderer was opening the real controllers.
+const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.4'},stdio:'ignore'});
 for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
@@ -17,35 +19,47 @@ try{
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const open=async(key,isHost,options)=>{const ctx=await browser.newContext(options);await ctx.addInitScript(({code,key,isHost})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:isHost})),{code,key,isHost});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(site,{waitUntil:'domcontentloaded'});return p;};
   const tv=await open(host,true,{viewport:{width:1280,height:720}});
-  const phone=await open(players[1].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const phone=await open(players[1].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await tv.locator('.lobby-game').waitFor({timeout:15000});
   assert.match(await tv.locator('.lobby-game').innerText(),/league of 3 races/i,'the lobby says it is a league');
   const s=await snap(host);
   await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});
   const circuits=['short','medium','long'],themes=['desert','snow','jungle'];
-  let pointsSoFar=0;
-  for(let race=1;race<=3;race++){
-    await tv.waitForFunction(n=>new RegExp('LEAGUE RACE '+n+' OF 3').test(document.querySelector('.race-broadcast .eyebrow')?.textContent??''),race,{timeout:20000});
-    const running=await snap(host);
-    assert.deepEqual([running.race.course,running.race.track],[circuits[race-1],themes[race-1]],'race '+race+' is on its own circuit and theme');
-    // Observe both live screens before the TV screenshot. A short test race
-    // can finish while a software renderer is capturing the long circuit.
-    await phone.waitForFunction(()=>/3 left/.test(document.querySelector('.race-power.is-ram')?.innerText??''),null,{timeout:20000});
-    // Actual phone actions must keep working when question numbers restart in
-    // races two and three, and must carry the round shown on that phone.
-    for(const [action,endpoint] of [['race-power','race-power'],['race-pass','race-answer']]){
-      const selector=action==='race-power'?'.race-power.is-shield':'[data-action="race-pass"]';
-      const [response]=await Promise.all([
-        phone.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/'+endpoint)),
-        phone.locator(selector).click(),
+  async function playPhoneLeg(race) {
+    const racer = phone.locator(`.game[data-phase="race"] .race-phone[data-race-round="${race-1}"]`);
+    await racer.locator('.race-power.is-shield:enabled').waitFor();
+    assert.match(await racer.locator('.race-power.is-ram').innerText(),/3 left/);
+    for (const [selector, endpoint] of [['.race-power.is-shield','race-power'], ['[data-action="race-pass"]','race-answer']]) {
+      // Fast races render between input events. Check where a human thumb can
+      // actually land, then send a real touchscreen tap at that point.
+      const pad = racer.locator(selector);
+      await pad.waitFor();
+      const point = await pad.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        return !button.disabled && button.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
+      });
+      assert.ok(point,'the phone can tap '+selector+' in race '+race);
+      const [response] = await Promise.all([
+        phone.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/'+endpoint)),
+        phone.touchscreen.tap(point.x,point.y),
       ]);
       assert.equal(response.status(),204,'the phone action works in race '+race);
       assert.equal(response.request().postDataJSON().raceRound,race-1,'the phone sends its displayed race');
     }
+  }
+  async function verifyBroadcast(race) {
+    await tv.waitForFunction(n=>new RegExp('LEAGUE RACE '+n+' OF 3').test(document.querySelector('.race-broadcast .eyebrow')?.textContent??''),race,{timeout:20000});
+    const running=await snap(host);
+    assert.deepEqual([running.race.course,running.race.track],[circuits[race-1],themes[race-1]],'race '+race+' is on its own circuit and theme');
     await tv.waitForSelector('[data-race3d="ready"]',{timeout:30000});
     if(race===3) await tv.screenshot({path:'browser-screenshots/race-league-long.png'});
+  }
+  let pointsSoFar=0;
+  for(let race=1;race<=3;race++){
+    await Promise.all([verifyBroadcast(race), playPhoneLeg(race)]);
     if(race<3){
-      await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:60000});
+      await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:110000});
       const table=(await snap(host)).league;
       assert.equal(table.round,race);
       assert.equal(table.next,circuits[race]);
@@ -60,7 +74,7 @@ try{
       await tv.locator('.race-league-panel [data-action="advance"]').click();
     }
   }
-  await tv.waitForFunction(()=>/wins the league!/.test(document.querySelector('.race-league-panel h1')?.textContent??''),null,{timeout:60000});
+  await tv.waitForFunction(()=>/wins the league!/.test(document.querySelector('.race-league-panel h1')?.textContent??''),null,{timeout:110000});
   const final=await snap(host);
   assert.equal(final.phase,'finished');
   assert.equal(final.league.table.reduce((sum,row)=>sum+row.points,0),72,'three races scored');

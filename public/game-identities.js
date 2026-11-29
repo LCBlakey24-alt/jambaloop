@@ -9,7 +9,7 @@
 // face ('display') or the readable house sans ('body').
 export const identities = {
   gridgambit: { title: 'The Brass Exchange', display: 'Show GridGambit', weight: 400, question: 'body', upper: false, scheme: 'dark',
-    bg: ['#164b3d', '#102c26'], surface: '#12372f', surface2: '#20453a', ink: '#fff4da', muted: '#daead8', accent: '#ffcd72', accent2: '#91dfb9', radius: '9px' },
+    bg: ['#25492a', '#102c26'], surface: '#12372f', surface2: '#20453a', ink: '#fff4da', muted: '#daead8', accent: '#ffcd72', accent2: '#91dfb9', radius: '9px' },
   moreless: { title:'The Comparison Studio', display:'Show MoreLess', weight:700, question:'body', upper:false, scheme:'dark',
     bg:['#76618f','#191528'], surface:'#211b36', surface2:'#2b2341', ink:'#fff8e9', muted:'#e2d6e7', accent:'#ffb862', accent2:'#7de7dd', radius:'12px' },
   debate: { title:'The Listening Room', display:'Show Debate', weight:700, question:'display', upper:false, scheme:'dark',

@@ -1,6 +1,7 @@
 import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
+import { hasSeenTriviaFact as hasSeen, reviewedChessSourceFor, triviaFactId } from './related-trivia-facts.js';
 import { soCloseBank } from './so-close-bank.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
@@ -542,7 +543,6 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
   (banks[category] ??= []).push(...items.map(reviewedChoiceRow));
 }
 
-const hasSeen = (seen, prompt) => seen.has(prompt) || seen.has(questionHistoryId(prompt));
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
@@ -557,7 +557,7 @@ for (const [topic, entries] of Object.entries(reviewedArtGames)) {
     verifiedSources.set(entry.prompt, entry.source);
   }
 }
-export const verifiedSourceFor = prompt => verifiedSources.get(prompt);
+export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedChessSourceFor(prompt);
 export const questionCategories = Object.keys(banks);
 
 // Inspect each authored variant before the live selector deduplicates it.
@@ -575,6 +575,15 @@ export function questionLevelAudit() {
         }
         grades.set(id, row.difficulty);
       }
+      // Validate every original tiered wording before the live draw chooses
+      // a representative for a reviewed fact family.
+      for (const [level, tier] of Object.entries(levelled[topic]?.[format] ?? {})) {
+        for (const [prompt] of tier) {
+          if (grades.get(questionHistoryId(prompt)) !== Number(level)) {
+            errors.push(`Authored tier mismatch: ${topic} / ${format} / ${prompt}`);
+          }
+        }
+      }
     }
   }
   return errors;
@@ -588,20 +597,23 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
   }
   const types = formatTypes(format);
   if (types.length > 1) {
-    // Take the picked types in turn. When one runs dry (a topic has only a
-    // handful of estimates), the others fill its slots so the round is full.
-    const queues = types.map(type => makeQuestions(category, count, seen, type, includeChristmas));
+    // Interleave the formats within each freshness band, so an exhausted
+    // format cannot force a rerun while another still has unseen material.
+    const draws = types.map(type => makeQuestions(category, count, seen, type, includeChristmas));
     const picked = [];
     const used = new Set();
-    for (let turn = 0; picked.length < count && queues.some(queue => queue.length); turn++) {
-      const queue = queues[turn % queues.length];
-      while (queue.length) {
-        const question = queue.shift();
-        const id = questionHistoryId(question.prompt);
-        if (used.has(id)) continue;
-        used.add(id);
-        picked.push(question);
-        break;
+    for (const replay of [false, true]) {
+      const queues = draws.map(draw => draw.filter(question => hasSeen(seen, question.prompt) === replay));
+      for (let turn = 0; picked.length < count && queues.some(queue => queue.length); turn++) {
+        const queue = queues[turn % queues.length];
+        while (queue.length) {
+          const question = queue.shift();
+          const id = triviaFactId(question.prompt);
+          if (used.has(id)) continue;
+          used.add(id);
+          picked.push(question);
+          break;
+        }
       }
     }
     return picked;
@@ -643,7 +655,7 @@ function drawFromTopics(category, count, seen, format, includeChristmas, rowsFor
         let item;
         while (group[key].length) {
           const candidate = group[key].pop();
-          const id = questionHistoryId(candidate.row[0]);
+          const id = triviaFactId(candidate.row[0]);
           if (selectedIds.has(id)) continue;
           selectedIds.add(id);
           item = candidate;

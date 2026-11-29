@@ -30,7 +30,8 @@ import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
 import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
 import { soCloseSourceFor } from './so-close-bank.js';
-import {questionHistoryId, questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
+import {triviaFactId} from './related-trivia-facts.js';
+import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
@@ -510,7 +511,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
       : room.estimateGuesses) : undefined,
     breakdown: revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question.type) ? question.options.map((_, option) =>
       [...answers.values()].filter(entry => entry.option === option).length) : undefined,
-    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && !revealed ? { min: undefined, max: undefined } : {}), historyId:questionHistoryId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
+    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && !revealed ? { min: undefined, max: undefined } : {}), historyId:triviaFactId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
     marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
@@ -875,8 +876,8 @@ const knockoutLevel = index => Math.min(KNOCKOUT_LEVELS, Math.floor(index / KNOC
 // Draw the next Knockout question just before it is asked.
 function knockoutQuestion(room) {
   const previous = room.questions.map(question => question.prompt);
-  const recent = new Set(previous);
-  const fresh = list => list.find(question => question && !recent.has(question.prompt)) ?? list.find(Boolean);
+  const recent = new Set(previous.map(triviaFactId));
+  const fresh = list => list.find(question => question && !recent.has(triviaFactId(question.prompt))) ?? list.find(Boolean);
   if (room.index >= KNOCKOUT_QUESTIONS) return fresh(makeQuestions('mixed', 20, room.seen, 'estimate', room.includeChristmas));
   const level = knockoutLevel(room.index);
   const types = formatTypes(room.format).filter(type => ['choice', 'boolean'].includes(type));
@@ -892,7 +893,7 @@ function knockoutQuestion(room) {
   for (let attempt = 0; attempt < 8 && topics.length; attempt++) {
     try {
       const question = boardQuestion(topics[randomInt(topics.length)], format, level, room.seen);
-      if (question?.prompt && !recent.has(question.prompt)) return question;
+      if (question?.prompt && !recent.has(triviaFactId(question.prompt))) return question;
       if (question?.prompt) drawn.push(question);
     } catch { /* a small topic may have nothing at this level */ }
   }

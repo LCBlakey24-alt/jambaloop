@@ -7,6 +7,7 @@ import {bluffView} from '../public/bluff-view.js';
 import {bluffHint, bluffShapes} from '../bluff-hints.js';
 import {bluffPromptCount, bluffScores} from '../party-games.js';
 import {bluffV6} from '../bluff-prompts-v6.js';
+import {bluffV7} from '../bluff-prompts-v7.js';
 import {setTimeout as delay} from 'node:timers/promises';
 
 async function withServer(work,unmask='0'){
@@ -327,4 +328,13 @@ test('an exhausted After Hours pack rotates its oldest prompt and respects anony
   room.index=1;
   startParty(room,()=>{});
   assert.equal(room.party.prompt,afterHoursBluffs[1]);
+});
+
+test('bluff hints describe what the answer should be, including when the setting also matches another shape',()=>{
+  assert.equal(new Set(bluffV7).size,24);
+  assert.equal(bluffHint('What is something you should not say at a job leaving do?'),'Something somebody might say');
+  assert.equal(bluffHint('What is a strange thing to be good at?'),'Something that someone does');
+  assert.equal(bluffHint('What is a bad time to burst out laughing?'),'An occasion or a moment');
+  assert.equal(bluffHint(bluffV7.find(prompt=>prompt.includes('knight'))),'An object you could pick up or point at');
+  assert.equal(bluffHint('What sound from the next table would distract someone mid-proposal?'),'A sound, or something that makes one');
 });

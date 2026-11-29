@@ -4,7 +4,7 @@ export const bluffV7 = Object.freeze([
   'Name an object a giant would use as a thimble.',
   'What might a hotel for ghosts keep at reception?',
   'Name a tiny thing a detective might carry in a matchbox.',
-  'What would look out of place in a knight’s pockets?',
+  'What unusual object might fall out of a knight’s pockets?',
   'Name something a robot might collect on its first beach trip.',
   'What might fall out when a scarecrow turns its hat upside down?',
   'What sound would give away a dragon hiding upstairs?',

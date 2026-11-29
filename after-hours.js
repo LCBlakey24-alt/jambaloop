@@ -254,7 +254,7 @@ export const afterHoursBluffs = Object.freeze([
   'Name a place to run into your boss on a day you called in sick.',
   'What would an exhausted best man keep in his jacket pocket?',
   'Give a reason two flatmates might start labelling their shelves.',
-  'What sound from the next table could ruin a carefully planned proposal?',
+  'What sound from the next table would distract someone mid-proposal?',
   'Name a job title that would look suspicious on a dating profile.',
   'What snack could get you quietly uninvited from the wine club?',
   'Name an object that could turn up in an expense claim for a stag weekend.',

@@ -45,3 +45,12 @@ body.playing .immersive[data-mode="potato"] .potato-ring .potato-stage-clock .ti
   .potato-ring { min-height:62vh; }
   .potato-seat-name { max-width:22cqw; }
 }
+
+.potato-match-result { display:grid; align-content:center; gap:clamp(10px,2vh,24px); text-align:center; }
+.potato-match-result h1, .potato-match-result p { margin:0; }
+.potato-catch-table { display:grid; gap:.5em; width:min(100%,50rem); margin:0 auto; padding:0; list-style:none; }
+.potato-catch-table li { display:grid; grid-template-columns:6em 1fr; align-items:baseline; gap:1em; padding:.5em .8em; border-radius:.65em; background:#2d1918; color:#fff2e6; text-align:left; overflow-wrap:anywhere; }
+.potato-catch-table strong { color:#ffbd83; }
+.potato-catch-table li:first-child { background:#59301e; }
+.potato-catch-table summary { cursor:pointer; }
+.potato-catch-table details[open] { max-height:22vh; overflow-y:auto; }

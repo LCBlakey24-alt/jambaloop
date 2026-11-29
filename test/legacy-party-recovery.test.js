@@ -127,6 +127,25 @@ async function withServer(run){
   }finally{child.kill();}
 }
 
+test('Hot Potato settings preserve legacy games and accept only supported match lengths and clocks', async () => {
+  await withServer(async ({request}) => {
+    const defaults = {mode:'potato', category:'mixed', format:'choice', count:5, seconds:0};
+    for (const [potatoRounds,potatoSeconds] of [[1,60],[3,120],[5,180]]) {
+      const created = await request('', undefined, {...defaults,potatoRounds,potatoSeconds},201);
+      const lobby = await request('/'+created.code,created.host);
+      assert.equal(lobby.total,potatoRounds);
+      assert.equal(lobby.potatoSeconds,potatoSeconds);
+    }
+    // Generic quiz settings were required by older controllers, but did not set the potato's length.
+    const legacy = await request('',undefined,defaults,201);
+    const standard = await request('/'+legacy.code,legacy.host);
+    assert.equal(standard.total,1);
+    assert.equal(standard.potatoSeconds,120);
+    for (const fields of [{potatoRounds:2},{potatoRounds:'3'},{potatoSeconds:0},{potatoSeconds:'120'}])
+      await request('',undefined,{...defaults,...fields},400);
+  });
+});
+
 test('Hot Potato recovery endpoint is host-only, rejects stale turns and active holders',async()=>{
  await withServer(async({request,room})=>{
    const game=await room('potato',5,3);

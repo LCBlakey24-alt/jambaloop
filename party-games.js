@@ -187,11 +187,27 @@ export function startParty(room, publish) {
   if (room.mode === 'tracks') return startForkRound(room,publish);
   if (room.mode === 'bluff') return startBluffRound(room,publish);
   if (socialModes.includes(room.mode)) return startSocialRound(room, publish);
-  const keys = connectedPlayers(room);
-  room.party = { holder: random(keys), pool: [], step: 0, passes: 0, rescues: 0 };
+  room.party = { pool: [], step: 0, rescues: 0, starts: new Map(), catches: new Map(), turns: new Map() };
+  startPotato(room, publish);
+}
+
+// Random among the least-used connected seats. Rejoining preserves a player's turn count.
+function nextHolder(keys, counts) {
+  const minimum = Math.min(...keys.map(key => counts.get(key) ?? 0));
+  const holder = random(keys.filter(key => (counts.get(key) ?? 0) === minimum));
+  counts.set(holder, minimum + 1);
+  return holder;
+}
+
+function startPotato(room, publish) {
+  const party = room.party;
+  party.holder = nextHolder(connectedPlayers(room), party.starts);
+  party.turns.set(party.holder, (party.turns.get(party.holder) ?? 0) + 1);
+  party.passes = 0;
+  party.last = undefined;
   potatoQuestion(room);
   room.opened = Date.now();
-  room.ends = room.opened + 120000;
+  room.ends = room.opened + (room.potatoSeconds ?? 120) * 1000;
   room.phase = 'party-potato';
   watchDeadline(room, () => expireParty(room, publish));
   publish(room);
@@ -209,7 +225,7 @@ export function rescuePotato(room, publish) {
   if(isConnected(room,oldHolder))return [409,'The holder is still connected or within their reconnection grace period.'];
   const recipients=connectedPlayers(room).filter(key=>key!==oldHolder);
   if(!recipients.length)return [409,'No other connected players are available.'];
-  room.party.holder=random(recipients);
+  room.party.holder=nextHolder(recipients, room.party.turns ??= new Map());
   room.party.rescues=(room.party.rescues??0)+1;
   room.party.last={id:room.players.get(oldHolder).id,result:'rescue'};
   potatoQuestion(room);
@@ -224,13 +240,20 @@ export function expireParty(room, publish) {
   if(room.mode==='bloodmoon')return expireBloodmoon(room,publish);
   if(room.mode==='sketch')return expireSketch(room,publish);
   if (room.phase === 'party-potato' && clockExpired(room)) {
-    room.phase = 'finished';
+    const catches = room.party.catches ??= new Map();
+    const id = room.players.get(room.party.holder).id;
+    catches.set(id, (catches.get(id) ?? 0) + 1);
+    room.phase = room.index + 1 < room.count ? 'potato-break' : 'finished';
     stopDeadline(room);
     publish(room);
   }
 }
 
 export function advanceParty(room, publish) {
+  if (room.mode === 'potato' && room.phase === 'potato-break' && connectedPlayers(room).length >= 2) {
+    room.index++;
+    return startPotato(room, publish);
+  }
   if(room.mode === 'moreless') return advanceMoreLess(room,publish);
   if(room.mode==='debate')return advanceDebate(room,publish);
   if(room.mode==='catchup')return advanceCatchUp(room,publish);
@@ -299,7 +322,7 @@ export function submitParty(room, key, data, publish, notify) {
     if (data.action === 'answer' && data.option === party.question.correct) {
       const recipients = connectedPlayers(room).filter(other => other !== key);
       if (recipients.length) {
-        party.holder = random(recipients);
+        party.holder = nextHolder(recipients, party.turns ??= new Map());
         party.passes++;
       }
       party.last = { id: room.players.get(key).id, result: recipients.length ? 'pass' : 'alone' };
@@ -350,7 +373,7 @@ export function publicParty(room, key) {
     return {
       holder: { id: holder.id, name: holder.name, avatar: holder.avatar },
       // Everyone in join order, so seats round the TV circle never reshuffle.
-      seats: [...players.entries()].map(([seatKey, seat]) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, connected: isConnected(room, seatKey) })),
+      seats: [...players.entries()].map(([seatKey, seat]) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, connected: isConnected(room, seatKey), catches: party.catches?.get(seat.id) ?? 0 })),
       holding: key === party.holder,
       step: party.step, passes: party.passes, rescues: party.rescues??0, last: party.last,
       holderConnected: key===room.host ? isConnected(room,party.holder) : undefined,

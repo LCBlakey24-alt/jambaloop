@@ -69,6 +69,7 @@ on:
       - 'scripts/quiz-race-error-browser.mjs'
       - 'public/player-live.css'
       - 'scripts/legacy-party-browser.mjs'
+      - 'scripts/potato-match-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
       - 'scripts/bloodmoon*.mjs'
@@ -214,7 +215,7 @@ jobs:
       matrix:
         include:
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
           - group: Racing

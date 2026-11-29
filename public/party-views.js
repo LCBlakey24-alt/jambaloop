@@ -59,6 +59,31 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
   const replay = canControl ? replayButtons(state, icons)
     : '<p>Stay here if the captain starts another game.</p>';
   if (state.mode === 'potato') {
+    const heat = state.total > 1 ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
+    if (state.phase === 'potato-break' || (finished && state.total > 1)) {
+      const caught = escape(party.holder.name);
+      const seats = party.seats;
+      const minimum = Math.min(...seats.map(seat => seat.catches));
+      const leaders = seats.filter(seat => seat.catches === minimum);
+      const own = seats.find(seat => seat.id === state.player?.id);
+      const caption = n => n === 1 ? '1 catch' : `${n} catches`;
+      const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
+        own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
+        : caught + ' got caught!';
+      // With at most five potatoes there are at most six distinct catch totals.
+      // Keep big groups legible; every tied name can be read on the TV.
+      const groups = [...new Set(seats.map(seat => seat.catches))].sort((a,b) => a-b);
+      const leaderboard = host ? `<ol class="potato-catch-table" aria-label="Standings by fewest catches">${groups.map(total => {
+        const names = seats.filter(seat => seat.catches === total).map(seat => escape(seat.name));
+        return `<li><strong>${caption(total)}</strong>${names.length > 4
+          ? `<details><summary>${names.slice(0,3).join(', ')} and ${names.length - 3} more</summary><p>${names.slice(3).join(', ')}</p></details>`
+          : `<span>${names.join(', ')}</span>`}</li>`;
+      }).join('')}</ol>` : '';
+      return `<section class="game-panel party-panel potato-panel potato-match-result">
+        <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
+        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `Your total: ${caption(own?.catches ?? 0)}`}</p>
+        ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
+    }
     if (finished) {
       // The TV tells the full story; a player needs only their own outcome.
       const caught = partyFinale(state, { host, escape, variant: 'potato' });
@@ -72,6 +97,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
         <div class="actions">${replay}</div></section>`;
     }
     const holder = escape(party.holder.name);
+    const ownCatches = party.seats?.find(seat => seat.id === state.player?.id)?.catches ?? 0;
     const feedback = party.last && party.last.id === state.player?.id ? { miss: 'Incorrect. You still have the potato.', skip: 'Question skipped. You still have the potato.', pass: 'Correct! You passed the potato.', alone: 'Correct! Waiting for someone else to reconnect before you can pass.', rescue: 'The host moved the potato when your connection dropped. You can rejoin the next turn.' }[party.last.result] : '';
     const rescue = host && party.holderConnected === false ? `<div class="potato-rescue" role="status">
         <strong>${escape(party.holder.name)} appears disconnected.</strong>
@@ -81,10 +107,10 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       </div>` : '';
     // The TV seats everyone in a circle with the potato in front of the holder.
     if (host) return `<section class="game-panel party-panel potato-panel potato-circle-stage">
-      <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
+      <div class="eyebrow">HOT POTATO · ${heat}</div>
       ${potatoCircleView(party, escape, avatarView)}${rescue}</section>`;
     return `<section class="game-panel party-panel potato-panel"${party.holding ? ' data-holding' : ''}>
-      <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
+      <div class="eyebrow">HOT POTATO · ${heat}${state.total > 1 ? ` · ${ownCatches} ${ownCatches === 1 ? 'CATCH' : 'CATCHES'}` : ''}</div>
       <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
       <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
       <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>

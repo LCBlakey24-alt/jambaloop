@@ -57,6 +57,6 @@ Optional settings (the defaults suit the live site):
   - a server without the key;
   - Bloodmoon roles staying private after a restore;
   - the old server handing over as soon as a newer one takes its address;
-  - all 26 games restored mid-game on a second server, with nothing left out of any copy.
+  - all 26 games restored on a second server. Each copy is taken when its game starts so another room’s set-up time cannot consume its timer. The restored phase is compared with the phase in that specific sealed copy.
 - `test/marble-room.test.js` restores a grid, a running heat and its finish, compares positions and collisions against an uninterrupted heat, spends a remaining charge, and starts a rematch. It also checks renewal and expiry on a quiet grid.
 - `scripts/room-restore-browser.mjs`: a real TV page and phone page are mid-question when the server stops and a new one starts. Both carry on, the phone still showing "Answer locked in", with nobody rejoining. The same browser check then restarts a running Marble Race, verifies the TV restores the heat and checks that an original phone can keep playing with the correct charges. It runs in CI in the browser-layout job.

@@ -37,6 +37,13 @@ All 26 games on this branch have a narrated how-to film with English captions. T
 
 [Player profiles and statistics](docs/PLAYER_PROFILES_AND_STATS_ROADMAP.md) ([Issue #59](https://github.com/LCBlakey24-alt/jambaloop/issues/59)) are planned for a later phase, **not currently available**. If players choose to create accounts, they could see games completed, individual and team wins, per-game historic win rates with their match count, achievements and an optional end-of-night recap. A player could choose to show a small **opt-in** “form guide” on the TV before a game; this would be labelled **historical results, not a guaranteed chance to win**. Guests must always be able to join and play without an account. Private-by-default profiles, account deletion, age-appropriate design, secure identity and persistent storage all require review before implementation. Reliability and phone-controller improvements remain the current priority.
 
+### Next-wave design portfolio — planned only
+
+The [detailed game concepts and implementation priorities](docs/GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) describe **Question Vault** (limited yes/no cooperative deduction, [#49](https://github.com/LCBlakey24-alt/jambaloop/issues/49)), **Mystery Market** (fictional sealed bids, [#48](https://github.com/LCBlakey24-alt/jambaloop/issues/48)), a full **Sketch Relay** turn loop, and additional traditional card / visual-memory / original sound options. The document includes proposed scoring, TV-versus-phone contracts, content and testing gates. **None of these new games is live.**
+
+Priority stays with [single-screen mobile controls #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45), [room recovery #41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) and [existing social-game depth #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40). Build one distinct prototype at a time; reusable modes and content packs should not automatically become additional tiles.
+
+
 ## Play at home
 
 1. Install Node.js 22 on a laptop. Run `npm ci` and then `npm start` from this folder.

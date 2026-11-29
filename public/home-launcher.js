@@ -9,6 +9,11 @@ import { identityOf, identityVariables } from './game-identities.js';
 export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
+  bank: {lines:['BANK'],strap:'BANK IT OR RISK IT',kind:'CARD GAME',steps:[
+    'Choose a target of 20, 30 or 40. Keep your starter or replace it once; neither earns points.',
+    'On your turn, choose Higher or Lower on your phone. Each correct prediction adds one point to your run. Bank the run or continue.',
+    'Wrong guesses and pairs lose the run; a Joker also wipes the bank. Your last Bank chance is five points short of the target. Reach the target to win.',
+  ]},
   gridgambit: {lines:['GRID','GAMBIT'],strap:'CHOOSE YOUR SQUARE',kind:'TRIVIA',steps:[
     'Six topics are drawn for the group. On your turn, choose an unused square from level 1 to 6.',
     'Only you answer. A correct choice earns 100 points per level. A miss or skip earns zero and uses the square.',

@@ -39,7 +39,7 @@ test('the captain can flick between games from the lobby; saved quizzes are left
   const helpers = { host: false, escape: String, icons: () => '', modeName: id => modes.find(([key]) => key === id)?.[1] ?? id };
   // The TV flicks between neighbouring games; the captain's phone has one "Change game" button instead.
   const tv = lobbyView(base, { ...helpers, host: true });
-  assert.match(tv, /data-action="lobby-mode" data-mode="debate"/, 'wraps round to the last game');
+  assert.match(tv, new RegExp(`data-action="lobby-mode" data-mode="${modes.at(-1)[0]}"`), 'wraps round to the last registered game');
   assert.match(tv, /data-action="lobby-mode" data-mode="wheel"/);
   const phone = lobbyView(base, helpers);
   assert.doesNotMatch(phone, /data-action="lobby-mode"/, 'the phone lobby keeps one way to change game');

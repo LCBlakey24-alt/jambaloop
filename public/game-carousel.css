@@ -366,6 +366,16 @@
 }
 .guide-pair { display:flex; align-items:center; justify-content:center; gap:clamp(24px,6vw,110px); }
 .guide-solo { position:relative; display:grid; justify-items:center; align-content:center; gap:clamp(12px,2.6dvh,30px); }
+.guide-show[data-mode="bank"] { background:linear-gradient(#081625e0,#081625ed),url('/live-art/bank-set.webp') center/cover; }
+.guide-bank-table,.guide-bank-totals { display:flex; align-items:center; justify-content:center; gap:clamp(10px,2vw,32px); }
+.guide-bank-card { display:grid; justify-items:center; gap:8px; }
+.guide-bank-card img { display:block; width:auto; height:clamp(100px,25dvh,250px); filter:drop-shadow(0 8px 12px #0006); }
+.guide-bank-card small { font:800 clamp(10px,1.8dvh,19px)/1.1 'House Sans',sans-serif; color:var(--id-ink); }
+.guide-tv .guide-bank-card img { height:clamp(80px,19dvh,180px); }
+.guide-bank-track { display:flex; align-items:center; gap:clamp(6px,1vw,14px); }
+.guide-bank-track > * { display:grid; place-items:center; width:clamp(44px,7vw,90px); aspect-ratio:1; border:2px solid var(--id-accent2); border-radius:10px; font:800 clamp(20px,4dvh,42px)/1 'House Sans',sans-serif; font-style:normal; background:var(--id-surface); }
+.guide-bank-track b { background:var(--id-accent); color:var(--id-bg2); }
+.guide-bank-track strong { background:var(--id-accent2); color:var(--id-bg2); }
 .guide-tv { display:grid; width:clamp(300px,46vw,720px); aspect-ratio:16/9; padding:clamp(8px,1vw,14px); border-radius:18px; background:#0b0b12; box-shadow:0 0 0 5px #2b2b38,0 26px 60px #000a; }
 .guide-tv-screen { position:relative; display:grid; place-items:center; align-content:center; gap:clamp(8px,1.6dvh,18px); border-radius:8px; overflow:hidden; padding:6%;
   background:linear-gradient(160deg,var(--id-surface2,#1b2a7a),var(--id-surface,#0b1d6b)); }

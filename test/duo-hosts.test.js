@@ -5,6 +5,7 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
+import { recordedShowIds, musicFor } from '../public/game-media.js';
 
 test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
@@ -22,11 +23,13 @@ test('every game has a short cast introduction with both regular presenters', ()
   }
 });
 
-test('every shelf game has a recorded cast introduction with complete line timings', () => {
-  for (const [game, lines] of Object.entries(duoIntros)) {
+test('all published cast introductions keep their recordings and complete line timings', () => {
+  for (const game of recordedShowIds) {
+    const lines = duoIntros[game];
     assert.equal(duoRecordings[game]?.length, lines.length, game);
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), ['bank'], 'Bank deliberately uses device voice/timed captions');
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {
@@ -82,11 +85,16 @@ test('the Jambaloop welcome: both hosts, alternating, each line paired with a TV
   assert.ok(/captain/i.test(welcomeScript.map(([, text]) => text).join(' ')), 'explains the captain');
 });
 
-test('every game has its own music theme, with the house music as the fallback', () => {
-  for (const [id] of modes) assert.ok(existsSync(new URL(`../public/audio/music/game-${id}.mp3`, import.meta.url)), `${id} has a theme`);
+test('published game themes remain available and Bank selects the house music before any request', () => {
+  for (const id of recordedShowIds) {
+    assert.equal(musicFor(id), 'game-' + id, `${id} retains its own theme`);
+    assert.ok(existsSync(new URL(`../public/audio/music/game-${id}.mp3`, import.meta.url)), `${id} has a theme`);
+  }
+  for (const [id] of modes) assert.ok(existsSync(new URL(`../public/audio/music/${musicFor(id)}.mp3`, import.meta.url)), `${id} selects a real track`);
+  assert.equal(musicFor('bank'), 'lobby');
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /playMusic\('game-' \+ \(s\.picker\?\.mode \?\? s\.mode\), \{ fallback: 'lobby' \}\)/, 'the carousel plays the theme of the game in view');
-  assert.match(app, /playMusic\('game-' \+ s\.mode, \{ quiet: true, fallback: 'lobby' \}\)/, 'the theme carries on quietly during play');
+  assert.match(app, /playMusic\(musicFor\(s\.picker\?\.mode \?\? s\.mode\), \{ fallback: 'lobby' \}\)/, 'the carousel resolves published media before playback');
+  assert.match(app, /playMusic\(musicFor\(s\.mode\), \{ quiet: true, fallback: 'lobby' \}\)/, 'the resolved theme carries on quietly during play');
 });
 
 test('every game has a detailed how-to-play guide, each line paired with a drawn scene', () => {
@@ -134,7 +142,7 @@ test('the Showdown film and its short intro teach the same round point and tie r
 test('the films and reduced-motion guides share the same spoken rules and caption clock', () => {
   const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
   // Fork has a separate, fully narrated character film with its own timed cues.
-  assert.deepEqual(Object.keys(films).sort(), modes.map(([id]) => id).filter(id => id !== 'tracks').sort());
+  assert.deepEqual(Object.keys(films).sort(), recordedShowIds.filter(id => id !== 'tracks').sort());
   for (const [mode, film] of Object.entries(films)) {
     const key = 'guide-' + mode;
     assert.equal(film.stem, 'public' + duoTake(key));

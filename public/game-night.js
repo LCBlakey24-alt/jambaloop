@@ -1,5 +1,5 @@
 import { defaultPlayStyle, defaultTeamCount, requiredPlayers } from './team-play.js';
-import { defaultScoreInterval, fixedQuestionModes, isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity, supportsScoreCheckpoints } from './game-config.js';
+import { defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes, isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity, supportsScoreCheckpoints } from './game-config.js';
 
 export const playlistLimit = 12;
 
@@ -58,10 +58,11 @@ export function queuedSettings(mode, theme) {
   const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
-    seconds: mode === 'gridgambit' ? 0 : 20, autoReveal: mode !== 'gridgambit',
+    seconds: ['bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: !['bank', 'gridgambit'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
     ...(mode === 'gridgambit' ? {phoneView:'full'} : {}),
+    ...(mode === 'bank' ? {bankTarget:defaultBankTarget, bankJokerCount:defaultBankJokerCount, phoneView:'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
     difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',

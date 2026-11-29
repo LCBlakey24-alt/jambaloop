@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bank — Jambaloop preparation preview</title>
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+  <header class="review-header">
+    <a class="brand" href="#overview">Jambaloop <span>/ the next game</span></a>
+    <span class="review-tag">PREPARATION PREVIEW · NOT LIVE</span>
+  </header>
+  <main>
+    <section class="intro" id="overview">
+      <div class="cover-card"><img src="art/cover.webp" alt="A steel vault protecting playing cards, with a mischievous Joker in the shadows"><strong>BANK</strong></div>
+      <div class="intro-copy">
+        <p class="eyebrow">ROOKIE QUEST PRESENTS JAMBALOOP</p>
+        <h1>One more card.<br><em>Or bank it?</em></h1>
+        <p class="lede">Call Higher or Lower, grow your run, and choose when to bank. A Joker can take it all. The last five points have to be won in one push.</p>
+        <div class="pills"><span>2–6 player first playtest</span><span>20 / 30 / 40 point targets</span><span>One-screen phone controls</span></div>
+        <a class="primary jump" href="#try-bank">Try the preparation build <span aria-hidden="true">→</span></a>
+        <p class="small">Local demonstration with sample players. It does not create a room, connect phones or publish a new game.</p>
+      </div>
+    </section>
+
+    <section class="try-section" id="try-bank">
+      <div class="section-heading"><div><p class="eyebrow">PLAY THROUGH THE DECISIONS</p><h2>The table and the controller</h2></div><span class="status-dot">Isolated prototype</span></div>
+      <div class="review-tools">
+        <label>Review scenario<select id="scenario"></select></label>
+        <label>Jokers<select id="jokers"><option value="2">2 — provisional playtest</option><option value="1">1 — compare balance</option></select></label>
+        <label>Random match target<select id="target"><option value="20">20 points</option><option value="30">30 points</option><option value="40">40 points</option></select></label>
+        <button id="new-match" class="secondary">Start random match</button>
+        <label class="check"><input type="checkbox" id="waiting-view"> Preview waiting phone</label>
+      </div>
+      <p id="scenario-description" class="scenario-description"></p>
+      <div class="play-layout">
+        <section class="tv-stage" aria-label="Bank TV preview">
+          <div class="stage-top"><div><span class="eyebrow">THE VAULT ROOM</span><h2>BANK</h2></div><div class="target-pill">TARGET <strong id="tv-target">20</strong></div></div>
+          <div class="table-centre">
+            <div class="score-stack"><span>BANKED</span><strong id="tv-bank">0</strong><small>Jokers can take this</small></div>
+            <div class="card-slot"><img id="tv-card" src="art/cards/clubs-7.svg" alt="7 of clubs"><p id="tv-card-label">7 of clubs</p></div>
+            <div class="score-stack run"><span>THIS RUN</span><strong id="tv-run">0</strong><small>Bank it or risk it</small></div>
+          </div>
+          <div class="stage-message"><p id="tv-player">Alex’s turn</p><h3 id="tv-message">Keep your card or change it once</h3><p id="tv-detail">The starting card earns no points.</p></div>
+          <div class="progress-wrap"><div id="progress" class="progress-track" aria-label="Progress to the target"></div><span id="progress-caption">Last bank at 15 · Finish at 20</span></div>
+          <div id="standings" class="standings" aria-label="Banked scores"></div>
+        </section>
+        <section class="phone" aria-label="Bank phone controller preview">
+          <div class="phone-art"><span>BANK</span><p id="phone-player">Alex · your turn</p></div>
+          <div class="phone-content">
+            <p class="phone-kicker" id="phone-phase">OPENING CARD</p>
+            <h3 id="phone-card">7 of clubs</h3>
+            <div class="phone-scores"><span>Bank <b id="phone-bank">0</b></span><span>Run <b id="phone-run">0</b></span><span>Total <b id="phone-total">0 / 20</b></span></div>
+            <p id="phone-status" role="status" aria-live="polite"></p>
+            <div id="direction-actions" class="direction-actions"><button id="higher" class="choice higher"><span aria-hidden="true">↑</span>Higher</button><button id="lower" class="choice lower"><span aria-hidden="true">↓</span>Lower</button></div>
+            <button id="bank" class="bank-action">BANK THIS RUN</button>
+            <div id="opening-actions" class="opening-actions"><button id="keep" class="secondary">Keep card</button><button id="replace" class="secondary">Change once</button></div>
+            <button id="advance" class="secondary">Next player · host preview</button>
+            <button id="play-again" class="primary">Play another match</button>
+            <p id="phone-note" class="phone-note">Ace is low · An equal rank ends your turn</p>
+            <p id="action-error" class="action-error" role="alert"></p>
+          </div>
+        </section>
+      </div>
+      <p class="local-note">This review page runs the engine locally so you can inspect its behaviour. The real multiplayer version must run the private deck on the server and authenticate every action.</p>
+    </section>
+
+    <section class="rules-section" id="rules">
+      <div class="section-heading"><div><p class="eyebrow">THE CREATOR’S 28 NOVEMBER RULES</p><h2>A simple turn. A difficult decision.</h2></div></div>
+      <div class="rules-grid">
+        <article><b>01</b><h3>Choose your start</h3><p>Keep the face-up card or change it once. The replacement is final. The starter itself earns no points.</p></article>
+        <article><b>02</b><h3>Higher or Lower</h3><p>Ace is 1 and King is 13. Every correct prediction earns one point in your run. After the first success, banking becomes available.</p></article>
+        <article><b>03</b><h3>Know what you risk</h3><p>A wrong guess or equal rank loses the run. A Joker loses both the run and your bank. An opening Joker can be replaced before its penalty.</p></article>
+        <article><b>04</b><h3>Take on the final five</h3><p>At target minus five, bank or push. Above that total banking is locked. Reach the target with bank plus run to win immediately.</p></article>
+      </div>
+      <aside class="example"><strong>For a 20-point game:</strong> 12 banked + 3 in your run = 15, your last banking chance. Push to 16 and you must reach 20 without banking. A wrong guess preserves the 12; a Joker takes everything.</aside>
+      <p class="muted">At the end of every turn, return all the cards and reshuffle the complete deck for the next player. One versus two Jokers is the only remaining rules choice for the physical playtest.</p>
+    </section>
+
+    <section class="art-section" id="artwork">
+      <div class="section-heading"><div><p class="eyebrow">ONE IDENTITY, DIFFERENT SURFACES</p><h2>The prepared artwork</h2></div></div>
+      <div class="art-grid"><figure><img src="art/cover.webp" alt="Square Bank cover illustration"><figcaption>Square shelf cover · title applied by the interface</figcaption></figure><figure class="wide"><img src="art/stage.webp" alt="Wide vault room with an uncluttered centre for the game"><figcaption>TV stage · a clear centre for the cards and scores</figcaption></figure><figure><img src="art/phone.webp" alt="Compact vault and Joker illustration for a phone controller"><figcaption>Phone illustration · 480 × 288, under 40 KiB</figcaption></figure></div>
+      <h3>Accurate, reusable card faces</h3><p class="muted">All 52 standard cards, two Joker identifiers and one back are drawn as SVG. Ranks, suits and pip counts come from code.</p>
+      <div class="card-samples"><img src="art/cards/spades-1.svg" alt="Ace of spades"><img src="art/cards/hearts-7.svg" alt="7 of hearts"><img src="art/cards/diamonds-12.svg" alt="Queen of diamonds"><img src="art/cards/clubs-13.svg" alt="King of clubs"><img src="art/cards/joker-1.svg" alt="Joker"><img src="art/cards/back.svg" alt="Bank card back"></div>
+    </section>
+    <footer class="review-footer"><strong>Offline review reference · 29 November 2026</strong><p>This local demonstration shares the rules engine with the integrated multiplayer game. The actual room flow is implemented separately; verification and publication are recorded in the project integration notes. Compare one and two Jokers and observe match length during physical playtesting.</p></footer>
+  </main>
+  <script type="module" src="review.js"></script>
+</body>
+</html>

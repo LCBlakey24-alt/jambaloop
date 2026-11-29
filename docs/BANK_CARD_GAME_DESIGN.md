@@ -1,43 +1,45 @@
 # Bank — creator's Higher or Lower card game
 
-**Status:** planning only; not implemented or released.  
+**Status, 29 November 2026:** following the owner's approval, Bank is implemented in the multiplayer room, catalogue and Game Night code. The [integration record](BANK_INTEGRATION_2026-11-29.md) records verification and publication separately. The [isolated review prototype](../prototypes/bank/README.md) remains an offline reference.
+
 **Origin:** a card game created by the Jambaloop project owner. **Working title:** Bank.  
 **Tracker:** [GitHub issue #46](https://github.com/LCBlakey24-alt/jambaloop/issues/46).
 
-## Rules confirmed by the creator (preserve these)
+**Bank is purely a playing-card game. There are no questions, trivia rounds or question banks.** Players predict the next card's rank, decide when to bank their earned run and risk a Joker wiping their saved progress.
 
-1. **Win target: 20 cards.** The first player to reach 20 cards wins; cards in the current run also need to be considered during the compulsory finishing stretch (exact automatic win accounting to confirm below).
-2. **Deck:** ordinary playing-card ranks/suits with Jokers included. Ace counts as **1**, the lowest rank.
-3. **Start of each turn:** flip the starting card face-up. The player may **replace it once**, but **must keep the replacement**. If the first card is a Joker, the player may use this replacement option; if the replacement is a Joker, it is unlucky and the Joker consequence applies. Do not offer a second replacement.
-4. **Predict Higher or Lower** for the next card against the current face-up card. Successful guesses allow the player to continue choosing whether to push onward or, when permitted, bank.
-5. **Earliest banking:** after **two cards have been drawn**, the player may call **BANK** to move eligible run cards into their persistent bank. Confirm precise starting-card counting before implementing.
-6. **Banking cut-off at 15 TOTAL:** when the player's **existing bank + cards currently earned in this turn** reaches **exactly 15**, they have a choice: **BANK now** (subject to the two-card minimum) or **keep going all the way to 20**. **Once that combined total passes 15, banking is no longer available during that run.** They must risk the remaining predictions and reach 20 to win; they cannot bank at 16, 17, 18 or 19. The decision at exactly 15 is the defining final-stretch fork.
-7. **Rank tie/pair:** if the next drawn card has the **same rank/number** as the previous/current card (e.g. two different sevens), this is an automatic **failed turn**. They **get nothing new**, their turn ends immediately and play passes to the next player. No higher/lower success, no extra turn, and **no new banking**. Existing saved cards remain safe because only a Joker removes cards already banked.
-8. **Joker:** a Joker causes the player to lose **all previously banked cards**, even when close to 20. This is different from a failed higher/lower guess or a matching-rank pair. If a Joker is the first card, the player may choose to replace it; if the replacement is another Joker, the risk remains.
-9. **Normal failed guesses:** the creator has explicitly stated that **banked cards are only lost to a Joker**. Whether a wrong higher/lower guess ends the turn and discards all current unbanked progress should still be specified precisely.
+## Current creator rules
 
-**Do not replace these with an ordinary permanently-safe push-your-luck bank or allow a pair to be a push / draw.**
+The authoritative [Creator update · 28 November 2026](GAME_EXPANSION_ROADMAP_2026.md#creator-update--28-november-2026) resolves the earlier brief's counting, failure and victory questions. The [prototype README](../prototypes/bank/README.md) records how those rules are implemented. Preserve these rules:
 
-## Remaining rules to resolve before implementation
+1. **Target:** choose **20, 30 or 40 points**. Each successful card prediction earns one point. Saved bank plus the current run determines progress towards the target.
+2. **Deck:** ordinary playing cards with Jokers. Ace is **1**, Jack 11, Queen 12 and King 13. Ace remains low after any card; there is no rank wraparound. The game uses all 52 ordinary cards plus the host's choice of one or two Jokers.
+3. **Start of each turn:** return the cards and shuffle a fresh complete deck. Reveal a starter worth **zero points**. The player may keep it or **replace it once**. The replacement is final and also earns zero; there is no second replacement.
+4. **Higher or Lower:** predict the next card against the current face-up card. Each correct prediction earns **one unbanked point** and makes the newly revealed card the current card.
+5. **Earliest banking:** after the **first correct prediction**, the player may bank the whole run and end their turn, subject to the final-five rule. The starter plus that successfully guessed card satisfy the original two-drawn-card description; drawing a starter and replacement alone does not earn a run or enable banking.
+6. **Final-five rule:** the last banking opportunity is **saved bank + current run = target − 5**. At that total, BANK or continue. Above it, BANK is unavailable for the rest of that run. For a target of 20, 15 is the final opportunity and 16–19 require continuing; targets 30 and 40 use final-bank totals of 25 and 35. Banking transfers the whole run, never a partial amount.
+7. **Wrong prediction or equal-rank pair:** the turn ends and the entire unbanked run is lost. The saved bank remains. A pair is a failed turn, never a push or a successful higher/lower choice.
+8. **Joker:** the turn ends and **both the run and saved bank are lost**. An opening Joker can be replaced before any penalty. Keeping that Joker, or drawing a Joker as the replacement, applies the wipe immediately. A Joker is not compared as a low ordinary card.
+9. **Victory:** reaching the selected target with saved bank plus run wins **immediately**. No final Bank action is required. The game is turn-based, so the active player reaching the target ends the match.
+10. **Private draw and actions:** the TV shows the current card, bank, run and target. Only the active phone may replace, choose Higher/Lower or Bank. Future cards remain private to the server's authoritative game state.
 
-- For banking eligibility, do the **first face-up card and one guessed card** count as the two drawn cards, or must two higher/lower predictions succeed after the starter?
-- **Clarified:** the 15-card rule applies to the **total of saved cards plus cards earned in the current run**, not solely to how many were banked before the turn. Thus 12 banked + 3 current = 15 offers BANK or KEEP GOING (once banking's two-card minimum is met); 12 banked + 4 current = 16 **cannot BANK** and must continue towards 20. No partial banking or over-15 banking option was described. Confirm how starting face-up/replacement cards count in the run.
-- Does reaching **20** with 15 saved cards plus five cards in the current unbanked run trigger immediate victory without a Bank action? This is the natural interpretation of the compulsory last five, but confirm the exact counting of starting/replacement cards.
-- On a **wrong non-pair** higher/lower guess, does the turn finish and the whole current run disappear? The old bank is safe unless a Joker appears.
-- Does an **initial Joker** immediately wipe the bank before the player gets their one replacement choice, or is its penalty evaluated only if kept/replaced by another Joker? Is a Joker found on the **replacement** an immediate bank wipe and end of turn?
-- Does the Joker also remove the current unbanked run? The saved bank definitely disappears.
-- Does the deck contain two Jokers? Is there a shared deck or separate deck per player? What happens when it runs out, and how are exact simultaneous wins resolved? Confirm J/Q/K values (likely 11/12/13) and whether an Ace drawn after a King is the lowest possible card.
+### Final-stretch example
 
-Record creator-confirmed answers on [#46](https://github.com/LCBlakey24-alt/jambaloop/issues/46). Do not substitute assumptions from other card games.
+With target 20 and **12 saved points**, the starter earns zero. Three correct predictions give a run of 3: **12 + 3 = 15**, so the player may Bank or continue. Another correct prediction gives **12 + 4 = 16**, where Bank is locked. Four further correct predictions reach 20 and win immediately. A wrong prediction or pair loses the run but leaves the saved 12; a Joker loses both.
 
-## Proposed Jambaloop version: TV stage + simple phone controller
+### Supported setup choices
+
+The multiplayer setup supports **one or two Jokers**, with two selected initially, and targets **20, 30 or 40**, initially 20. It supports **2–12 individual players**. These are explicit settings, not claims that one combination has been physically playtested as best. Compare deck variants and observe real-group pacing as follow-up work. The pure engine still requires an explicit Joker count. The starter, replacement, ordinary failure, pair, Joker penalty, banking threshold and immediate-win rules above are settled.
+
+The earlier [issue #46](https://github.com/LCBlakey24-alt/jambaloop/issues/46) and [documentation PR #47](https://github.com/LCBlakey24-alt/jambaloop/pull/47) preserve the design's history. Their original fixed-20 description and unanswered edge cases are superseded by the 28 November creator update.
+
+## Jambaloop presentation: TV stage + simple phone controller
 
 | TV | Player phone |
 | --- | --- |
 | Current player and face-up card on a large animated card table | Two large touch buttons: **Higher** and **Lower** |
-| Current unbanked cards and each player's bank (not the secret future card) | **Change first card** appears only once at start of turn; replacement is final |
-| Dramatic Joker wipe, pair failure and final five-card run | **BANK** appears only after minimum eligibility and before passing 15 combined cards. At exactly 15 choose BANK or continue; at 16–19 there is no BANK action |
-| Scores, countdown/turn order, win screen, optional British presenter | Small status: your turn / locked / wait; no long instructional text |
+| Current unbanked run, each player's bank and the selected target | **Change first card** appears only once at start of turn; replacement is final |
+| Clear Joker wipe, pair failure and final-five stretch | **BANK** is available after the first correct prediction while the combined total is at or below target − 5. Above that threshold it is unavailable |
+| Turn order, scores and win screen; optional recorded presenter later | Small status: your turn / locked / wait; no long instructional text |
 
 Use an accessible full-card-text fallback for players who cannot see the television. A normal action should fit entirely on one phone screen without horizontal navigation or page-swiping. Design the 390×844 portrait, 844×390 landscape and tablet player screens *before* building animations.
 
@@ -47,12 +49,10 @@ Use an accessible full-card-text fallback for players who cannot see the televis
 
 Other traditional card games to assess after Bank: **Chase the Ace** (swap/elimination), **Blackjack/21** (dealer hit/stand), **Cheat** (claim/challenge) and **Sevens** (shared suit-building). Keep Rummy/other card-hand games lower priority if they require text-heavy player phones; make only distinct, well-tested games.
 
-## Build sequence once rules are confirmed
+## Integrated code and follow-up playtesting
 
-1. Write an exact turn-state diagram and point/win rules. Validate Joker, changing first card and banking edge cases with examples supplied by the creator.
-2. Implement a server-side deck and hidden future cards, seedable shuffle for tests, single-action locking, reconnect safety and idempotent scoring.
-3. Create original TV card visuals and a compact phone controller without hidden actions or extra pages. Add accessibility/non-graphic family mode.
-4. Run unit/integration checks, full game-session browser tests and a real mixed-device playtest. Confirm no spoilers, duplicate bank actions, Joker score corruption or inaccessible controls.
-5. Only then register Bank as an active game mode and merge through reviewed CI. Render currently auto-deploys `main`; avoid merges while a live room is active, because server rooms are not persistent across restarts ([#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41)).
+The isolated [Bank package](../prototypes/bank/README.md) contains deterministic review scenarios, focused tests and a [local visual review](../prototypes/bank/review.html). It now imports the shared production engine from `bank-game.js`. A same-browser review can inspect its own deck; it does not claim multiplayer secrecy. Production play uses `bank-room.js`, authenticated room routes and a filtered public projection; no live route imports the deterministic scenarios.
 
-**Do not implement guessed rules or duplicate the existing planned Risk Vault game.** Prioritise the controller-first pass [#45](https://github.com/LCBlakey24-alt/jambaloop/issues/45) and multiplayer reliability before adding new public game tiles.
+The integration includes the original card artwork, TV/phone views, an illustrated rules guide, authenticated actions, retry/revision protection, presence, rematches, Game Night and the existing sealed [room handover](ROOM_HANDOVER_2026-11-29.md). An absent player's turn has an explicit TV-host recovery action after the existing grace period; no card is chosen automatically. A pending opening Joker still applies its penalty if that turn is ended.
+
+Follow-up physical playtesting should compare the two Joker counts, measure turn-based match length and check a real TV with mixed phones. Automated integration and browser results, the reviewed PR and the observed deployment belong in the [integration record](BANK_INTEGRATION_2026-11-29.md). Room recovery requires a configured `ROOM_SEAL_KEY` and an open TV holding its encrypted copy. Keep Bank distinct from a generic Risk Vault concept and from quiz games.

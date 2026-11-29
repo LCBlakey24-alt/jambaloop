@@ -62,9 +62,14 @@ export const modes = [
   ['moreless','More or Less','Compare two choices and pick which has more or less. Play for points or survive elimination.', 'scale', '#80e9da'],
   ['gridgambit', 'Grid Gambit', 'Take turns choosing from six topics. Risk a harder square for up to 600 points before the board runs out.', 'grid-3x3', '#ffcd72'],
   ['debate','Floor Time','Two speakers, two sides. Win the audience over in sixty seconds.', 'mic', '#ffa889'],
+  ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
 ];
 
 export const defaultTheme = 'club';
+export const bankTargets = Object.freeze([20, 30, 40]);
+export const bankJokerCounts = Object.freeze([1, 2]);
+export const defaultBankTarget = 20;
+export const defaultBankJokerCount = 2;
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
@@ -129,7 +134,7 @@ export const wheelCategories = includeChristmas => categories.filter(([id]) =>
 export const categoryName = id => categories.find(category => category[0] === id)?.[1] ?? '';
 
 export function questionCounts(mode, format, category) {
-  if (mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
+  if (mode === 'bank' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
   if (mode === 'wayoff') return [5];
   if (mode === 'gridgambit') return [36];
@@ -167,11 +172,11 @@ export const estimateShows = ['soclose', 'wayoff'];
 export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
-export const partyModes = ['gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = ['bank','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
-export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
+export const minimumPlayers = mode => mode === 'debate' ? 4 : ['bank','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5
   : mode === 'catchup' ? 2
@@ -185,7 +190,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclo
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  ['debate','quizrace','gridgambit'].includes(mode) ? 12
+  ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16
   : mode === 'catchup' ? 30

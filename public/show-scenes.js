@@ -24,6 +24,20 @@ const sparkle = (x, y, s, fill, opacity = 1) => star(x, y, s, s * .28, 4, fill, 
 const heart = (x, y, s, fill, extra = {}) => path(`M${x} ${y + s * .3}c0-${s * .45} ${-s * .6}-${s * .55} ${-s * .6}-${s * .05}c0 ${s * .45} ${s * .6} ${s * .7} ${s * .6} ${s * .8}c0-${s * .1} ${s * .6}-${s * .35} ${s * .6}-${s * .8}c0-${s * .5}-${s * .6}-${s * .4}-${s * .6} ${s * .05}z`, { fill, ...extra });
 
 const scenes = {
+  bank: c => [
+    `<defs>${radial('bank-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .12, .9])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#bank-glow)'),
+    `<ellipse cx="200" cy="285" rx="182" ry="95" fill="${c.surface}" stroke="${c.accent}" stroke-width="4"/>`,
+    `<ellipse cx="200" cy="285" rx="169" ry="82" fill="none" stroke="${c.accent2}" stroke-opacity=".35"/>`,
+    rect(75, 87, 130, 184, c.ink, {rx:10, stroke:c.accent2, 'stroke-width':3, transform:'rotate(-12 140 179)'}),
+    rect(182, 69, 135, 190, c.ink, {rx:10, stroke:c.accent, 'stroke-width':3, transform:'rotate(10 250 164)'}),
+    heart(137, 158, 32, '#b94339'),
+    poly([[251,115],[276,156],[251,197],[226,156]], c.bg[1]),
+    path('M79 294h71m-14-13 14 13-14 13M321 294h-71m14-13-14 13 14 13', {fill:'none', stroke:c.accent2, 'stroke-width':5, 'stroke-linejoin':'round', 'stroke-linecap':'round'}),
+    rect(166, 280, 68, 43, c.surface2, {rx:5, stroke:c.accent, 'stroke-width':2}),
+    ...[291, 301, 311].map(y => line(176, y, 224, y, c.accent, 3)),
+    ...[[44,65],[350,55],[52,350],[350,342]].map(([x,y]) => sparkle(x,y,7,c.accent2,.7)),
+  ],
   gridgambit: c => [
     rect(0,0,400,400,c.bg[1]),
     rect(14,14,372,372,c.bg[0],{rx:14,stroke:c.accent,'stroke-width':2}),
@@ -336,6 +350,7 @@ export const sceneModes = Object.keys(scenes);
 
 // Fine ink on the illustrated props. Keep the centre clear for the live title.
 const inkDetails = {
+  bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',
   classic: 'M34 76V34H78 M40 60V40H60 M322 34h44v42 M340 40h20v20 M65 338Q200 304 335 338',

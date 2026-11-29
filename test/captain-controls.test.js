@@ -204,11 +204,13 @@ test('Fork in the Tracks: the captain moves on after each placement and verdict 
   });
 });
 
-test('every party game: each button on the captain\'s phone moves the game on, and each end screen lets the captain play again', async () => {
+test('every partyView game: each captain button moves the game on and each end screen lets the captain play again', async () => {
   await withServer(async ({ room }) => {
     const problems = [];
-    // Hot Potato has no step buttons (it runs on its countdown; pausing is covered elsewhere).
-    for (const mode of partyModes.filter(id => id !== 'potato')) {
+    // Hot Potato runs on its countdown. Bank has its own renderer and authenticated
+    // card endpoint; bank-http.test.js and bank-browser.mjs exercise its captain
+    // start/result/rematch controls and reject advancing an active player's turn.
+    for (const mode of partyModes.filter(id => !['potato', 'bank'].includes(id))) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));
       const stepLimit = mode === 'gridgambit' ? 36 * 3 + 1 : 60;
       for (let step = 0; step < stepLimit; step++) {

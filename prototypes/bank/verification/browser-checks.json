@@ -1,0 +1,33 @@
+{
+  "scope": "Local preparation UI in Chromium; not authenticated multiplayer or physical hardware",
+  "checks": [
+    "Last banking opportunity at 15; bank transfers the full run and advances",
+    "Passing 15 locks banking",
+    "The winning run shows 20, including in final standings",
+    "A late Joker wipes saved and unbanked points",
+    "Opening Joker can be replaced before its penalty, or kept for a wipe",
+    "Replacement Joker immediately wipes the bank",
+    "Miss and pair lose only the run",
+    "Starter and replacement earn zero; first successful call permits bank",
+    "Waiting phone has no turn or host-preview controls",
+    "Random matches support targets 20, 30 and 40 with zero-point opening",
+    "phone layout 320×568",
+    "phone layout 390×844",
+    "phone layout 844×390",
+    "phone layout 1024×768",
+    "tv layout 1280×720",
+    "tv layout 1920×1080",
+    "Reduced-motion overview and all assets load without page errors"
+  ],
+  "errors": [],
+  "assetFailures": [],
+  "browser": "158.0.8127.0",
+  "portable": {
+    "openedDirectlyFromFile": true,
+    "correctLastBankAndWin": true,
+    "randomMatchWorks": true,
+    "allImagesLoaded": true,
+    "externalRequests": [],
+    "pageErrors": []
+  }
+}

@@ -33,6 +33,7 @@ function card([id, name], offset) {
 // Three short steps for the box under the shelf (owner, 29 November 2026): every game's box is the same size
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
+  bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
   wheel: ['Spin for the next category.', 'Answer on your phone.', 'Score points across the rounds.'],
   board: ['Choose individual pieces or teams.', 'Roll, then answer the square you land on.', 'The furthest piece wins. Points break ties.'],

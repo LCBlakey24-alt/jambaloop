@@ -28,9 +28,17 @@ const scale = (out = false) => `<span class="guide-scale">${many(5, n => `<i cla
 const board = `<span class="guide-board">${many(12, n => `<i class="${[0, 3, 6, 9].includes(n) ? 'is-corner' : ''}" style="--n:${n}"></i>`)}<b></b></span>`;
 const scoreRows = (labels = ['1st', '2nd', '3rd']) => `<span class="guide-rows">${labels.map((label, n) => `<i style="--n:${n}"><u></u><em>${label}</em></i>`).join('')}</span>`;
 const ring = text => `<span class="guide-ring"><em>${text}</em></span>`;
+const bankCard = (id, label) => `<span class="guide-bank-card"><img src="/bank/cards/${id}.svg" alt=""><small>${label}</small></span>`;
 
 /** Every scene: (mode, detail) => HTML. Words on screen are labels, not rules text. */
 const scenes = {
+  banksetup: () => solo(`<span class="guide-bank-table">${bankCard('spades-1', 'ACE · 1')}${bankCard('hearts-13', 'KING · 13')}</span><span class="guide-bank-totals">${chip('20')}${chip('30')}${chip('40')}</span>`),
+  bankstarter: () => pair(tv(`<span class="guide-bank-table">${bankCard('clubs-7', 'STARTER · 0')}${bankCard('back', 'REPLACE ONCE')}</span>`), phone('<span class="guide-button">HIGHER ↑</span><span class="guide-button">LOWER ↓</span><span class="guide-button">REPLACE ONCE</span>')),
+  bankpredict: () => pair(tv(`<span class="guide-bank-table">${bankCard('clubs-7', '7')}${bankCard('hearts-10', '10 · +1')}</span>`), phone('<span class="guide-button">HIGHER ↑</span><span class="guide-button">LOWER ↓</span><span class="guide-tap"></span>')),
+  bankrun: () => solo(`<span class="guide-bank-totals">${chip('BANK 12')}${chip('RUN +3')}</span>${chip('BANK OR CONTINUE', 'is-big')}`),
+  bankfail: () => solo(`<span class="guide-bank-table">${bankCard('clubs-7', '7')}${bankCard('hearts-7', 'PAIR')}</span><span class="guide-bank-totals">${chip('RUN 0', 'is-bad')}${chip('BANK 12')}</span>`),
+  bankjoker: () => solo(`<span class="guide-bank-table">${bankCard('joker-1', 'JOKER')}</span><span class="guide-bank-totals">${chip('BANK 0', 'is-bad')}${chip('RUN 0', 'is-bad')}</span>`),
+  bankstretch: () => solo(`<span class="guide-bank-totals">${chip('TARGET 20')}${chip('LAST BANK 15')}</span><span class="guide-bank-track"><b>15</b><i>16</i><i>17</i><i>18</i><i>19</i><strong>20</strong></span>${chip('FINAL FIVE', 'is-big')}`),
   title: mode => solo(`<span class="guide-tile">${tileArt(mode)}</span><span class="guide-kicker">HOW TO PLAY</span><span class="guide-name">${nameOf(mode)}</span>`),
   handover: (mode, who) => solo(`<span class="guide-kicker">OVER TO</span><span class="guide-name is-host">${who ?? ''}</span><span class="guide-mic">${icon('character')}</span>`),
   setup: () => pair(tv(bar('Topic') + lines(3)), phone(`<span class="guide-list">${many(4, n => `<i class="${n === 1 ? 'is-picked' : ''}" style="--n:${n}"></i>`)}</span>`)),

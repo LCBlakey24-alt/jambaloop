@@ -2,6 +2,8 @@
 // (1280x720), a phone (390x844) and a small phone (320x568). Saves screenshots
 // and prints one JSON line per screen with anything that looks wrong.
 //   SITE=http://127.0.0.1:4612 OUT=dir node scripts/site-scan.mjs [mode ...]
+// Bank scans its opening, playing and turn-result screens using public cards;
+// scripts/bank-browser.mjs owns full-match, scoring and permission verification.
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 import { modes, minimumPlayers } from '../public/game-config.js';
@@ -44,8 +46,9 @@ const measure = (page, tv) => page.evaluate(tv => {
 for (const [mode] of modes) {
   if (only.length && !only.includes(mode)) continue;
   const setup = { mode, format: ['soclose', 'wayoff'].includes(mode) ? 'estimate' : 'choice', category: 'mixed',
-    count: mode === 'board' ? 12 : ['spotlight', 'bloodmoon', 'catchup', 'shade', 'dontlook'].includes(mode) ? 1 : ['tracks', 'samepage', 'punchline', 'cards', 'bluff', 'rare', 'sketch', 'topanswers'].includes(mode) ? 3 : 5,
-    seconds: mode === 'quizrace' || ['tracks', 'samepage'].includes(mode) ? 0 : 20,
+    count: mode === 'board' ? 12 : ['bank', 'spotlight', 'bloodmoon', 'catchup', 'shade', 'dontlook'].includes(mode) ? 1 : ['tracks', 'samepage', 'punchline', 'cards', 'bluff', 'rare', 'sketch', 'topanswers'].includes(mode) ? 3 : 5,
+    seconds: ['bank', 'quizrace', 'tracks', 'samepage'].includes(mode) ? 0 : 20,
+    ...(mode === 'bank' ? { bankTarget: 20, bankJokerCount: 2, phoneView: 'full', autoReveal: false } : {}),
     ...(['board', 'tracks', 'showdown'].includes(mode) ? { playStyle: 'teams', teamCount: 2 } : { playStyle: 'individual' }) };
   const pages = {};
   const problems = [];
@@ -67,25 +70,51 @@ for (const [mode] of modes) {
       await page.locator('section.game').waitFor({ timeout: 20000 });
     }
     const state = async key => (await api.request.get(`${site}/api/rooms/${code}`, { headers: { 'x-game-key': key } })).json();
+    const bankSeats = mode === 'bank' ? new Map(await Promise.all(keys.map(async key => [(await state(key)).player.id, key]))) : null;
+    const bankEvents = new Set();
+    let bankActions = 0;
     const seen = [];
     for (let step = 0; step < 16; step++) {
       const s = await state(host);
-      if (!seen.includes(s.phase)) {
-        seen.push(s.phase);
+      const screen = mode === 'bank' && s.bank ? `${s.phase}-${s.bank.phase}` : s.phase;
+      if (mode === 'bank' && s.bank?.latestEvent) bankEvents.add(s.bank.latestEvent.type);
+      if (!seen.includes(screen)) {
+        seen.push(screen);
         for (const [name, page] of Object.entries(pages)) {
-          await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 15000 }).catch(() => problems.push(`${name} never showed ${s.phase}`));
+          await page.waitForFunction(({phase, revision}) => document.querySelector('section.game')?.dataset.phase === phase
+            && (revision === undefined || Number(document.querySelector('.bank-stage')?.dataset.bankRevision) === revision),
+          {phase:s.phase, revision:mode === 'bank' ? s.bank?.revision : undefined}, { timeout: 15000 }).catch(() => problems.push(`${name} never showed ${screen}`));
           await page.waitForTimeout(1200);
-          await page.screenshot({ path: `${out}/${mode}-${seen.length}-${s.phase}-${name}.png` });
+          await page.screenshot({ path: `${out}/${mode}-${seen.length}-${screen}-${name}.png` });
           const issues = await measure(page, name === 'tv');
-          if (issues.length) console.log(JSON.stringify({ mode, phase: s.phase, view: name, issues }));
+          if (issues.length) console.log(JSON.stringify({ mode, phase: screen, view: name, issues }));
         }
       }
       if (s.phase === 'finished') break;
-      if (s.phase === 'question') for (const [i, key] of keys.entries()) await api.request.post(`${site}/api/rooms/${code}/answer`, { headers: { 'x-game-key': key }, data: { game: s.game, index: s.index, option: ['soclose', 'wayoff'].includes(mode) ? 100 + i * 40 : i % 2 } });
-      await api.request.post(`${site}/api/rooms/${code}/advance`, { headers: { 'x-game-key': host }, data: { phase: s.phase, index: s.index, game: s.game, lobbyVersion: s.lobbyVersion } });
+      let response;
+      if (mode === 'bank' && s.phase === 'bank-turn') {
+        const key = bankSeats.get(s.bank.currentPlayerId);
+        if (!key) throw new Error('Bank active player has no authenticated test seat');
+        const own = await state(key), bank = own.bank;
+        const type = bank.availableActions.includes('bank') ? 'bank'
+          : bank.currentCard.suit === 'joker' ? 'replace' : 'predict';
+        const direction = bank.currentCard.rank <= 7 ? 'higher' : 'lower';
+        if (!bank.availableActions.includes(type === 'predict' ? direction : type)) throw new Error('Bank active player has no legal scan action');
+        response = await api.request.post(`${site}/api/rooms/${code}/bank`, { headers: { 'x-game-key': key }, data: {
+          game:own.game, gameId:bank.gameId, turnId:bank.turnId, revision:bank.revision,
+          actionId:`site-scan-${step}`, type, ...(type === 'predict' ? {direction} : {}),
+        } });
+        if (response.status() === 204) bankActions++;
+      } else {
+        if (s.phase === 'question') for (const [i, key] of keys.entries()) await api.request.post(`${site}/api/rooms/${code}/answer`, { headers: { 'x-game-key': key }, data: { game: s.game, index: s.index, option: ['soclose', 'wayoff'].includes(mode) ? 100 + i * 40 : i % 2 } });
+        response = await api.request.post(`${site}/api/rooms/${code}/advance`, { headers: { 'x-game-key': host }, data: { phase: s.phase, index: s.index, game: s.game, lobbyVersion: s.lobbyVersion } });
+      }
+      if (mode === 'bank' && response.status() !== 204) throw new Error(`Bank ${s.phase} action returned ${response.status()}: ${await response.text()}`);
       await pages.tv.waitForTimeout(700);
     }
-    console.log(JSON.stringify({ mode, phases: seen, problems: [...new Set(problems)] }));
+    console.log(JSON.stringify({ mode, phases: seen, problems: [...new Set(problems)], ...(mode === 'bank' ? {
+      bankCoverage:{scope:'phase scan', acceptedCardActions:bankActions, events:[...bankEvents], fullMatchSuite:'scripts/bank-browser.mjs'},
+    } : {}) }));
   } catch (error) { console.log(JSON.stringify({ mode, failed: error.message.split('\n')[0], problems })); }
   for (const page of Object.values(pages)) await page.context().close();
 }

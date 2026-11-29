@@ -5,6 +5,7 @@ import { modes } from '../public/game-config.js';
 import { identityVariables } from '../public/game-identities.js';
 import { sceneModes, sceneSvg } from '../public/show-scenes.js';
 import { launcherTile, launcherPreview } from '../public/home-launcher.js';
+import { recordedShowIds, titleStingFor } from '../public/game-media.js';
 
 const ids = modes.map(([id]) => id);
 
@@ -53,6 +54,10 @@ test('tiles show only the game logo, with no tagline', () => {
   }
 });
 
-test('every game has its own recorded title sting', () => {
-  for (const id of ids) assert.ok(readFileSync(new URL(`../public/audio/sfx/sting-${id}.mp3`, import.meta.url)).length > 5000, id);
+test('all published title stings remain shipped and only Bank uses the procedural cue', () => {
+  for (const id of recordedShowIds) {
+    assert.equal(titleStingFor(id), 'sting-' + id);
+    assert.ok(readFileSync(new URL(`../public/audio/sfx/sting-${id}.mp3`, import.meta.url)).length > 5000, id);
+  }
+  assert.deepEqual(ids.filter(id => !titleStingFor(id)), ['bank']);
 });

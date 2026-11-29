@@ -2,6 +2,7 @@ import { showdownCall } from './showdown.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
+import { bankView } from './bank-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -42,7 +43,8 @@ import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
 import { bloodmoonBeat, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
-import { openFilmGuide } from './game-film.js';
+import { hasFilm, openFilmGuide } from './game-film.js';
+import { musicFor, titleStingFor } from './game-media.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
@@ -119,6 +121,12 @@ let nextConnect = 0;
 let offset = 0;
 let submittingAnswer;
 let raceSending;
+let bankSending;
+let bankNotice;
+let bankActionNumber = 0;
+const bankActionIsPending = s => Boolean(bankSending && bankSending.session === session
+  && bankSending.game === s.game && bankSending.gameId === s.bank?.gameId && bankSending.turnId === s.bank?.turnId
+  && bankSending.revision === s.bank?.revision);
 const answerIsPending = s => Boolean(submittingAnswer && submittingAnswer.session === session
   && submittingAnswer.game === s.game && submittingAnswer.index === s.index && submittingAnswer.questionVersion === (s.questionVersion ?? 0));
 const raceAnswerIsPending = s => Boolean(raceSending && raceSending.session === session
@@ -503,6 +511,10 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && state.mode==='potato' ? state.total : 1)}</select></label>
       <label>Timer per potato<select name="potatoSeconds">${selected([[60,'1 minute'],[120,'2 minutes'],[180,'3 minutes']], configured && state.potatoSeconds || 120)}</select></label>
     </fieldset>
+    <fieldset id="bank-setup" hidden><legend>Bank card game</legend><div class="form-row">
+      <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && state.mode === 'bank' ? state.bankTarget ?? 20 : 20)}</select></label>
+      <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && state.mode === 'bank' ? state.bankJokerCount ?? 2 : 2)}</select></label>
+    </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && state.moreLessStyle || 'points')}</select></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && state.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && state.rareScoring || 'panel')}</select></label>
@@ -570,6 +582,10 @@ function openDialog(mode, value, gameMode, quizId) {
       const race = game === 'quizrace';
       const soClose = isEstimateShow(game);
       const grid = game === 'gridgambit';
+      const bank = game === 'bank';
+      form.querySelector('#bank-setup').hidden = !bank;
+      form.querySelector('#bank-setup').disabled = !bank;
+      if (bank) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
       form.querySelector('#race-setup').disabled = !race;
@@ -630,7 +646,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid;
+      form.querySelector('#team-play-setup').hidden = grid || bank;
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -692,7 +708,9 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = grid
+      form.querySelector('#scoring-note').textContent = bank
+        ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
+        : grid
         ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
         : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker has up to sixty seconds. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? 'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
@@ -882,6 +900,8 @@ function startSession(next) {
   draftKey = undefined;
   submittingAnswer = undefined;
   raceSending = undefined;
+  bankSending = undefined;
+  bankNotice = undefined;
   document.body.classList.add('playing');
   signature = undefined;
   saveRoomSession(next);
@@ -995,6 +1015,11 @@ document.addEventListener('submit', async event => {
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
     const settings = { mode, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
+    if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
+      bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
     if (form.id === 'rematch-form' || form.id === 'configure-form') {
       const action = form.id === 'rematch-form' ? 'rematch' : 'configure';
       await api('/' + session.code + '/' + action, { ...settings, game: Number(form.dataset.game), lobbyVersion: Number(form.dataset.lobbyVersion) });
@@ -1111,6 +1136,8 @@ function phaseCaption(s) {
     'grid-pick': 'Choose a square',
     'grid-question': 'Question in play',
     'grid-reveal': 'Square resolved',
+    'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
+    'bank-result': 'Turn complete',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1190,6 +1217,8 @@ function render(s) {
   let timer = '';
   const raceError = !host && s.phase === 'race' && raceNotice?.session === session && raceNotice.game === s.game && raceNotice.raceRound === (s.league?.round ?? 0)
     ? raceNotice.message : '';
+  const bankError = s.mode === 'bank' && bankNotice?.session === session && bankNotice.gameId === s.bank?.gameId
+    && bankNotice.turnId === s.bank?.turnId && bankNotice.revision === s.bank?.revision ? bankNotice.message : '';
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
@@ -1205,6 +1234,8 @@ function render(s) {
       <p>${s.selection !== undefined ? 'Your answer is locked in.' : canControl ? 'Tap Resume timer when everyone is ready.' : 'The round continues when the captain resumes.'}</p>
       ${canControl ? `<div class="actions"><button class="button primary" data-action="clock">${icons('play')} Resume timer</button></div>` : ''}
     </section>`;
+  } else if (s.mode === 'bank' && s.bank) {
+    body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
   } else if (s.party) {
     body = partyView(s, { host, canControl, escape, icons, reply: partyReply });
     if (s.phase === 'party-potato' && pauseButton) body = `<div class="round-pace">${pauseButton}</div>` + body;
@@ -1356,7 +1387,11 @@ function render(s) {
   const stingKind = enter ? stingFor(renderedPhase, s, host) : null;
   if (enter) playSting(stingKind, s, { reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     // The title card plays the game's own musical sting.
-    onStart: () => { if (!soundEnabled) return; if (stingKind === 'title') playSfx(sound, 'sting-' + s.mode, { volume: 0.5 }); else playCue(sound, s.mode, 'rolling'); } });
+    onStart: () => { if (!soundEnabled) return; if (stingKind === 'title') {
+      const recording = titleStingFor(s.mode);
+      if (recording) playSfx(sound, recording, { volume: 0.5 });
+      else playCue(sound, s.mode, 'finished');
+    } else playCue(sound, s.mode, 'rolling'); } });
   const animateRoll = Boolean(boardDisplay && s.phase === 'rolling' && renderedPhase === `${s.code}/${s.game}/${s.index}/ready`);
   renderedPhase = phaseKey;
   const stage = enter && !animateRoll ? null : app.querySelector('#board-stage, .wheel-frame');
@@ -1418,7 +1453,7 @@ function render(s) {
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
-    ${host && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
+    ${host && s.mode !== 'bank' && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
@@ -1426,7 +1461,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(raceError)}</p></section>`;
+    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -1907,9 +1942,9 @@ function readQuestion(next) {
 /** The waiting room has the house music; after that, the game in view has its own. */
 function roomMusic(s) {
   if (s.phase === 'finished') return;
-  if (s.phase !== 'lobby') return playMusic('game-' + s.mode, { quiet: true, fallback: 'lobby' });
+  if (s.phase !== 'lobby') return playMusic(musicFor(s.mode), { quiet: true, fallback: 'lobby' });
   if (s.gathering) return playMusic('lobby');
-  playMusic('game-' + (s.picker?.mode ?? s.mode), { fallback: 'lobby' });
+  playMusic(musicFor(s.picker?.mode ?? s.mode), { fallback: 'lobby' });
 }
 
 /** The TV's recorded effects and music for each moment of the show. */
@@ -1929,7 +1964,10 @@ function soundMoments(before, next) {
   // The first question arrives under the title sting, so no whoosh there.
   if (next.phase === 'question' && next.index > 0) playSfx(sound, 'whoosh', { volume: 0.4 });
   // Warm the next game's sting while everyone is still in the lobby.
-  if (next.phase === 'lobby') preloadSfx(sound, ['sting-' + (next.picker?.mode ?? next.mode)]);
+  if (next.phase === 'lobby') {
+    const recording = titleStingFor(next.picker?.mode ?? next.mode);
+    if (recording) preloadSfx(sound, [recording]);
+  }
   if (next.phase === 'rolling' && next.mode === 'wheel') playSfx(sound, 'wheel', { volume: 0.5 });
   // Real dice on the table: a shake as the roll starts, then the dice landing.
   if (next.phase === 'rolling' && ['board', 'dice'].includes(next.mode)) {
@@ -1996,7 +2034,7 @@ function showGuide(s) {
     guide.line(0);
     playScript(panel ? 'guide-panel' : 'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: onEnd });
   };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     playScenes();
     return;
   }
@@ -2366,6 +2404,47 @@ document.addEventListener('change', async event => {
 });
 
 let partySubmitting = false;
+
+// One logical card choice owns one ID and the exact tokens printed on its screen.
+// Presence updates may rebuild the view while a request is in flight: the lock
+// lives here, not on the old DOM button. The server alone draws and scores cards.
+async function sendBank(button) {
+  const stage = button.closest('.bank-stage');
+  if (!session || state?.mode !== 'bank' || !state.bank || !stage || button.disabled || bankActionIsPending(state)) return;
+  const action = button.dataset.action;
+  const type = {'bank-predict':'predict', 'bank-replace':'replace', 'bank-keep':'keep', 'bank-save':'bank', 'bank-pass':'pass'}[action];
+  if (!type) return;
+  const passing = type === 'pass';
+  if (passing && (!session.host || !state.bank.canPass || !confirm(state.bank.passWarning + '\n\nEnd this disconnected turn?'))) return;
+  const activeSession = session;
+  const actionId = globalThis.crypto?.randomUUID?.() ?? 'bank-' + Date.now().toString(36) + '-' + (++bankActionNumber);
+  const command = {
+    game:Number(stage.dataset.bankGame), gameId:stage.dataset.bankGameId,
+    turnId:stage.dataset.bankTurnId, revision:Number(stage.dataset.bankRevision), actionId,
+    ...(passing ? {confirm:true} : {type}),
+    ...(type === 'predict' ? {direction:button.dataset.bankDirection} : {}),
+  };
+  const submission = {session:activeSession, ...command};
+  bankSending = submission;
+  bankNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (passing ? '/bank-pass' : '/bank'), command, activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* The action error remains useful while offline. */ }
+      // A stream update can confirm this draw before its HTTP acknowledgement
+      // arrives. An old timeout must not report failure on a newer public card.
+      if (state?.bank?.gameId === command.gameId && state.bank.turnId === command.turnId && state.bank.revision === command.revision)
+        bankNotice = {session:activeSession, gameId:command.gameId, turnId:command.turnId, revision:command.revision, message:error.message};
+    }
+  } finally {
+    if (bankSending === submission) bankSending = undefined;
+    if (session === activeSession && state?.mode === 'bank' && state.bank?.gameId === command.gameId) render(state);
+  }
+}
+
 async function sendParty(data, button) {
   if (partySubmitting || !session || !state?.party) return;
   const activeSession = session;
@@ -2447,6 +2526,7 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
+  if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;

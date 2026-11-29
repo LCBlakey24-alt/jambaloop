@@ -1,0 +1,34 @@
+[
+  {
+    "path": "art/cover.webp",
+    "width": 410,
+    "height": 410,
+    "bytes": 50026,
+    "quality": 88,
+    "sha256": "814373bfec0b2aeac126032c82d5f4501d0036309720f3fc34db43675566c9b1"
+  },
+  {
+    "path": "art/cover-small.webp",
+    "width": 205,
+    "height": 205,
+    "bytes": 11704,
+    "quality": 84,
+    "sha256": "9788cff5bae409a8005c5ff4dff0f168c3cdf467f8249f903cf699ffc917842a"
+  },
+  {
+    "path": "art/stage.webp",
+    "width": 1600,
+    "height": 900,
+    "bytes": 264188,
+    "quality": 84,
+    "sha256": "d2e5d973b636cecbca82e9b36bd6a05dce10e928ec7828501eebbe329fac91a4"
+  },
+  {
+    "path": "art/phone.webp",
+    "width": 480,
+    "height": 288,
+    "bytes": 40724,
+    "quality": 84,
+    "sha256": "cf43ca603c78e541bfe72e86af02786b0a7085baa6727c468afa64ff1bf5f09e"
+  }
+]

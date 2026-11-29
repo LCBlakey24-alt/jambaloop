@@ -8,6 +8,9 @@
 // jokes at the expense of victims of real atrocities are out. The joke should
 // be the situation, never a group of people. All original.
 
+import { doubleMeaningPunchlines, doubleMeaningBlanks, doubleMeaningCards,
+  doubleMeaningBluffs, doubleMeaningSamePage } from './after-hours-double-meanings.js';
+
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
   'What is the worst thing to say at a funeral?',
@@ -113,6 +116,7 @@ export const afterHoursPunchlines = Object.freeze([
   'The job advert promised a relaxed office. What was the first clue they had taken it too far?',
   'What did the witness accidentally add to the minutes of the divorce mediation?',
   'Write the subject line for an email recalling every email you sent after the leaving drinks.',
+  ...doubleMeaningPunchlines,
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -211,6 +215,7 @@ export const afterHoursBlanks = Object.freeze([
   'My tax return has a whole drawer of receipts for ____.',
   'Our couples’ retreat ended early when the instructor brought out ____.',
   'The night bus driver still tells the story about ____.',
+  ...doubleMeaningBlanks,
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -260,6 +265,7 @@ export const afterHoursCards = Object.freeze([
   'a sofa listed in both divorce settlements',
   'a luxury hamper full of expense claims',
   'a voice note labelled absolutely do not send',
+  ...doubleMeaningCards,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -348,6 +354,7 @@ export const afterHoursBluffs = Object.freeze([
   'Name a place where you might bump into your old boss in fancy dress.',
   'What excuse might someone give for leaving a painfully awkward reunion early?',
   'Name something you might hear through the wall of a very cheap honeymoon suite.',
+  ...doubleMeaningBluffs,
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -436,6 +443,7 @@ export const afterHoursSamePage = Object.freeze([
   'Name something you delete before sharing your screen at work.',
   'Name a snack you would buy on the way home from a lock-in.',
   'Name a reason to want separate rooms on a work trip.',
+  ...doubleMeaningSamePage,
 ]);
 
 /**

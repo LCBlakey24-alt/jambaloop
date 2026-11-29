@@ -1,0 +1,62 @@
+// These are finite lists checked against the named source on 29 November 2026.
+// They use room matching. No public popularity frequencies are available here.
+export const rareReferencePack = [
+  {
+    id: 'apollo-surface-walkers', category: 'Space', difficulty: 3,
+    prompt: 'Who walked on the Moon during an Apollo mission? A surname is enough.',
+    source: 'https://science.nasa.gov/moon/moon-walkers/',
+    sourceSection: 'The 12 Moon Walkers', mayChange: false,
+    answers: ['Neil Armstrong', 'Buzz Aldrin', 'Pete Conrad', 'Alan Bean', 'Alan Shepard', 'Edgar Mitchell',
+      'David Scott', 'James Irwin', 'John Young', 'Charles Duke', 'Eugene Cernan', 'Harrison Schmitt'],
+    aliases: {
+      'Neil Armstrong': ['Armstrong'], 'Buzz Aldrin': ['Aldrin', 'Edwin Aldrin', 'Edwin Buzz Aldrin'],
+      'Pete Conrad': ['Conrad', 'Charles Conrad', 'Charles Pete Conrad'], 'Alan Bean': ['Bean'],
+      'Alan Shepard': ['Shepard', 'Alan B Shepard Jr', 'Alan Shepard Jr'], 'Edgar Mitchell': ['Mitchell', 'Edgar D Mitchell'],
+      'David Scott': ['Scott', 'David R Scott'], 'James Irwin': ['Irwin', 'James B Irwin'],
+      'John Young': ['Young', 'John W Young'], 'Charles Duke': ['Duke', 'Charlie Duke', 'Charles M Duke'],
+      'Eugene Cernan': ['Cernan', 'Gene Cernan'], 'Harrison Schmitt': ['Schmitt', 'Harrison H Schmitt'],
+    },
+  },
+  {
+    id: 'icao-alphabet-words', category: 'Language', difficulty: 2,
+    prompt: 'Pilots spell letters over the radio. Give one code word from the international A–Z spelling alphabet.',
+    source: 'https://www.faa.gov/air_traffic/publications/aim_html/chap4_section_2.html',
+    sourceSection: 'Phonetic Alphabet/Morse Code, letter rows A–Z', mayChange: true,
+    answers: ['Alfa', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Juliett',
+      'Kilo', 'Lima', 'Mike', 'November', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Sierra', 'Tango',
+      'Uniform', 'Victor', 'Whiskey', 'Xray', 'Yankee', 'Zulu'],
+    aliases: {Alfa: ['Alpha'], Foxtrot: ['Fox trot'], Juliett: ['Juliet'], Whiskey: ['Whisky'], Xray: ['X-ray']},
+  },
+  {
+    id: 'first-folio-first-print', category: 'Literature', difficulty: 5,
+    prompt: 'Which Shakespeare play first appeared in print in the 1623 First Folio? Name one of the 18.',
+    source: 'https://www.folger.edu/explore/shakespeare-in-print/first-folio/',
+    sourceSection: 'Why is the First Folio important?', mayChange: false,
+    answers: ['All’s Well That Ends Well', 'Antony and Cleopatra', 'As You Like It', 'The Comedy of Errors',
+      'Coriolanus', 'Cymbeline', 'Henry VI, Part 1', 'Henry VIII', 'Julius Caesar', 'King John', 'Macbeth',
+      'Measure for Measure', 'The Taming of the Shrew', 'The Tempest', 'Timon of Athens', 'Twelfth Night',
+      'The Two Gentlemen of Verona', 'The Winter’s Tale'],
+    aliases: {
+      'All’s Well That Ends Well': ['Alls Well That Ends Well'],
+      'Henry VI, Part 1': ['Henry VI Part One', 'Henry VI Part I', 'Henry 6 Part 1', 'Henry the Sixth Part One', '1 Henry VI'],
+      'Henry VIII': ['Henry 8', 'Henry the Eighth'],
+      'Twelfth Night': ['Twelfth Night or What You Will'],
+      'The Winter’s Tale': ['Winters Tale'],
+    },
+  },
+  {
+    id: 'outdoor-mens-decathlon-events', category: 'Sports', difficulty: 3,
+    prompt: 'Name one event in the men’s outdoor decathlon. Include the distance for a running event.',
+    source: 'https://worldathletics.org/disciplines/combined/decathlon',
+    sourceSection: 'The 10 events of the decathlon', mayChange: true,
+    answers: ['100 metres', 'Long jump', 'Shot put', 'High jump', '400 metres', '110 metres hurdles',
+      'Discus throw', 'Pole vault', 'Javelin throw', '1500 metres'],
+    aliases: {
+      '100 metres': ['100m', '100 m', '100 meters', '100m sprint', '100m dash', '100 metre sprint', '100 meter dash'],
+      '400 metres': ['400m', '400 m', '400 meters', '400m sprint', '400 metre sprint', '400 meter dash'],
+      '110 metres hurdles': ['110m hurdles', '110 m hurdles', '110 metre hurdles', '110 meter hurdles', '110 meters hurdles'],
+      '1500 metres': ['1500m', '1500 m', '1500 meters', '1,500 metres', '1,500 meters', '1,500m', '1.5km', '1.5 km'],
+      'Discus throw': ['Discus'], 'Javelin throw': ['Javelin'], 'Shot put': ['Shotput'],
+    },
+  },
+];

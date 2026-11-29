@@ -43,7 +43,7 @@ The pack's buttons, sliders, stars and fonts are not used: the site's controls a
 
 ## Voices
 
-Bloodmoon is narrated by **Count Vesper**, an original character. The voice is the ElevenLabs library voice "Paul – Engaging, Friendly and Mysterious" (a Romanian speaker, tagged Transylvanian accent), used under the account's paid plan. It is not an impression of any actor or film character. A second library voice, "Matthew Schmitz – Ancient Vampire Lord", was auditioned and not used.
+Count Vesper is Jambaloop’s original narrator for Bloodmoon. George, the ElevenLabs library voice in the guide film, also voices the Hollowmere introduction and every in-game Vesper call. Poppy uses Vicky Cowan, the British radio presenter voice. The November 29 Hot Potato and Hollowmere pickups use the Robust delivery setting. Captions follow the recorded speakers. The Hot Potato film uses the mastered guide stem and timing file.
 
 ## Music
 

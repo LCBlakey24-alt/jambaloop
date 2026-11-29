@@ -11,8 +11,8 @@ const api=async(path,key,data)=>{const r=await fetch(site+'/api/rooms'+path,{met
   if(!r.ok)throw new Error(path+' '+r.status+' '+await r.text());return r.status===204?null:r.json();};
 const errors=[];
 const games=['tracks','punchline','cards','bluff','samepage','debate'];
-async function checkTagContrast(page,selector,mode) {
-  const ratio = await page.locator(selector).first().evaluate(tag=>{
+async function checkTagContrast(page,selector,mode,surfaceSelector) {
+  const ratio = await page.locator(selector).first().evaluate((tag,surfaceSelector)=>{
     const luminance = color=>{
       const [r,g,b] = color.match(/[\d.]+/g).slice(0,3).map(value=>{
         const channel = Number(value)/255;
@@ -21,15 +21,31 @@ async function checkTagContrast(page,selector,mode) {
       return .2126*r+.7152*g+.0722*b;
     };
     const css=getComputedStyle(tag);
-    const ink=luminance(css.webkitTextFillColor || css.color), paper=luminance(css.backgroundColor);
+    const surface=surfaceSelector ? tag.closest(surfaceSelector) : tag;
+    if(!surface)throw new Error('Missing contrast surface: '+surfaceSelector);
+    const background=getComputedStyle(surface).backgroundColor;
+    if(surfaceSelector) {
+      const channels=background.match(/[\d.]+/g).map(Number);
+      if(channels.length>3 && channels[3]!==1)throw new Error('The timer strip must have an opaque background');
+    }
+    const ink=luminance(css.webkitTextFillColor || css.color), paper=luminance(background);
     return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
-  });
+  },surfaceSelector);
   assert.ok(ratio>=4.5,`${mode} ${selector} text contrast is ${ratio.toFixed(2)}:1`);
 }
 
+const measureTvBadge=page=>page.evaluate(()=>{const b=document.querySelector('.tv-after-hours-badge');if(!b)return null;const r=b.getBoundingClientRect();
+      // Anything with its own text, or anything pressable, under the badge.
+      const under=[...document.querySelectorAll('.game *')].filter(n=>n!==b&&!b.contains(n)&&n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})).filter(n=>{
+        const q=n.getBoundingClientRect();if(q.width<1||q.height<1||q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom)return false;
+        const ownText=[...n.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());return ownText||n.matches('button,a,input,select,[data-action]');})
+        .filter(n=>!n.closest('.game-top')||n.getBoundingClientRect().bottom>0).map(n=>n.tagName+'.'+[...n.classList].join('.')+': '+(n.textContent||'').trim().slice(0,30));
+      return {text:b.textContent,inView:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.width>0,under};});
+
 try{
   for(const mode of games)for(const afterDark of [true,false]){
-    const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark})});
+    const timed=mode==='punchline'&&!afterDark;
+    const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark}),...(timed&&{phaseTimers:{write:180}})});
     const keys=[];for(const name of ['Ada','Bo','Cy','Di'])keys.push((await api('/'+made.code+'/join',null,{name})).key);
     const ctx=await browser.newContext({viewport:{width:1280,height:720}});
     await ctx.addInitScript(({code,key})=>{sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));sessionStorage.setItem('jambaloop-welcomed',code);},{code:made.code,key:made.host});
@@ -39,13 +55,7 @@ try{
     await api('/'+made.code+'/advance',made.host,{game:s.game,index:s.index,phase:s.phase,lobbyVersion:s.lobbyVersion});
     await tv.waitForFunction(()=>document.querySelector('.game')?.dataset.phase!=='lobby',null,{timeout:15000});
     await tv.waitForTimeout(6000); // past the title card and scene transition
-    const badge=await tv.evaluate(()=>{const b=document.querySelector('.tv-after-hours-badge');if(!b)return null;const r=b.getBoundingClientRect();
-      // Anything with its own text, or anything pressable, under the badge.
-      const under=[...document.querySelectorAll('.game *')].filter(n=>n!==b&&!b.contains(n)&&n.checkVisibility?.({opacityProperty:true,visibilityProperty:true})).filter(n=>{
-        const q=n.getBoundingClientRect();if(q.width<1||q.height<1||q.right<=r.left||q.left>=r.right||q.bottom<=r.top||q.top>=r.bottom)return false;
-        const ownText=[...n.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());return ownText||n.matches('button,a,input,select,[data-action]');})
-        .filter(n=>!n.closest('.game-top')||n.getBoundingClientRect().bottom>0).map(n=>n.tagName+'.'+[...n.classList].join('.')+': '+(n.textContent||'').trim().slice(0,30));
-      return {text:b.textContent,inView:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.width>0,under};});
+    const badge=await measureTvBadge(tv);
     if(mode==='tracks'){
       // Fork in the Tracks labels itself in its heading on the TV, so it has no corner badge.
       assert.equal(badge,null,'Fork has no corner badge');
@@ -68,6 +78,29 @@ try{
     if(afterDark) {
       await checkTagContrast(tv,mode==='tracks'?'.fork-after-dark':'.tv-after-hours-badge',mode);
       await checkTagContrast(phone,'.after-hours-tag',mode);
+    }
+    const timerText=['.phase-timer-bar > span:not(.timer)','.phase-timer-bar > strong','.phase-timer-bar > .timer'];
+    for(const selector of timerText) {
+      const text=tv.locator(selector);
+      if(mode==='punchline' || mode==='cards') {
+        const expected=selector.endsWith('> .timer')?Number(timed):selector.endsWith('> strong')?Number(!timed):1;
+        assert.equal(await text.count(),expected,`${mode}: the selected timer status stays present`);
+      }
+      if(await text.count()) {
+        assert.ok(await text.first().isVisible(),`${mode}: ${selector} stays visible`);
+        await checkTagContrast(tv,selector,mode,selector.endsWith('> .timer')?undefined:'.phase-timer-bar');
+      }
+    }
+    if(afterDark && mode!=='tracks') {
+      // The TV legibility pass enlarges this badge to 24px at 1080p. Reopen
+      // the real room at that size so the clock's clearance must scale too.
+      await tv.setViewportSize({width:1920,height:1080});
+      await tv.reload({waitUntil:'domcontentloaded'});
+      await tv.locator('.host-screen .tv-after-hours-badge').waitFor();
+      await tv.waitForTimeout(6000);
+      const fullHd=await measureTvBadge(tv);
+      assert.ok(fullHd?.inView,`${mode}: the badge fits at 1080p`);
+      assert.deepEqual(fullHd.under,[],`${mode}: the enlarged badge covers no content at 1080p`);
     }
     if (mode === 'punchline' || mode === 'cards') {
       const {party} = await api('/'+made.code, made.host);

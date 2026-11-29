@@ -61,6 +61,10 @@ try {
   const early = movieRequests(shelf);
   await shelf.goto(site, {waitUntil:'networkidle'});
   await shelf.locator('.carousel-card').first().waitFor();
+  // The real opening ident owns keyboard input until it closes. Browsing must
+  // start from the visible shelf, not send arrows through an open modal.
+  await shelf.locator('.brand-intro').waitFor({state:'detached'});
+  await shelf.locator('.carousel-card[aria-current="true"]').focus();
   const marbleAt = homeLauncherModes().findIndex(([id]) => id === 'marble');
   for (let step = 0; step < marbleAt; step++) await shelf.keyboard.press('ArrowRight');
   await shelf.waitForFunction(() => document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode === 'marble');

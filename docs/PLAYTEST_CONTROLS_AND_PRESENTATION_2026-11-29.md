@@ -15,6 +15,8 @@ New **So Close and Way Off quick starts use Easy questions and no timer**. Previ
 | Quiz Race / Symbol Dash | Independent answer-clock setting. Off keeps racing physics moving and waits for the answer or Pass; correctness has a flat boost rather than a speed-of-answer bonus. |
 | Naturally untimed choices | Bank and Grid Gambit remain untimed. Rare Find's answer review and Fork's driver decision remain deliberate manual decisions. Marble keeps its own continuous race lifecycle. |
 
+The TV phase clock uses a dark, readable strip with clear text and scalable space beside the After Hours badge, including at 1080p. The numeric countdown keeps its existing urgency treatment.
+
 The shared phase registry covers Punchline Party, Fill the Blank, Same Page, Spot the Bluff, Fork team card choices, Top Answers, Rare Find writing, More or Less, Spotlight advice/answer, Brain Ladder puzzles and Shade clues. Optional clocks default off, so an old hidden twenty-second form value does not unexpectedly time these games.
 
 The server owns deadlines. A zero deadline does not arm a clock. Pause/resume preserves remaining time, including a sealed-room restart; phase versions protect repeated legs and turns from delayed controls. The captain remains the room's remote, with the existing TV-only exceptions for Rare answer review, Fork team-card closure and Floor Time. Existing missed-answer, abstention and phase-ending rules apply when an optional timer expires.
@@ -41,6 +43,8 @@ The TV result instrument now has numeric major marks, minor divisions and units.
 New reveals use one player per beat: a needle travels and settles, with about 1.2 seconds per player for groups up to twelve. The current player and exact number are prominent. Larger groups accelerate individually with a bounded total duration; Skip remains available. Final results retain each exact answer even where a very large outlier necessarily compresses nearby values on a linear axis.
 
 Clicks are quiet, rate-limited and use the TV's existing sound opt-in. Phones remain quiet. Reconnects and clock jumps do not replay a burst of old clicks. Reduced motion uses static permitted stages and keeps the normal server answer/result gates. Existing kept rooms retain their original reveal version/timing.
+
+The static reduced-motion layout omits the large decorative question mark and reserves a readable line for guesses. A deterministic real-room regression uses the long Mona Lisa question and checks that the full question and all three submitted guesses fit without overlap or clipping.
 
 The shared server projection holds the actual answer, source, authored bounds, scores, result order and Way Off survival outcomes until their permitted stages. The ruler cannot infer its answer scale from a value that the server has not released.
 

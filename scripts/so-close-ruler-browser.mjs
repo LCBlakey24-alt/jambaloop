@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {estimates} from '../extra-questions.js';
-import {soCloseBank} from '../so-close-bank.js';
+import {makeSoCloseQuestions} from '../questions.js';
+import {triviaFactId} from '../related-trivia-facts.js';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
@@ -13,7 +13,6 @@ const browser=await chromium.launch({headless:true,
   args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
 const streams=new AbortController();
 const errors=[];
-const answers=new Map([...Object.values(estimates).flat().map(row=>[row[0],row[1]]),...soCloseBank.map(row=>[row.prompt,row.answer])]);
 await mkdir('browser-screenshots',{recursive:true});
 
 function observe(page){
@@ -57,7 +56,7 @@ try{
     assert.equal(response.status(),204,await response.text());
   };
   const advance=async()=>{const {game,index,phase}=await snap();await post('/advance',host,{game,index,phase});};
-  const open=async(key,isHost,viewport)=>{
+  const open=async(key,isHost,viewport,roomCode=code)=>{
     const context=await browser.newContext({viewport,...(!isHost?{isMobile:true,hasTouch:true}:{})});
     await context.addInitScript(({code,key,host})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host}));
@@ -97,7 +96,7 @@ try{
         requestAnimationFrame(sample);
       }
       requestAnimationFrame(sample);
-    },{code,key,host:isHost});
+    },{code:roomCode,key,host:isHost});
     const page=await context.newPage();observe(page);
     await page.goto(site,{waitUntil:'domcontentloaded'});
     return {context,page};
@@ -193,11 +192,40 @@ try{
     'Existing captain remote progression is preserved');
   console.log('PASS: exact full-guess ruler, 12 individual turns, opt-in clicks, persistent needle, quiet reload and responsive results');
 
-  // A second real round puts the answer outside the narrow guess-only domain.
-  // Reduced motion exposes only the permitted static stage, never the answer.
+  // Pin the long, two-line regression prompt through normal replay history.
+  // This uses the real question selector, room API, TV and reveal clock.
+  await Promise.all([tv.context.close(),phone.context.close()]);
+  {
+  const prompt='How tall is Leonardo da Vinci’s Mona Lisa painting, to the nearest centimetre?';
+  const pool=makeSoCloseQuestions('art',10_000);
+  const target=pool.find(question=>question.prompt===prompt);
+  assert.ok(target,'The regression prompt must remain in the authored art bank');
+  const targetId=triviaFactId(prompt);
+  const seenQuestions=[...new Set(pool.map(question=>triviaFactId(question.prompt)))].filter(id=>id!==targetId);
+  const created=await api.request.post(site+'/api/rooms',{data:{
+    mode:'soclose',category:'art',format:'estimate',questionDifficulty:'mixed',count:5,seconds:0,seenQuestions,
+  }});
+  assert.equal(created.status(),201,await created.text());
+  const {code,host}=await created.json();
+  const players=[];
+  for(const name of ['Ada','Bo','Cy']){
+    const response=await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}});
+    assert.equal(response.status(),201,await response.text());
+    players.push({name,...await response.json()});
+  }
+  await keepTestSeatsOnline(site,code,players,streams.signal);
+  const snap=async()=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':host}})).json();
+  const post=async(path,key,data)=>{
+    const response=await api.request.post(site+'/api/rooms/'+code+path,{headers:{'x-game-key':key},data});
+    assert.equal(response.status(),204,await response.text());
+  };
+  const advance=async()=>{const {game,index,phase}=await snap();await post('/advance',host,{game,index,phase});};
+  const tv=await open(host,true,{width:1280,height:720},code);
+  await tv.page.locator('.roster-panel').waitFor();
   await advance();
   const next=await snap();
-  const actual=answers.get(next.question.prompt);
+  assert.equal(next.question.prompt,prompt,'Replay history deterministically selects the long prompt');
+  const actual=target.correct;
   assert.ok(Number.isSafeInteger(actual));
   const nearby=[actual+10,actual+11,actual+12];
   for(let i=0;i<nearby.length;i++)await post('/answer',players[i].key,{game:next.game,index:next.index,option:nearby[i]});
@@ -205,6 +233,27 @@ try{
   await tv.page.emulateMedia({reducedMotion:'reduce'});
   await advance();
   await tv.page.locator('.so-close-static-guesses').waitFor();
+  const staticLayout=await tv.page.locator('.so-close-static-guesses').evaluate(element=>{
+    const geometry=node=>{
+      const box=node.getBoundingClientRect();
+      const range=document.createRange();range.selectNodeContents(node);
+      const text=range.getBoundingClientRect();
+      return {height:box.height,top:box.top,bottom:box.bottom,
+        clientHeight:node.clientHeight,scrollHeight:node.scrollHeight,
+        textTop:text.top,textBottom:text.bottom,text:node.textContent,
+        lineHeight:parseFloat(getComputedStyle(node).lineHeight)};
+    };
+    return {height:innerHeight,prompt:geometry(document.querySelector('.so-close-reveal-prompt')),guesses:geometry(element),headTop:document.querySelector('.so-close-reveal-head').getBoundingClientRect().top};
+  });
+  for(const [label,box] of [['long question',staticLayout.prompt],['static guesses',staticLayout.guesses]]){
+    assert.ok(box.clientHeight>0&&box.scrollHeight<=box.clientHeight+1,label+' is fully readable: '+JSON.stringify(box));
+    assert.ok(box.textTop>=box.top-2&&box.textBottom<=box.bottom+2,label+' text fits its own box: '+JSON.stringify(box));
+    assert.ok(box.top>=0&&box.bottom<=staticLayout.height,label+' stays on screen: '+JSON.stringify(box));
+  }
+  assert.ok(staticLayout.prompt.textBottom<=staticLayout.headTop+1,'The full question does not overlap the reveal heading');
+  assert.ok(staticLayout.guesses.height>=staticLayout.guesses.lineHeight-1,'Static guesses retain at least one readable line');
+  for(let i=0;i<nearby.length;i++)assert.ok(staticLayout.guesses.text.includes(players[i].name+': '+nearby[i]+' cm'),'Every locked guess remains readable');
+  await tv.page.screenshot({path:'browser-screenshots/so-close-ruler-static-guesses-1280x720.png'});
   const before=await tv.page.locator('[data-estimate-ruler]').evaluate(element=>({min:Number(element.dataset.rulerMin),max:Number(element.dataset.rulerMax)}));
   assert.ok(before.min>actual,'Hidden actual cannot determine the guess-only scale');
   assert.equal(await tv.page.locator('[data-actual-value]').count(),0);
@@ -228,6 +277,7 @@ try{
   await tv.page.locator('.so-close-round-winner').waitFor();
   assert.equal((await snap()).estimateReveal.skipped,true,'TV Skip advances the authoritative reveal');
   assert.equal(await tv.page.locator('[data-ruler-needle]:not([hidden])').count(),0);
+  }
   assert.deepEqual(errors,[],'No browser exceptions');
   console.log('PASS: answer-stage privacy, adaptive domain release, reduced motion and TV Skip');
 }finally{

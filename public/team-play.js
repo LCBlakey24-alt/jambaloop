@@ -7,6 +7,7 @@ import { teams, modes, maximumTeams } from './game-config.js';
 export const teamPlayModes = Object.freeze([
   'classic','wheel','board','dice','knockout','punchline','cards','quizrace','showdown','tracks','rare',
 ]);
+export const defaultTeamCount = mode => mode === 'showdown' || mode === 'tracks' ? 2 : 4;
 export const defaultPlayStyle = mode => ['board','showdown','tracks'].includes(mode) ? 'teams' : 'individual';
 export function validPlayStyle(mode,style) {
   return modes.some(([id])=>id===mode) &&

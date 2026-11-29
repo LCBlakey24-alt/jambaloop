@@ -186,6 +186,14 @@ test('Showdown publishes team standings at the checkpoint and keeps teammate ran
   assert.equal(phone.scoreBreak.own.id, players[0].player.team);
 });
 
+test('Showdown starts with Max and Poppy for a pair using the ordinary room defaults', async () => {
+  const room = await roomWith('showdown', 2);
+  await room.advance();
+  const state = await room.state();
+  assert.equal(state.phase, 'question');
+  assert.deepEqual(state.teams.map(t => t.captain), ['Max', 'Poppy']);
+});
+
 test('Showdown awards tied final places and Games Night stars for round wins, including uneven sides and rematches', async () => {
   const room = await roomWith('showdown', 9, { teamCount:4, customQuiz:checkpointQuiz(3) });
   await room.advance();

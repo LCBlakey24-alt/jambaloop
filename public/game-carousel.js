@@ -90,7 +90,12 @@ export function moveCarousel(root, list, index, voiceOn) {
 }
 
 /** The static backdrop inherits the selected show's palette from the shelf. */
-export function themeHome(shell, mode) {
-  shell.dataset.carouselScheme = launcherTheme(mode).scheme;
-  shell.setAttribute('style', launcherVariables(mode));
+// Browsing the shelf keeps the Jambaloop home look for every game: its background, colours and buttons.
+// Each game's own design starts once it is opened. (Owner, 29 November 2026: some games re-coloured the
+// whole home screen when highlighted and others did not.) The game's own tile and details panel keep its
+// identity.
+export const homeLook = '--id-ink:#f4f7ff;--id-muted:#d6e2f5;--id-accent:#23dfbc;--id-accent2:#38cfca;--id-bg1:#1b2140;--id-bg2:#101626;--id-surface:#101626;--id-surface2:#1b2140';
+export function themeHome(shell) {
+  shell.dataset.carouselScheme = 'dark';
+  shell.setAttribute('style', homeLook);
 }

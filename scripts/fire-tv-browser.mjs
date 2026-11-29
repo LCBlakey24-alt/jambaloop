@@ -27,6 +27,9 @@ try{
   // The remote: left and right still turn the carousel; down moves to the buttons below; OK presses.
   const centre=()=>fire.evaluate(()=>document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
   const first=await centre();
+  // The first press shows the highlight on the centre game; on a game, right turns the shelf.
+  await fire.keyboard.press('ArrowRight');
+  assert.equal(await fire.evaluate(()=>document.activeElement?.dataset.mode),first,'the first press highlights the centre game');
   await fire.keyboard.press('ArrowRight');
   await fire.waitForFunction(m=>document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode!==m,first,{timeout:5000});
   await fire.keyboard.press('ArrowDown');

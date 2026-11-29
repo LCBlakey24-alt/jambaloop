@@ -40,7 +40,10 @@ async function checkCarousel(page,width,height,posters){
   assert.ok(fit.info<=height+1&&fit.doc<=height+1&&fit.shell==='carousel','Shelf fits at '+width+'×'+height+': '+JSON.stringify(fit));
   await page.keyboard.press('ArrowRight');
   assert.equal(await centre(),modes[1][0],'Remote right arrow turns the shelf');
-  assert.equal(await page.locator('.carousel-theme').evaluate(el=>getComputedStyle(el).getPropertyValue('--id-display').trim()),"'Show Wheel'",'Backdrop inherits the centred game identity');
+  // The home backdrop keeps the Jambaloop look for every game (owner, 29 November 2026); the centred game's
+  // details panel carries its identity.
+  assert.equal(await page.locator('.carousel-theme').evaluate(el=>getComputedStyle(el).getPropertyValue('--id-display').trim()),'','Backdrop keeps the home look');
+  assert.equal(await page.locator('.carousel-info').evaluate(el=>getComputedStyle(el).getPropertyValue('--id-display').trim()),"'Show Wheel'",'The details panel has the centred game identity');
   assert.equal(await page.locator('.stage-3d').count(),0);
   assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/vendor/three'))),false,'Browsing games never requests Three.js');
   await page.keyboard.press('ArrowLeft');
@@ -50,13 +53,16 @@ async function checkCarousel(page,width,height,posters){
     await page.mouse.move(track.x+track.width*.7,track.y+track.height/2);await page.mouse.down();
     await page.mouse.move(track.x+track.width*.3,track.y+track.height/2,{steps:6});await page.mouse.up();
     assert.equal(await centre(),modes[1][0],'Swiping left brings the next game in');
-    // Light "paper" shows switch the whole home screen to ink.
+    // A light "paper" show no longer re-colours the home screen: browsing keeps the Jambaloop look for every
+    // game (owner, 29 November 2026); the show's own design starts when it is opened.
+    const homeInk=await page.locator('.home-intro h1').evaluate(el=>getComputedStyle(el).color);
     const cardsAt=modes.findIndex(([id])=>id==='cards');
     for(let i=1;i<cardsAt;i++) await page.keyboard.press('ArrowRight');
     await page.waitForTimeout(800);
-    assert.equal(await page.locator('[data-home-shell]').getAttribute('data-carousel-scheme'),'light');
+    assert.equal(await centre(),'cards');
+    assert.equal(await page.locator('[data-home-shell]').getAttribute('data-carousel-scheme'),'dark');
     const ink=await page.locator('.home-intro h1').evaluate(el=>getComputedStyle(el).color);
-    assert.equal(ink,'rgb(42, 18, 48)','Home title switches to the paper show\'s ink');
+    assert.equal(ink,homeInk,'Home title keeps the home colours behind a paper show');
     await page.screenshot({path:'browser-screenshots/carousel-cards-1920x1080.png'});
     // Voice guide: nothing downloads until it is switched on.
     const raceAt=modes.findIndex(([id])=>id==='quizrace');

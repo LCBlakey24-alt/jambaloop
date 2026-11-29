@@ -1,8 +1,6 @@
-/* Home carousel with a static background tinted for the selected game. */
+/* The home carousel sits on the Jambaloop home background for every game (see themeHome in game-carousel.js). */
 .home-shell { position:relative; }
-.carousel-theme { position:fixed; inset:0; z-index:-1; pointer-events:none;
-  background:radial-gradient(ellipse at 50% 120%, color-mix(in srgb,var(--id-accent,#7c5cff) 35%,transparent), transparent 60%),
-    radial-gradient(ellipse at 50% -20%, var(--id-bg1,#1b1b3a), var(--id-bg2,#0c0c1c) 75%); }
+.carousel-theme { position:fixed; inset:0; z-index:-1; pointer-events:none; background:transparent; }
 .home-shell:not([data-home-view="carousel"]) .carousel-theme { display:none; }
 
 .game-carousel { --card:clamp(190px,min(31dvh,24vw),400px); display:grid; gap:clamp(8px,1.6dvh,20px); min-height:0; }

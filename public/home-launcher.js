@@ -95,7 +95,7 @@ export function launcherTile(mode) {
   const {kind} = identity(id);
   const players = minimumPlayers(id);
   return `<button type="button" class="game-tile" data-action="preview-mode" data-mode="${id}"
-      style="${modeVariables(id)}" aria-label="${name}. ${description}. Preview game details.">
+      style="${modeVariables(id)}" aria-label="${name}. ${description} Preview game details.">
     ${tileArt(id)}
     <span class="tile-info"><span class="tile-kind">${kind}</span><span class="tile-minimum">${players}+<span class="tile-players-word"> players</span></span></span>
   </button>`;

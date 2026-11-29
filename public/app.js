@@ -464,7 +464,7 @@ function openDialog(mode, value, gameMode, quizId) {
     const library = savedQuizzes();
     const selectedQuiz = quizId ?? (configured && state.quizTitle ? 'current' : '');
     const quizChoices = [
-      ['', 'Quiz Club question bank'],
+      ['', 'Jambaloop question bank'],
       ...(configured && state.quizTitle ? [['current', state.quizTitle + ' (in this room)']] : []),
       ...library.map(quiz => [quiz.id, quiz.title]),
     ];

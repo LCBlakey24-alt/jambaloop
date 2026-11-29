@@ -115,13 +115,13 @@ const demonstrations = {
   ],
   punchline: [
     ['Write a punchline', 'What should a dragon never say at a job interview? Try a short reply.', 'write'],
-    ['Vote for a favourite', 'The replies are anonymous. The writer of the one you choose would earn 100 points.', ['“I work well under fire.”', '“Your office is delicious.”']],
+    ['Vote for a favourite', 'The replies are anonymous. The writer of the entry you choose earns points; final-round votes count double.', ['“I work well under fire.”', '“Your office is delicious.”']],
     ['Vote locked in', 'The TV reveals the names and the points after voting closes.', []],
   ],
   cards: [
     ['Play a phrase', 'The talent show ended with ____. Choose a card from this practice hand.', ['A tap-dancing cactus', 'A parade of shopping trolleys', 'An invisible sandwich']],
     ['Vote for a favourite', 'In the real game you pick one of the other entries. This is a sample ballot.', ['A tiny disco ball', 'A very polite ghost']],
-    ['Vote locked in', 'Each vote earns the player who submitted that entry 100 points.', []],
+    ['Vote locked in', 'Votes earn points for the player who submitted the entry; final-round votes are worth double.', []],
   ],
   tracks: [
     ['Defend your track', 'Your team picks a good card for its own track.', ['A parade with floats made of cake', 'A silent disco in the supermarket']],

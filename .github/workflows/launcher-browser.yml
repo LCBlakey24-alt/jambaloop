@@ -5,6 +5,7 @@ on:
       - 'public/home-*'
       - 'public/index.html'
       - 'public/app.js'
+      - 'public/room-keeper.js'
       - 'public/videos/**'
       - 'public/game-film.js'
       - 'public/learning.js'

@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,
@@ -13,6 +14,7 @@ const browser=await chromium.launch({headless:true,
   args:['--no-sandbox','--disable-dev-shm-usage']});
 await mkdir('browser-screenshots',{recursive:true});
 const errors=[];
+const streams=new AbortController();
 const watch=page=>{
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource/.test(message.text()))errors.push(message.text());});
@@ -29,6 +31,7 @@ try{
     const joined=await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}});
     players.push({name,...await joined.json()});
   }
+  await keepTestSeatsOnline(site,code,players.slice(1),streams.signal);
   const snap=async key=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':key}})).json();
   const advance=async()=>{
     const s=await snap(host);
@@ -50,7 +53,13 @@ try{
   };
   const tv=await open(host,true,{viewport:{width:1280,height:720}});
   const phone=await open(players[0].key,false,{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-  const calm=await open(host,true,{viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  const timer = async paused => {
+    const {game, phase, index, clockVersion} = await snap(host);
+    const response = await api.request.post(site+'/api/rooms/'+code+'/pause',{
+      headers:{'x-game-key':host}, data:{game,phase,index,clockVersion,paused},
+    });
+    assert.equal(response.status(),204,await response.text());
+  };
 
   // 1. Lock-in stamps.
   await advance();
@@ -63,6 +72,7 @@ try{
   await answer(players[2],2);
   await tv.waitForFunction(()=>document.querySelectorAll('.lock-stamp').length===3,null,{timeout:5000});
   assert.equal(await tv.locator('.lock-rail [data-option], .lock-rail .answer').count(),0,'stamps carry faces, not choices');
+  await timer(true);
   await pause(700);
   await tv.screenshot({path:'browser-screenshots/moments-1-lockins.png'});
   console.log('PASS: three lock-in stamps landed on the TV');
@@ -72,6 +82,8 @@ try{
   const screens = [tv, phone];
   const freezeAt = new Date(Date.now() + 1000);
   await Promise.all(screens.map(page => page.clock.pauseAt(freezeAt)));
+  // Keep the real game timer from expiring during the lock-in screenshot.
+  await timer(false);
   // 2. Staged reveal: nothing marked during the drum-roll on TV or phone.
   await advance();
   await tv.locator('.game[data-phase="reveal"]').waitFor({timeout:5000});
@@ -105,9 +117,13 @@ try{
   await pause(1500);
   await tv.screenshot({path:'browser-screenshots/moments-5-standings.png'});
   await phone.screenshot({path:'browser-screenshots/moments-phone-verdict.png'});
-  // Reduced motion: final state at once.
-  await calm.locator('.game[data-phase="reveal"] .answers .answer.correct').waitFor({timeout:5000});
-  assert.equal(await calm.locator('.answers[data-stage]').count(),0,'reduced motion skips the drum-roll');
+  // A room supports one TV stream. Reconnect the same TV with the viewer's
+  // reduced-motion preference rather than racing another host for that stream.
+  await tv.emulateMedia({reducedMotion:'reduce'});
+  await tv.reload({waitUntil:'domcontentloaded'});
+  await tv.locator('.game[data-phase="reveal"] .answers .answer.correct').waitFor({timeout:15000});
+  assert.equal(await tv.locator('.answers[data-stage]').count(),0,'reduced motion skips the drum-roll');
+  await tv.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS: staged reveal on TV and phone; reduced motion shows it at once');
 
   // 3. Round two: climbers and gains, then the final-seconds heartbeat.
@@ -127,6 +143,7 @@ try{
   const room2=await board.json();
   const racers=[];
   for(const name of ['Dee','Eli']) racers.push(await (await api.request.post(site+'/api/rooms/'+room2.code+'/join',{data:{name}})).json());
+  await keepTestSeatsOnline(site,room2.code,racers,streams.signal);
   const look=async key=>(await api.request.get(site+'/api/rooms/'+room2.code,{headers:{'x-game-key':key}})).json();
   const step=async()=>{const r=await look(room2.host);await api.request.post(site+'/api/rooms/'+room2.code+'/advance',{headers:{'x-game-key':room2.host},data:{game:r.game,phase:r.phase,index:r.index,lobbyVersion:r.lobbyVersion}});};
   const tv2=await (async()=>{const context=await browser.newContext({viewport:{width:1280,height:720}});
@@ -149,5 +166,6 @@ try{
   console.log('PASS: scoreboard gains and streak flame');
   assert.deepEqual(errors,[],'no console errors');
 }finally{
+  streams.abort();
   await browser.close();
 }

@@ -11,9 +11,11 @@ let site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jambaloop-marble-room-'));
 await mkdir(output, {recursive: true});
 const browsers = [];
-const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
 const fallbackOnly = process.argv.includes('--flat');
+// The fallback job exercises a device without WebGL. Only the 3D job needs a software GPU.
+const renderingFlags = fallbackOnly ? ['--disable-webgl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage', ...renderingFlags]});
 // Keep this GPU-only run at each camera landmark until Chromium paints it. The
 // fallback job uses the actual wall clock. Both use the unmodified game server.
 let server;
@@ -90,12 +92,12 @@ async function spend(page, control) {
     const button = document.getElementById(control);
     return !button.disabled && button.getBoundingClientRect().height > 0;
   }, control, {polling:100, timeout:6000});
-  const box = await page.locator('#'+control).boundingBox();
   // Input dispatch can wait on the software GPU. Measure the HTTP reply from
-  // the actual outbound request, without charging that wait to the server.
+  // the actual outbound request. Let Chromium check the live control's hit
+  // target after mounting the camera instead of tapping a stale screen point.
   const sent = page.waitForRequest(req => new URL(req.url()).pathname.endsWith('/marble/'+control) &&
     req.method() === 'POST');
-  const [request] = await Promise.all([sent, page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)]);
+  const [request] = await Promise.all([sent, page.locator('#'+control).tap()]);
   const result = await request.response();
   assert.ok(result?.ok(), `${control} received ${result?.status() ?? 'no HTTP response'}`);
   await page.waitForFunction(control => document.querySelector('#'+control+' span')?.textContent === '2',control);
@@ -171,6 +173,23 @@ try {
     await snap(tv,'flat-race');
     await snap(phones[0],'flat-phone');
   } else {
+    // The clock is held, so all three maps receive identical positions across
+    // these successful polls. Even the real controls have already been charged.
+    const quietPhone = phones[2];
+    const nextPoll = () => quietPhone.waitForResponse(res => res.ok() && new URL(res.url()).pathname.endsWith('/marble'));
+    await nextPoll();
+    await nextPoll();
+    const changes = await quietPhone.evaluateHandle(() => {
+      const updates = [];
+      const observer = new MutationObserver(records => updates.push(...records));
+      observer.observe(document.querySelector('#flat-course'), {attributes:true, subtree:true});
+      return {updates, observer};
+    });
+    await nextPoll();
+    await nextPoll();
+    const count = await changes.evaluate(({updates, observer}) => { observer.disconnect(); return updates.length; });
+    await changes.dispose();
+    assert.equal(count, 0, 'Unchanged physics snapshots leave the course at its last frame');
     await advance(3000);
     await tv.emulateMedia({reducedMotion:'no-preference'});
     console.log('Rendering the TV at 3.0 seconds.');

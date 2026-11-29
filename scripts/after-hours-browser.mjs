@@ -69,6 +69,13 @@ try{
       await checkTagContrast(tv,mode==='tracks'?'.fork-after-dark':'.tv-after-hours-badge',mode);
       await checkTagContrast(phone,'.after-hours-tag',mode);
     }
+    if (mode === 'punchline' || mode === 'cards') {
+      const {party} = await api('/'+made.code, made.host);
+      for (const device of [tv, phone]) {
+        await device.waitForFunction(id =>
+          JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').includes(id), party.historyId);
+      }
+    }
     await ctx.close();await phone.context().close();
     if(afterDark)console.log(`PASS: ${mode} labels After Hours 18+ on the TV and phones without covering anything`);
   }

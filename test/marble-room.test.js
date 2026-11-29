@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { marbleAction, marbleSnapshot, marbleWinners, newMarbleRoom } from '../marble-room.js';
 import { charges, createHeat, marbles, standings, useBoost, useJump } from '../public/marble-preview/heat.js';
@@ -98,15 +99,20 @@ test('only observed crossings count as winners, including exact ties', () => {
   assert.deepEqual(marbleWinners([{id:8,finished:true,finish:1490},{id:3,finished:true,finish:1400},{id:5,finished:true,finish:1400}]),[3,5]);
 });
 
-async function startServer(t, controlPhysicsClock = false) {
+async function startServer(t, controlPhysicsClock = false, env = {}) {
   // Only this isolated HTTP test process uses a controllable simulation clock.
   // Actual requests and room membership go through the unmodified application.
   const harness = `let now=0;
     Object.defineProperty(performance,'now',{value:()=>now});
-    process.on('message',value=>{ now=value; process.send(now); });`;
+    const readTime=Date.now;
+    process.on('message',value=>{
+      if (typeof value === 'number') now=value;
+      else Date.now=()=>readTime()+value.wallOffset;
+      process.send(value);
+    });`;
   const flags = controlPhysicsClock ? ['--import','data:text/javascript,'+encodeURIComponent(harness)] : [];
   const processServer = spawn(process.execPath,[...flags,'server.js'],{cwd:new URL('../',import.meta.url),
-    env:{...process.env,PORT:'0',PUBLIC_URL:'https://games.example'},stdio:['ignore','pipe','pipe','ipc']});
+    env:{...process.env,PORT:'0',PUBLIC_URL:'https://games.example',...env},stdio:['ignore','pipe','pipe','ipc']});
   t.after(() => { processServer.kill(); });
   const [banner] = await once(processServer.stdout,'data',{signal:AbortSignal.timeout(20_000)});
   const port = String(banner).match(/localhost:(\d+)/)[1];
@@ -119,7 +125,7 @@ async function startServer(t, controlPhysicsClock = false) {
     const ack = once(processServer,'message',{signal:AbortSignal.timeout(3000)});
     processServer.send(at);
     const [received] = await ack;
-    assert.equal(received,at);
+    assert.deepEqual(received,at);
   }
   return {api,clock};
 }
@@ -249,4 +255,100 @@ test('twelve authenticated drivers can run the physical course and a thirteenth 
   assert.deepEqual(finish.winners,finish.racers.filter(r=>r.finish===finish.racers[0].finish).map(r=>r.id));
   assert.equal((await call('/marble/rematch',host,{heat})).status,200);
   assert.equal((await call('/marble/pick',fan,{heat:heat+1,id:marbles[11].id})).status,200,'spectator may reserve a marble next race');
+});
+
+test('sealed marble grids, coupled heats and finish results resume on a new server clock', async t => {
+  const env = {ROOM_SEAL_KEY:randomBytes(32).toString('hex')};
+  const old = await startServer(t, true, env);
+  const fresh = await startServer(t, true, env);
+
+  async function grid() {
+    const {body:{code,host}} = await old.api('',null,{mode:'classic',category:'mixed',count:5,seconds:20,marblePreview:true});
+    const path = '/' + code;
+    const members = [];
+    for (const [id,name] of [[6,'Iris'],[10,'Rowan'],[2,'Jude']]) {
+      const {body:{key}} = await old.api(path+'/join',null,{name});
+      assert.equal((await old.api(path+'/marble/pick',key,{heat:1,id})).status,200);
+      members.push(key);
+    }
+    return {code,path,host,members};
+  }
+
+  async function carry(room) {
+    const {path,host,members} = room;
+    const response = await old.api(path+'/keep',host);
+    assert.equal(response.status,200);
+    const {room:sealed,faces,digest,revision} = response.body;
+    for (const key of [host,...members]) assert.ok(!JSON.stringify(response.body).includes(key));
+    assert.equal((await old.api(path+'/keep?revision='+revision+'&faces='+digest,host)).status,204);
+    assert.equal((await old.api(path+'/keep',members[0])).status,404);
+    assert.equal((await fresh.api(path+'/marble',members[1])).body.restoring,true);
+    assert.equal((await fresh.api('/restore',members[0],{room:sealed,faces})).status,403);
+    assert.equal((await fresh.api('/restore',host,{room:sealed,faces})).status,201);
+    assert.equal((await fresh.api('/restore',host,{room:sealed,faces})).body.restored,false);
+  }
+
+  const lobby = await grid();
+  await carry(lobby);
+  const queued = (await fresh.api(lobby.path+'/marble',lobby.host)).body;
+  assert.deepEqual(queued.picks.map(p=>p.id),[6,10,2]);
+  assert.ok(queued.joinUrl.endsWith('room='+lobby.code) && queued.qr.startsWith('data:image/png'));
+  assert.equal((await fresh.api(lobby.path+'/marble/start',lobby.members[1],{heat:1})).status,403);
+  assert.equal((await fresh.api(lobby.path+'/marble/start',lobby.host,{heat:1})).status,200);
+
+  const heat = await grid();
+  const path = heat.path+'/marble', [driver] = heat.members;
+  await old.clock(9000);
+  await old.api(path+'/start',heat.host,{heat:1});
+  assert.equal((await old.api(path+'/boost',driver,{heat:1,remaining:3})).status,200);
+  assert.equal((await old.api(path+'/jump',driver,{heat:1,remaining:3})).status,200);
+  const initial = (await old.api(heat.path+'/keep',heat.host)).body;
+  await old.clock(32013);
+  const continuing = await old.api(heat.path+'/keep?revision='+initial.revision+'&faces='+initial.digest,heat.host);
+  assert.equal(continuing.status,200,'the rolling field earns a fresh checkpoint without another input');
+  assert.equal(continuing.body.faces,undefined,'unchanged portraits are not resent');
+  const before = (await old.api(path,driver)).body;
+  await fresh.clock(241);
+  await carry(heat);
+  const resumed = (await fresh.api(path,driver)).body;
+  assert.equal(resumed.heat,before.heat);
+  assert.equal(resumed.own,6);
+  assert.equal(resumed.elapsed,before.elapsed);
+  assert.ok(resumed.clockVersion>before.clockVersion);
+  assert.deepEqual(resumed.racers,before.racers);
+  assert.equal((await fresh.api(path+'/boost',driver,{heat:1,remaining:3})).status,409);
+  for (const [server,time] of [[old,37229],[fresh,5457]]) {
+    await server.clock(time);
+    assert.equal((await server.api(path+'/boost',driver,{heat:1,remaining:2})).status,200);
+  }
+  await old.clock(220000);
+  await fresh.clock(188228);
+  const firstFinish = (await old.api(path,driver)).body;
+  const secondFinish = (await fresh.api(path,driver)).body;
+  assert.equal(secondFinish.phase,'finished');
+  assert.deepEqual(secondFinish.racers,firstFinish.racers,'same crossings, placements and collisions after resuming');
+  assert.deepEqual(secondFinish.winners,firstFinish.winners);
+
+  const final = await grid();
+  await old.api(final.path+'/marble/start',final.host,{heat:1});
+  await old.clock(420000);
+  const complete = (await old.api(final.path+'/marble',final.host)).body;
+  await carry(final);
+  const restored = (await fresh.api(final.path+'/marble',final.host)).body;
+  assert.equal(restored.phase,'finished');
+  assert.deepEqual(restored.racers,complete.racers);
+  const next = (await fresh.api(final.path+'/marble/rematch',final.host,{heat:1})).body;
+  assert.equal(next.heat,2);
+  assert.deepEqual(next.picks,[]);
+  assert.equal((await fresh.api(final.path+'/marble/pick',final.members[1],{heat:1,id:3})).status,409);
+  assert.equal((await fresh.api(final.path+'/marble/pick',final.members[1],{heat:2,id:3})).body.own,3);
+
+  const quiet = await grid();
+  const held = (await old.api(quiet.path+'/keep',quiet.host)).body;
+  await old.clock({wallOffset:11*60000});
+  const renewed = await old.api(quiet.path+'/keep?revision='+held.revision+'&faces='+held.digest,quiet.host);
+  assert.equal(renewed.status,200,'the open TV refreshes a quiet starting grid before the copy expires');
+  await fresh.clock({wallOffset:21*60000});
+  assert.equal((await fresh.api('/restore',quiet.host,{room:held.room,faces:held.faces})).status,410);
+  assert.equal((await fresh.api('/restore',quiet.host,{room:renewed.body.room,faces:held.faces})).status,201);
 });

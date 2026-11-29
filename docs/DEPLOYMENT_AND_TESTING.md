@@ -16,7 +16,7 @@ Open `http://localhost:3000` on the host computer. To join from phones on the sa
 
 ## Hosting
 
-This Express app must run as a long-lived Node.js service in its present architecture, because rooms are stored in a process-local `Map` and their state is lost on process restart. Do **not** assume a serverless deployment or multiple replicas will work correctly for one shared game session.
+Run one long-lived Node.js service. The process holds the authoritative room and its live connections. With room sealing configured, the open host TV holds an encrypted copy and returns it to the replacement process after a restart. Phones reconnect to the same room and keep their seats. Marble Race also keeps its grid, physics, remaining controls and finish order. Recovery needs a recent copy and the same server-side sealing configuration. [Room handover and recovery](ROOM_HANDOVER_2026-11-29.md)
 
 Set `PORT` to the port configured by the host, and set `PUBLIC_URL` to the canonical HTTPS origin (for example `https://games.example.com`) so QR and invite links have the correct trusted address.
 
@@ -43,4 +43,4 @@ Evaluate proxy and forwarded-host trust before a public launch, and never commit
 
 ## Known limitations
 
-Rooms, rate-limit buckets and player photos remain process-local and disappear on restart. Multiple Node replicas still cannot share one room. Automated 4-, 12- and 30-client regressions are useful correctness checks, but are not a production load test and do not validate the configured 300-player ceiling.
+A restart clears the process memory and rate-limit buckets. The host TV must stay open to bring the room back, including player photos in its separate sealed copy. A crash can lose actions after the last checkpoint. Parallel replicas have independent room maps and require a shared state and connection strategy before they can host one game. Automated 4-, 12- and 30-client regressions cover game correctness. The configured 300-player ceiling still needs a production-scale load test.

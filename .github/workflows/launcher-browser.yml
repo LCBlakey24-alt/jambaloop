@@ -14,6 +14,8 @@ on:
       - 'public/game-night*'
       - 'public/room-avatars.js'
       - 'server.js'
+      - 'room-handover.js'
+      - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
       - 'public/install-app.js'
       - 'public/sw.js'
@@ -188,6 +190,10 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
           node scripts/tv-all-modes.mjs
+      - name: Carry a TV and phone through a server restart mid-question (starts its own server)
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          RESTORE_PORT=32140 node scripts/room-restore-browser.mjs
       - name: Upload screen captures on success or failure
         if: always()
         uses: actions/upload-artifact@v4

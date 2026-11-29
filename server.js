@@ -9,13 +9,16 @@ import { onlyTvMovesOn, tvStepNote } from './public/captain-controls.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
-import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn } from './party-games.js';
+import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask } from './party-games.js';
+import { armForkReveal } from './fork-game.js';
+import { keepRoom, openKept, sealingKey } from './room-handover.js';
 import express from 'express';
 import QRCode from 'qrcode';
 import { newMarbleRoom, marbleAction, marbleSnapshot } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
+import { setTimeout as wait } from 'node:timers/promises';
 import { gzip } from 'node:zlib';
 import { difficultyQuestions } from './difficulty-questions.js';
 import { replayTimeline } from './public/race-replay.js';
@@ -44,7 +47,10 @@ const joinBudget = requestBudget(positiveSetting('JOINS_PER_ROOM_PER_MINUTE', 36
 const categories = [...questionCategories, 'mixed'];
 const token = () => randomBytes(18).toString('hex');
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
-app.use(express.json({ limit: '128kb' }));
+// A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
+const restorePath = '/api/rooms/restore';
+const gameJSON = express.json({ limit: '128kb' });
+app.use((req, res, next) => req.path === restorePath ? next() : gameJSON(req, res, next));
 app.use('/vendor', express.static(fileURLToPath(new URL('./node_modules/three/build/', import.meta.url))));
 app.use('/icons', express.static(fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url))));
 // The service worker and app manifest are checked for updates on every visit, so an installed
@@ -63,6 +69,25 @@ app.use('/api', (_req, res, next) => {
   res.set('X-Jambaloop-Build', serverBuild);
   next();
 });
+
+// Rooms survive a restart or deploy (issue #41, room-handover.js). The TV holds a sealed copy of its
+// room and gives it back to a new server. Off unless ROOM_SEAL_KEY is set.
+const sealKey = sealingKey();
+const serverInstance = randomBytes(9).toString('base64url');
+const serverStarted = Date.now();
+// For this long after starting, a phone or TV asking for a room this server does not have yet is told
+// to wait (503) rather than that the room has gone (404): its TV may be about to bring it back.
+const restoreWindowMs = positiveSetting('ROOM_RESTORE_WINDOW_MS', 3 * 60 * 1000);
+// Extra time on top of the usual reconnect window, so nobody is skipped as "gone" while phones find
+// the new server.
+const restoreGraceMs = 30_000;
+// Set once this server has handed its rooms over (a newer server has taken the traffic, or it is
+// shutting down). It then changes no room, so the copy the TV holds stays the latest.
+let movingOut = false;
+const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(seconds)).status(503)
+  .json({ error: 'Reconnecting to this room…', restoring: true });
+
+app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 
 // After Hours for the whole night: the switch on the game carousel. A game chosen without its full setup
 // form (from the carousel, the playlist or a quick replay) starts in After Hours when it has grown-up prompts
@@ -167,6 +192,7 @@ const invalidHistoryMessage = 'Your question history could not be loaded. Clear 
 app.post('/api/rooms', async (req, res) => {
   const retry = createBudget.retryIn(req.ip);
   if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
+  if (movingOut) return reconnectLater(res);
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
   const settings = readSettings(req.body);
   if (!settings) return res.status(400).json({ error: 'Choose a game mode, category, question count and timer.' });
@@ -199,9 +225,38 @@ app.post('/api/rooms', async (req, res) => {
   res.status(201).json({ code, host });
 });
 
+// The TV gives back the sealed copy of its room (see room-handover.js) after this server has started.
+app.post(restorePath, express.json({ limit: '4mb' }), async (req, res) => {
+  if (!sealKey) return res.status(404).json({ error: 'Room not found. Check the code and try again.' });
+  if (movingOut) return reconnectLater(res);
+  const retry = createBudget.retryIn(req.ip);
+  if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
+  let kept;
+  try { kept = openKept(sealKey, req.body?.room, req.body?.faces); }
+  catch (error) { return res.status(error.status ?? 400).json({ error: error.message }); }
+  if (req.get('x-game-key') !== kept.host) return res.status(403).json({ error: 'Only the TV that ran this room can bring it back.' });
+  const existing = rooms.get(kept.code);
+  if (existing) {
+    return existing.host === kept.host ? res.json({ code: kept.code, restored: false })
+      : res.status(409).json({ error: 'That room code is already in use.' });
+  }
+  if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
+  const room = kept.room;
+  reviveRoom(room, kept.sealedAt);
+  rooms.set(kept.code, room);
+  try { room.qr = await QRCode.toDataURL(room.joinUrl, { margin: 2, width: 220 }); }
+  catch { room.qr = undefined; }
+  console.log('Room brought back after a restart.');
+  res.status(201).json({ code: kept.code, restored: true });
+});
+
 app.use('/api/rooms/:code', (req, res, next) => {
   const room = rooms.get(req.params.code);
-  if (!room) return res.status(404).json({ error: 'Room not found. Check the code and try again.' });
+  if (!room) {
+    if (sealKey && req.get('x-game-key') && Date.now() - serverStarted < restoreWindowMs) return reconnectLater(res);
+    return res.status(404).json({ error: 'Room not found. Check the code and try again.' });
+  }
+  if (movingOut) return reconnectLater(res, 1);
   const key = req.get('x-game-key');
   const member = isRoomMember(room, key);
   res.locals.room = room;
@@ -1659,19 +1714,23 @@ app.post('/api/rooms/:code/welcome', (req, res) => {
   if (action === 'party') room.guides = true;
   // The TV normally ends the welcome. If it has gone away, the room moves on
   // by itself so phones are never left waiting on it.
-  clearTimeout(room.welcomeTimer);
-  if (to) {
-    const limit = Number(process.env.WELCOME_LIMIT_MS) || { playing: 100_000, asking: 90_000, skipping: 20_000 }[to];
-    room.welcomeTimer = setTimeout(() => roomTask(room, 'welcome', () => {
-      if (room.welcome !== to) return;
-      room.welcome = undefined;
-      publish(room);
-    }), limit);
-    room.welcomeTimer.unref?.();
-  }
+  armWelcome(room);
   publish(room);
   res.sendStatus(204);
 });
+
+function armWelcome(room) {
+  clearTimeout(room.welcomeTimer);
+  const to = room.welcome;
+  if (!to) return;
+  const limit = Number(process.env.WELCOME_LIMIT_MS) || { playing: 100_000, asking: 90_000, skipping: 20_000 }[to];
+  room.welcomeTimer = setTimeout(() => roomTask(room, 'welcome', () => {
+    if (room.welcome !== to) return;
+    room.welcome = undefined;
+    publish(room);
+  }), limit);
+  room.welcomeTimer.unref?.();
+}
 
 // The lobby's shared game carousel: the captain (or TV) scrolls it and every
 // screen follows. { mode } moves it; { open: true } reopens it from a lobby.
@@ -1812,6 +1871,119 @@ setInterval(() => {
     }
   }
 }, 12000).unref();
+
+// ---- Keeping rooms across a restart (room-handover.js) ----
+
+// The sealed copy for this room's current revision, made at most once per change.
+function currentKeep(room) {
+  if (room.kept?.revision === room.revision && room.keptFaces) return room.kept;
+  const sealed = keepRoom(sealKey, room, { previousFaces: room.keptFaces?.digest });
+  if (sealed.faces || !room.keptFaces) room.keptFaces = { digest: sealed.digest, sealed: sealed.faces };
+  if (sealed.skipped.length && !room.keepWarned) {
+    room.keepWarned = true;
+    console.warn('Room copy left out:', sealed.skipped.slice(0, 5).join(', '));
+  }
+  room.kept = { revision: room.revision, room: sealed.room, digest: sealed.digest };
+  return room.kept;
+}
+
+const keepBody = (room, kept, haveFaces) => ({ code: room.code, revision: kept.revision, room: kept.room, digest: kept.digest,
+  ...(haveFaces === kept.digest ? {} : { faces: room.keptFaces.sealed }) });
+
+// The TV asks for its copy every few seconds. ?revision= and ?faces= say what it already holds.
+app.get('/api/rooms/:code/keep', (req, res) => {
+  const { room, key } = res.locals;
+  if (!sealKey || key !== room.host || room.marble) return res.status(404).json({ error: 'Nothing is kept for this room.' });
+  if (req.query.revision === String(room.revision) && req.query.faces === room.keptFaces?.digest) return res.sendStatus(204);
+  res.json(keepBody(room, currentKeep(room), req.query.faces));
+});
+
+// Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
+// everyone, the clock moved on by the time the room was away, and its timers running again.
+function reviveRoom(room, sealedAt, now = Date.now()) {
+  room.clients = new Map();
+  room.liveConnections = new Map();
+  if (!(room.lastSeen instanceof Map)) room.lastSeen = new Map();
+  for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
+  room.updated = now;
+  room.presence = undefined;
+  const gap = Math.max(0, now - sealedAt);
+  if (room.ends && !room.pausedAt) {
+    room.ends += gap;
+    if (room.opened) room.opened += gap;
+  }
+  if (room.motion?.ends) room.motion.ends += gap;
+  if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
+  if (room.ceremony?.starts) room.ceremony.starts += gap;
+  if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
+  for (const field of ['unmaskAt', 'frozenUntil', 'placedAt']) if (Number.isFinite(room.party?.[field])) room.party[field] += gap;
+  room.clockVersion = (room.clockVersion ?? 0) + 1;
+  // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
+  if (room.race) room.race.lastWall = performance.now();
+  resumeTimers(room, now);
+}
+
+function resumeTimers(room, now = Date.now()) {
+  const live = !['lobby', 'finished'].includes(room.phase);
+  if (room.ends && !room.pausedAt && live && (room.phase === 'question' || partyModes.includes(room.mode)))
+    watchDeadline(room, () => room.phase === 'question' ? reveal(room) : expireParty(room, publish));
+  if (room.phase === 'rolling' && room.motion) {
+    room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), Math.max(0, (room.motion.ends ?? now) - now));
+  }
+  scheduleReveal(room);
+  if (room.phase === 'reveal' && room.estimateReveal && !room.estimateReveal.skipped) scheduleEstimateStages(room);
+  const show = room.replayShow;
+  if (show && show.until > now) {
+    setTimeout(() => roomTask(room, 'replay end', () => { if (room.replayShow === show) publish(room); }), show.until - now + 50).unref();
+  }
+  if (room.briefing) setBriefing(room, room.briefing);
+  armWelcome(room);
+  if (room.mode === 'tracks') armForkReveal(room, publish);
+  armBluffUnmask(room, publish);
+}
+
+// Hand every room over: give each TV a final copy down its live stream, close every stream so the phones
+// and TV reconnect (to the new server, once it has the traffic) and change nothing more here.
+function moveOut(reason) {
+  if (movingOut || !sealKey) return;
+  movingOut = true;
+  console.log('Handing rooms over:', reason);
+  for (const room of rooms.values()) roomTask(room, 'hand over', () => {
+    stopDeadline(room);
+    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
+    clearEstimateTimers(room);
+    const line = room.marble ? '' : JSON.stringify({ $keep: keepBody(room, currentKeep(room)) }) + '\n';
+    for (const [client, key] of room.clients) {
+      if (client.destroyed || client.writableEnded) continue;
+      if (line && key === room.host) client.write(line);
+      client.end();
+    }
+  });
+}
+
+// On Render a deploy starts the new server, moves the traffic to it, and only stops this one a minute
+// later. So this server checks, while games are on, whether its public address is now answered by a
+// newer server, and hands over as soon as it is.
+const handoverUrl = process.env.ROOM_HANDOVER_URL ?? process.env.RENDER_EXTERNAL_URL;
+async function checkHandover() {
+  if (!sealKey || !handoverUrl || movingOut || ![...rooms.values()].some(room => room.clients.size)) return;
+  try {
+    const response = await fetch(new URL('/api/instance', handoverUrl), { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return;
+    const { instance, started } = await response.json();
+    if (typeof instance === 'string' && instance !== serverInstance && Number(started) > serverStarted) moveOut('a newer server has taken over');
+  } catch {
+    // Unreachable for now: try again next time.
+  }
+}
+if (sealKey && handoverUrl) setInterval(checkHandover, positiveSetting('ROOM_HANDOVER_POLL_MS', 10_000)).unref();
+if (sealKey) {
+  for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
+    moveOut('shutting down');
+    // A moment for the final copies to reach the TVs, then stop.
+    wait(1000, undefined, { ref: false }).then(() => process.exit(0));
+  });
+}
 
 const server = app.listen(port, '0.0.0.0', () => console.log(`Quiz Club listening on http://localhost:${server.address().port}`));
 // Keep idle connections open longer than a proxy in front of the server (Render's) or a client reusing them.

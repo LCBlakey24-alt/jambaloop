@@ -4,6 +4,7 @@ import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
 
 const summaries = {
+  gridgambit: 'Take turns picking an unused square from six random topics and six levels. Only the picker answers. Correct answers earn 100 times the level. Misses and skips use the square for zero. After all 36 squares, the highest total wins and tied leaders share victory.',
   soclose: 'Scroll or enter a number privately. The closest estimate earns 100 points; an exact answer earns 200. Ties share the same award.',
   classic: 'Choose a topic, answer on your phone, and compete for the highest score.',
   wheel: 'The host spins for a category before each question. Everyone answers on their phone.',
@@ -91,6 +92,11 @@ export function practiceView(practice, escape) {
 }
 
 const demonstrations = {
+  gridgambit: [
+    ['Pick a square', 'Choose an unused topic and level. This practice square puts 100 points on the table.', ['Maths & Numbers · Level 1']],
+    ['Your question', 'How many corners does a square have?', ['3', '5', '4', '6']],
+    ['Square closed', 'A square has four corners. A correct level 1 answer earns 100 points. A miss earns zero. Either way, the square closes and the turn passes.', []],
+  ],
   board: [
     ['Your team is up', 'A roll moves your piece and tells you how many points this question is worth.', ['Roll the practice die']],
     ['You rolled a 4', 'Your piece moves four spaces and the landing tile picks the genre. It’s a level 4 question worth four base points.', ['Try an answer']],

@@ -4,7 +4,9 @@ Jambaloop is an original multiplayer browser-game product within the planned **R
 
 This is an active development project. Draft pull requests are not necessarily deployed to the live website; always check the branch and GitHub Actions before assuming a feature is published. See [the publisher and brand guide](docs/ROOKIE_QUEST_GAMES_JAMBALOOP_BRAND.md).
 
-This development branch includes 26 games with a big-screen host, phone controllers and game-specific player limits. Some trivia paths are configured for large rooms, but the 300-player ceiling is not a verified load-test result. The question library includes multiple-choice, true-or-false, closest-number, and put-in-order formats, plus separate original prompt banks for the newer game-show modes. Choose from Jambaloop Classic, Christmas, Neon Arcade, and Winter Lodge visual styles. Christmas is a selectable category. Turn on **Include Christmas questions** to add it to Mixed Bag, Spin the Wheel, or Board Race.
+This development branch includes 27 games with a big-screen host, phone controllers and game-specific player limits. Some trivia paths are configured for large rooms, but the 300-player ceiling is not a verified load-test result. The question library includes multiple-choice, true-or-false, closest-number, and put-in-order formats, plus separate original prompt banks for the newer game-show modes. Choose from Jambaloop Classic, Christmas, Neon Arcade, and Winter Lodge visual styles. Christmas is a selectable category. Turn on **Include Christmas questions** to add it to Mixed Bag, Spin the Wheel, or Board Race.
+
+**Grid Gambit** seats 2–12 individual players. Six random topics fill the columns of a shared board. On your turn, choose one of six difficulty levels and answer on your phone for 100–600 points. A wrong answer closes the square for zero. The highest total after 36 squares wins, with tied leaders sharing victory.
 
 **Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
@@ -31,7 +33,7 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 
 The [full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) records the original plan. This branch now includes recorded Double Act introductions, game guides and selected public stage and prompt narration. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. The two presenters are original characters. Private roles, ballots and clues remain excluded from public narration.
 
-All 26 games on this branch have a narrated how-to film with English captions. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
+All 27 games on this branch have a narrated how-to film with English captions. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
 
 ### Future feature — optional player profiles and lifetime game stats
 

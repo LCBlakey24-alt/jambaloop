@@ -95,3 +95,7 @@ The square Marble Race cover, panoramic room backdrop and quiet contour-map pane
 The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours and type, with small functional props where needed. A player joining a room never needs to download the full TV set.
 
 The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares its main WebP as `--live-set` in its family stylesheet. Existing interface colours and layouts remain available while artwork loads.
+
+## Grid Gambit display lettering
+
+Grid Gambit uses the Latin cut of Young Serif Regular, self-hosted at `public/fonts/youngserif.woff2`. The original authors released it under the SIL Open Font License 1.1. Its copyright and licence are included in `public/fonts/youngserif-OFL.txt`. Other character sets fall back to the house fonts. [Young Serif project](https://github.com/noirblancrouge/YoungSerif) · [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/youngserif)

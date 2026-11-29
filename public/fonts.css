@@ -40,3 +40,5 @@
 @font-face { font-family: 'Show SoClose'; font-weight: 600; font-display: swap; src: url('/fonts/ibmplexmono.woff2') format('woff2'); }
 
 @font-face { font-family: 'Show MoreLess'; font-weight: 700; font-display: swap; src: url('/fonts/sora.woff2') format('woff2'); }
+
+@font-face { font-family: 'Show GridGambit'; font-weight: 400; font-display: swap; src: url('/fonts/youngserif.woff2') format('woff2'); }

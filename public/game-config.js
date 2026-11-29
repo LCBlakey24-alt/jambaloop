@@ -60,6 +60,7 @@ export const modes = [
   ['dontlook', 'Don’t Look!', 'Turn your back to the TV. Your team gets the word across in three rounds: speaking only, actions only, then anything goes.', 'eye-off', '#ff5fa2'],
   ['sketch', 'Sketch Sprint', 'One person draws a secret prompt live; everyone else races to guess it.', 'paintbrush', '#a4dcff'],
   ['moreless','More or Less','Compare two choices and pick which has more or less. Play for points or survive elimination.', 'scale', '#80e9da'],
+  ['gridgambit', 'Grid Gambit', 'Take turns choosing from six topics. Risk a harder square for up to 600 points before the board runs out.', 'grid-3x3', '#ffcd72'],
   ['debate','Floor Time','Two speakers, two sides. Win the audience over in sixty seconds.', 'mic', '#ffa889'],
 ];
 
@@ -131,6 +132,7 @@ export function questionCounts(mode, format, category) {
   if (mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
   if (mode === 'wayoff') return [5];
+  if (mode === 'gridgambit') return [36];
   if (mode === 'brain') return [5, 7, 10];
   if (mode === 'moreless') return [3, 5, 7, 10];
   if (mode === 'topanswers') return [3, 5, 7];
@@ -165,11 +167,11 @@ export const estimateShows = ['soclose', 'wayoff'];
 export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
-export const partyModes = ['moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = ['gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
-export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclose'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
+export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5
   : mode === 'catchup' ? 2
@@ -183,7 +185,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : ['quizrace','soclo
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'debate' ? 12 : mode === 'quizrace' ? 12
+  ['debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16
   : mode === 'catchup' ? 30
@@ -193,6 +195,12 @@ export const maximumPlayers = (mode, playStyle) =>
   : ['brain', 'topanswers', 'rare', 'moreless'].includes(mode) ? 30
   : mode === 'board' && playStyle === 'individual' ? BOARD_PIECES
   : roomCapacity;
+// Room capacity is a configurable ceiling; smaller, game-specific limits are
+// meaningful on a tile before the group chooses to host.
+export function playerRange(mode) {
+  const min = minimumPlayers(mode), max = maximumPlayers(mode);
+  return max === roomCapacity ? `${min}+` : `${min}–${max}`;
+}
 export const capacityError = (mode, playStyle, players) => {
   const limit = maximumPlayers(mode, playStyle);
   if (players <= limit) return undefined;

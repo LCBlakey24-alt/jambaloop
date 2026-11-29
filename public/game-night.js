@@ -58,7 +58,7 @@ export function queuedSettings(mode, theme) {
   const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
-    seconds: 20, autoReveal: true,
+    seconds: mode === 'gridgambit' ? 0 : 20, autoReveal: mode !== 'gridgambit',
     playStyle: defaultPlayStyle(mode), teamCount: mode === 'tracks' ? 2 : 4,
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,

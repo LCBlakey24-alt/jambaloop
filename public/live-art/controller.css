@@ -1,3 +1,9 @@
+.game.player-only[data-mode="gridgambit"] { --hand-scene: url('/live-art/phone/gridgambit.webp'); --hand-mark: 40% 100%; --hand-radius: 10px 3px 10px 3px; }
+html body .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon {
+  background: var(--id-bg2) url('/scenes/gridgambit-mark.svg') center / 78% no-repeat !important;
+}
+
+
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */
 .game.player-only .race-driver-view {

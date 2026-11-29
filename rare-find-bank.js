@@ -1,5 +1,6 @@
 // Closed, inspectable answer sets. These are original prompts, not third-party quiz text.
 // Links point to official source material where subject matter warrants it.
+import {rareReferencePack} from './rare-find-reference-pack.js';
 import panels from './rare-panel-data.json' with {type:'json'};
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
@@ -70,6 +71,10 @@ add('cardinal-points','General','Name a cardinal compass direction.',['North','E
 add('matter-basic','Science','Name a state of matter from the three-state school model.',['Solid','Liquid','Gas']);
 add('polygons-three-eight','Maths','Name a common polygon with between three and eight sides (inclusive).',['Triangle','Quadrilateral','Pentagon','Hexagon','Heptagon','Octagon'],null,{Quadrilateral:['Four-sided polygon','Square','Rectangle','Rhombus','Parallelogram','Trapezium','Trapezoid','Kite'],Heptagon:['Septagon']});
 add('rainbow-colours','General','Name a colour in the traditional seven-colour rainbow mnemonic.',['Red','Orange','Yellow','Green','Blue','Indigo','Violet']);
+for (const entry of rareReferencePack) {
+  catalog.push(Object.freeze({...entry, answers:Object.freeze([...entry.answers]), aliases:Object.freeze({...entry.aliases}),
+    verifiedOn:'2026-11-29', status:'verified', historyId:questionHistoryId(entry.prompt)}));
+}
 export const rareFindBank=Object.freeze(catalog);
 export function answerMapFor(prompt){
  const result=new Map();

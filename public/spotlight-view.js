@@ -1,3 +1,4 @@
+import { questionLevelBadge } from './question-level.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
 import { face } from './player-face.js';
@@ -25,7 +26,7 @@ function questionPanel(party,escape) {
   const question=party.question;
   if(!question) return '';
   return '<div class="spotlight-question"><span class="spotlight-topic">'+escape(party.topic||'MIXED BAG')+
-    '</span><h2>'+escape(question.prompt)+'</h2></div>';
+    '</span> '+questionLevelBadge(question.difficulty)+'<h2>'+escape(question.prompt)+'</h2></div>';
 }
 
 function optionsPanel(party,phase,{host,escape}) {

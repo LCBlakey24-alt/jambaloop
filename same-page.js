@@ -4,6 +4,7 @@ import { questionHistoryId } from './public/question-history.js';
 import {v2Samepage} from './creative-expansion-v2.js';
 import {samepageV4} from './creative-expansion-v4.js';
 import {samepageV5} from './creative-expansion-v5.js';
+import {samepageV6} from './creative-expansion-v6.js';
 import {afterHoursSamePage} from './after-hours.js';
 
 // Original creative prompts. No survey statistics or factual claims are required.
@@ -67,6 +68,7 @@ export const samePagePrompts = Object.freeze([
   ...v2Samepage,
   ...samepageV4,
   ...samepageV5,
+  ...samepageV6,
 ]);
 
 export function normaliseSamePageAnswer(value) {

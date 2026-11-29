@@ -165,3 +165,12 @@
   background:linear-gradient(90deg,#12382fea,#12382fc9 56%,#12382f95),
     url('/live-art/phone/gridgambit.webp') right center/cover;opacity:.94}
 .gg-controls > .gg-back {min-height:44px;font-size:14px}
+.gg-phone .gg-sign {margin-right:0}
+.gg-phone .gg-personal {margin-left:auto}
+.gg-verdict b small {font:600 .42em var(--gg-number)}
+.gg-source {display:inline-flex;align-items:center;gap:.35em;margin-right:auto;min-height:44px;overflow-wrap:anywhere;
+  color:var(--gg-mint);font:600 clamp(13px,1.1vw,18px)/1.3 'House Sans',system-ui,sans-serif;text-underline-offset:3px}
+.gg-source:focus-visible {outline:3px solid var(--gg-gold);outline-offset:2px}
+/* Game transitions may move the ticket; thumb targets keep their full footprint. */
+.game.player-only[data-mode="gridgambit"].phase-enter > .gg-stage {animation:none!important;transform:none!important}
+.gg-phone .gg-answer,.gg-phone .gg-choice,.gg-phone .gg-back {min-height:48px}

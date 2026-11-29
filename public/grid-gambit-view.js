@@ -17,7 +17,7 @@ function header(state, host) {
   const party = state.party;
   const final = state.phase === 'finished';
   return `<header class="gg-head">
-    <span class="gg-sign"><i aria-hidden="true"></i><span>Grid <b>Gambit</b></span></span>
+    <span class="gg-sign"${host ? '' : ' aria-hidden="true"'}><i aria-hidden="true"></i>${host ? '<span>Grid <b>Gambit</b></span>' : ''}</span>
     <span class="gg-readout">${final ? 'Final scores' : `Turn <b>${party.turn}</b>`}</span>
     ${host && !final ? `<span class="gg-readout"><b>${party.remaining}</b> tiles left</span>` : ''}
     ${!host && state.player ? `<span class="gg-personal" aria-label="Your score, ${score(state.player.score)} points">${score(state.player.score)} <small>pts</small></span>` : ''}
@@ -106,6 +106,17 @@ function choices(party, active, reveal, escape, pending) {
     }).join('')}</div></div>`;
 }
 
+function sourceLink(reference, escape) {
+  if (!reference) return '';
+  try {
+    const url = new URL(reference);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    return `<a class="gg-source" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">Source · ${escape(url.hostname.replace(/^www\./,''))} <span aria-hidden="true">↗</span></a>`;
+  } catch {
+    return '';
+  }
+}
+
 function follow(party, escape) {
   return `<div class="gg-follow" data-gg-follow>
     <span class="gg-player-seal">${face(party.active)}</span>
@@ -148,14 +159,14 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     } else content += follow(party,escape);
   } else if (state.phase === 'grid-reveal') {
     const result = party.result ?? {};
-    const subject = active ? 'You' : name;
-    const verdict = result.skipped ? 'Turn skipped' : result.points ? subject+' earned '+score(result.points)+' points' : subject+' scored 0';
-    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'}</b><strong>${verdict}</strong></div>`;
+    const verdict = result.skipped ? 'Turn skipped' : result.points ? (active ? 'You got it right!' : name+' got it right!') : (active ? 'Your answer missed' : name+' missed this one');
+    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong></div>`;
     if (host) content += choices(party,false,true,escape,false);
     else if (party.question && Number.isInteger(result.correct)) {
       content += `<div class="gg-reveal-phone"><small>Correct answer</small><p>${escape(party.question.options[result.correct])}</p></div>`;
     }
-    if (canControl) controls = `<button type="button" class="gg-next" data-action="advance">${party.remaining ? 'Next turn' : 'Final scores'} <span aria-hidden="true">→</span></button>`;
+    if (host) controls = sourceLink(party.question?.source,escape);
+    if (canControl) controls += `<button type="button" class="gg-next" data-action="advance">${party.remaining ? 'Next turn' : 'Final scores'} <span aria-hidden="true">→</span></button>`;
   } else return '';
   if (host && ['grid-question','grid-pick'].includes(state.phase)) {
     if (party.canSkip) controls = `<div class="gg-disconnected"><span>${name} disconnected</span><button type="button" class="gg-next" data-action="grid-skip">Skip turn</button></div>`;

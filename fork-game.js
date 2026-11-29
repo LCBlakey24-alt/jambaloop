@@ -114,14 +114,23 @@ function lockPlacement(room, publish) {
   // the host moves on or the beat times out.
   party.placedSlot=slot;
   room.phase='party-placed';
-  clearTimeout(room.forkTimer);
-  const game=room.game,index=room.index;
-  room.forkTimer=setTimeout(()=>roomTask(room,'fork reveal',()=>{
-    if(room.game===game&&room.index===index&&room.party===party&&party.placedSlot===slot)continuePlacement(room,publish);
-  }),FORK_REVEAL_MS);
-  room.forkTimer.unref?.();
+  party.placedAt=Date.now();
+  armForkReveal(room,publish);
   publish(room);
   return true;
+}
+
+// The reveal beat moves on by itself. Also re-armed when a room is brought back after a restart.
+export function armForkReveal(room,publish) {
+  const party=room.party;
+  clearTimeout(room.forkTimer);
+  if(!party||room.phase!=='party-placed')return;
+  const game=room.game,index=room.index,slot=party.placedSlot;
+  const left=Math.max(0,(party.placedAt??Date.now())+FORK_REVEAL_MS-Date.now());
+  room.forkTimer=setTimeout(()=>roomTask(room,'fork reveal',()=>{
+    if(room.game===game&&room.index===index&&room.party===party&&party.placedSlot===slot)continuePlacement(room,publish);
+  }),left);
+  room.forkTimer.unref?.();
 }
 
 function continuePlacement(room, publish) {

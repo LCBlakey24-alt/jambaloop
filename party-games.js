@@ -112,6 +112,13 @@ function settleBluff(room) {
   for(const [key,points] of party.earned){const player=room.players.get(key);if(player)player.score+=points;}
 }
 
+// The unmasking lands by itself. Also re-armed when a room is brought back after a restart.
+export function armBluffUnmask(room,publish) {
+  const party=room.party;
+  if(BLUFF_UNMASK_MS<=0||room.mode!=='bluff'||room.phase!=='party-reveal'||!party||party.settled||party.unmaskAt===undefined)return;
+  setTimeout(()=>{if(room.party===party&&room.phase==='party-reveal'){settleBluff(room);publish(room);}},Math.max(0,party.unmaskAt-Date.now())+60).unref();
+}
+
 function advanceBluff(room,publish) {
   const party=room.party;
   if(!party)return;
@@ -148,9 +155,9 @@ function advanceBluff(room,publish) {
     record(party.liar).fooled+=party.fooled;
     if(party.escaped)record(party.liar).escapes++;
     party.unmaskAt=Date.now()+BLUFF_UNMASK_MS;
-    if(BLUFF_UNMASK_MS>0)setTimeout(()=>{if(room.party===party&&room.phase==='party-reveal'){settleBluff(room);publish(room);}},BLUFF_UNMASK_MS+60).unref();
     room.phase='party-reveal';
     settleBluff(room);
+    armBluffUnmask(room,publish);
   }else if(room.phase==='party-reveal'){
     // Nobody can skip past the unmasking: the next round waits for it.
     if(Date.now()<party.unmaskAt)return;

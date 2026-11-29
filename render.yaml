@@ -19,3 +19,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Rooms survive deploys and restarts (issue #41, room-handover.js): the secret that seals the copy of
+      # each room the TV holds. Render generates it; never commit or share its value. Without it rooms are
+      # not kept and a deploy ends games in progress, as before.
+      - key: ROOM_SEAL_KEY
+        generateValue: true

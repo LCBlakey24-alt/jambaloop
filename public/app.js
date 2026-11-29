@@ -23,7 +23,7 @@ import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSched
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, clearRoomKeep, roomKeep, saveRoomKeep, saveRoomSession } from './room-session.js';
 import {readQuestionHistory, rememberQuestion} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
@@ -823,8 +823,10 @@ async function api(path, body, key = session?.key) {
   const response = await fetch('/api/rooms' + path, { method: body === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
   noteBuild(watchBuild, response);
   if (!response.ok) {
-    const error = new Error((await response.json().catch(() => ({}))).error ?? 'Could not connect. Please try again.');
+    const body = await response.json().catch(() => ({}));
+    const error = new Error(body.error ?? 'Could not connect. Please try again.');
     error.status = response.status;
+    error.restoring = body.restoring === true;
     throw error;
   }
   if (response.status !== 204) return response.json();
@@ -2001,8 +2003,71 @@ function browseTo(mode) {
   api('/' + session.code + '/browse', { mode, game: state.game }).catch(showGameError);
 }
 
+// ---- The TV's sealed copy of its room (room-handover.js on the server) ----
+// The TV holds the latest copy, in memory and in storage, and gives it back if the server restarts, so a
+// deploy never ends a game. Only the TV asks for it; phones just wait while it is brought back.
+let keptRoom;
+let keepAsked = 0;
+let keepUnsupported = false;
+let restoring;
+
+function holdKeep(code, body) {
+  if (!body?.room || body.code !== code) return;
+  const previous = keptRoom?.code === code ? keptRoom : roomKeep(code);
+  keptRoom = { code, room: body.room, revision: body.revision, digest: body.digest,
+    faces: body.faces ?? (previous?.digest === body.digest ? previous.faces : undefined) };
+  saveRoomKeep(keptRoom);
+}
+
+async function askForKeep() {
+  const current = session;
+  if (!current?.host || !state || reconnecting || keepUnsupported || Date.now() - keepAsked < 4000) return;
+  keepAsked = Date.now();
+  const held = keptRoom?.code === current.code ? keptRoom : roomKeep(current.code);
+  const query = new URLSearchParams({ revision: String(held?.revision ?? ''), faces: held?.faces ? held.digest ?? '' : '' });
+  try {
+    const response = await fetch('/api/rooms/' + current.code + '/keep?' + query, { headers: { 'x-game-key': current.key }, signal: AbortSignal.timeout(8000) });
+    if (response.status === 404) keepUnsupported = true;
+    if (response.status !== 200 || current !== session) return;
+    holdKeep(current.code, await response.json());
+  } catch {
+    // The next ask tries again.
+  }
+}
+
+/** Give the server the TV's copy of its room. True while it is being or has been brought back. */
+function bringBack(current) {
+  if (!current.host) return false;
+  const held = keptRoom?.code === current.code ? keptRoom : roomKeep(current.code);
+  if (!held) return false;
+  if (restoring) return true;
+  restoring = fetch('/api/rooms/restore', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-game-key': current.key },
+    body: JSON.stringify({ room: held.room, faces: held.faces }), signal: AbortSignal.timeout(15000),
+  }).then(async response => {
+    noteBuild(watchBuild, response);
+    // 503: the server is still handing over or starting, so the next reconnect tries again.
+    if (response.ok || response.status === 503 || response.status === 429) return response.ok;
+    // The copy cannot be used (too old, altered, another server key): stop trying it.
+    if (keptRoom?.code === current.code) keptRoom = undefined;
+    clearRoomKeep();
+    return false;
+  }).catch(() => undefined).then(back => {
+    restoring = undefined;
+    if (current !== session) return;
+    if (back === false && !roomKeep(current.code)) connectionError(Object.assign(new Error('Room not found. Check the code and try again.'), { status: 404 }), current);
+    else { nextConnect = 0; refresh(); }
+  });
+  return true;
+}
+
 function connectionError(error, current) {
   if (current !== session) return;
+  // The server has restarted without this room: the TV brings it back, and everyone else waits.
+  if ((error.status === 404 || error.restoring) && bringBack(current)) {
+    setConnectionStatus(true);
+    return;
+  }
   if ([403, 404].includes(error.status)) {
     if (!current.host) forgetPlayer(current.code);
     leave();
@@ -2067,7 +2132,10 @@ async function connect() {
       while ((newline = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, newline);
         buffer = buffer.slice(newline + 1);
-        if (line) receive(JSON.parse(line), current);
+        if (!line) continue;
+        const message = JSON.parse(line);
+        if (message.$keep) holdKeep(current.code, message.$keep);
+        else receive(message, current);
       }
     }
   } catch {
@@ -3054,6 +3122,7 @@ setInterval(() => {
     if (Date.now() - lastPoll >= 3500) refresh();
     if (Date.now() >= nextConnect) connect();
   } else if (Date.now() - lastUpdate > 2500 && !streamReady) refresh();
+  askForKeep();
 }, 1000);
 setInterval(() => {
   updateTimer();

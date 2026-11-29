@@ -50,7 +50,47 @@ export function saveRoomSession(session) {
   }
 }
 
+// The sealed copy of the TV's room that the server hands it (room-handover.js on the server). The TV
+// cannot read it; it only gives it back if the server restarts, so the game carries on. Kept with the
+// session, and in the TV app's local storage too, so a reloaded page still has it.
+const keepKey = 'jambaloop-room-keep';
+const validKeep = kept => typeof kept?.code === 'string' && /^\d{6}$/.test(kept.code) && typeof kept.room === 'string' && kept.room.length > 0;
+
+export function saveRoomKeep(kept) {
+  if (!validKeep(kept)) return;
+  const text = JSON.stringify(kept);
+  try { sessionStorage.setItem(keepKey, text); } catch {
+    // Too large or no storage: the copy held in memory still works while the page stays open.
+  }
+  if (inTvApp()) {
+    try { localStorage.setItem(keepKey, text); } catch {
+      // As above.
+    }
+  }
+}
+
+export function roomKeep(code) {
+  for (const read of [() => sessionStorage.getItem(keepKey), () => inTvApp() ? localStorage.getItem(keepKey) : null]) {
+    try {
+      const kept = JSON.parse(read() ?? 'null');
+      if (validKeep(kept) && kept.code === code) return kept;
+    } catch {
+      // Unavailable storage: nothing kept.
+    }
+  }
+}
+
+export function clearRoomKeep() {
+  try { sessionStorage.removeItem(keepKey); } catch {
+    // Nothing kept.
+  }
+  try { localStorage.removeItem(keepKey); } catch {
+    // Nothing kept.
+  }
+}
+
 export function clearRoomSession() {
+  clearRoomKeep();
   try { sessionStorage.removeItem(sessionKey); } catch {
     // The in-memory session is managed by the app.
   }

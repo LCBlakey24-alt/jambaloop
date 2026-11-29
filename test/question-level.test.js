@@ -55,7 +55,9 @@ test('Quiz Race difficulty selects within both the chosen topic and skill band, 
       assert.ok(pool.length > 0 && pool.length <= 160, category);
       assert.ok(pool.every(q => q.category === category && q.difficulty >= min && q.difficulty <= max));
       const seen = new Set(pool.slice(1).map(q => questionHistoryId(q.prompt)));
-      assert.equal(makeRaceQuestions(category, tier, true, seen)[0].prompt, pool[0].prompt);
+      const next = makeRaceQuestions(category, tier, true, seen)[0];
+      assert.equal(triviaFactId(next.prompt), triviaFactId(pool[0].prompt));
+      assert.ok(next.category === category && next.difficulty >= min && next.difficulty <= max);
     }
   }
   const mixed = makeRaceQuestions('mixed', 'mixed', false);

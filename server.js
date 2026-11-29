@@ -104,6 +104,11 @@ function readSettings(body = {}) {
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
   const bluffDiscussion = body?.bluffDiscussion ?? false;
   if (mode === 'bluff' && typeof bluffDiscussion !== 'boolean') return;
+  // Older controllers send the hidden quiz count for Hot Potato. Match length
+  // has its own field so a legacy count of five still creates one potato.
+  const potatoRounds = body?.potatoRounds ?? 1;
+  const potatoSeconds = body?.potatoSeconds ?? 120;
+  if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![60, 120, 180].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
@@ -130,8 +135,8 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
-    seconds, autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
+  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds, autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
 
@@ -430,7 +435,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
-    lockIns, lockCount, lockRight,
+    lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? room.remaining : undefined,
     out: room.mode === 'wayoff' && player ? player.lives === 0 : undefined,
@@ -542,7 +547,9 @@ const compareTeams = (mode, spaces) => mode === 'board' ? compareBoardTeams(spac
 // Hot Potato awards no points: whoever is caught holding it finishes last and
 // everyone else shares first. Ranking by score would tie the whole room, so the
 // caught player used to collect a win and three Game Night stars.
-const caughtHolder = room => room.mode === 'potato' ? room.players.get(room.party?.holder)?.id : undefined;
+const potatoMatch = room => room.mode === 'potato' && room.count > 1;
+const byCatches = room => (a, b) => (room.party?.catches?.get(a.id) ?? 0) - (room.party?.catches?.get(b.id) ?? 0);
+const caughtHolder = room => room.mode === 'potato' && !potatoMatch(room) ? room.players.get(room.party?.holder)?.id : undefined;
 
 // A Quiz Race league: points for every placing over three races, one on each circuit. The table is ordered by
 // points, then by the most recent race, so there is always one champion.
@@ -567,12 +574,14 @@ function finishLeagueRace(room) {
 }
 
 function rankings(room) {
+  if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
   if (room.mode === 'quizrace' && room.race) return racePlacings(room.race).map(r => [...room.players.values()].find(p => p.id === r.id));
   return caughtLast([...room.players.values()], comparePlayers, caughtHolder(room));
 }
 
 function finishRanks(room, rows, compare) {
+  if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
   return orderedFinishRanks(rows, compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
 }
 
@@ -1410,6 +1419,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   } else if (room.mode === 'quizrace' && room.phase === 'race-standings') {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
+    if (room.phase === 'potato-break' && liveCounts(room).connected < 2)
+      return res.status(409).json({ error: 'Two players must be connected to start another potato.' });
     advanceParty(room, publish);
   } else if (room.phase === 'question') {
     reveal(room);

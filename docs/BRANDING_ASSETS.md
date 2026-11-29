@@ -18,6 +18,12 @@ The site loads display-ready transparent WebP files:
 
 The wordmarks are shown in the global header and footer. `branding.css` chooses the correct variant based on the existing `body.playing` and `data-theme` switches. Do not apply CSS colour inversion to the colourful artwork.
 
+The Fire TV 1.3 source uses an opaque 16:9 native launcher banner and television-mode fallback icon, exported
+from these same current assets. `fire-tv-app/art/build_launcher_art.py` rebuilds the 1280 × 720 preview and
+320 × 180 Android resources. The ordinary square icon remains the fallback outside television mode. Both
+application and launch activity declare their artwork. This changes native source resources; the served 1.1
+APK remains unchanged until a compatible signed update is built and tested. See `fire-tv-app/README.md`.
+
 These are image assets, not editable vector source files. If rebuilding or refining them, retain the source files as archival references. The brand name is still provisional pending trademark clearance.
 
 The original application's internal Quiz Club identifiers, README descriptions and existing game modes were intentionally left unchanged by this asset-only integration.

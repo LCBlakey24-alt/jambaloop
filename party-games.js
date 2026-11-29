@@ -181,8 +181,7 @@ function advanceBluff(room,publish) {
     armBluffUnmask(room,publish);
   }else if(room.phase==='party-reveal'){
     // Nobody can skip past the unmasking: the next round waits for it.
-    if(Date.now()<party.unmaskAt)return;
-    settleBluff(room);
+    if(party.unmaskAt!==undefined&&!party.settled)return;
     if(room.index+1<room.count){
       room.index++;
       return startBluffRound(room,publish);
@@ -381,10 +380,10 @@ export function publicParty(room, key) {
     };
   }
   const writing = room.phase === 'party-write';
-  if (room.mode === 'bluff') settleBluff(room);
   const counted = ['party-reveal','finished'].includes(room.phase);
   // The count comes first. The bluffer's name, and anything that gives it away, is held on the server until the unmasking.
-  const revealed = counted && (room.phase === 'finished' || Date.now() >= (party.unmaskAt ?? 0));
+  // Rendering is read-only. The same server transition awards points and makes the verdict public.
+  const revealed = counted && (room.phase === 'finished' || party.unmaskAt === undefined || party.settled === true);
   const player = players.get(key);
   const stats = room.bluffStats ?? new Map();
   const title = field => {

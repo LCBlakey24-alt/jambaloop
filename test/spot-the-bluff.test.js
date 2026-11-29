@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {questionCounts} from '../public/game-config.js';
 import {bluffView} from '../public/bluff-view.js';
 import {bluffHint, bluffShapes} from '../bluff-hints.js';
-import {bluffPromptCount, bluffScores} from '../party-games.js';
+import {advanceParty, armBluffUnmask, bluffPromptCount, bluffScores, publicParty} from '../party-games.js';
 import {bluffV6} from '../bluff-prompts-v6.js';
 import {bluffV7} from '../bluff-prompts-v7.js';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -217,6 +217,40 @@ test('the bluffer is told what kind of answer to write, and nobody else is told 
    assert.ok(html.includes(textEscape(bluffer.party.hint)));
    assert.doesNotMatch(bluffView(await game.state(),{host:true,canControl:true,escape:textEscape,reply:'',icons}),/Everyone else is writing/);
  });
+});
+
+test('polls and duplicate advances at the unmask deadline cannot separate the verdict from its points', t => {
+  t.mock.timers.enable({apis:['Date', 'setTimeout'], now:10_000});
+  const players = new Map([
+    ['writer', {id:'p1', name:'Writer', score:0}],
+    ['bluffer', {id:'p2', name:'Bluffer', score:0}],
+  ]);
+  const party = {
+    liar:'bluffer', prompt:'A private prompt', replies:new Map([['writer','A reply'],['bluffer','A bluff']]),
+    votes:new Map([['writer','p2']]), totals:new Map([['p2',1]]), earned:new Map([['writer',100]]),
+    unmaskAt:Date.now(), caught:true, correctVotes:1, suspects:['p2'],
+  };
+  const room = {mode:'bluff', phase:'party-reveal', index:0, count:1, party, players, lastSeen:new Map(), bluffDiscussion:true};
+  const published = [];
+  armBluffUnmask(room, () => published.push(publicParty(room,'host').stage));
+  // A poll and a queued advance land after the deadline, before the timer publishes.
+  for (const key of ['host','writer','bluffer']) {
+    const state = publicParty(room,key);
+    assert.equal(state.stage,'count');
+    assert.equal(state.liarId,undefined);
+    assert.equal(state.ownEarned,undefined);
+  }
+  advanceParty(room, () => assert.fail('The result has not been shown yet'));
+  assert.equal(room.phase,'party-reveal');
+  assert.equal(players.get('writer').score,0);
+  t.mock.timers.tick(100);
+  assert.deepEqual(published,['unmask']);
+  assert.equal(publicParty(room,'host').liarId,'p2');
+  assert.equal(publicParty(room,'writer').ownEarned,100);
+  assert.equal(players.get('writer').score,100);
+  advanceParty(room, () => {});
+  assert.equal(room.phase,'finished');
+  assert.equal(players.get('writer').score,100);
 });
 
 test('the reveal is staged on the server: the count first, then the bluffer, and no score moves until then',async()=>{

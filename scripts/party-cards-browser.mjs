@@ -2,10 +2,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 
-import {v2Blanks, v2Cards} from '../creative-expansion-v2.js';
-import {blankV3, cardV3} from '../party-content-v3.js';
-import {blankV4, cardV4} from '../creative-expansion-v4.js';
-import {blankV5, cardV5} from '../creative-expansion-v5.js';
+import {familyBlankPrompts, familyReplyCards} from '../social-games.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
@@ -129,8 +126,8 @@ try {
         // Stress the layout with legal family content without changing any
         // player's actual hand, actions or the server's scoring state.
         const longestFirst = (a,b)=>b.length-a.length;
-        const prompts = [...v2Blanks,...blankV3,...blankV4,...blankV5].sort(longestFirst);
-        const phrases = [...new Set([...v2Cards,...cardV3,...cardV4,...cardV5])].sort(longestFirst);
+        const prompts = [...familyBlankPrompts].sort(longestFirst);
+        const phrases = [...new Set(familyReplyCards)].sort(longestFirst);
         const fields = page.locator('.bluff-prompt, .play-card');
         const actual = await fields.allTextContents();
         const replaceText = labels => fields.evaluateAll((nodes,texts)=>nodes.forEach((n,i)=>{n.textContent=texts[i];}),labels);

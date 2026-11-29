@@ -208,4 +208,4 @@ export function publicSocial(room, key) {
   };
 }
 
-export { socialModes };
+export { socialModes, blanks as familyBlankPrompts, cards as familyReplyCards };

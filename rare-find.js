@@ -149,7 +149,7 @@ export function publicRare(room,key){
  const reviewing=room.phase==='rare-review';
  const own=party.entries.get(key);
  const reviews=isHost&&reviewing?reviewRows(room):undefined;
- return {type:'rare',panelSize:party.prompt.panelSize,category:party.prompt.category,prompt:party.prompt.prompt,
+ return {type:'rare',panelSize:party.prompt.panelSize,difficulty:party.prompt.difficulty,category:party.prompt.category,prompt:party.prompt.prompt,
    historyId:party.prompt.historyId,
    answered:party.entries.has(key),ownAnswer:own,submissions:party.entries.size,
    responseTarget:eligibleCount(room,party.entries),

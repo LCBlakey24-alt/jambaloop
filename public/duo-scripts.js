@@ -760,6 +760,18 @@ export const momentCalls = {
   },
 };
 
+// Bloodmoon's new home-page intro, set in Hollowmere (public/bloodmoon-story.js), with Count Vesper in the
+// steadier guide voice. Not yet recorded: duoIntros.bloodmoon keeps the recorded take, so its captions still
+// match. Once this is recorded (with --stability=1), it replaces duoIntros.bloodmoon.
+export const bloodmoonVillageIntro = [
+  ['poppy', '[nervous] This next one is not really our sort of game.'],
+  ['max', '[whispers] So we are handing over to the gentleman from the old manor at Hollowmere.'],
+  ['vesper', '[slow, ominous] Good evening. Hollowmere was a quiet village once. Then, one autumn, a stranger moved into the manor on the hill.'],
+  ['vesper', '[whispers] Since then... people have a habit of disappearing.'],
+  ['vesper', '[grave] Most of you are villagers. A few of you are vampires. By night, you choose in silence. By day, you talk, and vote to banish one of your own.'],
+  ['vesper', '[slow] Can you save Hollowmere from the vampires? Or will you fall under their spell? [whispers] Trust no one.'],
+];
+
 export const reactionTakes = Object.fromEntries([
   ...Object.entries(reactions).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${kind}-${index + 1}`, [line]])),
   ...Object.entries(knockoutReactions).flatMap(([kind, takes]) => takes.map((lines, index) => [`react-ko-${kind}-${index + 1}`, lines])),

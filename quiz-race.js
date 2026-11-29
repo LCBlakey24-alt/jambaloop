@@ -365,7 +365,7 @@ export function publicRaceState(race, key, isHost) {
       connected: true,
     })),
     own: own && !isHost ? {
-      question: own.question ? { id: own.question.id, historyId:questionHistoryId(own.question.item.prompt), prompt: own.question.item.prompt, options: own.question.item.options, category: own.question.item.category, deadline: own.question.deadline,
+      question: own.question ? { id: own.question.id, historyId:questionHistoryId(own.question.item.prompt), prompt: own.question.item.prompt, options: own.question.item.options, category: own.question.item.category, difficulty: own.question.item.difficulty, deadline: own.question.deadline,
         // The symbol race: which symbol to find and the grid to find it on. Which square is right is never sent.
         symbols: own.question.item.tiles ? { target: own.question.item.target, tiles: own.question.item.tiles } : undefined } : undefined,
       feedback: own.feedback && race.time < own.feedback.at + 1400 ? { ...own.feedback } : undefined,

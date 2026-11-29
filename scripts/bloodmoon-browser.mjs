@@ -240,7 +240,7 @@ try {
   await shot(tv, 'tv-6-verdict');
   await advance();
   await tv.locator('.game[data-phase="finished"] .blood-finished').waitFor({ timeout: 15000 });
-  assert.match(await tv.locator('.blood-head h1').innerText(), /village wins/i);
+  assert.match(await tv.locator('.blood-head h1').innerText(), /Hollowmere is saved/i);
   assert.equal(await tv.locator('.blood-cast li').count(), 6, 'every role is shown at the end');
   await vampirePhone.locator('.blood-finished').waitFor({ timeout: 15000 });
   await shot(tv, 'tv-7-finished'); await shot(vampirePhone, 'phone-vampire-7-finished');

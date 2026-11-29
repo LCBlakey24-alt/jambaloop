@@ -30,7 +30,8 @@ import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
 import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
 import { soCloseSourceFor } from './so-close-bank.js';
-import {questionHistoryId, questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
+import {triviaFactId} from './related-trivia-facts.js';
+import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
@@ -102,6 +103,8 @@ function readSettings(body = {}) {
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
+  const bluffDiscussion = body?.bluffDiscussion ?? false;
+  if (mode === 'bluff' && typeof bluffDiscussion !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
@@ -129,7 +132,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'gridgambit' ? 36 : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'gridgambit' ? 36 : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     seconds: mode === 'gridgambit' ? 0 : seconds, autoReveal: mode === 'gridgambit' ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -455,7 +458,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     } : undefined,
     ceremony: isHost && phase === 'finished' ? room.ceremony : undefined,
     awards: !waiting && phase === 'finished' ? room.awards : undefined,
-    mode: room.mode, moreLessStyle:room.moreLessStyle, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
+    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
     raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, captainId: captain?.id, captainName: captain?.name,
@@ -509,7 +512,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
       : room.estimateGuesses) : undefined,
     breakdown: revealed && isHost && !room.privateQuestions && ['choice', 'boolean'].includes(question.type) ? question.options.map((_, option) =>
       [...answers.values()].filter(entry => entry.option === option).length) : undefined,
-    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && !revealed ? { min: undefined, max: undefined } : {}), historyId:questionHistoryId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
+    question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && !revealed ? { min: undefined, max: undefined } : {}), historyId:triviaFactId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
     marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
@@ -874,8 +877,8 @@ const knockoutLevel = index => Math.min(KNOCKOUT_LEVELS, Math.floor(index / KNOC
 // Draw the next Knockout question just before it is asked.
 function knockoutQuestion(room) {
   const previous = room.questions.map(question => question.prompt);
-  const recent = new Set(previous);
-  const fresh = list => list.find(question => question && !recent.has(question.prompt)) ?? list.find(Boolean);
+  const recent = new Set(previous.map(triviaFactId));
+  const fresh = list => list.find(question => question && !recent.has(triviaFactId(question.prompt))) ?? list.find(Boolean);
   if (room.index >= KNOCKOUT_QUESTIONS) return fresh(makeQuestions('mixed', 20, room.seen, 'estimate', room.includeChristmas));
   const level = knockoutLevel(room.index);
   const types = formatTypes(room.format).filter(type => ['choice', 'boolean'].includes(type));
@@ -891,7 +894,7 @@ function knockoutQuestion(room) {
   for (let attempt = 0; attempt < 8 && topics.length; attempt++) {
     try {
       const question = boardQuestion(topics[randomInt(topics.length)], format, level, room.seen);
-      if (question?.prompt && !recent.has(question.prompt)) return question;
+      if (question?.prompt && !recent.has(triviaFactId(question.prompt))) return question;
       if (question?.prompt) drawn.push(question);
     } catch { /* a small topic may have nothing at this level */ }
   }

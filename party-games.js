@@ -8,6 +8,8 @@ import {v2Bluff} from './creative-expansion-v2.js';
 import {bluffV4} from './creative-expansion-v4.js';
 import {bluffV5} from './creative-expansion-v5.js';
 import {bluffV6} from './bluff-prompts-v6.js';
+import {bluffV7} from './bluff-prompts-v7.js';
+import {questionHistoryId} from './public/question-history.js';
 import {bluffHint} from './bluff-hints.js';
 import {afterHoursBluffs} from './after-hours.js';
 
@@ -59,6 +61,7 @@ const prompts = [
   ...bluffV4,
   ...bluffV5,
   ...bluffV6,
+  ...bluffV7,
 ];
 export const bluffPromptCount = prompts.length;
 // How long the TV shows the vote count before the bluffer is unmasked. The server holds the name back until then.
@@ -96,9 +99,25 @@ function startBluffRound(room,publish) {
   if(!room.bluffQueue.length)room.bluffQueue=shuffleBluffRoles(keys);
   const liar=room.bluffQueue.shift();
   const bank=room.afterDark?afterHoursBluffs:prompts;
-  const available=bank.filter(prompt=>!room.seen.has(prompt));
-  const prompt=random(available.length?available:bank);
-  room.seen.add(prompt);
+  const fresh = bank.filter(prompt => !room.seen.has(prompt) && !room.seen.has(questionHistoryId(prompt)));
+  // Once a pack runs out, rotate the oldest eligible prompt to the back.
+  // Existing rooms can contain plain text; returning devices supply IDs.
+  let prompt;
+  if (fresh.length) prompt = random(fresh);
+  else {
+    const byHistory = new Map();
+    for (const item of bank) {
+      byHistory.set(item, item);
+      byHistory.set(questionHistoryId(item), item);
+    }
+    for (const key of room.seen) {
+      if (byHistory.has(key)) { prompt = byHistory.get(key); break; }
+    }
+  }
+  const id = questionHistoryId(prompt);
+  room.seen.delete(prompt);
+  room.seen.delete(id);
+  room.seen.add(id);
   room.party={liar,prompt,replies:new Map(),votes:new Map(),earned:new Map()};
   room.phase='party-write';
   publish(room);
@@ -124,6 +143,8 @@ function advanceBluff(room,publish) {
   const party=room.party;
   if(!party)return;
   if(room.phase==='party-write'){
+    room.phase=room.bluffDiscussion ? 'bluff-discuss' : 'party-vote';
+  }else if(room.phase==='bluff-discuss'){
     room.phase='party-vote';
   }else if(room.phase==='party-vote'){
     const totals=new Map();
@@ -161,8 +182,7 @@ function advanceBluff(room,publish) {
     armBluffUnmask(room,publish);
   }else if(room.phase==='party-reveal'){
     // Nobody can skip past the unmasking: the next round waits for it.
-    if(Date.now()<party.unmaskAt)return;
-    settleBluff(room);
+    if(party.unmaskAt!==undefined&&!party.settled)return;
     if(room.index+1<room.count){
       room.index++;
       return startBluffRound(room,publish);
@@ -365,10 +385,10 @@ export function publicParty(room, key) {
     };
   }
   const writing = room.phase === 'party-write';
-  if (room.mode === 'bluff') settleBluff(room);
   const counted = ['party-reveal','finished'].includes(room.phase);
   // The count comes first. The bluffer's name, and anything that gives it away, is held on the server until the unmasking.
-  const revealed = counted && (room.phase === 'finished' || Date.now() >= (party.unmaskAt ?? 0));
+  // Rendering is read-only. The same server transition awards points and makes the verdict public.
+  const revealed = counted && (room.phase === 'finished' || party.unmaskAt === undefined || party.settled === true);
   const player = players.get(key);
   const stats = room.bluffStats ?? new Map();
   const title = field => {
@@ -376,7 +396,8 @@ export function publicParty(room, key) {
     return best ? { count: best, names: [...stats].filter(([, entry]) => entry[field] === best).map(([statKey]) => players.get(statKey)?.name).filter(Boolean) } : undefined;
   };
   return {
-    prompt: writing ? player && key !== party.liar ? party.prompt : undefined : party.prompt,
+    prompt: writing ? player && key !== party.liar ? party.prompt : undefined
+      : room.bluffDiscussion && !revealed ? undefined : party.prompt,
     bluffing: writing && key === party.liar,
     // Only the bluffer gets the hint: the kind of answer the others are writing, never the prompt.
     hint: writing && key === party.liar ? bluffHint(party.prompt) : undefined,

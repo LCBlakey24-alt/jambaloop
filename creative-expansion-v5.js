@@ -201,8 +201,8 @@ export const bluffV5 = [
   'What could you see at an allotment?',
   'Name something that is hard to wrap as a present.',
   'What is something you do when you cannot sleep?',
-  'Name something you might borrow from a neighbour.',
-  'What might you find at the bottom of a school bag?',
+  'Name an object a locksmith might use to prop open their own front door.',
+  'What might a snowman keep in a biscuit tin until spring?',
   'Name something that squeaks.',
   'What is something people do on the last day of term?',
 ];

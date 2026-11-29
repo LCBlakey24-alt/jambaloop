@@ -1,0 +1,28 @@
+// Original short-answer prompts. Each noun or verb cue gives the bluffer a
+// broad answer shape without narrowing it to the other players' situation.
+export const bluffV7 = Object.freeze([
+  'Name an object a giant would use as a thimble.',
+  'What might a hotel for ghosts keep at reception?',
+  'Name a tiny thing a detective might carry in a matchbox.',
+  'What unusual object might fall out of a knight’s pockets?',
+  'Name something a robot might collect on its first beach trip.',
+  'What might fall out when a scarecrow turns its hat upside down?',
+  'What sound would give away a dragon hiding upstairs?',
+  'Name a noise a silent disco organiser would dread.',
+  'What might you hear when an enchanted clock strikes thirteen?',
+  'Name a sound you could imitate to make a lift seem haunted.',
+  'Name a place a mouse could use as a concert hall.',
+  'Where would a mermaid keep a spare set of keys?',
+  'Name a place that needs a very unusual lost-property desk.',
+  'Where could a family of snails shelter for a picnic?',
+  'What snack would leave a telltale trail inside a museum?',
+  'Name a flavour that would surprise you in a birthday biscuit.',
+  'What sandwich filling might attract an entire flock of birds?',
+  'What drink could you sell at a stand outside an ice palace?',
+  'Name a job a retired tooth fairy might apply for.',
+  'Name a job an octopus could do without putting anything down.',
+  'Give a reason a marching band might suddenly change direction.',
+  'Give an excuse for delivering a parcel a hundred years early.',
+  'What would a talking umbrella complain about?',
+  'What nickname would suit a goalkeeper who catches with one hand?',
+]);

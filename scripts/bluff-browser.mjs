@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const base=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -11,6 +12,7 @@ await mkdir('browser-screenshots',{recursive:true});
 const tvContext=await browser.newContext({viewport:{width:1280,height:720}});
 const phoneContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 const errors=[];
+const connections=new AbortController();
 try{
  const api=async(path,key,data,status=200)=>{
    const response=await tvContext.request.fetch(base+'/api/rooms'+path,{
@@ -22,7 +24,7 @@ try{
    return status===204?undefined:await response.json();
  };
  const created=await api('',undefined,{
-   mode:'bluff',category:'mixed',format:'choice',count:3,seconds:0,playStyle:'individual'
+   mode:'bluff',category:'mixed',format:'choice',count:3,seconds:0,playStyle:'individual',bluffDiscussion:true
  },201);
  const path='/'+created.code;
  const players=[];
@@ -41,6 +43,9 @@ try{
  assert.ok(liar>=0);
  const phoneIndex=(liar+1)%3;
  const phoneKey=players[phoneIndex];
+ // The remaining contestants play through HTTP; keep their real event streams
+ // open during screenshots and the staged reveal, just as their phones would.
+ await keepTestSeatsOnline(base,created.code,players.filter(key=>key!==phoneKey).map(key=>({key})),connections.signal);
  const question=privately[phoneIndex].party.prompt;
  assert.ok(question);
  assert.equal(privately[liar].party.prompt,undefined);
@@ -71,6 +76,15 @@ try{
      index:0,game:1,action:'write',text:'Other player '+i+' thinks of toast'
    },204);
  }
+ const discussion=await state();
+ assert.equal(discussion.phase,'bluff-discuss');
+ await tv.locator('.bluff-game[data-bluff-phase="bluff-discuss"]').waitFor();
+ await phone.locator('.bluff-game[data-bluff-phase="bluff-discuss"]').waitFor();
+ assert.ok(!(await tv.locator('.bluff-game').innerText()).includes(question),'TV must not reveal the prompt during discussion');
+ assert.equal(await phone.locator('[data-action="bluff-vote"]').count(),0);
+ assert.equal(await tv.locator('.bluff-show-cards .bluff-card').count(),3);
+ await tv.getByRole('button',{name:'Open the vote'}).click();
+ await tv.locator('.bluff-game[data-bluff-phase="party-vote"]').waitFor();
  const voting=await state();
  assert.equal(voting.phase,'party-vote');
  assert.equal(voting.party.liarId,undefined);
@@ -158,6 +172,7 @@ try{
  assert.deepEqual(errors,[]);
  console.log('PASS: Spot the Bluff private writing, genuine scoring and reveal, 720p/1080p TV and 390px phone');
 }finally{
+ connections.abort();
  await phoneContext.close();
  await tvContext.close();
  await browser.close();

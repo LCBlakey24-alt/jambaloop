@@ -11,9 +11,11 @@ let site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jambaloop-marble-room-'));
 await mkdir(output, {recursive: true});
 const browsers = [];
-const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
 const fallbackOnly = process.argv.includes('--flat');
+// The fallback job exercises a device without WebGL. Only the 3D job needs a software GPU.
+const renderingFlags = fallbackOnly ? ['--disable-webgl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  args: ['--no-sandbox', '--disable-dev-shm-usage', ...renderingFlags]});
 // Keep this GPU-only run at each camera landmark until Chromium paints it. The
 // fallback job uses the actual wall clock. Both use the unmodified game server.
 let server;

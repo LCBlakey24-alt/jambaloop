@@ -164,3 +164,46 @@
  .host-screen[data-mode="potato"] .potato-rescue{padding:8px;gap:4px;}
  .host-screen[data-mode="potato"] .potato-rescue p{font-size:11px;}
 }
+
+.host-screen .showdown-captains { padding:clamp(8px,1vw,18px); }
+.showdown-captains ul { display:grid; gap:.3rem; padding:0; margin:.35rem 0 0; list-style:none; }
+.showdown-captains li { display:flex; justify-content:space-between; align-items:center; padding:.3rem .7rem; border-inline-start:4px solid var(--team); background:rgba(12,24,56,.84); color:#f6f8ff; border-radius:4px; }
+.showdown-captains b,.showdown-captains small { display:block; line-height:1.18; }
+.showdown-captains small { color:#c9d8f2; font-size:.8em; }
+.showdown-captains strong { font:inherit; font-weight:800; font-size:1.4em; }
+.showdown-captains .showdown-verdict { font-weight:700; color:#fff2b8; margin:.45rem 0 0; }
+
+/* A stationary score tower at sofa distance. Keep the quiz and the host's
+   advance button in their own column even when all four captains are present. */
+@media (min-width:761px) and (min-height:560px) {
+  body.playing .immersive .tv-round.showdown-round {
+    grid-template-columns:minmax(0,1fr) clamp(250px,26vw,460px);
+    gap:clamp(10px,1.2vw,24px);
+  }
+  body.playing .immersive .showdown-round .tv-round-hud {
+    position:static; transform:none; display:flex; flex-direction:column;
+    width:100%; max-width:none; align-self:start; gap:clamp(8px,1.5vh,20px);
+  }
+  body.playing .immersive .showdown-round .tv-status,
+  body.playing .immersive .showdown-round .showdown-captains {
+    background:linear-gradient(155deg,#142d55,#0b1733); border-radius:12px;
+    border:1px solid #6286af; box-shadow:0 7px 20px #06122a66;
+  }
+  body.playing .immersive .showdown-round .tv-status { justify-content:center; flex-wrap:wrap; }
+  body.playing .showdown-round .showdown-captains { padding:clamp(14px,1.4vw,26px); }
+  .showdown-round .showdown-captains .eyebrow { font-size:clamp(14px,1.3vw,24px); }
+  .showdown-round .showdown-captains ul { gap:clamp(5px,.85vh,12px); margin-top:.7rem; }
+  .showdown-round .showdown-captains li {
+    font-size:clamp(17px,1.75vw,34px); padding:.45em .5em .45em .75em;
+    background:linear-gradient(90deg,#213551,#152443); border-inline-start-width:.3em;
+  }
+  .showdown-round .showdown-captains small { margin-top:.15em; }
+  .showdown-round .showdown-captains strong { font-variant-numeric:tabular-nums; }
+  .showdown-round .showdown-verdict { font-size:clamp(16px,1.5vw,28px); }
+  body.playing .immersive .showdown-private .question-panel > p:not(.round-value) {
+    align-self:center; text-align:center; max-width:40ch; font-size:clamp(18px,2vw,32px); line-height:1.3;
+  }
+  body.playing .immersive .showdown-private .round-value { align-self:center; }
+}
+.mobile-deck .game.player-only[data-mode="showdown"] .screen-mode-title { font-size:clamp(12px,3.6vw,16px); }
+.mobile-deck .player-only .showdown-phone-verdict { margin:.35rem 0; font-weight:700; }

@@ -179,11 +179,43 @@ test('Showdown publishes team standings at the checkpoint and keeps teammate ran
   const checkpoint = await room.state();
   assert.equal(checkpoint.phase, 'score-break');
   assert.equal(checkpoint.scoreBreak.entryCount, 2);
-  assert.deepEqual(checkpoint.scoreBreak.entries.map(row => [row.id, row.rank, row.score]), [[1, 1, 3000], [0, 2, 0]]);
+  assert.deepEqual(checkpoint.scoreBreak.entries.map(row => [row.id, row.rank, row.score]), [[1, 1, 3], [0, 2, 0]]);
   assert.ok(checkpoint.scoreBreak.entries.every(row => row.color));
   const phone = await room.state(room.players[0].key);
   assert.equal(phone.scoreBreak.entries, undefined);
   assert.equal(phone.scoreBreak.own.id, players[0].player.team);
+});
+
+test('Showdown awards tied final places and Games Night stars for round wins, including uneven sides and rematches', async () => {
+  const room = await roomWith('showdown', 9, { teamCount:4, customQuiz:checkpointQuiz(3) });
+  await room.advance();
+  const phones = await Promise.all(room.players.map(({ key }) => room.state(key)));
+  const sides = phones.map(s => s.player.team);
+  const teamA = sides.findIndex(side => side === 0);
+  const teamB = sides.findIndex(side => side === 1);
+  const firstWinners = [teamA, teamB]; // 1/3 for Max, 1/2 for Poppy.
+  const rounds = [firstWinners, sides.flatMap((side, i) => side === 0 ? [i] : []), []];
+  for (const [i, winners] of rounds.entries()) {
+    await answerCheckpointRound(room, winners);
+    const reveal = await room.state();
+    assert.equal(reveal.showdownRound.winner, [1, 0, undefined][i]);
+    assert.deepEqual(reveal.teams.map(t => t.captain), ['Max', 'Poppy', 'Baz', 'Clive']);
+    await room.advance();
+  }
+  const end = await room.state();
+  assert.equal(end.phase, 'finished');
+  assert.deepEqual(end.teamWinners, [0, 1]);
+  assert.deepEqual(end.teams.map(t => t.score), [1, 1, 0, 0]);
+  const champions = phones.filter(s => [0,1].includes(s.player.team)).map(s => s.player.id).sort();
+  assert.deepEqual([...end.night.results[0].winners].sort(), champions);
+  assert.deepEqual(end.night.standings.filter(p => p.stars === 3).map(p => p.id).sort(), champions);
+  await request(room.path + '/rematch', room.host, {game:end.game, sameGame:true}, 204);
+  await room.advance();
+  const again = await room.state(room.players[teamB].key);
+  assert.equal(again.player.id, phones[teamB].player.id);
+  assert.equal(again.teams[again.player.team].captain, 'Poppy');
+  assert.ok(again.teams.every(t => t.score === 0));
+  assert.equal(again.showdownRound, undefined);
 });
 
 test('4, 12 and 30 phones can lock a live answer and receive the reveal', async () => {

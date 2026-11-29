@@ -1,3 +1,4 @@
+import {showdownCaptains} from './showdown.js';
 import { teams, modes, maximumTeams } from './game-config.js';
 
 // Modes whose existing rules produce meaningful points, survival or a finish.
@@ -35,6 +36,7 @@ export function teamAssignments(entries, mode, style, teamCount, {allowUnfilled=
     color:teams[index][1],
     size:0,score:0,roundPoints:0,
     members:[],
+    ...(mode === 'showdown' ? {captain:showdownCaptains[index]} : {}),
     ...(mode==='board'?{position:0,pathChoice:null}:{}),
   }));
   players.forEach(([key,player],index)=>{

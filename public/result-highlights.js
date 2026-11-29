@@ -14,7 +14,7 @@ export function winnerBanner(state, escape) {
   if (!winners.length) return '';
   const label = winners.length === 1 ? (teamFinish && state.playStyle !== 'individual' ? 'WINNING TEAM' : 'GAME WINNER') : 'SHARED VICTORY';
   const score = teamFinish
-    ? teams.length === 1 && Number.isFinite(teams[0].score) ? teams[0].score.toLocaleString('en-GB') + ' points' : 'Final team standings'
+    ? teams.length === 1 && Number.isFinite(teams[0].score) ? teams[0].score.toLocaleString('en-GB') + (teams[0].captain ? (teams[0].score === 1 ? ' round win' : ' round wins') : ' points') : 'Final team standings'
     : top.score.toLocaleString('en-GB') + ' points' + (leaders.length === 1 && ranked[1] && ranked[1].score === top.score && ranked[1].lives === top.lives ? ' · level on points, won on speed' : '');
   return `<div class="results-winner-banner" role="note">
     <span class="results-winner-mark" aria-hidden="true">★</span>

@@ -124,14 +124,32 @@ try {
     for (const field of ['deck','cursor','receipts']) assert.equal(publicBank[field], undefined, field + ' must remain private');
   }
 
-  const recovered = tv.waitForResponse(response => response.url().endsWith('/api/rooms/restore') && response.status() === 201, {timeout:30000});
   await stopServer();
-  server = await startServer('bank22222222');
-  await recovered;
+  const replacementBuild = 'bank22222222';
+  // The changed build reloads each page. A restore can reach the server while
+  // that reload cancels its 201 response, so observe the replacement room and
+  // each original authenticated live stream instead of that one response.
+  const reconnected = [{page:tv,key:host,label:'TV'}, ...phones.map((phone,index) => ({...phone,label:'Phone ' + (index + 1)}))]
+    .map(({page,key,label}) => ({label, connected:page.waitForResponse(response =>
+      response.url() === site + '/api/rooms' + roomPath + '/live' && response.status() === 200 &&
+      response.headers()['content-type']?.startsWith('application/x-ndjson') &&
+      response.headers()['x-jambaloop-build'] === replacementBuild &&
+      response.request().headers()['x-game-key'] === key,
+    {timeout:30000}).then(() => true, () => false)}));
+  server = await startServer(replacementBuild);
   const after = await waitUntil(async () => {
     const response = await fetch(site + '/api/rooms' + roomPath, {headers:{'x-game-key':host}});
-    return response.status === 200 ? response.json() : null;
+    assert.equal(response.headers.get('x-jambaloop-build'), replacementBuild);
+    const body = await response.json();
+    if (response.status === 200) return body;
+    assert.equal(response.status, 503);
+    assert.equal(body.restoring, true);
+    return null;
   }, s => s?.connected === 2 && s?.phase === 'bank-turn', 'Bank did not restore both phone connections');
+  // Restored seats have a reconnect grace period; connected === 2 alone does
+  // not prove either phone has reopened its stream on the replacement server.
+  for (const connection of reconnected) assert.ok(await connection.connected,
+    connection.label + ' did not reopen its authenticated live stream on the replacement server');
   for (const field of ['gameId','turnId','revision','currentPlayerId','bank','run','combined']) {
     assert.equal(after.bank[field], before.bank[field], 'Bank retained ' + field);
   }

@@ -1,0 +1,235 @@
+// Play the entire board from the game gallery with a real TV and three seated phones.
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {setTimeout as wait} from 'node:timers/promises';
+import {chromium} from 'playwright';
+import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
+
+const site = process.env.SITE || 'http://127.0.0.1:32000';
+const output = 'browser-screenshots';
+const browser = await chromium.launch({
+  executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',
+  args:['--no-sandbox','--disable-dev-shm-usage'],
+});
+await mkdir(output,{recursive:true});
+const errors = [];
+const stage = (page,phase) => page.locator(`.gg-stage[data-gg-phase="${phase}"]`);
+const action = (page,name) => page.locator(`[data-action="${name}"]:visible`).first();
+const session = page => page.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')));
+const capture = (page,name) => page.screenshot({animations:'disabled',path:`${output}/grid-gambit-${name}.png`});
+
+async function screen(width,height,mobile=false) {
+  const context = await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
+    reducedMotion:mobile && width===320?'reduce':'no-preference'});
+  const page = await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  return page;
+}
+
+async function send(page,button,endpoint,touch=false) {
+  const [response] = await Promise.all([
+    page.waitForResponse(res=>res.request().method()==='POST' && new URL(res.url()).pathname.endsWith('/'+endpoint)),
+    touch ? button.tap() : button.click(),
+  ]);
+  assert.ok(response.ok(),endpoint+' returned '+response.status());
+}
+
+async function fit(page,selector,interactive=false) {
+  await page.evaluate(()=>document.fonts.ready);
+  // Measure each target at rest. Entrance transforms briefly change its box.
+  await page.evaluate(async()=>{
+    const game = document.querySelector('.gg-stage')?.closest('.game');
+    const entering = game?.getAnimations({subtree:true}).filter(animation=>{
+      const timing = animation.effect?.getComputedTiming();
+      return timing && timing.endTime <= 1200;
+    }) || [];
+    await Promise.allSettled(entering.map(animation=>animation.finished));
+  });
+  const outlook = await page.evaluate(({selector,interactive})=>{
+    const {innerWidth:width,innerHeight:height} = window;
+    const root = document.scrollingElement;
+    const metrics = [...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{
+      const {x,y,right,bottom,width:w,height:h} = el.getBoundingClientRect();
+      return {x,y,right,bottom,w,h,label:el.getAttribute('aria-label')||el.textContent.slice(0,36)};
+    });
+    return {width,height,scroll:root.scrollWidth>width+1 || root.scrollHeight>height+1,
+      count:metrics.length,bad:metrics.filter(m=>m.x < -1 || m.y < -1 || m.right > width+1 ||
+        m.bottom > height+1 || (interactive && (m.w<43.5 || m.h<43.5)))};
+  },{selector,interactive});
+  assert.ok(outlook.count>0 && !outlook.scroll && !outlook.bad.length,selector+' layout '+JSON.stringify(outlook));
+}
+
+try {
+  const tv = await screen(1280,720);
+  await tv.goto(site,{waitUntil:'domcontentloaded'});
+  await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor();
+  if (await action(tv,'carousel-view').isVisible()) await action(tv,'carousel-view').click();
+  await tv.locator('#mode-list [data-mode="gridgambit"]').click();
+  await tv.locator('#game-preview [data-action="party"]').click();
+  await action(tv,'party-skip').click();
+  await tv.locator('[data-picker-tv]').waitFor();
+  const host = await session(tv);
+  const url = site+'/api/rooms/'+host.code;
+  async function snapshot(key=host.key) {
+    const reply = await tv.request.get(url,{headers:{'x-game-key':key}});
+    assert.equal(reply.status(),200);
+    return reply.json();
+  }
+  async function denied(key,payload) {
+    const reply = await tv.request.post(url+'/party',{headers:{'x-game-key':key},data:payload});
+    assert.ok([403,409].includes(reply.status()),'out-of-turn or stale input must be rejected, got '+reply.status());
+  }
+
+  const phones = new Map();
+  for (const [name,width,height] of [['Ada',390,844],['Bo',320,568],['Cy',844,390]]) {
+    const page = await screen(width,height,true);
+    await page.goto(site+'/?join='+host.code,{waitUntil:'domcontentloaded'});
+    const form = page.locator('#join-form');
+    await form.locator('input[name="name"]').fill(name);
+    await send(page,form.locator('button[type="submit"]').first(),'join',true);
+    await page.locator('[data-picker-phone]').waitFor();
+    const seat = await session(page);
+    phones.set(name,{name,page,key:seat.key});
+  }
+  assert.equal((await snapshot()).picker.mode,'gridgambit','the gallery selection reached the TV lobby');
+  await send(tv,action(tv,'picker-play'),'configure');
+  assert.equal((await snapshot()).mode,'gridgambit','the room was configured for the selected game');
+  await send(tv,action(tv,'advance'),'advance');
+  await stage(tv,'grid-pick').waitFor();
+  console.log('Three phones joined through the gallery room and reached the board.');
+  const scores = new Map([...phones.keys()].map(name=>[name,0]));
+  const used = new Set();
+  const firstTurns = [];
+  const prompts = new Set();
+  let game;
+  for (let round=0; round<36; round++) {
+    await stage(tv,'grid-pick').waitFor();
+    const state = await snapshot();
+    const {party} = state;
+    game = state.game;
+    const cells = party.board.flatMap((topic,column)=>topic.tiles.map(tile=>({...tile,column})));
+    assert.equal(cells.length,36);
+    assert.deepEqual(new Set(cells.filter(tile=>tile.used).map(tile=>tile.id)),used);
+    assert.equal(party.remaining,36-used.size);
+    assert.equal(await tv.locator('[data-gg-board] [data-gg-tile]').count(),36);
+    const shownUsed = await tv.locator('[data-gg-board] [data-gg-used]').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.ggTile));
+    assert.deepEqual(new Set(shownUsed),used,'the TV board agrees with the room about the consumed values');
+    const driver = phones.get(party.active.name);
+    assert.ok(driver,'the current turn belongs to a seated phone');
+    if (round<3) firstTurns.push(driver.name);
+    const watcher = [...phones.values()].find(phone=>phone!==driver);
+    await driver.page.locator('[data-action="grid-topic"]').first().waitFor();
+    await watcher.page.locator('[data-gg-follow]').waitFor();
+    assert.equal(await watcher.page.locator('[data-action="grid-topic"]:visible').count(),0);
+    const open = cells.filter(tile=>!tile.used);
+    const pick = open[(round*7)%open.length];
+    const version = {game,index:state.index,turn:party.turn};
+    if (round===0) {
+      for (const [width,height] of [[1280,720],[1920,1080],[1024,768]]) {
+        await tv.setViewportSize({width,height});
+        await fit(tv,'[data-gg-board] [data-gg-tile]');
+        await capture(tv,`board-${width}x${height}`);
+      }
+      await tv.setViewportSize({width:1280,height:720});
+      await denied(watcher.key,{...version,action:'pick',tile:pick.id});
+    }
+    const topic = driver.page.locator(`[data-action="grid-topic"][data-gg-topic="${pick.column}"]`);
+    if (round<3) {
+      await fit(driver.page,'[data-action="grid-topic"]',true);
+      await capture(driver.page,'picker-'+driver.page.viewportSize().width);
+      await topic.tap();
+      await driver.page.locator('[data-gg-topics-back]:visible').tap();
+    }
+    await topic.tap();
+    const value = driver.page.locator(`[data-action="grid-pick"][data-gg-tile="${pick.id}"]`);
+    if (round<3) await fit(driver.page,'[data-action="grid-pick"]:enabled',true);
+    await send(driver.page,value,'party',true);
+    await stage(tv,'grid-question').waitFor();
+    const questionState = await snapshot();
+    const q = questionState.party.question;
+    assert.equal(questionState.party.selected.id,pick.id);
+    assert.equal(questionState.party.selected.points,pick.level*100);
+    assert.equal(prompts.has(q.prompt),false,'a board should not repeat a clue');
+    prompts.add(q.prompt);
+    assert.equal(q.correct,undefined);
+    assert.equal(q.answer,undefined);
+    assert.equal(questionState.party.result,undefined);
+    const privateView = await snapshot(watcher.key);
+    assert.equal(privateView.party.question,undefined,'waiting phones cannot read the active clue or its options');
+    assert.equal(await watcher.page.locator('[data-action="grid-answer"]:visible').count(),0);
+    if (round===0) {
+      await driver.page.reload({waitUntil:'domcontentloaded'});
+      await stage(driver.page,'grid-question').waitFor();
+      assert.ok((await session(driver.page)).key===driver.key,'refresh retained the original seat');
+      await denied(watcher.key,{...version,action:'answer',tile:pick.id,option:0});
+      await fit(tv,'.gg-stage');
+      await capture(tv,'question-tv');
+    }
+    const reference = gridQuestionCatalogue.find(entry=>entry.prompt===q.prompt);
+    assert.ok(reference,'the displayed clue has an independent entry in the approved server catalogue');
+    const correct = q.options.indexOf(reference.answer);
+    assert.ok(correct>=0);
+    let earned = 0;
+    if (round===3) {
+      // Real navigation closes the connection without destroying this phone's saved seat.
+      await driver.page.goto('about:blank');
+      await denied(host.key,{...version,action:'skip',tile:pick.id});
+      const grace = AbortSignal.timeout(40000);
+      while (!(await snapshot()).party.canSkip) await wait(250,undefined,{signal:grace});
+      const skip = action(tv,'grid-skip');
+      await skip.waitFor({timeout:40000});
+      await send(tv,skip,'party');
+      await driver.page.goto(site,{waitUntil:'domcontentloaded'});
+      await stage(driver.page,'grid-reveal').waitFor();
+      assert.ok((await session(driver.page)).key===driver.key,'the returning driver kept their seat');
+    } else {
+      const right = round%3!==1;
+      const option = right ? correct : (correct+1)%q.options.length;
+      await stage(driver.page,'grid-question').waitFor();
+      if (round<3) {
+        await fit(driver.page,'[data-action="grid-answer"]',true);
+        await capture(driver.page,'answer-'+driver.page.viewportSize().width);
+      }
+      await send(driver.page,driver.page.locator(`[data-action="grid-answer"][data-gg-option="${option}"]`),'party',true);
+      earned = right ? pick.points : 0;
+      if (round===0) await denied(driver.key,{...version,action:'answer',tile:pick.id,option});
+    }
+    await tv.locator('[data-gg-verdict]').waitFor();
+    const revealed = await snapshot();
+    assert.equal(revealed.party.result.correct,correct);
+    assert.equal(revealed.party.result.points,earned);
+    if (round===3) assert.equal(revealed.party.result.skipped,true);
+    used.add(pick.id);
+    scores.set(driver.name,scores.get(driver.name)+earned);
+    if (round===3) console.log('The host passed a disconnected driver; the same phone returned for the reveal.');
+    if (used.size%6===0) console.log('Scored and checked '+used.size+' of 36 squares.');
+    if (round===0 || round===1) await capture(tv,round===0?'correct-tv':'incorrect-tv');
+    await send(tv,action(tv,'advance'),'advance');
+    if (round===0) await denied(driver.key,{...version,action:'pick',tile:pick.id});
+  }
+  assert.equal(new Set(firstTurns).size,phones.size,'each player received a turn before the rotation repeated');
+  await tv.locator('[data-gg-final]').waitFor();
+  const result = await snapshot();
+  assert.equal(result.phase,'finished');
+  assert.equal(used.size,36);
+  const actualScores = new Map(result.players.map(player=>[player.name,player.score]));
+  assert.deepEqual(actualScores,scores,'final standings match every independently scored answer');
+  await fit(tv,'[data-gg-final]');
+  await capture(tv,'final-tv');
+  await send(tv,action(tv,'quick-replay'),'rematch');
+  for (const phone of phones.values()) {
+    await phone.page.locator('.game.player-only[data-phase="lobby"]').waitFor();
+    const returned = await session(phone.page);
+    assert.ok(returned.code===host.code && returned.key===phone.key,'rematch retained '+phone.name);
+  }
+  await send(tv,action(tv,'advance'),'advance');
+  await stage(tv,'grid-pick').waitFor();
+  const rematch = await snapshot();
+  assert.ok(rematch.game>game);
+  assert.equal(rematch.party.remaining,36);
+  assert.ok(rematch.party.board.every(topic=>topic.tiles.every(tile=>!tile.used)));
+  assert.deepEqual(errors,[]);
+  console.log('PASS: Grid Gambit gallery, three live phones, all 36 tiles, correct/wrong scoring, private clues, host skip, refresh, final scores and same-room rematch.');
+} finally {
+  await browser.close();
+}

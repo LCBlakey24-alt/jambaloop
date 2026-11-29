@@ -1,6 +1,7 @@
 [
   {
     "id": "panel-chemical-element",
+    "difficulty": 3,
     "category": "Chemical Element",
     "prompt": "Name a chemical element.",
     "counts": {
@@ -64,6 +65,7 @@
   },
   {
     "id": "panel-bird-of-prey",
+    "difficulty": 3,
     "category": "Bird Of Prey",
     "prompt": "Name a bird of prey.",
     "counts": {
@@ -93,6 +95,7 @@
   },
   {
     "id": "panel-wind-instrument",
+    "difficulty": 3,
     "category": "Wind Instrument",
     "prompt": "Name a wind instrument.",
     "counts": {
@@ -131,6 +134,7 @@
   },
   {
     "id": "panel-citrus-fruit",
+    "difficulty": 2,
     "category": "Citrus Fruit",
     "prompt": "Name a citrus fruit.",
     "counts": {
@@ -156,6 +160,7 @@
   },
   {
     "id": "panel-tree",
+    "difficulty": 2,
     "category": "Tree",
     "prompt": "Name a kind of tree.",
     "counts": {
@@ -205,6 +210,7 @@
   },
   {
     "id": "panel-month",
+    "difficulty": 1,
     "category": "Month",
     "prompt": "Name a month of the year.",
     "counts": {
@@ -225,6 +231,7 @@
   },
   {
     "id": "panel-day-of-the-week",
+    "difficulty": 1,
     "category": "Day Of The Week",
     "prompt": "Name a day of the week.",
     "counts": {
@@ -240,6 +247,7 @@
   },
   {
     "id": "panel-gemstone",
+    "difficulty": 3,
     "category": "Gemstone",
     "prompt": "Name a gemstone.",
     "counts": {
@@ -260,6 +268,7 @@
   },
   {
     "id": "panel-flower",
+    "difficulty": 2,
     "category": "Flower",
     "prompt": "Name a flower.",
     "counts": {
@@ -293,6 +302,7 @@
   },
   {
     "id": "panel-musical-instrument",
+    "difficulty": 1,
     "category": "Musical Instrument",
     "prompt": "Name a musical instrument.",
     "counts": {
@@ -347,6 +357,7 @@
   },
   {
     "id": "panel-fruit",
+    "difficulty": 1,
     "category": "Fruit",
     "prompt": "Name a fruit.",
     "counts": {
@@ -429,6 +440,7 @@
   },
   {
     "id": "panel-winter-sport",
+    "difficulty": 2,
     "category": "Winter Sport",
     "prompt": "Name a winter sport.",
     "counts": {
@@ -459,6 +471,7 @@
   },
   {
     "id": "panel-insect",
+    "difficulty": 2,
     "category": "Insect",
     "prompt": "Name an insect.",
     "counts": {
@@ -513,6 +526,7 @@
   },
   {
     "id": "panel-unit-of-time",
+    "difficulty": 2,
     "category": "Unit Of Time",
     "prompt": "Name a unit of time.",
     "counts": {
@@ -566,6 +580,7 @@
   },
   {
     "id": "panel-metal",
+    "difficulty": 2,
     "category": "Metal",
     "prompt": "Name a metal or metallic alloy.",
     "counts": {

@@ -1,5 +1,5 @@
 /** Server-authoritative continuous Quiz Race simulation. All times are race-clock ms. */
-import {questionHistoryId} from './public/question-history.js';
+import {triviaFactId} from './related-trivia-facts.js';
 import {randomInt} from 'node:crypto';
 import {raceSymbols, symbolGridSize} from './public/race-symbols.js';
 export const raceLengths = Object.freeze({ short: 70, medium: 120, long: 190 });
@@ -365,7 +365,7 @@ export function publicRaceState(race, key, isHost) {
       connected: true,
     })),
     own: own && !isHost ? {
-      question: own.question ? { id: own.question.id, historyId:questionHistoryId(own.question.item.prompt), prompt: own.question.item.prompt, options: own.question.item.options, category: own.question.item.category, difficulty: own.question.item.difficulty, deadline: own.question.deadline,
+      question: own.question ? { id: own.question.id, historyId:triviaFactId(own.question.item.prompt), prompt: own.question.item.prompt, options: own.question.item.options, category: own.question.item.category, difficulty: own.question.item.difficulty, deadline: own.question.deadline,
         // The symbol race: which symbol to find and the grid to find it on. Which square is right is never sent.
         symbols: own.question.item.tiles ? { target: own.question.item.target, tiles: own.question.item.tiles } : undefined } : undefined,
       feedback: own.feedback && race.time < own.feedback.at + 1400 ? { ...own.feedback } : undefined,

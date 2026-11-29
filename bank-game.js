@@ -44,7 +44,23 @@ export function describeCard(card) {
 }
 
 function visibleCard(card) {
-  return {...card, label:describeCard(card)};
+  return {id:card.id, rank:card.rank, suit:card.suit, label:describeCard(card)};
+}
+
+// Only cards which have already been face up belong here. Older sealed rooms
+// predate the trail: start their presentation with the known current card,
+// without inspecting or reconstructing anything from the private draw pile.
+function turnTrail(state) {
+  return Array.isArray(state.turnTrail) ? state.turnTrail
+    : [{kind:'seen', card:state.currentCard}];
+}
+
+function publicTrail(state) {
+  return turnTrail(state).map(entry => ({
+    kind:entry.kind, card:visibleCard(entry.card),
+    ...(entry.direction && {direction:entry.direction}),
+    ...(entry.outcome && {outcome:entry.outcome}),
+  }));
 }
 
 function freshDeck(state, deckFactory) {
@@ -71,6 +87,7 @@ function startTurn(state, deckFactory) {
   state.deck = freshDeck(state, deckFactory);
   state.cursor = 1;
   state.currentCard = {...state.deck[0]};
+  state.turnTrail = [{kind:'opening', card:{...state.currentCard}}];
   state.run = 0;
   state.phase = 'opening';
   state.latestEvent = {type:'turn-start', playerId:state.currentPlayerId, card:visibleCard(state.currentCard)};
@@ -172,6 +189,7 @@ export function act(state, trustedActor, command, {deckFactory, allowDisconnecte
   }
 
   const next = copy(state);
+  next.turnTrail = copy(turnTrail(state));
   const player = next.players[next.activeIndex];
   if (command.type === 'advance') {
     next.activeIndex = (next.activeIndex + 1) % next.players.length;
@@ -194,6 +212,7 @@ export function act(state, trustedActor, command, {deckFactory, allowDisconnecte
     next.phase = 'playing';
     if (isJoker(next.currentCard)) endFailedTurn(next, 'joker');
     else next.latestEvent = {type:'replaced', playerId:player.id, card:visibleCard(next.currentCard)};
+    next.turnTrail.push({kind:'replacement', card:{...next.currentCard}, outcome:next.latestEvent.type});
   } else if (command.type === 'bank') {
     const banked = next.run;
     player.bank += banked;
@@ -219,6 +238,10 @@ export function act(state, trustedActor, command, {deckFactory, allowDisconnecte
         card:visibleCard(next.currentCard), run:next.run, bank:player.bank, combined,
       };
     }
+    next.latestEvent.direction = command.direction;
+    next.latestEvent.previousCard = visibleCard(previousCard);
+    next.turnTrail.push({kind:'prediction', card:{...next.currentCard}, direction:command.direction,
+      outcome:next.latestEvent.type});
   }
   next.revision++;
   next.receipts.push({key:receiptKey, signature, event:copy(next.latestEvent)});
@@ -245,6 +268,6 @@ export function publicView(state, viewerId = null) {
     finalStretch:state.phase === 'playing' && combined > state.target - 5,
     players:state.players.map(item => ({id:item.id, name:item.name, bank:item.bank})),
     winnerId:state.winnerId, availableActions, canAdvance:state.phase === 'turn-result',
-    latestEvent:copy(state.latestEvent),
+    latestEvent:copy(state.latestEvent), turnTrail:publicTrail(state).slice(-6), trailTotal:turnTrail(state).length,
   };
 }

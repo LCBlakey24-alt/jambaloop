@@ -18,6 +18,7 @@ import {bloodmoonView} from './bloodmoon-view.js';
 import {catchUpView} from './catch-up-view.js';
 import {shadeView} from './shade-view.js';
 import {dontLookView} from './dont-look-view.js';
+import {punchlinePresentationToggle, punchlineRoundView} from './punchline-show.js';
 /** How many pictures across a wall of this many players should be. */
 export const wallColumns = count => count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : count <= 25 ? 5 : count <= 36 ? 6 : 8;
 
@@ -175,7 +176,9 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
       : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;
     body = `<h1>${mode === 'cards' ? 'Complete the sentence' : 'Write a punchline'}</h1>${party.votePoints === 200 ? '<p class="party-final-bonus" role="status">Final round · Every vote earns double points</p>' : ''}${prompt}
       ${host ? answerWall(state, escape, 'answers in') || `<p role="status">${party.submissions} of ${party.responseTarget} entered</p>` : waiting || editor}
-      ${next('Open voting')}`;
+      ${mode === 'punchline' ? punchlinePresentationToggle(state, {canControl}) : ''}${next('Open voting')}`;
+  } else if (mode === 'punchline') {
+    body = punchlineRoundView(state, {host, canControl, escape, vote, next});
   } else {
     const votes = party.trackVotes;
     const leader = votes && votes[0] !== votes[1] ? (votes[0] > votes[1] ? 'Track A' : 'Track B') : '';

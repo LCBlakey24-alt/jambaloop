@@ -110,12 +110,17 @@ export function startSocialRound(room, publish) {
   const adult = Boolean(room.afterDark);
   const deck = (adult && adultDecks[room.mode]) || familyDecks[room.mode];
   const {prompt, tracks, historyId} = drawPrompt(deck, room.seen);
+  const spotlights = room.mode === 'punchline' && room.party?.show?.enabled === true;
+  const gallery = !spotlights || room.party?.show?.gallery === true;
   room.seen.delete(historyId);
   room.seen.delete(prompt);
   room.seen.add(prompt);
   room.party = { prompt, historyId, tracks, entries: new Map(), votes: new Map(),
     // The final round matters; this does not change vote eligibility or anonymity.
     votePoints: ['punchline', 'cards'].includes(room.mode) && room.index === room.count - 1 ? 200 : 100 };
+  // The host can opt into a TV presentation for this match. This is plain
+  // room data: a reconnect or sealed handover resumes the same displayed step.
+  if (room.mode === 'punchline') room.party.show = {enabled: spotlights, gallery, focus: 0, version: 0};
   if (room.mode === 'cards') {
     room.party.hands = new Map([...room.players.keys()].map(key => [key, shuffle(adult ? afterHoursCards : cards).slice(0, 6)]));
     room.party.redrawn = new Set();
@@ -140,10 +145,20 @@ export function advanceSocial(room, publish) {
   } else if (room.phase === 'party-vote') {
     party.totals = new Map();
     for (const vote of party.votes.values()) party.totals.set(vote, (party.totals.get(vote) ?? 0) + 1);
-    for (const entry of party.entries.values()) room.players.get(entry.key).score += party.votePoints * (party.totals.get(entry.id) ?? 0);
-    refreshGroupScores(room);
     room.phase = 'party-reveal';
+    if (room.mode === 'punchline' && party.show?.enabled && party.ballot.length) {
+      party.show.revealed = 0;
+      party.show.version++;
+      // Scores (including team totals and ranking order) stay unchanged until
+      // every identity is public. Otherwise they identify unrevealed writers.
+      party.pendingScores = true;
+    } else settleSocialVotes(room);
   } else if (room.phase === 'party-reveal') {
+    if (party.pendingScores) {
+      finishPunchlineShow(room);
+      publish(room);
+      return;
+    }
     if (room.index + 1 < room.count) {
       room.index++;
       return startSocialRound(room, publish);
@@ -151,6 +166,60 @@ export function advanceSocial(room, publish) {
     room.phase = 'finished';
   } else return;
   publish(room);
+}
+
+function settleSocialVotes(room) {
+  const party = room.party;
+  for (const entry of party.entries.values()) {
+    const player = room.players.get(entry.key);
+    if (player) player.score += party.votePoints * (party.totals.get(entry.id) ?? 0);
+  }
+  party.pendingScores = false;
+  refreshGroupScores(room);
+}
+
+function finishPunchlineShow(room) {
+  const party = room.party;
+  if (!party.pendingScores) return;
+  party.show.revealed = party.ballot.length;
+  party.show.version++;
+  settleSocialVotes(room);
+}
+
+/** Presentation controls cannot submit a vote, change the shuffled order or
+ * award points twice. A stale request is rejected before it can move a step. */
+export function controlPunchlineShow(room, key, data, publish) {
+  if (key !== room.host && (!room.captain || key !== room.captain)) return [403, 'Only the host or captain can present the answers.'];
+  if (room.mode !== 'punchline' || !room.party || !['party-write', 'party-vote', 'party-reveal'].includes(room.phase))
+    return [409, 'This Punchline round has ended.'];
+  if (data?.game !== room.game || data.index !== room.index || data.phase !== room.phase)
+    return [409, 'This Punchline round has moved on.'];
+  const party = room.party;
+  const show = party.show ??= {enabled: false, gallery: true, focus: 0, version: 0};
+  if (!Number.isInteger(data.version) || data.version !== show.version) return [409, 'The TV presentation has moved on.'];
+  if (room.pausedAt) return [409, 'Resume the timer before presenting the answers.'];
+  const action = data.action;
+  if (['enable', 'disable'].includes(action) && ['party-write', 'party-vote'].includes(room.phase)) {
+    show.enabled = action === 'enable';
+    show.gallery = !show.enabled;
+    show.focus = 0;
+  } else if (action === 'gallery' && room.phase === 'party-vote' && show.enabled) {
+    show.gallery = true;
+  } else if (['previous', 'next'].includes(action) && room.phase === 'party-vote' && show.enabled) {
+    const focus = Math.max(0, Math.min(party.ballot.length - 1, show.focus + (action === 'next' ? 1 : -1)));
+    if (focus === show.focus) return [204];
+    show.focus = focus;
+  } else if (['reveal', 'skip'].includes(action) && room.phase === 'party-reveal' && party.pendingScores) {
+    if (action === 'skip' || show.revealed + 1 >= party.ballot.length) {
+      finishPunchlineShow(room);
+      publish(room);
+      return [204];
+    }
+    show.revealed++;
+  } else return [409, 'This presentation action is no longer available.'];
+  show.version++;
+  publish(room);
+  return [204];
 }
 
 export function submitSocial(room, key, data, publish) {
@@ -209,6 +278,9 @@ export function publicSocial(room, key) {
   const party = room.party;
   const writing = room.phase === 'party-write';
   const revealed = room.phase === 'party-reveal' || room.phase === 'finished';
+  const staged = room.mode === 'punchline' && party.pendingScores === true;
+  const visibleResult = index => revealed && (!staged || index < party.show.revealed);
+  const topVotes = revealed && !staged ? Math.max(0, ...(party.totals?.values() ?? [])) : 0;
   return {
     prompt: party.prompt, historyId: party.historyId ?? questionHistoryId(party.prompt), tracks: party.tracks,
     submissions: writing ? party.entries.size : party.votes.size,
@@ -219,10 +291,19 @@ export function publicSocial(room, key) {
     handVersion: writing && room.mode === 'cards' && party.hands?.has(key) ? (party.redrawn.has(key) ? 1 : 0) : undefined,
     wrote: party.entries.has(key), voted: party.votes.has(key),
     hand: writing ? party.hands?.get(key) : undefined,
-    ballot: party.ballot?.map(entry => ({
+    show: room.mode === 'punchline' ? {
+      enabled: party.show?.enabled === true, gallery: party.show?.gallery ?? !party.show?.enabled,
+      focus: party.show?.focus ?? 0, version: party.show?.version ?? 0,
+      stage: revealed ? staged ? 'results' : 'complete' : 'entries',
+      revealed: revealed ? staged ? party.show.revealed : party.ballot?.length ?? 0 : 0,
+      total: party.ballot?.length ?? 0,
+    } : undefined,
+    favourites: room.mode === 'punchline' && revealed && !staged && topVotes > 0
+      ? party.ballot.filter(entry => party.totals.get(entry.id) === topVotes).map(entry => entry.id) : undefined,
+    ballot: party.ballot?.map((entry, index) => ({
       id: entry.id, text: entry.text, yours: entry.key === key,
-      name: revealed ? room.players.get(entry.key).name : undefined,
-      votes: revealed ? party.totals.get(entry.id) ?? 0 : undefined,
+      name: visibleResult(index) ? room.players.get(entry.key)?.name ?? 'Player' : undefined,
+      votes: visibleResult(index) ? party.totals.get(entry.id) ?? 0 : undefined,
     })),
     trackVotes: revealed && party.tracks.length ? [party.totals.get('0') ?? 0, party.totals.get('1') ?? 0] : undefined,
   };

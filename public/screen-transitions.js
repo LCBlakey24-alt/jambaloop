@@ -21,6 +21,10 @@ export function gameScreenKey(state, {host = false, replaying = false} = {}) {
     s.league?.round ?? null, replaying ? s.raceReplay?.id : null,
     party ? [party.type, party.id, party.night,
       s.mode === 'potato' ? (!host ? [party.holder?.id, party.holding ? party.step : null] : null) : party.step,
+      // Only the TV changes entry while a spotlight is browsed. Phones retain
+      // the same full ballot. All screens follow actual released results.
+      s.mode === 'punchline' ? [host ? Boolean(party.show?.enabled) : null, host ? Boolean(party.show?.gallery) : null,
+        host ? party.show?.focus ?? null : null, party.show?.revealed ?? null] : null,
     ] : null,
   ]);
 }
@@ -86,6 +90,11 @@ export function createScreenTransitions({
     if (!handler) return;
     element.removeEventListener('animationend', handler);
     element.removeEventListener('animationcancel', handler);
+    // A CSS animation paused through the Web Animations API can outlive its
+    // CSS rule. Explicitly cancel our entrances when reduced motion stops them.
+    for (const animation of element.getAnimations?.() ?? []) {
+      if (animation.animationName?.startsWith('screen-')) animation.cancel();
+    }
     element.removeAttribute('data-screen-enter');
     element.removeAttribute('data-screen-cycle');
     element.style.removeProperty('--screen-elapsed');

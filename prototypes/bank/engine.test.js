@@ -121,7 +121,8 @@ test('a wrong ordinary prediction loses the run but preserves every previously b
   assert.equal(state.phase, 'turn-result');
   assert.equal(state.run, 0);
   assert.equal(state.players[0].bank, 9);
-  assert.deepEqual({...state.latestEvent, card:undefined}, {type:'wrong', playerId:'p1', card:undefined, runLost:2, bankLost:0, bank:9});
+  assert.deepEqual({...state.latestEvent, card:undefined}, {type:'wrong', playerId:'p1', card:undefined, runLost:2, bankLost:0, bank:9,
+    direction:'higher', previousCard:{id:'hearts-6', rank:6, suit:'hearts', label:'6 of hearts'}});
 });
 
 test('an equal rank ends the run without a point for either Higher or Lower', () => {

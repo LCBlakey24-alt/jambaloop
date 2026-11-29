@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { boardQuestion, levelled, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, specialistLevelQuestion } from '../questions.js';
+import { boardQuestion, levelled, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, questionLevelAudit, specialistLevelQuestion } from '../questions.js';
 import { soCloseBank } from '../so-close-bank.js';
 import { questionHistoryId } from '../public/question-history.js';
-
 import { comparisons } from '../more-less-bank.js';
 import { panelBank, rareFindBank } from '../rare-find-bank.js';
 
 const grades = [1, 2, 3, 4, 5, 6];
 const checkLevel = row => assert.ok(grades.includes(row.difficulty), row.prompt);
 test('every stock trivia question carries its authored grade and every topic spans all six levels', () => {
+  assert.deepEqual(questionLevelAudit(), []);
   for (const topic of questionCategories) {
     const questions = ['choice', 'boolean', 'estimate', 'order'].flatMap(format => makeQuestions(topic, Infinity, new Set(), format));
     questions.forEach(checkLevel);

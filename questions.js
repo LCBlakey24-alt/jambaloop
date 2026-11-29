@@ -546,6 +546,26 @@ const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().ma
 export const verifiedSourceFor = prompt => verifiedSources.get(prompt);
 export const questionCategories = Object.keys(banks);
 
+// Inspect each authored variant before the live selector deduplicates it.
+export function questionLevelAudit() {
+  const errors = [];
+  for (const [format, topics] of Object.entries(sources)) {
+    for (const [topic, rows] of Object.entries(topics)) {
+      const grades = new Map();
+      for (const row of rows) {
+        const id = questionHistoryId(row[0]);
+        if (!Number.isInteger(row.difficulty) || row.difficulty < 1 || row.difficulty > 6) {
+          errors.push(`Missing or invalid level: ${topic} / ${format} / ${row[0]}`);
+        } else if (grades.has(id) && grades.get(id) !== row.difficulty) {
+          errors.push(`Conflicting levels: ${topic} / ${format} / ${row[0]}`);
+        }
+        grades.set(id, row.difficulty);
+      }
+    }
+  }
+  return errors;
+}
+
 export function makeQuestions(category, count, seen = new Set(), format = 'choice', includeChristmas = true, difficulty = 'standard') {
   const curated = difficultyQuestions[difficulty];
   if (curated) {

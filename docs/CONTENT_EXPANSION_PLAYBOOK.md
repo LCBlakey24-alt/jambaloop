@@ -43,3 +43,9 @@ Jambaloop should not become a game people can memorise after a few evenings. Eve
 - New content is additive to the existing bank and uses its current no-repeat preference. It is not a guarantee that a question can never recur after a bank is exhausted.
 
 **Release note:** Numbers above are authored additions, not a claim of independent source verification or real-player playtest success. The release candidate is a draft until review and green CI.
+
+## Backstage pack, 29 November 2026
+
+The family decks gain 148 entries across seven games. Punchline Party gets 18 writing prompts. Fill the Blank gets 14 sentences and 24 answer cards. Same Page gets 18 matching prompts. Top Answers gets 12 four-choice polls, scored from the players in the room. Fork in the Tracks gets ten defence cards and ten sabotage cards. Don’t Look! gets 24 mimeable theatre actions and Sketch Sprint gets 18 drawings with accepted alternative names, including “theatre curtains” and “theater curtains”.
+
+The existing opt-in After Hours decks gain 34 entries across six games, including two Floor Time debates and eight Fork in the Tracks cards. All material in this pack is creative or based on player opinion. The factual review date applies to the trivia library. Group playtesting is still needed to judge whether the clues are easy to act and the drawings easy to recognise.

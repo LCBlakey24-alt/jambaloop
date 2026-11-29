@@ -1,3 +1,4 @@
+import { questionLevelBadge } from './question-level.js';
 import {moreLessView} from './more-less-view.js';
 import {debateView} from './debate-view.js';
 import { potatoCircleView, potatoArt } from './potato-stage.js';
@@ -115,7 +116,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
       <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}
-      ${party.holding ? `<div class="potato-question"><h2>${escape(party.question.prompt)}</h2>
+      ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
         <button class="button outline" data-action="potato-skip">Skip question</button><p>A skip or wrong answer gives you a new question. You keep the potato until you get one right.</p></div>`
         : '<p>Only the current holder receives a question. The timer keeps ticking when the potato moves.</p>'}

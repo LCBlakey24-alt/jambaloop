@@ -22,3 +22,7 @@ The selector distinguishes individually source-reviewed records from the older e
 - Run `node --test test/grid-gambit*.test.js` to check the question bank, engine, HTTP sessions, discovery and media.
 - Run `npm test` for the complete suite.
 - With the application running, use `SITE=http://127.0.0.1:32000 CHROME_BIN=/usr/bin/chromium node scripts/grid-gambit-browser.mjs` to exercise the TV and phones. The script writes review images to `browser-screenshots/`.
+
+## During a game
+
+[TV board](previews/grid-gambit/board-tv.webp) · [Phone topic picker](previews/grid-gambit/picker-phone.webp) · [TV answer reveal](previews/grid-gambit/answer-reveal.webp)

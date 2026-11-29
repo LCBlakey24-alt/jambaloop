@@ -1,4 +1,5 @@
 import { questionLevelBadge } from './question-level.js';
+import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -560,6 +561,7 @@ function openDialog(mode, value, gameMode, quizId) {
       const board = game === 'board';
       const race = game === 'quizrace';
       const soClose = isEstimateShow(game);
+      const grid = game === 'gridgambit';
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
       form.querySelector('#race-setup').disabled = !race;
@@ -575,7 +577,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid ? 'choice' : formatId(ticked);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
       scoreFields.hidden = !canSetScore(game);
@@ -618,6 +620,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
+      form.querySelector('#team-play-setup').hidden = grid;
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -679,7 +682,9 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker has up to sixty seconds. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. If the bluff escapes the vote, they earn +100. Strict most votes catches the bluff; tied top votes let them escape.' : game === 'potato' ? 'Two or more players. The potato has one shared two-minute timer.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
+      form.querySelector('#scoring-note').textContent = grid
+        ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
+        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker has up to sixty seconds. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. If the bluff escapes the vote, they earn +100. Strict most votes catches the bluff; tied top votes let them escape.' : game === 'potato' ? 'Two or more players. The potato has one shared two-minute timer.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
         : custom ? 'Uses every question in the saved quiz in its authored order.'
         : curated ? 'A curated mixed-topic pack with multiple-choice questions.' : board
@@ -979,6 +984,7 @@ document.addEventListener('submit', async event => {
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
     const settings = { mode, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (form.id === 'rematch-form' || form.id === 'configure-form') {
       const action = form.id === 'rematch-form' ? 'rematch' : 'configure';
       await api('/' + session.code + '/' + action, { ...settings, game: Number(form.dataset.game), lobbyVersion: Number(form.dataset.lobbyVersion) });
@@ -1091,6 +1097,9 @@ function phaseCaption(s) {
     'spotlight-expert': 'Expert advice in progress',
     'spotlight-answer': 'Contestant final answer',
     'spotlight-reveal': 'Spotlight answer and scores',
+    'grid-pick': 'Choose a square',
+    'grid-question': 'Question in play',
+    'grid-reveal': 'Square resolved',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1706,7 +1715,7 @@ function receive(next, current) {
   rememberQuestion(next.question?.historyId);
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
-  if (next.party?.type === 'spotlight' || next.party?.type === 'brain') rememberQuestion(next.party.question?.historyId);
+  if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
   if (!current.host && next.player && (current.name !== next.player.name || current.mode !== next.mode)) {
@@ -2661,6 +2670,21 @@ document.addEventListener('click', async event => {
     token:button.dataset.reviewToken,
     canonical:action === 'rare-review-approve' ? button.closest('.rare-review-row')?.querySelector('select[data-review-select]')?.value ?? '' : '',
   },button);
+  if (action === 'grid-topic' || action === 'grid-topics-back') return handleGridGambitTopic(button);
+  if (['grid-pick', 'grid-answer', 'grid-pass', 'grid-skip'].includes(action)) {
+    const stage = button.closest('.gg-stage');
+    if (!stage || state?.party?.type !== 'gridgambit') return;
+    const turn = Number(stage.dataset.ggTurn);
+    const tile = stage.dataset.ggSelected || undefined;
+    if (action === 'grid-pick') return sendParty({action:'pick', turn, tile:button.dataset.ggTile},button);
+    if (action === 'grid-answer') return sendParty({action:'answer', turn, tile, option:Number(button.dataset.ggOption)},button);
+    const connectedPass = action === 'grid-pass';
+    if (connectedPass) {
+      const consequence = tile ? 'This square will close for zero points.' : 'The board will stay as it is.';
+      if (!confirm('Pass ' + state.party.active.name + '’s turn? ' + consequence)) return;
+    }
+    return sendParty({action:'skip', turn, tile, confirm:connectedPass},button);
+  }
   if (action === 'moreless-vote') return sendParty({action:'vote',option:Number(button.dataset.option)},button);
   if (action === 'debate-vote') return sendParty({action:'vote',option:Number(button.dataset.option)},button);
   if (action === 'top-poll' || action === 'top-guess') return sendParty({ action: action === 'top-poll' ? 'poll' : 'guess', option: Number(button.dataset.option) }, button);
@@ -2720,6 +2744,8 @@ document.addEventListener('click', async event => {
   if (action === 'demo-answer') {
     const { mode, step } = practice;
     const option = Number(button.dataset.option);
+    if (mode === 'gridgambit' && step === 1 && option !== 0)
+      return showDemo(mode, 2, 'The answer was 28, which is four times seven. You score zero. The square closes and the next player picks.');
     if (mode === 'brain' && step === 0 && option !== 0) return showDemo(mode,0,'Not quite. The sequence increases by two. Try again; the correct next number is 10.');
     if (mode === 'potato' && option !== 1) {
       return showDemo(mode, 0, option === 2 ? 'You still have the potato. In a game a skip deals a fresh question. Try this sample again.' : 'Keep the potato and try again. Beavers are known for building dams.');

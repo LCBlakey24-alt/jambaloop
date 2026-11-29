@@ -2,12 +2,13 @@
 // answer the others are writing, so they can write something that might fit instead of a blind guess.
 // The hint is deliberately vague: it says what kind of thing to write, never what the prompt is about.
 const shapes = [
+  [/\b(bad|terrible|wrong|awkward|worst) time to\b/i, 'An occasion or a moment'],
   [/\b(wear|wearing|worn|outfit|costume)\b/i, 'Something to wear'],
-  [/\bjob\b/i, 'A job'],
   [/\b(reason|excuse)\b/i, 'A reason or an excuse'],
   [/\b(say|says|said|shout|whisper|announce|slogan|motto|catchphrase|password|advice)\b/i, 'Something somebody might say'],
+  [/\bjob\b/i, 'A job'],
   [/\b(go wrong|goes wrong|interrupt|ruin|spoil|cancel)\b/i, 'Something that happens'],
-  [/\b(activity|game you|way to|do at|do on|do in|do when|do to|do while|people do|could do|would do|might do|you do|never do|caught doing|does all day|does at|does when)\b/i, 'Something that someone does'],
+  [/\b(activity|good at|game you|way to|do at|do on|do in|do when|do to|do while|people do|could do|would do|might do|you do|never do|caught doing|does all day|does at|does when)\b/i, 'Something that someone does'],
   [/\b(place|where|somewhere|destination)\b/i, 'A place'],
   [/\b(animal|pet shop|creature|lives in)\b/i, 'A living creature'],
   [/\b(sound|noise|hear|squeak|squeaks|rattle|rattles)\b/i, 'A sound, or something that makes one'],

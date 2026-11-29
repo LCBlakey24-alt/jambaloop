@@ -1,5 +1,6 @@
 // Closed, inspectable answer sets. These are original prompts, not third-party quiz text.
 // Links point to official source material where subject matter warrants it.
+import {rareReferencePack} from './rare-find-reference-pack.js';
 import panels from './rare-panel-data.json' with {type:'json'};
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
@@ -25,9 +26,9 @@ const months=['January','February','March','April','May','June','July','August',
 const elements=['Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon','Sodium','Magnesium','Aluminium','Silicon','Phosphorus','Sulfur','Chlorine','Argon','Potassium','Calcium'];
 const elementsAlias={Aluminium:['Aluminum'],Sulfur:['Sulphur']};
 const catalog=[];
-function add(id,difficulty,category,prompt,answers,source=null,aliases={}) {
+function add(id,difficulty,category,prompt,answers,source=null,aliases={},review={}) {
  if(answers.length<3)throw Error('Rare Find set too small: '+id);
- catalog.push(Object.freeze({id,difficulty,category,prompt,answers:Object.freeze([...answers]),
+ catalog.push(Object.freeze({...review,id,difficulty,category,prompt,answers:Object.freeze([...answers]),
   source:source?rareSources[source]??source:undefined,aliases:Object.freeze(aliases),historyId:questionHistoryId(prompt)}));
 }
 add('solar-planets',1,'Space','Name one of the eight recognised planets orbiting the Sun.',planets,'nasa',{Earth:['Planet Earth']});
@@ -70,6 +71,11 @@ add('cardinal-points',1,'General','Name a cardinal compass direction.',['North',
 add('matter-basic',2,'Science','Name a state of matter from the three-state school model.',['Solid','Liquid','Gas']);
 add('polygons-three-eight',2,'Maths','Name a common polygon with between three and eight sides (inclusive).',['Triangle','Quadrilateral','Pentagon','Hexagon','Heptagon','Octagon'],null,{Quadrilateral:['Four-sided polygon','Square','Rectangle','Rhombus','Parallelogram','Trapezium','Trapezoid','Kite'],Heptagon:['Septagon']});
 add('rainbow-colours',1,'General','Name a colour in the traditional seven-colour rainbow mnemonic.',['Red','Orange','Yellow','Green','Blue','Indigo','Violet']);
+for (const entry of rareReferencePack) {
+  const {id,difficulty,category,prompt,answers,source,aliases,sourceSection,mayChange} = entry;
+  add(id,difficulty,category,prompt,answers,source,aliases,
+    {verifiedOn:'2026-11-29', status:'verified', sourceSection, mayChange});
+}
 export const rareFindBank=Object.freeze(catalog);
 export function answerMapFor(prompt){
  const result=new Map();

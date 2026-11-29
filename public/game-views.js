@@ -145,7 +145,7 @@ function partySummary(state) {
     case 'topanswers': return `${counted(state.total, 'live room poll')} · choose then predict · 3+ players`;
     case 'brain': return `${counted(state.total, 'logic level')} · two lives each · points increase as you climb`;
     case 'potato': return 'One shared 2-minute countdown';
-    case 'bluff': return `${rounds} · one secret bluff a round · private voting`;
+    case 'bluff': return `${rounds} · one secret bluff a round · ${state.bluffDiscussion ? 'discuss, then vote privately' : 'private voting'}`;
     case 'punchline': case 'cards': return `${rounds} · private voting`;
     case 'spotlight': return state.playerCount ? `${counted(state.playerCount * state.total, 'contestant round')} · ${counted(state.total, 'turn')} each` : `${counted(state.total, 'turn')} each as contestant`;
     case 'tracks': return `${state.playerCount ? counted(state.playerCount, 'round') : 'One round per player'} · rotating Trolley Driver`;

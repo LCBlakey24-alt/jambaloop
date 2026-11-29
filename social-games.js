@@ -1,6 +1,7 @@
 import { isConnected, responseTarget } from './room-presence.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { socialModes } from './public/game-config.js';
+import {questionHistoryId} from './public/question-history.js';
 import {refreshGroupScores} from './public/team-play.js';
 import {v2Punchlines,v2Blanks,v2Cards} from './creative-expansion-v2.js';
 import {punchlineV3,blankV3,cardV3} from './party-content-v3.js';
@@ -76,6 +77,25 @@ const dilemmas = [
   ['Choose the afternoon’s entertainment at a very small theme park.', 'A race between decorated shopping trolleys', 'A talent show for household pets'],
 ];
 
+function promptDeck(items) {
+  return items.map(item => {
+    const [prompt, ...tracks] = Array.isArray(item) ? item : [item];
+    return {prompt, tracks, historyId: questionHistoryId(prompt)};
+  });
+}
+
+const familyDecks = {punchline: promptDeck(punchlines), cards: promptDeck(blanks), tracks: promptDeck(dilemmas)};
+const adultDecks = {punchline: promptDeck(afterHoursPunchlines), cards: promptDeck(afterHoursBlanks)};
+
+function drawPrompt(deck, seen) {
+  const fresh = deck.filter(({prompt, historyId}) => !seen.has(prompt) && !seen.has(historyId));
+  if (fresh.length) return fresh[randomInt(fresh.length)];
+  // Device histories contain IDs. Older rooms kept the prompt text itself.
+  const recency = new Map([...seen].map((value, index) => [value, index]));
+  const position = card => Math.max(recency.get(card.prompt) ?? -1, recency.get(card.historyId) ?? -1);
+  return deck.reduce((oldest, card) => position(card) < position(oldest) ? card : oldest);
+}
+
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -88,12 +108,12 @@ function shuffle(items) {
 export function startSocialRound(room, publish) {
   // After Hours swaps in the adults-only prompts; the two sets are never mixed.
   const adult = Boolean(room.afterDark);
-  const bank = room.mode === 'punchline' ? (adult ? afterHoursPunchlines : punchlines) : room.mode === 'cards' ? (adult ? afterHoursBlanks : blanks) : dilemmas;
-  const unseen = bank.filter(item => !room.seen.has(Array.isArray(item) ? item[0] : item));
-  const item = shuffle(unseen.length ? unseen : bank)[0];
-  const [prompt, ...tracks] = Array.isArray(item) ? item : [item];
+  const deck = (adult && adultDecks[room.mode]) || familyDecks[room.mode];
+  const {prompt, tracks, historyId} = drawPrompt(deck, room.seen);
+  room.seen.delete(historyId);
+  room.seen.delete(prompt);
   room.seen.add(prompt);
-  room.party = { prompt, tracks, entries: new Map(), votes: new Map(),
+  room.party = { prompt, historyId, tracks, entries: new Map(), votes: new Map(),
     // The final round matters; this does not change vote eligibility or anonymity.
     votePoints: ['punchline', 'cards'].includes(room.mode) && room.index === room.count - 1 ? 200 : 100 };
   if (room.mode === 'cards') {
@@ -190,7 +210,7 @@ export function publicSocial(room, key) {
   const writing = room.phase === 'party-write';
   const revealed = room.phase === 'party-reveal' || room.phase === 'finished';
   return {
-    prompt: party.prompt, tracks: party.tracks,
+    prompt: party.prompt, historyId: party.historyId ?? questionHistoryId(party.prompt), tracks: party.tracks,
     submissions: writing ? party.entries.size : party.votes.size,
     responseTarget: socialTarget(room),
     shortlisted: 0,

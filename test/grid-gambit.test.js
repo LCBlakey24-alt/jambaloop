@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from '../grid-gambit.js';
 import {keepRoom, openKept, sealingKey} from '../room-handover.js';
 import {reconnectWindow} from '../room-presence.js';
+import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 
 const publish = () => {};
 
@@ -79,6 +80,32 @@ test('six topic columns expose only stakes; picks and private answers bind to th
   advanceGridGambit(room,publish);
   assert.notEqual(room.party.active,active);
   assert.equal(action(room,room.party.active,pick),409,'spent tiles cannot be replayed');
+});
+
+test('a sourced tile shares its exact reference only at the reveal, and an editorial tile never invents one', () => {
+  const sourced = gridQuestionCatalogue.find(row => row.source);
+  const editorial = gridQuestionCatalogue.find(row => !row.source);
+  for (const row of [sourced, editorial]) {
+    const room = makeRoom();
+    const column = room.party.columns.find(item => item.category === row.category) ?? room.party.columns[0];
+    column.category = row.category;
+    column.questions[row.difficulty - 1] = {
+      prompt:row.prompt, options:[...row.distractors, row.answer], correct:3, historyId:row.historyId, source:row.source,
+    };
+    const tile = state(room).board.find(item => item.category === row.category).tiles[row.difficulty - 1];
+    const active = room.party.active;
+    const other = [...room.players.keys()].find(key => key !== active);
+    assert.equal(action(room,active,{action:'pick',tile:tile.id}),204);
+    assert.equal(Object.hasOwn(state(room).question,'source'),false);
+    assert.equal(Object.hasOwn(state(room,active).question,'source'),false);
+    assert.equal(state(room,other).question,undefined);
+    assert.equal(action(room,active,{action:'answer',tile:tile.id,option:3}),204);
+    for (const key of [room.host,active,other]) {
+      const question = state(room,key).question;
+      assert.equal(Object.hasOwn(question,'source'),Boolean(row.source));
+      assert.equal(question.source,row.source);
+    }
+  }
 });
 
 test('36 resolved cells finish a fair 12-player game with misses, tied scores and separate rematch history', () => {

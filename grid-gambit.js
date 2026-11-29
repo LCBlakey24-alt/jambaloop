@@ -83,7 +83,7 @@ export function submitGridGambit(room, key, data, publish) {
   if (party?.type !== 'gridgambit' || !['grid-pick','grid-question'].includes(room.phase)
     || data?.game !== room.game || data.index !== room.index || data.turn !== party.turn) return [409,'This turn has moved on.'];
   if (data.action === 'skip') {
-    if (key !== room.host) return [403,'Only the TV host can pass a disconnected turn.'];
+    if (key !== room.host) return [403,'Only the TV host can pass a turn.'];
     if (isConnected(room, party.active) && data.confirm !== true) return [409,'Confirm before passing a connected player’s turn.'];
     if (data.tile !== party.selected) return [409,'The selected tile has changed.'];
     if (room.phase === 'grid-question') {
@@ -138,7 +138,10 @@ export function publicGridGambit(room, key) {
       tiles:column.questions.map((_, index) => publicTile(column, index + 1, party.used)),
     })),
     selected:tile && {id:party.selected, category:tile.column.category, name:tile.column.name, level:tile.level, points:tile.level * 100},
-    question:tile && privateQuestion ? {prompt:tile.question.prompt, options:tile.question.options, historyId:tile.question.historyId} : undefined,
+    question:tile && privateQuestion ? {
+      prompt:tile.question.prompt, options:tile.question.options, historyId:tile.question.historyId,
+      ...(revealed && tile.question.source && {source:tile.question.source}),
+    } : undefined,
     result:revealed ? party.result : undefined,
   };
 }

@@ -8,7 +8,11 @@ import {forkGoodCards, forkBadCards, forkScenes, forkStages} from './public/fork
 import {v2ForkGood,v2ForkBad} from './creative-expansion-v2.js';
 import {forkGoodV4,forkBadV4} from './creative-expansion-v4.js';
 import {forkGoodV5,forkBadV5} from './creative-expansion-v5.js';
+import {forkGoodV6,forkBadV6} from './creative-expansion-v6.js';
 import {afterDarkGood, afterDarkBad, afterDarkScenes, afterDarkStages} from './fork-after-dark.js';
+
+const familyGood = [...forkGoodCards, ...v2ForkGood, ...forkGoodV4, ...forkGoodV5, ...forkGoodV6];
+const familyBad = [...forkBadCards, ...v2ForkBad, ...forkBadV4, ...forkBadV5, ...forkBadV6];
 
 // The adults-only After Dark deck replaces the family deck when the host has switched it on.
 const stagesFor = room => room.afterDark ? afterDarkStages : forkStages;
@@ -18,7 +22,7 @@ const scenesFor = room => room.afterDark ? afterDarkScenes : forkScenes;
 // randomly dealt into two balanced teams by the authoritative room server.
 function deal(room, kind) {
   const bank = room.afterDark ? (kind === 'bad' ? afterDarkBad : afterDarkGood)
-    : kind === 'bad' ? [...forkBadCards,...v2ForkBad,...forkBadV4,...forkBadV5] : [...forkGoodCards,...v2ForkGood,...forkGoodV4,...forkGoodV5];
+    : kind === 'bad' ? familyBad : familyGood;
   room.forkUsed ??= {good:new Set(),bad:new Set()};
   const used = room.forkUsed[kind];
   let available = bank.filter(value => !used.has(value));

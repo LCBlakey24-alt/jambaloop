@@ -73,12 +73,22 @@ softly rendered draft. The production masters are
 `scripts/show-films/art/marble-cover.webp`, `marble-circuit.webp` and
 `marble-workbench.webp`.
 
+On 29 November 2026 the owner approved a corrected square illustration with
+a full-width gold boost and a track that continues downhill beyond the frame.
+The square master is a lossless export of that exact approved image. A new
+landscape composition made from it updates the room-entry background and film
+opening; both retain the original ink/halftone style and palette.
+
 The eight original Marble guide lines were newly recorded with the existing
 Max and Poppy ElevenLabs voices using `eleven_v3`. The film reuses the existing
 `game-catchup.mp3` instrumental and existing sound effects with music ducking.
 It has no runtime generation. The original marble patterns, UI diagrams and
 animation are drawn in code; the game retains its existing Kenney CC0 models.
 [Source, identity and rebuild details](MARBLE_RACE_ART_AND_FILM.md).
+
+### Switchback Circuit interface illustrations
+
+The square Marble Race cover, panoramic room backdrop and quiet contour-map panel are original AI-assisted Jambaloop illustrations made using the existing Marble Race art as the style reference. The interface masters live in `scripts/marble-art/`. Run `scripts/build-marble-brand.py` to export the square and landscape images. The separately approved film plates stay under `scripts/show-films/art/`. The controller uses the contour map directly from `public/marble-preview/circuit-map.webp`.
 
 ## Shared live game sets
 

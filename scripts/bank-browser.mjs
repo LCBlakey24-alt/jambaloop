@@ -30,7 +30,9 @@ async function send(page,button,endpoint,touch=false) {
     page.waitForResponse(res=>res.request().method()==='POST' && new URL(res.url()).pathname.endsWith('/'+endpoint)),
     touch ? button.tap() : button.click(),
   ]);
-  assert.ok(response.ok(),endpoint+' returned '+response.status()+' '+await response.text());
+  // Successful 204 responses have no body. Chromium may discard that network
+  // resource before CDP can retrieve it; only read a body when diagnosing failure.
+  if (!response.ok()) assert.fail(endpoint+' returned '+response.status()+' '+await response.text());
   return response.request().postDataJSON();
 }
 

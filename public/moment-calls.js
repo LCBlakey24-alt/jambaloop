@@ -29,7 +29,9 @@ export function momentFor(before, next) {
     case 'cards': {
       if (opened('party-write')) return party.votePoints === 200 ? ['funny', 'final', 1800] : first ? ['funny', 'write', 2600] : undefined;
       if (entered('party-vote')) return ['funny', 'vote', 700];
-      if (entered('party-reveal')) {
+      const punchlineComplete = next.mode === 'punchline' && party.show?.stage === 'complete'
+        && before.party?.show?.stage === 'results';
+      if ((entered('party-reveal') || punchlineComplete) && party.show?.stage !== 'results') {
         const votes = (party.ballot ?? []).map(entry => entry.votes ?? 0);
         const top = Math.max(0, ...votes);
         if (!sum(votes)) return undefined;

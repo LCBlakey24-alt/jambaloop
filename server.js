@@ -13,6 +13,7 @@ import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnecti
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
+import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
@@ -909,6 +910,12 @@ app.post('/api/rooms/:code/party', (req, res) => {
   res.sendStatus(status);
 });
 
+app.post('/api/rooms/:code/punchline-show', (req, res) => {
+  const [status, message] = controlPunchlineShow(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error: message});
+  res.sendStatus(status);
+});
+
 // A Knockout team can have the most points and still lose all its hearts.
 // Use the same survival result on the TV and when awarding Games Night stars.
 function finalTeamOrder(room) {
@@ -1477,6 +1484,10 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   if (req.body?.lobbyVersion !== undefined && req.body.lobbyVersion !== room.lobbyVersion)
     return res.status(409).json({error:'Lobby settings changed. Review them before starting.'});
   if (req.body?.game !== room.game || req.body?.phase !== room.phase || req.body?.index !== room.index) return res.sendStatus(204);
+  // Completing a staged reveal leaves party-reveal on screen. The version
+  // prevents a delayed second tap from advancing past the full round results.
+  if (room.mode === 'punchline' && (room.party?.show?.enabled || room.party?.show?.version > 0)
+      && req.body?.punchlineVersion !== room.party.show.version) return res.sendStatus(204);
   if(req.body?.clockVersion!==undefined && req.body.clockVersion!==room.clockVersion)return res.sendStatus(204);
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that

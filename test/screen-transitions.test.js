@@ -43,6 +43,24 @@ test('Quiz Race phone question changes animate while the TV and other racers sta
   assert.equal(gameScreenKey(receipt), gameScreenKey({...receipt, revision:88}));
 });
 
+test('Punchline spotlights move only the TV while results follow their released step', () => {
+  const room = {code:'123456', game:1, mode:'punchline', phase:'party-vote', index:0,
+    party:{type:'punchline', show:{enabled:true, focus:0, revealed:0, version:1}, votedCount:0}};
+  const next = {...room, party:{...room.party, show:{...room.party.show, focus:1, version:2}}};
+  assert.notEqual(gameScreenKey(room, {host:true}), gameScreenKey(next, {host:true}));
+  assert.equal(gameScreenKey(room), gameScreenKey(next), 'The phone ballot stays steady');
+  const gallery = {...room, party:{...room.party, show:{...room.party.show, gallery:true}}};
+  assert.notEqual(gameScreenKey(room, {host:true}), gameScreenKey(gallery, {host:true}));
+  assert.equal(gameScreenKey(room), gameScreenKey(gallery), 'TV gallery choice does not replace the phone ballot');
+  const presence = {...room, connected:5, revision:14,
+    party:{...room.party, votedCount:3, show:{...room.party.show, version:7}}};
+  assert.equal(gameScreenKey(room, {host:true}), gameScreenKey(presence, {host:true}));
+  const reveal = {...room, phase:'party-reveal'};
+  const released = {...reveal, party:{...reveal.party, show:{...room.party.show, revealed:1}}};
+  assert.notEqual(gameScreenKey(reveal), gameScreenKey(released));
+  assert.notEqual(gameScreenKey(reveal, {host:true}), gameScreenKey(released, {host:true}));
+});
+
 test('Hot Potato gets a fresh question entrance only on the holding phone', () => {
   const potato = {code:'123456', game:1, mode:'potato', phase:'party-potato', index:0,
     party:{holder:{id:'p1'}, holding:true, step:1}};

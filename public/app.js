@@ -6,7 +6,7 @@ import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
-import { bankView } from './bank-view.js';
+import { bankView, animateBankChange } from './bank-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import {showBrandIntro} from './brand-intro.js';
@@ -183,6 +183,7 @@ let previewTheme = localStorage.getItem('quiz-club-theme') ?? defaultTheme;
 let boardDisplay;
 let boardModule;
 let renderedPhase;
+let renderedBank;
 let lastSoCloseCue;
 let lastSoCloseRound;
 const soCloseRuler = createRulerMotion({
@@ -349,6 +350,7 @@ function renderHome() {
   setTheme(previewTheme);
   app.innerHTML = home;
   renderedPhase = undefined;
+  renderedBank = undefined;
   lastSoCloseCue = undefined;
   announcement.textContent = '';
   partyReply = '';
@@ -1467,6 +1469,8 @@ function render(s) {
   const playerScroll = !enter && !host && !['lobby', 'waiting'].includes(s.phase) ? app.scrollTop : null;
   const rosterScroll = enter ? 0 : app.querySelector('.players')?.scrollTop;
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
+  const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
+    ? focused.dataset.showAction : undefined;
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
   const writing = !enter && focused?.matches('#bluff-form textarea')
     ? [focused.selectionStart, focused.selectionEnd] : undefined;
@@ -1528,6 +1532,13 @@ function render(s) {
   switchAvatarSession.refresh();
   if (backdrop) app.querySelector('.scene-backdrop').replaceWith(backdrop);
   renderGraphics(s, stage, animateRoll);
+  // Bank's event effects follow accepted server revisions, never a receipt,
+  // presence update or the first snapshot after opening/rejoining a room.
+  const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
+  const bankMoment = animateBankChange(app.querySelector('.bank-stage'), previousBank, s.bank);
+  renderedBank = s.bank ? {code:s.code, game:s.game, bank:s.bank} : undefined;
+  if (host && soundEnabled && bankMoment?.cardChanged && ['correct', 'replaced'].includes(bankMoment.kind))
+    playSfx(sound, 'card-slide', {volume:0.2});
   // Reveal beat: TV drum-roll and flare; phones hold their verdict to match.
   const held = stageReveal(app, s, { host, enter, onFlare: verdict => {
     if (host) { if (soundEnabled) { playSfx(sound, 'reveal', { volume: 0.5 }); playSfx(sound, 'correct', { volume: 0.35, at: 0.15 }); hostReaction(s, 1500); } }
@@ -1600,6 +1611,11 @@ function render(s) {
   const roster = rosterScroll && app.querySelector('.players');
   if (roster) roster.scrollTop = rosterScroll;
   if (lobbyAction) app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`)?.focus({preventScroll:true});
+  if (punchlineFocus) {
+    const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
+      ?? app.querySelector('[data-action="punchline-show"]:enabled, [data-action="advance"]:enabled');
+    control?.focus({preventScroll:true});
+  }
   if (captainSelect) {
     const select = app.querySelector('#captain-form select');
     if (select && Array.from(select.options).some(item => item.value === captainSelect)) {
@@ -2995,6 +3011,10 @@ document.addEventListener('click', async event => {
   }
   if (!session || !state) return;
   const current = session;
+  // Disabling a pressed button can blur it before an SSE render arrives.
+  // Remember keyboard focus for this request, scoped to its current round.
+  const punchlineRequestFocus = action === 'punchline-show' && document.activeElement === button
+    ? {game:state.game, index:state.index, phase:state.phase, action:button.dataset.showAction} : undefined;
   button.disabled = true;
   try {
     if (action === 'tv-focus') {
@@ -3048,6 +3068,13 @@ document.addEventListener('click', async event => {
     } else if(action==='estimate-reveal-skip'){
       await api('/'+current.code+'/estimate-reveal-skip',{game:state.game,index:state.index});
       await refresh();
+    } else if (action === 'punchline-show') {
+      if (state.mode !== 'punchline' || Number(button.dataset.showVersion) !== state.party?.show?.version) return;
+      await api('/' + current.code + '/punchline-show', {
+        game:state.game, index:state.index, phase:state.phase,
+        version:Number(button.dataset.showVersion), action:button.dataset.showAction,
+      });
+      if (session === current) await refresh();
     } else if (action === 'ceremony-skip') {
       await api('/' + current.code + '/ceremony', { game: state.game });
       await refresh();
@@ -3081,7 +3108,9 @@ document.addEventListener('click', async event => {
       await api('/' + current.code + '/roll', { index: state.index, game: state.game });
       await refresh();
     } else if (action === 'advance') {
-      await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion });
+      await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion,
+        ...(state.mode === 'punchline' ? {punchlineVersion:state.party?.show?.version} : {}),
+      });
       await refresh();
     } else if (['answer', 'submit-special'].includes(action) && !answerIsPending(state) && state.phase === 'question' && state.selection === undefined) {
       const questionVersion = Number(button.closest('[data-question-version]')?.dataset.questionVersion);
@@ -3114,6 +3143,14 @@ document.addEventListener('click', async event => {
     if (warning) warning.textContent = error.message;
   } finally {
     button.disabled = false;
+    if (punchlineRequestFocus && session === current && state?.mode === 'punchline'
+        && state.game === punchlineRequestFocus.game && state.index === punchlineRequestFocus.index
+        && state.phase === punchlineRequestFocus.phase && !dialog.open
+        && [document.body, button].includes(document.activeElement)) {
+      const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineRequestFocus.action)}"]:enabled`)
+        ?? app.querySelector('[data-action="punchline-show"]:enabled, [data-action="advance"]:enabled');
+      control?.focus({preventScroll:true});
+    }
   }
 });
 

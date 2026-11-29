@@ -169,6 +169,8 @@ test('Bank HTTP and live stream protect card ownership, future cards, exact turn
   const waiting = (await g.api(g.path + '/join', undefined, {name:'Next game'}, 201)).key;
   const initial = await g.state(active);
   assert.equal(initial.bank.currentCard.id, 'clubs-2');
+  assert.deepEqual(initial.bank.turnTrail.map(entry => entry.card.id), ['clubs-2']);
+  assert.doesNotMatch(JSON.stringify(initial.bank), /hearts-4|spades-6|diamonds-8/);
   assert.equal((await g.state(waiting)).bank, undefined);
   await g.api(g.path, undefined, undefined, 403);
   await g.api(g.path + '/live', undefined, undefined, 403);
@@ -183,6 +185,9 @@ test('Bank HTTP and live stream protect card ownership, future cards, exact turn
   let at = await g.state(active);
   assert.equal(at.bank.currentCard.id, 'hearts-4');
   assert.equal(at.bank.run, 1);
+  assert.deepEqual(at.bank.turnTrail.map(entry => entry.card.id), ['clubs-2','hearts-4']);
+  assert.equal(at.bank.latestEvent.direction, 'higher');
+  assert.doesNotMatch(JSON.stringify(at.bank), /spades-6|diamonds-8/);
   await g.api(g.path + '/bank', active, first);
   assert.equal((await g.state()).bank.revision, at.bank.revision);
   await g.api(g.path + '/bank', active, {...first, actionId:'stale'}, 409);
@@ -211,7 +216,14 @@ test('Bank HTTP and live stream protect card ownership, future cards, exact turn
   await g.api(g.path + '/bank', active, first, 204);
   assert.equal((await g.state()).bank.revision, advanced.bank.revision);
   await until(() => streams.every(stream => stream.lines.some(line => line.bank?.turnNumber === 2 || line.phase === 'waiting')), 'live snapshots did not arrive');
-  for (const stream of streams) for (const line of stream.lines) assertPrivate(line, [g.host, ...g.keys, waiting]);
+  for (const stream of streams) for (const line of stream.lines) {
+    assertPrivate(line, [g.host, ...g.keys, waiting]);
+    if (line.bank?.turnNumber === 1) {
+      const visible = line.bank.revision === 0 ? ['clubs-2'] : line.bank.revision === 1 ? ['clubs-2','hearts-4'] : ['clubs-2','hearts-4','spades-6'];
+      assert.deepEqual(line.bank.turnTrail.map(entry => entry.card.id), visible);
+      assert.doesNotMatch(JSON.stringify(line.bank), /diamonds-8/, 'an undrawn card never enters the public stream history');
+    }
+  }
 });
 
 test('Bank winner uses combined score once in Game Night and a same-room rematch admits waiting players', async t => {
@@ -220,6 +232,7 @@ test('Bank winner uses combined score once in Game Night and a same-room rematch
   const active = g.keys[0];
   const waiting = (await g.api(g.path + '/join', undefined, {name:'Next game'}, 201)).key;
   const before = await g.state(active);
+  assert.deepEqual(before.bank.turnTrail.map(entry => entry.card.id), ['clubs-1','clubs-2','clubs-3','clubs-4','clubs-5']);
   assert.equal(before.bank.combined, 39);
   assert.equal(before.bank.finalStretch, true);
   assert.equal(before.bank.availableActions.includes('bank'), false);
@@ -289,6 +302,7 @@ test('Bank resumes exact cards and retry guards after a real sealed server hando
   const commandBefore = command(await g.state(active), 'predict', {direction:'higher'});
   await g.api(g.path + '/bank', active, commandBefore);
   const before = await g.state(active);
+  assert.deepEqual(before.bank.turnTrail.map(entry => entry.card.id), ['clubs-2','hearts-4']);
   const tv = await openLive(t, g.server, g.code, g.host);
   await until(() => tv.lines.length > 0, 'TV did not receive its state');
   const stored = await g.api(g.path + '/keep', g.host);
@@ -309,6 +323,8 @@ test('Bank resumes exact cards and retry guards after a real sealed server hando
   const continued = await server.api(g.path, active);
   assert.equal(continued.bank.currentCard.id, 'spades-6');
   assert.equal(continued.bank.run, 2);
+  assert.deepEqual(continued.bank.turnTrail.map(entry => entry.card.id), ['clubs-2','hearts-4','spades-6']);
+  assert.doesNotMatch(JSON.stringify(continued.bank), /diamonds-8/);
   assert.equal(continued.bank.canPass, false);
   const copy = await server.api(g.path + '/keep', g.host);
   const restoredPrivate = openKept(sealKey, copy.room, copy.faces).room;

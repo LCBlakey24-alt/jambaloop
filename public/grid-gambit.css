@@ -174,3 +174,7 @@
 /* Game transitions may move the ticket; thumb targets keep their full footprint. */
 .game.player-only[data-mode="gridgambit"].phase-enter > .gg-stage {animation:none!important;transform:none!important}
 .gg-phone .gg-answer,.gg-phone .gg-choice,.gg-phone .gg-back {min-height:48px}
+/* The controller's shared icon atlas has no Grid Gambit cell. */
+html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon {
+  background:var(--gg-deep,#102c26) url('/scenes/gridgambit-mark.svg') center / 79% auto no-repeat!important;
+}

@@ -11,15 +11,17 @@ import { chromium } from 'playwright';
 const port = Number(process.env.RESTORE_PORT) || 32140;
 const site = 'http://127.0.0.1:' + port;
 const env = { ...process.env, PORT: String(port), PUBLIC_URL: '', ROOM_SEAL_KEY: 'browser-check-room-seal-key-01' };
-async function startServer() {
-  const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname, env, stdio: ['ignore', 'pipe', 'inherit'] });
+async function startServer(build) {
+  const child = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
+    env:{...env, RENDER_GIT_COMMIT:build}, stdio: ['ignore', 'pipe', 'inherit'] });
   await once(child.stdout, 'data');
   child.stdout.resume();
   return child;
 }
 const stop = async child => { if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); } };
 
-let server = await startServer();
+const firstBuild = 'aaaaaaaaaaaa';
+let server = await startServer(firstBuild);
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const errors = [];
 try {
@@ -51,10 +53,16 @@ try {
   const prompt = await tv.evaluate(() => document.body.innerText);
   const before = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
   assert.equal(before.answered, 1);
+  const seat = await phone.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')).key);
 
   await stop(server);
   await pause(1500);
-  server = await startServer();
+  // A restart of the same revision keeps the page and its closed Join dialog.
+  // Only a request sent after the first server stopped can satisfy this gate.
+  const reconnected = phone.waitForResponse(response => response.url() === site+'/api/rooms/'+code+'/live' &&
+    response.status() === 200 && response.headers()['content-type']?.startsWith('application/x-ndjson') &&
+    response.request().headers()['x-game-key'] === seat, {timeout:30000}).then(() => true, () => false);
+  server = await startServer(firstBuild);
 
   // The old DOM can still look connected. Wait for the replacement server to
   // confirm that the TV's own client returned this room. Only read from here.
@@ -73,8 +81,14 @@ try {
   assert.equal(after.index, before.index);
   assert.equal(after.answered, 1, "the phone's answer is still in");
   // The phone found the room again by itself, still Ada, still with her answer locked in.
+  assert.ok(await reconnected, 'the original seated phone reopened its live stream on the replacement server');
   await phone.locator('.game.player-only[data-phase="question"][data-result="locked"]').waitFor();
-  assert.ok(await phone.locator('#join-form').count() === 0, 'the phone was not sent back to the join form');
+  assert.equal(await phone.locator('#join-form').isVisible(), false, 'the phone did not ask Ada to join again');
+  const retained = await phone.evaluate(({code,seat}) => {
+    const current = JSON.parse(sessionStorage.getItem('quizmas-session'));
+    return current?.code === code && current.key === seat && !current.host;
+  }, {code,seat});
+  assert.ok(retained, 'the same controller retained its original authenticated seat');
   const players = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
   assert.equal(players.connected, 1, 'the phone is connected to the new server');
   assert.ok(prompt.length > 0);

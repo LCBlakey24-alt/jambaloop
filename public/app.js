@@ -24,7 +24,7 @@ import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playli
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, clearRoomKeep, roomKeep, saveRoomKeep, saveRoomSession } from './room-session.js';
-import {readQuestionHistory, rememberQuestion} from './question-history.js';
+import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
@@ -495,6 +495,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Format<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
       <small>2–12 racers. Multiple-choice questions appear privately on phones. Fast correct answers boost speed. Easy/Hard use curated questions where available, supplemented by standard questions.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && state.moreLessStyle || 'points')}</select></label>
+    <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && state.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && state.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
       <small id="score-interval-help">Correct answers are still revealed after each question.</small></label>
@@ -598,6 +599,7 @@ function openDialog(mode, value, gameMode, quizId) {
       const moreLess = game === 'moreless';
       form.querySelector('#moreless-style-field').hidden = !moreLess;
       form.querySelector('#rare-scoring-field').hidden=!rare;
+      form.querySelector('#bluff-discussion-field').hidden=game!=='bluff';
       const creativeRounds = ['cards', 'punchline', 'bluff', 'sketch'].includes(game);
       const allowsTeams = teamPlayModes.includes(game);
       const teamOption = form.querySelector('input[name="playStyle"][value="teams"]');
@@ -977,7 +979,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (form.id === 'rematch-form' || form.id === 'configure-form') {
       const action = form.id === 'rematch-form' ? 'rematch' : 'configure';
       await api('/' + session.code + '/' + action, { ...settings, game: Number(form.dataset.game), lobbyVersion: Number(form.dataset.lobbyVersion) });
@@ -1084,6 +1086,7 @@ function phaseCaption(s) {
     'party-placed': 'Cards revealed on the tracks',
     'party-judge': 'Judge chooses track',
     'party-write': s.mode === 'cards' ? 'Choose a card' : s.mode === 'samepage' ? 'Write your matching answer' : 'Write a reply',
+    'bluff-discuss': 'Discuss the replies',
     'party-vote': 'Voting open',
     'party-reveal': s.mode === 'samepage' ? 'Matching answers revealed' : s.mode === 'bluff' ? 'The bluff is revealed' : 'Votes revealed',
     'spotlight-ready': 'Contestant enters the spotlight',
@@ -1703,6 +1706,7 @@ function receive(next, current) {
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
   rememberQuestion(next.question?.historyId);
+  if (next.mode === 'bluff' && next.party?.prompt) rememberQuestion(questionHistoryId(next.party.prompt));
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
   if (next.party?.type === 'spotlight' || next.party?.type === 'brain') rememberQuestion(next.party.question?.historyId);

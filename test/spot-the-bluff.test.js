@@ -33,9 +33,9 @@ async function withServer(work,unmask='0'){
      assert.equal(res.status,status,path+' '+JSON.stringify(json));
      return json;
    };
-   const create=async(count,size=4)=>{
+   const create=async(count,size=4,settings={})=>{
      const setup=await request('',undefined,{
-       mode:'bluff',category:'mixed',format:'choice',count,seconds:0,playStyle:'individual',
+       mode:'bluff',category:'mixed',format:'choice',count,seconds:0,playStyle:'individual',...settings,
      },201);
      const path='/'+setup.code;
      const keys=[];
@@ -285,4 +285,46 @@ test('the reveal is staged on the server: the count first, then the bluffer, and
    assert.match(end,/SHARPEST EYE/);
    assert.match(end,/\+50 for every player you fool/);
  },'400');
+});
+
+test('discussion is optional, survives refresh, and keeps ballots and the secret off screen until the reveal', async () => {
+  await withServer(async ({create, request}) => {
+    const game = await create(3, 4, {bluffDiscussion:true});
+    await game.advance();
+    const writers = await Promise.all(game.keys.map(game.state));
+    const prompt = writers.find(s => !s.party.bluffing).party.prompt;
+    for (const [i,key] of game.keys.entries()) await game.send(key, 'write', {text:'Reply '+i});
+    for (const key of [game.host, ...game.keys]) {
+      const snapshot = await game.state(key);
+      assert.equal(snapshot.phase, 'bluff-discuss');
+      assert.equal(snapshot.party.replies.length, 4);
+      assert.equal(snapshot.party.prompt, undefined);
+      assert.equal(snapshot.party.liarId, undefined);
+      assert.ok(snapshot.party.replies.every(entry=>entry.votes===undefined));
+    }
+    await game.send(game.keys[1], 'vote', {id:writers[0].player.id},409);
+    await request(game.path+'/advance', game.keys[2], {game:1,index:0,phase:'bluff-discuss'},403);
+    await game.advance();
+    assert.equal((await game.state()).phase,'party-vote');
+    assert.equal((await game.state()).party.prompt,undefined);
+    for (let i=0;i<4;i++) await game.send(game.keys[i],'vote',{id:writers[(i+1)%4].player.id});
+    const revealed=await game.state();
+    assert.equal(revealed.phase,'party-reveal');
+    assert.equal(revealed.party.prompt,prompt);
+    assert.equal(revealed.party.caught,false);
+  });
+});
+
+test('an exhausted After Hours pack rotates its oldest prompt and respects anonymous browser history', async () => {
+  const {afterHoursBluffs} = await import('../after-hours.js');
+  const {questionHistoryId} = await import('../public/question-history.js');
+  const {startParty} = await import('../party-games.js');
+  const keys=['a','b','c'];
+  const room={mode:'bluff',index:0,count:3,afterDark:true,players:new Map(keys.map(id=>[id,{id,name:id}])),
+    seen:new Set(afterHoursBluffs.map(questionHistoryId)),lastSeen:new Map(keys.map(key=>[key,Date.now()])),liveConnections:new Map()};
+  startParty(room,()=>{});
+  assert.equal(room.party.prompt,afterHoursBluffs[0]);
+  room.index=1;
+  startParty(room,()=>{});
+  assert.equal(room.party.prompt,afterHoursBluffs[1]);
 });

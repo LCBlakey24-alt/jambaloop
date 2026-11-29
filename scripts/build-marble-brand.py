@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Export the Marble cover, background and outlined/transparent wordmarks.
 
-The three approved illustration masters are committed separately under
-scripts/show-films/art. This exporter resizes them; it never stretches the
+The two interface illustration masters live in scripts/marble-art.
+The independently approved film plates live in scripts/show-films/art. This exporter resizes them; it never stretches the
 square tile from the landscape film plate. Requirements: Pillow, fonttools,
 and brotli (only for outlining the bundled WOFF2 into the optional SVGs).
 """
 
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 ROOT = Path(__file__).resolve().parents[1]
-ART = ROOT / "scripts/show-films/art"
+ART = ROOT / "scripts/marble-art"
 FONT = ROOT / "public/fonts/grandstander.woff2"
 LOGOS = ROOT / "public/marble-preview/logo"
 SIZE = (760, 420)
@@ -23,20 +23,23 @@ LINES = (("MARBLE", 195), ("RACE", 390))
 
 
 def export_art():
-    with Image.open(ART / "marble-cover.webp") as source:
+    with Image.open(ART / "cover.webp") as source:
         if source.width != source.height:
             raise ValueError("The Marble game tile needs its own square master")
         cover = source.convert("RGB")
     for name, side in (("marble.webp", 410), ("marble-small.webp", 192)):
         cover.resize((side, side), Image.Resampling.LANCZOS).save(
-            ROOT / "public/covers" / name, quality=92, method=6
+            ROOT / "public/covers" / name, quality=85, method=6
         )
-    with Image.open(ART / "marble-circuit.webp") as source:
+    with Image.open(ART / "hero.webp") as source:
         # Generated landscape masters are within one pixel of 16:9. Cover-fit
         # that rounding difference rather than distorting the circles.
-        from PIL import ImageOps
         ImageOps.fit(source.convert("RGB"), (1440, 810), method=Image.Resampling.LANCZOS).save(
-            ROOT / "public/marble-preview/marble-hero.webp", quality=91, method=6
+            ROOT / "public/marble-preview/marble-hero.webp", quality=82, method=6
+        )
+        ImageOps.fit(source.convert("RGB"), (640, 420), method=Image.Resampling.LANCZOS,
+                     centering=(0.72, 0.5)).save(
+            ROOT / "public/marble-preview/marble-hero-phone.webp", quality=79, method=6
         )
 
 
@@ -80,4 +83,4 @@ def export_wordmarks():
 if __name__ == "__main__":
     export_art()
     export_wordmarks()
-    print("Exported square410/192 covers, landscape1440×810 hero and transparent wordmarks")
+    print("Exported square410/192 covers, TV/phone hero plates and transparent wordmarks")

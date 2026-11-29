@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdir, mkdtemp} from 'node:fs/promises';
+import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
@@ -66,11 +66,21 @@ async function capture(page, options) {
   // already at a fixed race landmark, but repeated client polls otherwise keep
   // queuing software-rendered frames. Allow the current <=360ms interpolation
   // to settle first. Controls, requests and progress checks stay on live time.
+  const compositor = await page.context().newCDPSession(page);
   try {
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 400)));
-    return await page.screenshot({...options, scale:'device'});
+    // A Playwright screenshot waits for the page's animation frame. With that
+    // clock deliberately held, copy the existing Chromium surface directly.
+    const clip = options.clip ? {...options.clip, scale:1} : undefined;
+    const {data} = await compositor.send('Page.captureScreenshot', {
+      format:'png', fromSurface:true, captureBeyondViewport:false, clip,
+    });
+    const pixels = Buffer.from(data,'base64');
+    await writeFile(options.path,pixels);
+    return pixels;
   } finally {
     await page.clock.resume();
+    await compositor.detach();
   }
 }
 // Keep the configured raster density; CSS layout/target assertions retain the
@@ -83,10 +93,13 @@ async function spend(page, control) {
     return !button.disabled && button.getBoundingClientRect().height > 0;
   }, control, {polling:100, timeout:6000});
   const box = await page.locator('#'+control).boundingBox();
-  const response = page.waitForResponse(res => new URL(res.url()).pathname.endsWith('/marble/'+control) &&
-    res.request().method() === 'POST', {timeout:4000});
-  const [result] = await Promise.all([response, page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)]);
-  assert.ok(result.ok(), `${control} received ${result.status()}`);
+  // Input dispatch can wait on the software GPU. Measure the HTTP reply from
+  // the actual outbound request, without charging that wait to the server.
+  const sent = page.waitForRequest(req => new URL(req.url()).pathname.endsWith('/marble/'+control) &&
+    req.method() === 'POST');
+  const [request] = await Promise.all([sent, page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)]);
+  const result = await request.response();
+  assert.ok(result?.ok(), `${control} received ${result?.status() ?? 'no HTTP response'}`);
   await page.waitForFunction(control => document.querySelector('#'+control+' span')?.textContent === '2',control);
 }
 async function waitCamera(page, selector) {
@@ -185,6 +198,7 @@ try {
       if (index === 0) {
         assert.ok(await tvCamera.isVisible(), 'The TV can follow the leaders while a real phone renders its own POV');
         await tv.emulateMedia({reducedMotion:'reduce'});
+        await tvCamera.waitFor({state:'detached'});
       }
       assert.ok(!await page.locator('#start').isVisible(), 'Racers have phone controls only');
       const box = await camera.boundingBox();

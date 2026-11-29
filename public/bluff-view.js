@@ -8,13 +8,14 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
   const party=s.party;
   if(!party)return '';
   const writing=s.phase==='party-write';
+  const discussing=s.phase==='bluff-discuss';
   const voting=s.phase==='party-vote';
   const revealing=s.phase==='party-reveal';
   const finished=s.phase==='finished';
   const stage=`<header class="bluff-show-header">
     <span class="bluff-show-logo">SPOT <span>THE BLUFF</span></span>
     <span class="bluff-show-round">ROUND ${s.index+1} / ${s.total}</span>
-    <span class="bluff-show-phase">${writing?'SECRET REPLIES':voting?'WHO IS BLUFFING?':revealing?'THE TRUTH':'FINAL RESULTS'}</span>
+    <span class="bluff-show-phase">${writing?'SECRET REPLIES':discussing?'TABLE TALK':voting?'WHO IS BLUFFING?':revealing?'THE TRUTH':'FINAL RESULTS'}</span>
   </header>`;
   let body='',actions='';
   if(writing){
@@ -32,16 +33,16 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
         <button class="button primary" type="submit">Lock in reply ${icons('check')}</button>
       </form>`;
     }
-    if(canControl)actions='<button type="button" class="button primary" data-action="advance">Open the vote</button>';
-  }else if(voting||revealing){
+    if(canControl)actions=`<button type="button" class="button primary" data-action="advance">${s.bluffDiscussion?'Discuss the replies':'Open the vote'}</button>`;
+  }else if(discussing||voting||revealing){
     // The reveal has two beats, both timed by the server: the vote count, then the unmasking.
     const counting=revealing&&party.stage==='count';
     const showTruth=revealing&&!counting;
     const liar=showTruth?(party.replies??[]).find(entry=>entry.id===party.liarId)??{id:party.liarId,name:party.liarName}:undefined;
     const most=Math.max(1,...(party.replies??[]).map(entry=>entry.votes??0));
     body=`<div class="bluff-show-intro">
-      <h1>${showTruth?(party.caught?'Caught!':'Got away with it!'):counting?'The votes are in…':'Who had no prompt?'}</h1>
-      <p class="bluff-show-prompt">${escape(party.prompt)}</p>
+      <h1>${showTruth?(party.caught?'Caught!':'Got away with it!'):counting?'The votes are in…':discussing?'Make your case':'Who had no prompt?'}</h1>
+      ${party.prompt?`<p class="bluff-show-prompt">${escape(party.prompt)}</p>`:discussing?'<p>Take turns explaining your replies. Keep the secret prompt to yourself.</p>':''}
       ${counting?`<p class="bluff-show-countdown" role="status">The room suspects ${(party.suspects??[]).length>1?'more than one of you':(party.suspects??[]).length?'one of you most of all':'nobody'}. The bluffer is about to be unmasked…</p>`:''}
       ${showTruth?`<div class="bluff-show-unmask ${party.caught?'is-caught':'is-escaped'}" role="status">
         ${face(liar)}<div><span>THE BLUFFER WAS</span><strong>${escape(party.liarName)}</strong>
@@ -61,8 +62,9 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
     ${voting&&host?answerWall(s,escape,'votes in')||`<p class="bluff-show-progress" role="status">${party.submissions} / ${party.responseTarget} votes submitted</p>`:''}
     ${voting&&!host&&party.voted?'<div class="bluff-show-locked party-vote-confirmation" role="status"><strong>Vote locked in</strong><span>Your choice is saved. Watch the TV for the reveal.</span></div>':''}
     ${showTruth&&!host?`<p class="bluff-show-earned" role="status">You earned <strong>+${party.ownEarned??0} points</strong> this round.</p>`:''}`;
+    if(discussing&&!host) body = '<div class="bluff-show-intro"><h1>Make your case</h1><p>Take turns explaining the replies on the TV. Keep the prompt secret until the vote is over.</p></div>';
     if(canControl&&!counting)actions=`<button type="button" class="button primary" data-action="advance">${
-      showTruth?(s.index+1<s.total?'Next secret round':'Show final standings'):'Count the votes'} ${icons('arrow-right')}</button>`;
+      showTruth?(s.index+1<s.total?'Next secret round':'Show final standings'):discussing?'Open the vote':'Count the votes'} ${icons('arrow-right')}</button>`;
   }else if(finished){
     const players=s.players??[];
     const top=players[0]?.score??0;

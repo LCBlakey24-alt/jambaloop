@@ -2,6 +2,20 @@
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
 import { face } from './player-face.js';
+import { selectedSketchBrush } from './sketch-canvas.js';
+
+const inks = [['#17223d','Dark'], ['#e64e74','Pink'], ['#258dd3','Blue'], ['#21a77d','Green'], ['#edae49','Amber']];
+const weights = [[2,'Fine'], [4,'Medium'], [8,'Thick']];
+
+function brushButtons() {
+ const brush = selectedSketchBrush();
+ const colours = inks.map(([colour, name]) =>
+  `<button type="button" class="sketch-colour${colour === brush.colour ? ' selected' : ''}" data-action="sketch-colour" data-colour="${colour}" style="--ink:${colour}" aria-label="${name} ink" aria-pressed="${colour === brush.colour}"></button>`);
+ const widths = weights.map(([weight, name]) =>
+  `<button type="button" class="button outline small" data-action="sketch-weight" data-weight="${weight}" aria-pressed="${weight === brush.weight}">${name}</button>`);
+ return [...colours, ...widths].join('');
+}
+
 export function sketchView(state,{host,canControl,escape,icons}){
  const p=state.party,done=state.phase==='finished',reveal=state.phase==='sketch-reveal'||done;
  const artist=escape(p.artist?.name??'The artist');
@@ -13,7 +27,6 @@ export function sketchView(state,{host,canControl,escape,icons}){
  const heading=done?'Final results':reveal?'Picture revealed':host?'What are they drawing?':p.drawing?'You are the artist!':'Guess what it is!';
  const header=`<div class="sketch-head"><div><span class="sketch-kicker">ROUND ${state.index+1} / ${state.total} · ${escape(p.category)}</span><h1>${heading}</h1><p>${artist} is drawing · ${p.correctCount} correct ${p.correctCount===1?'guess':'guesses'}</p></div>${!reveal&&state.ends?`<div class="sketch-timer"><small>TIME LEFT</small><span id="timer" class="timer"></span></div>`:''}</div>`;
  const controls=!host&&!reveal&&p.drawing?`<div class="sketch-artist-tools"><p class="sketch-secret">Draw this: <strong>${escape(p.prompt)}</strong></p>
- <div class="sketch-tools" role="group" aria-label="Drawing controls"><button class="sketch-colour selected" data-action="sketch-colour" data-colour="#17223d" style="--ink:#17223d" aria-label="Dark ink" aria-pressed="true"></button><button class="sketch-colour" data-action="sketch-colour" data-colour="#e64e74" style="--ink:#e64e74" aria-label="Pink ink" aria-pressed="false"></button><button class="sketch-colour" data-action="sketch-colour" data-colour="#258dd3" style="--ink:#258dd3" aria-label="Blue ink" aria-pressed="false"></button><button class="sketch-colour" data-action="sketch-colour" data-colour="#21a77d" style="--ink:#21a77d" aria-label="Green ink" aria-pressed="false"></button><button class="sketch-colour" data-action="sketch-colour" data-colour="#edae49" style="--ink:#edae49" aria-label="Amber ink" aria-pressed="false"></button>
- <button class="button outline small" data-action="sketch-weight" data-weight="2">Fine</button><button class="button outline small" data-action="sketch-weight" data-weight="4" aria-pressed="true">Medium</button><button class="button outline small" data-action="sketch-weight" data-weight="8">Thick</button><button class="button outline small" data-action="sketch-clear" ${p.clearsLeft<=0?'disabled':''}>Clear · ${p.clearsLeft} left</button></div><p class="sketch-hint">Use your finger or mouse. Strokes appear on the TV as you draw. Don't write the answer!</p></div>`:!host&&!reveal?`<div class="sketch-guess"><p>Look at the TV drawing and type your guess. You have five tries.</p>${p.guessed?`<p class="sketch-correct" role="status">Correct! You earned +${p.ownEarned} points.</p>`:p.guessesMade>=5?'<p role="status">No more guesses this round. Watch the reveal.</p>':`<form id="sketch-guess-form"><label for="sketch-guess-input">Your guess</label><div class="sketch-guess-row"><input id="sketch-guess-input" data-attempts="${p.guessesMade}" name="guess" maxlength="90" autocomplete="off" placeholder="What is the picture?" required><button type="submit" class="button primary">Guess</button></div></form><small>${p.guessesMade} of 5 tries used</small>`}</div>`:'';
+ <div class="sketch-tools" role="group" aria-label="Drawing controls">${brushButtons()}<button class="button outline small" data-action="sketch-clear" ${p.clearsLeft<=0?'disabled':''}>Clear · ${p.clearsLeft} left</button></div><p class="sketch-hint">Use your finger or mouse. Strokes appear on the TV as you draw. Don't write the answer!</p></div>`:!host&&!reveal?`<div class="sketch-guess"><p>Look at the TV drawing and type your guess. You have five tries.</p>${p.guessed?`<p class="sketch-correct" role="status">Correct! You earned +${p.ownEarned} points.</p>`:p.guessesMade>=5?'<p role="status">No more guesses this round. Watch the reveal.</p>':`<form id="sketch-guess-form"><label for="sketch-guess-input">Your guess</label><div class="sketch-guess-row"><input id="sketch-guess-input" data-attempts="${p.guessesMade}" name="guess" maxlength="90" autocomplete="off" placeholder="What is the picture?" required><button type="submit" class="button primary">Guess</button></div></form><small>${p.guessesMade} of 5 tries used</small>`}</div>`:'';
  return `<section class="game-panel sketch-game ${done?'sketch-finished':''}">${header}${board}${revealLine}${controls}${card}${after}</section>`;
 }

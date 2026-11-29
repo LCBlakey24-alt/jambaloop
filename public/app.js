@@ -1774,8 +1774,6 @@ let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
 function sayReaction(prefix, variants) {
   if (!soundEnabled || narrationPlaying() || !variants?.length) return;
-  // The second recorded takes for these cues describe the standard two-minute game.
-  if (state?.potatoSeconds && state.potatoSeconds !== 120 && ['react-potato-start','react-potato-minute'].includes(prefix)) variants = variants.slice(0, 1);
   const turn = reactionTurn[prefix] = ((reactionTurn[prefix] ?? -1) + 1) % variants.length;
   const take = variants[turn];
   playScript(`${prefix}-${turn + 1}`, Array.isArray(take[0]) ? take : [take]);

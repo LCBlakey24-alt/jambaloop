@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { startParty, submitParty, publicParty, advanceParty, expireParty } from '../party-games.js';
 import { stopDeadline } from '../room-clock.js';
+import { momentCalls } from '../public/duo-scripts.js';
+import { duoRecordings } from '../public/duo-recordings.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
 
 const quiet = () => {};
@@ -75,4 +77,14 @@ test('correct passes reach every connected phone, a skip keeps the holder and a 
   assert.equal(restored.party.passes,0);
   assert.equal(restored.party.catches.size,1);
   assert.equal(restored.ends-restored.opened,60000);
+});
+
+test('all recorded Hot Potato start and minute calls fit the one-, two- and three-minute clocks', () => {
+  for (const kind of ['start','minute']) {
+    for (const [i, [, line]] of momentCalls.potato[kind].entries()) {
+      const key = `react-potato-${kind}-${i+1}`;
+      assert.ok(duoRecordings[key]?.length, key + ' has recorded caption timings');
+      assert.doesNotMatch(line, /\b(halfway|half.way|two minutes|two-minute|120 seconds)\b/i, key);
+    }
+  }
 });

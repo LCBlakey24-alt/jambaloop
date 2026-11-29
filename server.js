@@ -871,7 +871,8 @@ const knockoutLevel = index => Math.min(KNOCKOUT_LEVELS, Math.floor(index / KNOC
 
 // Draw the next Knockout question just before it is asked.
 function knockoutQuestion(room) {
-  const recent = new Set(room.questions.map(question => question.prompt));
+  const previous = room.questions.map(question => question.prompt);
+  const recent = new Set(previous);
   const fresh = list => list.find(question => question && !recent.has(question.prompt)) ?? list.find(Boolean);
   if (room.index >= KNOCKOUT_QUESTIONS) return fresh(makeQuestions('mixed', 20, room.seen, 'estimate', room.includeChristmas));
   const level = knockoutLevel(room.index);
@@ -881,7 +882,7 @@ function knockoutQuestion(room) {
   const topics = room.category !== 'mixed' && levelled.includes(room.category) ? [room.category]
     : room.category === 'mixed' ? levelled : [];
   if (!topics.length) {
-    const specialist = specialistLevelQuestion(room.category, format, level, room.seen, recent);
+    const specialist = specialistLevelQuestion(room.category, format, level, room.seen, previous);
     if (specialist) return specialist;
   }
   const drawn = [];

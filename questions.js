@@ -666,10 +666,12 @@ function formatQuestion(id, format, row, difficulty = row.difficulty) {
 
 // Specialist Knockout games use the level of each authored question too.
 // Shuffling within a tier keeps the draw varied across rematches.
-export function specialistLevelQuestion(category, format, level, seen, recent = new Set()) {
+export function specialistLevelQuestion(category, format, level, seen, previous = []) {
   const options = shuffle((sources[format]?.[category] ?? []).filter(row => row.difficulty === level));
-  const row = options.find(([prompt]) => !recent.has(prompt) && !hasSeen(seen, prompt))
-    ?? options.find(([prompt]) => !recent.has(prompt)) ?? options[0];
+  const lastAsked = new Map(Array.from(previous, (prompt, index) => [prompt, index]));
+  const row = options.find(([prompt]) => !lastAsked.has(prompt) && !hasSeen(seen, prompt))
+    ?? options.find(([prompt]) => !lastAsked.has(prompt))
+    ?? options.sort((a, b) => lastAsked.get(a[0]) - lastAsked.get(b[0]))[0];
   return row && formatQuestion(category, format, row);
 }
 

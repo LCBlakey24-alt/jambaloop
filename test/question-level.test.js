@@ -39,6 +39,14 @@ test('Board Race respects die tiers and specialist Knockout draws unused questio
   }
 });
 
+test('a specialist tier exhausted during a ten-question Knockout rung recycles the least recent prompt', () => {
+  const tier = makeQuestions('football', Infinity, new Set(), 'boolean').filter(q => q.difficulty === 6);
+  assert.ok(tier.length > 1 && tier.length < 10);
+  const prompts = tier.map(row => row.prompt);
+  const previous = [...prompts, prompts[0]];
+  assert.equal(specialistLevelQuestion('football', 'boolean', 6, new Set(prompts), previous).prompt, prompts[1]);
+});
+
 test('Quiz Race difficulty selects within both the chosen topic and skill band, prioritising unseen questions', () => {
   for (const category of questionCategories) {
     for (const [tier, min, max] of [['easy', 1, 2], ['medium', 3, 4], ['hard', 5, 6]]) {

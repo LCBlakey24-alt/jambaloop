@@ -66,7 +66,7 @@
   grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto; row-gap:0; align-items:start; }
 .carousel-info > .carousel-kind { grid-row:1; }
 .carousel-info > .carousel-name { grid-row:2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
-  font-size:clamp(26px,4.6dvh,44px); line-height:1.05; }
+  font-size:clamp(26px,4.6dvh,44px); line-height:normal; }
 .carousel-info > .carousel-description { grid-row:3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
 .carousel-info > .carousel-steps { grid-row:1 / span 3; align-self:stretch; overflow:hidden; align-content:start; }
 .carousel-info > .carousel-steps { list-style:none; padding-left:0; counter-reset:shelf-step; }

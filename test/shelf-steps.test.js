@@ -15,3 +15,9 @@ test('every game on the shelf has three short steps, shown in its box', () => {
     for (const step of steps) assert.ok(html.includes(step.replace(/'/g, '&#39;')), `${mode[0]} shows "${step}"`);
   }
 });
+
+test('shelf rules describe the selectable Board Race, Quiz Race and Rare Find formats', () => {
+  assert.match(shelfSteps.board.join(' '), /individual pieces or teams/i);
+  assert.match(shelfSteps.quizrace.join(' '), /answer fast or tap the matching symbol/i);
+  assert.match(shelfSteps.rare.join(' '), /UK panel or this room/i);
+});

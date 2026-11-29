@@ -33,6 +33,7 @@ on:
       - 'public/game-carousel.js'
       - 'public/tv-remote.js'
       - 'scripts/tv-home-remote-browser.mjs'
+      - 'scripts/carousel-info-browser.mjs'
       - 'room-http.js'
       - 'scripts/selfie-browser.mjs'
       - 'public/offline.html'

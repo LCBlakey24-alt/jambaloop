@@ -35,7 +35,7 @@ This is the last commit on the branch. It is a work-in-progress commit: `npm tes
    - `scripts/bloodmoon-browser.mjs` was updated for the new finale wording, and the 16-player 720p fit passed locally.
    - Story so far: a stranger moved into the manor above Hollowmere, and since then people vanish by night. Count Vesper, who "lives at the manor", narrates with a wink.
 3. **New Bloodmoon home-page intro script** `bloodmoonVillageIntro` in `public/duo-scripts.js`. It is **written but not recorded**. `duoIntros.bloodmoon` still points at the old recording so its captions match.
-4. **`scripts/generate-duo-voices.mjs` takes `--stability=1`,** which gives eleven_v3's most robust delivery so a voice keeps its own accent.
+4. **`scripts/generate-duo-voices.mjs` takes `--stability=1`,** which selects the steadiest delivery for the original cast.
 
 ### Not merged, not reviewed
 
@@ -55,7 +55,7 @@ This is the last commit on the branch. It is a work-in-progress commit: `npm tes
    - The four in-game calls are Poppy's lines in `momentCalls.potato`: `react-potato-start-1`, `react-potato-minute-2`, `react-potato-twenty-1` and `react-potato-burned-2`.
    - Re-record them with `--redo --stability=1`.
    - Delete their `duo/<key>.mp3` entries from `public/audio/mastered.json`, then run `node scripts/master-audio.mjs`.
-   - Then check every other Poppy take for accent drift. eleven_v3 dialogue can drift; re-record any doubtful ones the same way. Consider also re-doing `potato.mp3` and `guide-potato.mp3`.
+   - Then check every other Poppy take for accent drift. the delivery can drift; re-record any doubtful ones the same way. Consider also re-doing `potato.mp3` and `guide-potato.mp3`.
 2. **Bloodmoon home-page voice.**
    - The film (`guide-bloodmoon`) already uses Count Vesper's newer voice, `hosts.vesper.guideVoice` = `JBFqnCBsd6RMkjVDRZzb`, which the owner likes: professional, posh, dramatic.
    - The home intro (`duo/bloodmoon.mp3`) and all in-game calls (`react-count-*`, from `bloodmoonCalls`) still use the old echoey voice `5BZv9Z02hAMUmkkcd5Hj`. The owner dislikes it.
@@ -128,7 +128,7 @@ These are from `CLAUDE.md`; read it in full.
 - **Original or properly licensed assets only.** Record any third-party pack in `docs/BRANDING_ASSETS.md` and prefer CC0.
 - **ElevenLabs.** The owner has a paid Creator subscription and has said to use its credits generously for voice lines.
   - The proxy adds the API key: run scripts with `NODE_USE_ENV_PROXY=1`. Never put a key in code.
-  - About 76,900 of 127,048 characters were left on 29 November; the allowance resets on 26 December 2026.
+  - Check the account’s current allowance in the recording tool before a new batch.
   - Recording pipeline:
     1. Edit the scripts in `public/duo-scripts.js` and `public/guide-scripts.js`.
     2. Run `node scripts/generate-duo-voices.mjs <keys> [--redo] [--stability=1]`. It writes `public/audio/duo/<key>.mp3` and the timings in `public/duo-recordings.js`.

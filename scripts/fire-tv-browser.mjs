@@ -15,6 +15,7 @@ try{
   fire.on('pageerror',e=>errors.push('fire: '+e.message));
   await fire.goto(site,{waitUntil:'domcontentloaded'});
   await fire.locator('.carousel-card').first().waitFor({timeout:15000});
+  await fire.locator('.brand-intro').waitFor({state:'detached'});
   assert.ok(await fire.evaluate(()=>document.documentElement.classList.contains('tv-screen')),'recognised as the TV');
   assert.equal(await fire.evaluate(()=>document.querySelector('meta[name="viewport"]').content),'width=1280');
   await fire.waitForFunction(()=>innerWidth>=1200,null,{timeout:5000});
@@ -51,6 +52,7 @@ try{
   await unknown.goto(site,{waitUntil:'domcontentloaded'});
   // Its 960×540 page shows the tile grid: the type and player count sit under the art, readable and never cut off.
   await unknown.locator('.game-tile').first().waitFor({timeout:15000});
+  await unknown.locator('.brand-intro').waitFor({state:'detached'});
   await unknown.waitForTimeout(500);
   const caption=await unknown.evaluate(()=>[...document.querySelectorAll('.game-tile')].filter(t=>t.getBoundingClientRect().width>0).map(t=>{const art=t.querySelector('.tile-art').getBoundingClientRect();const info=t.querySelector('.tile-info').getBoundingClientRect();const kind=t.querySelector('.tile-kind');return {mode:t.dataset.mode,below:info.top>=art.bottom-1,inside:info.bottom<=t.getBoundingClientRect().bottom+1,font:parseFloat(getComputedStyle(kind).fontSize),cut:kind.scrollWidth>kind.clientWidth+1};}));
   assert.ok(caption.length>=6);
@@ -130,6 +132,7 @@ try{
     // A phone opens on its own simple Join screen (28 November 2026); the tiles are under "See the games".
     if(!grid)await page.locator('[data-action="phone-browse"]').click();
     await page.locator('.game-tile').first().waitFor({timeout:15000});
+    await page.locator('.brand-intro').waitFor({state:'detached'});
     await page.waitForTimeout(400);
     for(let pageNumber=0;pageNumber<4;pageNumber++){
       const report=await page.evaluate(()=>[...document.querySelectorAll('.game-tile')].filter(t=>t.getBoundingClientRect().width>0).map(t=>{

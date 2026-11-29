@@ -49,6 +49,21 @@ try {
   assert.equal(await tv.locator('.install-offer').count(), 0, 'the TV gets no phone install offer');
   await television.close();
 
+  const desktopContext = await browser.newContext({viewport:{width:1280,height:720}});
+  const desktop = await pageOf(desktopContext);
+  await desktop.goto(site, {waitUntil:'domcontentloaded'});
+  await desktop.locator('dialog.brand-intro[open]').waitFor();
+  const initialGame = await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
+  await desktop.keyboard.press('ArrowRight');
+  assert.equal(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
+    'keyboard input cannot turn the shelf behind the publisher ident');
+  await desktop.keyboard.press('Escape');
+  await desktop.locator('.brand-intro').waitFor({state:'detached'});
+  await desktop.keyboard.press('ArrowRight');
+  assert.notEqual(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
+    'the shelf is immediately usable after dismissing the ident');
+  await desktopContext.close();
+
   const reduced = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
   await reduced.addInitScript(() => {
     new MutationObserver(() => {

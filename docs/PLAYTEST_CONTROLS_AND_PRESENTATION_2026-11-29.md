@@ -58,6 +58,8 @@ Touch controls use `touch-action: manipulation`, allowing panning and pinch zoom
 
 A fresh home visit has a short original **Rookie Quest presents Jambaloop** publisher ident using the existing full logo. It lasts about 2.25 seconds, supports immediate remote/touch Skip, and is static and shorter with reduced motion. It is session-scoped; QR invitations, saved rooms and the deliberate device-check flow bypass it. The ident has no autoplay audio or video dependency.
 
+Keyboard browsing stays inside an open modal, so arrows cannot move the game shelf behind the ident. Normal home controls become available immediately when it closes.
+
 ## Official Fire TV release
 
 [Fire TV Appstore preparation](FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md) contains the actual package/build state, signing gap, original wide artwork, a draft store listing and a physical acceptance pass. The existing Downloader APK remains version 1.1/code 2; changing the web game does not replace its embedded launcher artwork. Source version 1.3/code 4 contains the newer launcher/recovery work but still requires a tested, correctly signed distribution build.
@@ -69,6 +71,8 @@ No Appstore listing has been submitted by this update. Store publication does no
 The complete Node 22 aggregate suite passed **800 tests, zero failures or skips**. Integration caught an old test that rejected newly supported Potato durations and a stylesheet-order mismatch; both were corrected without weakening the existing TV/phone cascade checks.
 
 Focused checks cover strict pools and availability, timers/expiry/pause/recovery, practice scoring, real TV/phone setup and play, result geometry/motion/privacy, guide recovery and join/install/intro behavior. The new controls, ruler, film recovery and entry browser harnesses all passed locally. Existing So Close, game-guide, representative film-library and Marble-guide browser checks also passed. GitHub runs the complete standard-Chrome browser matrix as a separate release gate; record its final result with the PR before merge.
+
+The integration matrix also exercises the real startup sequence before sending raw home-screen keys or filling a normal room-code join. It checks the revised Potato timer labels and holds actual CSS motion at its midpoint to verify reduced-motion cancellation without depending on a busy runner delivering animation events within 260 milliseconds.
 
 Browser checks use actual local rooms and actions, including 320/390-pixel phone layouts and 720p/1080p TV results. Simulated failures demonstrate video recovery but do not establish physical Fire OS compatibility. Actual Fire Stick guide playback, native APK installation/update and real iPhone installation still need hardware acceptance.
 

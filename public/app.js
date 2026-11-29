@@ -3177,7 +3177,7 @@ function stepCarousel(delta) {
 
 function carouselInput(event) {
   const carousel = app.querySelector('#game-carousel');
-  return !session && !dialog.open && carousel && !carousel.hidden && carousel.offsetParent !== null
+  return !session && !document.querySelector('dialog[open]') && carousel && !carousel.hidden && carousel.offsetParent !== null
     && !event.target.closest?.('input, textarea, select, [contenteditable="true"]');
 }
 // Left/right arrow keys turn the shelf. On the TV (a remote's left/right) only while a game on it, or one of

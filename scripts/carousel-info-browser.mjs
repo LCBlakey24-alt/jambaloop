@@ -14,6 +14,7 @@ try {
     const page = await (await browser.newContext({ reducedMotion: 'reduce', viewport: { width, height }, ...(agent ? { userAgent: agent } : {}) })).newPage();
     await page.goto(site + '/');
     await page.locator('.carousel-info').waitFor();
+    await page.locator('.brand-intro').waitFor({state:'detached'});
     const total = await page.locator('.carousel-card').count();
     assert.equal(total, expectedModes.size, 'the shelf includes every playable entry');
     const visited = new Set();

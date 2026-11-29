@@ -64,14 +64,20 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
       if (!window.__screenEntrances.some(prior => prior.cycle === entry.cycle && prior.id === entry.id && prior.classes === entry.classes)) {
         window.__screenEntrances.push(entry);
       }
-      if (window.__pauseEntrance && element.matches(window.__pauseEntrance)) {
-        for (const animation of element.getAnimations()) animation.pause();
-      }
     }, true);
     // The browser can deliver animationstart after a 260ms entrance has already
     // finished on a busy CI runner. Hold the real CSS animation at its midpoint
     // as soon as the controller marks the incoming DOM, then hit its real button.
     // This tests interaction during motion without relying on runner speed.
+    const holdAtMidpoint = element => {
+      const animations = element.getAnimations().filter(animation => animation.animationName?.startsWith('screen-'));
+      for (const animation of animations) {
+        const {delay, duration} = animation.effect.getTiming();
+        animation.pause();
+        animation.currentTime = delay + duration / 2;
+      }
+      return animations;
+    };
     new MutationObserver(records => {
       for (const {target:element} of records) {
         if (!element.isConnected || !element.dataset.screenEnter) continue;
@@ -79,18 +85,14 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
         if (!animation.startsWith('screen-')) continue;
         window.__screenMarks.push({animation, classes:String(element.className),
           cycle:element.dataset.screenCycle, question:element.dataset.questionId});
+        if (window.__pauseEntrance && element.matches(window.__pauseEntrance)) holdAtMidpoint(element);
       }
       const click = window.__clickDuringEntrance;
       const element = click && document.querySelector(`${click.surface}[data-screen-enter]`);
       const button = element?.querySelector(click.button);
       if (button) {
-        const animations = element.getAnimations().filter(animation => animation.animationName?.startsWith('screen-'));
+        const animations = holdAtMidpoint(element);
         if (!animations.length) return;
-        for (const animation of animations) {
-          const {delay, duration} = animation.effect.getTiming();
-          animation.pause();
-          animation.currentTime = delay + duration / 2;
-        }
         window.__clickDuringEntrance = null;
         const rect = button.getBoundingClientRect();
         const atPoint = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -184,14 +186,25 @@ try {
   assert.ok(!(await tv.locator('.moreless-stage').innerText()).includes(originalPrompt), 'No outgoing question is retained');
   await phone.screenshot({path:'browser-screenshots/transitions-moreless-phone-390x844.png'});
 
-  // Pause a real CSS entrance, then turn reduced motion on while it is running.
+  // Hold the real CSS entrance at its midpoint before animationstart can arrive
+  // late on CI, then prove that changing the preference cancels that live motion.
   await landscape.evaluate(() => { window.__pauseEntrance = '.moreless-stage'; });
   await clearEntries(landscape);
   await comparisons.advance();
-  await arrived(landscape, 'moreless-reveal', 'moreless-stage');
+  await landscape.waitForFunction(() => {
+    const element = document.querySelector('.game[data-phase="moreless-reveal"] .moreless-stage[data-screen-enter]');
+    return element?.getAnimations().some(animation => {
+      const progress = animation.effect.getComputedTiming().progress;
+      return animation.animationName?.startsWith('screen-') && animation.playState === 'paused'
+        && progress > 0 && progress < 1;
+    });
+  });
   assert.equal(await landscape.locator('[data-screen-enter]').count(), 1);
   await landscape.emulateMedia({reducedMotion:'reduce'});
   await landscape.waitForFunction(() => !document.querySelector('[data-screen-enter]'));
+  assert.equal(await landscape.locator('.moreless-stage').evaluate(element =>
+    element.getAnimations().filter(animation => animation.animationName?.startsWith('screen-')).length), 0,
+  'Reduced motion cancels the held CSS animation as well as removing its entrance marker');
   await clearEntries(landscape);
   await comparisons.advance();
   await landscape.locator('[data-action="moreless-vote"]').first().waitFor();

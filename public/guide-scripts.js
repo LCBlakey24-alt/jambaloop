@@ -8,6 +8,16 @@
 // scripts/generate-duo-voices.mjs. Games with their own host get a handover
 // from Max and Poppy first. All original; no real people or shows.
 export const gameGuides = {
+  gridgambit: [
+    ["poppy", "[confident] This is Grid Gambit. Six topics and thirty-six questions start on the board.", "title"],
+    ["max", "[warmly] Each game draws six topics. When your name lights up, choose a topic and a level on your phone.", "pick"],
+    ["poppy", "[explaining] Level one is worth a hundred points. Level six is the hardest and is worth six hundred.", "levels"],
+    ["max", "[conversational] Only the player who picked the tile answers. Read the question and tap your choice on your phone.", "answer"],
+    ["poppy", "[confident] Get it right and earn the points on the tile. A miss earns zero. Either way, the tile is used.", "scores"],
+    ["max", "[playfully] The next player gets the board. Watch which topics are still in play.", "turned"],
+    ["poppy", "[warmly] When the last tile is used, the highest score wins. Tied players share the win.", "win"],
+    ["max", "[excited] Pick your spot. Let’s play Grid Gambit!", "go"],
+  ],
   classic: [
     ["max", "Welcome to Classic Quiz. Pick a topic, and let's see who knows their stuff.", "title"],
     ["max", "Your host sets the length, question formats, and scoring before the game.", "setup"],

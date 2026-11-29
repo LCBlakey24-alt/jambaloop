@@ -1426,5 +1426,59 @@
         "text": "Artists, ready? Go!"
       }
     ]
+  },
+  "gridgambit": {
+    "stem": "public/audio/duo/guide-gridgambit.mp3",
+    "duration": 44.194,
+    "cues": [
+      {
+        "start": 0,
+        "end": 5.04,
+        "speaker": "Poppy",
+        "text": "This is Grid Gambit. Six topics and thirty-six questions start on the board."
+      },
+      {
+        "start": 5.15,
+        "end": 10.55,
+        "speaker": "Max",
+        "text": "Each game draws six topics. When your name lights up, choose a topic and a level on your phone."
+      },
+      {
+        "start": 10.66,
+        "end": 16.65,
+        "speaker": "Poppy",
+        "text": "Level one is worth a hundred points. Level six is the hardest and is worth six hundred."
+      },
+      {
+        "start": 16.76,
+        "end": 23.28,
+        "speaker": "Max",
+        "text": "Only the player who picked the tile answers. Read the question and tap your choice on your phone."
+      },
+      {
+        "start": 23.39,
+        "end": 29.96,
+        "speaker": "Poppy",
+        "text": "Get it right and earn the points on the tile. A miss earns zero. Either way, the tile is used."
+      },
+      {
+        "start": 30.07,
+        "end": 34.59,
+        "speaker": "Max",
+        "text": "The next player gets the board. Watch which topics are still in play."
+      },
+      {
+        "start": 34.7,
+        "end": 40.56,
+        "speaker": "Poppy",
+        "text": "When the last tile is used, the highest score wins. Tied players share the win."
+      },
+      {
+        "start": 40.67,
+        "end": 43.44,
+        "speaker": "Max",
+        "text": "Pick your spot. Let’s play Grid Gambit!"
+      }
+    ]
   }
 }

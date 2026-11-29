@@ -25,6 +25,7 @@ from soundtrack import mix
 from marble_source import load_source as load_marble_source
 
 STUDIOS = {
+    "grid_gambit": "gridgambit",
     "trivia": "classic wheel board dice knockout",
     "party": "punchline cards bluff samepage debate",
     "action": "quizrace showdown catchup sketch potato",
@@ -156,6 +157,13 @@ def build(job):
                     proc.kill()
                     proc.wait()
             (stage / "film.mp4").replace(dest / f"{mode}.mp4")
+        if mode == "gridgambit":
+            from grid_gambit import write_stills
+            write_stills(stage / "stills")
+            stills = dest / "gridgambit-stills"
+            stills.mkdir(exist_ok=True)
+            for picture in (stage / "stills").iterdir():
+                picture.replace(stills / picture.name)
         (stage / "poster.jpg").replace(dest / f"{mode}.jpg")
     print(f"Built {mode}", flush=True)
     return mode

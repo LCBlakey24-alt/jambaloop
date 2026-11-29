@@ -341,6 +341,29 @@
 .guide-steps i.is-now { background:var(--id-accent,#ffd166); }
 .guide-stage { position:relative; display:grid; place-items:center; padding:0 4vw clamp(110px,20dvh,200px); min-height:0; }
 .guide-scene { display:grid; place-items:center; width:100%; height:100%; }
+.guide-show[data-mode="gridgambit"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .guide-show[data-mode="gridgambit"] .guide-head { flex-wrap: wrap; }
+}
+/* Keep the still's intrinsic image size out of the stage's grid sizing. */
+.guide-show[data-mode="gridgambit"] .guide-stage {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.guide-show[data-mode="gridgambit"] .guide-scene {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.guide-gambit-plate {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
 .guide-pair { display:flex; align-items:center; justify-content:center; gap:clamp(24px,6vw,110px); }
 .guide-solo { position:relative; display:grid; justify-items:center; align-content:center; gap:clamp(12px,2.6dvh,30px); }
 .guide-tv { display:grid; width:clamp(300px,46vw,720px); aspect-ratio:16/9; padding:clamp(8px,1vw,14px); border-radius:18px; background:#0b0b12; box-shadow:0 0 0 5px #2b2b38,0 26px 60px #000a; }

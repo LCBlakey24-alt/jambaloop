@@ -346,6 +346,7 @@ function renderHome() {
 
 function showHomeTab(tab) {
   if (!['games','topics'].includes(tab)) return;
+  clearTimeout(carouselTimer);
   stopNarration();
   homeTab = tab;
   app.querySelectorAll('[data-home-panel]').forEach(panel => {
@@ -2492,6 +2493,7 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'carousel-voice') {
+    clearTimeout(carouselTimer);
     carouselVoice = !carouselVoice;
     const list = homeLauncherModes(homeFilter);
     stopNarration();
@@ -2940,7 +2942,13 @@ function stepCarousel(delta) {
   stopNarration();
   clearTimeout(carouselTimer);
   // Speak only once the shelf settles, so quick browsing stays quiet.
-  if (carouselVoice) carouselTimer = setTimeout(() => { if (!carousel.hidden && !launcherRoute(mode)) toggleNarration(mode); }, 700);
+  if (carouselVoice) carouselTimer = setTimeout(() => {
+    if (!carouselVoice || session || dialog.open || homeTab !== 'games' || !carouselActive()) return;
+    const games = carousel.closest('[data-home-panel="games"]');
+    if (!games || games.hidden || carousel.hidden || carousel.offsetParent === null || app.querySelector('#game-carousel') !== carousel) return;
+    if (carousel.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode !== mode || launcherRoute(mode)) return;
+    toggleNarration(mode);
+  }, 700);
 }
 
 function carouselInput(event) {

@@ -88,4 +88,15 @@ The complete rendered film passed decode, frame count, format, audio/video durat
 
 Review images extracted from the encoded film are in `docs/previews/marble-race-art/`. Both cover sizes and the PNG alpha channel were checked. The square cover was reviewed beside existing covers at 192 pixels.
 
+The first GitHub browser run passed the new native guide workflow and remote
+navigation, and supplied the committed home shelf/grid, phone and room-entry
+screenshots. It exposed a phone-practice header wrapping onto a second row;
+the scoped spacing correction retains the original strict control/standings
+fit assertions. Six existing browser fixtures were updated to use the real
+square tile, pagination and
+the home catalogue, preserving their full gameplay assertions. A pending
+home narration timer is also cancelled when Voice is switched off or Topics
+opens, with a real media/caption browser regression. The PR's latest checks
+record the rerun of those corrections.
+
 `scripts/marble-guide-browser.mjs` exercises real shelf/gallery/phone routing, playback, captions, Play/Pause/Close, end-of-film cleanup, reduced motion, failed-video recovery, and an actual server heat starting while TV and phone guides are open. It also saves screenshots of the square tile, room entry and player. It is wired into the existing Marble GitHub browser workflow as the `guide` surface. Local browser execution was unavailable: the installed Chromium wrapper had no browser binary and Playwright's browser download returned HTTP 403. Use the PR's actual GitHub check results for browser acceptance. A physical Fire TV and phone/speaker playtest remains separate from automated checks.

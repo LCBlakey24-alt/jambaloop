@@ -50,7 +50,10 @@
 }
 @media (max-width:520px) {
   .marble-game .masthead, .marble-game > main > header { gap:8px; align-items:flex-start; }
-  .marble-game .marble-header-actions { max-width:calc(100% - 110px); }
+  .marble-game .marble-header-actions { max-width:calc(100% - 110px); flex-wrap:nowrap; }
+  /* Both actions keep 44px targets on one header row, leaving room for the
+     full race standings below the phone's track and driving controls. */
+  .marble-game .room-link { padding-inline:.5em; gap:.4em; }
   .marble-game .intro {
     min-height:300px; padding:22px 18px;
     background:linear-gradient(90deg,#082f35f5 0%,#082f35e8 42%,#082f3555 76%,#082f3520),

@@ -81,7 +81,14 @@ async function waitCamera(page, selector) {
 const tv = await screen(false, true);
 try {
   await tv.goto(new URL('/', site).href);
-  await tv.getByRole('link', {name: 'Marble Race playtest'}).click();
+  await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor({timeout:15000});
+  if (await tv.locator('#game-carousel').isVisible()) {
+    await tv.getByRole('button', {name:'Show all tiles', exact:true}).click();
+  }
+  const marbleTile = tv.locator('#mode-list .game-tile[data-mode="marble"]');
+  assert.equal(await marbleTile.getAttribute('href'), '/marble-preview/', 'The real Marble tile opens the playtest');
+  await marbleTile.click();
+  await tv.waitForURL(url => url.pathname === '/marble-preview/');
   await tv.locator('#room-link').click();
   await tv.waitForURL(url => url.pathname === '/marble-preview/room.html');
   await tv.locator('#host-room').click();

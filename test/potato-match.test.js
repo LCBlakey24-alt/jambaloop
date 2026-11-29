@@ -24,6 +24,7 @@ test('five potatoes draw starts fairly, count a single catch at each deadline an
     if (i<3) starters.add(room.party.holder);
     const key=room.party.holder;
     const step=room.party.step;
+    assert.equal(publicParty(room,'tv').match,true);
     assert.equal(publicParty(room,'tv').question,undefined);
     assert.equal(publicParty(room,key).question.correct,undefined);
     expire(room);

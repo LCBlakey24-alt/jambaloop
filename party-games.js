@@ -371,6 +371,7 @@ export function publicParty(room, key) {
     const holder = players.get(party.holder);
     const { correct, ...question } = party.question;
     return {
+      match: room.count > 1 || undefined,
       holder: { id: holder.id, name: holder.name, avatar: holder.avatar },
       // Everyone in join order, so seats round the TV circle never reshuffle.
       seats: [...players.entries()].map(([seatKey, seat]) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, connected: isConnected(room, seatKey), catches: party.catches?.get(seat.id) ?? 0 })),

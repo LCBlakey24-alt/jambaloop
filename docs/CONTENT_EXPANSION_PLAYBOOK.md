@@ -49,3 +49,9 @@ Jambaloop should not become a game people can memorise after a few evenings. Eve
 The family decks gain 148 entries across seven games. Punchline Party gets 18 writing prompts. Fill the Blank gets 14 sentences and 24 answer cards. Same Page gets 18 matching prompts. Top Answers gets 12 four-choice polls, scored from the players in the room. Fork in the Tracks gets ten defence cards and ten sabotage cards. Don’t Look! gets 24 mimeable theatre actions and Sketch Sprint gets 18 drawings with accepted alternative names, including “theatre curtains” and “theater curtains”.
 
 The existing opt-in After Hours decks gain 34 entries across six games, including two Floor Time debates and eight Fork in the Tracks cards. All material in this pack is creative or based on player opinion. The factual review date applies to the trivia library. Group playtesting is still needed to judge whether the clues are easy to act and the drawings easy to recognise.
+
+### Double Meanings · After Hours
+
+Original prompts pair an everyday situation with a second reading. Punchline Party adds twelve setups for a line the room can vote on. Same Page adds eight short matching prompts, Spot the Bluff adds eight prompts with broad private hints, and Fill the Blank adds eight single-gap setups with eight noun-phrase cards. All 36 prompts and eight cards enter the existing opt-in adult decks. Players can invent every answer.
+
+For the kitchen-and-bedroom setup, “We should have turned it over halfway through” works in both settings. Keep examples out of the live rounds so writers can surprise the room.

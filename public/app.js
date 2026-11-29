@@ -1715,7 +1715,8 @@ function receive(next, current) {
   // Store only opaque question IDs, never answer keys or other players' data.
   rememberQuestion(next.question?.historyId);
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
-  if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
+  if (next.party?.type === 'samepage' || next.mode === 'punchline' || next.mode === 'cards')
+    rememberQuestion(next.party?.historyId);
   if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();

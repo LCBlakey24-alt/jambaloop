@@ -34,9 +34,10 @@ try{
   assert.equal(await guest.locator('[data-picker-phone][data-driver]').count(),0,'other phones watch');
   console.log('PASS: Host game night opens the carousel lobby');
 
-  // 2. Captain taps next twice and swipes once: everyone follows.
+  // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
+  // then swipes once to Dice Rally: everyone follows.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};
-  for(const mode of ['wheel','board']){await captain.locator('[data-action="picker-step"][data-direction="1"]').click();await settle(mode);}
+  for(const mode of ['wheel','board','marble']){await captain.locator('[data-action="picker-step"][data-direction="1"]').click();await settle(mode);}
   // A thumb flick to the left on the captain's 3D shelf.
   const shelfNode = captain.locator('.picker-carousel .carousel-track');
   // Hover uses Playwright's visible/stable action checks before reading bounds;
@@ -47,6 +48,7 @@ try{
     {x:shelf.x+shelf.width*.8, y:shelf.y+shelf.height/2}), 'the swipe starts on the visible shelf');
   await captain.mouse.move(shelf.x+shelf.width*.8,shelf.y+shelf.height/2);await captain.mouse.down();
   await captain.mouse.move(shelf.x+shelf.width*.2,shelf.y+shelf.height/2,{steps:6});await captain.mouse.up();
+  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='dice');
   assert.equal(await captain.locator('.game').getAttribute('data-mode'),'dice','the phone wears the browsed game too');
   await tv.waitForFunction(()=>document.querySelector('.carousel-card[aria-current]')?.dataset.mode==='dice',null,{timeout:5000});
   assert.equal((await snap(host)).picker.mode,'dice');
@@ -70,6 +72,7 @@ try{
   await captain.mouse.down();
   await captain.mouse.move(release.x, release.y, {steps:6});
   await captain.mouse.up();
+  await captain.waitForFunction(()=>document.querySelector('.game')?.dataset.mode==='knockout');
   assert.equal(await captain.locator('.game').getAttribute('data-mode'), 'knockout', 'an off-shelf release still moves one game');
   await settle('knockout');
   assert.equal(browses, 1, 'the flick submits one browse and no accidental button click');
@@ -96,7 +99,7 @@ try{
   // The carousel has just reopened: wait for its shelf before stepping, and allow a full lap of every game
   // (only the cards near the middle are drawn, so their count is not the number of games).
   await currentTile.waitFor();
-  const gameCount = await captain.evaluate(async () => (await import('/game-config.js')).modes.length);
+  const gameCount = await captain.evaluate(async () => (await import('/home-launcher.js')).homeLauncherModes().length);
   for (let step = 0; step < gameCount; step++) {
     if (await currentTile.getAttribute('data-mode') === 'dontlook') break;
     const before = await currentTile.getAttribute('data-mode');

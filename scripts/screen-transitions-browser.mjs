@@ -66,19 +66,36 @@ async function screen(room, key, host, viewport = host ? {width:1280,height:720}
       if (window.__pauseEntrance && element.matches(window.__pauseEntrance)) {
         for (const animation of element.getAnimations()) animation.pause();
       }
+    }, true);
+    // The browser can deliver animationstart after a 260ms entrance has already
+    // finished on a busy CI runner. Hold the real CSS animation at its midpoint
+    // as soon as the controller marks the incoming DOM, then hit its real button.
+    // This tests interaction during motion without relying on runner speed.
+    new MutationObserver(() => {
       const click = window.__clickDuringEntrance;
-      if (click && element.matches(click.surface)) {
+      const element = click && document.querySelector(`${click.surface}[data-screen-enter]`);
+      const button = element?.querySelector(click.button);
+      if (button) {
+        const animations = element.getAnimations().filter(animation => animation.animationName?.startsWith('screen-'));
+        if (!animations.length) return;
+        for (const animation of animations) {
+          const {delay, duration} = animation.effect.getTiming();
+          animation.pause();
+          animation.currentTime = delay + duration / 2;
+        }
         window.__clickDuringEntrance = null;
-        const button = element.querySelector(click.button);
         const rect = button.getBoundingClientRect();
         const atPoint = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
         window.__entranceClick = {enabled:!button.disabled,
           reachable:button === atPoint || button.contains(atPoint),
           opacity:Number(getComputedStyle(element).opacity),
-          playing:element.getAnimations().some(animation => animation.playState === 'running')};
+          midEntrance:animations.some(animation => {
+            const progress = animation.effect.getComputedTiming().progress;
+            return progress > 0 && progress < 1;
+          })};
         button.click();
       }
-    }, true);
+    }).observe(document, {subtree:true, attributes:true, attributeFilter:['data-screen-enter']});
   }, {code:room?.code, key, host});
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
@@ -150,8 +167,8 @@ try {
   await comparisons.advance();
   await phone.waitForFunction(() => Boolean(window.__entranceClick), null, {timeout:15000});
   const during = await phone.evaluate(() => window.__entranceClick);
-  assert.deepEqual({enabled:during.enabled, reachable:during.reachable, playing:during.playing},
-    {enabled:true, reachable:true, playing:true}, 'The real answer button works during the entrance');
+  assert.deepEqual({enabled:during.enabled, reachable:during.reachable, midEntrance:during.midEntrance},
+    {enabled:true, reachable:true, midEntrance:true}, 'The real answer button works during the entrance');
   assert.ok(during.opacity >= .8, 'Question is readable from its first animated frame');
   await phone.getByText('Answer locked. Watch the TV.', {exact:true}).waitFor();
   assert.equal((await comparisons.state(comparisons.players[0].key)).party.locked, true);

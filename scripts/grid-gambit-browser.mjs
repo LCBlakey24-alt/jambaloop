@@ -136,6 +136,18 @@ try {
     const topic = driver.page.locator(`[data-action="grid-topic"][data-gg-topic="${pick.column}"]`);
     if (round<3) {
       await fit(driver.page,'[data-action="grid-topic"]',true);
+      const badge = driver.page.locator('.game-top .screen-mode-icon');
+      const source = await badge.evaluate(async el=>{
+        const image = new Image();
+        image.src = getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1] || '';
+        await image.decode();
+        return new URL(image.src).pathname;
+      });
+      assert.equal(source,'/scenes/gridgambit-mark.svg');
+      const painted = await badge.screenshot({animations:'disabled'});
+      const empty = await badge.screenshot({animations:'disabled',
+        style:'html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon { background-image:none !important; }'});
+      assert.ok(!painted.equals(empty),'the studio mark must paint pixels inside the handset badge');
       await capture(driver.page,'picker-'+driver.page.viewportSize().width);
       await topic.tap();
       await driver.page.locator('[data-gg-topics-back]:visible').tap();

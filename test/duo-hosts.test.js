@@ -125,6 +125,12 @@ test('guides describe the selected Rare Find scoring and Classic Quiz tied resul
   assert.doesNotMatch(boardIntro, /question to keep moving/i);
 });
 
+test('the Showdown film and its short intro teach the same round point and tie rule', () => {
+  const roundRule = gameGuides.showdown.find(([, line]) => line.includes('one team point'))?.[1];
+  assert.equal(roundRule, 'The best average earns one team point each round. A tie earns none.');
+  assert.ok(duoIntros.showdown.some(([host, line]) => host === 'poppy' && spoken(line) === roundRule));
+});
+
 test('the films and reduced-motion guides share the same spoken rules and caption clock', () => {
   const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
   // Fork has a separate, fully narrated character film with its own timed cues.

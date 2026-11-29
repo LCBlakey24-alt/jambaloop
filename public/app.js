@@ -3024,9 +3024,13 @@ function carouselInput(event) {
   return !session && !dialog.open && carousel && !carousel.hidden && carousel.offsetParent !== null
     && !event.target.closest?.('input, textarea, select, [contenteditable="true"]');
 }
-// A TV remote's left/right arrives as arrow keys.
+// Left/right arrow keys turn the shelf. On the TV (a remote's left/right) only while a game on it, or one of
+// its arrows, is highlighted; anywhere else they move between the tabs and buttons like the other arrows
+// (owner report, 29 November 2026: on the Fire TV, left and right always spun the shelf, so the Topics, My
+// quizzes and Styles tabs and Host a party could not be reached). On a laptop keyboard they turn it as before.
 document.addEventListener('keydown', event => {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !carouselInput(event)) return;
+  if (isTvScreen() && !event.target.closest?.('.carousel-stage')) return;
   event.preventDefault();
   stepCarousel(event.key === 'ArrowLeft' ? -1 : 1);
   const centre = app.querySelector('.carousel-card[aria-current="true"]');

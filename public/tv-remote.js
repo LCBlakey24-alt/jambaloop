@@ -46,7 +46,15 @@ export function enableRemote(isTv, win = globalThis.window) {
     // Nothing highlighted yet: start from the middle of the action (the centre game, or the main button),
     // not from whatever happens to come first on the page.
     const start = doc.querySelector('.carousel-card[aria-current="true"]') ?? scope.querySelector('.button.primary');
-    const current = items.includes(doc.activeElement) ? doc.activeElement : items.includes(start) ? start : undefined;
+    // The first press only shows where the highlight is: on the centre game, the main button or the first item.
+    if (!items.includes(doc.activeElement)) {
+      event.preventDefault();
+      const first = items.includes(start) ? start : items[0];
+      first.focus();
+      first.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      return;
+    }
+    const current = doc.activeElement;
     let next = items[0];
     if (current) {
       const others = items.filter(item => item !== current);

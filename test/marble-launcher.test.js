@@ -43,11 +43,15 @@ test('the Marble shelf applies its own presentation identity with one current ca
   assert.match(html, /data-mode="marble"[^>]+aria-current="true"/);
   const attributes = {};
   const shell = {dataset:{}, setAttribute:(name, value) => { attributes[name] = value; }};
+  // The Marble card itself carries Marble's identity...
+  assert.match(html, /data-mode="marble"[^>]+style="[^"]*--id-bg2:#082f35/);
+  assert.match(html, /data-mode="marble"[^>]+style="[^"]*--id-display:'Marble Display'/);
+  // ...while the home screen behind the shelf keeps the Jambaloop look for every game (owner, 29 November 2026).
   themeHome(shell, 'marble');
   assert.equal(shell.dataset.carouselScheme, 'dark');
-  assert.match(attributes.style, /--id-bg2:#082f35/);
-  assert.match(attributes.style, /--id-display:'Marble Display'/);
-  assert.doesNotMatch(attributes.style, /Show Classic|covers\/classic/);
+  const marbleLook = attributes.style;
+  assert.doesNotMatch(marbleLook, /Marble Display|082f35|Show Classic|covers\//);
   themeHome(shell, 'cards');
-  assert.equal(shell.dataset.carouselScheme, 'light', 'ordinary paper shows still switch the backdrop');
+  assert.equal(shell.dataset.carouselScheme, 'dark', 'a paper show no longer switches the home backdrop');
+  assert.equal(attributes.style, marbleLook, 'the same home look for every game');
 });

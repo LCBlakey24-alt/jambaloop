@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { ABSTAIN, advanceBloodmoon, publicBloodmoon, startBloodmoon, submitBloodmoon } from '../bloodmoon.js';
 import { bloodmoonView } from '../public/bloodmoon-view.js';
+import { partyView } from '../public/party-views.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -224,4 +225,25 @@ test('the role card is only for phones, and keeps its place while a phase lasts'
   const css = read('public/bloodmoon.css');
   assert.match(css, /\.blood-role-card:not\(\[open\]\) \.blood-peek-close,\s*\.blood-role-card\[open\] \.blood-peek-open \{ display: none; \}/);
   stop();
+});
+
+test('Bloodmoon keeps one clock and authorized controls in its header, including the Off setting', () => {
+  const { room, stop } = table(6);
+  const pauseButton = '<button data-action="clock">Pause timer</button>';
+  try {
+    for (const [phase, timed] of [['roles', true], ['night', true], ['dawn', false], ['day', true], ['vote', true], ['verdict', false]]) {
+      assert.equal(room.phase, 'blood-' + phase);
+      const state = { mode: 'bloodmoon', phase: room.phase, ends: room.ends, party: publicBloodmoon(room, 'host') };
+      const options = { host: true, canControl: true, escape, icons: () => '', pauseButton };
+      const html = partyView(state, options);
+      const head = html.match(/<header class="blood-head">[\s\S]*?<\/header>/)?.[0] ?? '';
+      assert.equal((html.match(/id="timer"/g) ?? []).length, Number(timed), phase + ': one clock only in live timed phases');
+      assert.equal((head.match(/data-action="clock"/g) ?? []).length, Number(timed), phase + ': authorized control shares its header');
+      assert.doesNotMatch(partyView(state, { ...options, pauseButton: '' }), /data-action="clock"/, phase + ': no synthesized permission');
+      const off = partyView({ ...state, ends: 0 }, options);
+      assert.doesNotMatch(off, /id="timer"|data-action="clock"/, phase + ': Off never has a countdown or Pause');
+      assert.equal(off.includes('<strong>No timer</strong>'), timed, phase + ': Off status belongs only to configurable phases');
+      advanceBloodmoon(room, () => {});
+    }
+  } finally { stop(); }
 });

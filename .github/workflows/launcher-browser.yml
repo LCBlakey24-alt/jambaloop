@@ -272,9 +272,13 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          failed=0
           for suite in $SUITES; do
-            node "scripts/${suite}-browser.mjs"
+            if ! node "scripts/${suite}-browser.mjs"; then
+              failed=1
+            fi
           done
+          exit "$failed"
       - name: Upload multiplayer review captures
         if: always()
         uses: actions/upload-artifact@v4

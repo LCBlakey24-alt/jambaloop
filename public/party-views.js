@@ -40,11 +40,11 @@ export function avatarView(player, escape) {
   return `<span class="player-avatar avatar-initial" aria-hidden="true"${photo}>${escape(Array.from(player.name)[0]?.toUpperCase() ?? '?')}</span>`;
 }
 
-export function partyView(state, { host, canControl, escape, reply, icons }) {
+export function partyView(state, { host, canControl, escape, reply, icons, pauseButton = '' }) {
   if (state.mode === 'gridgambit') return gridGambitView(state,{host,canControl,escape,icons});
   if(state.mode==='moreless')return moreLessView(state,{host,canControl,escape,icons});
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
-  if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons});
+  if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons,pauseButton});
   if(state.mode==='catchup')return catchUpView(state,{host,canControl,escape,icons});
   if(state.mode==='shade')return shadeView(state,{host,canControl,escape,icons});
   if(state.mode==='dontlook')return dontLookView(state,{host,canControl,escape,icons});

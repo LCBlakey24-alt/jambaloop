@@ -15,7 +15,7 @@ New **So Close and Way Off quick starts use Easy questions and no timer**. Previ
 | Quiz Race / Symbol Dash | Independent answer-clock setting. Off keeps racing physics moving and waits for the answer or Pass; correctness has a flat boost rather than a speed-of-answer bonus. |
 | Naturally untimed choices | Bank and Grid Gambit remain untimed. Rare Find's answer review and Fork's driver decision remain deliberate manual decisions. Marble keeps its own continuous race lifecycle. |
 
-The TV phase clock uses a dark, readable strip with clear text and scalable space beside the After Hours badge, including at 1080p. The numeric countdown keeps its existing urgency treatment.
+The TV phase clock uses a dark, readable strip with clear text and scalable space beside the After Hours badge, including at 1080p. The numeric countdown keeps its existing urgency treatment. Bloodmoon keeps its clock, Off label and authorized Pause control inside its native header so the village and host action retain their TV space.
 
 The shared phase registry covers Punchline Party, Fill the Blank, Same Page, Spot the Bluff, Fork team card choices, Top Answers, Rare Find writing, More or Less, Spotlight advice/answer, Brain Ladder puzzles and Shade clues. Optional clocks default off, so an old hidden twenty-second form value does not unexpectedly time these games.
 
@@ -72,7 +72,7 @@ No Appstore listing has been submitted by this update. Store publication does no
 
 ## Verification and release state
 
-The complete Node 22 aggregate suite passed **800 tests, zero failures or skips**. Integration caught an old test that rejected newly supported Potato durations and a stylesheet-order mismatch; both were corrected without weakening the existing TV/phone cascade checks.
+The complete Node 22 aggregate suite passed **800 tests, zero failures or skips** before the final focused Bloodmoon clock regression was added; the PR records the final-head CI count. Integration caught an old test that rejected newly supported Potato durations and a stylesheet-order mismatch; both were corrected without weakening the existing TV/phone cascade checks.
 
 Focused checks cover strict pools and availability, timers/expiry/pause/recovery, practice scoring, real TV/phone setup and play, result geometry/motion/privacy, guide recovery and join/install/intro behavior. The new controls, ruler, film recovery and entry browser harnesses all passed locally. Existing So Close, game-guide, representative film-library and Marble-guide browser checks also passed. GitHub runs the complete standard-Chrome browser matrix as a separate release gate; record its final result with the PR before merge.
 

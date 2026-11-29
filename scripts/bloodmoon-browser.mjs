@@ -111,14 +111,39 @@ try {
   for (const phone of [vampirePhone, villagerPhone]) {
     assert.doesNotMatch(await phone.locator('.blood-game').innerText(), /vampire|villager|bite|guard|hunch|partner|oracle/i);
   }
-  const viewportContains = (page, selector) => page.locator(selector).evaluateAll(elements => elements.every(el => {
-    const rect = el.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1 && rect.top >= 0;
-  }));
-  assert.ok(await viewportContains(tv, '.blood-village,.blood-chronicle,[data-action="advance"]'), '720p map and host action in view');
+  const assertViewportContains = async (page, selector, label) => {
+    const geometry = await page.evaluate(selector => {
+      const measure = el => {
+        const rect = el.getBoundingClientRect();
+        return { node: el.tagName.toLowerCase(), className: el.className, action: el.dataset.action,
+          left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height };
+      };
+      return { viewport: { width: innerWidth, height: innerHeight }, phase: document.querySelector('.game')?.dataset.phase,
+        missing: selector.split(',').filter(part => !document.querySelector(part)),
+        elements: [...document.querySelectorAll(selector)].map(measure),
+        layout: [...document.querySelectorAll('.blood-game,.blood-head,.blood-stage,.phase-timer-bar')].map(measure) };
+    }, selector);
+    const fits = !geometry.missing.length && geometry.elements.every(rect => rect.width > 0 && rect.height > 0
+      && rect.left >= -1 && rect.top >= 0 && rect.right <= geometry.viewport.width + 1 && rect.bottom <= geometry.viewport.height + 1);
+    if (!fits) await page.screenshot({ path: `${out}/layout-failure-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png` });
+    assert.ok(fits, `${label}: ${JSON.stringify(geometry)}`);
+  };
+  assert.equal(await tv.locator('#timer').count(), 1, 'one native Bloodmoon clock');
+  assert.equal(await tv.locator('.phase-timer-bar').count(), 0, 'no extra row above the fixed stage');
+  assert.equal(await tv.locator('.blood-head [data-action="clock"]').count(), 1, 'Pause stays beside the native clock');
+  await assertViewportContains(tv, '.blood-village,.blood-chronicle,[data-action="advance"],.blood-head [data-action="clock"]', '720p map and host controls in view');
+  await tv.locator('.blood-head [data-action="clock"]').click();
+  await tv.locator('.round-break').waitFor();
+  assert.ok((await snap(host)).pausedAt > 0, 'native Pause still stops the phase clock');
+  await tv.locator('.round-break [data-action="clock"]').click();
+  await phase(tv, 'blood-night');
+  await phase(vampirePhone, 'blood-night');
+  await phase(villagerPhone, 'blood-night');
+  assert.equal((await snap(host)).pausedAt, undefined, 'Resume returns to the same night');
+  await assertViewportContains(tv, '.blood-village,.blood-chronicle,[data-action="advance"],.blood-head [data-action="clock"]', '720p resumed map and host controls in view');
   await villagerPhone.setViewportSize({ width: 360, height: 640 });
   await villagerPhone.emulateMedia({ reducedMotion: 'reduce' });
-  assert.ok(await viewportContains(villagerPhone, '.blood-game > .blood-night-seats,.blood-role-card > summary,.blood-cipher > summary'), 'night choices and cipher fit small phone');
+  await assertViewportContains(villagerPhone, '.blood-game > .blood-night-seats,.blood-role-card > summary,.blood-cipher > summary', 'night choices and cipher fit small phone');
   await shot(villagerPhone, 'phone-360-reduced-motion');
   await villagerPhone.setViewportSize({ width: 390, height: 844 });
   const overflow = await vampirePhone.evaluate(() => document.documentElement.scrollWidth - innerWidth);

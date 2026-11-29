@@ -1276,9 +1276,9 @@ function render(s) {
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
   } else if (s.party) {
-    body = partyView(s, { host, canControl, escape, icons, reply: partyReply });
+    body = partyView(s, { host, canControl, escape, icons, reply: partyReply, pauseButton });
     const phaseTimer=phaseTimerField(s.mode,s.phase);
-    if(phaseTimer && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
+    if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
       const clock=body.includes('id="timer"')?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';
       body=`<div class="round-pace phase-timer-bar">${clock?`<span>${escape(phaseTimer.label)}</span>`:''}${clock}${pauseButton}</div>`+body;
     }

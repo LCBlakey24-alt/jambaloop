@@ -21,7 +21,6 @@ import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzip } from 'node:zlib';
-import { difficultyQuestions } from './difficulty-questions.js';
 import { replayTimeline } from './public/race-replay.js';
 import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
@@ -30,7 +29,7 @@ import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
-import { boardQuestion, makeQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
+import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
 import { soCloseSourceFor } from './so-close-bank.js';
 import {questionHistoryId, questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
@@ -874,7 +873,8 @@ const knockoutLevel = index => Math.min(KNOCKOUT_LEVELS, Math.floor(index / KNOC
 
 // Draw the next Knockout question just before it is asked.
 function knockoutQuestion(room) {
-  const recent = new Set(room.questions.map(question => question.prompt));
+  const previous = room.questions.map(question => question.prompt);
+  const recent = new Set(previous);
   const fresh = list => list.find(question => question && !recent.has(question.prompt)) ?? list.find(Boolean);
   if (room.index >= KNOCKOUT_QUESTIONS) return fresh(makeQuestions('mixed', 20, room.seen, 'estimate', room.includeChristmas));
   const level = knockoutLevel(room.index);
@@ -883,6 +883,10 @@ function knockoutQuestion(room) {
   const levelled = Object.keys(boardQuestionOrder).filter(id => id !== 'christmas' || room.includeChristmas);
   const topics = room.category !== 'mixed' && levelled.includes(room.category) ? [room.category]
     : room.category === 'mixed' ? levelled : [];
+  if (!topics.length) {
+    const specialist = specialistLevelQuestion(room.category, format, level, room.seen, previous);
+    if (specialist) return specialist;
+  }
   const drawn = [];
   for (let attempt = 0; attempt < 8 && topics.length; attempt++) {
     try {
@@ -891,7 +895,7 @@ function knockoutQuestion(room) {
       if (question?.prompt) drawn.push(question);
     } catch { /* a small topic may have nothing at this level */ }
   }
-  // Specialist topics have no levels: fall back to the topic's own bank, then Mixed Bag.
+  // Retain a last-resort draw when an older room or a new pack has no matching tier.
   return fresh([...drawn, ...makeQuestions(room.category, 30, room.seen, format, room.includeChristmas), ...makeQuestions('mixed', 30, room.seen, 'choice', room.includeChristmas)]);
 }
 
@@ -1143,28 +1147,6 @@ function readyTurn(room) {
   publish(room);
 }
 
-function raceQuestionPool(category, difficulty, includeChristmas, history = new Set()) {
-  // The source bank has uneven Easy/Hard coverage. Supplement in-category curated items
-  // with standard questions; the UI labels this limitation rather than changing topics.
-  const standard = makeQuestions(category, 160, history, 'choice', includeChristmas, 'standard');
-  const levels = difficulty === 'mixed' ? ['family', 'challenge'] : difficulty === 'easy' ? ['family'] : difficulty === 'hard' ? ['challenge'] : [];
-  const curated = levels.flatMap(level => difficultyQuestions[level]
-    .filter(([genre]) => category === 'mixed' ? (includeChristmas || genre !== 'christmas') : genre === category)
-    .map(([genre, prompt, correct, ...other]) => {
-      const options = [correct, ...other].sort(() => Math.random() - .5);
-      return {category: genre, prompt, options, correct: options.indexOf(correct), type: 'choice'};
-    }));
-  const seen = new Set();
-  const pool = [];
-  for (const item of [...curated, ...standard]) if (!seen.has(item.prompt)) {
-    seen.add(item.prompt);
-    pool.push(item);
-  }
-  // Returning players receive unseen prompts first, even on Quiz Race.
-  return pool.sort((a,b) => Number(history.has(a.prompt) || history.has(questionHistoryId(a.prompt))) -
-    Number(history.has(b.prompt) || history.has(questionHistoryId(b.prompt))));
-}
-
 // The action replay: when a race ends, the TV plays it back. The server owns when it starts and ends,
 // so the TV and every phone agree, and the captain or TV host can skip it or watch it again.
 function startReplay(room) {
@@ -1181,7 +1163,7 @@ function startRace(room) {
   room.replayShow = undefined;
   if (room.race?.issued) for (const prompt of room.race.issued) room.seen.add(prompt);
   // The symbol race deals its own grids and needs no questions.
-  const pool = room.raceStyle === 'symbols' ? [] : raceQuestionPool(room.category, room.raceDifficulty, room.includeChristmas, room.seen);
+  const pool = room.raceStyle === 'symbols' ? [] : makeRaceQuestions(room.category, room.raceDifficulty, room.includeChristmas, room.seen);
   if (room.raceStyle !== 'symbols' && !pool.length) throw new Error('No questions available for Quiz Race.');
   // A league starts on the short circuit and works up; every race is a fresh grid with fresh nudges and boosts.
   if (room.raceLeague && !room.league) room.league = createLeague(room.players.keys());

@@ -151,7 +151,7 @@ export function publicCatchUp(room, key) {
   const turn = active(party);
   const playing = room.phase === 'catch-leg';
   // The question goes to everyone, never with its answer key.
-  const question = playing && party.question ? { prompt: party.question.prompt, options: party.question.options, category: party.question.category } : undefined;
+  const question = playing && party.question ? { prompt: party.question.prompt, options: party.question.options, category: party.question.category, difficulty: party.question.difficulty } : undefined;
   return {
     type: 'catchup', leg: party.leg, round: round(party), rounds: CATCH_UP_ROUNDS, seconds: CATCH_UP_SECONDS,
     chasing: chasing(party), runner: runner(party), turn, step: party.step,

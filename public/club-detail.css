@@ -152,3 +152,19 @@ body.playing .game-panel {
   .player-only .game-controls .timer { min-width: 40px; padding-inline: 7px; }
   .player-only .game-controls .button { padding-inline: 9px; }
 }
+
+.game .question-difficulty,
+.game .round-kicker > .question-difficulty {
+  display: inline-block;
+  flex: none;
+  width: fit-content;
+  padding: .2em .6em;
+  border: 1px solid #91c9bd;
+  border-radius: 999px;
+  background: #17342f;
+  color: #e0fff4;
+  font: 700 clamp(.75rem, 1.4vw, 1.15rem)/1.1 var(--font-body, system-ui), sans-serif;
+  letter-spacing: .025em;
+  text-transform: none;
+  white-space: nowrap;
+}

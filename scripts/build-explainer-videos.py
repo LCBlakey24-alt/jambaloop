@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "scripts/show-films"
 sys.path.insert(0, str(SOURCE))
 from soundtrack import mix
+from marble_source import load_source as load_marble_source
 
 STUDIOS = {
     "trivia": "classic wheel board dice knockout",
@@ -29,6 +30,8 @@ STUDIOS = {
     "action": "quizrace showdown catchup sketch potato",
     "mystery": "bloodmoon shade dontlook brain spotlight",
     "survey": "rare topanswers soclose wayoff moreless",
+    # A standalone playtest film; this does not register a released game.
+    "marble": "marble",
 }
 STUDIO = {mode: module for module, modes in STUDIOS.items() for mode in modes.split()}
 FPS = 24
@@ -45,7 +48,11 @@ def build(job):
         )
         return mode
     render = import_module(STUDIO[mode]).render
-    source = json.loads((SOURCE / "audio-source.json").read_text())[mode]
+    source = (
+        load_marble_source()
+        if mode == "marble"
+        else json.loads((SOURCE / "audio-source.json").read_text())[mode]
+    )
     cues = source["cues"]
     starts = [cue["start"] for cue in cues]
     duration = source["duration"]
@@ -123,6 +130,8 @@ def build(job):
             proc = subprocess.Popen(ffmpeg, stdin=subprocess.PIPE)
             try:
                 for n in range(ceil(duration * FPS)):
+                    if n % (FPS * 5) == 0:
+                        print(f"Rendering {mode}: {n / FPS:.0f}/{duration:.1f}s", flush=True)
                     ts = n / FPS
                     i = max(0, bisect_right(starts, ts) - 1)
                     start = starts[i]

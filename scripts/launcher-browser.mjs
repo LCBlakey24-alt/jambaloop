@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import {modes} from '../public/game-config.js';
+import {homeLauncherModes} from '../public/home-launcher.js';
+
+const modes = homeLauncherModes();
 
 const base = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
@@ -81,6 +83,57 @@ async function checkCarousel(page,width,height,posters){
   await page.locator('[data-action="carousel-view"]').click();
   assert.equal(await page.locator('#game-carousel').isVisible(),false,'Tile view replaces the shelf');
   console.log(`PASS: game shelf at ${width}×${height}`);
+}
+
+async function checkQueuedVoiceCancellation() {
+  const page = await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  const requests = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/audio/duo/')) requests.push(path);
+  });
+  // Control only time: controls, narration, media and their native play events
+  // remain real. Pausing lets each cancellation happen inside the 700ms window.
+  await page.clock.install({time:new Date('2026-01-01T12:00:00Z')});
+  await page.goto(base,{waitUntil:'networkidle'});
+  await page.locator('.carousel-card').first().waitFor();
+  await page.clock.pauseAt(new Date('2026-01-01T12:01:00Z'));
+  await page.locator('[data-action="carousel-voice"]').click();
+  // The narrator adds this caption from the real audio's playing/timeupdate
+  // events; seeing it proves that playback works before testing cancellation.
+  await page.locator('.duo-caption').waitFor();
+  assert.ok(requests.includes('/audio/duo/classic.mp3'));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'),'wheel');
+  await page.clock.runFor(200);
+  await page.locator('[data-action="carousel-voice"]').click();
+  assert.equal(await page.locator('[data-action="carousel-voice"]').getAttribute('aria-pressed'),'false');
+  await page.clock.runFor(1000);
+  await page.waitForLoadState('networkidle');
+  assert.ok(!requests.includes('/audio/duo/wheel.mp3'),'Voice off cancels the pending introduction before it even downloads');
+  assert.equal(await page.locator('.duo-caption').count(),0,'Voice off stays silent after the pending deadline');
+
+  await page.locator('[data-action="carousel-voice"]').click();
+  await page.locator('.duo-caption').waitFor();
+  assert.ok(requests.includes('/audio/duo/wheel.mp3'));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'),'board');
+  await page.clock.runFor(200);
+  await page.locator('.home-tabs [data-action="home-tab"][data-tab="topics"]').click();
+  assert.ok(await page.locator('[data-home-panel="topics"]').isVisible());
+  await page.clock.runFor(1000);
+  await page.waitForLoadState('networkidle');
+  assert.ok(!requests.includes('/audio/duo/board.mp3'),'Topics cancels the pending shelf introduction');
+  assert.equal(await page.locator('.duo-caption').count(),0,'The hidden games panel cannot restart speech');
+
+  await page.locator('.home-tabs [data-action="home-tab"][data-tab="games"]').click();
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(701);
+  await page.locator('.duo-caption').waitFor();
+  assert.ok(await page.locator('.carousel-info').isVisible(),'Returning to the visible shelf still allows opted-in speech');
+  await page.locator('[data-action="carousel-voice"]').click();
+  await page.close();
+  console.log('PASS: Voice off and Topics cancel queued shelf speech; returning to the shelf preserves explicit voice choice.');
 }
 
 try {
@@ -223,6 +276,7 @@ try {
     }
     await page.close();
   }
+  await checkQueuedVoiceCancellation();
   const audioPage=await browser.newPage();
   for(const id of ['classic','board','quizrace']) {
     const response=await audioPage.request.get(base+'/audio/narrator/'+id+'.mp3');

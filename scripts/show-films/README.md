@@ -21,6 +21,12 @@ Omit the environment variable to rebuild the whole collection. The default is tw
 | `public/videos/<mode>.vtt` | Native English captions, including speaker identification |
 | `public/videos/<mode>.mp4`, `.jpg` | Finished video and lightweight poster |
 
+The separate Marble Race playtest has its own `marble.py`, validated
+`marble-audio-source.json`, square cover and landscape production plates.
+`JAMBALOOP_VIDEOS=marble` builds its 61-second guide without registering a new
+ordinary room mode. Its local on-demand player and written fallback live on the
+Marble practice/room pages. See [artwork and film notes](../../docs/MARBLE_RACE_ART_AND_FILM.md).
+
 When rules change, check the spoken words, the on-screen example, captions and the accessible scene guide together. The game engine remains authoritative for scoring.
 
 ## Review an export

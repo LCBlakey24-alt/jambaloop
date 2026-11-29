@@ -61,7 +61,26 @@ Shade is an original colour-clue game: its name, board (30 by 16 squares generat
 
 Don't Look! is an original describe-and-guess game: its name, rules text, look and its 256 words (`dont-look-words.js`, written for Jambaloop, no brand names or real people) are ours. Its typeface is Paytone One (SIL Open Font License, `public/fonts/paytoneone-OFL.txt`). Its theme, title sting, intro and guide were made with the same ElevenLabs tools and voices as the other games.
 
-## Live game sets
+## Marble Race artwork and film (28 November 2026)
+
+Marble Race uses Grandstander ExtraBold from the existing self-hosted font pack
+(SIL Open Font License, `public/fonts/grandstander-OFL.txt`). Its outlined SVG
+and transparent PNG wordmarks are original typesetting of that face. The
+square cover and the two separate landscape film plates were generated for
+Jambaloop with ChatGPT image generation, then exported to WebP. Their final
+ink-outline/halftone style and downhill composition replace the rejected wide,
+softly rendered draft. The production masters are
+`scripts/show-films/art/marble-cover.webp`, `marble-circuit.webp` and
+`marble-workbench.webp`.
+
+The eight original Marble guide lines were newly recorded with the existing
+Max and Poppy ElevenLabs voices using `eleven_v3`. The film reuses the existing
+`game-catchup.mp3` instrumental and existing sound effects with music ducking.
+It has no runtime generation. The original marble patterns, UI diagrams and
+animation are drawn in code; the game retains its existing Kenney CC0 models.
+[Source, identity and rebuild details](MARBLE_RACE_ART_AND_FILM.md).
+
+## Shared live game sets
 
 The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours and type, with small functional props where needed. A player joining a room never needs to download the full TV set.
 

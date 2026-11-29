@@ -19,7 +19,20 @@ try {
     // Big screens open on the game shelf; this workflow starts from the tile gallery.
     await host.locator('#game-carousel .carousel-card, .game-tile').first().waitFor({timeout:15000});
     if(await host.locator('[data-action="carousel-view"]').isVisible())await host.locator('[data-action="carousel-view"]').click();
-    await host.locator('[data-action="preview-mode"][data-mode="tracks"]').click();
+    const forkTile=host.locator('#mode-list .game-tile[data-action="preview-mode"][data-mode="tracks"]');
+    const visitedPages=new Set();
+    // Small desktops retain the same real page controls as phones. Catalogue
+    // additions can move Fork beyond the first page without changing gameplay.
+    while(!await forkTile.isVisible()){
+      const previous=await host.locator('#mode-page-output').innerText();
+      assert.ok(!visitedPages.has(previous),'The gallery must advance while looking for Fork');
+      visitedPages.add(previous);
+      const next=host.getByRole('button',{name:'Next games page',exact:true});
+      assert.ok(await next.isVisible() && await next.isEnabled(),'Fork must remain reachable through the game pages');
+      await next.click();
+      await host.waitForFunction(previous=>document.querySelector('#mode-page-output')?.textContent!==previous,previous);
+    }
+    await forkTile.click();
     assert.match(await host.locator('#game-preview').innerText(),/three|sabotage|driver/i);
     // Hosting a party creates the room; Game settings then shapes the game.
     const creating=host.waitForResponse(res=>new URL(res.url()).pathname==='/api/rooms'&&res.request().method()==='POST');

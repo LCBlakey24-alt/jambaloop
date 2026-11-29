@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import { releasedGameIds } from '../released-games.js';
+import { homeLauncherModes } from '../public/home-launcher.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -30,7 +30,7 @@ try{
   // Big screens open on the game shelf; this workflow starts from the tile gallery.
   await launcher.locator('#game-carousel .carousel-card, .game-tile').first().waitFor({timeout:15000});
   if(await launcher.locator('[data-action="carousel-view"]').isVisible())await launcher.locator('[data-action="carousel-view"]').click();
-  assert.deepEqual(await launcher.locator('.game-tile').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.mode)),[...releasedGameIds],'All released games should appear on desktop');
+  assert.deepEqual(await launcher.locator('.game-tile').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.mode)),homeLauncherModes().map(([id])=>id),'The full home catalogue should appear on desktop in order');
   await launcher.locator('.game-tile[data-mode="topanswers"]').click();
   assert.match(await launcher.locator('#game-preview').innerText(),/Top Answers/);
   await launcher.locator('#game-preview [data-action="party"]').click();

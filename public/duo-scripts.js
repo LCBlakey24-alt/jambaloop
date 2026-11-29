@@ -1,3 +1,5 @@
+import { showdownCalls, showdownIntro } from './showdown-calls.js';
+
 // The regular hosts introduce each game and hand over to guest presenters.
 // Each exchange has a pre-recorded MP3 at public/audio/duo/<key>.mp3
 // and a timed caption for every speaker, so
@@ -94,12 +96,7 @@ export const duoIntros = {
     ['max', '[dramatic] Up to twelve drivers. One finish line.'],
     ['vince', '[shouting] It\'s lights out... and away we go!'],
   ],
-  showdown: [
-    ['poppy', '[excited] Welcome to Team Showdown!'],
-    ['max', '[cheerfully] You play in teams, but everyone answers on their own phone.'],
-    ['poppy', '[playfully] Each round, your team scores the average of its players\' points.'],
-    ['max', '[excited] So no passengers! Let the showdown begin.'],
-  ],
+  showdown: showdownIntro,
   samepage: [
     ['max', '[warmly] Welcome to Same Page.'],
     ['poppy', '[cheerfully] Read the prompt, and write the first thing that pops into your head.'],
@@ -780,6 +777,7 @@ export const momentCalls = {
 
 export const reactionTakes = Object.fromEntries([
   ...Object.entries(reactions).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${kind}-${index + 1}`, [line]])),
+  ...Object.entries(showdownCalls).flatMap(([kind, takes]) => takes.map((lines, index) => [`react-rivalry-${kind}-${index + 1}`, lines])),
   ...Object.entries(knockoutReactions).flatMap(([kind, takes]) => takes.map((lines, index) => [`react-ko-${kind}-${index + 1}`, lines])),
   ...Object.entries(raceCalls).flatMap(([kind, lines]) => lines.map((line, index) => [`react-race-${kind}-${index + 1}`, [line]])),
   ...Object.entries(bloodmoonCalls).flatMap(([kind, lines]) => lines.map((line, index) => [`react-count-${kind}-${index + 1}`, [line]])),

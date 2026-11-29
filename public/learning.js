@@ -15,8 +15,8 @@ const summaries = {
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
   bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. Roles rotate and scores carry into the finale.',
   bloodmoon: 'Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
-  potato: 'One phone at a time has the potato. Get a question right to pass it. Whoever holds it when the shared two-minute timer ends loses.',
-  showdown: 'Join a balanced team and answer on your own phone. Each team scores the average of its players’ points. The highest team score wins.',
+  potato: 'One phone at a time has the potato. Get a question right to pass it. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
+  showdown: 'Answer on your phone for your captain. The highest average answer score earns one round point. A tied round earns none. Win the most rounds to take the match.',
   knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it.',
   quizrace: 'Everyone races on a curving track. Correct answers boost your speed; quick answers boost more. Wrong answers and Pass slow you down. First to finish wins.',
   brain: 'Start with two lives, solve fresh logic puzzles, and climb five, seven or ten increasingly difficult levels. Every wrong or missed answer costs a life. Correct answers are worth more points on higher levels.',
@@ -152,7 +152,7 @@ const demonstrations = {
   ],
   potato: [
     ['You have the potato!', 'Which animal builds dams? A skip gives you a new question while you keep the potato.', ['Otter', 'Beaver', 'Skip question']],
-    ['You passed the potato', 'Beaver is correct. Another player now has the potato. The shared two-minute timer keeps ticking.', []],
+    ['You passed the potato', 'Beaver is correct. Another player now has the potato. The shared timer keeps ticking.', []],
   ],
 };
 

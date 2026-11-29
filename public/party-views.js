@@ -62,6 +62,31 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
   const replay = canControl ? replayButtons(state, icons)
     : '<p>Stay here if the captain starts another game.</p>';
   if (state.mode === 'potato') {
+    const heat = party.match ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
+    if (state.phase === 'potato-break' || (finished && party.match)) {
+      const caught = escape(party.holder.name);
+      const seats = party.seats;
+      const minimum = Math.min(...seats.map(seat => seat.catches));
+      const leaders = seats.filter(seat => seat.catches === minimum);
+      const own = seats.find(seat => seat.id === state.player?.id);
+      const caption = n => n === 1 ? '1 catch' : `${n} catches`;
+      const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
+        own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
+        : caught + ' got caught!';
+      // With at most five potatoes there are at most six distinct catch totals.
+      // Keep big groups legible; every tied name can be read on the TV.
+      const groups = [...new Set(seats.map(seat => seat.catches))].sort((a,b) => a-b);
+      const leaderboard = host ? `<ol class="potato-catch-table" aria-label="Standings by fewest catches">${groups.map(total => {
+        const names = seats.filter(seat => seat.catches === total).map(seat => escape(seat.name));
+        return `<li><strong>${caption(total)}</strong>${names.length > 4
+          ? `<details><summary>${names.slice(0,3).join(', ')} and ${names.length - 3} more</summary><p>${names.slice(3).join(', ')}</p></details>`
+          : `<span>${names.join(', ')}</span>`}</li>`;
+      }).join('')}</ol>` : '';
+      return `<section class="game-panel party-panel potato-panel potato-match-result">
+        <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
+        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `You have ${caption(own?.catches ?? 0)}.`}</p>
+        ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
+    }
     if (finished) {
       // The TV tells the full story; a player needs only their own outcome.
       const caught = partyFinale(state, { host, escape, variant: 'potato' });
@@ -75,6 +100,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
         <div class="actions">${replay}</div></section>`;
     }
     const holder = escape(party.holder.name);
+    const ownCatches = party.seats?.find(seat => seat.id === state.player?.id)?.catches ?? 0;
     const feedback = party.last && party.last.id === state.player?.id ? { miss: 'Incorrect. You still have the potato.', skip: 'Question skipped. You still have the potato.', pass: 'Correct! You passed the potato.', alone: 'Correct! Waiting for someone else to reconnect before you can pass.', rescue: 'The host moved the potato when your connection dropped. You can rejoin the next turn.' }[party.last.result] : '';
     const rescue = host && party.holderConnected === false ? `<div class="potato-rescue" role="status">
         <strong>${escape(party.holder.name)} appears disconnected.</strong>
@@ -84,10 +110,10 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       </div>` : '';
     // The TV seats everyone in a circle with the potato in front of the holder.
     if (host) return `<section class="game-panel party-panel potato-panel potato-circle-stage">
-      <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
+      <div class="eyebrow">HOT POTATO · ${heat}</div>
       ${potatoCircleView(party, escape, avatarView)}${rescue}</section>`;
     return `<section class="game-panel party-panel potato-panel"${party.holding ? ' data-holding' : ''}>
-      <div class="eyebrow">HOT POTATO · SHARED COUNTDOWN</div>
+      <div class="eyebrow">HOT POTATO · ${heat}${party.match ? ` · ${ownCatches} ${ownCatches === 1 ? 'CATCH' : 'CATCHES'}` : ''}</div>
       <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
       <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
       <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
@@ -145,7 +171,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
     const waiting = party.wrote ? '<p role="status">Entry locked in.</p>' : '';
     const editor = party.hand ? `<div class="bluff-replies">${party.hand.map((card, option) => `<button class="button outline play-card" data-action="social-card" data-option="${option}" data-hand-version="${party.handVersion ?? 0}">${escape(card)}</button>`).join('')}</div>
         <div class="party-hand-options">${party.redrawAvailable ? '<button class="button outline" type="button" data-action="social-redraw">Refresh my six cards</button><small>One free hand refresh each round, before you lock in.</small>' : '<small>Hand refresh already used for this round.</small>'}</div>`
-      : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary">Lock in reply</button></form>`;
+      : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;
     body = `<h1>${mode === 'cards' ? 'Complete the sentence' : 'Write a punchline'}</h1>${party.votePoints === 200 ? '<p class="party-final-bonus" role="status">Final round · Every vote earns double points</p>' : ''}${prompt}
       ${host ? answerWall(state, escape, 'answers in') || `<p role="status">${party.submissions} of ${party.responseTarget} entered</p>` : waiting || editor}
       ${next('Open voting')}`;

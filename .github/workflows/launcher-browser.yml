@@ -51,6 +51,9 @@ on:
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
+      - 'public/showdown*.js'
+      - 'scripts/showdown-rivalry-browser.mjs'
+      - 'scripts/keep-test-seats.mjs'
       - 'scripts/board-team-browser.mjs'
       - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
@@ -72,6 +75,7 @@ on:
       - 'scripts/quiz-race-error-browser.mjs'
       - 'public/player-live.css'
       - 'scripts/legacy-party-browser.mjs'
+      - 'scripts/potato-match-browser.mjs'
       - 'scripts/party-cards-browser.mjs'
       - 'scripts/bluff-browser.mjs'
       - 'scripts/bloodmoon*.mjs'
@@ -221,9 +225,9 @@ jobs:
       matrix:
         include:
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team stale-game-inputs brain-ladder grid-gambit more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

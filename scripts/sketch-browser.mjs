@@ -40,6 +40,10 @@ try{
  await phone.locator('canvas[data-sketch-interactive]').waitFor();
  assert.ok(!(await tv.locator('.sketch-game').innerText()).includes(answer),'Private prompt must not appear on the TV');
  assert.ok((await phone.locator('.sketch-secret').innerText()).toLowerCase().includes(answer.toLowerCase()));
+ const blue = phone.getByRole('button',{name:'Blue ink'});
+ const thick = phone.getByRole('button',{name:'Thick'});
+ await blue.tap();
+ await thick.tap();
  const rect=await phone.locator('#sketch-board').boundingBox();
  assert.ok(rect.width>200&&rect.height>100);
  await phone.mouse.move(rect.x+rect.width*.15,rect.y+rect.height*.25);
@@ -49,6 +53,7 @@ try{
  await tv.waitForFunction(()=>Number(document.querySelector('#sketch-board')?.dataset.sketchKey?.split(':')[0])>0,{timeout:15000});
  const strokes=(await state()).party.strokes;
  assert.ok(strokes.length>=1,'Drawing strokes should reach the server');
+ assert.ok(strokes.every(s=>s.colour==='#258dd3' && s.weight===8),'The artist draws with the selected brush');
  const pixels=await tv.locator('#sketch-board').evaluate(node=>{
   const data=node.getContext('2d').getImageData(0,0,node.width,node.height).data;let count=0;
   for(let i=3;i<data.length;i+=4)if(data[i])count++;return count;
@@ -65,6 +70,9 @@ try{
  await guess.evaluate(input=>input.setSelectionRange(2,7));
  await api(path+'/party',otherGuesser,{game:1,index:0,action:'guess',text:answer},204);
  await guessingPhone.getByText(/1 correct guess$/).waitFor();
+ await phone.getByText(/1 correct guess$/).waitFor();
+ assert.equal(await blue.getAttribute('aria-pressed'),'true','A new correct guess preserves the selected ink');
+ assert.equal(await thick.getAttribute('aria-pressed'),'true','A new correct guess preserves the selected width');
  assert.equal(await guess.inputValue(),'unfinished sketch','Another player solving the sketch must preserve the draft');
  assert.deepEqual(await guess.evaluate(input=>[input===document.activeElement,input.selectionStart,input.selectionEnd]),[true,2,7]);
  await guessingPhone.getByRole('button',{name:'Guess',exact:true}).click();

@@ -58,45 +58,61 @@
 }
 
 /* The marks are drawn as a single 6 × 5 sheet. Each show has its own graphic,
-   button silhouette and printed edge, all keyed to the game's existing inks. */
-.game.player-only[data-mode="classic"]  { --hand-mark: 0% 0%;   --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 6px,currentColor 6px 8px,transparent 8px 16px); }
-.game.player-only[data-mode="wheel"]    { --hand-mark: 20% 0%;  --hand-radius: 20px; --hand-trim: radial-gradient(circle,currentColor 0 2px,transparent 2.5px) 0 0/9px 5px; }
-.game.player-only[data-mode="board"]    { --hand-mark: 40% 0%;  --hand-radius: 6px 14px; --hand-trim: repeating-linear-gradient(48deg,currentColor 0 3px,transparent 3px 10px); }
-.game.player-only[data-mode="dice"]     { --hand-mark: 60% 0%;  --hand-radius: 4px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 1px,transparent 1px 5px,currentColor 5px 7px,transparent 7px 15px); }
-.game.player-only[data-mode="knockout"] { --hand-mark: 80% 0%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 7px,transparent 7px 13px); }
-.game.player-only[data-mode="punchline"]{ --hand-mark: 100% 0%; --hand-radius: 4px 13px 4px 13px; --hand-trim: radial-gradient(circle,currentColor 0 1.5px,transparent 2px) 0 0/5px 5px; }
-.game.player-only[data-mode="cards"]    { --hand-mark: 0% 25%;   --hand-radius: 10px; --hand-trim: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 7px); }
-.game.player-only[data-mode="tracks"]   { --hand-mark: 20% 25%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px); }
-.game.player-only[data-mode="bluff"]    { --hand-mark: 40% 25%;  --hand-radius: 2px 8px 2px 8px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 13px,currentColor 13px 15px,transparent 15px 19px); }
-.game.player-only[data-mode="samepage"] { --hand-mark: 60% 25%;  --hand-radius: 22px 10px; --hand-trim: radial-gradient(ellipse at 50% 115%,transparent 44%,currentColor 47% 57%,transparent 61%) 0 0/13px 6px; }
-.game.player-only[data-mode="debate"]   { --hand-mark: 80% 25%;  --hand-radius: 10px 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px,currentColor 11px 12px,transparent 12px 18px); }
-.game.player-only[data-mode="quizrace"] { --hand-mark: 100% 25%; --hand-radius: 4px 12px; --hand-trim: conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px; }
-.game.player-only[data-mode="showdown"] { --hand-mark: 0% 50%;   --hand-radius: 9px 4px; --hand-trim: repeating-linear-gradient(-55deg,currentColor 0 5px,transparent 5px 12px); }
-.game.player-only[data-mode="catchup"]  { --hand-mark: 20% 50%;  --hand-radius: 16px 4px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
-.game.player-only[data-mode="sketch"]   { --hand-mark: 40% 50%;  --hand-radius: 4px 13px 7px 3px; --hand-trim: repeating-linear-gradient(127deg,currentColor 0 1px,transparent 1px 4px); }
-.game.player-only[data-mode="potato"]   { --hand-mark: 60% 50%;  --hand-radius: 22px; --hand-trim: radial-gradient(ellipse,currentColor 0 23%,transparent 27%) 0 0/12px 8px; }
-.game.player-only[data-mode="bloodmoon"]{ --hand-mark: 80% 50%;  --hand-radius: 11px 2px; --hand-trim: repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 6px); }
-.game.player-only[data-mode="shade"]    { --hand-mark: 100% 50%; --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 9px); }
-.game.player-only[data-mode="dontlook"] { --hand-mark: 0% 75%;   --hand-radius: 18px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
-.game.player-only[data-mode="brain"]    { --hand-mark: 20% 75%;  --hand-radius: 3px 10px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 13px,transparent 13px 17px); }
-.game.player-only[data-mode="spotlight"]{ --hand-mark: 40% 75%;  --hand-radius: 18px 18px 6px 6px; --hand-trim: repeating-linear-gradient(65deg,currentColor 0 2px,transparent 2px 8px); }
-.game.player-only[data-mode="rare"]     { --hand-mark: 60% 75%;  --hand-radius: 6px 13px; --hand-trim: repeating-linear-gradient(55deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 9px,transparent 9px 14px); }
-.game.player-only[data-mode="topanswers"]{ --hand-mark: 80% 75%; --hand-radius: 22px 7px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 4px); }
-.game.player-only[data-mode="soclose"]  { --hand-mark: 100% 75%; --hand-radius: 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px); }
-.game.player-only[data-mode="wayoff"]   { --hand-mark: 0% 100%;  --hand-radius: 15px 5px; --hand-trim: repeating-radial-gradient(circle at center bottom,currentColor 0 1px,transparent 1px 5px); }
-.game.player-only[data-mode="moreless"] { --hand-mark: 20% 100%; --hand-radius: 13px 5px; --hand-trim: repeating-linear-gradient(130deg,currentColor 0 3px,transparent 3px 9px); }
+   compact scenic plate, button silhouette and printed edge in the game's own inks. */
+.game.player-only[data-mode="classic"]  { --hand-scene: url('/live-art/phone/classic.webp'); --hand-mark: 0% 0%;   --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 6px,currentColor 6px 8px,transparent 8px 16px); }
+.game.player-only[data-mode="wheel"]    { --hand-scene: url('/live-art/phone/wheel.webp'); --hand-mark: 20% 0%;  --hand-radius: 20px; --hand-trim: radial-gradient(circle,currentColor 0 2px,transparent 2.5px) 0 0/9px 5px; }
+.game.player-only[data-mode="board"]    { --hand-scene: url('/live-art/phone/board.webp'); --hand-mark: 40% 0%;  --hand-radius: 6px 14px; --hand-trim: repeating-linear-gradient(48deg,currentColor 0 3px,transparent 3px 10px); }
+.game.player-only[data-mode="dice"]     { --hand-scene: url('/live-art/phone/dice.webp'); --hand-mark: 60% 0%;  --hand-radius: 4px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 1px,transparent 1px 5px,currentColor 5px 7px,transparent 7px 15px); }
+.game.player-only[data-mode="knockout"] { --hand-scene: url('/live-art/phone/knockout.webp'); --hand-mark: 80% 0%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 7px,transparent 7px 13px); }
+.game.player-only[data-mode="punchline"]{ --hand-scene: url('/live-art/phone/punchline.webp'); --hand-mark: 100% 0%; --hand-radius: 4px 13px 4px 13px; --hand-trim: radial-gradient(circle,currentColor 0 1.5px,transparent 2px) 0 0/5px 5px; }
+.game.player-only[data-mode="cards"]    { --hand-scene: url('/live-art/phone/cards.webp'); --hand-mark: 0% 25%;   --hand-radius: 10px; --hand-trim: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 7px); }
+.game.player-only[data-mode="tracks"]   { --hand-scene: url('/live-art/phone/tracks.webp'); --hand-mark: 20% 25%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px); }
+.game.player-only[data-mode="bluff"]    { --hand-scene: url('/live-art/phone/bluff.webp'); --hand-mark: 40% 25%;  --hand-radius: 2px 8px 2px 8px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 13px,currentColor 13px 15px,transparent 15px 19px); }
+.game.player-only[data-mode="samepage"] { --hand-scene: url('/live-art/phone/samepage.webp'); --hand-mark: 60% 25%;  --hand-radius: 22px 10px; --hand-trim: radial-gradient(ellipse at 50% 115%,transparent 44%,currentColor 47% 57%,transparent 61%) 0 0/13px 6px; }
+.game.player-only[data-mode="debate"]   { --hand-scene: url('/live-art/phone/debate.webp'); --hand-mark: 80% 25%;  --hand-radius: 10px 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px,currentColor 11px 12px,transparent 12px 18px); }
+.game.player-only[data-mode="quizrace"] { --hand-scene: url('/live-art/phone/quizrace.webp'); --hand-mark: 100% 25%; --hand-radius: 4px 12px; --hand-trim: conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px; }
+.game.player-only[data-mode="showdown"] { --hand-scene: url('/live-art/phone/showdown.webp'); --hand-mark: 0% 50%;   --hand-radius: 9px 4px; --hand-trim: repeating-linear-gradient(-55deg,currentColor 0 5px,transparent 5px 12px); }
+.game.player-only[data-mode="catchup"]  { --hand-scene: url('/live-art/phone/catchup.webp'); --hand-mark: 20% 50%;  --hand-radius: 16px 4px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="sketch"]   { --hand-scene: url('/live-art/phone/sketch.webp'); --hand-mark: 40% 50%;  --hand-radius: 4px 13px 7px 3px; --hand-trim: repeating-linear-gradient(127deg,currentColor 0 1px,transparent 1px 4px); }
+.game.player-only[data-mode="potato"]   { --hand-scene: url('/live-art/phone/potato.webp'); --hand-mark: 60% 50%;  --hand-radius: 22px; --hand-trim: radial-gradient(ellipse,currentColor 0 23%,transparent 27%) 0 0/12px 8px; }
+.game.player-only[data-mode="bloodmoon"]{ --hand-scene: url('/live-art/phone/bloodmoon.webp'); --hand-mark: 80% 50%;  --hand-radius: 11px 2px; --hand-trim: repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 6px); }
+.game.player-only[data-mode="shade"]    { --hand-scene: url('/live-art/phone/shade.webp'); --hand-mark: 100% 50%; --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 9px); }
+.game.player-only[data-mode="dontlook"] { --hand-scene: url('/live-art/phone/dontlook.webp'); --hand-mark: 0% 75%;   --hand-radius: 18px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="brain"]    { --hand-scene: url('/live-art/phone/brain.webp'); --hand-mark: 20% 75%;  --hand-radius: 3px 10px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 13px,transparent 13px 17px); }
+.game.player-only[data-mode="spotlight"]{ --hand-scene: url('/live-art/phone/spotlight.webp'); --hand-mark: 40% 75%;  --hand-radius: 18px 18px 6px 6px; --hand-trim: repeating-linear-gradient(65deg,currentColor 0 2px,transparent 2px 8px); }
+.game.player-only[data-mode="rare"]     { --hand-scene: url('/live-art/phone/rare.webp'); --hand-mark: 60% 75%;  --hand-radius: 6px 13px; --hand-trim: repeating-linear-gradient(55deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 9px,transparent 9px 14px); }
+.game.player-only[data-mode="topanswers"]{ --hand-scene: url('/live-art/phone/topanswers.webp'); --hand-mark: 80% 75%; --hand-radius: 22px 7px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 4px); }
+.game.player-only[data-mode="soclose"]  { --hand-scene: url('/live-art/phone/soclose.webp'); --hand-mark: 100% 75%; --hand-radius: 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px); }
+.game.player-only[data-mode="wayoff"]   { --hand-scene: url('/live-art/phone/wayoff.webp'); --hand-mark: 0% 100%;  --hand-radius: 15px 5px; --hand-trim: repeating-radial-gradient(circle at center bottom,currentColor 0 1px,transparent 1px 5px); }
+.game.player-only[data-mode="moreless"] { --hand-scene: url('/live-art/phone/moreless.webp'); --hand-mark: 20% 100%; --hand-radius: 13px 5px; --hand-trim: repeating-linear-gradient(130deg,currentColor 0 3px,transparent 3px 9px); }
 
 @media (forced-colors: none) {
-  /* Reuse the already published miniature cover in the header only. The full
-     illustrated TV sets never enter the controller's image request path. */
+  /* A small print of the show's scenery fills spare space below the controls.
+     All roles receive the same image; it carries no clues or player data. */
+  html body.playing .game.player-only[data-mode] {
+    background: linear-gradient(to bottom, var(--id-bg2) 30%,
+        color-mix(in srgb, var(--id-bg2) 85%, transparent) 72%,
+        color-mix(in srgb, var(--id-bg2) 72%, transparent)),
+      var(--hand-scene) right bottom / min(100%, 80dvh) auto no-repeat, var(--id-bg2);
+  }
+
+  html body.playing .game.player-only[data-mode] > .game-panel {
+    background: linear-gradient(to bottom, var(--id-surface2) 0%,
+        var(--id-surface) 43%, color-mix(in srgb, var(--id-surface) 82%, transparent) 70%,
+        color-mix(in srgb, var(--id-surface) 65%, transparent)),
+      var(--hand-scene) right bottom / auto min(100%, 67vw) no-repeat, var(--id-surface) !important;
+  }
+
   html body.playing .game.player-only[data-mode] .game-top {
-    --hand-cover-width: clamp(105px, 43vw, 190px);
     background-color: var(--id-bg2) !important;
-    background-image: linear-gradient(90deg,var(--id-bg2),color-mix(in srgb,var(--id-bg2) 42%,transparent) 40%,color-mix(in srgb,var(--id-bg2) 47%,transparent) 65%,var(--id-bg2)),var(--id-cover-small) !important;
-    background-size: var(--hand-cover-width) 100%, var(--hand-cover-width) auto !important;
+    background-image: linear-gradient(90deg, var(--id-bg2) 3%,
+        color-mix(in srgb, var(--id-bg2) 94%, transparent) 36%,
+        color-mix(in srgb, var(--id-bg2) 22%, transparent) 70%, var(--id-bg2)),
+      var(--hand-scene) !important;
+    background-position: center, 75% 52% !important;
+    background-size: 100% 100%, cover !important;
     background-repeat: no-repeat !important;
-    background-position: 78% center, 78% 42% !important;
-    box-shadow: inset 0 -1px color-mix(in srgb,var(--id-accent) 55%,transparent);
+    box-shadow: inset 0 -1px color-mix(in srgb, var(--id-accent) 65%, transparent);
   }
   html body .game.player-only[data-mode] .game-top .screen-mode-icon {
     background: var(--hand-mark) / 600% 500% no-repeat url('/live-art/controls/show-marks.svg'), var(--id-bg2) !important;
@@ -104,7 +120,8 @@
     width: var(--hand-icon-size); height: var(--hand-icon-size);
     flex: 0 0 var(--hand-icon-size); align-self: center;
     border-radius: var(--hand-radius);
-    box-shadow: none;
+    border: 1px solid color-mix(in srgb, var(--id-accent) 65%, var(--id-bg2));
+    box-shadow: inset 0 0 0 2px var(--id-bg2);
   }
 
   /* Keep prose in the readable face; the compact control legends carry the
@@ -144,6 +161,67 @@
     border-radius: 1px; background: var(--hand-trim); opacity: .45;
   }
 
+  /* Letter keys stay recognisable through every A–D game. Each show's own
+     typeface and key shape tie the phone choices to their TV labels. */
+  .game.player-only[data-mode] .game-panel :is(.answer > strong, .brain-answer > strong,
+    .spotlight-choice-letter, .top-option-letter, .moreless-letter) {
+    font-family: var(--id-display), var(--body), sans-serif;
+    font-weight: var(--id-weight);
+    border-radius: var(--hand-radius);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent);
+  }
+
+  /* Physical keys have a distinct face, edge and pressed state. Preserve the
+     A–D colour and every gameplay label, including long player-written cards. */
+  .game.player-only[data-mode] .game-panel :is(.answers > button.answer, button.brain-answer,
+    button.spotlight-choice, button.top-option, button.party-vote-button, button.play-card, button.blood-seat,
+    button.moreless-option, button.debate-side, button.fork-card-pick, button.fork-judge-choice,
+    button.board-path-option, button.race-answer:not(.race-symbol-tile), button.race-power, button.catch-button,
+    button.look-button, button.primary:not([data-action="advance"], [data-action="clock"])) {
+    box-shadow: inset 0 1px 0 #fff4, inset 0 -3px 0 color-mix(in srgb, currentColor 22%, transparent);
+  }
+  .game.player-only[data-mode] .game-panel button:enabled:active {
+    filter: brightness(.94);
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+
+  html body .game.player-only[data-mode] .game-panel button.primary:not([data-action="advance"], [data-action="clock"]) {
+    background-image: linear-gradient(100deg, var(--id-accent) 0 58%,
+      color-mix(in srgb, var(--id-accent) 90%, transparent) 77%,
+      color-mix(in srgb, var(--id-accent) 75%, transparent)), var(--hand-scene) !important;
+    background-size: 100% 100%, 62% auto !important;
+    background-position: center, right center !important;
+    background-repeat: no-repeat !important;
+  }
+
+  /* Raised, labelled detents distinguish a setting from the separate submit
+     action. The selected tab has a thick underline as well as a colour change. */
+  html body .game.player-only[data-mode] .game-panel :is([data-precision], [data-action="predict"], [data-action="sketch-weight"]) {
+    min-height: 44px;
+    padding-block: 4px;
+    font: var(--id-weight) .9rem/1.1 var(--id-display), var(--body), sans-serif;
+    color: var(--id-ink) !important;
+    background: var(--id-surface2) !important;
+    border: 1px solid color-mix(in srgb, var(--id-ink) 55%, var(--id-surface2)) !important;
+    border-radius: var(--hand-radius);
+  }
+  html body .game.player-only[data-mode] .game-panel :is([data-precision], [data-action="predict"], [data-action="sketch-weight"])[aria-pressed="true"] {
+    border-color: var(--id-ink) !important;
+    background: var(--id-ink) !important;
+    color: var(--id-surface) !important;
+    box-shadow: inset 0 -4px var(--id-accent);
+  }
+
+  .game.player-only[data-mode] .game-panel :is(.blood-role-card, .blood-cipher, .blood-change-choice, .review-details) > summary {
+    min-height: 44px;
+    border-inline-start: 3px solid var(--id-accent);
+    border-radius: var(--hand-radius);
+    padding-inline-start: 10px;
+  }
+  .game.player-only[data-mode] .game-panel :is(.blood-role-card, .blood-cipher, .blood-change-choice, .review-details)[open] > summary {
+    box-shadow: inset 0 -2px var(--id-accent);
+  }
   /* A low-ink maker's stamp on large answer pads. It is an alpha mask of the
      same cached sheet, so the A–D face colour and its text contrast survive. */
   .game.player-only[data-mode] .game-panel :is(.answers > .answer, .brain-answer, .top-option:not(.is-revealed),
@@ -158,6 +236,10 @@
   .game.player-only[data-mode] :is(.fork-locked, .blood-locked, .rare-locked, .top-progress-locked,
     .player-answer-feedback[data-feedback="locked"], .race-phone-head .race-phone-speed) {
     box-shadow: inset 3px 0 var(--id-accent);
+  }
+  .game.player-only #bluff-form button[type="submit"] {
+    min-height: 44px;
+    min-width: 44px;
   }
   .game.player-only[data-mode] .game-panel :is(button, input, textarea, select, summary):focus-visible {
     outline: 3px solid var(--id-ink); outline-offset: 2px;
@@ -177,6 +259,17 @@
   .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 40px; }
 
+}
+
+/* Long question and agency names wrap on a short captain handset. Preserve
+   the full camera and every touch target by taking space from the gaps. */
+@media (orientation: portrait) and (max-height: 660px) {
+  html.mobile-deck #app .game.player-only[data-mode="quizrace"] .race-phone { row-gap: 3px; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-phone-progress { height: 6px; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-powers { margin-block: 0; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-phone-head > div:first-child { display: flex; gap: 6px; align-items: center; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-power-alert:empty { display: none; }
+  .game.player-only[data-mode="quizrace"] .race-phone:has(> .race-power-alert:not(:empty)) > .race-phone-progress { display: none; }
 }
 
 /* Landscape is a driver's console: telemetry and powers beside the answers.
@@ -219,4 +312,117 @@
 @media (orientation:portrait) and (max-width:600px) {
   .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}
+
+@media (orientation: landscape) and (max-height: 540px) and (forced-colors: none) {
+  html body.playing .game.player-only[data-mode] > .game-panel {
+    background-size: 100% 100%, cover !important;
+    background-position: center, center 62% !important;
+  }
+}
+
+/* Spread a six-card hand across a short phone so its redraw action stays
+   reachable. Every card keeps its full wording and a finger-sized target. */
+@media (orientation: portrait) and (max-height: 740px), (orientation: landscape) and (max-height: 540px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] > .party-panel:has(.play-card) {
+    gap: 3px !important;
+    align-content: start;
+    justify-content: flex-start;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] :is(.play-card, [data-action="social-redraw"]) {
+    min-height: 46px !important;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .bluff-replies:has(> .play-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin-block: 5px;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .play-card {
+    padding: 5px 6px;
+    font-size: clamp(14px, 3.9vw, 16px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] :is(.bluff-prompt, .bluff-replies, .party-hand-options, .actions, h1) {
+    margin-block: 2px !important;
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 540px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] > .party-panel:has(.play-card) {
+    display: grid !important;
+    grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
+    grid-template-areas: "label hand" "title hand" "bonus hand" "prompt hand" "advance redraw";
+    column-gap: 12px !important;
+    align-items: start;
+  }
+  .party-panel:has(.play-card) > .eyebrow { grid-area: label; }
+  .party-panel:has(.play-card) > h1 {
+    grid-area: title;
+    font-size: clamp(20px, 3vw, 25px) !important;
+    line-height: 1.1;
+  }
+  .party-panel:has(.play-card) > .party-final-bonus { grid-area: bonus; }
+  .party-panel:has(.play-card) > .bluff-prompt {
+    grid-area: prompt;
+    font-size: clamp(16px, 2.2vw, 19px) !important;
+    line-height: 1.18;
+    padding-block: 4px;
+  }
+  .party-panel:has(.play-card) > .bluff-replies { grid-area: hand; }
+  .party-panel:has(.play-card) > .party-hand-options { grid-area: redraw; }
+  .party-panel:has(.play-card) > .actions { grid-area: advance; }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .bluff-replies:has(> .play-card) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-hand-options:has(button) {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-hand-options button {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+  /* The header already says to choose a card. Leave room for long prompts
+     and the final bonus while preserving the heading for screen readers. */
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-panel:has(.play-card) > h1 {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .game.player-only[data-mode="cards"][data-phase="party-write"] .party-final-bonus {
+    margin-block: 2px;
+    padding-block: 5px;
+  }
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card) > .bluff-prompt {
+    font-size: 16px !important;
+    line-height: 1.2;
+    padding-block: 4px;
+  }
+  /* The captain can redraw or open voting without scrolling through a long
+     final hand. Put both actions in the same row, with the hint just below. */
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card):has(> .actions [data-action="advance"]) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "round round" "bonus bonus" "prompt prompt" "hand hand" "redraw advance" "hint hint";
+    align-items: start;
+    column-gap: 5px !important;
+  }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .eyebrow { grid-area: round; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-final-bonus { grid-area: bonus; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .bluff-prompt { grid-area: prompt; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .bluff-replies { grid-area: hand; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .actions { grid-area: advance; }
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options {
+    display: contents;
+  }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options button { grid-area: redraw; align-self: end; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options small { grid-area: hint; }
+
 }

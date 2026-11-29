@@ -79,7 +79,7 @@ body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) 
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(input, textarea, select) {
   background:#ffffff; color:var(--id-ink); border:2px solid color-mix(in srgb,var(--id-ink) 35%,transparent); }
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .button.primary { color:#ffffff !important; background:var(--id-accent) !important; }
-body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top, .game-top *) { color:var(--id-ink); }
+body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top, .game-top :where(:not(.after-hours-tag))) { color:var(--id-ink); }
 /* Pills and chips that were dark-on-dark: paper versions. */
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top .status, .game-top .phase-caption, .players > li) {
   background:var(--id-surface2) !important; color:var(--id-ink) !important; border:1px solid color-mix(in srgb,var(--id-ink) 30%,transparent) !important; }
@@ -194,8 +194,8 @@ body .game[data-mode] .game-panel:not(.game-panel .game-panel) {
     var(--stage-panel-art, var(--id-scene)) var(--live-set-position, center) / cover no-repeat, var(--id-surface) !important;
 }
 
-/* The TV frames the action in its illustrated set. The phone keeps its
-   original compact surfaces. The quiet centre carries questions and scores. */
+/* TV stage artwork surrounds a quiet centre for questions and scores.
+   The phone's smaller set and controls are styled in live-art/controller.css. */
 @media (forced-colors: none) {
   body .game.host-screen.immersive[data-mode] {
     --stage-panel-art:var(--live-set, var(--id-scene));

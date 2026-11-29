@@ -388,7 +388,8 @@ def showdown(mode, i, u, t):
     im = scene("showdown-second" if i in (0, 1, 6) else mode, i, u)
     d = ImageDraw.Draw(im)
     face = FACES[mode]
-    palette = ["#49dfee", "#ff833a", "#df68aa", "#d6eb6b"]
+    palette = ["#ff91ae", "#96bcff", "#83edc0", "#ffd381"]
+    captains = ["MAX", "POPPY", "BAZ", "CLIVE"]
     if i in (0, 6):
         title(d, mode, ["TEAM", "SHOWDOWN"], u, 76, 147, "#fff2cf", INK, 107)
         for j in range(2 if i == 0 else 5):
@@ -409,7 +410,7 @@ def showdown(mode, i, u, t):
         for j in range(n):
             x = 76 + j * 239
             flag(d, x, 250 + 18 * math.sin(t + j), t + j, 1.4, palette[j])
-            type_at(d, (x + 52, 460), str(j + 1), face, 69, 110, "white", "mm", INK)
+            type_at(d, (x + 52, 460), captains[j], face, 42, 190, "white", "mm", INK)
         type_at(d, (80, 555), str(n) + " TEAMS", face, 57, 690, "white", outline=INK)
     elif i in (2, 3):
         w = 296
@@ -418,7 +419,7 @@ def showdown(mode, i, u, t):
             [(95, "5 + 7", ["11", "12"]), (465, "3 × 8", ["24", "28"])]
         ):
             phone(d, x, y, w, 403, CYAN)
-            type_at(d, (x + w / 2, y + 64), "TEAM CYAN", face, 25, w - 38, CYAN, "mm")
+            type_at(d, (x + w / 2, y + 64), "TEAM RUBY", face, 25, w - 38, palette[0], "mm")
             type_at(
                 d,
                 (x + w / 2, y + 150),
@@ -479,35 +480,35 @@ def showdown(mode, i, u, t):
         d.rounded_rectangle(
             (76, 97, 910, 522), 22, fill="#0b2158", outline=CYAN, width=4
         )
-        type_at(d, (118, 162), "ROUND AVERAGE", face, 47, 740, "white")
-        for j, (who, points) in enumerate([("MIA", 100), ("JO", 0)]):
-            x = 130 + j * 237
-            type_at(d, (x, 265), who, face, 32, 195, CYAN)
+        type_at(d, (118, 162), "ROUND AVERAGES", face, 47, 740, "white")
+        for j, (who, points) in enumerate([("RUBY", 50), ("SAPPHIRE", 0)]):
+            x = 130 + j * 218
+            type_at(d, (x, 265), who, face, 32, 176, palette[j])
             type_at(
                 d, (x, 354), str(round(points * ease(u * 3))), face, 81, 200, "white"
             )
         d.line((551, 227, 551, 433), fill="#586d93", width=3)
-        type_at(d, (696, 261), "TEAM", face, 31, 214, CYAN, "mm")
+        type_at(d, (696, 261), "RUBY WINS", face, 31, 214, palette[0], "mm")
         type_at(
             d,
             (696, 359),
-            str(round(50 * ease((u - 0.25) * 3))),
+            "+1" if u >= 0.40 else "…",
             face,
             95,
             240,
             GOLD,
             "mm",
         )
-        label(d, 119, 546, "(100 + 0) ÷ 2 = 50", mode, INK, "#fff2cf", 37, 715)
+        label(d, 119, 546, "RUBY: (100 + 0) ÷ 2 = 50" if u < 0.60 else "TIED AVERAGES? NO ROUND POINT.", mode, INK, "#fff2cf", 31, 752)
     else:
         d.polygon([(63, 83), (924, 83), (849, 512), (63, 512)], fill="#0b2158")
-        type_at(d, (110, 155), "TEAM STANDINGS", face, 46, 670, "white")
-        for j, (name, pts) in enumerate([("CYAN", 280), ("ORANGE", 250)]):
+        type_at(d, (110, 155), "ROUND WINS", face, 46, 670, "white")
+        for j, (name, pts) in enumerate([("RUBY", 3), ("SAPPHIRE", 2)]):
             y = 253 + j * 120
             k = ease((u - j * 0.1) * 2.1)
             type_at(d, (111, y), name, face, 28, 205, palette[j])
             d.rounded_rectangle(
-                (115, y + 30, 119 + round(520 * pts / 300 * k), y + 60),
+                (115, y + 30, 119 + round(520 * pts / 3 * k), y + 60),
                 8,
                 fill=palette[j],
             )

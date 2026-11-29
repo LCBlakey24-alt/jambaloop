@@ -1,3 +1,4 @@
+import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, nightAward, placementRanks } from './result-ranks.js';
 import { revealPlan as estimateRevealPlan } from './public/so-close-reveal.js';
@@ -8,7 +9,7 @@ import { playlistLimit, queuedGameIssue, queuedSettings } from './public/game-ni
 import { onlyTvMovesOn, tvStepNote } from './public/captain-controls.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
-import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
+import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask } from './party-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
@@ -99,13 +100,18 @@ function withAfterHoursNight(room, body) {
 }
 
 function readSettings(body = {}) {
-  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds, autoReveal = false, includeChristmas = false, teamCount = mode === 'tracks' ? 2 : 4, boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
+  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds, autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
   const bluffDiscussion = body?.bluffDiscussion ?? false;
   if (mode === 'bluff' && typeof bluffDiscussion !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
+  // Older controllers send the hidden quiz count for Hot Potato. Match length
+  // has its own field so a legacy count of five still creates one potato.
+  const potatoRounds = body?.potatoRounds ?? 1;
+  const potatoSeconds = body?.potatoSeconds ?? 120;
+  if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![60, 120, 180].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
@@ -132,8 +138,8 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'gridgambit' ? 36 : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
-    seconds: mode === 'gridgambit' ? 0 : seconds, autoReveal: mode === 'gridgambit' ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
+  return { mode, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: mode === 'gridgambit' ? 0 : seconds, autoReveal: mode === 'gridgambit' ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
 
@@ -169,7 +175,7 @@ function resetGame(room, settings) {
   clearEstimateTimers(room);
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
-    scoreBreak: undefined, lastScoreBreak: new Map(), estimateReveal: undefined, estimateGuesses: undefined,
+    scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
     phase: 'lobby', index: 0, opened: 0, ends: 0, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, privateReview: new Map(), privateRound: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -432,7 +438,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
-    lockIns, lockCount, lockRight,
+    lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? room.remaining : undefined,
     out: room.mode === 'wayoff' && player ? player.lives === 0 : undefined,
@@ -467,6 +473,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
     roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined,
     includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, afterHoursNight: room.afterHoursNight || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
+    showdownRound: publicShowdownRound(room, hiddenScores),
     teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : room.teams,
     lastTurn: revealed && finalTurn(room), teamWinners: phase === 'finished' && room.teams.length ? winningTeams(room) : undefined, teamCount: room.teamCount, boardLength: room.boardLength,
     teamPreview: phase === 'lobby' && room.players.size &&
@@ -544,7 +551,9 @@ const compareTeams = (mode, spaces) => mode === 'board' ? compareBoardTeams(spac
 // Hot Potato awards no points: whoever is caught holding it finishes last and
 // everyone else shares first. Ranking by score would tie the whole room, so the
 // caught player used to collect a win and three Game Night stars.
-const caughtHolder = room => room.mode === 'potato' ? room.players.get(room.party?.holder)?.id : undefined;
+const potatoMatch = room => room.mode === 'potato' && room.count > 1;
+const byCatches = room => (a, b) => (room.party?.catches?.get(a.id) ?? 0) - (room.party?.catches?.get(b.id) ?? 0);
+const caughtHolder = room => room.mode === 'potato' && !potatoMatch(room) ? room.players.get(room.party?.holder)?.id : undefined;
 
 // A Quiz Race league: points for every placing over three races, one on each circuit. The table is ordered by
 // points, then by the most recent race, so there is always one champion.
@@ -569,12 +578,14 @@ function finishLeagueRace(room) {
 }
 
 function rankings(room) {
+  if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
   if (room.mode === 'quizrace' && room.race) return racePlacings(room.race).map(r => [...room.players.values()].find(p => p.id === r.id));
   return caughtLast([...room.players.values()], comparePlayers, caughtHolder(room));
 }
 
 function finishRanks(room, rows, compare) {
+  if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
   return orderedFinishRanks(rows, compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
 }
 
@@ -962,6 +973,7 @@ function reveal(room) {
   room.closest = question.type === 'estimate' && distance !== undefined
     ? { distance, count: estimates.filter(answer => Math.abs(answer.option - question.correct) === distance).length } : undefined;
   const tallies = room.teams.map(() => 0);
+  const rivalry = room.mode === 'showdown' && Boolean(room.teams[0]?.captain);
   for (const [key, answer] of room.answers) {
     const actual = room.privateRound?.get(key) ?? question;
     const won = question.type === 'estimate' ? Math.abs(answer.option - question.correct) === distance
@@ -984,7 +996,7 @@ function reveal(room) {
     player.score += answer.points;
     if (room.mode === 'board') player.score = Math.round(player.score * 100) / 100;
     if (room.teams.length) tallies[player.team] += answer.points;
-    if (room.teams[player.team] && !isEstimateShow(room.mode)) { const side = room.teams[player.team]; side.rights = (side.rights ?? 0) + 1; side.time = (side.time ?? 0) + answer.elapsed; }
+    if (room.teams[player.team] && !rivalry && !isEstimateShow(room.mode)) { const side = room.teams[player.team]; side.rights = (side.rights ?? 0) + 1; side.time = (side.time ?? 0) + answer.elapsed; }
     if (!isEstimateShow(room.mode)) {
       player.rightTime = (player.rightTime ?? 0) + answer.elapsed;
       player.rights = (player.rights ?? 0) + 1;
@@ -1001,7 +1013,9 @@ function reveal(room) {
     room.fifty = new Map();
     room.skipped = undefined;
   }
-  if (room.teams.length) {
+  if (rivalry) {
+    room.showdownRound = scoreShowdownRound(room.teams, tallies, room.index, finalTurn(room));
+  } else if (room.teams.length) {
     const precision = room.mode === 'board' ? 100 : 1;
     for (const team of room.teams) {
       team.roundPoints = Math.round(precision * tallies[team.id] / team.size) / precision;
@@ -1413,6 +1427,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
     if (room.mode === 'gridgambit' && room.phase !== 'grid-reveal') return res.status(409).json({error:'Wait for the active player to finish this tile.'});
+    if (room.phase === 'potato-break' && liveCounts(room).connected < 2)
+      return res.status(409).json({ error: 'Two players must be connected to start another potato.' });
     advanceParty(room, publish);
   } else if (room.phase === 'question') {
     reveal(room);

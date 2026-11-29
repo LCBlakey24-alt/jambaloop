@@ -64,3 +64,11 @@ html.tv-screen :focus-visible { outline: 4px solid #ffd34d !important; outline-o
   }
   .home-shell .mode-list:has(> .game-tile:nth-child(25):last-child) > .game-tile:nth-child(19) {grid-column-start:2;}
 }
+
+/* Keep 28–30 games in three explicit rows instead of creating a clipped fourth row. */
+@media (min-width:1100px) and (min-height:700px) {
+  html body .home-shell .mode-list:has(.game-tile:nth-child(28)) {
+    --tile-edge:min(calc((100dvh - 270px)/3),calc((min(1400px, 100vw - 40px) - 9 * var(--tile-gap, 10px) - 8px)/10),192px) !important;
+    grid-template-columns:repeat(10,minmax(0,var(--tile-edge))) !important;
+  }
+}

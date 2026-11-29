@@ -107,7 +107,7 @@ function hostVoice(host) {
   return pick ?? voices[lowerVoice ? 0 : Math.min(1, voices.length - 1)] ?? null;
 }
 
-function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone } = {}) {
+function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recordedOnly = false } = {}) {
   const live = () => token === generation && currentMode === mode;
   const done = () => { if (!live()) return; hideCaption(); finished(mode, token); onDone?.(); };
   const timings = duoRecordings[mode];
@@ -134,7 +134,8 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone } = {}) 
       audio.onerror = null;
       audio.onended = null;
       audio.pause();
-      speakLines(mode, token, lines, { onLine, onDone });
+      if (recordedOnly) done();
+      else speakLines(mode, token, lines, { onLine, onDone });
     };
     audio.ontimeupdate = follow;
     audio.onplaying = follow;
@@ -145,7 +146,8 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone } = {}) 
     try { audio.play()?.catch(fallback); } catch { fallback(); }
     return;
   }
-  speakLines(mode, token, lines, { onLine, onDone });
+  if (recordedOnly) done();
+  else speakLines(mode, token, lines, { onLine, onDone });
 }
 
 /** Not recorded yet: the device's British voices read the lines in turn. */
@@ -188,11 +190,11 @@ export function playWelcome({ onLine, onDone } = {}) {
 }
 
 /** Any short Max and Poppy exchange (skip quips, welcome back). */
-export function playScript(key, lines, { onLine, onDone } = {}) {
+export function playScript(key, lines, options = {}) {
   stopNarration();
   const token = generation;
   currentMode = key;
-  playDuo(key, token, { lines, onLine, onDone });
+  playDuo(key, token, { ...options, lines });
 }
 
 // A single cancellable channel for the optional TV question reader. A recorded

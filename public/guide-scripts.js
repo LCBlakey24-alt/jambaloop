@@ -151,7 +151,7 @@ export const gameGuides = {
     ["poppy", "The host sets up two, three or four teams.", "teams"],
     ["poppy", "In private-question play, read your own phone. Your teammate can have a different question. In shared play, watch the TV.", "answer"],
     ["poppy", "Lock in your answer. A speed bonus can add points if the host switched it on.", "speed"],
-    ["poppy", "The game averages the points across your team. Getting everyone involved really counts.", "teams"],
+    ["poppy", "The best average earns one team point each round. A tie earns none.", "teams"],
     ["poppy", "Watch the team standings at your host's chosen checkpoints.", "scores"],
     ["poppy", "Highest team score wins. Check your colour and get ready.", "go"],
   ],

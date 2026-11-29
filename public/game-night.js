@@ -1,4 +1,4 @@
-import { defaultPlayStyle, requiredPlayers } from './team-play.js';
+import { defaultPlayStyle, defaultTeamCount, requiredPlayers } from './team-play.js';
 import { defaultScoreInterval, fixedQuestionModes, isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity, supportsScoreCheckpoints } from './game-config.js';
 
 export const playlistLimit = 12;
@@ -59,7 +59,7 @@ export function queuedSettings(mode, theme) {
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     seconds: mode === 'gridgambit' ? 0 : 20, autoReveal: mode !== 'gridgambit',
-    playStyle: defaultPlayStyle(mode), teamCount: mode === 'tracks' ? 2 : 4,
+    playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
     ...(mode === 'gridgambit' ? {phoneView:'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,

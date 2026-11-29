@@ -22,7 +22,7 @@ export function momentFor(before, next) {
   switch (next.mode) {
     case 'potato':
       if (entered('party-potato')) return ['potato', 'start', 2600];
-      if (before.phase === 'party-potato' && next.phase === 'finished') return ['potato', 'burned', 1100];
+      if (before.phase === 'party-potato' && ['potato-break', 'finished'].includes(next.phase)) return ['potato', 'burned', 1100];
       return undefined;
     case 'punchline':
     case 'cards': {

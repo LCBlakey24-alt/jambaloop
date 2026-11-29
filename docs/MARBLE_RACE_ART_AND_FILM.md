@@ -4,6 +4,8 @@ Initial implementation: 28 November 2026. Approved artwork correction: 29 Novemb
 
 ## Switchback Circuit interface artwork
 
+![Marble Race cover, room entry, starting grid, reduced-motion controls and the live TV and phone race cameras](previews/marble-race-art/switchback-circuit.webp)
+
 The game shelf now shows Lagoon jumping a gold boost on a steel trestle over a pine valley. The phone action panels use a quieter, inked contour map of the same valley. The tile still uses real Grandstander lettering. Its 410px and 192px exports come from the square master in `scripts/marble-art/cover.webp`. The TV and phone entry plates have their own landscape composition in `scripts/marble-art/hero.webp`. The phone requests a 640 × 420 export and the TV uses 1440 × 810. The map is a separate 10,400-byte WebP.
 
 The driver's gold pedal carries the same double chevron as a boost gate. The mint pedal has a jump arrow. Both display a text label, a remaining count and an accessible name. The map also appears behind the pick tickets, the TV join panel and the practice desk. The race camera and course continue to use their normal WebGL or reduced-motion rendering. The film keeps its separately approved 29 November opening artwork and recorded cues.

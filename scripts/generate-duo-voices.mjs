@@ -17,6 +17,9 @@ const headers = { 'xi-api-key': process.env.XI_API_KEY || 'proxy-injected', 'con
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const redo = args.includes('--redo');
+// --stability=1 asks eleven_v3 for its most robust delivery: fewer flourishes, but the voice keeps its own
+// accent. (Owner report, 29 November 2026: Poppy's Hot Potato calls drifted towards an Australian accent.)
+const stability = Number(args.find(arg => arg.startsWith('--stability='))?.split('=')[1] ?? 0.5);
 const scripts = { ...duoIntros, welcome: welcomeScript, 'welcome-back': welcomeBack,
   ...Object.fromEntries(skipQuips.map((lines, index) => [`skip-${index + 1}`, lines])),
   ...reactionTakes,
@@ -51,7 +54,7 @@ for (const key of jobs) {
   const lines = scripts[key];
   const response = await fetch(`${api}/text-to-dialogue/with-timestamps?output_format=mp3_44100_96`, {
     method: 'POST', headers,
-    body: JSON.stringify({ model_id: 'eleven_v3', settings: { stability: 0.5 },
+    body: JSON.stringify({ model_id: 'eleven_v3', settings: { stability },
       inputs: lines.map(([host, text]) => ({ text, voice_id: key === 'guide-bloodmoon' && host === 'vesper'
         ? hosts.vesper.guideVoice : hosts[host].voice })) }),
   });

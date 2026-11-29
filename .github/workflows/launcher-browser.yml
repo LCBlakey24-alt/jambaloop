@@ -33,6 +33,7 @@ on:
       - 'public/game-carousel.js'
       - 'public/tv-remote.js'
       - 'scripts/tv-home-remote-browser.mjs'
+      - 'scripts/carousel-info-browser.mjs'
       - 'room-http.js'
       - 'scripts/selfie-browser.mjs'
       - 'public/offline.html'
@@ -220,7 +221,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote install-app phone-home selfie after-hours-night short-phone qr-scan game-guide
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app phone-home selfie after-hours-night short-phone qr-scan game-guide
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,6 +1,7 @@
 // Bloodmoon on the TV and on phones. The TV only ever draws the neutral view
 // (who is still in, totals, public results). A phone adds its owner's secret
 // role and private choices, which arrive in `party.you` and nowhere else.
+import { village as villageName, villageStory } from './bloodmoon-story.js';
 import { avatarView } from './party-views.js';
 import { replayButtons } from './game-night.js';
 import { nightCipherView } from './bloodmoon-challenge-view.js';
@@ -131,7 +132,7 @@ function roleCard(you, party, escape, { night = false, selfId } = {}) {
 function winnerBanner(party) {
   return party.winner === 'vampires'
     ? ['The vampires win!', 'They now match the village. The night is theirs.']
-    : ['The village wins!', 'Every vampire has been banished. The sun comes up at last.'];
+    : [`${villageName} is saved!`, 'Every vampire has been banished. The sun comes up over the village at last.'];
 }
 
 function finale(state, { host, canControl, escape, icons }) {
@@ -162,13 +163,13 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
 
   if (phase === 'roles') {
     body = host
-      ? `${head('Check your phone for your secret role', `Hiding in this room: ${mix}. Keep your screen to yourself.`)}${tvStage(party, escape, progress(party, 'players ready'))}${next('Start the first night')}`
+      ? `${head(`Welcome to ${villageName}`, `${villageStory} Check your phone for your secret role. Hiding in this room: ${mix}.`)}${tvStage(party, escape, progress(party, 'players ready'))}${next('Start the first night')}`
       : you ? `${head('Your role is ready', 'Peek privately, then tap ready.')}
           ${roleCard(you, party, escape)}
           ${you.ready ? '<p class="blood-locked" role="status">Ready. Night falls when everyone is in.</p>' : '<div class="actions"><button type="button" class="button primary" data-action="blood-ready">I’m ready</button></div>'}${next('Start the first night')}`
         : `${head('Roles are being dealt', 'You joined after the deal, so watch this one and play the next.')}`;
   } else if (phase === 'night') {
-    if (host) body = `${head('Night falls on the village', 'Choose a name privately on your phone. The village hears the result at dawn.')}${tvStage(party, escape, progress(party, 'choices made'))}${next('End the night')}`;
+    if (host) body = `${head(`Night falls on ${villageName}`, 'Choose a name privately on your phone. The village hears the result at dawn.')}${tvStage(party, escape, progress(party, 'choices made'))}${next('End the night')}`;
     else if (!you) body = `${head('Night falls', 'You are watching this game.')}${moon}`;
     else if (!you.alive) {
       body = `${head('Who will be bitten tonight?', 'Make a private prediction for fun, or just watch. Keep it to yourself.')}
@@ -197,7 +198,7 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
     body = `${head('Who is a vampire?', host ? 'Talk it over out loud. Accuse, defend, bluff. Then the village votes.' : you?.alive === false ? 'You are out. Watch quietly: no hints.' : 'Talk it over out loud, then vote on your phone.')}
       ${host ? tvStage(party, escape, `<p class="blood-talk">${talkingPoints[(party.night - 1) % talkingPoints.length]}</p>`) : seats(party, escape, { selfId: state.player?.id })}${you ? roleCard(you, party, escape) : ''}${next('Open the vote')}`;
   } else if (phase === 'vote') {
-    if (host) body = `${head('The village votes', 'Choose on your phone: banish a suspect, or abstain. A tie banishes nobody.')}${tvStage(party, escape, progress(party, 'votes in'))}${next('Close the vote')}`;
+    if (host) body = `${head(`${villageName} votes`, 'Choose on your phone: banish a suspect, or abstain. A tie banishes nobody.')}${tvStage(party, escape, progress(party, 'votes in'))}${next('Close the vote')}`;
     else if (!you?.alive) body = `${head('The village votes', you ? 'You are out, so you have no vote. Watch quietly.' : 'You are watching this game.')}`;
     else body = `${head(you.voted ? 'Vote locked' : 'Who should be banished?', you.voted ? 'Wait for the count on the TV.' : 'Pick one suspect, or abstain. A tie banishes nobody.')}
       ${roleCard(you, party, escape)}

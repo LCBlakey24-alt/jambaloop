@@ -44,7 +44,7 @@ export const modes = [
   ['cards', 'Fill the Blank', 'Play a silly phrase from your private hand.', 'layers', '#c9dcf5'],
   ['tracks', 'Fork in the Tracks', 'Two teams build ridiculous tracks; every player gets a turn driving the trolley.', 'git-fork', '#c4e7ce'],
   ['bluff', 'Spot the Bluff', 'One player never sees the prompt. Vote for the bluff.', 'venetian-mask', '#f2d4ae'],
-  ['bloodmoon', 'Bloodmoon', 'Secret vampires hide in the village. They bite by night; everyone debates and banishes by day.', 'moon', '#ff8a8f'],
+  ['bloodmoon', 'Bloodmoon', 'Vampires hide in Hollowmere. At night they choose whom to bite. By day the village votes on whom to banish.', 'moon', '#ff8a8f'],
   ['potato', 'Hot Potato', 'Answer correctly to pass it before two minutes run out.', 'timer', '#f5c1af'],
   ['quizrace', 'Quiz Race', 'Answer fast to accelerate along a winding track.', 'flag-triangle-right', '#1dd9be'],
   ['showdown', 'Team Showdown', 'Play together in two to four teams.', 'users-round', '#c1e3ec'],

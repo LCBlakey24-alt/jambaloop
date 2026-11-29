@@ -338,3 +338,21 @@ test('bluff hints describe what the answer should be, including when the setting
   assert.equal(bluffHint(bluffV7.find(prompt=>prompt.includes('knight'))),'An object you could pick up or point at');
   assert.equal(bluffHint('What sound from the next table would distract someone mid-proposal?'),'A sound, or something that makes one');
 });
+
+
+test('each published Bluff pack plays completely before its first repeat', async () => {
+  const {afterHoursBluffs} = await import('../after-hours.js');
+  const {startParty} = await import('../party-games.js');
+  const keys = ['one','two','three'];
+  for (const [afterDark, count] of [[false, bluffPromptCount], [true, afterHoursBluffs.length]]) {
+    const room = { mode:'bluff', afterDark, players:new Map(keys.map(id=>[id,{id,name:id}])),
+      lastSeen:new Map(), liveConnections:new Map(keys.map(id=>[id,{}])), seen:new Set() };
+    const dealt = [];
+    for (let round=0;round<count+2;round++) {
+      startParty(room,()=>{});
+      dealt.push(room.party.prompt);
+    }
+    assert.equal(new Set(dealt.slice(0,count)).size,count);
+    assert.deepEqual(dealt.slice(count),dealt.slice(0,2),'revisit oldest prompts after exhaustion');
+  }
+});

@@ -29,6 +29,23 @@ test('every playable show has its own illustrated set and every stage prop is sh
   assert.equal(liveArtFamily('__proto__'), undefined);
 });
 
+test('each controller uses its own compact, role-neutral scene', () => {
+  const css = readFileSync(new URL('../public/live-art/controller.css', import.meta.url), 'utf8');
+  const declarations = new Map([...css.matchAll(/\.game\.player-only\[data-mode="([a-z]+)"\]\s*\{ --hand-scene: url\('([^']+)'\)/g)]
+    .map(([, mode, path]) => [mode, path]));
+  const images = new Set();
+  for (const [mode] of modes) {
+    const path = '/live-art/phone/' + mode + '.webp';
+    assert.equal(declarations.get(mode), path, mode);
+    const bytes = readFileSync(new URL('../public' + path, import.meta.url));
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path);
+    assert.ok(bytes.length <= 40960, path + ' exceeds the 40 KiB phone budget');
+    images.add(bytes.toString('base64'));
+  }
+  assert.equal(images.size, modes.length, 'every show has a distinct illustration');
+  assert.doesNotMatch(css, /\[data-role/, 'decorative phone artwork must never identify a secret role');
+});
+
 test('TV and controller load their own styles, reuse them on rematch and clear them in the lobby', () => {
   const links = new Set();
   const head = {

@@ -2,6 +2,7 @@
 // All event listeners are delegated so TV updates do not duplicate controls.
 let colour='#17223d';
 let weight=4;
+export function selectedSketchBrush() { return {colour, weight}; }
 let send=()=>Promise.resolve();
 let active=null;
 let queue=Promise.resolve();

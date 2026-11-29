@@ -13,6 +13,7 @@ const browser=await chromium.launch({
 });
 await mkdir('browser-screenshots',{recursive:true});
 const report=[];
+const phonesOnly=process.argv.includes('--phones-only');
 
 // Check the same room on an ordinary player's phone, including a real
 // session restore. Decorative TV sets should never use phone bandwidth.
@@ -25,13 +26,43 @@ async function checkPhone(code,key,mode) {
     },{code,key});
     const page=await context.newPage(), errors=[], resources=new Set();
     page.on('pageerror',e=>errors.push(e.message));
+    const plates = new Set();
     page.on('request',r=>resources.add(r.url()));
+    page.on('response',response=>{
+      const path=new URL(response.url()).pathname;
+      if (response.ok() && path.startsWith('/live-art/phone/')) plates.add(path);
+    });
     await page.goto(site,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(mode=>{
       const game=document.querySelector('.game.player-only');
       return game?.dataset.mode===mode && getComputedStyle(game).getPropertyValue('--live-set').includes('url(') &&
         Boolean(getComputedStyle(game).getPropertyValue('--hand-mark').trim());
     },mode,{timeout:15000});
+    if (phonesOnly && (mode === 'soclose' || mode === 'wayoff')) {
+      const ten = page.locator('[data-precision="10"]');
+      await ten.tap();
+      assert.equal(await ten.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('[data-precision][aria-pressed="true"]').count(), 1);
+      await ten.focus();
+      assert.equal(await ten.evaluate(el => document.activeElement === el), true);
+      const key = await ten.boundingBox();
+      assert.ok(key.height >= 44, mode + ' chooser needs a full-height target');
+    }
+    if (mode === 'punchline') {
+      const lock=page.locator('#bluff-form button[type="submit"]');
+      await lock.tap({trial:true});
+      const box=await lock.boundingBox();
+      assert.ok(box && box.height>=44 && box.y+box.height<=844,'the reply button fits and has a full-height tap target');
+    }
+    if (phonesOnly && mode === 'bloodmoon') {
+      const brief = page.locator('.blood-role-card');
+      assert.equal(await brief.evaluate(el=>el.open), false);
+      assert.equal(await brief.locator('h2').isVisible(), false);
+      await brief.locator('summary').tap();
+      assert.equal(await brief.locator('h2').isVisible(), true);
+      await brief.locator('summary').tap();
+      assert.equal(await brief.locator('h2').isVisible(), false);
+    }
     const metrics=await page.evaluate(()=>{
       const game=document.querySelector('.game.player-only');
       const url=getComputedStyle(game).getPropertyValue('--live-set').match(/url\(["']?([^'")]+)["']?\)/)[1];
@@ -39,9 +70,25 @@ async function checkPhone(code,key,mode) {
     });
     await page.screenshot({path:`browser-screenshots/phone-${mode}-390x844.png`});
     assert.deepEqual(errors,[],mode+' phone JavaScript errors');
+    assert.deepEqual([...plates],['/live-art/phone/'+mode+'.webp'],mode+' should load just its own compact scene');
     assert.equal(resources.has(metrics.mainSet),false,mode+' fetched the full TV background on a phone');
     assert.ok(metrics.width<=391,mode+' phone has horizontal document overflow');
-    console.log('PASS: Phone '+mode+' 390x844 · session, stage and asset loading');
+    if (phonesOnly) {
+      for (const [width, height] of [[320,568], [844,390]]) {
+        await page.setViewportSize({width, height});
+        await page.waitForFunction(w => window.innerWidth === w, width);
+        const layout = await page.evaluate(() => ({
+          width: document.scrollingElement.scrollWidth,
+          header: document.querySelector('.game.player-only .game-top').getBoundingClientRect().toJSON()
+        }));
+        assert.ok(layout.width <= width + 1, mode+' has horizontal overflow at '+width+'×'+height);
+        assert.ok(layout.header.width > 0 && layout.header.right <= width + 1, mode+' header is clipped');
+        if (['bloodmoon','cards','rare','soclose'].includes(mode)) {
+          await page.screenshot({path:`browser-screenshots/phone-${mode}-${width}x${height}.png`});
+        }
+      }
+    }
+    console.log('PASS: Phone '+mode+' · '+(phonesOnly ? '390×844, 320×568 and 844×390' : '390×844')+' · session, stage and asset loading');
   } finally {await context.close();}
 }
 
@@ -50,7 +97,7 @@ async function stageFor(mode,width,height) {
   const category='mixed';
   const setup={mode,format,category,
     count:questionCounts(mode,format,category)[0],
-    seconds:['quizrace','tracks','samepage','debate'].includes(mode)?0:20,
+    seconds:phonesOnly || ['quizrace','tracks','samepage','debate'].includes(mode) ? 0 : 20,
     ...(mode==='board'||mode==='tracks'||mode==='showdown'?{playStyle:'teams',teamCount:2}:{playStyle:'individual'}),
   };
   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1});
@@ -64,6 +111,16 @@ async function stageFor(mode,width,height) {
       const joined=await context.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Audience '+i}});
       assert.equal(joined.status(),201,mode+' player '+i+' could not join: '+await joined.text());
       if (i===1) phoneKey=(await joined.json()).key;
+    }
+    async function startGame() {
+      const started = await context.request.post(site+'/api/rooms/'+code+'/advance', {
+        headers:{'x-game-key':hostKey},data:{phase:'lobby',index:0,game:1}
+      });
+      assert.equal(started.status(), 204, mode+' could not start: '+await started.text());
+    }
+    if (phonesOnly) {
+      await startGame();
+      return await checkPhone(code, phoneKey, mode);
     }
     await context.addInitScript(({code,key})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));
@@ -79,10 +136,7 @@ async function stageFor(mode,width,height) {
     await page.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
     await page.locator('.game.host-screen').waitFor({timeout:15000});
     assert.equal(liveImages.size,0,mode+' downloaded gameplay scenery in the lobby');
-    const started=await context.request.post(site+'/api/rooms/'+code+'/advance',{
-      headers:{'x-game-key':hostKey},data:{phase:'lobby',index:0,game:1},
-    });
-    assert.equal(started.status(),204,mode+' could not start: '+await started.text());
+    await startGame();
     await page.waitForFunction(()=>document.querySelector('section.game')?.dataset.phase!=='lobby',undefined,{
       timeout:15000,
     });
@@ -138,21 +192,25 @@ async function stageFor(mode,width,height) {
 }
 
 try {
-  for(const [width,height] of [[1280,720],[1920,1080]]) {
+  for(const [width,height] of (phonesOnly ? [[1280,720]] : [[1280,720],[1920,1080]])) {
     for(const [mode] of modes) await stageFor(mode,width,height);
   }
 } finally {
-  await writeFile('browser-screenshots/tv-all-modes-audit.json',JSON.stringify(report,null,2));
+  if (!phonesOnly) await writeFile('browser-screenshots/tv-all-modes-audit.json',JSON.stringify(report,null,2));
   await browser.close();
 }
-const sketch=report.filter(x=>x.mode==='sketch');
-assert.equal(sketch.length,2,'Sketch Sprint must be captured at both TV resolutions');
-assert.ok(sketch.every(x=>!x.warning.length),'Sketch Sprint TV must fit 720p and 1080p: '+JSON.stringify(sketch));
-const samePage=report.filter(x=>x.mode==='samepage');
-assert.equal(samePage.length,2);
-assert.ok(samePage.every(x=>!x.warning.length),
-  'New Same Page TV layout must fit 720p and 1080p without JS errors: '+JSON.stringify(samePage));
+if (phonesOnly) {
+  console.log('PASS: '+modes.length+' playable phone controllers');
+} else {
+  const sketch=report.filter(x=>x.mode==='sketch');
+  assert.equal(sketch.length,2,'Sketch Sprint must be captured at both TV resolutions');
+  assert.ok(sketch.every(x=>!x.warning.length),'Sketch Sprint TV must fit 720p and 1080p: '+JSON.stringify(sketch));
+  const samePage=report.filter(x=>x.mode==='samepage');
+  assert.equal(samePage.length,2);
+  assert.ok(samePage.every(x=>!x.warning.length),
+    'New Same Page TV layout must fit 720p and 1080p without JS errors: '+JSON.stringify(samePage));
 
-const soClose=report.filter(x=>x.mode==='soclose');
-assert.equal(soClose.length,2,'So Close must be captured at both TV resolutions');
-assert.ok(soClose.every(x=>!x.warning.length),'So Close TV must fit 720p and 1080p: '+JSON.stringify(soClose));
+  const soClose=report.filter(x=>x.mode==='soclose');
+  assert.equal(soClose.length,2,'So Close must be captured at both TV resolutions');
+  assert.ok(soClose.every(x=>!x.warning.length),'So Close TV must fit 720p and 1080p: '+JSON.stringify(soClose));
+}

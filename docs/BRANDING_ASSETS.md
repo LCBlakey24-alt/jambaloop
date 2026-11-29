@@ -92,9 +92,15 @@ The square Marble Race cover, panoramic room backdrop and quiet contour-map pane
 
 ## Shared live game sets
 
-The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours and type, with small functional props where needed. A player joining a room never needs to download the full TV set.
+The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours, type and a dedicated compact illustration. A player joining a room never needs to download the full TV set.
 
 The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares its main WebP as `--live-set` in its family stylesheet. Existing interface colours and layouts remain available while artwork loads.
+
+### Phone controller illustrations
+
+Each game uses one 480 × 288 WebP from `public/live-art/phone/` for the phone header, control panel and primary actions. Six original Jambaloop illustrations were created with AI assistance for Bloodmoon, Fork in the Tracks, Rare Find, Team Showdown, Punchline Party and Spotlight Wheel. Their settings depict the show, so everyone in the same room receives the same artwork regardless of private role, ballot or answer.
+
+The other twenty images are reframed from the corresponding Jambaloop film sets. Run `python3 scripts/build-controller-plates.py` with Pillow to reproduce those versions. Each plate fits within 40 KiB. The browser downloads artwork for the current show when play begins.
 
 ### Team Showdown captains
 

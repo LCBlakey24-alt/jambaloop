@@ -49,7 +49,7 @@ export const shelfSteps = {
   bloodmoon: ['Peek at your secret role on your phone.', 'By night, the vampires bite.', 'By day, talk and vote to banish someone.'],
   potato: ['Someone starts with the hot potato.', 'Answer right to pass it on.', 'Do not be holding it at the end.'],
   quizrace: ['Everyone races at once.', 'Answer fast or tap the matching symbol.', 'First across the line wins.'],
-  showdown: ['Split into two to four teams.', 'Answer the team questions on phones.', 'Most team points wins.'],
+  showdown: ['Split into two to four teams.', 'Answer on phones for your captain.', 'Best average wins a point. Ties earn none.'],
   samepage: ['Everyone answers the same prompt privately.', 'Answers are grouped on the TV.', 'Score for every answer matching yours.'],
   spotlight: ['The wheel picks a topic and an expert.', 'The expert suggests an answer.', 'The contestant makes the final call.'],
   brain: ['Climb a ladder of logic puzzles.', 'Two lives: a miss costs one.', 'Higher levels earn bigger points.'],

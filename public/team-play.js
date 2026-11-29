@@ -1,3 +1,4 @@
+import {showdownCaptains} from './showdown.js';
 import { teams, modes, maximumTeams } from './game-config.js';
 
 // Modes whose existing rules produce meaningful points, survival or a finish.
@@ -6,6 +7,7 @@ import { teams, modes, maximumTeams } from './game-config.js';
 export const teamPlayModes = Object.freeze([
   'classic','wheel','board','dice','knockout','punchline','cards','quizrace','showdown','tracks','rare',
 ]);
+export const defaultTeamCount = mode => mode === 'showdown' || mode === 'tracks' ? 2 : 4;
 export const defaultPlayStyle = mode => ['board','showdown','tracks'].includes(mode) ? 'teams' : 'individual';
 export function validPlayStyle(mode,style) {
   return modes.some(([id])=>id===mode) &&
@@ -35,6 +37,7 @@ export function teamAssignments(entries, mode, style, teamCount, {allowUnfilled=
     color:teams[index][1],
     size:0,score:0,roundPoints:0,
     members:[],
+    ...(mode === 'showdown' ? {captain:showdownCaptains[index]} : {}),
     ...(mode==='board'?{position:0,pathChoice:null}:{}),
   }));
   players.forEach(([key,player],index)=>{

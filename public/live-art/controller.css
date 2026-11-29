@@ -177,6 +177,17 @@
 
 }
 
+/* Long question and agency names wrap on a short captain handset. Preserve
+   the full camera and every touch target by taking space from the gaps. */
+@media (orientation: portrait) and (max-height: 660px) {
+  html.mobile-deck #app .game.player-only[data-mode="quizrace"] .race-phone { row-gap: 3px; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-phone-progress { height: 6px; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-powers { margin-block: 0; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-phone-head > div:first-child { display: flex; gap: 6px; align-items: center; }
+  .game.player-only[data-mode="quizrace"] .race-phone > .race-power-alert:empty { display: none; }
+  .game.player-only[data-mode="quizrace"] .race-phone:has(> .race-power-alert:not(:empty)) > .race-phone-progress { display: none; }
+}
+
 /* Landscape is a driver's console: telemetry and powers beside the answers.
    Both sides stay in normal reading order in the DOM. */
 @media (orientation:landscape) and (min-width:600px) and (max-height:540px) {

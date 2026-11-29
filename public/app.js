@@ -1,3 +1,5 @@
+import { showdownCall } from './showdown.js';
+import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -19,7 +21,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
-import { awardView, currentFrame, frameView, revealFrames, scoreReveal } from './ceremony.js';
+import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { canScan, startScan } from './qr-scan.js';
@@ -58,7 +60,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
 import { isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
-import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, teamList, teamScoreboard, wheelView } from './game-views.js';
+import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
@@ -690,7 +692,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'wheel' ? 'The wheel picks a different category until it has used them all. ' + scoringNote
         : game === 'dice' ? 'Two dice set the points multiplier for each question. ' + scoringNote
         : game === 'knockout' ? 'Wrong or missed answers cost a life. Six levels of ten questions that get harder; it runs until one player is left, with a closest-number decider after question 60.'
-        : game === 'showdown' ? 'Balanced teams score the average of their players’ points each round.' : scoringNote;
+        : game === 'showdown' && style === 'teams' ? 'Highest average per player wins one round point. A tie earns none.' : scoringNote;
     };
     form.addEventListener('click', event => {
       const more = event.target.closest('[data-more-settings]');
@@ -1066,7 +1068,7 @@ function tvRoundHud(s, timer, progress, host) {
       ${timer || `<strong class="tv-status-title">${revealed ? 'Answer revealed' : 'No timer'}</strong>`}
       <p class="status" id="host-answer-count" role="status">${answerCount(s)}</p>${progress}${lockRail(s, escape, avatarView)}
     </section>
-    ${groupPlay ? `<section class="game-panel tv-leaders"><div class="eyebrow">TEAM SCORES</div>${teamScoreboard(s.teams)}</section>` : ''}
+    ${s.teams[0]?.captain ? showdownPanels(s, showsScoresEachQuestion(s)) : groupPlay ? `<section class="game-panel tv-leaders"><div class="eyebrow">TEAM SCORES</div>${teamScoreboard(s.teams)}</section>` : ''}
     ${leaders.length ? `<section class="game-panel tv-leaders"><div class="eyebrow">${s.players.length > leaders.length ? 'TOP SCORES' : 'LEADERBOARD'}</div>${leaderboard(leaders)}${s.players.length > leaders.length ? `<p class="tv-leaders-more">+${s.players.length - leaders.length} more players</p>` : ''}</section>` : ''}
   </aside>`;
 }
@@ -1163,7 +1165,7 @@ function render(s) {
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
   setTheme(s.theme);
   const board = s.mode === 'board';
-  const showdown = s.mode === 'showdown';
+  const showdown = Boolean(s.teams[0]?.captain);
   const rally = s.mode === 'dice';
   const knockout = s.mode === 'knockout';
   const eliminated = (knockout && s.player?.lives === 0) || Boolean(s.out);
@@ -1253,11 +1255,11 @@ function render(s) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
     const response = !revealed ? `<progress id="response-progress" class="response-progress" value="${s.answered}" max="${Math.max(1, responseTarget(s))}" aria-label="Players who answered"></progress>` : '';
-    body = `<div class="tv-round"><div class="game-panel question-panel">
+    body = `<div class="tv-round ${showdown ? 'showdown-round showdown-private' : ''}"><div class="game-panel question-panel">
       <div class="eyebrow">PRIVATE QUESTIONS · ROUND ${s.index + 1} OF ${s.total}</div>
       <h2>${revealed ? 'Round complete' : 'Questions are on your phones'}</h2>
-      <p>Each player gets a different question on their phone.</p>
-        <p class="round-value"><strong>${s.scoring.base.toLocaleString()} base points</strong>${s.ends && s.scoring.bonus ? `<span>Up to +${s.scoring.bonus.toLocaleString()} for speed</span>` : ''}${s.boost > 1 ? '<span>×2 this round</span>' : ''}</p>
+      <p>${showdown ? 'Answer privately. The side with the best average wins the round.' : 'Each player gets a different question on their phone.'}</p>
+        <p class="round-value"><strong>${s.scoring.base.toLocaleString()} ${showdown ? 'personal base points' : 'base points'}</strong>${s.ends && s.scoring.bonus ? `<span>Up to +${s.scoring.bonus.toLocaleString()} for speed</span>` : ''}${s.boost > 1 ? '<span>×2 this round</span>' : ''}</p>
       ${checkpointNote(s)}<div class="round-footer">${pauseButton}<button class="button primary" data-action="advance">${nextQuestionLabel(s)}</button></div>
       </div>${tvRoundHud(s, timer, response, host)}</div>`;
   } else {
@@ -1299,13 +1301,13 @@ function render(s) {
         <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
-    body = `${host ? '<div class="tv-round">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
+    body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
       <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
         <span>${escape(s.quizTitle || categoryName(question.category))}</span><span>${answerGuide(question.type)[0]}</span>${questionLevelBadge(question.difficulty)}</div>
       ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${lifeInfo}
-      ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + ' pts' : ''}</p>` : ''}
+      ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
       <h2>${controllerOnly ? (revealed ? 'Answer revealed' : 'Look at the TV') : escape(s.question.prompt)}</h2>
-      ${playerFeedback}
+      ${!host && revealed && s.showdownRound ? `<p class="showdown-phone-verdict">${escape(showdownRoundCopy(s))}</p>` : ''}${playerFeedback}
       ${timer && !host ? '<div class="time-track" aria-hidden="true"><div id="time-fill"></div></div>' : ''}
       ${promptHelp}
       ${isEstimateShow(s.mode) ? soCloseView(question,{draft,selection,revealed,host,disabled:eliminated || sending,closest:s.closest,guesses:s.estimateGuesses},escape) : special ? specialAnswer(question, { draft, selection, revealed, host, disabled: eliminated || sending, closest: s.closest }, escape) : `<div class="answers ${s.question.options.length === 2 ? 'binary-answers' : ''}">${s.question.options.map((option, index) => `<button style="--answer:${colors[index]};--share:${s.breakdown && s.answered ? s.breakdown[index] * 100 / s.answered : 0}%" class="answer ${selection === index ? 'selected' : ''} ${revealed && s.question.correct === index ? 'correct' : ''}"
@@ -1325,7 +1327,7 @@ function render(s) {
     const nextUp = host || s.night.queue.length ? gameNightView(s, { canControl, escape, icons }) : '';
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      ceremonyFrames = revealFrames(s.players, s.awards);
+      ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
       const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, Date.now() + offset - s.ceremony.starts) >= 0;
       body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${s.night.queue.length ? nextUp : ''}
         ${body}${awardView(s.awards, escape, icons)}${s.night.queue.length ? '' : nextUp}</div>`;
@@ -1771,14 +1773,15 @@ function receive(next, current) {
 const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
-function sayReaction(prefix, variants) {
+function sayReaction(prefix, variants, options) {
   if (!soundEnabled || narrationPlaying() || !variants?.length) return;
   const turn = reactionTurn[prefix] = ((reactionTurn[prefix] ?? -1) + 1) % variants.length;
   const take = variants[turn];
-  playScript(`${prefix}-${turn + 1}`, Array.isArray(take[0]) ? take : [take]);
+  playScript(`${prefix}-${turn + 1}`, Array.isArray(take[0]) ? take : [take], options);
 }
 
 function hostReaction(s, delay) {
+  if (s.mode === 'showdown' && s.teams[0]?.captain && s.phase === 'reveal') return;
   const kind = reactionFor(s);
   const moment = `${s.code}/${s.game}/${s.index}/${s.phase}`;
   if (!kind || reactedAt === moment) return;
@@ -1796,6 +1799,15 @@ function showCommentary(before, next) {
   const say = (prefix, calls, kind, delay = 600) => calls[kind] && setTimeout(() => sayReaction(`react-${prefix}-${kind}`, calls[kind]), delay);
   const entered = phase => next.phase === phase && before.phase !== phase;
   // Party games, the wheel and the dice: one line for the moment just reached.
+  if ((before.game !== next.game || before.phase !== next.phase || before.index !== next.index) && narrationPlaying()?.startsWith('react-rivalry-')) stopGameCommentary();
+  if (next.mode === 'showdown' && next.teams[0]?.captain) {
+    const kind = showdownCall(before, next);
+    if (kind) setTimeout(() => {
+      if (!session?.host || state?.code !== next.code || state.game !== next.game || state.index !== next.index || state.phase !== next.phase) return;
+      sayReaction('react-rivalry-' + kind, showdownCalls[kind], {recordedOnly:true});
+    }, 300);
+    return;
+  }
   const moment = momentFor(before, next);
   if (moment) { const [game, kind, delay] = moment; return say(game, momentCalls[game], kind, delay); }
   if (next.mode === 'board' && next.game === before.game) {

@@ -208,6 +208,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const teamPreview = state.teamPreview?.length ? `<div class="lobby-team-preview" aria-label="Automatic team allocation">
     ${state.teamPreview.map(t => `<div class="lobby-team" style="--team:${t.color}">
       <strong>${state.playStyle === 'individual' ? escape(t.name) : 'Team ' + escape(t.name)}</strong>
+      ${t.captain ? `<small>Captain ${escape(t.captain)}</small>` : ''}
       <span>${t.members.length ? t.members.map(m => escape(m.name)).join(', ') : 'Waiting for player'}</span></div>`).join('')}
     </div>` : '';
   const publicInvite = host && /^https:\/\//.test(state.joinUrl||'');
@@ -277,8 +278,8 @@ export function teamScoreboard(teams, personalId) {
     const rank = ordered.findIndex(entry => entry.score === team.score) + 1;
     return `<li style="--team:${team.color};--share:${100 * team.score / scale}%">
       <span class="scoreboard-rank">#${rank}</span>
-      <div><strong>Team ${safeName(team.name)}${team.id === personalId ? ' · your team' : ''}</strong><small>${team.size} ${team.size === 1 ? 'player' : 'players'}</small></div>
-      <div class="team-points"><strong>${team.score.toLocaleString()} pts</strong>${team.roundPoints ? `<small>+${team.roundPoints.toLocaleString()} last round</small>` : ''}</div>
+      <div><strong>Team ${safeName(team.name)}${team.id === personalId ? ' · your team' : ''}</strong><small>${team.captain ? 'Captain ' + safeName(team.captain) + ' · ' : ''}${team.size} ${team.size === 1 ? 'player' : 'players'}</small></div>
+      <div class="team-points"><strong>${team.score.toLocaleString()} ${team.captain ? (team.score === 1 ? 'round win' : 'round wins') : 'pts'}</strong>${team.roundPoints ? `<small>+${team.roundPoints.toLocaleString()} last round</small>` : ''}</div>
     </li>`;
   }).join('')}</ol>`;
 }
@@ -291,4 +292,20 @@ export function reviewView(review, escape, formatNumber) {
       ${item.prompt ? `<strong>${escape(item.prompt)}</strong>` : ''}
       <p>${escape(item.type === 'estimate' ? formatNumber(item.correct, item.unit) : Array.isArray(item.correct) ? item.correct.join(' → ') : item.correct)}</p>
     </li>`).join('')}</ol></details>`;
+}
+
+export function showdownRoundCopy(state) {
+  const round = state.showdownRound;
+  if (!round) return '';
+  const team = state.teams.find(team => team.id === round.winner);
+  if (team) return 'Round point to Team ' + team.name;
+  return round.margin === 'tie' ? 'Tied round · no point awarded' : 'No correct answers · no round point';
+}
+
+export function showdownPanels(state, showScores) {
+  return `<section class="game-panel showdown-captains" aria-label="Team captains">
+    <div class="eyebrow">${showScores ? 'ROUND WINS' : 'TEAM CAPTAINS'}</div>
+    <ul>${state.teams.map(team => `<li style="--team:${team.color}"><span><b>${safeName(team.name)}</b><small>Captain ${safeName(team.captain)}</small></span>${showScores ? `<strong aria-label="${team.score} round wins">${team.score}</strong>` : ''}</li>`).join('')}</ul>
+    ${state.showdownRound ? `<p class="showdown-verdict" role="status">${safeName(showdownRoundCopy(state))}</p>` : ''}
+  </section>`;
 }

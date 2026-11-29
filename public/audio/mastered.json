@@ -1,4 +1,24 @@
 {
+ "duo/gridgambit.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 15.12
+ },
+ "duo/guide-gridgambit.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 43.49
+ },
+ "music/game-gridgambit.mp3": {
+  "tempo": 1,
+  "loudness": -20.6,
+  "seconds": 17.19
+ },
+ "sfx/sting-gridgambit.mp3": {
+  "tempo": 1,
+  "loudness": -15.6,
+  "seconds": 2.53
+ },
  "duo/bluff.mp3": {
   "tempo": 1.08,
   "loudness": -15.5,

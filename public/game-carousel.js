@@ -3,7 +3,7 @@
 // optional voice guide reads its introduction, and a TV remote (arrow keys),
 // swipe, scroll or click moves the shelf. Phones keep the tile grid.
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
-import { minimumPlayers } from './game-config.js';
+import { playerRange } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
 import { duoRecordings } from './duo-recordings.js';
 
@@ -54,6 +54,7 @@ export const shelfSteps = {
   spotlight: ['The wheel picks a topic and an expert.', 'The expert suggests an answer.', 'The contestant makes the final call.'],
   brain: ['Climb a ladder of logic puzzles.', 'Two lives: a miss costs one.', 'Higher levels earn bigger points.'],
   topanswers: ['Secretly pick your own favourite.', 'Then predict the room\'s favourite.', 'Score for reading the room.'],
+  gridgambit: ['Choose a topic and a level on your turn.', 'Answer on your phone for 100–600 points.', 'Most points after 36 squares wins.'],
   rare: ['Give one correct answer privately.', 'Rarity uses the UK panel or this room.', 'Rarer correct answers score more points.'],
   catchup: ['Two sides, sixty seconds each.', 'One side sets a target of right answers.', 'The other side tries to catch it.'],
   shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Guess the square on your phone.'],
@@ -74,9 +75,9 @@ export function carouselInfo([id, name, description], voiceOn) {
       <a class="button outline" href="/marble-preview/room.html">Race with phones</a></div>
     <small class="carousel-voice-note">Solo practice or race with phones · ← → or swipe to browse</small>
   </div>`;
-  const players = minimumPlayers(id);
+  const players = playerRange(id);
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
-    <p class="carousel-kind">${kind} · ${players}+ players · ${escapeHtml(launcherTheme(id).title)}</p>
+    <p class="carousel-kind">${kind} · ${players} players · ${escapeHtml(launcherTheme(id).title)}</p>
     <h2 class="carousel-name">${escapeHtml(name)}</h2>
     <p class="carousel-description">${escapeHtml(description)}</p>
     <ol class="carousel-steps">${steps.slice(0, 3).map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>

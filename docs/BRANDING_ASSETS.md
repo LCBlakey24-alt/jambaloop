@@ -53,6 +53,8 @@ Every game has its own 45-second looping theme (`public/audio/music/game-<mode>.
 
 Each game has a recorded, captioned guide (`public/audio/duo/guide-<mode>.mp3`, scripts in `public/guide-scripts.js`, animated scenes in `public/guide-show.js`), recorded on 27 November 2026 with the same ElevenLabs voices as the rest of the show. Max and Poppy hand over to Baz and Clive (Knockout), Vince (Quiz Race) and Count Vesper (Bloodmoon). Every rule in the scripts was checked against the game code, and every recording's transcript was checked against its script. Nobody has listened to them or watched them on a real TV yet.
 
+Grid Gambit’s original green-and-amber scoreboard film was drawn and animated in `scripts/show-films/grid_gambit.py`. Max and Poppy’s cast introduction and eight-line guide use their existing licensed ElevenLabs voices. The captions follow the recorded performances. The example Maths & Numbers tile comes from the game’s Level 1 multiple-choice pool. The instrumental and title sting use the same original five-note mallet motif. The score, synthesis and rebuild are in `scripts/show-films/grid_gambit_theme.py`.
+
 ## Shade (added 27 November 2026)
 
 Shade is an original colour-clue game: its name, board (30 by 16 squares generated in code by `public/shade-grid.js`), rules text and look are ours, not a copy of any published game's board, name or artwork. Its typeface is Fredoka (SIL Open Font License, `public/fonts/fredoka-OFL.txt`). Its theme, title sting, intro and guide were made with the same ElevenLabs tools and voices as the other games.
@@ -107,3 +109,7 @@ The other twenty images are reframed from the corresponding Jambaloop film sets.
 Max captains Ruby, Poppy captains Sapphire, Baz joins a three-team game for Jade, and Clive captains Amber in a four-team game. The room assigns these presenters independently of the human room captain who starts and advances the game.
 
 The 27 original exchanges in `public/showdown-calls.js` and the revised introduction use the established ElevenLabs cast. Each exchange pairs the winning voice with a rival who is present, or both regular captains for a tie or unanswered round. The corresponding `react-rivalry-*.mp3` files in `public/audio/duo/` are mastered, prerecorded dialogue with line timings in `public/duo-recordings.js`. The TV plays them when Sound is on. Phones show the verdict in text.
+
+## Grid Gambit display lettering
+
+Grid Gambit uses the Latin cut of Young Serif Regular, self-hosted at `public/fonts/youngserif.woff2`. The original authors released it under the SIL Open Font License 1.1. Its copyright and licence are included in `public/fonts/youngserif-OFL.txt`. Other character sets fall back to the house fonts. [Young Serif project](https://github.com/noirblancrouge/YoungSerif) · [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/youngserif)

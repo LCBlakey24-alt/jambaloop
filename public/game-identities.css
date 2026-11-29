@@ -31,6 +31,7 @@ body.playing:has(.game[data-mode="dontlook"]) { background:#6d0b38; }
 body.playing:has(.game[data-mode="catchup"]) { background:#0b0d52; }
 body.playing:has(.game[data-mode="shade"]) { background:#16161b; }
 body.playing:has(.game[data-mode="wayoff"]) { background:#1b2006; }
+body.playing:has(.game[data-mode="gridgambit"]) { background:#102c26; }
 body.playing:has(.game[data-mode="bloodmoon"]) { background:#0d0718; }
 body.playing:has(.game[data-mode="quizrace"]) { background:#05010f; }
 body.playing:has(.game[data-mode="soclose"]) { background:#052a2d; }

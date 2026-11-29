@@ -22,6 +22,12 @@ export const presenters = ['max', 'poppy'];
 export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, similarity_boost: .8, style: .45, use_speaker_boost: true } };
 
 export const duoIntros = {
+  gridgambit: [
+    ["max", "[warmly] Welcome to Grid Gambit. Six topics, thirty-six tiles. Where would you start?"],
+    ["poppy", "[playfully] Pick a tile on your phone. Climb a level and more points are up for grabs."],
+    ["max", "[curious] What if somebody takes the one I wanted?"],
+    ["poppy", "[amused] Then you should have picked it, Max. Your move!"],
+  ],
   classic: [
     ['max', '[warmly] Good evening, and welcome to Classic Quiz!'],
     ['poppy', '[excited] Pick a topic, answer on your phone, and the faster you get it right, the more you score.'],

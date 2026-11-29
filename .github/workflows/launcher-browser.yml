@@ -61,6 +61,7 @@ on:
       - 'scripts/tv-all-modes.mjs'
       - 'scripts/spotlight-browser.mjs'
       - 'scripts/brain-ladder-browser.mjs'
+      - 'scripts/grid-gambit-browser.mjs'
       - 'scripts/top-answers-browser.mjs'
       - 'scripts/rare-find-browser.mjs'
       - 'scripts/debate-browser.mjs'
@@ -97,6 +98,8 @@ on:
       - 'top-answers.js'
       - 'public/brain-ladder*'
       - 'brain-ladder.js'
+      - 'grid-gambit*.js'
+      - 'public/grid-gambit*'
       - 'public/spotlight*'
       - 'public/same-page*'
       - 'public/tv-broadcast.css'
@@ -224,7 +227,7 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team showdown-rivalry stale-game-inputs brain-ladder more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

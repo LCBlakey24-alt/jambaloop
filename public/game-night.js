@@ -58,9 +58,10 @@ export function queuedSettings(mode, theme) {
   const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
-    seconds: 20, autoReveal: true,
+    seconds: mode === 'gridgambit' ? 0 : 20, autoReveal: mode !== 'gridgambit',
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
+    ...(mode === 'gridgambit' ? {phoneView:'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
     difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',

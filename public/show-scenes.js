@@ -24,6 +24,19 @@ const sparkle = (x, y, s, fill, opacity = 1) => star(x, y, s, s * .28, 4, fill, 
 const heart = (x, y, s, fill, extra = {}) => path(`M${x} ${y + s * .3}c0-${s * .45} ${-s * .6}-${s * .55} ${-s * .6}-${s * .05}c0 ${s * .45} ${s * .6} ${s * .7} ${s * .6} ${s * .8}c0-${s * .1} ${s * .6}-${s * .35} ${s * .6}-${s * .8}c0-${s * .5}-${s * .6}-${s * .4}-${s * .6} ${s * .05}z`, { fill, ...extra });
 
 const scenes = {
+  gridgambit: c => [
+    rect(0,0,400,400,c.bg[1]),
+    rect(14,14,372,372,c.bg[0],{rx:14,stroke:c.accent,'stroke-width':2}),
+    rect(23,23,354,354,c.surface,{rx:8,stroke:c.accent,'stroke-opacity':.42}),
+    ...range(36).map(i => {
+      const x=37+(i%6)*55, y=40+Math.floor(i/6)*54;
+      const chosen=i===15, closed=[0,7,14,20,25].includes(i);
+      return rect(x,y,49,48,chosen?c.accent:closed?c.bg[1]:c.surface2,
+        {rx:3,stroke:chosen?c.ink:c.accent,'stroke-width':chosen?2:1,'stroke-opacity':chosen?1:.35});
+    }),
+    ...[[21,21],[379,21],[21,379],[379,379]].map(([x,y])=>circle(x,y,3,c.accent)),
+    path('M215 177l8 7 13-16',{fill:'none',stroke:c.bg[1],'stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'}),
+  ],
   moreless: c => [
     rect(0, 0, 400, 400, c.bg[1]),
     ...range(8).map(i => line(i*58-50, 0, i*58+90, 400, c.surface2, 4, {opacity:.65})),
@@ -323,6 +336,7 @@ export const sceneModes = Object.keys(scenes);
 
 // Fine ink on the illustrated props. Keep the centre clear for the live title.
 const inkDetails = {
+  gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',
   classic: 'M34 76V34H78 M40 60V40H60 M322 34h44v42 M340 40h20v20 M65 338Q200 304 335 338',
   wheel: 'M12 23l12 19 12-19 M112 23l12 19 12-19 M212 23l12 19 12-19 M312 23l12 19 12-19 M69 329Q118 278 172 268',

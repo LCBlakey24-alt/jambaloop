@@ -1,3 +1,4 @@
+import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { connectedPlayers, isConnected, responseTarget } from './room-presence.js';
@@ -192,6 +193,7 @@ function advanceBluff(room,publish) {
 }
 
 export function startParty(room, publish) {
+  if (room.mode === 'gridgambit') return startGridGambit(room, publish);
   if(room.mode === 'moreless') return startMoreLess(room,publish);
   if(room.mode==='debate')return startDebate(room,publish);
   if(room.mode==='catchup')return startCatchUp(room,publish);
@@ -270,6 +272,7 @@ export function expireParty(room, publish) {
 }
 
 export function advanceParty(room, publish) {
+  if (room.mode === 'gridgambit') return advanceGridGambit(room, publish);
   if (room.mode === 'potato' && room.phase === 'potato-break' && connectedPlayers(room).length >= 2) {
     room.index++;
     return startPotato(room, publish);
@@ -292,6 +295,7 @@ export function advanceParty(room, publish) {
 }
 
 export function submitParty(room, key, data, publish, notify) {
+  if (room.mode === 'gridgambit') return submitGridGambit(room, key, data, publish);
   if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
   if(room.mode==='debate')return voteDebate(room,key,data,publish);
   if(room.mode==='catchup')return submitCatchUp(room,key,data,publish);
@@ -370,6 +374,7 @@ export function partyWhoIsIn(room) {
 }
 
 export function publicParty(room, key) {
+  if (room.mode === 'gridgambit') return publicGridGambit(room, key);
   if(room.mode === 'moreless') return publicMoreLess(room,key);
   if(room.mode==='debate')return publicDebate(room,key);
   if(room.mode==='catchup')return publicCatchUp(room,key);

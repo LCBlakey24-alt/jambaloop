@@ -1,5 +1,12 @@
 /* The same illustrated sets as the five films, trimmed for a single TV decode.
    Their URLs are only painted on the host. Phone marks use solid ink. */
+.game[data-mode="gridgambit"] {
+  --live-set: url('/live-art/trivia-gridgambit.webp');
+  --live-set-position: center;
+  --live-set-base: #102c26;
+  --trivia-ground: 16, 44, 38;
+  --trivia-metal: #ffcd72;
+}
 .game[data-mode="classic"] {
   --live-set: url('/live-art/trivia-classic-set.webp');
   --trivia-finale: url('/live-art/trivia-classic-encore.webp');

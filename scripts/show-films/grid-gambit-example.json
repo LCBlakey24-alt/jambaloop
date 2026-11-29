@@ -1,0 +1,17 @@
+{
+  "topics": [
+    ["maths", "Maths & Numbers"],
+    ["history", "History"],
+    ["animals", "Animals"],
+    ["music", "Music"],
+    ["sports", "Sports"],
+    ["geography", "Geography"]
+  ],
+  "question": {
+    "topic": "maths",
+    "level": 1,
+    "lines": ["How many corners", "does a square have?"],
+    "options": ["3", "5", "4", "6"],
+    "answer": "4"
+  }
+}

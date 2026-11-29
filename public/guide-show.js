@@ -119,7 +119,15 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
       if (!scenes[scene] || scene === shown) return;
       shown = scene;
       stage.dataset.scene = scene;
-      stage.innerHTML = `<div class="guide-scene" data-scene="${scene}">${scenes[scene](mode, detail)}</div>`;
+      let visual;
+      if (mode === 'gridgambit') {
+        const file = index === 0 || index === script.length - 1
+          ? '/videos/gridgambit.jpg' : '/videos/gridgambit-stills/' + index + '.webp';
+        visual = `<img class="guide-gambit-plate" src="${file}" alt="">`;
+      } else {
+        visual = scenes[scene](mode, detail);
+      }
+      stage.innerHTML = `<div class="guide-scene" data-scene="${scene}">${visual}</div>`;
     },
     close() {
       overlay.classList.add('is-closing');

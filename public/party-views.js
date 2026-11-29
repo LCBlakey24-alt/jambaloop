@@ -1,4 +1,5 @@
 import { questionLevelBadge } from './question-level.js';
+import {gridGambitView} from './grid-gambit-view.js';
 import {moreLessView} from './more-less-view.js';
 import {debateView} from './debate-view.js';
 import { potatoCircleView, potatoArt } from './potato-stage.js';
@@ -40,6 +41,7 @@ export function avatarView(player, escape) {
 }
 
 export function partyView(state, { host, canControl, escape, reply, icons }) {
+  if (state.mode === 'gridgambit') return gridGambitView(state,{host,canControl,escape,icons});
   if(state.mode==='moreless')return moreLessView(state,{host,canControl,escape,icons});
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
   if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons});

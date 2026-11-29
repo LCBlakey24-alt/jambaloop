@@ -69,7 +69,7 @@ test('every show has its own decorative emblem on its lobby card, kept off the l
   }
 });
 test('other modes retain the generic ceremony until their redesign batch lands',()=>{
-  for(const [id] of modes.filter(([id])=>!['classic','wheel','knockout','board','dice','quizrace'].includes(id))){
+  for(const [id] of modes.filter(([id])=>!['classic','wheel','knockout','board','dice','quizrace','gridgambit'].includes(id))){
     assert.equal(showIdentity(id),undefined);
     assert.ok(!scoreReveal(true,{mode:id,ceremony:{starts:0}}).includes('show-finale-identity'));
   }

@@ -139,6 +139,7 @@ const gameNoun = mode => ['board', 'quizrace'].includes(mode) ? 'race' : partyMo
 function partySummary(state) {
   const rounds = counted(state.total, 'round');
   switch (state.mode) {
+    case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return 'Two speaking turns each · one minute per pitch · secret audience vote';
     case 'moreless': return `${rounds} · pick the bigger or smaller answer · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
@@ -162,6 +163,7 @@ function partySummary(state) {
 /** How players are grouped. Said only where a game has teams or sides, or a team option this room left off. */
 function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
+  if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';
   if (state.mode === 'catchup') return 'Two sides · players split automatically';

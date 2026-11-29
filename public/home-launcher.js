@@ -1,5 +1,5 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
-import { modes, minimumPlayers, partyModes } from './game-config.js';
+import { modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken } from './duo-scripts.js';
@@ -9,6 +9,11 @@ import { identityOf, identityVariables } from './game-identities.js';
 export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
+  gridgambit: {lines:['GRID','GAMBIT'],strap:'CHOOSE YOUR SQUARE',kind:'TRIVIA',steps:[
+    'Six topics are drawn for the group. On your turn, choose an unused square from level 1 to 6.',
+    'Only you answer. A correct choice earns 100 points per level. A miss or skip earns zero and uses the square.',
+    'Turns rotate through the player list. After 36 squares, the highest score wins. Tied leaders share the win.',
+  ]},
   moreless: {lines:['MORE OR','LESS'],strap:'MAKE THE COMPARISON',kind:'TRIVIA',steps:['Read the comparison and choose one of two answers on your phone.','The TV reveals the correct answer after everyone has locked in.','Choose points or elimination, then play the number of rounds you picked.']},
   soclose: {lines:['SO','CLOSE'],strap:'EVERY NUMBER COUNTS',kind:'ESTIMATION',steps:['Read the question and its measurement unit.','Scroll to your best estimate and lock it in privately.','The closest guess earns 100 points; exact guesses earn 200.']},
   classic:   {lines:['CLASSIC','QUIZ'], strap:'THE ORIGINAL QUIZ', kind:'TRIVIA', steps:['Pick a question category and round length.','Answer questions on your phone.','Collect points and top the leaderboard.']},
@@ -42,7 +47,10 @@ const identities = {
 };
 
 export function launcherModes(filter = 'all') {
-  return modes.filter(([id]) => filter === 'all' || partyModes.includes(id) === (filter === 'party'));
+  return modes.filter(([id]) => {
+    const party = partyModes.includes(id) && id !== 'gridgambit';
+    return filter === 'all' || party === (filter === 'party');
+  });
 }
 
 // Marble Race is a separate playtest route, not a room mode or a games-night
@@ -93,11 +101,11 @@ export function launcherTile(mode) {
     ${tileArt(id)}<span class="tile-info"><span class="tile-kind">Playtest</span><span class="tile-minimum">2–12</span></span>
   </a>`;
   const {kind} = identity(id);
-  const players = minimumPlayers(id);
+  const players = playerRange(id);
   return `<button type="button" class="game-tile" data-action="preview-mode" data-mode="${id}"
       style="${modeVariables(id)}" aria-label="${name}. ${description} Preview game details.">
     ${tileArt(id)}
-    <span class="tile-info"><span class="tile-kind">${kind}</span><span class="tile-minimum">${players}+<span class="tile-players-word"> players</span></span></span>
+    <span class="tile-info"><span class="tile-kind">${kind}</span><span class="tile-minimum">${players}<span class="tile-players-word"> players</span></span></span>
   </button>`;
 }
 
@@ -106,11 +114,11 @@ export function launcherPreview(id) {
   if(!mode)return '';
   const [key,name,description]=mode;
   const {steps,kind}=identity(key);
-  const players=minimumPlayers(key);
+  const players=playerRange(key);
   return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}">
     <div class="preview-cover">${tileArt(key,true)}</div>
     <div class="preview-copy">
-      <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players}+ PLAYERS</div>
+      <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players} PLAYERS</div>
       <h2 id="preview-title">${name}</h2>
       <p class="preview-description">${description}</p>
       <div class="narrator-controls">

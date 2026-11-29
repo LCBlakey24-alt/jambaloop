@@ -235,6 +235,10 @@
     .player-answer-feedback[data-feedback="locked"], .race-phone-head .race-phone-speed) {
     box-shadow: inset 3px 0 var(--id-accent);
   }
+  .game.player-only #bluff-form button[type="submit"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
   .game.player-only[data-mode] .game-panel :is(button, input, textarea, select, summary):focus-visible {
     outline: 3px solid var(--id-ink); outline-offset: 2px;
   }

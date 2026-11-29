@@ -48,6 +48,12 @@ async function checkPhone(code,key,mode) {
       const key = await ten.boundingBox();
       assert.ok(key.height >= 44, mode + ' chooser needs a full-height target');
     }
+    if (mode === 'punchline') {
+      const lock=page.locator('#bluff-form button[type="submit"]');
+      await lock.tap({trial:true});
+      const box=await lock.boundingBox();
+      assert.ok(box && box.height>=44 && box.y+box.height<=844,'the reply button fits and has a full-height tap target');
+    }
     if (phonesOnly && mode === 'bloodmoon') {
       const brief = page.locator('.blood-role-card');
       assert.equal(await brief.evaluate(el=>el.open), false);

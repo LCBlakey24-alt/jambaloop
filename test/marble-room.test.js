@@ -276,11 +276,24 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
 
   async function carry(room) {
     const {path,host,members} = room;
-    const response = await old.api(path+'/keep',host);
-    assert.equal(response.status,200);
-    const {room:sealed,faces,digest,revision} = response.body;
-    for (const key of [host,...members]) assert.ok(!JSON.stringify(response.body).includes(key));
-    assert.equal((await old.api(path+'/keep?revision='+revision+'&faces='+digest,host)).status,204);
+    const firstCopy = await old.api(path+'/keep',host);
+    assert.equal(firstCopy.status,200);
+    const {faces,digest} = firstCopy.body;
+    let copy = firstCopy.body;
+    // A presence update can publish between HTTP requests even with physics held.
+    // Follow an explicitly newer revision, just as the TV does, then require a cache hit.
+    for (let poll=0; ; poll++) {
+      for (const key of [host,...members]) assert.ok(!JSON.stringify(copy).includes(key));
+      const conditional = await old.api(path+'/keep?revision='+copy.revision+'&faces='+digest,host);
+      if (conditional.status === 204) break;
+      assert.equal(conditional.status,200);
+      assert.ok(conditional.body.revision > copy.revision,'replacement copy must be newer');
+      assert.equal(conditional.body.digest,digest);
+      assert.equal(conditional.body.faces,undefined,'unchanged portraits stay cached');
+      assert.ok(poll < 2,'the settled room must return 204 for its current revision');
+      copy = conditional.body;
+    }
+    const sealed = copy.room;
     assert.equal((await old.api(path+'/keep',members[0])).status,404);
     assert.equal((await fresh.api(path+'/marble',members[1])).body.restoring,true);
     assert.equal((await fresh.api('/restore',members[0],{room:sealed,faces})).status,403);

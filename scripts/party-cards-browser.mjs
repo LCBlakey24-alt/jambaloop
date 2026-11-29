@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
 
+import {v2Blanks, v2Cards} from '../creative-expansion-v2.js';
+import {blankV3, cardV3} from '../party-content-v3.js';
+import {blankV4, cardV4} from '../creative-expansion-v4.js';
+import {blankV5, cardV5} from '../creative-expansion-v5.js';
+
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({
   headless: true,
@@ -68,7 +73,8 @@ try {
     const offscreen = await page.locator('.play-card, [data-action="social-redraw"], .party-panel [data-action="advance"]').evaluateAll(buttons =>
       buttons.filter(button => {
         const r = button.getBoundingClientRect();
-        return r.top < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.height < 44;
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return r.top < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.height < 44 || !button.contains(top);
       }).map(button => ({label:button.textContent.trim(), height:button.getBoundingClientRect().height, bottom:button.getBoundingClientRect().bottom})));
     await page.screenshot({path:`browser-screenshots/cards-${label}-${width}x${height}.png`});
     assert.deepEqual(offscreen, [], 'The complete hand and redraw must fit '+width+'×'+height);
@@ -120,6 +126,17 @@ try {
       if (round === 2) {
         await page.locator('.party-final-bonus').waitFor();
         await checkHandLayout(320,568,'final-hand');
+        // Stress the layout with legal family content without changing any
+        // player's actual hand, actions or the server's scoring state.
+        const longestFirst = (a,b)=>b.length-a.length;
+        const prompts = [...v2Blanks,...blankV3,...blankV4,...blankV5].sort(longestFirst);
+        const phrases = [...new Set([...v2Cards,...cardV3,...cardV4,...cardV5])].sort(longestFirst);
+        const fields = page.locator('.bluff-prompt, .play-card');
+        const actual = await fields.allTextContents();
+        const replaceText = labels => fields.evaluateAll((nodes,texts)=>nodes.forEach((n,i)=>{n.textContent=texts[i];}),labels);
+        await replaceText([prompts[0],...phrases.slice(0,6)]);
+        try { await checkHandLayout(320,568,'long-final-hand'); }
+        finally { await replaceText(actual); }
         await page.setViewportSize({width:390,height:844});
       }
       for(const key of keys) await partyAction(key,{index:round,action:'card',option:0,handVersion:0});

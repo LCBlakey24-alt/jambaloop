@@ -383,4 +383,29 @@
     margin-block: 2px;
     padding-block: 5px;
   }
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card) > .bluff-prompt {
+    font-size: 16px !important;
+    line-height: 1.2;
+    padding-block: 4px;
+  }
+  /* The captain can redraw or open voting without scrolling through a long
+     final hand. Put both actions in the same row, with the hint just below. */
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card):has(> .actions [data-action="advance"]) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "round round" "bonus bonus" "prompt prompt" "hand hand" "redraw advance" "hint hint";
+    align-items: start;
+    column-gap: 5px !important;
+  }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .eyebrow { grid-area: round; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-final-bonus { grid-area: bonus; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .bluff-prompt { grid-area: prompt; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .bluff-replies { grid-area: hand; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .actions { grid-area: advance; }
+  .game.player-only[data-mode="cards"] .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options {
+    display: contents;
+  }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options button { grid-area: redraw; align-self: end; }
+  .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options small { grid-area: hint; }
+
 }

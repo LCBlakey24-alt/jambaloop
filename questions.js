@@ -1,3 +1,4 @@
+import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
 import { soCloseBank } from './so-close-bank.js';
@@ -516,15 +517,28 @@ for (const pack of [sportBoolean, screenBoolean, topupBoolean]) addPack(trueFals
 // They join the everyday banks, and Board Race and Knockout draw from them by level.
 export const levelled = Object.assign({}, levels1, levels2, levels3, levels4, levels5, levels6, levels7, levels8);
 for (const [category, formats] of Object.entries(levelled)) {
-  (banks[category] ??= []).push(...Object.values(formats.choice).flat());
-  (trueFalse[category] ??= []).push(...Object.values(formats.boolean).flat());
+  for (const [type, bank] of [['choice', banks], ['boolean', trueFalse]]) {
+    for (const [level, rows] of Object.entries(formats[type])) {
+      (bank[category] ??= []).push(...rows.map(row => graded(Number(level), row)));
+    }
+  }
 }
 for (const pack of [sportEstimate, screenEstimate]) addPack(estimates, pack);
 for (const pack of [sportOrder, screenOrder]) addPack(orders, pack);
-const reviewedChoiceRow = ({prompt,answer,distractors}) => [prompt, answer, ...distractors];
+const sources = { choice: banks, boolean: trueFalse, estimate: estimates, order: orders };
+// The original Board Race order is already an editorial ranking of these
+// particular rows. Reuse its five bands wherever the same questions appear.
+for (const [category, formats] of Object.entries(boardQuestionOrder)) {
+  for (const [format, ranked] of Object.entries(formats)) {
+    ranked.forEach((index, position) => {
+      const row = sources[format][category][index];
+      if (row.difficulty === undefined) graded(1 + Math.floor(position * 5 / ranked.length), row);
+    });
+  }
+}
+const reviewedChoiceRow = ({prompt,answer,distractors,difficulty}) => graded(difficulty, [prompt, answer, ...distractors]);
 for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
-  banks[category] ??= [];
-  banks[category].push(...items.map(reviewedChoiceRow));
+  (banks[category] ??= []).push(...items.map(reviewedChoiceRow));
 }
 
 const hasSeen = (seen, prompt) => seen.has(prompt) || seen.has(questionHistoryId(prompt));
@@ -536,10 +550,7 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
   const curated = difficultyQuestions[difficulty];
   if (curated) {
     const pool = shuffle(curated).sort((a, b) => Number(hasSeen(seen,a[1])) - Number(hasSeen(seen,b[1])));
-    return pool.slice(0, count).map(([id, prompt, correct, ...rest]) => {
-      const options = shuffle([correct, ...rest]);
-      return { category: id, prompt, type: 'choice', options, correct: options.indexOf(correct) };
-    });
+    return pool.slice(0, count).map(row => formatQuestion(row[0], 'choice', row.slice(1), row.difficulty));
   }
   const types = formatTypes(format);
   if (types.length > 1) {
@@ -561,14 +572,27 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
     }
     return picked;
   }
+  return drawFromTopics(category, count, seen, format, includeChristmas, id => sources[format]?.[id] ?? []);
+}
+
+const raceExtras = {};
+for (const rows of Object.values(difficultyQuestions)) {
+  for (const row of rows) (raceExtras[row[0]] ??= []).push(graded(row.difficulty, row.slice(1)));
+}
+
+export function makeRaceQuestions(category, difficulty, includeChristmas, seen = new Set()) {
+  const [min, max] = {easy: [1, 2], medium: [3, 4], hard: [5, 6]}[difficulty] ?? [1, 6];
+  return drawFromTopics(category, 160, seen, 'choice', includeChristmas, id =>
+    [...(banks[id] ?? []), ...(raceExtras[id] ?? [])].filter(row => row.difficulty >= min && row.difficulty <= max));
+}
+
+function drawFromTopics(category, count, seen, format, includeChristmas, rowsForTopic) {
   // Mixed Bag keeps to the everyday topics; specialist packs are chosen on purpose.
   const ids = category === 'mixed' ? questionCategories.filter(id => !isSpecialist(id) && (includeChristmas || id !== 'christmas')) : [category];
   const groups = ids.map(id => {
-    const binary = (trueFalse[id] ?? []).map(([prompt, correct]) => [prompt, correct ? 'True' : 'False']);
     // A topic without questions in this format contributes none, rather than
     // passing its multiple-choice rows off as estimates or orders.
-    const pool = (format === 'choice' ? banks[id] : { boolean: binary, estimate: estimates[id], order: orders[id] }[format]) ?? [];
-    const rows = shuffle(pool).map(row => ({ id, row }));
+    const rows = shuffle(rowsForTopic(id)).map(row => ({ id, row }));
     return {
       fresh: rows.filter(({ row }) => !hasSeen(seen,row[0])),
       used: rows.filter(({ row }) => hasSeen(seen,row[0])),
@@ -600,10 +624,13 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
   return selected.map(({ id, row }) => formatQuestion(id, format, row));
 }
 
-function formatQuestion(id, format, [prompt, correct, ...rest]) {
+function formatQuestion(id, format, row, difficulty = row.difficulty) {
+  const [prompt, correct, ...rest] = row;
+  const base = { category: id, prompt, type: format, difficulty };
+  if (format === 'boolean') return { ...base, options: ['True', 'False'], correct: correct ? 0 : 1 };
   if (format === 'estimate') {
     const [unit, min, max] = rest;
-    return { category: id, prompt, type: format, correct, unit, min, max };
+    return { ...base, correct, unit, min, max };
   }
   if (format === 'order') {
     const sequence = [correct, ...rest];
@@ -611,18 +638,26 @@ function formatQuestion(id, format, [prompt, correct, ...rest]) {
     if (options.every((item, index) => item === sequence[index])) {
       options.push(options.shift());
     }
-    return { category: id, prompt, type: format, options, correct: sequence.map(item => options.indexOf(item)) };
+    return { ...base, options, correct: sequence.map(item => options.indexOf(item)) };
   }
-  const options = rest.length ? shuffle([correct, ...rest]) : ['True', 'False'];
-  return { category: id, prompt, type: format, options, correct: options.indexOf(correct) };
+  const options = shuffle([correct, ...rest]);
+  return { ...base, options, correct: options.indexOf(correct) };
+}
+
+// Specialist Knockout games use the level of each authored question too.
+// Shuffling within a tier keeps the draw varied across rematches.
+export function specialistLevelQuestion(category, format, level, seen, recent = new Set()) {
+  const options = shuffle((sources[format]?.[category] ?? []).filter(row => row.difficulty === level));
+  const row = options.find(([prompt]) => !recent.has(prompt) && !hasSeen(seen, prompt))
+    ?? options.find(([prompt]) => !recent.has(prompt)) ?? options[0];
+  return row && formatQuestion(category, format, row);
 }
 
 export function boardQuestion(category, format, level, seen) {
-  const sources = { choice: banks, boolean: trueFalse, estimate: estimates, order: orders };
   const ranks = boardQuestionOrder[category][format];
   const bank = sources[format][category];
   const candidates = level === 6
-    ? [boardExpert[category][format], ...(format === 'choice' ? difficultyQuestions.challenge.filter(([id]) => id === category).map(([, ...row]) => row) : [])]
+    ? [boardExpert[category][format], ...(format === 'choice' ? difficultyQuestions.challenge.filter(row => row[0] === category && row.difficulty === level).map(([, ...row]) => row) : [])]
     : ranks.filter((_, index) => Math.floor(index * 5 / ranks.length) + 1 === level).map(index => bank[index]);
   candidates.push(...(levelled[category]?.[format]?.[level] ?? []));
   if (format === 'choice') {
@@ -631,41 +666,27 @@ export function boardQuestion(category, format, level, seen) {
   }
   const shuffled = shuffle(candidates);
   const row = shuffled.find(([prompt]) => !hasSeen(seen,prompt)) ?? shuffled[0];
-  const question = formatQuestion(category, format, format === 'boolean' ? [row[0], row[1] ? 'True' : 'False'] : row);
-  return { ...question, difficulty: level };
+  return formatQuestion(category, format, row, level);
 }
 
-/**
- * So Close draws real-world measurement questions first, unseen before seen,
- * one category at a time for Mixed Bag. Categories with too few dedicated
- * prompts are topped up from the general estimate bank, never repeating a
- * question within the match.
- */
+const measurementRows = {};
+for (const row of soCloseBank) {
+  (measurementRows[row.category] ??= []).push(graded(row.difficulty, [row.prompt, row.answer, row.unit, row.min, row.max]));
+}
+
+// Dedicated measurements take priority within each freshness band. A used
+// prompt must wait even if the remaining fresh questions are all in one topic.
 export function makeSoCloseQuestions(category, count, seen = new Set(), includeChristmas = true) {
-  const allowed = row => (category === 'mixed' ? includeChristmas || row.category !== 'christmas' : row.category === category);
-  const pool = shuffle(soCloseBank.filter(allowed)).sort((a, b) => Number(hasSeen(seen, a.prompt)) - Number(hasSeen(seen, b.prompt)));
-  const picked = [];
+  const dedicated = drawFromTopics(category, count, seen, 'estimate', includeChristmas, id => measurementRows[id] ?? []);
+  if (count === 0) return [];
+  if (dedicated.length === count && !hasSeen(seen, dedicated.at(-1).prompt)) return dedicated;
+  const extra = makeQuestions(category, count + dedicated.length, seen, 'estimate', includeChristmas);
+  const candidates = [...dedicated, ...extra].sort((a, b) => Number(hasSeen(seen, a.prompt)) - Number(hasSeen(seen, b.prompt)));
   const used = new Set();
-  // Spread Mixed Bag across subjects: take round-robin from each category.
-  const byCategory = new Map();
-  for (const row of pool) byCategory.set(row.category, [...(byCategory.get(row.category) ?? []), row]);
-  const queues = shuffle([...byCategory.values()]);
-  while (picked.length < count && queues.some(queue => queue.length)) {
-    for (const queue of queues) {
-      const row = queue.shift();
-      if (!row) continue;
-      // Unseen prompts first: a seen prompt waits until no unseen one is left.
-      picked.push(row);
-      used.add(questionHistoryId(row.prompt));
-      if (picked.length === count) break;
-    }
-  }
-  picked.sort((a, b) => Number(hasSeen(seen, a.prompt)) - Number(hasSeen(seen, b.prompt)));
-  const questions = picked.map(row => ({ category: row.category, prompt: row.prompt, type: 'estimate', correct: row.answer, unit: row.unit, min: row.min, max: row.max }));
-  if (questions.length < count) {
-    const extra = makeQuestions(category, count * 2, seen, 'estimate', includeChristmas)
-      .filter(question => !used.has(questionHistoryId(question.prompt)));
-    questions.push(...extra.slice(0, count - questions.length));
-  }
-  return questions;
+  return candidates.filter(question => {
+    const id = questionHistoryId(question.prompt);
+    if (used.has(id)) return false;
+    used.add(id);
+    return true;
+  }).slice(0, count);
 }

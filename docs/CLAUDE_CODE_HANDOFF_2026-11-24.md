@@ -70,6 +70,13 @@ The owner wants more British presenter coverage across **all 18 existing games**
 ## Longer-term profiles, stats and pre-game introductions — design only
 
 The owner wants **optional returning-player accounts** that keep games played, wins, per-game stats and achievements, with an optional friendly player intro on the TV before each match. See [profile and stats brief](PLAYER_PROFILES_AND_STATS_ROADMAP.md) and [Issue #59](https://github.com/LCBlakey24-alt/jambaloop/issues/59). Guest join must remain fully functional. “8 wins in 20 completed games = 40% historic win rate” is not an evidence-backed “40% probability of winning this match”. Any comparison needs fair game-specific result definitions, sample sizes, privacy-by-default consent, separation of team/co-op results, secure storage/account linking and child-appropriate safeguards. This is **not an instruction to implement accounts now**; do not divert from current bugs, reconnects, phone simplicity or room-restart reliability.
+## Further planning added on 24 November — check latest PR status
+
+- [Next-wave detailed rulebook](GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) elaborates the existing Sketch Relay game, creator-owned Bank/traditional card games, proposed **Question Vault** [#49](https://github.com/LCBlakey24-alt/jambaloop/issues/49) and **Mystery Market** [#48](https://github.com/LCBlakey24-alt/jambaloop/issues/48), plus reuse-first memory/sound/caption packs.
+- These proposals are **not yet implemented**, do not increase the 18 playable-mode count, and must not divert work from live room recovery [#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) and TV-first controllers [#45](https://github.com/LCBlakey24-alt/jambaloop/issues/45).
+- [Bank design PR #47](https://github.com/LCBlakey24-alt/jambaloop/pull/47) remains separately tracked in this planning snapshot. Preserve the owner's 15-combined-card BANK-or-continue threshold and clarify all remaining gaps before implementation. Recheck open PR status at run time.
+- Do not auto-merge a docs PR merely because CI passes: Render deploys even docs-only commits to main and currently loses in-memory game rooms during restart. Schedule any merge appropriately.
+
 
 ## Coding and verification guardrails
 

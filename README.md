@@ -8,6 +8,11 @@ This development branch includes 26 games with a big-screen host, phone controll
 
 **Marble Race playtest** is available from the homepage game navigation or at `/marble-preview/`. Pick one of twelve marbles and race with three boosts and three jumps. Choose **Race with phones** for a two- to twelve-person race with a leader camera on the TV and a driver's-eye view on each phone. Solo practice fills the grid with three computer opponents. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
+Marble has its own square illustrated tile in the home shelf/grid, Grandstander
+lettering and teal/cream/mint/orange identity. Its practice and room pages offer
+an on-demand 61-second explanation film with Max/Poppy narration, English
+captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
+
 ## Development roadmap and coding handoff
 
 **28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.
@@ -18,7 +23,7 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 
 **Next priorities:** fix reproducible multiplayer bugs and room-restart risk ([#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41)); deepen Hot Potato and Spot the Bluff ([#40](https://github.com/LCBlakey24-alt/jambaloop/issues/40)); keep increasing original prompts and source-reviewed trivia with no-repeat coverage; then prototype distinctly different games in isolated PRs.
 
-**Design-only concept:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42). Bloodmoon is implemented; its current private-night rules are documented in [the Bloodmoon brief](docs/BLOODMOON_COUNCIL_DESIGN.md). Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
+**Design-only concept:** [Secret Suspects — true anonymous personal secrets](https://github.com/LCBlakey24-alt/jambaloop/issues/42). Bloodmoon is implemented; its current private-night rules are documented in [the Bloodmoon brief](docs/BLOODMOON_COUNCIL_DESIGN.md). **[Bank — the creator's original Higher or Lower/Joker card game](docs/BANK_CARD_GAME_DESIGN.md)** ([#46](https://github.com/LCBlakey24-alt/jambaloop/issues/46)) is design-only: not implemented, registered in the launcher or released. Its confirmed rules include Ace as 1, a one-use starting-card change, a target of 20 cards, the choice to BANK or keep going at exactly 15 combined cards (previous bank + current run), with no BANK after passing 15, a matching-rank pair ending the turn with no new cards, and a Joker wiping the saved bank. Remaining edge cases (including initial-card counting, a failed non-pair guess and the precise final victory count) require confirmation. Other traditional card games are listed in the roadmap, but must not become duplicate game tiles. Do not copy another programme's branding, scripts, cards, artwork or narration; an original experience and new-player tutorials are required.
 
 **Deployment warning:** the Render service was configured to auto-deploy `main` on commit (see [the historical status note](docs/STATUS_2026-11-25.md)); treat any merge as a possible restart until the current service configuration is checked. The game server stores rooms, votes and scores in process memory, so a live deployment can interrupt an active session and lose its room state. Finish game sessions before merging where possible and verify the exact Render commit has reached **Live** before announcing release.
 
@@ -31,6 +36,13 @@ All 26 games on this branch have a narrated how-to film with English captions. T
 ### Future feature — optional player profiles and lifetime game stats
 
 [Player profiles and statistics](docs/PLAYER_PROFILES_AND_STATS_ROADMAP.md) ([Issue #59](https://github.com/LCBlakey24-alt/jambaloop/issues/59)) are planned for a later phase, **not currently available**. If players choose to create accounts, they could see games completed, individual and team wins, per-game historic win rates with their match count, achievements and an optional end-of-night recap. A player could choose to show a small **opt-in** “form guide” on the TV before a game; this would be labelled **historical results, not a guaranteed chance to win**. Guests must always be able to join and play without an account. Private-by-default profiles, account deletion, age-appropriate design, secure identity and persistent storage all require review before implementation. Reliability and phone-controller improvements remain the current priority.
+
+### Next-wave design portfolio — planned only
+
+The [detailed game concepts and implementation priorities](docs/GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) describe **Question Vault** (limited yes/no cooperative deduction, [#49](https://github.com/LCBlakey24-alt/jambaloop/issues/49)), **Mystery Market** (fictional sealed bids, [#48](https://github.com/LCBlakey24-alt/jambaloop/issues/48)), a full **Sketch Relay** turn loop, and additional traditional card / visual-memory / original sound options. The document includes proposed scoring, TV-versus-phone contracts, content and testing gates. **None of these new games is live.**
+
+Priority stays with [single-screen mobile controls #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45), [room recovery #41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) and [existing social-game depth #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40). Build one distinct prototype at a time; reusable modes and content packs should not automatically become additional tiles.
+
 
 ## Play at home
 

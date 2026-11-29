@@ -2,8 +2,7 @@
 // centred one in front. The page behind takes on that game's identity, an
 // optional voice guide reads its introduction, and a TV remote (arrow keys),
 // swipe, scroll or click moves the shelf. Phones keep the tile grid.
-import { identityOf, identityVariables } from './game-identities.js';
-import { launcherCopy, tileArt } from './home-launcher.js';
+import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
 import { minimumPlayers } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
 import { duoRecordings } from './duo-recordings.js';
@@ -26,17 +25,25 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => `&#${char.
 function card([id, name], offset) {
   const distance = Math.abs(offset);
   const hidden = distance > CAROUSEL_REACH;
-  return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${identityVariables(id)};--offset:${offset};--distance:${distance}"
-    ${offset === 0 ? 'aria-current="true"' : ''} ${hidden ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${escapeHtml(name)}${offset === 0 ? ' (selected)' : ''}">
-    ${tileArt(id)}</button>`;
+  return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${distance}"
+    ${offset === 0 ? 'aria-current="true"' : ''} ${hidden ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${escapeHtml(name)}${launcherRoute(id) ? ' playtest' : ''}${offset === 0 ? ' (selected)' : ''}">
+    ${tileArt(id)}${launcherRoute(id) ? '<span class="marble-playtest" aria-hidden="true">Playtest</span>' : ''}</button>`;
 }
 
 /** Info for the centred game, set in that game's own face and colours. */
 export function carouselInfo([id, name, description], voiceOn) {
   const { kind, steps } = launcherCopy(id);
+  if (launcherRoute(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
+    <p class="carousel-kind">PLAYTEST · 2–12 players · Switchback Circuit</p>
+    <h2 class="carousel-name">Marble Race</h2><p class="carousel-description">${escapeHtml(description)}</p>
+    <ol class="carousel-steps">${steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+    <div class="carousel-actions"><a class="button primary" data-launcher-route href="${launcherRoute(id)}">Open playtest <span aria-hidden="true">→</span></a>
+      <a class="button outline" href="/marble-preview/room.html">Race with phones</a></div>
+    <small class="carousel-voice-note">Solo practice or race with phones · ← → or swipe to browse</small>
+  </div>`;
   const players = minimumPlayers(id);
-  return `<div class="carousel-info" data-mode="${id}" style="${identityVariables(id)}" aria-live="polite">
-    <p class="carousel-kind">${kind} · ${players}+ players · ${escapeHtml(identityOf(id).title)}</p>
+  return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
+    <p class="carousel-kind">${kind} · ${players}+ players · ${escapeHtml(launcherTheme(id).title)}</p>
     <h2 class="carousel-name">${escapeHtml(name)}</h2>
     <p class="carousel-description">${escapeHtml(description)}</p>
     <ol class="carousel-steps">${steps.slice(0, 3).map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
@@ -84,6 +91,6 @@ export function moveCarousel(root, list, index, voiceOn) {
 
 /** The static backdrop inherits the selected show's palette from the shelf. */
 export function themeHome(shell, mode) {
-  shell.dataset.carouselScheme = identityOf(mode).scheme;
-  shell.setAttribute('style', identityVariables(mode));
+  shell.dataset.carouselScheme = launcherTheme(mode).scheme;
+  shell.setAttribute('style', launcherVariables(mode));
 }

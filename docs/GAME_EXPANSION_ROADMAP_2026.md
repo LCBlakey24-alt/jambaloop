@@ -23,7 +23,7 @@ The game catalogue currently lists **18 modes** in `public/game-config.js`: Clas
 ## Additional ideas — keep in backlog, avoid unnecessary duplicate tiles
 
 1. **Doodle Detectives** — One player illustrates an unusual phrase and others identify it or discriminate among invented interpretations. **Initially evaluate as a distinctly labelled mode within a drawing-game collection**, not a new tile by default. Only split from Sketch Relay if live testing shows clearly different play rhythms and repeat value.
-2. **Risk Vault** — A no-trivia push-your-luck collection game: bank incremental rewards or risk losing a round's haul. **Conditional independent title** if prototype differs materially from Dice Rally's dice-based multipliers and cannot be a Dice Rally side mode.
+2. **Bank** — the creator's original higher/lower card game where a player may replace the initial face-up card **once**, predicts higher/lower with Ace = 1, can bank after two drawn cards, and races to **20 cards**. **At exactly 15 combined cards (saved bank + current run), choose BANK or continue to 20; past 15, BANK is unavailable** and the finishing stretch is compulsory. Drawing a matching-rank pair immediately ends the turn with no new cards, while only a Joker can wipe the existing bank. Full scoring, ties and turn rules require creator confirmation before implementation. See [Bank design brief](BANK_CARD_GAME_DESIGN.md) and [#46](https://github.com/LCBlakey24-alt/jambaloop/issues/46). **Risk Vault** remains an optional alternative only if it can demonstrate a genuinely distinct core mechanic; don't build both as duplicated push-your-luck modes.
 3. **Picture Perfect** — Spot alterations, missing items and hidden details across original/appropriately licensed visual scenes. **Independent candidate** because observation accuracy and tapping positions are unlike existing questions. Budget content creation, scene licensing and touch accuracy.
 4. **Case Closed** — Cooperative evidence investigation, suspect interviews and final theory submission. **Long-term narrative series**, distinct from Spot the Bluff's secret missing-prompt social deduction and from Escape Together's mechanical lock/puzzle flow. Start with one small original case before promising a library.
 
@@ -39,6 +39,13 @@ The game catalogue currently lists **18 modes** in `public/game-config.js`: Clas
 - **Date Night Quest** — two-player cooperative conversational journey, distinct from high-score trivia and dare selection.
 - **Story Chain** — original collaborative storytelling with secret creative constraints; consider overlap with Sketch Relay (text-only versus picture relay) and distinguish clearly.
 - **Would You Rather?**, **Never Have I Ever** and compatibility questions should start as content packs or closely integrated modes, not automatic additional game tiles.
+
+## Traditional and original card-game expansion — 24 November 2026
+
+- **Bank (creator's original game):** Priority candidate for a card-game category. Confirmed higher/lower selection, one-use opening-card replacement, higher/lower with Ace low, **20-card victory**, banking after two cards but **BANK or continue at exactly 15 total (bank + run), no banking beyond 15 combined cards**, a matching-rank pair ending the turn with no reward, and **a Joker wiping the existing bank**. Do not invent the remaining score, failed-guess, tie or deck rules. See [Bank design](BANK_CARD_GAME_DESIGN.md), [#46](https://github.com/LCBlakey24-alt/jambaloop/issues/46). **Planned only — no implementation or published tile**.
+- Other candidates to evaluate for unique phone/TV play: **Chase the Ace**, **Blackjack/21**, **Cheat** (claim/challenge), **Sevens** (suit sequences). Hold complex Rummy-style hand-management until phone readability is validated.
+- Card games should use a shared reusable deck engine only if it supports each game's distinct rules. Deck order and hidden cards must be server-private. All public cards, countdowns and standings belong on TV; the player's phone is a one-screen controller with an accessible alternate full-card description if the TV is unavailable.
+- Prioritise [the TV-first phone redesign #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45) and [room persistence #41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) before releasing new card-game modes.
 
 ## Newly proposed, distinct social games — 24 November 2026
 
@@ -77,6 +84,22 @@ Only **3 ElevenLabs narrator MP3s** are actually committed to main as of the pla
 - Treat account security, persistent database costs, privacy, deletion/export, children's protection and account-linked identity as prerequisites. Existing in-memory room reliability [#41](https://github.com/LCBlakey24-alt/jambaloop/issues/41) is a separate blocker.
 
 **Implementation priority: AFTER** the current multiplayer quality and [single-screen mobile redesign #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45). Do not begin building user accounts or add a new paid data store because this planning section exists.
+## Detailed game mechanics and next-wave portfolio — 24 November 2026
+
+The new [Next-wave Game Design Portfolio](GAME_CONCEPTS_NEXT_WAVE_2026-11-24.md) adds a playable first-pass loop, provisional scoring, TV-versus-phone responsibilities, privacy contracts, content targets and QA requirements to the strongest candidates. It gives Claude Code a detailed starting point, **not permission to publish a new mode without tests**.
+
+| Concept | Status | New player decision / uniqueness | Recommended treatment |
+| --- | --- | --- | --- |
+| **Question Vault** ([#49](https://github.com/LCBlakey24-alt/jambaloop/issues/49)) | New proposal | Cooperative limited yes/no questions to identify the Keeper's secret object | Prototype as distinct new game after reliability/mobile work |
+| **Mystery Market** ([#48](https://github.com/LCBlakey24-alt/jambaloop/issues/48)) | New proposal | Secretly allocate finite fictional bidding coins across mystery lots, win/lose net worth | Prototype as distinct new game after economy/balance review |
+| **Sketch Relay** | Already planned P1 | Alternate private drawings and interpretations, then TV chain reveal | Expand existing concept; do not duplicate Sketch Sprint |
+| **Bank** ([#46](https://github.com/LCBlakey24-alt/jambaloop/issues/46)) | Creator-owned, rules still being clarified | Higher/Lower predictions with first-card replace, Joker bank wipe and forced finish above 15 cards | Priority card-game prototype once remaining rules are confirmed |
+| **Chase the Ace, Cheat, Sevens, Blackjack/21** | Traditional-card shortlist | Swapping/lives, claim/challenge, public suit-building, dealer risk | Evaluate one by one, not four simultaneous untested tiles |
+| **Memory Gallery** | Picture Perfect sub-mode | Remember details from an original visual scene | Add as a pack/format, not a separate launcher tile |
+| **Sound Scene** | Quiz/audio question pack | Identify bundled original sounds or their sequence | Add as accessible quiz content, not a separate title |
+| **Caption Contest** | Punchline Party round type | Caption an original image anonymously and vote | Reuse Punchline Party's existing entry/vote pipeline |
+
+**Feature priorities remain:** P0 [room restart reliability #41](https://github.com/LCBlakey24-alt/jambaloop/issues/41), P0 [TV-first single-screen mobile UX #45](https://github.com/LCBlakey24-alt/jambaloop/issues/45), P1 [Hot Potato and Bluff improvements #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40), then source-backed content expansion and **one** tested new prototype at a time. All additions require their own state/rules tests and distinctive original identity. Future designs are not among the 18 current public modes.
 
 ## Content filtering, age and accessibility (design requirement)
 
@@ -141,3 +164,4 @@ The 397-metre track drops about 42 metres through nine sectors. Gravity and bank
 Room sessions use the existing Jambaloop host, QR origin and player keys. Race physics runs on the server. Phones send an action and the expected charge count. A reconnecting phone resumes its original marble with its actual remaining charges. After a heat the host or captain can open another starting grid or return everyone to the games-night lobby.
 
 A [side-by-side practice replay still](previews/marble-race-cameras.webp) shows the TV following the lead group as Magma’s phone approaches Tide. Open Marble Race from the homepage game navigation. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.
+**Fourteen additional proposals recorded:** the original six priority independent candidates and four backlog candidates, plus Secret Suspects, Bloodmoon Council, Question Vault and Mystery Market (all planning-only). Bank is tracked separately as the creator's original card-game design and is not implemented. Doodle Detectives remains a potential drawing-game sub-mode. None of the proposals listed in this roadmap is implied to be coded, published or live.

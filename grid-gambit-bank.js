@@ -1,7 +1,7 @@
 // Server-only question bank. Active questions are projected by grid-gambit.js.
 import { randomInt } from 'node:crypto';
 import { categories } from './public/game-config.js';
-import { questionHistoryId } from './public/question-history.js';
+import { hasSeenTriviaFact, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 
@@ -64,7 +64,7 @@ for (const row of [...olderRows, ...sourceRows]) {
   if (options.some(option => typeof option !== 'string' || !option.trim()) ||
       new Set(options.map(key)).size !== 4) continue;
   if (row.reviewStatus === 'source-reviewed' && (!row.source || !row.evidence || !row.verifiedOn)) continue;
-  const historyId = questionHistoryId(row.replaces ?? row.prompt);
+  const historyId = triviaFactId(row.replaces ?? row.prompt);
   catalogue.set(row.category + ':' + historyId, Object.freeze({
     ...row, distractors: Object.freeze([...row.distractors]), historyId,
   }));
@@ -116,15 +116,18 @@ function assign(cells, freshOnly) {
 }
 
 export function makeGridBoard(seen = new Set(), {includeChristmas = false} = {}) {
-  const seenRow = row => seen.has(row.historyId) || seen.has(row.prompt) || Boolean(row.replaces && seen.has(row.replaces));
-  const usedAnswers = new Set(gridQuestionCatalogue.filter(seenRow).map(row => answerKey(row.answer)));
+  // Resolve legacy phone hashes and raw room history once per board, before
+  // comparing candidates or ranking genres. Corrected stems keep both keys.
+  const played = seen.size ? new Set(gridQuestionCatalogue.filter(row =>
+    hasSeenTriviaFact(seen, row.prompt) || (row.replaces && hasSeenTriviaFact(seen, row.replaces)))) : new Set();
+  const usedAnswers = new Set(Array.from(played, row => answerKey(row.answer)));
   const genre = id => ['sports', 'football', 'nba', 'nfl', 'nhl', 'f1', 'olympics'].includes(id) ? 'sports'
     : ['entertainment', 'disney', 'superheroes'].includes(id) ? 'screen' : id;
   const groups = new Map();
   for (const topic of shuffle(topics)) {
     if (!includeChristmas && topic.category === 'christmas') continue;
     const group = genre(topic.category);
-    const freshLevels = topic.tiers.filter(rows => rows.some(row => !seenRow(row))).length;
+    const freshLevels = topic.tiers.filter(rows => rows.some(row => !played.has(row))).length;
     // Within a genre band, shuffle breaks freshness ties between specialist topics.
     if (!groups.has(group) || groups.get(group).freshLevels < freshLevels) groups.set(group, {topic, freshLevels});
   }
@@ -133,10 +136,10 @@ export function makeGridBoard(seen = new Set(), {includeChristmas = false} = {})
   const cells = selected.flatMap(topic => topic.tiers.map(tier => {
     // A previously used answer is a softer penalty than a previously asked
     // question. Different facts can legitimately have the same answer.
-    const rank = row => Number(seenRow(row)) * 4 + Number(usedAnswers.has(answerKey(row.answer))) * 2 +
+    const rank = row => Number(played.has(row)) * 4 + Number(usedAnswers.has(answerKey(row.answer))) * 2 +
       Number(row.reviewStatus !== 'source-reviewed');
     const rows = shuffle(tier).sort((a, b) => rank(a) - rank(b));
-    return {rows, fresh: rows.filter(row => !seenRow(row))};
+    return {rows, fresh: rows.filter(row => !played.has(row))};
   }));
   const picks = assign(cells, true) ?? assign(cells, false);
   if (!picks) throw new Error('Grid Gambit could not fill a distinct board.');

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {gridQuestionCatalogue, makeGridBoard} from '../grid-gambit-bank.js';
 import {levelled} from '../questions.js';
 import {questionHistoryId} from '../public/question-history.js';
+import {triviaFactId} from '../related-trivia-facts.js';
 
 const categories = [...new Set(gridQuestionCatalogue.map(q => q.category))];
 const bank = new Map(gridQuestionCatalogue.map(q => [q.category + ':' + q.prompt, q]));
@@ -107,4 +108,25 @@ test('when a documented question is fresh it leads its tier ahead of a fresh edi
   const news = board.find(col => col.category === 'news');
   assert.equal(news.questions.length, 6);
   for (const q of news.questions) assert.ok(q.source, q.prompt);
+});
+
+
+test('a differently worded chess clue from a phone or older room is already played on the grid', () => {
+  const retired = 'In chess, which piece can move diagonally any number of unobstructed squares?';
+  const bishop = gridQuestionCatalogue.find(row => row.prompt === 'Which chess piece can only ever move diagonally?');
+  const castle = gridQuestionCatalogue.find(row => row.prompt === 'What is the chess move called in which the king and a rook move in the same turn?');
+  assert.equal(bishop.historyId, triviaFactId(retired));
+  assert.equal(castle.historyId, triviaFactId('In chess, what is the special move involving the king and a rook called?'));
+  const other = gridQuestionCatalogue.find(row => row.category === 'games' && row.difficulty === bishop.difficulty && row.historyId !== bishop.historyId);
+  assert.ok(other);
+  for (const prior of [retired, questionHistoryId(retired), bishop.historyId]) {
+    const seen = othersSeen(['games', 'art', 'books', 'maths', 'language', 'animals']);
+    seen.add(prior);
+    for (const row of gridQuestionCatalogue) {
+      if (row.category === 'games' && row.difficulty === bishop.difficulty &&
+          row.historyId !== bishop.historyId && row.historyId !== other.historyId) seen.add(row.historyId);
+    }
+    const games = makeGridBoard(seen).find(col => col.category === 'games');
+    assert.equal(games.questions[bishop.difficulty - 1].historyId, other.historyId);
+  }
 });

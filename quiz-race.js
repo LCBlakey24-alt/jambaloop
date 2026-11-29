@@ -162,7 +162,8 @@ export function raceMovement(racer, fromMs, toMs) {
   return Math.max(0, distance);
 }
 
-export function createQuizRace(entries, questionPool, { length = 'medium', track = 'neon', difficulty = 'mixed', scale = 1, style = 'quiz' } = {}, now = 0) {
+export function createQuizRace(entries, questionPool, { length = 'medium', track = 'neon', difficulty = 'mixed', scale = 1, style = 'quiz', questionSeconds = style==='symbols'?4:12 } = {}, now = 0) {
+  if (![0,4,8,12,15,20,30,45,60,90,120].includes(questionSeconds)) throw new Error('Invalid answer timer');
   if (!raceStyles.includes(style)) throw new Error('Invalid race setup');
   if (!raceLengths[length] || !raceTracks.includes(track) || !raceDifficulties.includes(difficulty)) throw new Error('Invalid race setup');
   if (entries.length < 2 || entries.length > 12) throw new Error('Quiz Race needs 2 to 12 racers');
@@ -171,7 +172,7 @@ export function createQuizRace(entries, questionPool, { length = 'medium', track
     throw new Error('A valid multiple-choice question pool is required');
   }
   return {
-    lastWall: now, time: 0, length: raceLengths[length] * (scale > 0 ? scale : 1), course: length, track, difficulty, style, paused: false,
+    lastWall: now, time: 0, length: raceLengths[length] * (scale > 0 ? scale : 1), course: length, track, difficulty, style, questionSeconds, paused: false,
     finished: false, firstFinish: undefined, graceEnd: undefined,
     pool: questionPool, issued: new Set(), results: [],
     racers: new Map(entries.map(([key, player], i) => [key, {
@@ -191,22 +192,23 @@ function issueQuestion(race, racer, at) {
     : race.pool[(racer.questionIndex + racer.marker - 1) % race.pool.length];
   if (symbols) racer.lastTarget = item.target; else race.issued.add(item.prompt);
   racer.questionIndex++;
-  racer.question = { id: racer.questionIndex, item, started: at, deadline: at + (symbols ? symbolRace.window : raceQuestionWindow) };
+  racer.question = { id: racer.questionIndex, item, started: at, deadline: race.questionSeconds===0 ? 0 : at + (race.questionSeconds ?? (symbols?4:12))*1000 };
   return true;
 }
 
 export function submitRaceAnswer(race, key, { questionId, option, pass = false }, at = race.time) {
   const racer = race.racers.get(key);
   if (!racer || racer.finishedAt !== undefined || race.finished || race.paused || at < 3000) return { status: 409, error: 'This race is not accepting answers.' };
-  if (!racer.question || racer.question.id !== questionId || at >= racer.question.deadline) return { status: 409, error: 'This question is no longer active.' };
+  if (!racer.question || racer.question.id !== questionId || (racer.question.deadline && at >= racer.question.deadline)) return { status: 409, error: 'This question is no longer active.' };
   if (typeof pass !== 'boolean' || (pass && option !== undefined) || (!pass && (!Number.isInteger(option) || option < 0 || option >= racer.question.item.options.length))) {
     return { status: 400, error: 'Choose an answer or Pass.' };
   }
   const outcome = pass ? 'pass' : option === racer.question.item.correct ? 'correct' : 'wrong';
   const seconds = Math.max(0, at - racer.question.started) / 1000;
   const symbols = race.style === 'symbols';
-  if (symbols && pass) return { status: 400, error: 'Tap a symbol.' };
-  const effect = symbols ? symbolEffect(outcome, seconds) : boostEffect(outcome, seconds);
+  if (symbols && pass && race.questionSeconds!==0) return { status: 400, error: 'Tap a symbol.' };
+  const effect = symbols ? (pass?{...symbolRace.wrong}:symbolEffect(outcome,race.questionSeconds===0?symbolRace.correct.slowAfter:seconds*4/(race.questionSeconds??4)))
+    : boostEffect(outcome,race.questionSeconds===0?12:seconds*12/(race.questionSeconds??12));
   const sprint = outcome === 'correct' && racer.distance >= race.length * racePowers.sprintFrom;
   if (sprint) effect.amount *= racePowers.sprintBonus;
   // An armed boost pays out on this answer only: double speed if it is right, nothing if not.
@@ -296,7 +298,7 @@ export function advanceQuizRace(race, wall = race.lastWall) {
     for (const racer of race.racers.values()) {
       if (racer.finishedAt !== undefined) continue;
       racer.slip = a >= 3000 && running.some(ahead => ahead - racer.distance >= racePowers.slipFrom && ahead - racer.distance <= racePowers.slipTo);
-      if (racer.question && racer.question.deadline <= a) { timeoutQuestion(race, racer, racer.question.deadline); changed = true; }
+      if (racer.question && racer.question.deadline && racer.question.deadline <= a) { timeoutQuestion(race, racer, racer.question.deadline); changed = true; }
       if (issueQuestion(race, racer, a)) changed = true;
       if (b <= 3000) continue;
       const from = Math.max(a, 3000);
@@ -348,7 +350,7 @@ export function publicRaceState(race, key, isHost) {
   const sorted = racePlacings(race);
   const own = race.racers.get(key);
   return {
-    time: race.time, length: race.length, course: race.course, track: race.track, difficulty: race.difficulty, style: race.style,
+    time: race.time, length: race.length, course: race.course, track: race.track, difficulty: race.difficulty, style: race.style, questionSeconds: race.questionSeconds ?? (race.style==='symbols'?4:12),
     countdown: Math.max(0, 3000 - race.time), paused: race.paused, finished: race.finished,
     // The leader is into the last stretch: right answers are worth more for anyone in it.
     finalSprint: !race.finished && sorted[0]?.distance >= race.length * racePowers.sprintFrom,

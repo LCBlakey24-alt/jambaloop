@@ -1,5 +1,8 @@
 # Jambaloop for Fire TV
 
+For the official store release route, the current build/signing gaps and a draft listing, see
+[Fire TV Appstore preparation](../docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md).
+
 A small Android TV app: it opens the Jambaloop website full screen, set up as the TV (`?tv`), so the page is
 laid out at 1280 wide and scaled to the television. The games all run on the website, so the app does not need
 updating when the games change.

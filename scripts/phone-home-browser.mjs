@@ -43,6 +43,7 @@ try{
     const page=watch(await context.newPage(),'phone '+tag);
     await page.goto(site,{waitUntil:'domcontentloaded'});
     await page.locator('.phone-home #home-room-code').waitFor({timeout:15000});
+    await page.locator('.brand-intro').waitFor({state:'detached',timeout:8000});
     await page.evaluate(()=>document.fonts.ready);
     const fresh=await measure(page);
     assert.deepEqual(fresh,{overflow:0,page:0,wide:0,offscreen:[],small:[],tinyText:[],launcher:0,header:'none'},'the phone home is one screen at '+tag);
@@ -94,6 +95,7 @@ try{
     assert.equal(await browse.locator('.phone-home').count(),0);
     assert.ok(await browse.locator('#mode-pager').isVisible(),'the launcher is as it was');
     assert.ok(await browse.locator('.home-actions [data-action="join"]').isVisible());
+    await Promise.all([context.close(),guest.context().close(),browse.context().close()]);
   }
   console.log('PASS: the phone home is one screen at 390x844 and 360x740; Join, ?join=CODE and Resume land in the lobby with no site header; See the games still works');
 
@@ -101,10 +103,12 @@ try{
   const laptop=watch(await (await browser.newContext({viewport:{width:1280,height:800}})).newPage(),'laptop');
   await laptop.goto(site,{waitUntil:'domcontentloaded'});
   await laptop.locator('.carousel-card, .game-tile').first().waitFor({timeout:15000});
+  await laptop.locator('.brand-intro').waitFor({state:'detached',timeout:8000});
   assert.equal(await laptop.locator('.phone-home').count(),0,'no phone home on a laptop');
   for(const selector of ['body > .header','.home-intro [data-action="party"]','.home-intro [data-action="join"]','.home-tabs','.home-tv-link'])
     assert.ok(await laptop.locator(selector).first().isVisible(),selector+' is on the laptop home');
   await laptop.screenshot({path:'browser-screenshots/phone-home-laptop-1280x800.png'});
+  await laptop.context().close();
   console.log('PASS: the laptop home is the full launcher');
 
   // 7. The finish: the captain gets the next-game buttons and no "stay here" line; other players get the line.

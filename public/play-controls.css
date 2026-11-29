@@ -1,0 +1,20 @@
+/* Timer controls accompany the current game without covering its inputs. */
+.round-pace.phase-timer-bar { display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:38px; }
+.phase-timer-bar > span:first-child { font-size:13px;line-height:1.2; }
+.phase-timer-bar > strong { white-space:nowrap; }
+/* Keep the new clock strip legible across each game's artwork and text theme. */
+.host-screen > .phase-timer-bar { background:#141620; color:#fff; border-radius:8px; }
+.host-screen > .phase-timer-bar > .timer { color:inherit; }
+/* The fixed TV age badge keeps its corner; the live clock uses the space beside it. */
+.host-screen:has(> .tv-after-hours-badge) > .phase-timer-bar { padding-inline-end:clamp(216px,30dvh,520px); }
+.setup-dialog .answer-timer-toggle.is-off { grid-column:1 / -1; }
+[data-phase-controls] { display:grid;gap:12px; }
+[data-phase-controls][hidden] { display:none; }
+[data-supply-note] { font-size:12px;line-height:1.4;font-weight:400; }
+@media (max-width:600px) {
+  .round-pace.phase-timer-bar { gap:8px;justify-content:space-between;padding:3px 0; }
+  .phase-timer-bar .timer { flex:0 0 auto;font-size:17px; }
+  .phase-timer-bar .button { flex:0 0 auto; }
+  html.mobile-deck body.playing .game.player-only .phase-timer-bar > [data-action="clock"] { width:auto !important; flex:0 0 auto !important; min-width:100px; }
+  .host-screen:has(> .tv-after-hours-badge) > .phase-timer-bar { padding-inline-end:0; padding-block-start:clamp(42px,6dvh,84px); }
+}

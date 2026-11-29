@@ -116,6 +116,7 @@ export function gatherPhone(state, { escape, canDrive }) {
       <div class="actions"><button type="button" class="button primary" data-action="party-start" style="grid-column:1 / -1">Everyone’s in · Start the party</button></div>
       <button type="button" class="gather-skip" data-action="party-skip">Skip the intro</button>`
       : `<p>Waiting for ${captain} to start the party. Watch the TV.</p>`}
+    <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
 }
 
@@ -176,6 +177,7 @@ export function pickerPhone(state, { escape, canDrive }) {
       <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
       <button type="button" class="button outline picker-settings" data-action="picker-settings">${settingsLabel(state.picker.mode)}</button></div>` : ''}
     ${nightSwitch(state, canDrive)}
+    <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
 }
 

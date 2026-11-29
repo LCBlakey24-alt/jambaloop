@@ -73,14 +73,16 @@ try {
   const signature = page => page.evaluate(names => {
     const game = document.querySelector('.blood-game');
     const card = game.querySelector('.blood-role-card');
-    const captain = [...game.querySelectorAll('.blood-actions')].map(node => node.innerText.trim());
+    // Public captain controls are checked separately below; they reveal no role.
+    const captainSelector = '.blood-actions, .blood-clock-controls > [data-action="clock"]';
+    const captain = [...game.querySelectorAll(captainSelector)].map(node => node.innerText.trim());
     // Names, and the initials on avatars, are the only thing allowed to differ.
     const alike = text => names.reduce((value, name) => value.split(name).join('NAME'), text).replace(/^[A-Z]$/gm, 'INITIAL');
     // What is painted: content inside a closed role card is skipped, even though it still has a layout box.
     const shown = node => node.checkVisibility({ visibilityProperty: true }) && node.getBoundingClientRect().width > 0;
     // Each phone's Night Cipher puzzle is its own (dealt from a shuffled deck, not by role): compare its heading only.
     const ownPuzzle = node => node.closest('.blood-cipher') && !node.closest('summary');
-    const buttons = [...game.querySelectorAll('button')].filter(node => shown(node) && !node.closest('.blood-actions') && !ownPuzzle(node));
+    const buttons = [...game.querySelectorAll('button')].filter(node => shown(node) && !node.closest(captainSelector) && !ownPuzzle(node));
     const puzzleText = [...game.querySelectorAll('.blood-cipher > :not(summary)')].flatMap(node => node.innerText.split('\n').map(line => line.trim()));
     return {
       heading: game.querySelector('.blood-head h1')?.textContent,
@@ -100,7 +102,12 @@ try {
   const compare = async label => {
     await phones[0].page.waitForTimeout(700);
     const seen = [];
-    for (const { player, page } of phones) seen.push({ role: player.role, view: await signature(page) });
+    for (const { player, page } of phones) {
+      const own = await snap(player.key);
+      assert.equal(await page.locator('.blood-clock-controls > [data-action="clock"]').count(),
+        Number(Boolean(own.isCaptain && own.ends)), `${label}: only the captain gets Pause while the timer is running`);
+      seen.push({ role: player.role, view: await signature(page) });
+    }
     for (const { role, view } of seen) {
       assert.ok(view.overflow <= 1, `${label}: no sideways scroll on the ${role} phone`);
       if (view.card) assert.equal(view.card.open, false, `${label}: the ${role} card is closed`);

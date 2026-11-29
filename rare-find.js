@@ -78,7 +78,7 @@ function scoreRareRound(room){
 
 export function startRareRound(room,publish){
  if(room.index===0)room.rarePlayed=new Set();
- const prompt=selectRarePrompt(room.seen,room.rareScoring,room.rarePlayed);
+ const prompt=selectRarePrompt(room.seen,room.rareScoring,room.rarePlayed,room.questionDifficulty);
  room.rarePlayed.add(prompt.id);
  room.seen.add(prompt.historyId);
  room.seen.add('rarefind:'+prompt.id);

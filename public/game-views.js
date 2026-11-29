@@ -1,3 +1,4 @@
+import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
 import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES } from './game-config.js';
@@ -143,11 +144,11 @@ function partySummary(state) {
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
-    case 'debate': return 'Two speaking turns each · one minute per pitch · secret audience vote';
+    case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
     case 'moreless': return `${rounds} · ${moreLessDifficultyLabel(state.moreLessDifficulty)} · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
     case 'topanswers': return `${counted(state.total, 'live room poll')} · choose then predict · 3+ players`;
     case 'brain': return `${counted(state.total, 'logic level')} · two lives each · points increase as you climb`;
-    case 'potato': return state.total > 1 ? `${state.total} potatoes · ${counted((state.potatoSeconds ?? 120) / 60, 'minute')} each · fewest catches wins` : `One shared ${(state.potatoSeconds ?? 120) / 60}-minute countdown`;
+    case 'potato': return state.potatoSeconds===0?'Untimed practice · host ends each potato · no winner or stars':state.total > 1 ? `${state.total} potatoes · ${counted((state.potatoSeconds ?? 120) / 60, 'minute')} each · fewest catches wins` : `One shared ${(state.potatoSeconds ?? 120) / 60}-minute countdown`;
     case 'bluff': return `${rounds} · one secret bluff a round · ${state.bluffDiscussion ? 'discuss, then vote privately' : 'private voting'}`;
     case 'punchline': case 'cards': return `${rounds} · private voting`;
     case 'spotlight': return state.playerCount ? `${counted(state.playerCount * state.total, 'contestant round')} · ${counted(state.total, 'turn')} each` : `${counted(state.total, 'turn')} each as contestant`;
@@ -155,7 +156,7 @@ function partySummary(state) {
     case 'samepage': return `${rounds} · score by matching answers`;
     case 'sketch': return `${rounds} · one artist draws, everyone else guesses`;
     case 'bloodmoon': return 'Secret roles · vampires bite by night, the village votes by day';
-    case 'catchup': return 'One side sets a target against the clock, the other chases it, then they swap';
+    case 'catchup': return phaseSeconds(state,'turn',60)?'One side sets a target against the clock, the other chases it, then they swap':'Untimed legs · host or captain ends each leg · sides swap';
     case 'shade': return 'One clue-giver a round, up to 8 rounds · three one-word clues a round';
     case 'dontlook': return 'Three rounds: speaking only, actions only, then anything goes';
     default: return rounds;
@@ -200,9 +201,9 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
-  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–12 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : '12 seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
+  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–12 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : state.raceQuestionSeconds===0?'No answer timer · race continues':(state.raceQuestionSeconds??12)+' seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
-    ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}
+    ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
     ${!race && state.scoring ? `<small>${state.scoring.base} base pts${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
@@ -251,7 +252,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     <div class="ready-actions"><button class="button outline" data-action="ready-toggle" aria-label="I’m ready" aria-pressed="${Boolean(state.player.ready)}">
       ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
     ${playerGuide}
-    ${canControl ? `<div class="actions phone-lobby-captain">${start}<div class="phone-lobby-more">${phoneConfig}</div></div>` : ''}</div>`;
+    ${canControl ? `<div class="actions phone-lobby-captain">${start}<div class="phone-lobby-more">${phoneConfig}</div></div>` : ''}
+    <div class="room-install-offer" data-install-slot hidden></div></div>`;
   }
 
   const transfer = state.players.length > 1 ? `<form id="captain-form" class="captain-form"><label>Change captain<select name="player">${state.players.map(player =>

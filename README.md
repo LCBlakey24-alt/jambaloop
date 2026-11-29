@@ -19,6 +19,8 @@ captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART
 
 ## Development roadmap and coding handoff
 
+**29 November playtest follow-up:** [Timer controls, strict difficulty bands, detailed So Close results, guide-picture recovery and phone installation](docs/PLAYTEST_CONTROLS_AND_PRESENTATION_2026-11-29.md). So Close/Way Off quick starts now use Easy with no timer. The update also adds the skippable Rookie Quest opening and [official Fire TV Appstore preparation](docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md). Verify the merged and live commits separately before announcing availability.
+
 **29 November accessibility update:** [Easier More or Less, normal Marble Host entry and screen transitions](docs/GAME_ACCESSIBILITY_UPDATE_2026-11-29.md), including source review, verification and the next playtest feedback. Check the PR and deployment status before calling branch changes live.
 
 **28 November continuation review:** [Current branch, fixes, verification and next work](docs/CODEX_CONTINUATION_REVIEW_2026-11-28.md). This review combines the latest Marble Race work with the separate games-night launch fixes. The older snapshots below describe earlier releases.
@@ -40,6 +42,8 @@ For the next coding session, read [**CLAUDE.md**](CLAUDE.md) and the [dated Clau
 The [full-match narration and original two-presenter roadmap](docs/FULL_MATCH_NARRATION_AND_DUO_ROADMAP.md) ([Issue #61](https://github.com/LCBlakey24-alt/jambaloop/issues/61)) records the original plan. This branch now includes recorded Double Act introductions, game guides and selected public stage and prompt narration. TV hosts the voice with matching on-screen writing/captions; phones stay quiet, simple controllers. The two presenters are original characters. Private roles, ballots and clues remain excluded from public narration.
 
 The 27 previously registered games retain their narrated how-to films with English captions. Bank has an original illustrated guide and written rules, with optional device speech where available; it does not claim a newly recorded film or presenter performance. The game setup offers an on-demand preview. The host TV can also play the guide before the group starts. The production sources and rebuild instructions are in [the film library](scripts/show-films/README.md).
+
+If a guide's audio plays with a blank picture, **Picture not showing?** switches to synchronised illustrations from that film. Sustained blank-picture checks can also recover automatically; narration, captions and playback time stay together. See [guide-picture recovery and its physical Fire TV verification limit](docs/GUIDE_PICTURE_RECOVERY_2026-11-29.md).
 
 ### Future feature — optional player profiles and lifetime game stats
 

@@ -1,3 +1,6 @@
+import {onlyTvMovesOn} from './captain-controls.js';
+import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
+import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
@@ -6,11 +9,13 @@ import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { bankView } from './bank-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
+import {showBrandIntro} from './brand-intro.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import {soCloseView,numberWheelRows,soCloseRevealView,estimateRoundStake} from './so-close-view.js';
-import {revealFrame as soCloseFrame, stageFrame as soCloseStage} from './so-close-reveal.js';
+import {presentationFrame as soCloseFrame} from './so-close-reveal.js';
+import {createRulerMotion} from './so-close-ruler.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -48,7 +53,7 @@ import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
-import { playChiptune, playCue, playTick, playTowerImpact } from './sound-cues.js';
+import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
@@ -179,6 +184,14 @@ let boardDisplay;
 let boardModule;
 let renderedPhase;
 let lastSoCloseCue;
+let lastSoCloseRound;
+const soCloseRuler = createRulerMotion({
+  now:() => Date.now() + offset,
+  reducedMotion:prefersReducedMotion,
+  soundEnabled:() => Boolean(session?.host && soundEnabled && !reconnecting && document.visibilityState === 'visible'),
+  onTick:({landing}) => playRulerTick(sound, landing),
+  onStep:() => updateSoCloseReveal(),
+});
 let categoryGroup = 0;
 let homeFilter = 'all';
 let homePage = 0;
@@ -307,7 +320,7 @@ function updateQuizRaceVisuals() {
     set('[data-race-speed-value]',(current?.speed??1).toFixed(2)+'×');
     set('[data-race-position]',own.position+' / '+state.playerCount);
     set('[data-race-speed]',(current?.speed??1)>1.04?'BOOSTING':(current?.speed??1)<.96?'SLOWED':current?.slip?'SLIPSTREAM':'CRUISING');
-    if(own.question)set('[data-race-deadline]',Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s');
+    if(own.question)set('[data-race-deadline]',own.question.deadline?Math.max(0,Math.ceil((own.question.deadline-sim)/1000))+'s':'No timer');
   }
   // Standings rows exist on the broadcast only; phones spend their frame budget on driving.
   const rows=session.host ? app.querySelectorAll('[data-race-rank]') : [];
@@ -480,7 +493,7 @@ function openDialog(mode, value, gameMode, quizId) {
     // From the lobby carousel, settings open on the game being browsed.
     const selectedMode = quizId ? 'classic' : configured ? gameMode ?? state.mode : gameMode ?? 'classic';
     const raceSetup = configured && state.mode === 'quizrace' ? state : {}; 
-    const seconds = configured ? state.seconds : 20;
+    const seconds = configured && state.mode===selectedMode ? state.seconds : isEstimateShow(selectedMode)?0:20;
     const scoring = configured && state.scoring ? state.scoring : defaultScoring(seconds);
     const interval = configured ? state.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
     const intervalLabels = { 0: 'Final scores only', 1: 'Every question', 3: 'Every 3 questions', 5: 'Every 5 questions' };
@@ -504,24 +517,30 @@ function openDialog(mode, value, gameMode, quizId) {
     <div class="explainer-slot">${setupPreview(selectedMode, Boolean(gameMode))}</div>
     <div class="quiz-source advanced-setting" id="quiz-source"><label>Question source<select name="quiz">${selected(quizChoices, selectedQuiz)}</select></label>
       <button type="button" class="button outline small" data-action="library">My quizzes</button></div>
-    <label id="difficulty-field">Difficulty<select name="difficulty">${selected(difficulties, configured ? state.difficulty : 'standard')}</select></label>
+    <label id="difficulty-field">Question mix<select name="difficulty">${selected(difficulties, configured ? state.difficulty : 'standard')}</select></label>
+    <label id="question-band-field">Question difficulty<select name="questionDifficulty">${selected(questionDifficulties,configured && state.mode===selectedMode ? state.questionDifficulty??'mixed' : isEstimateShow(selectedMode)?'easy':'mixed')}</select><small data-supply-note aria-live="polite"></small></label>
+    <label data-sketch-difficulty hidden>Drawing difficulty<select name="sketchDifficulty">${selected([['mixed','Mixed drawing prompts'],['easy','Easy · objects and places'],['standard','Medium · simple scenes'],['challenge','Hard · detailed scenes']],configured?state.sketchDifficulty??'mixed':'mixed')}</select></label>
+    <fieldset data-phase-controls hidden><legend>Round timers</legend></fieldset>
     <div class="form-row"><label id="category-field">Category<select name="category">${selected(categories, value ?? 'mixed')}</select></label>
     <label><span id="count-label">Questions</span><select name="count" aria-labelledby="count-label"></select></label>
-    <label>Time per question<select name="seconds">${selected([15, 20, 30, 45, 0].map(value => [value, value ? value + ' seconds' : 'No timer']), seconds)}</select></label></div>
+    <label class="answer-timer-toggle">Answer timer<select name="timerEnabled">${selected([['off','Off · no timer'],['on','On']],seconds?'on':'off')}</select></label><label>Time per question<select name="seconds">${selected([...answerDurations, 0].map(value => [value, value ? value + ' seconds' : 'No timer']), seconds)}</select></label></div>
     <input type="hidden" name="format" value="${configured ? state.format : 'mixed'}">
     <fieldset class="format-picks" id="format-field"><legend>Question types <small>Tick as many as you like</small></legend>
       <div class="format-picks-grid">${questionTypes.map(([id, name]) => `<label><input type="checkbox" name="questionType" value="${id}" ${formatTypes(configured ? state.format : 'mixed').includes(id) ? 'checked' : ''}><span>${name}</span></label>`).join('')}</div>
       <small class="error format-picks-note" id="format-note" aria-live="polite"></small></fieldset>
     <fieldset id="race-setup" class="race-setup"><legend>Quiz Race</legend><div class="form-row">
       <label>Race type<select name="raceStyle">${selected([['quiz','Quiz · answer questions'],['symbols','Symbol Dash · tap the matching symbol']],raceSetup.raceStyle ?? 'quiz')}</select></label>
+      <label>Answer timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
+      <label>Time to answer<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds|| (raceSetup.raceStyle==='symbols'?4:12))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
       <label>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Difficulty<select name="raceDifficulty">${selected([['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed']],raceSetup.raceDifficulty ?? 'mixed')}</select></label>
       <label>Format<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
-      <small>2–12 racers. Multiple-choice questions appear privately on phones. Fast correct answers boost speed. Easy uses levels 1–2, Medium 3–4 and Hard 5–6.</small></fieldset>
+      <small>2–12 racers. Multiple-choice questions appear privately on phones. Correct answers boost speed; timed play rewards quicker answers. With the timer Off, answer or pass while the race continues. Quiz difficulty uses Easy levels 1–2, Medium 3–4 and Hard 5–6. Symbol Dash changes grid complexity.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && state.mode==='potato' ? state.total : 1)}</select></label>
-      <label>Timer per potato<select name="potatoSeconds">${selected([[60,'1 minute'],[120,'2 minutes'],[180,'3 minutes']], configured && state.potatoSeconds || 120)}</select></label>
+      <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && state.potatoSeconds===0?'off':'on')}</select></label>
+      <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && state.mode==='potato' ? state.potatoSeconds??120 : 120)}</select></label>
     </fieldset>
     <fieldset id="bank-setup" hidden><legend>Bank card game</legend><div class="form-row">
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && state.mode === 'bank' ? state.bankTarget ?? 20 : 20)}</select></label>
@@ -576,11 +595,13 @@ function openDialog(mode, value, gameMode, quizId) {
     let explained = selectedMode;
     let boardCapEdited = configured && state.mode === 'board';
     let scoringEdited = Boolean(configured && state.scoring);
+    const updateSupply=createSupplyUpdater(form,configured?state:undefined);
     const update = (event) => {
       const game = form.elements.mode.value;
       if (explained !== game) {
         form.querySelector('.explainer-slot').innerHTML = setupPreview(game, true);
         if (event?.target?.name === 'mode') {
+          if(isEstimateShow(game))form.elements.seconds.value='0';
           const preferred = defaultPlayStyle(game);
           form.querySelector('[name="playStyle"][value="' + preferred + '"]').checked = true;
         }
@@ -615,6 +636,7 @@ function openDialog(mode, value, gameMode, quizId) {
       }
       form.querySelector('#format-note').textContent = formatNote;
       form.elements.format.value = soClose ? 'estimate' : race || grid ? 'choice' : formatId(ticked);
+      if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
       scoreFields.hidden = !canSetScore(game);
@@ -718,6 +740,7 @@ function openDialog(mode, value, gameMode, quizId) {
           return `<span style="--tile:${color}" title="${escape(tile.label)}">${tile.index}</span>`;
         }).join('');
       }
+      updatePlayControls(form,game,configured?state:undefined,event);
       const format = form.elements.format.value;
       const scoringNote = format === 'estimate' ? 'Closest guesses receive equal base points.'
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
@@ -727,7 +750,7 @@ function openDialog(mode, value, gameMode, quizId) {
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
         ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
-        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker has up to sixty seconds. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? 'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.' : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
+        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
         : custom ? 'Uses every question in the saved quiz in its authored order.'
         : curated ? 'A curated mixed-topic pack with multiple-choice questions.' : board
@@ -736,6 +759,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'dice' ? 'Two dice set the points multiplier for each question. ' + scoringNote
         : game === 'knockout' ? 'Wrong or missed answers cost a life. Six levels of ten questions that get harder; it runs until one player is left, with a closest-number decider after question 60.'
         : game === 'showdown' && style === 'teams' ? 'Highest average per player wins one round point. A tie earns none.' : scoringNote;
+      updateSupply();
     };
     form.addEventListener('click', event => {
       const more = event.target.closest('[data-more-settings]');
@@ -1028,7 +1052,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -1165,16 +1189,16 @@ function phaseCaption(s) {
     'rare-review': 'Host reviewing unusual Rare Find answers',
     'rare-reveal': 'Real Rare Find answer reveal',
     'party-potato': 'Potato in play',
-    'potato-break': 'Potato caught',
+    'potato-break': s.party?.practice?'Practice potato ended':'Potato caught',
     'shade-clue': 'First word',
     'shade-clue2': 'Second word',
     'shade-clue3': 'Third word',
     'shade-reveal': 'The square revealed',
     'look-ready': 'Guesser, turn around',
-    'look-turn': 'The clock is running',
+    'look-turn': s.ends?'The clock is running':'Guessing turn · no timer',
     'look-result': 'Turn result',
     'catch-ready': 'Sides get ready',
-    'catch-leg': 'The clock is running',
+    'catch-leg': s.ends?'The clock is running':'Answer at your pace',
     'catch-result': 'Round result',
     'blood-roles': 'Secret roles dealt',
     'blood-night': 'Night: choose on your phone',
@@ -1216,7 +1240,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && ((s.ends && ['question', 'party-potato'].includes(s.phase)) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||!onlyTvMovesOn(s.mode,s.phase)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1252,9 +1276,16 @@ function render(s) {
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
   } else if (s.party) {
-    body = partyView(s, { host, canControl, escape, icons, reply: partyReply });
+    body = partyView(s, { host, canControl, escape, icons, reply: partyReply, pauseButton });
+    const phaseTimer=phaseTimerField(s.mode,s.phase);
+    if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
+      const clock=body.includes('id="timer"')?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';
+      body=`<div class="round-pace phase-timer-bar">${clock?`<span>${escape(phaseTimer.label)}</span>`:''}${clock}${pauseButton}</div>`+body;
+    }
+    if(s.mode==='potato' && s.party.practice && s.phase==='party-potato' && canControl)body=`<div class="round-pace"><strong>Untimed practice · no winner or stars</strong><button class="button outline small" data-action="advance">End practice potato</button></div>`+body;
+
     if (s.phase === 'party-potato' && pauseButton) body = `<div class="round-pace">${pauseButton}</div>` + body;
-    if (s.phase === 'party-potato' && !host) timer = '<span class="timer potato-timer" id="timer"></span>';
+    if (s.phase === 'party-potato' && !host && s.ends) timer = '<span class="timer potato-timer" id="timer"></span>';
     // Catch Up: the seconds left in a leg are on every phone, not only the TV.
     if (s.phase === 'catch-leg' && !host && s.ends) timer = '<span class="player-timer" aria-label="Time remaining"><span class="player-timer-label">TIME LEFT</span><span class="timer" id="timer"></span></span>';
   } else if (s.phase === 'lobby' && s.picker && s.gathering) {
@@ -1603,21 +1634,34 @@ function render(s) {
 
 function updateSoCloseReveal(s=state){
   const target=document.querySelector('#so-close-frame');
-  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal')return;
-  const frame=soCloseStage(soCloseFrame(s.estimateReveal,Date.now()+offset),s.estimateReveal);
-  const key=frame.kind+'/'+frame.shown;
+  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal'){
+    soCloseRuler.stop();
+    lastSoCloseRound=undefined;
+    return;
+  }
+  const at=Date.now()+offset;
+  const frame=soCloseFrame(s.estimateReveal,at,prefersReducedMotion());
+  const key=frame.kind+'/'+frame.shown+'/'+Boolean(frame.static);
   if(target.dataset.frame===key)return;
   target.dataset.frame=key;
   target.innerHTML=soCloseRevealView(s,frame,Boolean(session?.host),escape);
+  if(session?.host)soCloseRuler.attach(target.querySelector('[data-estimate-ruler]'),s,frame);
+  else soCloseRuler.stop();
   const done=frame.kind==='winner';
   if(done&&(session?.host?(s.estimateGuesses??[]).some(row=>row.won):s.answerCorrect))
     celebrate(`${s.code}/${s.game}/${s.index}/soclose`,{source:target.closest('.game'),intensity:session?.host?.8:.4});
   const actions=target.parentElement.querySelector('.so-close-reveal-actions');
   if(actions){actions.querySelector('[data-action="estimate-reveal-skip"]').hidden=done;actions.querySelector('[data-action="advance"]').hidden=!done;}
-  const cueKey=s.code+'/'+s.game+'/'+s.index+'/'+key;
+  const round=s.code+'/'+s.game+'/'+s.index+'/'+s.estimateReveal.starts;
+  const fresh=lastSoCloseRound!==round||lastSoCloseCue===undefined;
+  lastSoCloseRound=round;
+  const cueKey=round+'/'+key;
   if(lastSoCloseCue!==cueKey){
     lastSoCloseCue=cueKey;
-    if(session?.host&&soundEnabled)playCue(sound,s.mode,'estimate-'+frame.kind);
+    // New mounts seek silently into an existing reveal. Needle clicks replace
+    // the old repeated guess melody; the actual/winner still get their cues.
+    if(session?.host&&soundEnabled&&frame.kind!=='guesses'
+      &&(!fresh||(frame.kind==='opening'&&at-s.estimateReveal.starts<300)))playCue(sound,s.mode,'estimate-'+frame.kind);
   }
 }
 
@@ -1643,6 +1687,7 @@ function updateCeremony() {
 function updateTimer() {
   const timer = document.querySelector('#timer');
   if (!timer || !state) return;
+  if(!state.ends){timer.textContent='No timer';timer.classList.remove('urgent');return;}
   const remaining = Math.max(0, state.ends - (state.pausedAt || Date.now() + offset));
   const secondsLeft = Math.ceil(remaining / 1000);
   const timeLabel = state.phase === 'party-potato'
@@ -1994,7 +2039,7 @@ function soundMoments(before, next) {
   // Cards going down: the trolley's track cards, and party answers being turned over.
   if (next.phase === 'party-placed') playSfx(sound, 'card-place-1', { volume: 0.7 });
   if (next.phase === 'party-reveal' && ['cards', 'punchline', 'tracks'].includes(next.mode)) playSfx(sound, 'card-slide', { volume: 0.6 });
-  if (next.mode === 'potato' && before.phase === 'party-potato' && next.phase !== 'party-potato') playSfx(sound, 'sizzle', { volume: 0.6 });
+  if (next.mode === 'potato' && !next.party?.practice && before.phase === 'party-potato' && next.phase !== 'party-potato') playSfx(sound, 'sizzle', { volume: 0.6 });
 }
 
 function showGameError(error) {
@@ -3036,7 +3081,7 @@ document.addEventListener('click', async event => {
       await api('/' + current.code + '/roll', { index: state.index, game: state.game });
       await refresh();
     } else if (action === 'advance') {
-      await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion });
+      await api('/' + current.code + '/advance', { phase: state.phase, index: state.index, game: state.game, lobbyVersion: state.lobbyVersion, clockVersion:state.clockVersion });
       await refresh();
     } else if (['answer', 'submit-special'].includes(action) && !answerIsPending(state) && state.phase === 'question' && state.selection === undefined) {
       const questionVersion = Number(button.closest('[data-question-version]')?.dataset.questionVersion);
@@ -3132,7 +3177,7 @@ function stepCarousel(delta) {
 
 function carouselInput(event) {
   const carousel = app.querySelector('#game-carousel');
-  return !session && !dialog.open && carousel && !carousel.hidden && carousel.offsetParent !== null
+  return !session && !document.querySelector('dialog[open]') && carousel && !carousel.hidden && carousel.offsetParent !== null
     && !event.target.closest?.('input, textarea, select, [contenteditable="true"]');
 }
 // Left/right arrow keys turn the shelf. On the TV (a remote's left/right) only while a game on it, or one of
@@ -3209,6 +3254,7 @@ else if (code) {
   if (remembered) startSession(remembered);
   else openDialog('join', code);
 }
+showBrandIntro({hasSession:Boolean(saved || session), screenCheck:Boolean(screenCheck)});
 function reconnectNow() {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 15000) stream.abort();

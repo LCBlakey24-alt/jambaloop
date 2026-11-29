@@ -1,3 +1,4 @@
+import {phaseSeconds} from './public/play-controls.js';
 // Catch Up: an original two-sided quick-fire chase. One side runs: it has a
 // fixed time to answer as many questions as it can and set a target. The other
 // side then gets the same time and fresh questions to beat that target. Then
@@ -34,7 +35,7 @@ const active = party => chasing(party) ? 1 - runner(party) : runner(party);
 
 function nextQuestion(room) {
   const party = room.party;
-  if (!party.pool.length) party.pool = shuffle(makeQuestions(room.category ?? 'mixed', 400, room.seen, 'choice', room.includeChristmas));
+  if (!party.pool.length) party.pool = shuffle(makeQuestions(room.category ?? 'mixed', 400, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty));
   party.question = party.pool.shift();
   room.seen.add(party.question.prompt);
   party.step++;
@@ -53,6 +54,7 @@ export function startCatchUp(room, publish) {
 }
 
 function startLeg(room, publish) {
+  room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
   party.count = 0;
   party.last = undefined;
@@ -60,7 +62,8 @@ function startLeg(room, publish) {
   nextQuestion(room);
   room.phase = 'catch-leg';
   room.opened = Date.now();
-  room.ends = room.opened + CATCH_UP_SECONDS * 1000;
+  const seconds = phaseSeconds(room, 'turn', CATCH_UP_SECONDS);
+  room.ends = seconds ? room.opened + seconds * 1000 : 0;
   watchDeadline(room, () => expireCatchUp(room, publish));
   publish(room);
 }
@@ -153,7 +156,7 @@ export function publicCatchUp(room, key) {
   // The question goes to everyone, never with its answer key.
   const question = playing && party.question ? { prompt: party.question.prompt, options: party.question.options, category: party.question.category, difficulty: party.question.difficulty } : undefined;
   return {
-    type: 'catchup', leg: party.leg, round: round(party), rounds: CATCH_UP_ROUNDS, seconds: CATCH_UP_SECONDS,
+    type: 'catchup', leg: party.leg, round: round(party), rounds: CATCH_UP_ROUNDS, seconds: phaseSeconds(room, 'turn', CATCH_UP_SECONDS),
     chasing: chasing(party), runner: runner(party), turn, step: party.step,
     sides: party.sides.map(side => ({ id: side.id, name: side.name, colour: side.colour, wins: party.wins[side.id], members: side.keys.filter(other => room.players.has(other)).map(seat) })),
     count: playing || room.phase === 'catch-result' ? party.count : undefined,

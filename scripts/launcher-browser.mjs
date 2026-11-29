@@ -24,6 +24,9 @@ await mkdir('browser-screenshots',{recursive:true});
 async function checkCarousel(page,width,height,posters){
   const cards=page.locator('#game-carousel .carousel-card');
   await cards.first().waitFor({timeout:15000});
+  // Raw keyboard/pointer events do not auto-wait for a modal as locator.click
+  // does. Let the real publisher ident finish before exercising the shelf.
+  await page.locator('.brand-intro').waitFor({state:'detached'});
   await page.evaluate(()=>document.fonts.ready);
   assert.equal(await cards.count(),modes.length,'Every game sits on the shelf');
   const centre=()=>page.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');

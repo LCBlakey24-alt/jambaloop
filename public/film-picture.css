@@ -1,0 +1,41 @@
+/* The shared video/illustration surface owns one soundtrack and one clock. */
+.film-player { min-width:0; min-height:0; display:flex; flex-direction:column; gap:0; }
+.film-screen { position:relative; min-width:0; min-height:0; background:#080b13; }
+.film-screen video { display:block; width:100%; }
+.film-still { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#080b13; pointer-events:none; }
+.film-player.is-illustrated .film-screen video { visibility:hidden; }
+.film-player .film-screen .film-caption { position:absolute; left:5%; right:5%; bottom:4%; width:fit-content; max-width:90%; margin:0 auto; padding:.22em .45em; background:#000d; color:#fff; font:500 clamp(14px,2.2vw,27px)/1.35 'House Sans',sans-serif; white-space:pre-line; text-align:center; pointer-events:none; }
+.film-help { display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; padding:6px 10px; color:#fff; background:#080b13; }
+.film-help button, .film-controls button { min-height:40px; border:1px solid #8b99b2; border-radius:7px; padding:6px 10px; background:#172137; color:#fff; font:700 14px/1.2 'House Sans',sans-serif; cursor:pointer; }
+.film-help button:focus-visible, .film-controls button:focus-visible, .film-controls input:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+.film-controls [data-film-captions][aria-pressed="true"] { border-color:#84dbc9; }
+.film-help [role="status"] { flex:1; font:500 13px/1.3 'House Sans',sans-serif; }
+.film-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 10px; background:#080b13; color:#fff; }
+.film-controls label { display:flex; align-items:center; gap:8px; flex:1; min-width:150px; }
+.film-controls input[type="range"] { width:100%; min-width:70px; height:32px; margin:0; accent-color:#ffd166; }
+.film-controls [data-film-time] { white-space:nowrap; font:500 13px/1.2 'House Sans',sans-serif; font-variant-numeric:tabular-nums; }
+.film-player [hidden] { display:none !important; }
+
+/* A completed scale(1) animation is still a transformed compositing layer.
+ * Leave video-bearing dialogs untransformed, including their inner wrapper. */
+dialog.film-dialog[open], dialog.film-dialog[open] > .dialog-inner,
+dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.film-player) > .dialog-inner {
+  animation:none !important; transform:none !important; filter:none; opacity:1; will-change:auto;
+}
+.guide-cinema > .film-player { height:100%; }
+.guide-cinema .film-screen { flex:1; overflow:hidden; }
+.guide-cinema .film-screen video { height:100%; max-height:none; margin:0; object-fit:contain; }
+.guide-cinema .guide-head { flex-wrap:wrap; }
+.guide-cinema .guide-head strong { min-width:0; overflow-wrap:anywhere; }
+.mode-explainer .film-screen video { margin:0; border-radius:0; }
+.mode-explainer .film-player .film-caption { font-size:clamp(13px,1.7vw,18px); }
+.mode-explainer .film-player { margin:10px auto 6px; overflow:hidden; border-radius:8px; }
+@media (max-width:520px) {
+  .film-help, .film-controls { padding:5px 8px; gap:6px; }
+  .film-help button, .film-controls button { min-height:44px; }
+  .film-help [role="status"] { flex-basis:100%; }
+  .film-controls label { flex-basis:100%; order:2; }
+  .guide-cinema .guide-head { padding:6px 10px; gap:8px; }
+  .guide-cinema .guide-head strong { flex-basis:100%; }
+  .guide-cinema .guide-head .button { flex:1; margin:0; }
+}

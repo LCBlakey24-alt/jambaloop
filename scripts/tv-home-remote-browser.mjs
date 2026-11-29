@@ -15,6 +15,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(site + '/');
   await page.locator('.carousel-card[aria-current="true"]').waitFor();
+  await page.locator('.brand-intro').waitFor({state:'detached'});
   assert.ok(await page.evaluate(() => document.documentElement.classList.contains('tv-screen')), 'the Fire TV app is the TV');
   const centre = () => page.evaluate(() => document.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode);
   const focused = () => page.evaluate(() => {

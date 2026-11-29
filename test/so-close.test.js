@@ -88,6 +88,8 @@ test('So Close server keeps guesses private and awards exact and tied closest po
     assert.equal(reveal.estimateReveal.stage,'guesses');
     assert.equal(reveal.question.correct,undefined);
     assert.equal(reveal.question.source,undefined);
+    assert.equal(reveal.question.min,undefined,'Authored answer bounds stay private through the guesses');
+    assert.equal(reveal.question.max,undefined);
     assert.equal(reveal.closest,undefined);
     assert.equal(reveal.estimateGuesses.length,2);
     for(const row of reveal.estimateGuesses)assert.deepEqual(Object.keys(row).sort(),['guess','id','name']);
@@ -96,6 +98,8 @@ test('So Close server keeps guesses private and awards exact and tied closest po
     assert.equal(phoneA.answerCorrect,undefined);
     assert.equal(phoneA.earned,undefined);
     assert.equal(phoneA.question.correct,undefined);
+    assert.equal(phoneA.question.min,undefined);
+    assert.equal(phoneA.question.max,undefined);
     assert.equal(phoneA.player.score,scoresBefore.find(row=>row.id===phoneA.player.id).score);
     assert.equal(phoneA.selection,optionA);
     assert.equal((await state(b.key)).estimateGuesses,undefined);
@@ -140,7 +144,8 @@ test('So Close server releases the actual answer and results on schedule',{timeo
   await call('/'+code+'/answer',a.key,{game,index,option:0});
   await next();
   const {estimateReveal}=await call('/'+code,host);
-  const plan=revealPlan(estimateReveal.count);
+  assert.equal(estimateReveal.version,2,'New rounds use the individual reveal plan');
+  const plan=revealPlan(estimateReveal);
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,estimateReveal.starts+ms-Date.now())));
   await wait(plan.duration-plan.actual+150);
   const answerStage=await call('/'+code,a.key);
@@ -175,7 +180,7 @@ test('reveal shows each guess before answer and winner, and groups large rooms',
   assert.doesNotMatch(guess,/917|Winner|100 pts/);
   const actual=soCloseRevealView(state,{kind:'actual',shown:2},true,String);
   assert.match(actual,/917/);
-  assert.doesNotMatch(actual,/Winner|100 pts/);
+  assert.doesNotMatch(actual,/wins the round|share the win|100 pts|data-nearest=/,'Public player names are allowed; outcomes and points remain hidden');
   const finish=soCloseRevealView(state,{kind:'winner',shown:2},true,String);
   assert.match(finish,/Winner wins the round/);
   assert.match(finish,/Other/);

@@ -59,6 +59,53 @@
 .so-close-scale i b {position:absolute;left:50%;bottom:calc(100% + 2px + var(--lane,0) * 15px);transform:translateX(-50%);font:800 clamp(9px,1.4dvh,14px)/1 var(--head);color:#f1f4e7;background:#0b3236;border:1px solid #80b4ac;border-radius:3px;padding:1px 3px;white-space:nowrap;}
 .so-close-scale i.nearest b {background:#ffbf68;color:#102a2d;border-color:#ffbf68;}
 .so-close-broadcast .so-close-scale {margin-top:clamp(34px,6dvh,60px);}
+
+/* An exact, adaptive result ruler. Labels fan out; the linked marks keep their
+   true numeric positions, including guesses far beyond the authored range. */
+.estimate-ruler {flex:none;min-width:0;width:100%;padding:8px 14px 5px;border:1px solid #70b6ad66;border-radius:8px;background:linear-gradient(180deg,#113e43,#082c32);color:#edf5e9;}
+.estimate-ruler [hidden] {display:none!important}
+.ruler-caption {display:flex;align-items:center;justify-content:space-between;gap:12px;font:800 clamp(10px,1.5dvh,16px)/1.3 var(--body);letter-spacing:.08em;color:#b5d4cd;}
+.ruler-caption b {color:#ffbf68;text-transform:uppercase;overflow-wrap:anywhere;text-align:right;}
+.ruler-label-space {position:relative;height:calc(var(--ruler-lanes,3) * 30px + 8px);margin-top:9px;}
+.ruler-leaders {position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.ruler-leaders path {fill:none;stroke:#a1d3c8;stroke-width:1;vector-effect:non-scaling-stroke;opacity:.65;}
+.ruler-label {position:absolute;left:var(--label-position);top:calc(var(--lane) * 30px);transform:translateX(-50%);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px;width:max-content;max-width:19%;padding:3px 5px;border:1px solid #91c7bb;border-radius:4px;background:#103b40;font:800 clamp(10px,1.4dvh,14px)/1.1 var(--body);}
+.ruler-label b {color:#acd8cc;font-size:.9em;}
+.ruler-label strong {min-width:0;color:#f4f5e5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.ruler-label.nearest {border-color:#ffbf68;background:#3f4b37;}
+.ruler-label.nearest :is(b,strong) {color:#ffdc93;}
+.estimate-ruler .so-close-scale.calibrated {height:clamp(46px,8dvh,74px);margin:0;border:1px solid #b2d6ca;border-radius:3px;background:linear-gradient(#225b5e,#173f45);box-shadow:inset 0 3px 9px #052b32;overflow:visible;}
+.ruler-division {position:absolute;left:var(--position);bottom:0;width:1px;height:32%;background:#add0c1;opacity:.8;transform:translateX(-50%);}
+.ruler-division.is-major {height:63%;width:2px;background:#e7eddb;opacity:1;}
+.ruler-marker {position:absolute;left:var(--position);top:-2px;width:3px;height:18px;background:#d6eee4;transform:translateX(-50%);}
+.ruler-marker::before {content:'';position:absolute;left:50%;top:-3px;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#edf9ed;border:1px solid #0e464a;}
+.ruler-marker.nearest,.ruler-marker.nearest::before {background:#ffbf68;}
+.ruler-marker[data-ruler-active]:not([data-landed]) {opacity:.38;}
+.game .estimate-ruler .ruler-needle {z-index:4;left:var(--position);top:-9px;bottom:auto;height:calc(100% + 16px);width:3px;background:#ffe4a2;box-shadow:0 0 9px #ffce7d66;transform:translateX(-50%);animation:none!important;pointer-events:none;}
+.ruler-needle b {position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ffe4a2;}
+.ruler-actual-pin {position:absolute;z-index:2;left:var(--position);top:0;bottom:0;width:5px;transform:translateX(-50%);background:#ffbf68;box-shadow:0 0 0 2px #173f45;}
+.ruler-actual-pin b {position:absolute;left:50%;top:6px;transform:translateX(-50%);padding:3px 5px;border-radius:3px;background:#ffbf68;color:#123239;white-space:nowrap;font:900 11px/1 var(--body);letter-spacing:.04em;}
+.ruler-actual-pin[data-edge="left"] b {left:3px;transform:none;}
+.ruler-actual-pin[data-edge="right"] b {left:auto;right:3px;transform:none;}
+.ruler-numbers {position:relative;height:clamp(23px,3.6dvh,36px);margin-top:7px;}
+.ruler-numbers > span {position:absolute;left:var(--position);transform:translateX(-50%);width:max-content;max-width:18%;text-align:center;overflow-wrap:anywhere;color:#e9f1df;font:750 clamp(10px,1.65dvh,18px)/1.1 var(--body);font-variant-numeric:tabular-nums;}
+.ruler-numbers > span:first-child {transform:none;text-align:left;}
+.ruler-numbers > span:last-child {transform:translateX(-100%);text-align:right;}
+.ruler-note {margin:3px 0 0!important;color:#a9ccc3;font:650 clamp(10px,1.35dvh,14px)/1.3 var(--body);text-align:center;}
+.so-close-static-guesses {flex:0 1 auto;min-height:1.6em;max-height:7em;overflow:auto;line-height:1.6;font-size:clamp(12px,1.8dvh,19px);}
+.so-close-final-copy {display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.3dvh,15px);min-width:0;min-height:0;}
+@media(min-width:900px) and (min-height:560px) {
+  .game.host-screen #so-close-frame[data-frame^="winner/"] {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,.9fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;gap:12px 18px;}
+  .game.host-screen #so-close-frame[data-frame^="winner/"] > .so-close-guesses {max-height:100%;align-self:stretch;grid-template-columns:1fr;align-content:start;overflow:auto;}
+  .game.host-screen #so-close-frame[data-frame^="winner/"] > .question-source {grid-column:1/-1;justify-self:center;}
+  .so-close-final-copy .so-close-actual {font-size:clamp(30px,5.5dvh,68px);}
+  .so-close-final-copy .so-close-round-winner h3 {font-size:clamp(22px,3.2dvh,38px);}
+  .so-close-final-copy .ruler-label {font-size:clamp(10px,1.5dvh,15px);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .estimate-ruler *, .so-close-guess-card, .so-close-reveal-head .so-close-actual, .so-close-round-winner {animation:none!important;transition:none!important;}
+  .estimate-ruler .ruler-marker[data-ruler-active] {opacity:1;}
+}
 /* On a TV the full guess list flows into columns instead of a clipped scroller. */
 @media (min-width:900px) {
   .game.host-screen .so-close-broadcast .so-close-guesses {grid-template-columns:repeat(auto-fill,minmax(250px,1fr));max-height:clamp(96px,26dvh,330px);}

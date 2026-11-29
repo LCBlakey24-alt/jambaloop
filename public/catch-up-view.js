@@ -70,13 +70,13 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
       <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div>`;
   } else if (phase === 'catch-ready') {
     const title = party.chasing ? `${escape(turn.name)} chase: beat ${party.target}` : `${escape(turn.name)} run first`;
-    const line = party.chasing ? `${party.seconds} seconds and fresh questions. ${escape(turn.name)} need more than ${party.target} to catch ${escape(other.name)}.`
-      : `${party.seconds} seconds to answer as many as they can. Any player on the side can answer; the first answer counts. A wrong answer freezes the side for a moment.`;
+    const line = party.chasing ? `${party.seconds?party.seconds+' seconds':'No timer; the host or captain ends this leg'} and fresh questions. ${escape(turn.name)} need more than ${party.target} to catch ${escape(other.name)}.`
+      : `${party.seconds?party.seconds+' seconds':'No timer; play until the host or captain ends this leg'} to answer as many as they can. Any player on the side can answer; the first answer counts. A wrong answer freezes the side for a moment.`;
     body = `<header class="catch-head"><span class="catch-kicker">${kicker}</span><h1>${title}</h1><p>${line}</p></header>
       ${!host && mine ? `<p class="catch-note" role="status">You are on the ${escape(mine.name)}. ${mine.id === turn.id ? 'Your side is up: get ready.' : 'Your side watches this one.'}</p>` : ''}
       ${!host && !mine ? '<p class="catch-note" role="status">You joined after the sides were picked. Watch this one and play the next.</p>' : ''}
       ${host ? `<div class="catch-versus">${bigSide(turn, party.chasing ? 'CHASING NOW' : 'RUNNING FIRST', { active: true, rounds: party.rounds, escape })}
-          <div class="catch-vs"><span>VS</span><div class="catch-dial"><b>${party.seconds}</b><small>SECONDS</small></div>
+          <div class="catch-vs"><span>VS</span><div class="catch-dial"><b>${party.seconds||'OFF'}</b><small>${party.seconds?'SECONDS':'NO TIMER'}</small></div>
             ${party.chasing ? `<div class="catch-beat"><small>TO BEAT</small><b>${party.target}</b></div>` : ''}</div>
           ${bigSide(other, party.chasing ? `SET ${party.target}` : 'CHASE NEXT', { rounds: party.rounds, escape })}</div>`
         : `<div class="catch-sides">${sides.map(side => roster(side, escape)).join('')}</div>`}${next('Start the clock')}`;
@@ -85,11 +85,11 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
     const last = party.last ? `<p class="catch-last" data-correct="${party.last.correct}" role="status">${party.last.correct ? '✓ Correct' : '✗ Wrong'}: ${escape(party.last.answer)}${party.last.correct ? '' : ' · frozen for a moment'}</p>` : '<p class="catch-last" aria-hidden="true">&nbsp;</p>';
     const scoreboard = `<div class="catch-score" style="--side:${turn.colour}"><div><small>${party.chasing ? 'CHASING' : 'RUNNING'}</small><strong>${escape(turn.name)}</strong></div>
         <b class="catch-count" data-catch-count>${party.count}</b>${party.chasing ? `<div class="catch-need"><small>TO BEAT</small><strong>${party.target}</strong></div>` : ''}
-        <div class="catch-clock"><small>TIME LEFT</small><span id="timer" class="timer"></span></div></div>${track(party, turn)}`;
+        <div class="catch-clock"><small>${party.seconds?'TIME LEFT':'UNTIMED LEG'}</small><span id="timer" class="timer"></span></div></div>${track(party, turn)}`;
     if (host) {
       body = `<header class="catch-head is-live"><span class="catch-kicker">${kicker}</span> ${questionLevelBadge(party.question.difficulty)}</header>${scoreboard}
         <h2 class="catch-question">${escape(party.question.prompt)}</h2>
-        <ol class="catch-options">${party.question.options.map((option, index) => `<li data-option="${index}"><i>${letters[index]}</i><span>${escape(option)}</span></li>`).join('')}</ol>${last}${next('Stop the clock')}`;
+        <ol class="catch-options">${party.question.options.map((option, index) => `<li data-option="${index}"><i>${letters[index]}</i><span>${escape(option)}</span></li>`).join('')}</ol>${last}${next(party.seconds?'Stop the clock':'End leg')}`;
     } else if (party.canAnswer) {
       body = `<header class="catch-head is-live"><span class="catch-kicker">${escape(turn.name)} · ${party.count}${party.chasing ? ` · beat ${party.target}` : ''}</span> ${questionLevelBadge(party.question.difficulty)}</header>
         <p class="catch-phone-question">${escape(party.question.prompt)}</p>
@@ -111,5 +111,6 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
           ${bigSide(sides[1], result.winner === 1 ? '✓ ROUND WON' : 'ROUND LOST', { active: result.winner === 1, rounds: party.rounds, escape })}</div>`
         : `<div class="catch-sides">${sides.map(side => roster(side, escape)).join('')}</div>`}${next(party.round + 1 < party.rounds ? 'Swap sides' : 'Final result')}`;
   }
+  if(!host&&canControl&&phase==='catch-leg')body+=next(party.seconds?'End leg early':'End leg');
   return `<section class="game-panel catch-game" data-catch="${phase.replace('catch-', '')}">${body}</section>`;
 }

@@ -8,6 +8,8 @@ on:
       - 'public/room-keeper.js'
       - 'public/videos/**'
       - 'public/game-film.js'
+      - 'public/film-picture*'
+      - 'scripts/film-picture-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
       - 'public/guide-scripts.js'
@@ -25,6 +27,11 @@ on:
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
       - 'public/install-app.js'
+      - 'public/brand-intro*'
+      - 'scripts/entry-polish-browser.mjs'
+      - 'public/play-controls*'
+      - 'settings-options.js'
+      - 'scripts/play-controls-browser.mjs'
       - 'public/sw.js'
       - 'public/manifest.webmanifest'
       - 'scripts/install-app-browser.mjs'
@@ -138,6 +145,7 @@ on:
       - 'public/mode-style.js'
       - 'public/show-identity.js'
       - 'scripts/so-close-browser.mjs'
+      - 'scripts/so-close-ruler-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
       - 'public/question-level.js'
@@ -202,6 +210,7 @@ jobs:
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
           node scripts/film-library-browser.mjs
+          node scripts/film-picture-browser.mjs
       - name: Check every game at both TV sizes on a fresh room server
         env:
           SITE: http://127.0.0.1:32001
@@ -238,11 +247,11 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less screen-transitions so-close question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app phone-home selfie after-hours-night short-phone qr-scan game-guide
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -263,9 +272,13 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          failed=0
           for suite in $SUITES; do
-            node "scripts/${suite}-browser.mjs"
+            if ! node "scripts/${suite}-browser.mjs"; then
+              failed=1
+            fi
           done
+          exit "$failed"
       - name: Upload multiplayer review captures
         if: always()
         uses: actions/upload-artifact@v4

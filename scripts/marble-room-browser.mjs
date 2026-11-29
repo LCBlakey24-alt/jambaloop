@@ -115,6 +115,7 @@ const tv = await screen(false, true);
 try {
   await tv.goto(new URL('/', site).href);
   await tv.locator('#game-carousel .carousel-card').first().waitFor({timeout:15000});
+  await tv.locator('.brand-intro').waitFor({state:'detached'});
   const marbleAt = homeLauncherModes().findIndex(([id]) => id === 'marble');
   for (let step = 0; step < marbleAt; step++) await tv.keyboard.press('ArrowRight');
   const hostGame = tv.locator('.carousel-info[data-mode="marble"] [data-launcher-route]');
@@ -143,9 +144,19 @@ try {
       // A normal Jambaloop room code must find this race too; the dedicated
       // invitation is a convenience, not a separate player identity system.
       await page.goto(site);
+      // Filling an inert field behind the opening modal does not enter text.
+      // Follow the real home flow before exercising the normal room-code join.
+      await page.locator('.brand-intro').waitFor({state:'detached'});
       await page.locator('#home-room-code').fill(code);
       await page.locator('#home-player-name').fill(name);
-      await page.locator('#home-join-form [type="submit"]').tap();
+      assert.equal(await page.locator('#home-room-code').inputValue(), code);
+      assert.equal(await page.locator('#home-player-name').inputValue(), name);
+      const [joined] = await Promise.all([
+        page.waitForResponse(response => response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/api/rooms/' + code + '/join'),
+        page.locator('#home-join-form [type="submit"]').tap(),
+      ]);
+      assert.equal(joined.status(), 201, 'Normal room-code join succeeds before Marble navigation');
       await page.waitForURL(url => url.pathname === '/marble-preview/room.html');
     } else {
       await page.goto(invite.href);

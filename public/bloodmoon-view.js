@@ -6,6 +6,7 @@ import { avatarView } from './party-views.js';
 import { replayButtons } from './game-night.js';
 import { nightCipherView } from './bloodmoon-challenge-view.js';
 import { predictions, nobody, predictionResult } from './bloodmoon-prediction.js';
+import { phaseTimerField } from './play-controls.js';
 
 const roleNames = { vampire: 'Vampire', oracle: 'Oracle', warden: 'Warden', villager: 'Villager' };
 const roleIcons = {
@@ -83,7 +84,15 @@ function chronicle(party, escape) {
 const tvStage = (party, escape, centre) => `<div class="blood-stage">${village(party, escape, centre)}${chronicle(party, escape)}</div>`;
 
 const progress = (party, label) => party.expected ? `<p class="blood-progress" role="status"><strong>${party.done} / ${party.expected}</strong><span>${label}</span></p>` : '';
-const clock = state => state.ends ? '<div class="blood-timer"><small>TIME LEFT</small><span id="timer" class="timer"></span></div>' : '';
+// Keep the phase clock and its authorized control inside the native header.
+// A second row above the fixed TV stage would push its action off a 720p screen.
+const clock = (state, pauseButton = '') => {
+  if (!phaseTimerField('bloodmoon', state.phase)) return '';
+  const value = state.ends
+    ? '<small>TIME LEFT</small><span id="timer" class="timer" role="timer"></span>'
+    : '<small>TIMER</small><strong>No timer</strong>';
+  return `<div class="blood-clock-controls"><div class="blood-timer">${value}</div>${state.ends ? pauseButton : ''}</div>`;
+};
 
 // Who this role may pick tonight. Only used inside the private brief (a vampire's change of mind).
 const allowedPick = (you, selfId) => seat => seat.id !== you.barred && (you.role === 'warden' || seat.id !== selfId)
@@ -148,7 +157,7 @@ function finale(state, { host, canControl, escape, icons }) {
     <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div></section>`;
 }
 
-export function bloodmoonView(state, { host, canControl, escape, icons }) {
+export function bloodmoonView(state, { host, canControl, escape, icons, pauseButton = '' }) {
   const party = state.party;
   if (!party) return '';
   const prediction = host ? undefined : predictions.get(state);
@@ -157,7 +166,7 @@ export function bloodmoonView(state, { host, canControl, escape, icons }) {
   const you = host ? undefined : party.you;
   const next = label => canControl ? `<div class="actions blood-actions"><button type="button" class="button primary" data-action="advance">${label}</button></div>` : '';
   const kicker = `BLOODMOON · ${phase === 'roles' ? 'THE DEAL' : ['night', 'dawn'].includes(phase) ? `NIGHT ${party.night}` : `DAY ${party.night}`}`;
-  const head = (title, line) => `<header class="blood-head"><div><span class="blood-kicker">${kicker}</span><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}</div>${clock(state)}</header>`;
+  const head = (title, line) => `<header class="blood-head"><div><span class="blood-kicker">${kicker}</span><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}</div>${clock(state, pauseButton)}</header>`;
   const mix = `${plural(party.counts.vampire, 'vampire')}, 1 Oracle, 1 Warden and ${plural(party.counts.villager, 'villager')}`;
   let body = '';
 

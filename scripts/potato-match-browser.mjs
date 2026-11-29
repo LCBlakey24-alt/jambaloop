@@ -120,8 +120,9 @@ try {
   const form = tv.locator('#configure-form');
   assert.equal(await form.locator('[name="potatoRounds"]').inputValue(),'3');
   assert.equal(await form.locator('[name="potatoSeconds"]').inputValue(),'60');
+  assert.equal(await form.getByLabel('Potato timer').inputValue(),'on');
   await form.getByLabel('Potatoes per game').selectOption('5');
-  await form.getByLabel('Timer per potato').selectOption('180');
+  await form.getByLabel('Time per potato').selectOption('180');
   const applied = tv.waitForResponse(r => r.url().endsWith('/configure') && r.request().method()==='POST');
   await form.locator('[type="submit"]').click();
   assert.ok((await applied).ok());

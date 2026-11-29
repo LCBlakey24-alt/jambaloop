@@ -10,6 +10,10 @@
   background: linear-gradient(170deg, #4a2440, #2a1838 70%); border-color: #7a4560;
 }
 .blood-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; position: relative; z-index: 1; }
+.blood-head > div:first-child { min-width: 0; }
+.blood-clock-controls { display: flex; flex-direction: column; align-items: stretch; gap: .4rem; flex: none; }
+.blood-clock-controls > [data-action="clock"] { margin: 0; white-space: nowrap; }
+.tv-focus .blood-clock-controls > [data-action="clock"] { display: none; }
 .blood-kicker { display: inline-block; font-family: 'House Sans', sans-serif; font-weight: 800; letter-spacing: .16em; font-size: .82rem; color: var(--blood-soft); }
 .blood-head h1 { margin: .15em 0 .2em; font-size: clamp(1.7rem, 5.4vw, 3.4rem); line-height: 1.05; color: #fff; text-wrap: balance; }
 .blood-head p { margin: 0; font-size: clamp(1rem, 2.2vw, 1.5rem); color: var(--mist); max-width: 46ch; }

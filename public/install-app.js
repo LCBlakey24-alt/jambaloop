@@ -4,6 +4,7 @@
 // Never offered on the TV (the Fire TV has its own app) or when Jambaloop is already running as an app.
 let deferred;
 let installed = false;
+let helpOpen = false;
 const listeners = new Set();
 const notify = () => listeners.forEach(listener => listener());
 
@@ -11,15 +12,20 @@ export const runningAsApp = (win = globalThis) => Boolean(win.matchMedia?.('(dis
 export const isAppleMobile = (nav = globalThis.navigator) => /iPhone|iPad|iPod/.test(nav?.userAgent ?? '')
   || (nav?.platform === 'MacIntel' && nav?.maxTouchPoints > 1);
 
-/** What this phone can do: 'prompt' (one tap installs), 'ios' (Share → Add to Home Screen) or '' (nothing to offer). */
+/** Native install prompt when available; otherwise helpful phone-browser steps. */
 export function installKind({ win = globalThis, isTv = () => false } = {}) {
   if (installed || isTv() || runningAsApp(win)) return '';
   if (deferred) return 'prompt';
-  return isAppleMobile(win.navigator) ? 'ios' : '';
+  if (isAppleMobile(win.navigator)) return 'ios';
+  return /Android/i.test(win.navigator?.userAgent ?? '') ? 'android' : '';
 }
 
 /** Register the service worker and listen for the browser's install offer. Call once at start-up. */
 export function setUpInstall({ win = globalThis, isTv = () => false } = {}) {
+  // Keep optional instructions open through normal lobby/presence redraws.
+  win.document?.addEventListener('toggle', event => {
+    if (event.target?.matches?.('details.install-offer-help')) helpOpen = event.target.open;
+  }, true);
   win.addEventListener?.('beforeinstallprompt', event => {
     event.preventDefault();
     deferred = event;
@@ -32,7 +38,9 @@ export function setUpInstall({ win = globalThis, isTv = () => false } = {}) {
   });
   // The TV app shows its own offline screen, so the TV does not need the service worker.
   if (isTv() || !win.navigator?.serviceWorker || !win.isSecureContext) return;
-  win.addEventListener('load', () => win.navigator.serviceWorker.register('/sw.js').catch(() => {}), { once: true });
+  const register = () => win.navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if (win.document?.readyState === 'complete') register();
+  else win.addEventListener('load', register, { once: true });
 }
 
 export function onInstallChange(listener) {
@@ -43,9 +51,11 @@ export function onInstallChange(listener) {
 /** The phone home's install offer, or '' when there is nothing to offer on this device. */
 export function installOfferView(kind, icons = () => '') {
   if (kind === 'prompt') return `<div class="install-offer"><button type="button" class="button outline install-app" data-action="install-app">${icons('download')} Install Jambaloop</button>
-    <small>Adds Jambaloop to your home screen, like an app. No app store needed.</small></div>`;
-  if (kind === 'ios') return `<details class="install-offer install-offer-ios"><summary>${icons('download')} Add Jambaloop to your home screen</summary>
-    <p>In Safari, tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <strong>Add to Home Screen</strong>.</p></details>`;
+    <small>Optional: open from your home screen next time. You can keep playing here.</small></div>`;
+  if (kind === 'ios') return `<details class="install-offer install-offer-help install-offer-ios" ${helpOpen ? 'open' : ''}><summary>${icons('download')} Add Jambaloop to your home screen</summary>
+    <p>In Safari, tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <strong>Add to Home Screen</strong>. Leave <strong>Open as Web App</strong> on if it is shown.</p><p>Keep this page open to play now. Live games still need an internet connection.</p></details>`;
+  if (kind === 'android') return `<details class="install-offer install-offer-help" ${helpOpen ? 'open' : ''}><summary>${icons('download')} Add Jambaloop to your home screen</summary>
+    <p>Open your browser menu <span aria-hidden="true">(⋮)</span> and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. If your QR scanner opened its own browser, choose <strong>Open in browser</strong> first.</p><p>Installation is optional. Keep this page open to play now; live games still need an internet connection.</p></details>`;
   return '';
 }
 
@@ -55,9 +65,13 @@ export async function promptInstall() {
   if (!event) return false;
   deferred = undefined;
   notify();
-  event.prompt();
-  const choice = await event.userChoice.catch(() => ({ outcome: 'dismissed' }));
-  if (choice.outcome === 'accepted') installed = true;
-  notify();
-  return choice.outcome === 'accepted';
+  try {
+    await event.prompt();
+    const choice = await event.userChoice.catch(() => ({ outcome: 'dismissed' }));
+    if (choice.outcome === 'accepted') installed = true;
+    return choice.outcome === 'accepted';
+  } catch {
+    // The one-use browser offer may have expired; menu instructions remain.
+    return false;
+  } finally { notify(); }
 }

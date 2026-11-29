@@ -1,3 +1,4 @@
+import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
@@ -71,7 +72,7 @@ export const bluffScores = Object.freeze({ spotted: 100, escaped: 100, fooled: 5
 const random = list => list[randomInt(list.length)];
 
 function potatoQuestion(room) {
-  if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', 600, room.seen, 'choice', room.includeChristmas);
+  if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', 600, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
   room.party.question = room.party.pool.shift();
   room.seen.add(room.party.question.prompt);
   room.party.step++;
@@ -222,6 +223,7 @@ function nextHolder(keys, counts) {
 }
 
 function startPotato(room, publish) {
+  room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
   party.holder = nextHolder(connectedPlayers(room), party.starts);
   party.turns.set(party.holder, (party.turns.get(party.holder) ?? 0) + 1);
@@ -229,7 +231,7 @@ function startPotato(room, publish) {
   party.last = undefined;
   potatoQuestion(room);
   room.opened = Date.now();
-  room.ends = room.opened + (room.potatoSeconds ?? 120) * 1000;
+  room.ends = room.potatoSeconds === 0 ? 0 : room.opened + (room.potatoSeconds ?? 120) * 1000;
   room.phase = 'party-potato';
   watchDeadline(room, () => expireParty(room, publish));
   publish(room);
@@ -255,7 +257,31 @@ export function rescuePotato(room, publish) {
   return [204];
 }
 
+// Phase clocks are armed once on entry, never restarted by answers or presence updates.
+export function syncPartyTimer(room, publish) {
+  const field=phaseTimerField(room.mode,room.phase);
+  if(!field?.optional) {
+    if(room.phaseClock){
+      delete room.phaseClock;
+      // Native phase entry has already installed its own clock before publish.
+      if(!field){stopDeadline(room);room.ends=0;room.pausedAt=0;}
+    }
+    return;
+  }
+  const marker=[room.game,room.index,room.phase,room.party?.step??'',room.party?.turn??''].join('/');
+  if(room.phaseClock===marker)return;
+  stopDeadline(room);
+  room.phaseClock=marker;
+  room.pausedAt=0;
+  room.clockVersion=(room.clockVersion??0)+1;
+  room.opened=Date.now();
+  const seconds=phaseSeconds(room,field.id,0);
+  room.ends=seconds?room.opened+seconds*1000:0;
+  watchDeadline(room,()=>expireParty(room,publish));
+}
+
 export function expireParty(room, publish) {
+  if(phaseTimerField(room.mode,room.phase)?.optional && clockExpired(room))return advanceParty(room,publish);
   if(room.mode==='debate')return expireDebate(room,publish);
   if(room.mode==='catchup')return expireCatchUp(room,publish);
   if(room.mode==='dontlook')return expireLook(room,publish);
@@ -272,6 +298,10 @@ export function expireParty(room, publish) {
 }
 
 export function advanceParty(room, publish) {
+  if(room.mode==='potato' && room.potatoSeconds===0 && room.phase==='party-potato'){
+    room.phase=room.index+1<room.count?'potato-break':'finished';
+    room.ends=0;stopDeadline(room);publish(room);return;
+  }
   if (room.mode === 'gridgambit') return advanceGridGambit(room, publish);
   if (room.mode === 'potato' && room.phase === 'potato-break' && connectedPlayers(room).length >= 2) {
     room.index++;
@@ -295,6 +325,8 @@ export function advanceParty(room, publish) {
 }
 
 export function submitParty(room, key, data, publish, notify) {
+  if(room.pausedAt)return [409,'The timer is paused. Resume before playing.'];
+  if(clockExpired(room)){expireParty(room,publish);return [409,'Time is up.'];}
   if (room.mode === 'gridgambit') return submitGridGambit(room, key, data, publish);
   if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
   if(room.mode==='debate')return voteDebate(room,key,data,publish);
@@ -396,6 +428,7 @@ export function publicParty(room, key) {
     const holder = players.get(party.holder);
     const { correct, ...question } = party.question;
     return {
+      practice: room.potatoSeconds === 0,
       match: room.count > 1 || undefined,
       holder: { id: holder.id, name: holder.name, avatar: holder.avatar },
       // Everyone in join order, so seats round the TV circle never reshuffle.
@@ -447,6 +480,8 @@ export function publicParty(room, key) {
 }
 
 export function advancePartyWhenReady(room, publish) {
+  if(room.pausedAt)return false;
+  if(clockExpired(room)&&(phaseTimerField(room.mode,room.phase)||room.phase==='party-potato')){expireParty(room,publish);return true;}
   if(room.mode === 'moreless') return moreLessReady(room,publish);
   if (room.mode === 'debate') return debateReady(room,publish);
   if (room.mode === 'catchup') return false;

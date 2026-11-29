@@ -1,3 +1,4 @@
+import {phaseSeconds} from './public/play-controls.js';
 import {randomInt} from 'node:crypto';
 import {connectedPlayers,isConnected} from './room-presence.js';
 import {clockExpired,stopDeadline,watchDeadline} from './room-clock.js';
@@ -78,9 +79,11 @@ export function drawDebateScenario(seen, played, afterDark = false) {
 }
 
 function openPitch(room,phase,publish){
+  room.clockVersion=(room.clockVersion??0)+1;
  room.phase=phase;
  room.opened=Date.now();
- room.ends=room.opened+60000;
+ const seconds=phaseSeconds(room,'speech',60);
+ room.ends=seconds?room.opened+seconds*1000:0;
  watchDeadline(room,()=>expireDebate(room,publish));
  publish(room);
 }

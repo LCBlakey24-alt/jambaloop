@@ -58,7 +58,8 @@ export function queuedSettings(mode, theme) {
   const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
-    seconds: ['bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: !['bank', 'gridgambit'].includes(mode),
+    questionDifficulty: estimate ? 'easy' : 'mixed',
+    seconds: estimate || ['bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: !['bank', 'gridgambit'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty:'easy'} : {}),

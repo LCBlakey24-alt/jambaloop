@@ -1,5 +1,7 @@
 import {ESTIMATE_LIMIT,formatNumber,precisionChips,guessRows,numberWheelRows,rulerWheel} from './answer-controls.js';
 import { face } from './player-face.js';
+import {estimateRulerView, orderedGuesses} from './so-close-scale.js';
+import {stageFrame} from './so-close-reveal.js';
 
 // No range is shown while guessing: the ruler wheel starts at zero and every
 // arrow, drag or scroll moves by the step size the player picks (1, 10, 100 … 1M).
@@ -7,12 +9,11 @@ export {guessRows,numberWheelRows};
 export const estimateRoundStake = mode => mode === 'wayoff' ? 'Stay in by avoiding the furthest guess'
   : mode === 'soclose' ? '100 points for closest · 200 for exact' : '';
 export function soCloseView(question,{draft,selection,revealed,host,disabled,closest,guesses},escape){
-  const {min,max,unit,correct}=question; // min and max arrive only with the reveal
+  const {unit,correct}=question;
   if(revealed){
     const rows=Array.isArray(guesses)?guesses:[];
-    const position=value=>Math.max(0,Math.min(100,100*(value-min)/Math.max(1,max-min)));
     return `<section class="so-close-result"><div class="eyebrow">THE ACTUAL ANSWER</div><strong class="so-close-actual">${formatNumber(correct,unit)}</strong>
-      ${host?`<div class="so-close-scale" aria-hidden="true"><span class="so-close-target" style="--position:${position(correct)}%"></span>${rows.map(row=>`<i class="${row.won?'nearest':''}" style="--position:${position(row.guess)}%"></i>`).join('')}</div><div class="so-close-bounds"><span>${formatNumber(min,unit)}</span><span>${formatNumber(max,unit)}</span></div>
+      ${host?`${estimateRulerView({question,estimateGuesses:rows},{kind:'winner',shown:rows.length},escape)}
         <ol class="so-close-guesses" aria-label="Guesses, closest first">${rows.map(row=>`<li data-nearest="${row.won}"><strong>${face(row)}${escape(row.name)}</strong><span>${formatNumber(row.guess,unit)}</span><small>${formatNumber(row.distance,unit==='year'?'years':unit)} away${row.won?' · +'+row.points+' pts':''}</small></li>`).join('')}</ol>`:selection===undefined?'<p>No guess submitted.</p>':`<p>Your guess: <b>${formatNumber(selection,unit)}</b></p><p>${formatNumber(Math.abs(selection-correct),unit==='year'?'years':unit)} away</p>`}
       <p>${closest?closest.count+' closest · '+formatNumber(closest.distance,unit==='year'?'years':unit)+' away':'No guesses submitted.'}</p></section>`;
   }
@@ -29,32 +30,28 @@ export function soCloseView(question,{draft,selection,revealed,host,disabled,clo
 /* No result information appears in the ordinary presentation until its stage.
    All answers have already been locked on the server when this sequence begins. */
 export function soCloseRevealView(state,frame,host,escape){
+  frame=stageFrame(frame,state.estimateReveal);
   const q=state.question, unit=q.unit;
   const measure=v=>formatNumber(v,unit);
   const difference=v=>formatNumber(v,unit==='year'?'years':unit);
-  const rows=[...(state.estimateGuesses??[])].sort((a,b)=>a.guess-b.guess||a.id.localeCompare(b.id));
-  const final=frame.kind==='winner', actual=final||frame.kind==='actual';
-  const visible=rows.slice(0,frame.shown);
-  const position=value=>Math.max(0,Math.min(100,100*(value-q.min)/Math.max(1,q.max-q.min)));
-  // Up to twelve markers carry the player's initials; bigger rooms keep plain ticks.
-  const initials=name=>escape(String(name).trim().split(/\s+/).map(part=>[...part][0]??'').join('').slice(0,2).toUpperCase());
-  const tagged=visible.length<=12;
-  const ruler=host?`<div class="so-close-scale" aria-hidden="true">${visible.map((row,i)=>`<i class="${final&&row.won?'nearest':''}" style="--position:${position(row.guess)}%;--lane:${i%3}">${tagged?`<b>${initials(row.name)}</b>`:''}</i>`).join('')}${actual?`<span class="so-close-target" style="--position:${position(q.correct)}%"></span>`:''}</div><div class="so-close-bounds"><span>${measure(q.min)}</span><span>${measure(q.max)}</span></div>`:'';
-  if(frame.kind==='opening')return `<div class="so-close-reveal-head"><div class="eyebrow">GUESSING CLOSED</div><h2>All guesses are locked.</h2><p>${state.estimateReveal.count} guesses submitted. Let's see where they landed.</p></div>`;
+  const rows=orderedGuesses(state);
+  const final=frame.kind==='winner';
+  const ruler=host?estimateRulerView(state,frame,escape):'';
+  if(frame.kind==='opening')return `<div class="so-close-reveal-head"><div class="eyebrow">GUESSING CLOSED</div><h2>All guesses are locked.</h2><p>${state.estimateReveal.count} guesses submitted. Let's see where they landed.</p></div>${ruler}`;
   if(frame.kind==='guesses'){
     const current=rows.slice(frame.from,frame.shown);
-    return `<div class="so-close-reveal-head"><div class="eyebrow">THE GUESSES · ${frame.shown} / ${state.estimateReveal.count}</div><h2>${host?'Here come the guesses…':'Look at the big screen'}</h2></div>
-      ${host?`<div class="so-close-guess-cards">${current.map(row=>`<div class="so-close-guess-card"><small>${face(row)}${escape(row.name)}</small><strong>${measure(row.guess)}</strong></div>`).join('')}</div>`:`<p>${state.selection===undefined?'No guess submitted.':'Your locked guess: '+measure(state.selection)}</p>`}
+    return `<div class="so-close-reveal-head"><div class="eyebrow">THE GUESSES · ${frame.shown} / ${state.estimateReveal.count}</div><h2>${host?'One guess at a time':'Look at the big screen'}</h2></div>
+      ${host?`<div class="so-close-guess-cards">${current.map(row=>`<div class="so-close-guess-card" data-guess-id="${escape(row.id)}"><small>${face(row)}${escape(row.name)}</small><strong>${measure(row.guess)}</strong></div>`).join('')}</div>`:`<p>${state.selection===undefined?'No guess submitted.':'Your locked guess: '+measure(state.selection)}</p>`}
       ${ruler}`;
   }
-  if(frame.kind==='suspense')return `<div class="so-close-reveal-head"><div class="eyebrow">MOMENT OF TRUTH</div><h2>But what's the actual answer?</h2><strong class="so-close-mystery" aria-hidden="true">?</strong></div>${ruler}`;
+  if(frame.kind==='suspense')return `<div class="so-close-reveal-head"><div class="eyebrow">${frame.static?'GUESSES LOCKED':'MOMENT OF TRUTH'}</div><h2>${frame.static?'Waiting for the actual answer':'But what’s the actual answer?'}</h2>${frame.static?'':'<strong class="so-close-mystery" aria-hidden="true">?</strong>'}</div>${ruler}${frame.static&&host?`<p class="so-close-static-guesses">${rows.map(row=>`${escape(row.name)}: ${measure(row.guess)}`).join(' · ')}</p>`:''}`;
   const actualHeading=`<div class="so-close-reveal-head"><div class="eyebrow">THE ACTUAL ANSWER</div><strong class="so-close-actual">${measure(q.correct)}</strong></div>`;
   if(!final)return actualHeading+ruler+'<p>Who came closest?</p>';
   const winners=rows.filter(row=>row.won);
   const winnerHeading=host?(winners.length? winners.length===1?escape(winners[0].name)+' wins the round!':winners.length+' players share the win!':'No guesses this round')
     :state.answerCorrect?(state.selection===q.correct?'Bang on! Exact answer!':'So close! You win!'):'Round complete';
   const source=q.source?`<a class="question-source" href="${escape(q.source)}" target="_blank" rel="noopener noreferrer">Answer source</a>`:'';
-  return `${actualHeading}<div class="so-close-round-winner"><h3>${winnerHeading}</h3>${host?(winners.length?`<p>${winners.slice(0,5).map(row=>escape(row.name)).join(' · ')}${winners.length>5?' + '+(winners.length-5)+' more':''} · ${difference(winners[0].distance)} away · +${winners[0].points} pts${winners.length>1?' each':''}</p>`:''):(state.selection===undefined?'<p>No guess submitted.</p>':`<p>Your guess: ${measure(state.selection)} · ${difference(Math.abs(state.selection-q.correct))} away · +${state.earned??0} pts</p>`)}</div>
-    ${ruler}
+  return `<div class="so-close-final-copy">${actualHeading}<div class="so-close-round-winner"><h3>${winnerHeading}</h3>${host?(winners.length?`<p>${winners.slice(0,5).map(row=>escape(row.name)).join(' · ')}${winners.length>5?' + '+(winners.length-5)+' more':''} · ${difference(winners[0].distance)} away · +${winners[0].points} pts${winners.length>1?' each':''}</p>`:''):(state.selection===undefined?'<p>No guess submitted.</p>':`<p>Your guess: ${measure(state.selection)} · ${difference(Math.abs(state.selection-q.correct))} away · +${state.earned??0} pts</p>`)}</div>
+    ${ruler}</div>
     ${host?`<ol class="so-close-guesses" aria-label="All guesses, closest first">${[...rows].sort((a,b)=>a.distance-b.distance).map(row=>`<li data-nearest="${row.won}"><strong>${face(row)}${escape(row.name)}</strong><span>${measure(row.guess)}</span><small>${difference(row.distance)} away · +${row.points} pts</small></li>`).join('')}</ol>`:''}${source}`;
 }

@@ -71,6 +71,23 @@ export function playTick(context, urgent = false) {
   oscillator.stop(start + .05);
 }
 
+/** Soft measuring-wheel click; its caller owns opt-in and rate limiting. */
+export function playRulerTick(context, landing = false) {
+  if (context?.state !== 'running') return;
+  const start = context.currentTime + .004;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = 'triangle';
+  oscillator.frequency.setValueAtTime(landing ? 1050 : 1450, start);
+  oscillator.frequency.exponentialRampToValueAtTime(650, start + .025);
+  gain.gain.setValueAtTime(.0001, start);
+  gain.gain.exponentialRampToValueAtTime(landing ? .028 : .018, start + .003);
+  gain.gain.exponentialRampToValueAtTime(.0001, start + .032);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + .035);
+}
+
 export function playTowerImpact(context, hit) {
   if (context?.state !== 'running') return;
   const start = context.currentTime;

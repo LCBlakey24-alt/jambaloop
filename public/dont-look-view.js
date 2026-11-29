@@ -60,24 +60,24 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
   } else if (phase === 'look-ready') {
     if (host) {
       body = `<header class="look-head"><span class="look-kicker">${kicker}</span><h1><em style="color:${team.colour}">${guesser}</em>, turn your back to the TV</h1>
-          <p>${solo ? 'Everyone else' : `The ${escape(team.name)}`} will get the word on this screen across to you. ${party.seconds} seconds.</p></header>
-        ${roundBanner}<div class="look-stage">${picker(party, team, escape)}${scoreboard(party, escape)}</div>${next('Start the clock')}`;
+          <p>${solo ? 'Everyone else' : `The ${escape(team.name)}`} will get the word on this screen across to you. ${party.seconds?party.seconds+' seconds.':'No timer; the host or captain ends this turn.'}</p></header>
+        ${roundBanner}<div class="look-stage">${picker(party, team, escape)}${scoreboard(party, escape)}</div>${next(party.seconds?'Start the clock':'Start turn')}`;
     } else if (party.canStart) {
       body = `<header class="look-head"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Turn your back to the TV</h1>
           <p>Shout out your guesses. When you are facing away, start the clock.</p></header>${roundBanner}
         <div class="look-buttons"><button type="button" class="look-button is-start" data-action="look-start">I’m not looking · Start</button></div>`;
     } else {
       body = `<header class="look-head"><span class="look-kicker">${kicker}</span><h1>${guesser} is guessing</h1>
-          <p>${party.team === party.active ? 'You are helping. The word will be on the TV. Correct and Pass buttons will appear here.' : `It is the ${escape(team.name)}’ turn. Watch for peeking.`}</p></header>${roundBanner}${next('Start the clock')}`;
+          <p>${party.team === party.active ? 'You are helping. The word will be on the TV. Correct and Pass buttons will appear here.' : `It is the ${escape(team.name)}’ turn. Watch for peeking.`}</p></header>${roundBanner}${next(party.seconds?'Start the clock':'Start turn')}`;
     }
   } else if (phase === 'look-turn') {
     const last = party.last ? `<p class="look-last" data-got="${party.last.got}" role="status">${party.last.got ? '✓ Correct' : 'Passed'}${party.last.word ? `: ${escape(party.last.word)}` : ''}</p>` : '<p class="look-last" aria-hidden="true">&nbsp;</p>';
     const strip = `<div class="look-strip" style="--team:${team.colour}"><div><small>${solo ? 'GUESSING' : escape(team.name).toUpperCase()}</small><strong>${guesser}</strong></div>
-        <b class="look-count">${party.count}</b><div class="look-clock"><small>TIME LEFT</small><span id="timer" class="timer"></span></div></div>`;
+        <b class="look-count">${party.count}</b><div class="look-clock"><small>${party.seconds?'TIME LEFT':'UNTIMED TURN'}</small><span id="timer" class="timer"></span></div></div>`;
     if (host) {
       body = `<header class="look-head is-live"><span class="look-kicker">${kicker}</span></header>${strip}
         <div class="look-card"><small>${escape(party.card.deck)}</small><strong>${escape(party.card.word)}</strong></div>
-        <p class="look-rule" data-round="${round.id}">${escape(round.rule)}</p>${last}${next('Stop the clock')}`;
+        <p class="look-rule" data-round="${round.id}">${escape(round.rule)}</p>${last}${next(party.seconds?'Stop the clock':'End turn')}`;
     } else if (party.guessing) {
       body = `<header class="look-head is-live"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Don’t look!</h1><p>Listen to your team and shout your guesses.</p></header>
         <div class="look-blind"><b>${party.count}</b><small>correct so far</small><span id="timer" class="timer"></span></div>${last}`;
@@ -94,9 +94,10 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
   } else if (phase === 'look-result') {
     const result = party.result;
     body = `<header class="look-head"><span class="look-kicker">${kicker}</span><h1>${plural(result.correct, 'word')} for ${solo ? guesser : `the ${escape(team.name)}`}</h1>
-        ${result.missed ? `<p>The clock stopped on <strong>${escape(result.missed)}</strong>.</p>` : ''}</header>
+        ${result.missed ? `<p>${party.seconds?'The clock stopped':'The turn ended'} on <strong>${escape(result.missed)}</strong>.</p>` : ''}</header>
       <ul class="look-words">${result.words.map(entry => `<li data-got="${entry.got}">${entry.got ? '✓' : '–'} ${escape(entry.word)}</li>`).join('') || '<li data-got="false">No words this turn</li>'}</ul>
       ${host ? scoreboard(party, escape) : ''}${next(party.turn + 1 < party.turns ? 'Next guesser' : 'Final result')}`;
   }
+  if(!host&&canControl&&phase==='look-turn')body+=next(party.seconds?'End turn early':'End turn');
   return `<section class="game-panel look-game" data-look="${phase.replace('look-', '')}">${body}</section>`;
 }

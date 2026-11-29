@@ -16,7 +16,7 @@ World News grew from 44 to 70 playable prompts. All 26 additions concern complet
 
 | Coverage | Added | Sources reviewed |
 | --- | ---: | --- |
-| European football and Paris Paralympics | 5 | [UEFA EURO 2024 results](https://www.uefa.com/uefaeuro/history/seasons/2024/), [International Paralympic Committee](https://www.paralympic.org/paris-2024) |
+| European football and Paris Paralympics | 5 | [UEFA EURO 2024 results](https://www.uefa.com/uefaeuro/history/news/028f-1b5e5c2b7b67-d5faab9be20b-1000--spain-2-1-england-late-oyarzabal-winner-earns-la-roja-reco/), [International Paralympic Committee](https://www.paralympic.org/paris-2024) |
 | NATO accession and European election turnout | 3 | [NATO accession history](https://www.nato.int/en/about-us/organization/nato-member-countries), [European Parliament final results](https://results.elections.europa.eu/en/) |
 | Osaka Expo | 2 | [Organisers’ event overview](https://www.expo2025.or.jp/en/overview/) |
 | Cinema | 6 | Academy results for [2023](https://www.oscars.org/oscars/ceremonies/2023), [2024](https://www.oscars.org/oscars/ceremonies/2024) and [2026](https://www.oscars.org/oscars/ceremonies/2026) |

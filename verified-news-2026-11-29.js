@@ -2,7 +2,7 @@
 // ceremony, rather than the film release year or a mission's announcement.
 const academy = year => `https://www.oscars.org/oscars/ceremonies/${year}`;
 const nasa = mission => `https://science.nasa.gov/mission/${mission}/`;
-const football = 'https://www.uefa.com/uefaeuro/history/seasons/2024/';
+const football = 'https://www.uefa.com/uefaeuro/history/news/028f-1b5e5c2b7b67-d5faab9be20b-1000--spain-2-1-england-late-oyarzabal-winner-earns-la-roja-reco/';
 const paralympics = 'https://www.paralympic.org/paris-2024';
 const expo = 'https://www.expo2025.or.jp/en/overview/';
 const parliament = 'https://results.elections.europa.eu/en/';
@@ -17,7 +17,7 @@ export const verifiedNewsNovember29 = [
   reviewed('news-euro-final-2024', 2, 'Which side beat England to win the men’s UEFA EURO 2024 final?', 'Spain',
     ['France', 'Italy', 'Portugal'], football, 'UEFA records Spain’s 2–1 final victory over England.'),
   reviewed('news-euro-winning-goal-2024', 5, 'Who scored Spain’s winning goal in the men’s EURO 2024 final?', 'Mikel Oyarzabal',
-    ['Álvaro Morata', 'Lamine Yamal', 'Dani Olmo'], football, 'UEFA credits Oyarzabal with sealing the title in the final.'),
+    ['Álvaro Morata', 'Lamine Yamal', 'Dani Olmo'], football, 'UEFA’s match report names Mikel Oyarzabal as the scorer of the winning goal four minutes from time.'),
   reviewed('news-paris-sitting-volleyball-2024', 5, 'Which nation won its eighth men’s sitting volleyball title at the 2024 Paralympics?', 'Iran',
     ['Brazil', 'Egypt', 'Germany'], paralympics, 'The organisers identify Iran as the winner of its eighth men’s sitting volleyball gold.'),
   reviewed('news-paris-bolaji-2024', 6, 'At Paris 2024, Mariam Eniola Bolaji became the first African player to win a Paralympic medal in which sport?', 'Badminton',

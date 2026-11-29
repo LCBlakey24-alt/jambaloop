@@ -51,6 +51,9 @@ on:
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
+      - 'public/showdown*.js'
+      - 'scripts/showdown-rivalry-browser.mjs'
+      - 'scripts/keep-test-seats.mjs'
       - 'scripts/board-team-browser.mjs'
       - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
@@ -221,7 +224,7 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: board-team showdown-rivalry stale-game-inputs brain-ladder more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

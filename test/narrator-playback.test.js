@@ -30,6 +30,12 @@ test('a failed recorded take starts the device voice only once', async () => {
     playScript('classic', duoIntros.classic);
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(spoken.length, 1, 'one failure should produce one fallback voice');
+    const {showdownCalls} = await import('../public/showdown-calls.js');
+    let ended = 0;
+    playScript('react-rivalry-empty-1', showdownCalls.empty[0], {recordedOnly:true, onDone:() => ended++});
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(ended, 1, 'failed on-air captain audio settles once');
+    assert.equal(spoken.length, 1, 'the device never substitutes a captain voice');
   } finally {
     stopNarration();
     delete globalThis.Audio;

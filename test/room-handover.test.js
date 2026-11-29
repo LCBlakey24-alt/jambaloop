@@ -303,3 +303,51 @@ test('every game comes back mid-game on a new server, with nothing left out of i
     if (room.mode !== 'quizrace') assert.equal(state.phase, room.phase, room.mode + ' is at the same step');
   }
 });
+
+test('Showdown preserves its captains, round win and private phone seat across a server handover', async t => {
+  const first = await startServer();
+  t.after(first.stop);
+  let api = client(first.origin);
+  const settings = {mode:'showdown', category:'mixed', count:5, seconds:0, teamCount:2, privateQuestions:true};
+  const {body:{code, host}} = await api('', {body:settings});
+  const path = '/' + code;
+  const players = [];
+  for (const name of ['Ruby', 'Sapphire', 'Jade']) players.push((await api(path + '/join', {body:{name}})).body.key);
+  const snap = async key => (await api(path,{key})).body;
+  const advance = async () => {
+    const {game, phase, index, lobbyVersion} = await snap(host);
+    assert.equal((await api(path + '/advance',{key:host,body:{game,phase,index,lobbyVersion}})).status,204);
+  };
+  await advance();
+  const before = await snap(players[1]);
+  assert.ok(before.question.prompt);
+  assert.equal((await snap(host)).question, undefined);
+  const {makeQuestions} = await import('../questions.js');
+  const reference = makeQuestions('mixed', Number.MAX_SAFE_INTEGER, new Set(), before.question.type, false)
+    .find(q => q.prompt === before.question.prompt);
+  const option = before.question.options.indexOf(reference.options[reference.correct]);
+  assert.ok(option >= 0);
+  assert.equal((await api(path + '/answer',{key:players[1],body:{game:before.game,index:before.index,option}})).status,204);
+  await advance();
+  const ended = await snap(host);
+  assert.equal(ended.showdownRound.winner, 1);
+  assert.equal(ended.teams[1].score, 1);
+  const copy = (await api(path + '/keep',{key:host})).body;
+  await first.stop();
+  const second = await startServer();
+  t.after(second.stop);
+  api = client(second.origin);
+  assert.equal((await api('/restore',{key:host,body:{room:copy.room,faces:copy.faces}})).status,201);
+  const restored = await snap(host);
+  assert.deepEqual(restored.showdownRound,ended.showdownRound);
+  assert.deepEqual(restored.teams,ended.teams);
+  assert.deepEqual(restored.teams.map(t => t.captain),['Max','Poppy']);
+  assert.equal(restored.question,undefined);
+  await advance();
+  const again = await snap(players[1]);
+  assert.equal(again.index,before.index + 1);
+  assert.equal(again.player.id,before.player.id);
+  assert.equal(again.teams[again.player.team].captain,'Poppy');
+  assert.notEqual(again.question.prompt,before.question.prompt);
+  assert.equal(again.showdownRound,undefined);
+});

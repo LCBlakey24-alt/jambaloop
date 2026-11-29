@@ -25,7 +25,7 @@ test('the trivia catalogue, shelf and details give Grid Gambit the same rules an
 test('custom setup and games-night switching use the fixed individual board',()=>{
   assert.deepEqual(questionCounts(id,'choice','mixed'),[36]);
   const setup=partySettings(id,'club');
-  assert.deepEqual([setup.category,setup.format,setup.count,setup.playStyle,setup.seconds,setup.autoReveal],['mixed','choice',36,'individual',0,false]);
+  assert.deepEqual([setup.category,setup.format,setup.count,setup.playStyle,setup.seconds,setup.autoReveal,setup.phoneView],['mixed','choice',36,'individual',0,false,'full']);
   assert.deepEqual([minimumPlayers(id),maximumPlayers(id)],[2,12]);
   assert.equal(validPlayStyle(id,'teams'),false);
   assert.equal(supportsScoreCheckpoints(id),false);

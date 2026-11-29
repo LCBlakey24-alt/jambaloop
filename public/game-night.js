@@ -61,6 +61,7 @@ export function queuedSettings(mode, theme) {
     seconds: mode === 'gridgambit' ? 0 : 20, autoReveal: mode !== 'gridgambit',
     playStyle: defaultPlayStyle(mode), teamCount: mode === 'tracks' ? 2 : 4,
     ...(mode === 'rare' ? { rareScoring: 'panel' } : {}),
+    ...(mode === 'gridgambit' ? {phoneView:'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
     difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',

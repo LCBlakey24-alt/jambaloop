@@ -482,8 +482,8 @@ def showdown(mode, i, u, t):
         )
         type_at(d, (118, 162), "ROUND AVERAGES", face, 47, 740, "white")
         for j, (who, points) in enumerate([("RUBY", 50), ("SAPPHIRE", 0)]):
-            x = 130 + j * 237
-            type_at(d, (x, 265), who, face, 32, 195, palette[j])
+            x = 130 + j * 218
+            type_at(d, (x, 265), who, face, 32, 176, palette[j])
             type_at(
                 d, (x, 354), str(round(points * ease(u * 3))), face, 81, 200, "white"
             )

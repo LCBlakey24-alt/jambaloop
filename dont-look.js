@@ -1,3 +1,4 @@
+import {phaseSeconds} from './public/play-controls.js';
 // Don't Look!: an original describe-and-guess game. The guesser turns their
 // back to the TV. A word appears on the TV; their team describes it without
 // saying it, and taps Correct or Pass on their phones. Sixty seconds a turn.
@@ -73,12 +74,14 @@ export function startLook(room, publish) {
 }
 
 function startTurn(room, publish) {
+  room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
   party.log = [];
   nextWord(room);
   room.phase = 'look-turn';
   room.opened = Date.now();
-  room.ends = room.opened + LOOK_SECONDS * 1000;
+  const seconds = phaseSeconds(room, 'turn', LOOK_SECONDS);
+  room.ends = seconds ? room.opened + seconds * 1000 : 0;
   watchDeadline(room, () => expireLook(room, publish));
   publish(room);
 }
@@ -164,7 +167,7 @@ export function publicLook(room, key) {
   const isGuesser = key === turn.guesser;
   const mine = party.teams.find(team => team.keys.includes(key));
   return {
-    type: 'dontlook', step: party.step, seconds: LOOK_SECONDS, turn: party.turn, turns: party.turns.length,
+    type: 'dontlook', step: party.step, seconds: phaseSeconds(room, 'turn', LOOK_SECONDS), turn: party.turn, turns: party.turns.length,
     round: { number: turn.round + 1, of: lookRounds.length, id: round.id, name: round.name, rule: round.rule, opens: roundOpens },
     roundScores: room.phase === 'finished' ? party.roundScores : party.roundScores.slice(0, turn.round + 1),
     roundNames: lookRounds.map(entry => entry.name),

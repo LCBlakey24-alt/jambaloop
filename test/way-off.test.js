@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { test } from 'node:test';
+import { estimates } from '../extra-questions.js';
+import { soCloseBank } from '../so-close-bank.js';
+import { revealPlan } from '../public/so-close-reveal.js';
 
 async function wayOff(names) {
   const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '0', PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -79,5 +82,56 @@ test('Way Off: live guesses reach the TV only, and who is out is held until the 
     const staged = await room.state();
     assert.equal(staged.phase, 'reveal');
     assert.equal(staged.wayOut, undefined, 'the TV does not name who is out before the staged reveal reaches the results');
+  } finally { room.server.kill(); }
+});
+
+test('Way Off holds lives, survivor count, ranking order and final-turn outcomes through guesses and answer stages', async () => {
+  const room = await wayOff(['Ada', 'Bo', 'Cy']);
+  try {
+    await room.advance();
+    const before = await room.state();
+    const answers = new Map([...Object.values(estimates).flat().map(row => [row[0], row[1]]), ...soCloseBank.map(row => [row.prompt, row.answer])]);
+    const actual = answers.get(before.question.prompt);
+    assert.ok(Number.isSafeInteger(actual));
+    // The second player wins; the third is out. Neither changed ranking may
+    // leak through the otherwise tied pre-round leaderboard.
+    await room.guess(0, actual + 10); await room.guess(1, actual); await room.guess(2, 999_999_999_999);
+    await room.advance();
+    const staged = await room.state();
+    const assertHeld = async (state, stage) => {
+      assert.equal(state.estimateReveal.stage, stage);
+      assert.equal(state.wayOut, undefined);
+      assert.equal(state.stillIn, 3);
+      assert.equal(state.lastTurn, false);
+      assert.deepEqual(state.players.map(({id, score, lives}) => ({id, score, lives})),
+        before.players.map(({id, score, lives}) => ({id, score, lives})), 'Held values retain the original tied ranking order');
+      const eliminated = await room.state(room.keys[2]);
+      assert.equal(eliminated.out, false);
+      assert.equal(eliminated.player.lives, 1);
+      assert.equal(eliminated.stillIn, 3);
+      assert.equal(eliminated.answerCorrect, undefined);
+    };
+    await assertHeld(staged, 'guesses');
+    assert.equal(staged.question.min, undefined);
+    assert.equal(staged.question.max, undefined);
+    const plan = revealPlan(staged.estimateReveal);
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, staged.estimateReveal.starts + plan.duration - plan.actual + 35 - Date.now())));
+    await assertHeld(await room.state(), 'answer');
+    // The normal advance route also completes an unfinished reveal.
+    await room.advance();
+    const result = await room.state();
+    assert.equal(result.estimateReveal.stage, 'results');
+    assert.equal(result.stillIn, 2);
+    assert.equal((await room.state(room.keys[2])).out, true);
+    assert.equal(result.players[0].name, 'Bo');
+    await room.advance();
+    await room.guess(0, 1); await room.guess(1, 999_999_999_999);
+    await room.advance();
+    const last = await room.state();
+    assert.equal(last.estimateReveal.stage, 'guesses');
+    assert.equal(last.stillIn, 2, 'The final elimination is not announced early');
+    assert.equal(last.lastTurn, false, 'The final-turn flag is an outcome too');
+    await room.advance();
+    assert.equal((await room.state()).lastTurn, true);
   } finally { room.server.kill(); }
 });

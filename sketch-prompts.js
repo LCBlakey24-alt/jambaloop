@@ -25,8 +25,9 @@ export const sketchPrompts=Object.freeze([
 export function normaliseSketchGuess(value){return String(value??'').normalize('NFKD').toLocaleLowerCase('en-GB')
   .replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ')
   .replace(/[\p{P}\p{S}]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(?:a|an|the) /,'');}
-export function chooseSketchPrompt(seen=new Set()){
-  const fresh=sketchPrompts.filter(p=>!seen.has('sketch:'+p.id)&&!seen.has(p.historyId));
-  const list=fresh.length?fresh:sketchPrompts;
+export function chooseSketchPrompt(seen=new Set(),difficulty='mixed'){
+  const eligible=sketchPrompts.filter(p=>difficulty==='mixed'||p.difficulty===difficulty);
+  const fresh=eligible.filter(p=>!seen.has('sketch:'+p.id)&&!seen.has(p.historyId));
+  const list=fresh.length?fresh:eligible;
   return list[randomInt(list.length)];
 }

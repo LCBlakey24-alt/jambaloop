@@ -58,10 +58,18 @@ html.mobile-deck #dialog-content #join-form .join-room-submit {
 .install-offer { display: grid; gap: 6px; justify-items: center; text-align: center; }
 .install-offer small { font-size: .8rem; opacity: .8; }
 .install-offer .install-app { min-height: 48px; width: 100%; justify-content: center; }
-.install-offer-ios { justify-items: stretch; text-align: left; border: 1px solid var(--paper-line, var(--edge, #34385c)); border-radius: 12px; padding: 4px 12px; }
-.install-offer-ios summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 750; cursor: pointer; }
-.install-offer-ios p { margin: 0 0 10px; font-size: .9rem; line-height: 1.4; }
+.install-offer-help { justify-items: stretch; text-align: left; border: 1px solid var(--paper-line, var(--edge, #34385c)); border-radius: 12px; padding: 4px 12px; }
+.install-offer-help summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 750; cursor: pointer; }
+.install-offer-help p { margin: 0 0 10px; font-size: .9rem; line-height: 1.4; }
 .install-offer img { width: 18px; height: 18px; }
+.room-install-offer { width: 100%; margin-top: 8px; }
+.room-install-offer[hidden] { display: none; }
+
+/* Repeated taps adjust a number or press a button, rather than double-tap zoom.
+   Normal page scrolling and deliberate pinch zoom remain available. Text inputs
+   stay at least 16px on phones so focusing them does not trigger iOS auto-zoom. */
+html.mobile-deck :is(button, a, summary, select, input, textarea) { touch-action: manipulation; }
+:where(html.mobile-deck) :is(input, select, textarea) { font-size: max(16px, 1em); }
 /* Voting on a phone: each entry is one row, its words on the left and a short Vote button on the right
    (screen readers still hear "Vote for entry 3"), so eight entries fit on one screen instead of two. */
 .mobile-deck .game.player-only[data-phase="party-vote"] :is(.party-vote-list, .bluff-show-cards) { grid-template-columns: 1fr; gap: 6px; }

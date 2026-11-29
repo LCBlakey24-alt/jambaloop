@@ -50,7 +50,7 @@ function beginSpotlightQuestion(room,publish) {
   const category=pick(topics.filter(topic=>(room.spotlightTopicTurns.get(topic.id)||0)===least));
   room.spotlightTopicTurns.set(category.id,(room.spotlightTopicTurns.get(category.id)||0)+1);
   p.category=category;
-  p.question=makeQuestions(category.id,1,room.seen,'choice',false)[0];
+  p.question=makeQuestions(category.id,1,room.seen,'choice',false,'standard',room.questionDifficulty)[0];
   if (!p.question) throw new Error('No question is available for this Spotlight Wheel topic.');
   room.seen.add(p.question.prompt);
   room.seen.add(questionHistoryId(p.question.prompt));

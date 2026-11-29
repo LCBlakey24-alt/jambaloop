@@ -21,6 +21,7 @@ export function momentFor(before, next) {
   const party = next.party ?? {};
   switch (next.mode) {
     case 'potato':
+      if(party.practice)return undefined;
       if (entered('party-potato')) return ['potato', 'start', 2600];
       if (before.phase === 'party-potato' && ['potato-break', 'finished'].includes(next.phase)) return ['potato', 'burned', 1100];
       return undefined;

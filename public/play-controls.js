@@ -1,0 +1,52 @@
+// Settings describe actual game phases. Zero always means no deadline.
+export const answerDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120]);
+export const turnDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120, 150, 180]);
+export const questionDifficulties = Object.freeze([
+  ['mixed', 'Mixed · levels 1–6'], ['easy', 'Easy · levels 1–2'],
+  ['medium', 'Medium · levels 3–4'], ['hard', 'Hard · levels 5–6'],
+]);
+export function questionBand(value='mixed') {
+  if(value==='mixed')return [1,6];
+  const band=({easy:[1,2],medium:[3,4],hard:[5,6]})[value];
+  if(!Array.isArray(band))throw new RangeError('Choose Easy, Medium, Hard or Mixed.');
+  return band;
+}
+export const inQuestionBand = (level, value = 'mixed') => {
+  const [min,max] = questionBand(value);
+  return Number.isInteger(level) && level >= min && level <= max;
+};
+export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','soclose','wayoff','potato','catchup','spotlight','rare']);
+export const bandLabel = value => questionDifficulties.find(([id]) => id === value)?.[1] ?? questionDifficulties[0][1];
+export const timeLabel = seconds => seconds ? `${seconds} seconds` : 'No timer';
+const field = (id, label, phases, seconds = 0, optional = true) => Object.freeze({id,label,phases:Object.freeze(phases),seconds,optional});
+const writing = () => field('write','Answer / writing timer',['party-write']);
+const voting = () => field('vote','Voting timer',['party-vote']);
+export const phaseTimerFields = Object.freeze({
+  punchline:[writing(),voting()], cards:[writing(),voting()], samepage:[writing()],
+  bluff:[writing(),field('discussion','Discussion timer',['bluff-discuss']),voting()],
+  tracks:[field('choose','Team card choice timer',['party-build'])],
+  topanswers:[field('poll','Favourite-choice timer',['top-poll']),field('guess','Prediction timer',['top-guess'])],
+  rare:[field('write','Answer timer',['rare-write'])],
+  moreless:[field('answer','Answer timer',['moreless-vote'])],
+  spotlight:[field('advice','Expert advice timer',['spotlight-expert']),field('answer','Contestant answer timer',['spotlight-answer'])],
+  brain:[field('answer','Puzzle answer timer',['brain-question'])],
+  shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],
+  catchup:[field('turn','Time per leg',['catch-leg'],60,false)],
+  dontlook:[field('turn','Time per guessing turn',['look-turn'],60,false)],
+  debate:[field('speech','Time per speech',['debate-first','debate-second'],60,false),field('vote','Audience vote timer',['debate-vote'])],
+  sketch:[field('draw','Drawing timer',['sketch-draw'],90,false)],
+  bloodmoon:[field('roles','Read your role',['blood-roles'],45,false),field('night','Night choices',['blood-night'],45,false),
+    field('discussion','Day discussion',['blood-day'],150,false),field('vote','Banishment vote',['blood-vote'],45,false)],
+});
+export const timerFieldsFor = mode => phaseTimerFields[mode] ?? [];
+export const phaseTimerField = (mode, phase) => timerFieldsFor(mode).find(field => field.phases.includes(phase));
+export const phaseSeconds = (room, id, fallback) => room.phaseTimers?.[id] ?? fallback ?? timerFieldsFor(room.mode).find(field => field.id === id)?.seconds ?? 0;
+export function validatePhaseTimers(mode, value) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const fields = timerFieldsFor(mode);
+  if (Object.keys(value).some(id => !fields.some(field => field.id === id)) ||
+    Object.values(value).some(seconds => seconds !== 0 && !turnDurations.includes(seconds))) return;
+  return {...value};
+}
+export const timerSummary = state => timerFieldsFor(state.mode).map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');

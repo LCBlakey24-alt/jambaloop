@@ -1,0 +1,14 @@
+/* Timer controls accompany the current game without covering its inputs. */
+.round-pace.phase-timer-bar { display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:38px; }
+.phase-timer-bar > span:first-child { font-size:13px;line-height:1.2; }
+.phase-timer-bar > strong { white-space:nowrap; }
+.setup-dialog .answer-timer-toggle.is-off { grid-column:1 / -1; }
+[data-phase-controls] { display:grid;gap:12px; }
+[data-phase-controls][hidden] { display:none; }
+[data-supply-note] { font-size:12px;line-height:1.4;font-weight:400; }
+@media (max-width:600px) {
+  .round-pace.phase-timer-bar { gap:8px;justify-content:space-between;padding:3px 0; }
+  .phase-timer-bar .timer { flex:0 0 auto;font-size:17px; }
+  .phase-timer-bar .button { flex:0 0 auto; }
+  html.mobile-deck body.playing .game.player-only .phase-timer-bar > [data-action="clock"] { width:auto !important; flex:0 0 auto !important; min-width:100px; }
+}

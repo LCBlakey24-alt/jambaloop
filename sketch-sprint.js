@@ -1,3 +1,4 @@
+import {phaseSeconds} from './public/play-controls.js';
 // Sketch Sprint: all authority, secrets and points live on the server.
 import {randomInt} from 'node:crypto';
 import {connectedPlayers} from './room-presence.js';
@@ -12,13 +13,14 @@ function nextArtist(room,keys){
  return room.sketchQueue.shift();
 }
 export function startSketchRound(room,publish){
+  room.clockVersion=(room.clockVersion??0)+1;
  const keys=connectedPlayers(room);
  if(keys.length<3){room.phase='finished';room.ends=0;stopDeadline(room);publish(room);return;}
  const artist=nextArtist(room,keys);
- const prompt=chooseSketchPrompt(room.seen);
+ const prompt=chooseSketchPrompt(room.seen,room.sketchDifficulty);
  room.seen.add('sketch:'+prompt.id);
  room.party={type:'sketch',artist,prompt,strokes:[],points:0,guesses:new Map(),wrong:new Map(),earned:new Map(),correctOrder:[],clears:0};
- room.opened=Date.now();room.ends=room.opened+roundSeconds*1000;
+ room.opened=Date.now();room.ends=phaseSeconds(room,'draw',roundSeconds)?room.opened+phaseSeconds(room,'draw',roundSeconds)*1000:0;
  room.phase='sketch-draw';
  watchDeadline(room,()=>expireSketch(room,publish));
  publish(room);
@@ -95,5 +97,5 @@ export function publicSketch(room,key){
    guessed:ownCorrect,ownEarned:p.earned.get(key)??0,clearsLeft:key===p.artist?3-p.clears:undefined,
    answer:revealed?p.prompt.answer:undefined,
    guessers:revealed?p.correctOrder.map((winner,index)=>({name:room.players.get(winner)?.name,id:room.players.get(winner)?.id,points:p.earned.get(winner),position:index+1})):undefined,
-   roundSeconds};
+   roundSeconds:phaseSeconds(room,'draw',roundSeconds)};
 }

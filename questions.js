@@ -1,3 +1,4 @@
+import {inQuestionBand} from './public/play-controls.js';
 import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
@@ -589,17 +590,17 @@ export function questionLevelAudit() {
   return errors;
 }
 
-export function makeQuestions(category, count, seen = new Set(), format = 'choice', includeChristmas = true, difficulty = 'standard') {
+export function makeQuestions(category, count, seen = new Set(), format = 'choice', includeChristmas = true, difficulty = 'standard', questionDifficulty = 'mixed') {
   const curated = difficultyQuestions[difficulty];
   if (curated) {
-    const pool = shuffle(curated).sort((a, b) => Number(hasSeen(seen,a[1])) - Number(hasSeen(seen,b[1])));
+    const pool = shuffle(curated.filter(row => inQuestionBand(row.difficulty, questionDifficulty))).sort((a, b) => Number(hasSeen(seen,a[1])) - Number(hasSeen(seen,b[1])));
     return pool.slice(0, count).map(row => formatQuestion(row[0], 'choice', row.slice(1), row.difficulty));
   }
   const types = formatTypes(format);
   if (types.length > 1) {
     // Interleave the formats within each freshness band, so an exhausted
     // format cannot force a rerun while another still has unseen material.
-    const draws = types.map(type => makeQuestions(category, count, seen, type, includeChristmas));
+    const draws = types.map(type => makeQuestions(category, count, seen, type, includeChristmas, difficulty, questionDifficulty));
     const picked = [];
     const used = new Set();
     for (const replay of [false, true]) {
@@ -618,7 +619,7 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
     }
     return picked;
   }
-  return drawFromTopics(category, count, seen, format, includeChristmas, id => sources[format]?.[id] ?? []);
+  return drawFromTopics(category, count, seen, format, includeChristmas, id => (sources[format]?.[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty)));
 }
 
 const raceExtras = {};
@@ -725,11 +726,11 @@ for (const row of soCloseBank) {
 
 // Dedicated measurements take priority within each freshness band. A used
 // prompt must wait even if the remaining fresh questions are all in one topic.
-export function makeSoCloseQuestions(category, count, seen = new Set(), includeChristmas = true) {
-  const dedicated = drawFromTopics(category, count, seen, 'estimate', includeChristmas, id => measurementRows[id] ?? []);
+export function makeSoCloseQuestions(category, count, seen = new Set(), includeChristmas = true, questionDifficulty = 'mixed') {
+  const dedicated = drawFromTopics(category, count, seen, 'estimate', includeChristmas, id => (measurementRows[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty)));
   if (count === 0) return [];
   if (dedicated.length === count && !hasSeen(seen, dedicated.at(-1).prompt)) return dedicated;
-  const extra = makeQuestions(category, count + dedicated.length, seen, 'estimate', includeChristmas);
+  const extra = makeQuestions(category, count + dedicated.length, seen, 'estimate', includeChristmas, 'standard', questionDifficulty);
   const candidates = [...dedicated, ...extra].sort((a, b) => Number(hasSeen(seen, a.prompt)) - Number(hasSeen(seen, b.prompt)));
   const used = new Set();
   return candidates.filter(question => {

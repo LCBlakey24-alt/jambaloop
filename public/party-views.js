@@ -62,7 +62,8 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
   const replay = canControl ? replayButtons(state, icons)
     : '<p>Stay here if the captain starts another game.</p>';
   if (state.mode === 'potato') {
-    const heat = party.match ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
+    if(party.practice && (finished||state.phase==='potato-break'))return `<section class="game-panel results party-results"><div class="eyebrow">HOT POTATO · UNTIMED PRACTICE</div><h1>${finished?'Practice complete':'Potato practice ended'}</h1><p>${party.passes} successful passes. No caught penalty, winner or Game Night stars in practice.</p><div class="actions">${finished?replay:canControl?next('Start next practice potato'):'Waiting for the next practice potato.'}</div></section>`;
+    const heat = party.practice ? 'UNTIMED PRACTICE' : party.match ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
     if (state.phase === 'potato-break' || (finished && party.match)) {
       const caught = escape(party.holder.name);
       const seats = party.seats;
@@ -104,7 +105,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
     const feedback = party.last && party.last.id === state.player?.id ? { miss: 'Incorrect. You still have the potato.', skip: 'Question skipped. You still have the potato.', pass: 'Correct! You passed the potato.', alone: 'Correct! Waiting for someone else to reconnect before you can pass.', rescue: 'The host moved the potato when your connection dropped. You can rejoin the next turn.' }[party.last.result] : '';
     const rescue = host && party.holderConnected === false ? `<div class="potato-rescue" role="status">
         <strong>${escape(party.holder.name)} appears disconnected.</strong>
-        <p>Once their reconnection grace period has passed, you can move the potato to an online player. The countdown keeps running.</p>
+        <p>Once their reconnection grace period has passed, you can move the potato to an online player. ${party.practice?'Untimed practice continues.':'The countdown keeps running.'}</p>
         ${party.canRescue ? '<button type="button" class="button outline" data-action="potato-rescue">Move potato to another player</button>'
           : '<small>No other players are currently connected.</small>'}
       </div>` : '';
@@ -121,7 +122,7 @@ export function partyView(state, { host, canControl, escape, reply, icons }) {
       ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
         <button class="button outline" data-action="potato-skip">Skip question</button><p>A skip or wrong answer gives you a new question. You keep the potato until you get one right.</p></div>`
-        : '<p>Only the current holder receives a question. The timer keeps ticking when the potato moves.</p>'}
+        : `<p>Only the current holder receives a question. ${party.practice?'Take your time; the host or captain ends practice.':'The timer keeps ticking when the potato moves.'}</p>`}
     </section>`;
   }
 

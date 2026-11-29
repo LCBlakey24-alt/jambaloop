@@ -16,7 +16,7 @@ const tvOnlySteps = Object.freeze({
   // the audience vote or moving past the verdict would let a contestant cut the other side's time or ballot.
   // The phone shows no button at these steps; the speeches end on their own clock.
   debate: Object.freeze({ phases: Object.freeze(['debate-first', 'debate-second', 'debate-vote', 'debate-reveal']),
-    note: 'Only the TV host moves Floor Time on; each speech ends on its own clock.' }),
+    note: 'Only the TV host moves Floor Time on. Timed speeches also end when their clock runs out.' }),
 });
 
 /** True when only the TV host may move this step of this game on. */

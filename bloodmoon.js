@@ -1,3 +1,4 @@
+import {phaseSeconds} from './public/play-controls.js';
 // Bloodmoon: an original hidden-team vampire game. A few secret vampires hide
 // among the villagers. Each night the vampires pick someone to bite while the
 // Oracle checks one player and the Warden guards one; each day the survivors
@@ -45,6 +46,7 @@ function winner(party) {
 }
 
 function enter(room, phase, seconds, publish) {
+  room.clockVersion=(room.clockVersion??0)+1;
   room.phase = phase;
   stopDeadline(room);
   if (seconds) {
@@ -78,7 +80,7 @@ export function startBloodmoon(room, publish) {
     night: 0, ready: new Set(), picks: new Map(), ballots: new Map(), findings: new Map(), guarded: new Map(),
     fallen: [], earned: new Map(), dawn: undefined, verdict: undefined, winner: undefined, counts,
   };
-  enter(room, 'blood-roles', bloodmoonTimes.roles, publish);
+  enter(room, 'blood-roles', phaseSeconds(room,'roles',bloodmoonTimes.roles), publish);
 }
 
 function startNight(room, publish) {
@@ -88,7 +90,7 @@ function startNight(room, publish) {
   dealNightCiphers(party, living(party).filter(key => isConnected(room, key)));
   party.dawn = undefined;
   party.verdict = undefined;
-  enter(room, 'blood-night', bloodmoonTimes.night, publish);
+  enter(room, 'blood-night', phaseSeconds(room,'night',bloodmoonTimes.night), publish);
 }
 
 function resolveNight(room, publish) {
@@ -167,9 +169,9 @@ export function advanceBloodmoon(room, publish) {
   if (room.phase === 'blood-dawn') {
     const side = winner(party);
     if (side) return finish(room, side, publish);
-    return enter(room, 'blood-day', bloodmoonTimes.day, publish);
+    return enter(room, 'blood-day', phaseSeconds(room,'discussion',bloodmoonTimes.day), publish);
   }
-  if (room.phase === 'blood-day') { party.ballots = new Map(); return enter(room, 'blood-vote', bloodmoonTimes.vote, publish); }
+  if (room.phase === 'blood-day') { party.ballots = new Map(); return enter(room, 'blood-vote', phaseSeconds(room,'vote',bloodmoonTimes.vote), publish); }
   if (room.phase === 'blood-vote') return resolveVote(room, publish);
   if (room.phase === 'blood-verdict') {
     const side = winner(party);
@@ -286,7 +288,7 @@ export function publicBloodmoon(room, key) {
       tally: party.verdict.tally.map(row => ({ ...seat(row.key), votes: row.votes })).sort((a, b) => b.votes - a.votes),
     } : undefined,
     winner: over ? party.winner : undefined,
-    seconds: bloodmoonTimes,
+    seconds: {...bloodmoonTimes,roles:phaseSeconds(room,'roles',45),night:phaseSeconds(room,'night',45),day:phaseSeconds(room,'discussion',150),vote:phaseSeconds(room,'vote',45)},
   };
   if (!mine) return { ...view, watching: room.players.has(key) };
   const alive = party.alive.has(key);

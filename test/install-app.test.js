@@ -71,7 +71,7 @@ test('the install offer: one tap where the browser offers it, Share steps on an 
   setUpInstall({ win, isTv: () => false });
   win.dispatchEvent(new Event('load'));
   assert.deepEqual(win.registered, ['/sw.js'], 'the service worker is registered once the page has loaded');
-  assert.equal(installKind({ win }), '', 'nothing to offer until the browser offers');
+  assert.equal(installKind({ win }), 'android', 'browser menu help is available before the native offer arrives');
   const offer = new Event('beforeinstallprompt', { cancelable: true });
   let asked = 0;
   offer.prompt = () => { asked++; };
@@ -84,7 +84,7 @@ test('the install offer: one tap where the browser offers it, Share steps on an 
   assert.match(installOfferView('prompt'), /data-action="install-app"[^>]*>[^<]*Install Jambaloop/);
   assert.equal(await promptInstall(), false, 'a dismissed offer is not an install');
   assert.equal(asked, 1);
-  assert.equal(installKind({ win }), '', 'the browser\'s offer can only be used once');
+  assert.equal(installKind({ win }), 'android', 'the browser offer is one-use; menu help remains after dismissal');
   assert.ok(changes >= 2, 'the screen is told when the offer arrives and when it is used');
   stop();
 

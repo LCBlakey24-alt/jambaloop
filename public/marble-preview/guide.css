@@ -1,3 +1,5 @@
+@import url('/film-picture.css');
+
 .marble-guide-root .guide-show {
   position:fixed; inset:0; margin:auto; width:min(1180px,calc(100% - 24px)); height:min(820px,calc(100% - 24px));
   max-width:none; max-height:none; padding:0; border:2px solid #6fe4c0; border-radius:18px;

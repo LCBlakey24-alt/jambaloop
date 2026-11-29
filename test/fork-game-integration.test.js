@@ -196,7 +196,8 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   const {afterDarkGood,afterDarkBad,afterDarkScenes,afterDarkStages}=await import('../fork-after-dark.js');
   const {forkGoodCards,forkBadCards}=await import('../public/fork-cards.js');
   const v2=await import('../creative-expansion-v2.js'), v4=await import('../creative-expansion-v4.js'), v5=await import('../creative-expansion-v5.js');
-  const family=new Set([...forkGoodCards,...forkBadCards,...v2.v2ForkGood,...v2.v2ForkBad,...v4.forkGoodV4,...v4.forkBadV4,...v5.forkGoodV5,...v5.forkBadV5]);
+  const {forkGoodV6, forkBadV6} = await import('../creative-expansion-v6.js');
+  const family=new Set([...forkGoodCards,...forkBadCards,...v2.v2ForkGood,...v2.v2ForkBad,...v4.forkGoodV4,...v4.forkBadV4,...v5.forkGoodV5,...v5.forkBadV5,...forkGoodV6,...forkBadV6]);
   const adult=new Set([...afterDarkGood,...afterDarkBad]);
   assert.ok(afterDarkGood.length>=90&&afterDarkBad.length>=90,'deep enough for many rounds without repeats');
   assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');

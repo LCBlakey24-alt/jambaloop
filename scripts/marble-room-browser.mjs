@@ -45,6 +45,7 @@ async function screen(phone, reduced = false) {
     deviceScaleFactor: fallbackOnly ? 1 : 0.65, isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   contexts.push(context);
   const page = await context.newPage();
+  if (!fallbackOnly) await page.clock.install();
   page.on('pageerror', error => errors.push(error.message));
   return page;
 }
@@ -56,7 +57,23 @@ async function reachable(page, selector) {
     `${selector} fits ${width}x${height}: ${JSON.stringify(box)}`);
   assert.ok(box.width >= 44 && box.height >= 44, `${selector} touch area too small`);
 }
-const snap = (page, phase) => page.screenshot({path:join(output, `room-${phase}.png`), scale:'css'});
+async function capture(page, options) {
+  const liveCanvas = !fallbackOnly && await page.locator('#world canvas[data-view]').count() > 0;
+  if (!liveCanvas) return page.screenshot({...options, scale:'device'});
+  // Hold the real canvas only while Chromium copies its pixels. The server is
+  // already at a fixed race landmark, but repeated client polls otherwise keep
+  // queuing software-rendered frames. Allow the current <=360ms interpolation
+  // to settle first. Controls, requests and progress checks stay on live time.
+  try {
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 400)));
+    return await page.screenshot({...options, scale:'device'});
+  } finally {
+    await page.clock.resume();
+  }
+}
+// Keep the configured raster density; CSS layout/target assertions retain the
+// full viewport without upscaling the software-rendered .65-DPR capture.
+const snap = (page, phase) => capture(page, {path:join(output, `room-${phase}.png`)});
 async function spend(page, control) {
   await page.bringToFront();
   await page.waitForFunction(control => {
@@ -178,11 +195,16 @@ try {
         await page.waitForTimeout(250);
       }
       await spend(page,control);
-      const firstFrame = await page.screenshot({clip:box, scale:'css'});
+      const surface = await camera.elementHandle();
+      const liveSurface = canvas => canvas.isConnected && !canvas.getContext('webgl2').isContextLost();
+      assert.ok(await surface.evaluate(liveSurface), 'Movement sample starts with a live phone canvas');
+      const firstFrame = await capture(page, {clip:box, path:join(output, `room-pov-${pick}-before.png`)});
       const progress = await page.locator('#own-progress').evaluate(el => el.style.width);
       await advance(4500);
       await page.waitForFunction(previous => document.getElementById('own-progress').style.width !== previous, progress, {polling:120, timeout:5000});
-      assert.ok(!(await page.screenshot({clip:box, scale:'css'})).equals(firstFrame), 'POV course pixels move with the racer');
+      const nextFrame = await capture(page, {clip:box, path:join(output, `room-pov-${pick}-after.png`)});
+      assert.ok(await surface.evaluate(liveSurface), 'The same live phone canvas survives both movement samples');
+      assert.ok(!nextFrame.equals(firstFrame), 'POV course pixels move with the racer');
       await snap(page, index === 0 ? 'phone-racing' : 'phone-pov-second');
       if (index === 0) {
         await page.emulateMedia({reducedMotion:'reduce'});

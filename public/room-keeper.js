@@ -4,6 +4,7 @@ import { clearRoomKeep, roomKeep, saveRoomKeep } from './room-session.js';
 
 export function createRoomKeeper(getSession, onResponse = () => {}) {
   let held, askedFor, askedAt = 0, unsupported, supported, restoring;
+  let retrySession, retryAt = 0;
   const heldFor = code => held?.code === code ? held : roomKeep(code);
 
   function hold(code, body) {
@@ -40,8 +41,9 @@ export function createRoomKeeper(getSession, onResponse = () => {}) {
     if (!current?.host || current !== getSession()) return false;
     const copy = heldFor(current.code);
     if (!copy) return false;
-    if (restoring === current) return true;
+    if (restoring === current || (retrySession === current && Date.now() < retryAt)) return true;
     restoring = current;
+    let retryDelay = 2000;
     fetch('/api/rooms/restore', {
       method:'POST', headers:{'content-type':'application/json','x-game-key':current.key},
       body:JSON.stringify({room:copy.room,faces:copy.faces}), signal:AbortSignal.timeout(15000),
@@ -53,8 +55,14 @@ export function createRoomKeeper(getSession, onResponse = () => {}) {
         clearRoomKeep();
         return 'expired';
       }
+      const seconds = Number(response.headers.get('retry-after'));
+      if (Number.isFinite(seconds) && seconds > 0) retryDelay = Math.max(retryDelay, seconds * 1000);
       return 'retry';
     }).catch(() => 'retry').then(result => {
+      if (result === 'retry' && current === getSession()) {
+        retrySession = current;
+        retryAt = Date.now() + retryDelay;
+      }
       if (restoring === current) restoring = undefined;
       if (current === getSession()) onResult(result);
     });

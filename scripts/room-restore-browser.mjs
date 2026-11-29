@@ -52,33 +52,41 @@ try {
   const before = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
   assert.equal(before.answered, 1);
 
-  // The deploy: the server stops (handing the TV a final copy) and a new one starts at the same address.
   await stop(server);
   await pause(1500);
   server = await startServer();
 
-  await tv.waitForFunction(index => !document.querySelector('#reconnect-status:not([hidden])') && document.body.innerText.length > 50 &&
-    document.querySelector('.connection-screen') === null, before.index, { timeout: 30000 });
-  const after = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
+  // The old DOM can still look connected. Wait for the replacement server to
+  // confirm that the TV's own client returned this room. Only read from here.
+  const limit = AbortSignal.timeout(30000);
+  let after;
+  do {
+    const resumed = await fetch(site + '/api/rooms/' + code, {headers:{'x-game-key':host}, signal:limit});
+    const body = await resumed.json();
+    if (resumed.status === 200) { after = body; break; }
+    assert.equal(resumed.status, 503);
+    assert.equal(body.restoring, true);
+    await pause(150, undefined, {signal:limit});
+  } while (!after);
+  await tv.locator('.game.host-screen[data-phase="question"]').waitFor();
   assert.equal(after.phase, 'question', 'still on the same question');
   assert.equal(after.index, before.index);
   assert.equal(after.answered, 1, "the phone's answer is still in");
   // The phone found the room again by itself, still Ada, still with her answer locked in.
-  await phone.waitForFunction(() => !document.querySelector('.connection-screen') && document.querySelector('.game.player-only')
-    && !document.querySelector('#reconnect-status:not([hidden])'), null, { timeout: 30000 });
+  await phone.locator('.game.player-only[data-phase="question"][data-result="locked"]').waitFor();
   assert.ok(await phone.locator('#join-form').count() === 0, 'the phone was not sent back to the join form');
-  await pause(1000);
   const players = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
   assert.equal(players.connected, 1, 'the phone is connected to the new server');
   assert.ok(prompt.length > 0);
   await tv.screenshot({ path: 'browser-screenshots/room-restore-tv.png' });
   await phone.screenshot({ path: 'browser-screenshots/room-restore-phone.png' });
 
-  // And the game goes on: the TV moves to the reveal on the new server.
-  const moved = await fetch(site + '/api/rooms/' + code + '/advance', { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': host },
-    body: JSON.stringify({ game: after.game, phase: 'question', index: after.index }) });
-  assert.equal(moved.status, 204);
-  await phone.waitForFunction(() => /reveal/i.test(document.querySelector('.game')?.className ?? '') || document.querySelector('[data-phase="reveal"]'), null, { timeout: 15000 }).catch(() => {});
+  // The original captain can still operate the game on the replacement server.
+  const advanced = phone.waitForResponse(response =>
+    response.url() === site+'/api/rooms/'+code+'/advance' && response.status() === 204);
+  await phone.getByRole('button',{name:'Reveal answer'}).tap();
+  await advanced;
+  await Promise.all([tv,phone].map(page => page.locator('.game[data-phase="reveal"]').waitFor()));
   assert.equal((await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json()).phase, 'reveal');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: TV and phone rode through a server restart mid-question; same question, answer kept, nobody rejoined');

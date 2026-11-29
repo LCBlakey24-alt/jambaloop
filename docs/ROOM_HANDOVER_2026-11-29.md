@@ -25,7 +25,7 @@ Render starts the new server, moves the traffic to it, and stops the old one a m
    - Timers are running again: question and party deadlines, board rolls, auto-reveal, So Close reveal stages, the race replay, guide and welcome limits, the Fork in the Tracks reveal beat and the Spot the Bluff unmasking.
    - Quiz Race carries on from its own race clock. Marble Race reattaches the saved physics world to the new process, including its simulation tick, velocities, obstacles and remaining charges. It resumes from the saved race time. The heat, picks and final rankings also survive a restart in the starting grid or at the finish.
    - The join QR code is drawn again.
-5. Phones reconnect as soon as the room is back.
+5. Phones reconnect as soon as the room is back. A TV that reaches a draining or busy server waits at least two seconds before trying again and honours a longer Retry-After response.
 
 Each page reloads once onto the new build, which it did already (`public/app-build.js`). The copy and the session survive that reload.
 
@@ -59,4 +59,4 @@ Optional settings (the defaults suit the live site):
   - the old server handing over as soon as a newer one takes its address;
   - all 26 games restored on a second server. Each copy is taken when its game starts so another room’s set-up time cannot consume its timer. The restored phase is compared with the phase in that specific sealed copy.
 - `test/marble-room.test.js` restores a grid, a running heat and its finish, compares positions and collisions against an uninterrupted heat, spends a remaining charge, and starts a rematch. It also checks renewal and expiry on a quiet grid.
-- `scripts/room-restore-browser.mjs`: a real TV page and phone page are mid-question when the server stops and a new one starts. Both carry on, the phone still showing "Answer locked in", with nobody rejoining. The same browser check then restarts a running Marble Race, verifies the TV restores the heat and checks that an original phone can keep playing with the correct charges. It runs in CI in the browser-layout job.
+- `scripts/room-restore-browser.mjs`: a real TV page and phone page are mid-question when the server stops and a new one starts. The check waits for the replacement server to confirm the saved question, then the original captain taps Reveal answer on the phone and both screens display the reveal. The same browser check then restarts a running Marble Race, verifies the TV restores the heat and checks that an original phone can keep playing with the correct charges. It runs in CI in the browser-layout job.

@@ -2016,7 +2016,7 @@ function askForKeep() {
 function bringBack(current) {
   return keeper.restore(current, result => {
     if (result === 'expired') connectionError(Object.assign(new Error('Room not found. Check the code and try again.'), {status:404}), current);
-    else { nextConnect = 0; refresh(); }
+    else if (result === 'restored') { nextConnect = 0; refresh(); }
   });
 }
 

@@ -85,7 +85,7 @@ export function publicMoreLess(room,key) {
   if (!party || party.type !== 'moreless') return undefined;
   const revealed = ['moreless-reveal','finished'].includes(room.phase);
   return {
-    type:'moreless', id:party.question.id, historyId:questionHistoryId('moreless:' + party.question.id), prompt:party.question.prompt, options:party.question.options.map(option=>option.label),
+    type:'moreless', id:party.question.id, difficulty:party.question.difficulty, historyId:questionHistoryId('moreless:' + party.question.id), prompt:party.question.prompt, options:party.question.options.map(option=>option.label),
     locked:party.votes.has(key), ownVote:party.votes.get(key), watching:!room.moreLessAlive.has(key),
     count:party.votes.size, target:responseTarget(room), style:room.moreLessStyle,
     ...(revealed ? {correct:party.correct, counts:party.counts, values:party.question.options.map(option=>option.value),

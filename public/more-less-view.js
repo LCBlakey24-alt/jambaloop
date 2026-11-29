@@ -1,3 +1,4 @@
+import { questionLevelBadge } from './question-level.js';
 import {partyFinale} from './party-finale.js';
 import {replayButtons} from './game-night.js';
 
@@ -21,7 +22,7 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
     : p.locked ? '<p class="moreless-status" role="status">Answer locked. Watch the TV.</p>'
     : '<p class="moreless-status">Choose your answer.</p>';
   return `<section class="game-panel moreless-stage">
-    <header><p class="moreless-kicker">MORE OR LESS · ${p.style==='elimination'?'ELIMINATION':'POINTS'}</p><span>ROUND ${state.index+1} / ${state.total}</span></header>
+    <header><p class="moreless-kicker">MORE OR LESS · ${p.style==='elimination'?'ELIMINATION':'POINTS'}</p><span>ROUND ${state.index+1} / ${state.total}</span>${questionLevelBadge(p.difficulty)}</header>
     <h1>${escape(p.prompt)}</h1><div class="moreless-options">${options}</div>
     ${status}${action(reveal?(p.lastRound||state.index+1>=state.total?'Final results':'Next question'):'Reveal answer')}
   </section>`;

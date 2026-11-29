@@ -575,6 +575,15 @@ export function questionLevelAudit() {
         }
         grades.set(id, row.difficulty);
       }
+      // Validate every original tiered wording before the live draw chooses
+      // a representative for a reviewed fact family.
+      for (const [level, tier] of Object.entries(levelled[topic]?.[format] ?? {})) {
+        for (const [prompt] of tier) {
+          if (grades.get(questionHistoryId(prompt)) !== Number(level)) {
+            errors.push(`Authored tier mismatch: ${topic} / ${format} / ${prompt}`);
+          }
+        }
+      }
     }
   }
   return errors;

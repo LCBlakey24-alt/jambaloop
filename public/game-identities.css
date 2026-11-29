@@ -78,7 +78,7 @@ body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) 
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(input, textarea, select) {
   background:#ffffff; color:var(--id-ink); border:2px solid color-mix(in srgb,var(--id-ink) 35%,transparent); }
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .button.primary { color:#ffffff !important; background:var(--id-accent) !important; }
-body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top, .game-top *) { color:var(--id-ink); }
+body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top, .game-top :where(:not(.after-hours-tag))) { color:var(--id-ink); }
 /* Pills and chips that were dark-on-dark: paper versions. */
 body .game:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) :is(.game-top .status, .game-top .phase-caption, .players > li) {
   background:var(--id-surface2) !important; color:var(--id-ink) !important; border:1px solid color-mix(in srgb,var(--id-ink) 30%,transparent) !important; }

@@ -11,6 +11,22 @@ const api=async(path,key,data)=>{const r=await fetch(site+'/api/rooms'+path,{met
   if(!r.ok)throw new Error(path+' '+r.status+' '+await r.text());return r.status===204?null:r.json();};
 const errors=[];
 const games=['tracks','punchline','cards','bluff','samepage','debate'];
+async function checkTagContrast(page,selector,mode) {
+  const ratio = await page.locator(selector).first().evaluate(tag=>{
+    const luminance = color=>{
+      const [r,g,b] = color.match(/[\d.]+/g).slice(0,3).map(value=>{
+        const channel = Number(value)/255;
+        return channel<=.04045 ? channel/12.92 : ((channel+.055)/1.055)**2.4;
+      });
+      return .2126*r+.7152*g+.0722*b;
+    };
+    const css=getComputedStyle(tag);
+    const ink=luminance(css.webkitTextFillColor || css.color), paper=luminance(css.backgroundColor);
+    return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
+  });
+  assert.ok(ratio>=4.5,`${mode} ${selector} text contrast is ${ratio.toFixed(2)}:1`);
+}
+
 try{
   for(const mode of games)for(const afterDark of [true,false]){
     const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark})});
@@ -49,6 +65,10 @@ try{
     await phone.goto(site);await phone.locator('.game.player-only').first().waitFor({timeout:15000});await phone.waitForTimeout(800);
     const phoneTag=await phone.evaluate(()=>{const t=[...document.querySelectorAll('.after-hours-tag, .fork-after-dark')].find(n=>{const r=n.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});if(!t)return false;const r=t.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight;});
     assert.equal(phoneTag,afterDark,`${mode}: the phone ${afterDark?'shows':'has no'} 18+ tag`);
+    if(afterDark) {
+      await checkTagContrast(tv,mode==='tracks'?'.fork-after-dark':'.tv-after-hours-badge',mode);
+      await checkTagContrast(phone,'.after-hours-tag',mode);
+    }
     await ctx.close();await phone.context().close();
     if(afterDark)console.log(`PASS: ${mode} labels After Hours 18+ on the TV and phones without covering anything`);
   }

@@ -57,3 +57,9 @@ Tests also force every new question to be the only unseen suitable draw in the n
 A three-phone Classic Quiz test checked one new question in each answer format. The phones and TV withheld the answer key and citation during play and exposed the reviewed source on reveal. The TV screenshot shows the workshop sequence after all three answers.
 
 ![TV showing the bronze casting sequence in order, its Level 4 badge and the verified answer source link](previews/art-games-2026-11-29/board-casting-reveal.webp)
+
+## Related clues in the older Games bank
+
+Nine existing wordings cover three facts about the knight’s L-shaped move, the bishop’s diagonals and the name of castling. They occupied three, three and two slots respectively in the pre-fix mixed-format Games draw. One additional knight wording appears in the difficulty and race pool. The selector now offers at most one wording per fact in a deck and checks older saved IDs or restored room prompts before dealing another. The original prompts and their authored levels can still be selected. The horse-head clue and queenside notation ask different questions and remain in rotation. [FIDE Laws of Chess, articles 3.2, 3.6 and 3.8.2](https://handbook.fide.com/chapter/E012023)
+
+One old bishop clue asked which piece can travel diagonally any number of unobstructed squares. A queen can do this too. The revised clue specifies a sliding piece that can never travel along a rank or file. Its key remains Bishop, and a phone that saw the old wording still recognises the revised fact. The reveal links these reviewed chess families to the governing rules. [FIDE Laws of Chess, bishop article 3.2 and queen article 3.4](https://handbook.fide.com/chapter/E012023)

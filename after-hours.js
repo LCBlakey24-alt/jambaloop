@@ -270,6 +270,22 @@ export const afterHoursCards = Object.freeze([
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
 export const afterHoursBluffs = Object.freeze([
+  'Give an excuse for leaving an online work social ten minutes early.',
+  'Name a luxury a landlord might claim a cupboard flat includes.',
+  'What nickname would the office give a printer that only works on Fridays?',
+  'Name a place to run into your boss on a day you called in sick.',
+  'What would an exhausted best man keep in his jacket pocket?',
+  'Give a reason two flatmates might start labelling their shelves.',
+  'What sound from the next table would distract someone mid-proposal?',
+  'Name a job title that would look suspicious on a dating profile.',
+  'What snack could get you quietly uninvited from the wine club?',
+  'Name an object that could turn up in an expense claim for a stag weekend.',
+  'Give an excuse for ducking out of your own leaving drinks.',
+  'What slogan would suit a firm that organises painfully polite breakups?',
+  'What might a couple leave behind when they split the contents of the flat?',
+  'Name a place for a first date that comes with a booking fee and regrets.',
+  'Give a reason a letting agent might hastily shut a door during a viewing.',
+  'What would be a terrible password to read aloud in an open-plan office?',
   'Name something you should never say at a funeral.',
   'What is a terrible thing to find in a hotel room?',
   'Name something people lie about on a first date.',

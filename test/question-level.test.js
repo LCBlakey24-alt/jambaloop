@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { boardQuestion, levelled, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, questionLevelAudit, specialistLevelQuestion } from '../questions.js';
 import { soCloseBank } from '../so-close-bank.js';
+import { triviaFactId } from '../related-trivia-facts.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { comparisons } from '../more-less-bank.js';
 import { panelBank, rareFindBank } from '../rare-find-bank.js';
@@ -14,10 +15,10 @@ test('every stock trivia question carries its authored grade and every topic spa
     const questions = ['choice', 'boolean', 'estimate', 'order'].flatMap(format => makeQuestions(topic, Infinity, new Set(), format));
     questions.forEach(checkLevel);
     assert.deepEqual([...new Set(questions.map(row => row.difficulty))].sort(), grades, topic);
-    const byPrompt = new Map(questions.map(row => [row.prompt, row.difficulty]));
+    const byFact = new Map(questions.map(row => [triviaFactId(row.prompt), row.difficulty]));
     for (const byGrade of Object.values(levelled[topic] ?? {})) {
       for (const [grade, rows] of Object.entries(byGrade)) {
-        for (const [prompt] of rows) assert.equal(byPrompt.get(prompt), Number(grade), prompt);
+        for (const [prompt] of rows) assert.equal(byFact.get(triviaFactId(prompt)), Number(grade), prompt);
       }
     }
   }
@@ -54,7 +55,9 @@ test('Quiz Race difficulty selects within both the chosen topic and skill band, 
       assert.ok(pool.length > 0 && pool.length <= 160, category);
       assert.ok(pool.every(q => q.category === category && q.difficulty >= min && q.difficulty <= max));
       const seen = new Set(pool.slice(1).map(q => questionHistoryId(q.prompt)));
-      assert.equal(makeRaceQuestions(category, tier, true, seen)[0].prompt, pool[0].prompt);
+      const next = makeRaceQuestions(category, tier, true, seen)[0];
+      assert.equal(triviaFactId(next.prompt), triviaFactId(pool[0].prompt));
+      assert.ok(next.category === category && next.difficulty >= min && next.difficulty <= max);
     }
   }
   const mixed = makeRaceQuestions('mixed', 'mixed', false);

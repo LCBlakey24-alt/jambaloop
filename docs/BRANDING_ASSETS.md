@@ -101,3 +101,9 @@ The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares it
 Each game uses one 480 × 288 WebP from `public/live-art/phone/` for the phone header, control panel and primary actions. Six original Jambaloop illustrations were created with AI assistance for Bloodmoon, Fork in the Tracks, Rare Find, Team Showdown, Punchline Party and Spotlight Wheel. Their settings depict the show, so everyone in the same room receives the same artwork regardless of private role, ballot or answer.
 
 The other twenty images are reframed from the corresponding Jambaloop film sets. Run `python3 scripts/build-controller-plates.py` with Pillow to reproduce those versions. Each plate fits within 40 KiB. The browser downloads artwork for the current show when play begins.
+
+### Team Showdown captains
+
+Max captains Ruby, Poppy captains Sapphire, Baz joins a three-team game for Jade, and Clive captains Amber in a four-team game. The room assigns these presenters independently of the human room captain who starts and advances the game.
+
+The 27 original exchanges in `public/showdown-calls.js` and the revised introduction use the established ElevenLabs cast. Each exchange pairs the winning voice with a rival who is present, or both regular captains for a tie or unanswered round. The corresponding `react-rivalry-*.mp3` files in `public/audio/duo/` are mastered, prerecorded dialogue with line timings in `public/duo-recordings.js`. The TV plays them when Sound is on. Phones show the verdict in text.

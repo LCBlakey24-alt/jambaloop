@@ -5,8 +5,9 @@ import {test} from 'node:test';
 import {questionCounts} from '../public/game-config.js';
 import {bluffView} from '../public/bluff-view.js';
 import {bluffHint, bluffShapes} from '../bluff-hints.js';
-import {bluffPromptCount, bluffScores} from '../party-games.js';
+import {advanceParty, armBluffUnmask, bluffPromptCount, bluffScores, publicParty} from '../party-games.js';
 import {bluffV6} from '../bluff-prompts-v6.js';
+import {bluffV7} from '../bluff-prompts-v7.js';
 import {setTimeout as delay} from 'node:timers/promises';
 
 async function withServer(work,unmask='0'){
@@ -33,9 +34,9 @@ async function withServer(work,unmask='0'){
      assert.equal(res.status,status,path+' '+JSON.stringify(json));
      return json;
    };
-   const create=async(count,size=4)=>{
+   const create=async(count,size=4,settings={})=>{
      const setup=await request('',undefined,{
-       mode:'bluff',category:'mixed',format:'choice',count,seconds:0,playStyle:'individual',
+       mode:'bluff',category:'mixed',format:'choice',count,seconds:0,playStyle:'individual',...settings,
      },201);
      const path='/'+setup.code;
      const keys=[];
@@ -218,6 +219,40 @@ test('the bluffer is told what kind of answer to write, and nobody else is told 
  });
 });
 
+test('polls and duplicate advances at the unmask deadline cannot separate the verdict from its points', t => {
+  t.mock.timers.enable({apis:['Date', 'setTimeout'], now:10_000});
+  const players = new Map([
+    ['writer', {id:'p1', name:'Writer', score:0}],
+    ['bluffer', {id:'p2', name:'Bluffer', score:0}],
+  ]);
+  const party = {
+    liar:'bluffer', prompt:'A private prompt', replies:new Map([['writer','A reply'],['bluffer','A bluff']]),
+    votes:new Map([['writer','p2']]), totals:new Map([['p2',1]]), earned:new Map([['writer',100]]),
+    unmaskAt:Date.now(), caught:true, correctVotes:1, suspects:['p2'],
+  };
+  const room = {mode:'bluff', phase:'party-reveal', index:0, count:1, party, players, lastSeen:new Map(), bluffDiscussion:true};
+  const published = [];
+  armBluffUnmask(room, () => published.push(publicParty(room,'host').stage));
+  // A poll and a queued advance land after the deadline, before the timer publishes.
+  for (const key of ['host','writer','bluffer']) {
+    const state = publicParty(room,key);
+    assert.equal(state.stage,'count');
+    assert.equal(state.liarId,undefined);
+    assert.equal(state.ownEarned,undefined);
+  }
+  advanceParty(room, () => assert.fail('The result has not been shown yet'));
+  assert.equal(room.phase,'party-reveal');
+  assert.equal(players.get('writer').score,0);
+  t.mock.timers.tick(100);
+  assert.deepEqual(published,['unmask']);
+  assert.equal(publicParty(room,'host').liarId,'p2');
+  assert.equal(publicParty(room,'writer').ownEarned,100);
+  assert.equal(players.get('writer').score,100);
+  advanceParty(room, () => {});
+  assert.equal(room.phase,'finished');
+  assert.equal(players.get('writer').score,100);
+});
+
 test('the reveal is staged on the server: the count first, then the bluffer, and no score moves until then',async()=>{
  await withServer(async({create})=>{
    const game=await create(3,4);
@@ -285,4 +320,73 @@ test('the reveal is staged on the server: the count first, then the bluffer, and
    assert.match(end,/SHARPEST EYE/);
    assert.match(end,/\+50 for every player you fool/);
  },'400');
+});
+
+test('discussion is optional, survives refresh, and keeps ballots and the secret off screen until the reveal', async () => {
+  await withServer(async ({create, request}) => {
+    const game = await create(3, 4, {bluffDiscussion:true});
+    await game.advance();
+    const writers = await Promise.all(game.keys.map(game.state));
+    const prompt = writers.find(s => !s.party.bluffing).party.prompt;
+    for (const [i,key] of game.keys.entries()) await game.send(key, 'write', {text:'Reply '+i});
+    for (const key of [game.host, ...game.keys]) {
+      const snapshot = await game.state(key);
+      assert.equal(snapshot.phase, 'bluff-discuss');
+      assert.equal(snapshot.party.replies.length, 4);
+      assert.equal(snapshot.party.prompt, undefined);
+      assert.equal(snapshot.party.liarId, undefined);
+      assert.ok(snapshot.party.replies.every(entry=>entry.votes===undefined));
+    }
+    await game.send(game.keys[1], 'vote', {id:writers[0].player.id},409);
+    await request(game.path+'/advance', game.keys[2], {game:1,index:0,phase:'bluff-discuss'},403);
+    await game.advance();
+    assert.equal((await game.state()).phase,'party-vote');
+    assert.equal((await game.state()).party.prompt,undefined);
+    for (let i=0;i<4;i++) await game.send(game.keys[i],'vote',{id:writers[(i+1)%4].player.id});
+    const revealed=await game.state();
+    assert.equal(revealed.phase,'party-reveal');
+    assert.equal(revealed.party.prompt,prompt);
+    assert.equal(revealed.party.caught,false);
+  });
+});
+
+test('an exhausted After Hours pack rotates its oldest prompt and respects anonymous browser history', async () => {
+  const {afterHoursBluffs} = await import('../after-hours.js');
+  const {questionHistoryId} = await import('../public/question-history.js');
+  const {startParty} = await import('../party-games.js');
+  const keys=['a','b','c'];
+  const room={mode:'bluff',index:0,count:3,afterDark:true,players:new Map(keys.map(id=>[id,{id,name:id}])),
+    seen:new Set(afterHoursBluffs.map(questionHistoryId)),lastSeen:new Map(keys.map(key=>[key,Date.now()])),liveConnections:new Map()};
+  startParty(room,()=>{});
+  assert.equal(room.party.prompt,afterHoursBluffs[0]);
+  room.index=1;
+  startParty(room,()=>{});
+  assert.equal(room.party.prompt,afterHoursBluffs[1]);
+});
+
+test('bluff hints describe what the answer should be, including when the setting also matches another shape',()=>{
+  assert.equal(new Set(bluffV7).size,24);
+  assert.equal(bluffHint('What is something you should not say at a job leaving do?'),'Something somebody might say');
+  assert.equal(bluffHint('What is a strange thing to be good at?'),'Something that someone does');
+  assert.equal(bluffHint('What is a bad time to burst out laughing?'),'An occasion or a moment');
+  assert.equal(bluffHint(bluffV7.find(prompt=>prompt.includes('knight'))),'An object you could pick up or point at');
+  assert.equal(bluffHint('What sound from the next table would distract someone mid-proposal?'),'A sound, or something that makes one');
+});
+
+
+test('each published Bluff pack plays completely before its first repeat', async () => {
+  const {afterHoursBluffs} = await import('../after-hours.js');
+  const {startParty} = await import('../party-games.js');
+  const keys = ['one','two','three'];
+  for (const [afterDark, count] of [[false, bluffPromptCount], [true, afterHoursBluffs.length]]) {
+    const room = { mode:'bluff', afterDark, players:new Map(keys.map(id=>[id,{id,name:id}])),
+      lastSeen:new Map(), liveConnections:new Map(keys.map(id=>[id,{}])), seen:new Set() };
+    const dealt = [];
+    for (let round=0;round<count+2;round++) {
+      startParty(room,()=>{});
+      dealt.push(room.party.prompt);
+    }
+    assert.equal(new Set(dealt.slice(0,count)).size,count);
+    assert.deepEqual(dealt.slice(count),dealt.slice(0,2),'revisit oldest prompts after exhaustion');
+  }
 });

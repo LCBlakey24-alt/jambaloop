@@ -31,6 +31,23 @@ export function revealFrames(players, awards = []) {
   return frames;
 }
 
+export function showdownFrames(teams, awards = []) {
+  const ordered = [...teams].sort((a,b) => b.score - a.score);
+  const podium = [];
+  for (const [index, team] of ordered.entries()) {
+    const last = podium.at(-1);
+    if (last && last[0].team.score === team.score) last.push({team, rank:last[0].rank});
+    else podium.push([{team, rank:index + 1}]);
+  }
+  const frames = [{label:'The team scores are in', rows:[], milliseconds:1150}];
+  for (const rows of podium.reverse()) {
+    const first = rows[0].rank === 1;
+    frames.push({label:first ? (rows.length === 1 ? 'Winning team' : 'Shared victory') : 'Team standings', rows, milliseconds:first ? 2050 : 1350});
+  }
+  if (awards.length) frames.push({awards, rows:[], milliseconds:4800});
+  return frames;
+}
+
 export function currentFrame(frames, elapsed) {
   for (const [index, frame] of frames.entries()) {
     elapsed -= frame.milliseconds;
@@ -42,7 +59,9 @@ export function currentFrame(frames, elapsed) {
 export function frameView(frame, escape, icons) {
   if (frame.awards) return `<div class="ceremony-slide ceremony-awards">${awardView(frame.awards, escape, icons)}</div>`;
   if (!frame.rows.length) return `<div class="ceremony-slide ceremony-intro"><span aria-hidden="true">✦</span><h1>${frame.label}</h1></div>`;
-  const rows = frame.rows.map(({ player, rank }, index) => `<li style="--appear:${Math.min(index, 9)}">
+  const rows = frame.rows.map(({ player, team, rank }, index) => team ? `<li style="--appear:${index}">
+    <span class="ceremony-rank">#${rank}</span><strong>Team ${escape(team.name)}</strong>
+    <span>Captain ${escape(team.captain)}</span><span>${team.score} round ${team.score === 1 ? 'win' : 'wins'}</span></li>` : `<li style="--appear:${Math.min(index, 9)}">
     <span class="ceremony-rank">#${rank}</span>${avatarView(player, escape)}<strong>${escape(player.name)}</strong>
     <span>${player.score.toLocaleString()} pts</span></li>`).join('');
   return `<div class="ceremony-slide ${frame.rows.length === 1 ? 'ceremony-spotlight' : ''} ${frame.rows[0].rank === 1 ? 'ceremony-winner' : ''}">

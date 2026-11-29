@@ -34,12 +34,13 @@ test('the editor explains minimums, team requirements and real queue capacity be
   const pair = playlistEditor(['rare', 'quizrace'], escape, icons, 2);
   assert.match(optionFor(pair, 'rare'), /disabled.*Needs 3 players/);
   assert.match(optionFor(pair, 'board'), /disabled.*Needs 4 players for 4 teams/);
-  assert.match(optionFor(pair, 'showdown'), /disabled.*Needs 4 players for 4 teams/);
+  assert.doesNotMatch(optionFor(pair, 'showdown'), /disabled/);
+  assert.equal(queuedSettings('showdown').teamCount, 2, 'Max and Poppy can start with a player each');
   assert.match(optionFor(pair, 'quizrace'), /2–12 players/);
   assert.doesNotMatch(optionFor(pair, 'quizrace'), /disabled/);
   assert.match(pair, /type="submit" disabled/);
   assert.match(pair, /Quick mix · 3 games/);
-  assert.match(pair, /Full lineup · 11 games/);
+  assert.match(pair, /Full lineup · 12 games/);
   assert.doesNotMatch(pair, /About \d+ min/);
   const emptyRoom = playlistEditor(['rare', 'board'], escape, icons, 0);
   assert.doesNotMatch(emptyRoom, /playlist-unfit|type="submit" disabled/);

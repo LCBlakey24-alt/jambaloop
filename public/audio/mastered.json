@@ -287,7 +287,7 @@
  "duo/showdown.mp3": {
   "tempo": 1.08,
   "loudness": -15.4,
-  "seconds": 13.17
+  "seconds": 21.11
  },
  "duo/sketch.mp3": {
   "tempo": 1.08,
@@ -1957,5 +1957,140 @@
   "tempo": 1.08,
   "loudness": -15.3,
   "seconds": 3.6
+ },
+ "duo/react-rivalry-baz-comeback-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 5.28
+ },
+ "duo/react-rivalry-baz-decider-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.69
+ },
+ "duo/react-rivalry-baz-landslide-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.96
+ },
+ "duo/react-rivalry-baz-narrow-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.51
+ },
+ "duo/react-rivalry-baz-runaway-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.26
+ },
+ "duo/react-rivalry-baz-win-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 4.75
+ },
+ "duo/react-rivalry-clive-comeback-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 5.69
+ },
+ "duo/react-rivalry-clive-decider-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.98
+ },
+ "duo/react-rivalry-clive-landslide-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.43
+ },
+ "duo/react-rivalry-clive-narrow-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 4.1
+ },
+ "duo/react-rivalry-clive-runaway-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.78
+ },
+ "duo/react-rivalry-clive-win-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.15
+ },
+ "duo/react-rivalry-empty-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.2,
+  "seconds": 3.55
+ },
+ "duo/react-rivalry-max-comeback-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 6.09
+ },
+ "duo/react-rivalry-max-decider-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 6.43
+ },
+ "duo/react-rivalry-max-landslide-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 6.01
+ },
+ "duo/react-rivalry-max-narrow-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 5.64
+ },
+ "duo/react-rivalry-max-runaway-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 6.97
+ },
+ "duo/react-rivalry-max-win-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 4.91
+ },
+ "duo/react-rivalry-poppy-comeback-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 4.68
+ },
+ "duo/react-rivalry-poppy-decider-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 5.33
+ },
+ "duo/react-rivalry-poppy-landslide-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.83
+ },
+ "duo/react-rivalry-poppy-narrow-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 5.12
+ },
+ "duo/react-rivalry-poppy-runaway-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.49
+ },
+ "duo/react-rivalry-poppy-win-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 5.36
+ },
+ "duo/react-rivalry-tie-1.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 4
+ },
+ "duo/react-rivalry-tie-2.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.2,
+  "seconds": 3.71
  }
 }

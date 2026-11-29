@@ -1,15 +1,31 @@
 // A Quiz Race league played through on a TV and a phone: three races on three circuits,
-// the table between races, and a champion on points. Starts its own server with very
-// short races (RACE_LENGTH_SCALE), so it does not need the shared test server.
+// the table between races, and a champion on points. The isolated server holds its
+// race clock at each input so a slow GPU cannot use up a player’s twelve seconds.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 const port=process.env.LEAGUE_PORT||'32011';
 const site='http://127.0.0.1:'+port;
-// At base speed the first 70-unit circuit now runs for 28 seconds. A 5.6s
-// heat could end while the software renderer was opening the real controllers.
-const server=spawn(process.execPath,['server.js'],{cwd:new URL('..',import.meta.url).pathname,env:{...process.env,PORT:port,PUBLIC_URL:'',RACE_LENGTH_SCALE:'0.4'},stdio:'ignore'});
-for(let i=0;i<60;i++){try{if((await fetch(site)).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+// Only the child process receives this private test clock. HTTP, presence, the
+// renderer and the application run normally, with the real circuit lengths.
+const clock = `let wall = 0; Object.defineProperty(performance, 'now', {value:()=>wall});
+  process.on('message', time => { wall = time; process.send(wall); });`;
+const server = spawn(process.execPath, ['--import','data:text/javascript,'+encodeURIComponent(clock),'server.js'], {
+  cwd:new URL('..',import.meta.url), env:{...process.env, PORT:port, PUBLIC_URL:'',RACE_LENGTH_SCALE:'1'},
+  stdio:['ignore','pipe','inherit','ipc'],
+});
+process.once('exit',()=>server.kill());
+await once(server.stdout,'data',{signal:AbortSignal.timeout(15000)});
+server.stdout.resume();
+let elapsed = 0;
+async function advanceClock(ms) {
+  elapsed += ms;
+  const acknowledged = once(server,'message',{signal:AbortSignal.timeout(5000)});
+  server.send(elapsed);
+  assert.equal((await acknowledged)[0],elapsed);
+}
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const errors=[];
 try{
@@ -30,22 +46,25 @@ try{
     await racer.locator('.race-power.is-shield:enabled').waitFor();
     assert.match(await racer.locator('.race-power.is-ram').innerText(),/3 left/);
     for (const [selector, endpoint] of [['.race-power.is-shield','race-power'], ['[data-action="race-pass"]','race-answer']]) {
-      // Fast races render between input events. Check where a human thumb can
-      // actually land, then send a real touchscreen tap at that point.
-      const pad = racer.locator(selector);
-      await pad.waitFor();
-      const point = await pad.evaluate(button => {
-        const rect = button.getBoundingClientRect();
-        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-        return !button.disabled && button.contains(document.elementFromPoint(x,y)) ? {x,y} : null;
-      });
-      assert.ok(point,'the phone can tap '+selector+' in race '+race);
-      const [response] = await Promise.all([
-        phone.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/'+endpoint)),
-        phone.touchscreen.tap(point.x,point.y),
-      ]);
-      assert.equal(response.status(),204,'the phone action works in race '+race);
-      assert.equal(response.request().postDataJSON().raceRound,race-1,'the phone sends its displayed race');
+      // Poll actual hit testing: the button might still be behind an entrance
+      // transition. The race clock stays on this question until the tap lands.
+      const visiblePad = await phone.waitForFunction(({round,selector}) => {
+        const view = document.querySelector(`.game[data-phase="race"] .race-phone[data-race-round="${round}"]`);
+        const button = view?.querySelector(selector);
+        if (!button || button.disabled) return false;
+        const box = button.getBoundingClientRect();
+        const x = box.left + box.width/2, y = box.top + box.height/2;
+        return button.contains(document.elementFromPoint(x,y)) ? {x,y} : false;
+      },{round:race-1,selector},{polling:100,timeout:30000});
+      const {x,y} = await visiblePad.jsonValue();
+      await visiblePad.dispose();
+      const sent = phone.waitForRequest(request=>request.method()==='POST' && request.url().endsWith('/'+endpoint));
+      const [request] = await Promise.all([sent, phone.touchscreen.tap(x,y)]);
+      const response = await request.response();
+      assert.equal(response?.status(),204,'the phone action works in race '+race);
+      const action = request.postDataJSON();
+      assert.equal(action.raceRound,race-1,'the phone sends its displayed race');
+      if (endpoint === 'race-answer') return action.questionId;
     }
   }
   async function verifyBroadcast(race) {
@@ -55,11 +74,52 @@ try{
     await tv.waitForSelector('[data-race3d="ready"]',{timeout:30000});
     if(race===3) await tv.screenshot({path:'browser-screenshots/race-league-long.png'});
   }
+  async function finishHeat() {
+    // The engine caps one movement update at 60s. Observe each tick before
+    // advancing again, preserving crossings, individual finish times and scoring.
+    for (let step=0;step<6;step++) {
+      const before=await snap(host);
+      if (before.phase!=='race') return;
+      await advanceClock(50000);
+      const timeout = AbortSignal.timeout(8000);
+      let next;
+      do {
+        await delay(80,undefined,{signal:timeout});
+        next=await snap(host);
+      } while (next.phase==='race' && next.race.time<before.race.time+50000);
+    }
+    assert.notEqual((await snap(host)).phase,'race','the full circuit reached its finish');
+  }
   let pointsSoFar=0;
   for(let race=1;race<=3;race++){
-    await Promise.all([verifyBroadcast(race), playPhoneLeg(race)]);
+    await tv.waitForFunction(round=>document.querySelector('.game')?.dataset.phase==='race-countdown'
+      && document.querySelector('.race-broadcast .eyebrow')?.textContent.includes('LEAGUE RACE '+round+' OF 3'),race);
+    await advanceClock(4000);
+    const [,questionId]=await Promise.all([verifyBroadcast(race), playPhoneLeg(race)]);
+    // A repeated older question in this heat must leave the accepted pass intact.
+    const own=await snap(players[1].key);
+    assert.equal(own.race.own.passed,1);
+    const repeated=await api.request.post(site+'/api/rooms/'+code+'/race-answer',{
+      headers:{'x-game-key':players[1].key},data:{game:own.game,raceRound:race-1,questionId,pass:true},
+    });
+    assert.equal(repeated.status(),409);
+    assert.equal((await repeated.json()).error,'This question is no longer active.');
+    assert.equal((await snap(players[1].key)).race.own.passed,1);
+    await finishHeat();
+    const finish=await snap(host);
+    assert.equal(finish.phase,race<3?'race-standings':'finished');
+    // The table appears after the action replay. Exercise the host's normal
+    // skip after crossing the line; replay playback has a separate full test.
+    if (finish.raceReplay?.playing) {
+      const skip=await api.request.post(site+'/api/rooms/'+code+'/race-replay',{
+        headers:{'x-game-key':host},data:{game:finish.game,action:'skip'},
+      });
+      assert.equal(skip.status(),204);
+      assert.equal((await snap(host)).raceReplay.playing,false);
+    }
+    console.log('PASS: heat '+race+' accepted shield and pass, rejected its stale duplicate and reached its result');
     if(race<3){
-      await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:110000});
+      await tv.waitForFunction(n=>new RegExp('RACE '+n+' OF 3 DONE').test(document.querySelector('.race-league-panel .eyebrow')?.textContent??''),race,{timeout:35000});
       const table=(await snap(host)).league;
       assert.equal(table.round,race);
       assert.equal(table.next,circuits[race]);
@@ -74,7 +134,7 @@ try{
       await tv.locator('.race-league-panel [data-action="advance"]').click();
     }
   }
-  await tv.waitForFunction(()=>/wins the league!/.test(document.querySelector('.race-league-panel h1')?.textContent??''),null,{timeout:110000});
+  await tv.waitForFunction(()=>/wins the league!/.test(document.querySelector('.race-league-panel h1')?.textContent??''),null,{timeout:35000});
   const final=await snap(host);
   assert.equal(final.phase,'finished');
   assert.equal(final.league.table.reduce((sum,row)=>sum+row.points,0),72,'three races scored');

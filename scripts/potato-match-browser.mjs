@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
+import { questionHistoryId } from '../public/question-history.js';
 import { chromium } from 'playwright';
 
 const clock = `const now = Date.now.bind(Date); let offset = 0;
@@ -59,6 +60,13 @@ try {
     starters.add(turn.party.holder.id);
     const everyone = await Promise.all(keys.map(state));
     assert.equal(everyone.filter(s=>s.party.question).length, 1);
+    const question = everyone.find(s=>s.party.question).party.question;
+    const historyId = questionHistoryId(question.prompt);
+    const hasSeen = id => JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').includes(id);
+    if (everyone[0].party.holding) {
+      await phone.waitForFunction(hasSeen, historyId);
+    } else assert.equal(await phone.evaluate(hasSeen,historyId),false);
+    assert.equal(await tv.evaluate(hasSeen,historyId), false);
     // Skip no questions and let each starter take the catch, producing a three-way tie.
     const ticking = once(child,'message');
     child.send(61000);

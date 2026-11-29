@@ -24,7 +24,7 @@ import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playli
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, clearRoomKeep, roomKeep, saveRoomKeep, saveRoomSession } from './room-session.js';
-import {readQuestionHistory, rememberQuestion} from './question-history.js';
+import {questionHistoryId, readQuestionHistory, rememberQuestion} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
@@ -1709,6 +1709,7 @@ function receive(next, current) {
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
   rememberQuestion(next.question?.historyId);
+  if (next.mode === 'potato' && next.party?.question) rememberQuestion(questionHistoryId(next.party.question.prompt));
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage') rememberQuestion(next.party.historyId);
   if (next.party?.type === 'spotlight' || next.party?.type === 'brain') rememberQuestion(next.party.question?.historyId);

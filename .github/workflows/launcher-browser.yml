@@ -52,6 +52,7 @@ on:
       - 'scripts/launcher-browser.mjs'
       - 'public/showdown*.js'
       - 'scripts/showdown-rivalry-browser.mjs'
+      - 'scripts/keep-test-seats.mjs'
       - 'scripts/board-team-browser.mjs'
       - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'

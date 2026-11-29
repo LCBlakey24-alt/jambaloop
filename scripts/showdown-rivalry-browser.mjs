@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { keepTestSeatsOnline } from './keep-test-seats.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const out = process.env.OUT || 'browser-screenshots/showdown-rivalry';
@@ -25,10 +26,7 @@ try {
   for (const name of ['Ada','Bo','Cy','Dee','Eli','Fran','Gil','Hope']) players.push(await post(path+'/join',{name},undefined,201));
   // Keep the simulated seats online while Chromium loads on slow CI runners.
   // The fourth seat uses a real phone and opens its own stream below.
-  await Promise.all(players.filter((_,index) => index !== 3).map(async ({key}) => {
-    const stream = await fetch(site + '/api/rooms' + path + '/live', {headers:{'x-game-key':key}, signal:streams.signal});
-    assert.equal(stream.status,200);
-  }));
+  await keepTestSeatsOnline(site, code, players.filter((_,index) => index !== 3), streams.signal);
   const state = async key => (await api.request.get(site+'/api/rooms'+path,{headers:{'x-game-key':key}})).json();
   const advance = async () => {
     const {game, phase, index, lobbyVersion} = await state(host);
@@ -116,6 +114,12 @@ try {
   for (const team of end.teams.filter(t => end.teamWinners.includes(t.id)).slice(0,3)) {
     assert.ok((await tv.locator('.results-winner-banner').innerText()).includes('Team '+team.name));
   }
+  await fits(finalTeams.locator('li').last(), 'fourth team visible in final standings');
+  const clipped = await finalTeams.evaluate(list => {
+    const bottom = list.closest('.results').getBoundingClientRect().bottom;
+    return [...list.children].some(row => row.getBoundingClientRect().bottom > bottom + 1);
+  });
+  assert.equal(clipped, false, 'final team rows stay inside the results panel at 720p');
   await tv.screenshot({path:out+'/tv-final.png'});
   assert.deepEqual(errors, []);
   console.log('PASS: four captains, private questions, phone reconnect, three TV sizes, recorded captions and silent controllers');

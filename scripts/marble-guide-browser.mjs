@@ -114,6 +114,21 @@ try {
   await gallery.screenshot({path:join(output, 'marble-room-intro.png'), animations:'disabled'});
   await gallery.close();
 
+  for (const [width, height] of [[320,568],[390,844]]) {
+    const invited = await screen({viewport:{width,height}, isMobile:true, hasTouch:true});
+    const plates = new Set();
+    invited.on('request', request => plates.add(new URL(request.url()).pathname));
+    await invited.goto(site + '/marble-preview/room.html?room=654321', {waitUntil:'load'});
+    await invited.evaluate(() => document.fonts.ready);
+    await reachable(invited, '#join-room');
+    assert.ok(plates.has('/marble-preview/marble-hero-phone.webp'), 'invited phone uses the compact artwork');
+    assert.ok(!plates.has('/marble-preview/marble-hero.webp'), 'phone does not request the TV artwork');
+    await invited.locator('#join-name').focus();
+    await invited.setViewportSize({width, height:380});
+    await reachable(invited, '#join-room');
+    await invited.close();
+  }
+
   const phone = await screen({viewport:{width:390, height:844}, isMobile:true, hasTouch:true});
   await phone.goto(site, {waitUntil:'networkidle'});
   await phone.locator('[data-action="phone-browse"]').click();

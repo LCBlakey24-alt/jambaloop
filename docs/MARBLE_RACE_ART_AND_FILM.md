@@ -2,6 +2,12 @@
 
 Initial implementation: 28 November 2026. Approved artwork correction: 29 November 2026. Reviewable artwork, presentation and media changes for the separate Marble Race playtest. The initial implementation was based on `main` at `3026d93e70eb3b51cbeb08f4392c47ba4bcee64f`; the approved artwork follow-up starts from `86fb6c9590670ee820b01f0fbdffb69267399f4d`, after PR #161 was merged. Publishing the follow-up branch does not merge or deploy it.
 
+## Switchback Circuit interface artwork
+
+The game shelf now shows Lagoon jumping a gold boost on a steel trestle over a pine valley. The phone action panels use a quieter, inked contour map of the same valley. The tile still uses real Grandstander lettering. Its 410px and 192px exports come from the square master in `scripts/marble-art/cover.webp`. The TV and phone entry plates have their own landscape composition in `scripts/marble-art/hero.webp`. The phone requests a 640 × 420 export and the TV uses 1440 × 810. The map is a separate 10,400-byte WebP.
+
+The driver's gold pedal carries the same double chevron as a boost gate. The mint pedal has a jump arrow. Both display a text label, a remaining count and an accessible name. The map also appears behind the pick tickets, the TV join panel and the practice desk. The race camera and course continue to use their normal WebGL or reduced-motion rendering. The film keeps its separately approved 29 November opening artwork and recorded cues.
+
 ## Design decisions
 
 Marble Race now uses **Grandstander ExtraBold**, with deep teal `#082F35`, warm cream `#FFF2D8`, mint `#6FE4C0` and orange `#FF7547`. The self-hosted font and its SIL Open Font License are already in `public/fonts/`. Existing marble colours and the functional gold boost markings retain their gameplay meaning.
@@ -12,15 +18,15 @@ The replacement has bold ink outlines, restrained colours and halftone print tex
 
 ### Production art brief
 
-The square cover was originally generated with the existing Quiz Race and Board Race covers as visual style references: a native square, thumbnail-first screen-print illustration; strong dark ink contours, limited teal/mint/cream/orange colours and visible halftone; one large mint wave-patterned glass marble and a smaller coral swirl marble on a supported descending track; motion trailing behind and above the marbles; a quiet deep-teal lower quarter for later typesetting. The owner approved the corrected square on 29 November: the gold boost band crosses the whole road, both track edges continue beyond the lower-right crop, and the decorative checkered finish is removed. The committed square master is a lossless, pixel-identical export of that approved image. No generated lettering, UI, floating gates, coins or pickups.
+The square cover was originally generated with the existing Quiz Race and Board Race covers as visual style references: a native square, thumbnail-first screen-print illustration; strong dark ink contours, limited teal/mint/cream/orange colours and visible halftone; one large mint wave-patterned glass marble and a smaller coral swirl marble on a supported descending track; motion trailing behind and above the marbles; a quiet deep-teal lower quarter for later typesetting. The owner approved the corrected square on 29 November: the gold boost band crosses the whole road, both track edges continue beyond the lower-right crop, and the decorative checkered finish is removed. The original approved square remains in the film art directory. The interface edition above builds on its track markings and marble colours. No generated lettering, UI, floating gates, coins or pickups.
 
 The landscape opening plate was regenerated from the approved square, using the existing landscape plate only as a layout reference: the left 42% is a quiet dark-teal title area, while the right-hand action follows a continuous descending track with a full-width gold boost band. The teaching plate uses the same ink treatment on printed cream, with small track fragments confined to the corners and the centre left clear for accurate animated examples. These are source briefs for future matching work; the committed masters preserve the results.
 
 | Asset | Dimensions / use |
 | --- | --- |
 | `scripts/show-films/art/marble-cover.webp` | 1254 × 1254 square production master |
-| `public/covers/marble.webp` | 410 × 410, matching the other full-size covers |
-| `public/covers/marble-small.webp` | 192 × 192, matching the smaller covers |
+| `public/covers/marble.webp` | 410 × 410 interface cover |
+| `public/covers/marble-small.webp` | 192 × 192 interface thumbnail |
 | `scripts/show-films/art/marble-circuit.webp` | 1672 × 941 separate landscape title/background master |
 | `scripts/show-films/art/marble-workbench.webp` | Quiet printed-cream background for animated teaching examples |
 | `public/marble-preview/marble-hero.webp` | 1440 × 810 landscape room-entry background |

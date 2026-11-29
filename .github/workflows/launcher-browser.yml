@@ -123,6 +123,8 @@ on:
       - 'public/show-identity.js'
       - 'scripts/so-close-browser.mjs'
       - 'scripts/question-types-browser.mjs'
+      - 'scripts/question-level-browser.mjs'
+      - 'public/question-level.js'
       - 'scripts/show-moments-browser.mjs'
       - 'scripts/knockout-browser.mjs'
       - 'scripts/lobby-picker-browser.mjs'
@@ -217,7 +219,7 @@ jobs:
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types knockout live-guesses shade dont-look catch-up
+            suites: board-team stale-game-inputs brain-ladder more-less so-close question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

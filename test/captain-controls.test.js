@@ -210,7 +210,8 @@ test('every party game: each button on the captain\'s phone moves the game on, a
     // Hot Potato has no step buttons (it runs on its countdown; pausing is covered elsewhere).
     for (const mode of partyModes.filter(id => id !== 'potato')) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));
-      for (let step = 0; step < 60; step++) {
+      const stepLimit = mode === 'gridgambit' ? 36 * 3 + 1 : 60;
+      for (let step = 0; step < stepLimit; step++) {
         const at = await g.state(g.captain);
         const html = phone(at);
         for (const key of g.others) if (advanceButton.test(phone(await g.state(key)))) problems.push(`${mode} ${at.phase}: a player who is not the captain has a button`);
@@ -228,12 +229,24 @@ test('every party game: each button on the captain\'s phone moves the game on, a
         }
         // No captain button here: move on as the TV and the players would.
         const tv = await g.state();
+        if (mode === 'gridgambit' && ['grid-pick','grid-question'].includes(tv.phase)) {
+          const seats = await Promise.all(g.keys.map(key => g.state(key)));
+          const active = g.keys[seats.findIndex(seat => seat.party.isActive)];
+          assert.ok(active, 'one connected seat owns the Grid turn');
+          const {turn,board,selected} = tv.party;
+          const action = tv.phase === 'grid-pick'
+            ? {action:'pick', turn, tile:board.flatMap(column => column.tiles).find(tile => !tile.used).id}
+            : {action:'answer', turn, tile:selected.id, option:0};
+          assert.equal((await g.party(active, action)).status,204);
+          continue;
+        }
         await g.press(g.host, tv);
         if (moment(await g.state()) !== before) continue;
         if (tv.phase === 'rare-review') for (const row of tv.party.reviews ?? []) await g.call(g.path + '/party', g.host, { game: tv.game, index: tv.index, action: 'review', token: row.token, decision: 'reject' });
         for (const key of g.keys) if ((await g.state(key)).party?.canJudge) await g.party(key, { action: 'judge', track: 0 });
         if (moment(await g.state()) === before) { problems.push(`${mode} ${tv.phase}: stuck`); break; }
       }
+      if (mode === 'gridgambit') assert.equal((await g.state()).phase, 'finished');
     }
     assert.deepEqual(problems, []);
   });

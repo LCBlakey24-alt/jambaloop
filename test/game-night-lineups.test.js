@@ -39,7 +39,8 @@ test('the editor explains minimums, team requirements and real queue capacity be
   assert.doesNotMatch(optionFor(pair, 'quizrace'), /disabled/);
   assert.match(pair, /type="submit" disabled/);
   assert.match(pair, /Quick mix · 3 games/);
-  assert.match(pair, /Full lineup · 11 games/);
+  assert.match(optionFor(pair, 'gridgambit'), /2–12 players/);
+  assert.match(pair, /Full lineup · 12 games/);
   assert.doesNotMatch(pair, /About \d+ min/);
   const emptyRoom = playlistEditor(['rare', 'board'], escape, icons, 0);
   assert.doesNotMatch(emptyRoom, /playlist-unfit|type="submit" disabled/);

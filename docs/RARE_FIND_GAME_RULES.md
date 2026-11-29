@@ -69,3 +69,14 @@ The interface uses accessible text labels, semantic status updates, touch-sized 
 ## Roadmap
 
 Future versions may add curated larger packs, a stricter disputes queue and explicit source lookup per accepted answer, time-limited review with moderator handoff, special rarity bonus rounds, player-set competitions and better final podium animations. An AI-only validator must **never** silently determine right/wrong for public games without a source-backed review path.
+
+## Reference rounds added on 29 November 2026
+
+These four room-matching prompts have 66 canonical answers. Each card carries its source section, review date, difficulty and change flag. The host can consult the source while reviewing an unrecognised spelling. The measured panel rounds continue to use their original observations.
+
+| Challenge | Answers checked | How the boundary was checked |
+| --- | ---: | --- |
+| Apollo moonwalkers | 12 | NASA lists the twelve by name and mission. An astronaut who stayed in the command module is outside the set. [NASA](https://science.nasa.gov/moon/moon-walkers/) |
+| International spelling alphabet | 26 | The FAA table assigns a code word to each letter A–Z. Number pronunciations and Morse symbols are separate columns or rows. The displayed forms follow the table, including Alfa, Juliett and Xray. [FAA](https://www.faa.gov/air_traffic/publications/aim_html/chap4_section_2.html) |
+| Plays first printed in the First Folio | 18 | The Folger names the eighteen plays first published in the 1623 edition, a subset of its 36. Only Part 1 of Henry VI qualifies. [Folger Shakespeare Library](https://www.folger.edu/explore/shakespeare-in-print/first-folio/) |
+| Men's outdoor decathlon | 10 | World Athletics lists five events on each day. The answer distinguishes the 110m hurdles from the 100m flat. [World Athletics](https://worldathletics.org/disciplines/combined/decathlon) |

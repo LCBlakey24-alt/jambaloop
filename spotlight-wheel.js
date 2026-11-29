@@ -133,7 +133,7 @@ export function publicSpotlight(room,key) {
   const asking=['spotlight-expert','spotlight-answer','spotlight-reveal','finished'].includes(room.phase);
   const question=asking && p.question ? {
     category:p.category.id,historyId:questionHistoryId(p.question.prompt),
-    prompt:p.question.prompt,options:p.question.options,
+    prompt:p.question.prompt,options:p.question.options,difficulty:p.question.difficulty,
     ...(reveal?{correct:p.question.correct,source:verifiedSourceFor(p.question.prompt)}:{}),
   }:undefined;
   const adviceVisible=reveal || key===p.expertKey ||

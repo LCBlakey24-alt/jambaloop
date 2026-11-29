@@ -2,6 +2,7 @@ import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
 import { soCloseBank } from './so-close-bank.js';
+import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { extraChoiceQuestions, extraBooleanQuestions } from './question-expansion-v2.js';
 import { difficultyQuestions } from './difficulty-questions.js';
@@ -543,6 +544,19 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 
 const hasSeen = (seen, prompt) => seen.has(prompt) || seen.has(questionHistoryId(prompt));
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
+// Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
+const reviewedFormats = {};
+for (const [topic, entries] of Object.entries(reviewedArtGames)) {
+  for (const entry of entries.filter(item => item.type !== 'choice')) {
+    const values = entry.type === 'order' ? entry.answer
+      : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];
+    const row = graded(entry.difficulty, [entry.prompt, ...values]);
+    sources[entry.type][topic].push(row);
+    const formats = reviewedFormats[topic] ??= {};
+    (formats[entry.type] ??= []).push(row);
+    verifiedSources.set(entry.prompt, entry.source);
+  }
+}
 export const verifiedSourceFor = prompt => verifiedSources.get(prompt);
 export const questionCategories = Object.keys(banks);
 
@@ -686,6 +700,7 @@ export function boardQuestion(category, format, level, seen) {
     const reviewed = verifiedChoiceQuestions[category] ?? [];
     candidates.push(...reviewed.filter(item => item.difficulty === level).map(reviewedChoiceRow));
   }
+  candidates.push(...(reviewedFormats[category]?.[format] ?? []).filter(row => row.difficulty === level));
   const shuffled = shuffle(candidates);
   const row = shuffled.find(([prompt]) => !hasSeen(seen,prompt)) ?? shuffled[0];
   return formatQuestion(category, format, row, level);

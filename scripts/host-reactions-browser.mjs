@@ -2,18 +2,21 @@
 // gets a question right, and announces the final question. Sound off: silent.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
 const errors=[];
+const streams=new AbortController();
 try{
   const api=await browser.newContext();
   const quiz={title:'Reactions',questions:Array.from({length:3},(_,i)=>({type:'boolean',prompt:'Reaction question '+(i+1),correct:0}))};
   const run=async soundOn=>{
     const {code,host}=await (await api.request.post(site+'/api/rooms',{data:{mode:'classic',category:'mixed',count:3,seconds:0,customQuiz:quiz}})).json();
     const players=[];for(const name of ['Ada','Bo','Cy'])players.push(await (await api.request.post(site+'/api/rooms/'+code+'/join',{data:{name}})).json());
+    await keepTestSeatsOnline(site,code,players,streams.signal);
     const snap=async()=>(await api.request.get(site+'/api/rooms/'+code,{headers:{'x-game-key':host}})).json();
-    const advance=async()=>{const s=await snap();await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});};
+    const advance=async()=>{const s=await snap();const response=await api.request.post(site+'/api/rooms/'+code+'/advance',{headers:{'x-game-key':host},data:{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion}});assert.equal(response.status(),204,await response.text());};
     const ctx=await browser.newContext({viewport:{width:1280,height:720}});
     await ctx.addInitScript(({code,host})=>sessionStorage.setItem('quizmas-session',JSON.stringify({code,key:host,host:true})),{code,host});
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(e.message));
@@ -39,4 +42,4 @@ try{
   assert.equal(await quiet.tv.locator('.duo-caption').count(),0,'Sound off: no reactions');
   console.log('PASS: silent when Sound is off');
   assert.deepEqual(errors,[],'no page errors');
-}finally{await browser.close();}
+}finally{streams.abort();await browser.close();}

@@ -1,4 +1,5 @@
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
+import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
 
 // New authored multiple-choice questions: answer and distractors independently
@@ -227,6 +228,9 @@ for (const [category, entries] of Object.entries(verifiedNovember28)) {
   (catalogue[category] ??= []).push(...entries);
 }
 (catalogue.news ??= []).push(...verifiedNewsNovember29);
+for (const [category, entries] of Object.entries(reviewedArtGames)) {
+  (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
+}
 export const verifiedChoiceQuestions = Object.freeze(catalogue);
 
 const normalise = text => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();

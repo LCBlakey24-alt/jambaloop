@@ -1,3 +1,4 @@
+import { questionLevelBadge } from './question-level.js';
 // Original TV-first rarity show. User text must always be escaped before injection into markup.
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
@@ -69,7 +70,7 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
   stage=finalRows(s,escape,host);
   if(canControl)footer=`<div class="rare-footer">${replayButtons(s,icons)}</div>`;
  }else{
-  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ${p.panelSize ? 'UK RESEARCH PANEL' : 'ROOM RARITY'}</span>
+  const prompt=`<div class="rare-prompt"><span class="rare-eyebrow">${escape(p.category)} · ${p.panelSize ? 'UK RESEARCH PANEL' : 'ROOM RARITY'}</span> ${questionLevelBadge(p.difficulty)}
     <h1>${escape(p.prompt)}</h1>
     <p>${p.panelSize?(review?'Match a spelling to its listed answer for full credit. An unlisted valid answer earns 20 base points.':write?'Choose quietly. Score more when fewer of the 20 UK participants named your answer. A shared answer costs 5 points.':'Out of 20 UK participants, how many named each answer in one minute?'):write?'Try for a valid answer nobody else will choose. Unique: 200 pts · two matches: 100 each · 3+: 50 each.':
       review?'Unrecognised entries must be checked before any round results can be revealed.':
@@ -98,7 +99,7 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
       ${s.index+1<s.total?'Next rarity round':'Show final standings'} ${icons('arrow-right')}</button></div>`;
   }
   const team=s.teams?.find(entry=>entry.id===s.player?.team);
-  const phonePrompt=write&&!p.answered?`<div class="rare-prompt">${team?`<span class="rare-eyebrow">Team ${escape(team.name)}</span>`:''}<h1>${escape(p.prompt)}</h1></div>`:'';
+  const phonePrompt=write&&!p.answered?`<div class="rare-prompt">${team?`<span class="rare-eyebrow">Team ${escape(team.name)}</span>`:''}${questionLevelBadge(p.difficulty)}<h1>${escape(p.prompt)}</h1></div>`:'';
   stage=(host?prompt:phonePrompt)+body;
  }
  return `<section class="game-panel rare-game" data-rare-phase="${phase}">${header}<div class="rare-stage">${stage}</div>${footer}</section>`;

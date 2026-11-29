@@ -109,6 +109,10 @@ export const afterHoursPunchlines = Object.freeze([
   'Write the most passive-aggressive note ever left on a shared fridge.',
   'What is the worst thing to say to the coroner?',
   'What is the real reason grandad was asked to leave the bowls club?',
+  'Write the single line of small print that ruined the bargain weekend for two.',
+  'The job advert promised a relaxed office. What was the first clue they had taken it too far?',
+  'What did the witness accidentally add to the minutes of the divorce mediation?',
+  'Write the subject line for an email recalling every email you sent after the leaving drinks.',
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -203,6 +207,10 @@ export const afterHoursBlanks = Object.freeze([
   'I was not expecting the funeral buffet to include ____.',
   'The estate agent described it as “characterful”, meaning ____.',
   'The reason the Christmas party has a two-drink limit is ____.',
+  'The letting agent described ____ as an original feature.',
+  'My tax return has a whole drawer of receipts for ____.',
+  'Our couples’ retreat ended early when the instructor brought out ____.',
+  'The night bus driver still tells the story about ____.',
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -244,6 +252,14 @@ export const afterHoursCards = Object.freeze([
   'a toilet with no lock', 'an inflatable flamingo', 'a divorce lawyer on speed dial', 'nan’s secret boyfriend',
   'a drunk dial to Australia', 'an ex’s new partner', 'a smoke alarm at 3am', 'an unflattering selfie on the work noticeboard',
   'a very long hospital waiting list', 'a broken heart and a full bar tab',
+  'a bar tab signed by the office printer',
+  'an anniversary card paid for in instalments',
+  'a resignation letter written on a pub coaster',
+  'a karaoke duet with the mortgage adviser',
+  'an itemised bill for emotional support crisps',
+  'a sofa listed in both divorce settlements',
+  'a luxury hamper full of expense claims',
+  'a voice note labelled absolutely do not send',
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -344,6 +360,10 @@ export const afterHoursBluffs = Object.freeze([
   'What is something you should not say at a job leaving do?',
   'Name a bad hiding place for a spare key.',
   'What is an awkward thing to have in your basket at the self-checkout?',
+  'Name an object you would quietly move before the letting agent arrived.',
+  'Name a place where you might bump into your old boss in fancy dress.',
+  'What excuse might someone give for leaving a painfully awkward reunion early?',
+  'Name something you might hear through the wall of a very cheap honeymoon suite.',
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -428,6 +448,10 @@ export const afterHoursSamePage = Object.freeze([
   'Name a thing you should not do after a curry.',
   'Name a gift you would regift.',
   'Name a reason to cancel plans.',
+  'Name a bill that always arrives just after payday.',
+  'Name something you delete before sharing your screen at work.',
+  'Name a snack you would buy on the way home from a lock-in.',
+  'Name a reason to want separate rooms on a work trip.',
 ]);
 
 /**
@@ -460,4 +484,6 @@ export const afterHoursDebates = Object.freeze([
   Object.freeze({ id: 'ah-worst-pet', premise: 'Which pet would be the worst flatmate?', choices: Object.freeze(['A goat', 'A parrot that swears', 'A tarantula', 'A python', 'A cat that hates you']) }),
   Object.freeze({ id: 'ah-honest-day', premise: 'For one day everyone must be completely honest. Where would that be worst?', choices: Object.freeze(['A wedding', 'A job interview', 'A first date', 'Christmas dinner', 'A parents’ evening']) }),
   Object.freeze({ id: 'ah-night-out-end', premise: 'The night out has to end somewhere. Where is the best place to end up?', choices: Object.freeze(['A kebab shop', 'A stranger’s wedding', 'A lock-in', 'A 24-hour casino', 'A police station, briefly']) }),
+  Object.freeze({ id: 'ah-flat-deposit', premise: 'The flat inspection starts in twenty minutes. What should the departing tenants fix first?', choices: Object.freeze(['The wonky loo seat', 'The mystery carpet stain', 'The missing cupboard door', 'The wall painted plum']) }),
+  Object.freeze({ id: 'ah-wedding-budget', premise: 'The wedding budget will stretch to one final luxury. Which expense deserves the last of the cash?', choices: Object.freeze(['A taxi home for every guest', 'A midnight chip van', 'A band for the last hour', 'Breakfast the morning after']) }),
 ]);

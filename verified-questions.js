@@ -1,3 +1,5 @@
+import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
+import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
 
 // New authored multiple-choice questions: answer and distractors independently
@@ -6,6 +8,10 @@ import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
 const catalogue = {
   "space": [
     {
+      "id": "largest-solar-system-moon-ganymede",
+      "difficulty": 5,
+      "mayChange": false,
+      "evidence": "NASA identifies Ganymede as the largest moon in the solar system.",
       "prompt": "Which moon is the largest in our solar system?",
       "answer": "Ganymede",
       "distractors": [
@@ -14,7 +20,7 @@ const catalogue = {
         "Callisto"
       ],
       "source": "https://science.nasa.gov/jupiter/jupiter-facts/",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     },
     {
@@ -34,6 +40,10 @@ const catalogue = {
       "evidence": "NASA identifies Venus as the hottest planet, hotter than Mercury despite its greater distance from the Sun. All four choices have solid surfaces."
     },
     {
+      "id": "moonless-planet-pair",
+      "difficulty": 4,
+      "mayChange": false,
+      "evidence": "NASA names Mercury and Venus as the only planets without natural moons. Each alternative includes Earth or Mars.",
       "prompt": "Which pair of planets have no natural moons?",
       "answer": "Mercury and Venus",
       "distractors": [
@@ -42,7 +52,7 @@ const catalogue = {
         "Mercury and Earth"
       ],
       "source": "https://science.nasa.gov/solar-system/solar-system-facts/",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     },
     {
@@ -62,6 +72,10 @@ const catalogue = {
       "evidence": "The Cassini FAQ identifies Saturn as the least dense of the Solar System planets. All four choices are giant planets."
     },
     {
+      "id": "seventh-planet-uranus",
+      "difficulty": 4,
+      "mayChange": false,
+      "evidence": "NASA places Uranus seventh in order of distance from the Sun.",
       "prompt": "Which planet is the seventh from the Sun?",
       "answer": "Uranus",
       "distractors": [
@@ -70,7 +84,7 @@ const catalogue = {
         "Jupiter"
       ],
       "source": "https://science.nasa.gov/uranus/facts/",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     },
     {
@@ -90,6 +104,10 @@ const catalogue = {
       "evidence": "NASA dates formation to about 4.6 billion years ago. All four options use the same units and precision."
     },
     {
+      "id": "jupiter-roman-name",
+      "difficulty": 4,
+      "mayChange": false,
+      "evidence": "NASA identifies Jupiter as the king of the gods in Roman mythology.",
       "prompt": "Jupiter is named after which figure in Roman mythology?",
       "answer": "The king of the gods",
       "distractors": [
@@ -98,10 +116,14 @@ const catalogue = {
         "The messenger of the gods"
       ],
       "source": "https://science.nasa.gov/jupiter/jupiter-facts/",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     },
     {
+      "id": "venus-rotation-longer-than-orbit",
+      "difficulty": 5,
+      "mayChange": false,
+      "evidence": "NASA gives Venus a rotation period of 243 Earth days and an orbital period of 225 Earth days.",
       "prompt": "Which of these planets spins so slowly that one full rotation takes longer than its year?",
       "answer": "Venus",
       "distractors": [
@@ -110,7 +132,7 @@ const catalogue = {
         "Jupiter"
       ],
       "source": "https://science.nasa.gov/venus/venus-facts/",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     }
   ],
@@ -150,6 +172,10 @@ const catalogue = {
   ],
   "geography": [
     {
+      "id": "greenwich-meridian-zero-longitude",
+      "difficulty": 3,
+      "mayChange": false,
+      "evidence": "Royal Museums Greenwich places the historic Greenwich meridian at zero degrees longitude.",
       "prompt": "What longitude is assigned to the historic Greenwich meridian?",
       "answer": "0 degrees",
       "distractors": [
@@ -158,10 +184,14 @@ const catalogue = {
         "45 degrees west"
       ],
       "source": "https://www.rmg.co.uk/stories/time/what-longitude",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     },
     {
+      "id": "longitude-east-west-directions",
+      "difficulty": 2,
+      "mayChange": false,
+      "evidence": "Royal Museums Greenwich defines longitude as the angular distance east or west of the reference meridian.",
       "prompt": "Longitude describes how far a place is in which directions?",
       "answer": "East or west",
       "distractors": [
@@ -170,7 +200,7 @@ const catalogue = {
         "Clockwise or anticlockwise"
       ],
       "source": "https://www.rmg.co.uk/stories/time/what-longitude",
-      "verifiedOn": "2026-11-22",
+      "verifiedOn": "2026-11-29",
       "status": "verified"
     }
   ],
@@ -196,6 +226,10 @@ const catalogue = {
 
 for (const [category, entries] of Object.entries(verifiedNovember28)) {
   (catalogue[category] ??= []).push(...entries);
+}
+(catalogue.news ??= []).push(...verifiedNewsNovember29);
+for (const [category, entries] of Object.entries(reviewedArtGames)) {
+  (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);
 

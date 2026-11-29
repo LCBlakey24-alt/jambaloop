@@ -46,6 +46,8 @@ Priority stays with [single-screen mobile controls #45](https://github.com/LCBla
 
 ## Play at home
 
+For your first group session, [print the five-game playtest checklist](docs/GAME_NIGHT_PLAYTEST.md).
+
 1. Install Node.js 22 on a laptop. Run `npm ci` and then `npm start` from this folder.
 2. Open http://localhost:3000 on the laptop. Show it on the TV with HDMI or screen mirroring. A compatible TV browser can also open the laptop’s local network address.
 3. Connect the laptop and phones to the same network. Host a game and have players scan the room’s QR code. Players can also enter the six-digit code or paste the full invite link into the code box.

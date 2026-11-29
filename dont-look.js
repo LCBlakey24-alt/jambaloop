@@ -18,7 +18,7 @@ export const LOOK_MAX_TURNS = 12;
 /** The three rounds, in order. Actions-only draws from words that can be mimed. */
 export const lookRounds = Object.freeze([
   { id: 'speak', name: 'Speaking only', rule: 'Describe it out loud. Hands still: no acting, no pointing.' },
-  { id: 'act', name: 'Actions only', rule: 'Act it out in silence. No words and no sound effects.', decks: ['Act it out', 'Animals', 'Jobs', 'Sport and games'] },
+  { id: 'act', name: 'Actions only', rule: 'Act it out in silence. No words and no sound effects.', decks: ['Act it out', 'Animals', 'Jobs', 'Sport and games', 'Backstage'] },
   { id: 'both', name: 'Anything goes', rule: 'Speak, act, make the noises. Just do not say the word.' },
 ]);
 const teamNames = ['Owls', 'Foxes'];

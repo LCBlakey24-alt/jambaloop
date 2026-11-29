@@ -11,10 +11,10 @@ import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, board
 import { teamPlayModes, defaultPlayStyle, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask } from './party-games.js';
 import { armForkReveal } from './fork-game.js';
-import { keepRoom, openKept, sealingKey } from './room-handover.js';
+import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import express from 'express';
 import QRCode from 'qrcode';
-import { newMarbleRoom, marbleAction, marbleSnapshot } from './marble-room.js';
+import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
@@ -351,6 +351,7 @@ app.post('/api/rooms/:code/marble/:action', (req,res) => {
     publish(room);
     return res.json({active:false});
   }
+  room.revision++; // A pick, charge or new grid belongs in the TV's next copy.
   return sendMarble(room,key,res);
 });
 
@@ -1857,15 +1858,25 @@ setInterval(() => {
 // ---- Keeping rooms across a restart (room-handover.js) ----
 
 // The sealed copy for this room's current revision, made at most once per change.
-function currentKeep(room) {
+function currentKeep(room, final = false) {
+  const race = room.marble;
+  const cached = room.kept;
+  const now = Date.now();
+  if (cached?.revision === room.revision) {
+    const approachingExpiry = now - cached.sealedAt >= KEEP_MAX_AGE_MS / 2;
+    const racing = race?.phase === 'racing';
+    const racedSinceCopy = racing && performance.now() - race.started - cached.raceElapsed >= 4000;
+    if (approachingExpiry || racedSinceCopy || cached.racePhase !== race?.phase || (final && racing)) room.revision++;
+  }
   if (room.kept?.revision === room.revision && room.keptFaces) return room.kept;
-  const sealed = keepRoom(sealKey, room, { previousFaces: room.keptFaces?.digest });
+  if (race) checkpointMarble(race);
+  const sealed = keepRoom(sealKey, room, { now, previousFaces: room.keptFaces?.digest });
   if (sealed.faces || !room.keptFaces) room.keptFaces = { digest: sealed.digest, sealed: sealed.faces };
   if (sealed.skipped.length && !room.keepWarned) {
     room.keepWarned = true;
     console.warn('Room copy left out:', sealed.skipped.slice(0, 5).join(', '));
   }
-  room.kept = { revision: room.revision, room: sealed.room, digest: sealed.digest };
+  room.kept = { revision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
   return room.kept;
 }
 
@@ -1875,9 +1886,10 @@ const keepBody = (room, kept, haveFaces) => ({ code: room.code, revision: kept.r
 // The TV asks for its copy every few seconds. ?revision= and ?faces= say what it already holds.
 app.get('/api/rooms/:code/keep', (req, res) => {
   const { room, key } = res.locals;
-  if (!sealKey || key !== room.host || room.marble) return res.status(404).json({ error: 'Nothing is kept for this room.' });
-  if (req.query.revision === String(room.revision) && req.query.faces === room.keptFaces?.digest) return res.sendStatus(204);
-  res.json(keepBody(room, currentKeep(room), req.query.faces));
+  if (!sealKey || key !== room.host) return res.status(404).json({ error: 'Nothing is kept for this room.' });
+  const kept = currentKeep(room);
+  if (req.query.revision === String(kept.revision) && req.query.faces === kept.digest) return res.sendStatus(204);
+  res.json(keepBody(room, kept, req.query.faces));
 });
 
 // Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
@@ -1902,6 +1914,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clockVersion = (room.clockVersion ?? 0) + 1;
   // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
   if (room.race) room.race.lastWall = performance.now();
+  if (room.marble) resumeMarble(room.marble);
   resumeTimers(room, now);
 }
 
@@ -1934,7 +1947,7 @@ function moveOut(reason) {
     stopDeadline(room);
     for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
-    const line = room.marble ? '' : JSON.stringify({ $keep: keepBody(room, currentKeep(room)) }) + '\n';
+    const line = JSON.stringify({ $keep: keepBody(room, currentKeep(room, true)) }) + '\n';
     for (const [client, key] of room.clients) {
       if (client.destroyed || client.writableEnded) continue;
       if (line && key === room.host) client.write(line);

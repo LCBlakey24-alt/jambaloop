@@ -2,6 +2,8 @@ import { marbleRaceCapacity, marbles } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
+import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
+import { buildWatcher, noteBuild } from '../app-build.js';
 
 const $ = id => document.getElementById(id);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
@@ -31,10 +33,35 @@ const flat = mountFlatCourse($('flat-course'));
 const rankRows = new Map();
 const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','jumpHeight','roll','spin'];
 let joinedHere = false;
+const watchBuild = buildWatcher();
+const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response));
+let keepStream;
+let nextKeepStream = 0;
+
+async function followHandover(currentSession) {
+  if (!currentSession.host || keepStream || Date.now() < nextKeepStream) return;
+  const controller = new AbortController();
+  keepStream = controller;
+  try {
+    const response = await fetch('/api/rooms/' + currentSession.code + '/live', {
+      headers:{'x-game-key':currentSession.key}, signal:controller.signal,
+    });
+    if (!response.ok || !response.body) return;
+    await readRoomStream(response, () => session === currentSession && !goHome, frame => {
+      if (frame.$keep) keeper.hold(currentSession.code, frame.$keep);
+    });
+  } catch { /* Polling and periodic copies continue until the stream reconnects. */ }
+  finally {
+    controller.abort();
+    if (keepStream === controller) keepStream = undefined;
+    nextKeepStream = Date.now() + 1500;
+  }
+}
 
 function normalLobby() {
   if (goHome) return;
   goHome = true;
+  keepStream?.abort();
   location.replace('/');
 }
 
@@ -49,10 +76,11 @@ async function request(path, body, key = session?.key) {
       method: body === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(body),
       cache: 'no-store', signal: controller.signal,
     });
+    if (response.ok) noteBuild(watchBuild, response);
     if (response.status === 204) return;
     const value = await response.json();
     if (!response.ok) throw Object.assign(new Error(value.error || 'The room could not complete that action.'), {
-      status: response.status, inactive: value.active === false,
+      status: response.status, inactive: value.active === false, restoring:value.restoring === true,
     });
     return value;
   } finally {
@@ -85,7 +113,7 @@ async function selectScene(show, viewpoint) {
   if (sceneKey === key) return;
   clearScene();
   sceneKey = key;
-  if (reduced.matches) return;
+  if (reduced.matches) { paint(); return; }
   const version = sceneVersion;
   try {
     const {mountCourse} = await import('./course.js');
@@ -189,7 +217,8 @@ function rankings(rows, owners, phase) {
 }
 
 function render(next) {
-  const reset = !current || current.heat !== next.heat || current.phase !== next.phase;
+  const reset = !current || current.heat !== next.heat || current.phase !== next.phase || current.clockVersion !== next.clockVersion;
+  const previousElapsed = current?.elapsed;
   const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
   if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
     pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
@@ -275,7 +304,14 @@ function render(next) {
   $('exit').disabled = pending.has('exit');
   $('rematch').hidden = !next.canControl || !finished;
   $('exit').hidden = !next.canControl || racing;
-  if (racing || finished && reset) {
+  // Two polls (or an action and its follow-up poll) can carry the same physics
+  // sample. Keep the phone controls live without restarting the GPU interpolation.
+  const newFrame = reset || next.elapsed !== previousElapsed || next.racers.some((row, index) => {
+    const before = positions[index];
+    return !before || row.id !== before.id || row.boostsLeft !== before.boostsLeft ||
+      row.jumpsLeft !== before.jumpsLeft || (owns.get(row.id) ?? row.name) !== before.name;
+  });
+  if ((racing || finished) && newFrame) {
     const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
     sample(labelled, reset);
   }
@@ -284,6 +320,16 @@ function render(next) {
     const target = finished && next.canControl ? $('rematch') : $('phase-heading');
     target.focus({preventScroll:true});
   }
+}
+
+function endSession() {
+  keepStream?.abort();
+  clearRoomSession();
+  clearNotice();
+  if (!session.host) forgetPlayer(session.code);
+  session = undefined; current = undefined; ordinary = undefined; clearScene();
+  $('room').hidden = true; $('entry').hidden = false; $('practice').hidden = false;
+  text($('notice'), 'This room session has ended. Join again or host a race.');
 }
 
 async function sync() {
@@ -295,11 +341,24 @@ async function sync() {
     const data = await request('/' + session.code + '/marble');
     if (version !== epoch || session !== updateSession) return;
     ordinary = undefined;
-    if (current?.phase === 'racing' && current.heat === data.heat && data.phase === 'racing' && data.elapsed < current.elapsed) return;
+    if (current?.phase === 'racing' && current.heat === data.heat && current.clockVersion === data.clockVersion && data.phase === 'racing' && data.elapsed < current.elapsed) return;
     render(data);
+    if (updateSession.host) {
+      keeper.ask().then(available => {
+        if (available && session === updateSession && !goHome) followHandover(updateSession);
+      });
+    }
     if ($('notice').dataset.connection === 'lost') clearNotice();
   } catch (error) {
     if (version !== epoch || session !== updateSession) return;
+    if ((error.status === 404 || error.restoring) && keeper.restore(updateSession, result => {
+      if (result === 'restored') sync();
+      else if (result === 'expired') endSession();
+    })) {
+      $('notice').dataset.connection = 'lost';
+      text($('notice'), 'Reconnecting to the race…');
+      return;
+    }
     if (error.inactive) {
       if (current || joinedHere || (invited && !updateSession.host)) return normalLobby();
       try { ordinary = await request('/' + session.code); }
@@ -310,18 +369,14 @@ async function sync() {
       text($('host-room'), 'Race in room ' + session.code);
       text($('host-info'), eligible ? 'Your group keeps its room code and phones.' : 'The host or captain can open the race between games.');
     } else if (error.status === 403 || error.status === 404) {
-      clearRoomSession();
-      if (!session.host) forgetPlayer(session.code);
-      session = undefined; current = undefined; ordinary = undefined; clearScene();
-      $('room').hidden = true; $('entry').hidden = false; $('practice').hidden = false;
-      text($('notice'), 'This room session has ended. Join again or host a race.');
+      endSession();
     } else {
       $('notice').dataset.connection = 'lost';
       text($('notice'), 'Reconnecting to the race…');
     }
   } finally {
     if (version === epoch && session && !ordinary && !goHome && !document.hidden) {
-      pollTimer = setTimeout(sync, current?.phase === 'racing' ? 160 : 750);
+      pollTimer = setTimeout(sync, current?.phase === 'racing' && $('notice').dataset.connection !== 'lost' ? 160 : 750);
     }
   }
 }
@@ -412,7 +467,7 @@ document.addEventListener('visibilitychange', () => {
   else { sync(); paint(); }
 });
 window.addEventListener('online', sync);
-window.addEventListener('pagehide', () => { ++epoch; clearTimeout(pollTimer); clearScene(); });
+window.addEventListener('pagehide', () => { ++epoch; keepStream?.abort(); clearTimeout(pollTimer); clearScene(); });
 window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
 text($('host-info'), 'Open the starting grid for 2–' + marbleRaceCapacity + ' racers.');
 if (invited) {

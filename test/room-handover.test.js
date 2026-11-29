@@ -264,7 +264,7 @@ test('every game comes back mid-game on a new server, with nothing left out of i
   first.child.stderr?.on('data', chunk => warnings.push(String(chunk)));
   t.after(first.stop);
   const api = client(first.origin);
-  const started = [];
+  const kept = [];
   for (const [mode] of modes) {
     const created = await api('', { body: { ...queuedSettings(mode, 'club'), seenQuestions: [] } });
     assert.equal(created.status, 201, mode + ': ' + JSON.stringify(created.body));
@@ -279,13 +279,14 @@ test('every game comes back mid-game on a new server, with nothing left out of i
     assert.equal(moved.status, 204, mode + ' start: ' + JSON.stringify(moved.body));
     const playing = (await api('/' + code, { key: host })).body;
     assert.notEqual(playing.phase, 'lobby', mode + ' started');
-    started.push({ mode, code, host, phase: playing.phase, game: playing.game });
-  }
-  const kept = [];
-  for (const room of started) {
-    const copy = await api('/' + room.code + '/keep', { key: room.host });
-    assert.equal(copy.status, 200, room.mode);
-    kept.push({ ...room, copy: copy.body });
+    // The earlier rooms keep playing while we open the rest. Capture this
+    // room now, and compare the new server to the exact phase the TV held.
+    const copy = await api('/' + code + '/keep', { key: host });
+    assert.equal(copy.status, 200, mode);
+    const captured = openKept(sealingKey(secret), copy.body.room, copy.body.faces).room;
+    assert.notEqual(captured.phase, 'lobby', mode + ' captured during play');
+    assert.equal(captured.game, playing.game, mode + ' captured in the same game');
+    kept.push({ mode, code, host, phase: captured.phase, game: captured.game, copy: copy.body });
   }
   await first.stop();
   assert.deepEqual(warnings.filter(line => /left out/.test(line)), [], 'every room copy is complete');

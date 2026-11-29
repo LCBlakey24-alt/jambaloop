@@ -12,6 +12,7 @@ on:
       - 'scripts/marble-*.mjs'
       - 'public/index.html'
       - 'public/app.js'
+      - 'public/room-keeper.js'
       - 'public/home-arcade.css'
       - 'public/device.js'
       - 'public/tv-remote.js'

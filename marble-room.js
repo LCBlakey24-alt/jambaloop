@@ -1,23 +1,33 @@
 // The room holds one heat for the whole table. Private room tokens are used
 // only as Map keys and never appear in snapshots, telemetry or invitations.
-import { createHeat, marbles, standings, useBoost, useJump } from './public/marble-preview/heat.js';
+import { attachHeatWorld, createHeatWorld, marbles, standings, useBoost, useJump } from './public/marble-preview/heat.js';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
 
 const controls = (room, key) => key === room.host || (room.captain !== undefined && key === room.captain);
 
 export function newMarbleRoom(heat = 1) {
-  return {heat, phase:'lobby', picks:new Map(), racers:[], elapsed:0, started:null};
+  return {heat, phase:'lobby', picks:new Map(), world:null, elapsed:0, started:null};
 }
 
 function observe(race, now) {
   if (race.phase === 'lobby') return [];
   if (race.phase === 'racing') race.elapsed = Math.max(race.elapsed, now - race.started);
-  const rows = standings(race.racers, race.elapsed);
+  const rows = standings(race.world.racers, race.elapsed);
   if (race.phase === 'racing' && rows.every(row => row.finished)) {
     race.phase = 'finished';
     race.elapsed = Math.max(...rows.map(row => row.finish));
   }
   return rows;
+}
+
+export function checkpointMarble(race, now = performance.now()) {
+  if (race.phase === 'racing') observe(race, now);
+}
+
+export function resumeMarble(race, now = performance.now()) {
+  if (!race.world) return; // An unstarted grid has no physics world.
+  attachHeatWorld(race.world);
+  if (race.phase === 'racing') race.started = now - race.elapsed;
 }
 
 export function marbleWinners(rows) {
@@ -35,7 +45,7 @@ export function marbleSnapshot(room, key, now = performance.now()) {
   const canPick = member && own === null && race.phase === 'lobby' && race.picks.size < marbleRaceCapacity;
   return {
     capacity:marbleRaceCapacity, canPick, spectating:member && own === null && !canPick,
-    code:room.code, phase:race.phase, heat:race.heat, elapsed:race.elapsed, winners:marbleWinners(rows),
+    code:room.code, phase:race.phase, heat:race.heat, clockVersion:room.clockVersion ?? 0, elapsed:race.elapsed, winners:marbleWinners(rows),
     racers:rows.map(row => {
       const { finish, ...visible } = row;
       if (row.finished) visible.finish = finish;
@@ -69,7 +79,7 @@ export function marbleAction(room, key, action, data, now = performance.now(), r
   }
   if (action === 'start') {
     if (race.phase !== 'lobby' || race.picks.size < 2 || race.picks.size > marbleRaceCapacity) return [409, `Start with 2 to ${marbleRaceCapacity} locked marbles.`];
-    race.racers = createHeat(random, [...race.picks.values()]);
+    race.world = createHeatWorld(random, [...race.picks.values()]);
     race.started = now;
     race.phase = 'racing';
     return;
@@ -82,7 +92,7 @@ export function marbleAction(room, key, action, data, now = performance.now(), r
   if (race.phase !== 'racing' || row?.finished || remaining !== data.remaining || !(remaining > 0)) {
     return [409, 'This control is no longer available.'];
   }
-  const racer = race.racers.find(r => r.id === own);
+  const racer = race.world.racers.find(r => r.id === own);
   const spend = action === 'boost' ? useBoost : useJump;
   if (!spend(racer, race.elapsed)) return [409, 'Wait until the marble can use that control.'];
 }

@@ -82,6 +82,56 @@ try {
   assert.equal((await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json()).phase, 'reveal');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: TV and phone rode through a server restart mid-question; same question, answer kept, nobody rejoined');
+  await tvContext.close();
+  await phone.context().close();
+
+  // The marble controller lives outside the normal app. Both pages must
+  // independently find their existing session on the new build.
+  const raceTV = await browser.newPage({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
+  const driver = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce'});
+  for (const page of [raceTV,driver]) page.on('pageerror', error => errors.push(error.message));
+  await raceTV.goto(site+'/marble-preview/room.html');
+  const finalStream = raceTV.waitForResponse(response => response.url().endsWith('/live') && response.ok());
+  await raceTV.locator('#host-room').click();
+  await raceTV.locator('#invite').waitFor();
+  await finalStream;
+  const raceHost = await raceTV.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));
+  const roomPath = site+'/api/rooms/'+raceHost.code;
+  const invite = new URL(await raceTV.locator('#invite').getAttribute('href'));
+  await driver.goto(site+invite.pathname+invite.search);
+  await driver.locator('#join-name').fill('Sky');
+  await driver.locator('#join-room').tap();
+  await driver.locator('[data-pick="1"]').tap();
+  const session = await driver.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));
+  const other = await (await fetch(roomPath+'/join', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:'Ash'})})).json();
+  assert.equal((await fetch(roomPath+'/marble/pick',{method:'POST',headers:{'content-type':'application/json','x-game-key':other.key},
+    body:JSON.stringify({heat:1,id:7})})).status,200);
+  await raceTV.locator('#start').click();
+  await driver.locator('#boost').tap();
+  await driver.waitForFunction(() => document.querySelector('#boost span')?.textContent === '2');
+  assert.equal(await driver.evaluate(() => sessionStorage.getItem('jambaloop-room-keep')),null);
+  const recovered = raceTV.waitForResponse(response => response.url().endsWith('/api/rooms/restore') && response.status()===201);
+  await stop(server);
+  server = await startServer();
+  await recovered;
+  await driver.locator('#jump:enabled').tap();
+  await driver.waitForFunction(() => document.querySelector('#jump span')?.textContent === '2');
+  const readRace = async key => (await fetch(roomPath+'/marble',{headers:{'x-game-key':key}})).json();
+  const recoveredRace = await readRace(session.key);
+  assert.equal(recoveredRace.clockVersion > 0,true);
+  assert.equal(recoveredRace.own,1);
+  assert.equal(recoveredRace.heat,1);
+  assert.deepEqual(recoveredRace.picks,[{id:1,player:'Sky'},{id:7,player:'Ash'}]);
+  const row = recoveredRace.racers.find(r=>r.id===1);
+  assert.equal(row.boostsLeft,2);
+  assert.equal(row.jumpsLeft,2);
+  await raceTV.waitForFunction(code => document.getElementById('code')?.textContent===code &&
+    document.querySelector('main')?.dataset.phase==='racing' && !document.getElementById('notice')?.textContent, raceHost.code);
+  assert.equal((await readRace(other.key)).own,7);
+  await raceTV.screenshot({path:'browser-screenshots/marble-restore-tv.png'});
+  await driver.screenshot({path:'browser-screenshots/marble-restore-phone.png'});
+  assert.deepEqual(errors,[]);
+  console.log('PASS: an open marble TV recovered its running heat after restart; phones kept their marbles and could spend their remaining charges.');
 } finally {
   await browser.close();
   await stop(server);

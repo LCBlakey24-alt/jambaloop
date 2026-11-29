@@ -6,7 +6,7 @@ Before this change every room lived only in the server's memory. A deploy, a cra
 
 Render's free plan has no disk that outlasts a deploy, and adding a database would be a new service. So the server keeps no copy of its own. Each TV holds the copy of its own room.
 
-- Every few seconds the TV asks for the latest copy (`GET /api/rooms/:code/keep`). It is sent again only when the room has changed. Selfies travel in a separate copy that is sent only when they change.
+- Every few seconds the TV asks for the latest copy (`GET /api/rooms/:code/keep`). The server sends a fresh copy when the room changes and renews an idle copy after ten minutes. Selfies travel in a separate copy that is sent only when they change.
 - The copy holds everything, including the private parts: player keys, roles, answers and ballots. So it is **sealed with AES-256-GCM** under `ROOM_SEAL_KEY`, a secret only the server knows. The TV can store it and hand it back, but cannot read or change it. A copy is refused if it has been altered, was sealed by another key, belongs to another room, or is more than 20 minutes old.
 - The TV keeps it in session storage. In the Fire TV app it is also kept in local storage. It is cleared when the TV leaves the room.
 
@@ -23,7 +23,7 @@ Render starts the new server, moves the traffic to it, and stops the old one a m
    - The clock is moved on by the time the room was away, so nobody loses answering time.
    - Everyone gets 30 seconds of extra reconnect grace, so nobody is counted as gone while their phone finds the new server.
    - Timers are running again: question and party deadlines, board rolls, auto-reveal, So Close reveal stages, the race replay, guide and welcome limits, the Fork in the Tracks reveal beat and the Spot the Bluff unmasking.
-   - Quiz Race carries on from its own race clock.
+   - Quiz Race carries on from its own race clock. Marble Race reattaches the saved physics world to the new process, including its simulation tick, velocities, obstacles and remaining charges. It resumes from the saved race time. The heat, picks and final rankings also survive a restart in the starting grid or at the finish.
    - The join QR code is drawn again.
 5. Phones reconnect as soon as the room is back.
 
@@ -45,7 +45,7 @@ Optional settings (the defaults suit the live site):
 
 - **The TV must stay open.** If the TV page is closed during the deploy, nobody holds the copy and the room is lost, as before.
 - **Up to about 10 seconds of a deploy can be lost.** That is the time between Render moving the traffic and the old server noticing. A move made in that time is refused with "Reconnecting to this room…" and has to be tapped again.
-- **Marble Race playtest rooms** are not kept. They have their own pages, which do not take part yet.
+- An open Marble Race TV holds a checkpoint approximately every four seconds during a heat and receives a final one on an orderly shutdown. An abrupt crash can roll the race back to its last saved checkpoint. This starts working when the TV first opens the updated room page. Solo practice runs locally in its browser.
 - **New room fields** must be plain data: objects, arrays, Maps, Sets, numbers, strings or JPEG bytes. A new timer must be re-armed in `resumeTimers` in `server.js`. The test "every game comes back mid-game" fails if a room's copy leaves anything out.
 
 ## Tests
@@ -58,4 +58,5 @@ Optional settings (the defaults suit the live site):
   - Bloodmoon roles staying private after a restore;
   - the old server handing over as soon as a newer one takes its address;
   - all 26 games restored mid-game on a second server, with nothing left out of any copy.
-- `scripts/room-restore-browser.mjs`: a real TV page and phone page are mid-question when the server stops and a new one starts. Both carry on, the phone still showing "Answer locked in", with nobody rejoining. It runs in CI in the browser-layout job.
+- `test/marble-room.test.js` restores a grid, a running heat and its finish, compares positions and collisions against an uninterrupted heat, spends a remaining charge, and starts a rematch. It also checks renewal and expiry on a quiet grid.
+- `scripts/room-restore-browser.mjs`: a real TV page and phone page are mid-question when the server stops and a new one starts. Both carry on, the phone still showing "Answer locked in", with nobody rejoining. The same browser check then restarts a running Marble Race, verifies the TV restores the heat and checks that an original phone can keep playing with the correct charges. It runs in CI in the browser-layout job.

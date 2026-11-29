@@ -1,6 +1,6 @@
-// "Double Act" intros: two original Jambaloop hosts take turns explaining each
-// game. Every line is pre-recorded (public/audio/duo/<mode>-<n>.mp3, generated
-// by scripts/generate-duo-voices.mjs) and shown word for word as a caption, so
+// The regular hosts introduce each game and hand over to guest presenters.
+// Each exchange has a pre-recorded MP3 at public/audio/duo/<key>.mp3
+// and a timed caption for every speaker, so
 // the game is always playable with sound off. The hosts are original
 // characters voiced with ElevenLabs library voices (not impersonations of any
 // real presenter). Max matches the existing Jambaloop announcer recordings.
@@ -11,9 +11,8 @@ export const hosts = {
   baz: { name: 'Baz', voice: '9rR45HW0vcBmpCbkc4m9' },     // Knockout ringside lead: "Nathaniel – Live Football Commentator"
   clive: { name: 'Clive', voice: '1TE7ou3jyxHsyRehUuMB' }, // Knockout ex-fighter pundit: "Eastend Steve"
   vince: { name: 'Vince', voice: '8oLiG8m8nM6NUEzIvzhz' }, // Quiz Race commentary box: "DJ Wibbly"
-  // Count Vesper is an original character. Earlier intros and reactions use the Romanian voice Paul.
-  // The revised film and its fallback guide use George for a close-miked, restrained performance.
-  vesper: { name: 'Count Vesper', voice: '5BZv9Z02hAMUmkkcd5Hj', guideVoice: 'JBFqnCBsd6RMkjVDRZzb' },
+  // George voices Count Vesper in the guide, home introduction and live calls.
+  vesper: { name: 'Count Vesper', voice: 'JBFqnCBsd6RMkjVDRZzb' },
 };
 /** The regular presenters; guests take over for particular games. */
 export const presenters = ['max', 'poppy'];
@@ -35,7 +34,7 @@ export const duoIntros = {
   ],
   board: [
     ['max', '[excited] Welcome to Board Race!'],
-    ['poppy', '[cheerfully] Roll the die and move your piece. Everyone answers the square’s question for points.'],
+    ['poppy', '[cheerfully] Roll the die and move your piece along the board. Everyone answers the square’s question for points.'],
     ['max', '[mischievously] Choose your path wisely. Some shortcuts are worth it...'],
     ['poppy', '[laughs] ...and some really are not. First to the finish wins!'],
   ],
@@ -79,7 +78,7 @@ export const duoIntros = {
   potato: [
     ['poppy', '[excited] It\'s Hot Potato, and things are heating up!'],
     ['max', '[cheerfully] Whoever holds the potato gets a question. Answer it right to pass it on.'],
-    ['poppy', '[nervously] There is one shared two minute timer.'],
+    ['poppy', '[nervously] Keep an eye on the timer. Skipping a question leaves the potato with you.'],
     ['max', '[dramatic] Do not be holding it when time runs out!'],
   ],
   quizrace: [
@@ -138,10 +137,11 @@ export const duoIntros = {
   ],
   bloodmoon: [
     ['poppy', '[nervous] This next one is not really our sort of game.'],
-    ['max', '[whispers] So we are handing over to a friend. From Transylvania.'],
-    ['vesper', '[slow, ominous] Good evening. I am Count Vesper. Most of you are villagers. A few... are vampires.'],
-    ['poppy', '[nervous] And, um... what happens at night?'],
-    ['vesper', '[whispers] At night, you choose in silence. By day, you talk... and vote to banish one of your own. Trust no one.'],
+    ['max', '[whispers] So we are handing over to the gentleman from the old manor at Hollowmere.'],
+    ['vesper', '[slow, ominous] Good evening. Hollowmere was a quiet village once. Then, one autumn, a stranger moved into the manor on the hill.'],
+    ['vesper', '[whispers] Since then... people have a habit of disappearing.'],
+    ['vesper', '[grave] Most of you are villagers. A few of you are vampires. By night, you choose in silence. By day, you talk, and vote to banish one of your own.'],
+    ['vesper', '[slow] Can you save Hollowmere from the vampires? Or will you fall under their spell? [whispers] Trust no one.'],
   ],
   wayoff: [
     ['poppy', '[excited] Welcome to Way Off!'],
@@ -382,7 +382,7 @@ export const bloodmoonCalls = {
     ['vesper', '[grave] Your fate has been dealt. Keep it close.'],
   ],
   night: [
-    ['vesper', '[slow, ominous] Night falls on the village. [whispers] Make your choice.'],
+    ['vesper', '[restrained] Night falls on Hollowmere. Make your choice in silence.'],
     ['vesper', '[whispers] The moon rises. Eyes on your own phone.'],
     ['vesper', '[ominous] Darkness. And something in it is hungry.'],
     ['vesper', '[slow] Another night. [whispers] Choose carefully. Someone is choosing you.'],
@@ -391,7 +391,7 @@ export const bloodmoonCalls = {
   bitten: [
     ['vesper', '[grave] Dawn breaks. And one of you... did not wake.'],
     ['vesper', '[slow, ominous] The vampires have fed. The village is one fewer.'],
-    ['vesper', '[sighs] Another empty house. How sad. [whispers] How delicious.'],
+    ['vesper', '[grave] Another empty house. How sad. How delicious.'],
     ['vesper', '[grave] Morning comes, but not for everyone.'],
   ],
   safe: [
@@ -402,17 +402,17 @@ export const bloodmoonCalls = {
   day: [
     ['vesper', '[ominous] The sun is up. Now... who among you is a vampire?'],
     ['vesper', '[slow] Talk. Accuse. Defend yourselves. [whispers] One of you is lying.'],
-    ['vesper', '[grave] Look around the fire. Somebody here is not what they seem.'],
+    ['vesper', '[grave] Look around the fire. Someone in Hollowmere has a secret.'],
     ['vesper', '[amused] Such friendly faces. Which one has blood on its teeth?'],
   ],
   vote: [
-    ['vesper', '[grave] It is time. Vote. Who will the village banish?'],
+    ['vesper', '[grave] The bell has rung. Who will Hollowmere banish? Vote on your phone.'],
     ['vesper', '[slow, ominous] Cast your vote on your phone. A tie, and nobody leaves.'],
     ['vesper', '[whispers] Decide. And pray that you are right.'],
   ],
   caught: [
     ['vesper', '[surprised] A vampire! You have caught one. [ominous] How unfortunate.'],
-    ['vesper', '[grave] Banished. And it was a vampire. Well done, village.'],
+    ['vesper', '[grave] Your vote sent a vampire away. Well done, village.'],
     ['vesper', '[slow] One of mine is gone. You are sharper than you look.'],
   ],
   wrong: [
@@ -422,7 +422,7 @@ export const bloodmoonCalls = {
   ],
   nobody: [
     ['vesper', '[amused] Nobody is banished. The village cannot agree.'],
-    ['vesper', '[ominous] No decision. Then night will decide for you.'],
+    ['vesper', '[ominous] Nobody goes. Darkness will decide for you.'],
   ],
   onevampire: [
     ['vesper', '[grave] One vampire remains. [whispers] Find it, before it finds you.'],
@@ -450,6 +450,7 @@ export const boardCalls = {
   junction: [
     ['max', "[curious] The junction. Power Lane, or the Question Trail? Choose wisely."],
     ['poppy', "[playfully] Decision time. Short and risky, or the long way round?"],
+    ['max', '[curious] Two ways to go. Which path is yours?'],
   ],
   fifty: [
     ['poppy', "[whispers] Fifty-fifty played. [normal] Somebody's got an easier job now."],
@@ -483,6 +484,7 @@ export const wayoffCalls = {
   finaltwo: [
     ['poppy', "[dramatic] Just two left. One more miss and it's over."],
     ['max', "[excited] We are down to the final two. Nerves of steel, please."],
+    ['max', '[dramatic] Two left. One number could settle it.'],
   ],
   winner: [
     ['poppy', "[excited] Last one standing! That is how you guess a number."],
@@ -495,6 +497,7 @@ export const catchupCalls = {
   target: [
     ['max', "[excited] The target is set. Chasers, you're up!"],
     ['poppy', "[playfully] That's the score to beat. No pressure at all."],
+    ['poppy', '[excited] There’s the target. Let’s see what the chasers can do.'],
   ],
   caught: [
     ['poppy', "[excited] Caught! The chasers have done it!"],
@@ -526,19 +529,23 @@ export const momentCalls = {
   potato: {
     start: [
       ['poppy', "[excited] The potato is live! Answer fast and get rid of it!"],
-      ['max', "[urgent] Here we go. Two minutes. Do not be holding it at the end!"],
+      ['max', "[urgent] Here we go. Do not be holding it when the timer runs out!"],
+      ['max', '[playful] The clock is running. Let’s see who ends up with supper.'],
     ],
     minute: [
       ['max', "[tense] One minute left on the potato."],
-      ['poppy', "[tense] Halfway. Sixty seconds to go!"],
+      ['poppy', "[tense] Sixty seconds left. Keep that potato moving!"],
+      ['poppy', '[warmly] One minute left. Holding the potato? Eyes on your phone.'],
     ],
     twenty: [
       ['poppy', "[urgent] Twenty seconds! Pass it, pass it, pass it!"],
       ['max', "[urgent] Twenty seconds left. Somebody is about to get burned!"],
+      ['max', '[urgent] Twenty seconds. Still time for a clean pass.'],
     ],
     burned: [
       ['max', "[wincing] Ooh. Burned! That has got to sting."],
       ['poppy', "[laughs] And that is the potato. Somebody is holding a very hot one!"],
+      ['poppy', '[wryly] Time’s up. Oven gloves would have been a good idea.'],
     ],
   },
   funny: {
@@ -553,6 +560,7 @@ export const momentCalls = {
     vote: [
       ['max', "[cheerfully] They are all in. Pick your favourite on your phone."],
       ['poppy', "[playfully] Time to vote. And no, you cannot pick your own."],
+      ['poppy', '[playfully] Pick the line you’ll still be laughing about tomorrow.'],
     ],
     landslide: [
       ['poppy', "[amazed] A clean sweep! Every single vote!"],
@@ -593,6 +601,7 @@ export const momentCalls = {
     vote: [
       ['poppy', "[suspicious] Read them carefully. Which answer does not belong?"],
       ['max', "[curious] Time to vote. Who was making it up?"],
+      ['max', '[quietly] Somebody improvised. Make your guess on your phone.'],
     ],
     caught: [
       ['max', "[triumphant] Caught! The room sniffed out the bluffer."],
@@ -607,6 +616,7 @@ export const momentCalls = {
     write: [
       ['poppy', "[cheerfully] Do not be clever. Write what everyone else will write."],
       ['max', "[warmly] Think like the room. One answer, in secret."],
+      ['poppy', '[playfully] Think alike if you can. Keep that answer to yourself.'],
     ],
     all: [
       ['max', "[amazed] Everybody wrote the same thing! One mind, the lot of you."],
@@ -699,6 +709,7 @@ export const momentCalls = {
     review: [
       ['poppy', "[curious] Ooh, an unusual one. Let's check that with the host."],
       ['max', "[amused] Somebody has gone off the map. One moment while we check."],
+      ['max', '[curious] Let’s give those answers a closer look.'],
     ],
     unique: [
       ['max', "[delighted] A rare find! Only one of you thought of that."],
@@ -732,6 +743,7 @@ export const momentCalls = {
       ['poppy', "[excited] Round and round it goes!"],
       ['max', "[cheerfully] Spinning. Come on, something I am good at."],
       ['poppy', "[playfully] Where will it land this time?"],
+      ['poppy', '[curious] Round it goes. Which subject will we land on?'],
     ],
   },
   dice: {
@@ -759,18 +771,6 @@ export const momentCalls = {
     ],
   },
 };
-
-// Bloodmoon's new home-page intro, set in Hollowmere (public/bloodmoon-story.js), with Count Vesper in the
-// steadier guide voice. Not yet recorded: duoIntros.bloodmoon keeps the recorded take, so its captions still
-// match. Once this is recorded (with --stability=1), it replaces duoIntros.bloodmoon.
-export const bloodmoonVillageIntro = [
-  ['poppy', '[nervous] This next one is not really our sort of game.'],
-  ['max', '[whispers] So we are handing over to the gentleman from the old manor at Hollowmere.'],
-  ['vesper', '[slow, ominous] Good evening. Hollowmere was a quiet village once. Then, one autumn, a stranger moved into the manor on the hill.'],
-  ['vesper', '[whispers] Since then... people have a habit of disappearing.'],
-  ['vesper', '[grave] Most of you are villagers. A few of you are vampires. By night, you choose in silence. By day, you talk, and vote to banish one of your own.'],
-  ['vesper', '[slow] Can you save Hollowmere from the vampires? Or will you fall under their spell? [whispers] Trust no one.'],
-];
 
 export const reactionTakes = Object.fromEntries([
   ...Object.entries(reactions).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${kind}-${index + 1}`, [line]])),

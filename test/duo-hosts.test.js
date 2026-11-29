@@ -6,14 +6,39 @@ import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcome
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
 
-test('every game has a short Double Act intro where both hosts take turns', () => {
+test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
   for (const [mode, lines] of Object.entries(duoIntros)) {
     assert.ok(lines.length >= 3 && lines.length <= 6, mode);
     for (const presenter of presenters) assert.ok(lines.some(([host]) => host === presenter), `${mode}: ${presenter} speaks`);
     for (const [host] of lines) assert.ok(hosts[host], `${mode}: ${host} is a known voice`);
-    for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i][0], lines[i - 1][0], `${mode}: hosts alternate`);
+    if (mode === 'bloodmoon') {
+      // Hollowmere opens with a handoff, then the Count tells the story in caption-sized lines.
+      assert.deepEqual(lines.map(([host]) => host), ['poppy', 'max', 'vesper', 'vesper', 'vesper', 'vesper']);
+    } else {
+      for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i][0], lines[i - 1][0], `${mode}: hosts alternate`);
+    }
     for (const [, text] of lines) assert.ok(spoken(text).length > 0 && spoken(text).length <= 140, `${mode}: short, captionable lines`);
+  }
+});
+
+test('every shelf game has a recorded cast introduction with complete line timings', () => {
+  for (const [game, lines] of Object.entries(duoIntros)) {
+    assert.equal(duoRecordings[game]?.length, lines.length, game);
+    assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
+  }
+});
+
+test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {
+  const ledger = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url)));
+  const calls = Object.entries(reactionTakes).filter(([key]) => key.startsWith('react-count-'));
+  assert.ok(calls.length);
+  for (const [key, lines] of calls) assert.deepEqual(lines.map(([speaker]) => speaker), ['vesper'], key);
+  for (const key of ['bloodmoon', ...calls.map(([key]) => key)]) {
+    const master = ledger['duo/' + key + '.mp3'];
+    assert.ok(master && Number.isFinite(master.loudness), key);
+    const finalCaption = duoRecordings[key].at(-1)[1];
+    assert.ok(finalCaption <= master.seconds + 0.02 && finalCaption >= master.seconds - 0.2, key);
   }
 });
 
@@ -118,4 +143,16 @@ test('the films and reduced-motion guides share the same spoken rules and captio
   }
   assert.equal(duoRecordings['guide-panel'].length, panelGuide.length);
   assert.ok(existsSync(new URL('../public' + duoTake('guide-panel'), import.meta.url)));
+});
+
+test('the Hot Potato film captions match the complete recorded guide word for word', () => {
+  const subtitles = readFileSync(new URL('../public/videos/potato.vtt', import.meta.url), 'utf8');
+  const clips = [...subtitles.matchAll(/<v ([^>]+)>([\s\S]*?)<\/v>/g)];
+  const passages = [];
+  for (const [, speaker, words] of clips) {
+    const text = words.replace(/\s+/g, ' ').replace(new RegExp('^' + speaker + ': '), '');
+    if (passages.at(-1)?.[0] === speaker) passages.at(-1)[1] += ' ' + text;
+    else passages.push([speaker, text]);
+  }
+  assert.deepEqual(passages, gameGuides.potato.map(([host, text]) => [hosts[host].name, spoken(text)]));
 });

@@ -4,11 +4,12 @@ import { modes } from '../public/game-config.js';
 import { identities } from '../public/game-identities.js';
 import { homeLauncherModes, launcherModes, launcherRoute, launcherTile, launcherPreview, launcherSetupArtwork } from '../public/home-launcher.js';
 import { carouselInfo, carouselView, themeHome } from '../public/game-carousel.js';
+import { pickerPhone, pickerTv, stepMode } from '../public/lobby-picker.js';
 
-test('the standalone playtest is discoverable on the home without becoming a room game', () => {
+test('Marble is discoverable on the home without pretending to be an ordinary scored room mode', () => {
   const home = homeLauncherModes();
   assert.equal(home.filter(([id]) => id === 'marble').length, 1);
-  assert.ok(home.slice(0, 4).some(([id]) => id === 'marble'), 'first phone page includes the playtest');
+  assert.ok(home.slice(0, 4).some(([id]) => id === 'marble'), 'first phone page includes Marble');
   assert.deepEqual(home.filter(([id]) => id !== 'marble'), modes, 'released games retain their order');
   assert.ok(homeLauncherModes('quiz').some(([id]) => id === 'marble'));
   assert.ok(!homeLauncherModes('party').some(([id]) => id === 'marble'));
@@ -19,20 +20,42 @@ test('the standalone playtest is discoverable on the home without becoming a roo
   assert.equal(launcherSetupArtwork('marble'), '');
 });
 
-test('Marble home actions navigate to the real playtest instead of requesting a quiz or narrator', () => {
+test('Marble home actions put hosting first and keep solo practice secondary', () => {
   const entry = homeLauncherModes().find(([id]) => id === 'marble');
   const tile = launcherTile(entry);
-  assert.match(tile, /<a class="game-tile"[^>]+href="\/marble-preview\/"/);
-  assert.match(tile, /aria-label="Marble Race playtest/);
+  assert.match(tile, /<a class="game-tile"[^>]+href="\/marble-preview\/room.html"/);
+  assert.match(tile, /aria-label="Marble Race\. Host a game/);
+  assert.doesNotMatch(tile, /playtest|trial/i);
   assert.match(tile, /--id-cover:url\('\/covers\/marble.webp'\)/);
   assert.match(tile, /--id-display:'Marble Display'/);
   assert.doesNotMatch(tile, /data-action="(?:party|preview-mode)"|\/covers\/classic|tile-strap/);
-  assert.equal(launcherRoute('marble'), '/marble-preview/');
+  assert.equal(launcherRoute('marble'), '/marble-preview/room.html');
   assert.equal(launcherRoute('classic'), undefined);
   const info = carouselInfo(entry, true);
-  assert.match(info, /data-launcher-route href="\/marble-preview\/"/);
-  assert.match(info, /href="\/marble-preview\/room.html"/);
+  assert.match(info, /data-launcher-route href="\/marble-preview\/room.html\?host=1">Host game/);
+  assert.match(info, /data-launcher-practice href="\/marble-preview\/">Solo practice/);
+  assert.doesNotMatch(info, /playtest|trial/i);
   assert.doesNotMatch(info, /data-action="(?:party|preview-mode|carousel-voice)"|Read aloud|Recorded announcer/);
+});
+
+test('the shared picker includes Marble and offers its race setup to the captain or TV', () => {
+  const state = {picker:{mode:'marble'}, code:'123456', playerCount:2, players:[], captainName:'Maya'};
+  for (const view of [pickerTv, pickerPhone]) {
+    const chosen = view(state, {escape:String, canDrive:true});
+    assert.match(chosen, /data-mode="marble"[^>]*aria-current="true"/);
+    assert.match(chosen, /2–12 racers · TV \+ phones/);
+    assert.match(chosen, /data-action="picker-play"/);
+    assert.match(chosen, /data-action="picker-settings">Race setup/);
+    assert.doesNotMatch(chosen, /playtest|trial|Unavailable in this version/i);
+    const watching = view(state, {escape:String, canDrive:false});
+    assert.doesNotMatch(watching, /data-action="picker-play"|data-action="picker-settings"/);
+    const full = view({...state, playerCount:13}, {escape:String, canDrive:true});
+    assert.match(full, /12 racing spots · other players watch/);
+    assert.doesNotMatch(full, /data-action="picker-play" disabled/);
+  }
+  assert.equal(stepMode('board', 1), 'marble');
+  assert.equal(stepMode('marble', -1), 'board');
+  assert.equal(stepMode('marble', 1), 'dice');
 });
 
 test('the Marble shelf applies its own presentation identity with one current card', () => {

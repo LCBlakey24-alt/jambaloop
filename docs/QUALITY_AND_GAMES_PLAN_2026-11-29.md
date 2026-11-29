@@ -10,6 +10,8 @@
 
 **Subsequent integration update:** the owner approved adding Bank to the game. The integrated code now contains **29 visible games: 28 registered modes plus standalone Marble Race**. Bank has authenticated TV/phone play, target and Joker settings, an illustrated guide, rematches, Game Night and sealed recovery. The [integration record](BANK_INTEGRATION_2026-11-29.md) tracks the release checks and publication; the remaining recommendations and source counts below describe the earlier audit and remain a roadmap.
 
+**Further creator feedback:** the [accessibility update](GAME_ACCESSIBILITY_UPDATE_2026-11-29.md) implements Easy-by-default More or Less with 53 reviewed comparisons, normal Marble Host/shared-picker entry and short screen transitions. The [two original card-game concepts](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md) are now additional roadmap entries. Later playtest feedback on timers, broader difficulty, video pictures, the So Close scale, phone installation/zoom, startup branding and Fire TV Appstore readiness is recorded separately in that update's next-work section. Old priorities and counts below remain a dated audit, not the current release claim.
+
 ## 1. Recommended direction
 
 Prepare Bank as the next complete game, strengthen replay value and pacing across the existing collection, then introduce Word Weld as the next distinct concept. Sketch Relay and Question Vault follow; Mystery Market belongs later because its economy needs more design and balance work. Keep each release small enough to assess through a real evening of play.

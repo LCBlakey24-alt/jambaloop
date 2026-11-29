@@ -2,13 +2,17 @@ import {randomInt} from 'node:crypto';
 import {isConnected} from './room-presence.js';
 import {comparisons} from './more-less-bank.js';
 import {questionHistoryId} from './public/question-history.js';
+import {moreLessLevels} from './public/more-less-settings.js';
 
 export function startMoreLess(room, publish) {
   if (room.index === 0) {
     room.moreLessAlive = new Set(room.players.keys());
     room.moreLessUsed = new Set();
   }
-  const available = comparisons.filter(question => !room.moreLessUsed.has(question.id));
+  // History is applied after the level filter. Exhausting a tier may recycle
+  // that tier across games, but must never silently introduce harder questions.
+  const levels = moreLessLevels(room.moreLessDifficulty);
+  const available = comparisons.filter(question => levels.includes(question.difficulty) && !room.moreLessUsed.has(question.id));
   const fresh = available.filter(question => !room.seen.has(questionHistoryId('moreless:' + question.id)));
   const pool = fresh.length ? fresh : available;
   if (!pool.length) throw new Error('More or Less question bank exhausted');

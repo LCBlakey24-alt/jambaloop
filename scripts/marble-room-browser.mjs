@@ -6,6 +6,7 @@ import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
+import {homeLauncherModes} from '../public/home-launcher.js';
 
 let site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jambaloop-marble-room-'));
@@ -113,17 +114,16 @@ async function waitCamera(page, selector) {
 const tv = await screen(false, true);
 try {
   await tv.goto(new URL('/', site).href);
-  await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor({timeout:15000});
-  if (await tv.locator('#game-carousel').isVisible()) {
-    await tv.getByRole('button', {name:'Show all tiles', exact:true}).click();
-  }
-  const marbleTile = tv.locator('#mode-list .game-tile[data-mode="marble"]');
-  assert.equal(await marbleTile.getAttribute('href'), '/marble-preview/', 'The real Marble tile opens the playtest');
-  await marbleTile.click();
-  await tv.waitForURL(url => url.pathname === '/marble-preview/');
-  await tv.locator('#room-link').click();
+  await tv.locator('#game-carousel .carousel-card').first().waitFor({timeout:15000});
+  const marbleAt = homeLauncherModes().findIndex(([id]) => id === 'marble');
+  for (let step = 0; step < marbleAt; step++) await tv.keyboard.press('ArrowRight');
+  const hostGame = tv.locator('.carousel-info[data-mode="marble"] [data-launcher-route]');
+  await hostGame.waitFor();
+  assert.equal(await hostGame.getAttribute('href'), '/marble-preview/room.html?host=1');
+  assert.match(await hostGame.innerText(), /Host game/);
+  assert.doesNotMatch(await tv.locator('.carousel-info[data-mode="marble"]').innerText(), /playtest|trial/i);
+  await hostGame.click();
   await tv.waitForURL(url => url.pathname === '/marble-preview/room.html');
-  await tv.locator('#host-room').click();
   await tv.waitForFunction(() => /\d{6}/.test(document.querySelector('#code')?.textContent));
   const code = (await tv.locator('#code').textContent()).trim().match(/\d{6}/)[0];
   await tv.locator('#invite').waitFor();
@@ -139,10 +139,20 @@ try {
     const page = await screen(true, true);
     await page.bringToFront();
     phones.push(page);
-    await page.goto(invite.href);
-    await page.locator('#join-name').fill(name);
-    await reachable(page, '#join-room');
-    await page.locator('#join-room').tap();
+    if (phones.length === 1) {
+      // A normal Jambaloop room code must find this race too; the dedicated
+      // invitation is a convenience, not a separate player identity system.
+      await page.goto(site);
+      await page.locator('#home-room-code').fill(code);
+      await page.locator('#home-player-name').fill(name);
+      await page.locator('#home-join-form [type="submit"]').tap();
+      await page.waitForURL(url => url.pathname === '/marble-preview/room.html');
+    } else {
+      await page.goto(invite.href);
+      await page.locator('#join-name').fill(name);
+      await reachable(page, '#join-room');
+      await page.locator('#join-room').tap();
+    }
     const selector = `[data-pick="${pick}"]`;
     await page.locator('#picks').waitFor();
     if (pick >= 4) await page.locator('#next-picks').tap();
@@ -292,8 +302,32 @@ try {
     await phones[index].locator('.game.player-only[data-phase=lobby]').waitFor();
     assert.ok((await lobby.innerText()).includes(name), `${name} remained in the original lobby`);
   }
+  const seats = await Promise.all(phones.map(page => page.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')))));
+  const captain = phones[0];
+  await captain.locator('[data-action="picker-open"]').click();
+  await captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]').waitFor();
+  for (let step = 0; step < homeLauncherModes().length; step++) {
+    const centred = captain.locator('[data-picker-phone] .carousel-card[aria-current="true"]');
+    if (await centred.getAttribute('data-mode') === 'marble') break;
+    const previous = await centred.getAttribute('data-mode');
+    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
+    await captain.waitForFunction(mode => document.querySelector('[data-picker-phone] .carousel-card[aria-current="true"]')?.dataset.mode !== mode, previous);
+  }
+  await tv.locator('[data-picker-tv] .carousel-card[data-mode="marble"][aria-current="true"]').waitFor();
+  assert.equal(await phones[1].locator('[data-action="picker-play"]').count(), 0, 'only the captain or TV can choose');
+  assert.equal(await captain.locator('[data-action="picker-settings"]').innerText(), 'Race setup');
+  await captain.locator('[data-action="picker-play"]').click();
+  for (const page of [tv, ...phones]) {
+    await page.waitForURL(url => url.pathname === '/marble-preview/room.html');
+    await page.locator('main[data-phase="lobby"]').waitFor();
+    assert.equal((await page.locator('#code').innerText()).trim(), code);
+  }
+  for (const [index, page] of phones.entries()) assert.deepEqual(await page.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session'))), seats[index], 'picker entry preserves the original phone session');
+  await snap(tv, 'shared-picker-reentry');
+  await tv.locator('#exit').click();
+  await tv.waitForURL(url => url.pathname === '/');
   assert.deepEqual(errors, []);
-  console.log(`PASS ${fallbackOnly ? 'flat room' : 'room'} ${code}: three controllers picked, raced, refreshed, finished and rematched. Returned TV to ${tv.url()}`);
+  console.log(`PASS ${fallbackOnly ? 'flat room' : 'room'} ${code}: Host game, normal code join, three racing controllers, reconnect, finish, rematch and captain's shared-picker re-entry all retain the same room.`);
 } catch (error) {
   for (const page of [tv, ...phones]) console.error(await page.evaluate(() => ({
     path:location.pathname, phase:document.querySelector('main')?.dataset.phase,

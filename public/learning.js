@@ -26,7 +26,7 @@ const summaries = {
   topanswers: 'No talking until the reveal. Choose the option you truly prefer. Your room anonymously votes to create real popularity data. Then secretly predict the top choice. Earn 20 points per real vote for that answer, plus 100 for choosing an option tied for most votes.',
   rare: 'Type one answer privately. In panel play, fewer mentions in the UK study earn more points. In room play, fewer matches earn more points. The host reviews unlisted answers.',
   debate: 'Two speakers take a minute each. The audience votes privately on their phones. The winner scores the difference in votes. Everyone speaks twice.',
-  moreless: 'Choose which of two answers has more or less. Play for 100 points per correct answer or use elimination, across 3, 5, 7 or 10 rounds.',
+  moreless: 'Choose which of two answers has more or less. Quick start uses Easy (levels 1–2); Settings offers Medium (3–4) or Hard (5–6). Play for 100 points per correct answer or use elimination, across 3, 5, 7 or 10 rounds.',
   sketch: 'Choose three, five or seven rounds. One artist receives a secret word or silly scene and draws on a phone while the sketch appears live on TV. Everyone else guesses privately. The first correct guess earns 150 points, then 100 and 75; the artist earns 50 if somebody recognises the drawing.',
 };
 

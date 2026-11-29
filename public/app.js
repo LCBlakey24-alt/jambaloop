@@ -1,11 +1,13 @@
 import { showdownCall } from './showdown.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
+import {moreLessDifficulties} from './more-less-settings.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { bankView } from './bank-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
+import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import {soCloseView,numberWheelRows,soCloseRevealView,estimateRoundStake} from './so-close-view.js';
 import {revealFrame as soCloseFrame, stageFrame as soCloseStage} from './so-close-reveal.js';
@@ -32,7 +34,7 @@ import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPla
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
-import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
+import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
@@ -68,6 +70,7 @@ import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdo
 const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const app = document.querySelector('#app');
+const screenTransitions = createScreenTransitions();
 const switchAvatarSession = bindRoomAvatars(app);
 bindTilt();
 bindImmersiveChrome();
@@ -370,6 +373,12 @@ function showHomeTab(tab) {
   });
   const heading = app.querySelector(tab === 'games' ? '#mode-heading' : '#category-heading');
   if (heading && tab === 'topics') heading.setAttribute('tabindex','-1');
+  transitionHome();
+}
+
+function transitionHome() {
+  screenTransitions.home(app, {tab:homeTab, view:homeSelected ? 'preview' : carouselActive() ? 'carousel' : 'tiles',
+    selected:homeSelected, group:homeFilter, page:homePage, categoryGroup, carouselIndex});
 }
 
 function homePageSize() {
@@ -409,6 +418,7 @@ function renderModeCards(group = homeFilter) {
     themeHome(shell, matches[carouselIndex][0]);
     const count = app.querySelector('#mode-count');
     if (count) count.textContent = 'Every game, one party · ← → to browse';
+    transitionHome();
     return;
   }
   if (carousel) { carousel.hidden = true; carousel.innerHTML = ''; }
@@ -437,6 +447,7 @@ function renderModeCards(group = homeFilter) {
   pager.querySelector('#mode-page-output').textContent = `Page ${homePage + 1} of ${pages} · ${matches.length} games`;
   const count = app.querySelector('#mode-count');
   if (count) count.textContent = homeSelected ? 'How to play' : 'Tap a game to see how it works';
+  transitionHome();
 }
 
 function setupPreview(mode, play = false) {
@@ -456,6 +467,7 @@ function renderCategories() {
       <span class="category-icon" style="--icon:url('/icons/${icon}.svg')"><i></i></span>
       ${icons('arrow-up-right', 'arrow')}<h3>${name}</h3><p>${description}</p>
     </button>`).join('');
+  transitionHome();
 }
 
 function openDialog(mode, value, gameMode, quizId) {
@@ -516,6 +528,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && state.mode === 'bank' ? state.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && state.moreLessStyle || 'points')}</select></label>
+    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && state.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && state.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && state.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
@@ -625,6 +638,8 @@ function openDialog(mode, value, gameMode, quizId) {
       const moreLess = game === 'moreless';
       form.querySelector('#potato-match').hidden = game !== 'potato';
       form.querySelector('#moreless-style-field').hidden = !moreLess;
+      form.querySelector('#moreless-difficulty-field').hidden = !moreLess;
+      form.elements.moreLessDifficulty.disabled = !moreLess;
       form.querySelector('#rare-scoring-field').hidden=!rare;
       form.querySelector('#bluff-discussion-field').hidden=game!=='bluff';
       const creativeRounds = ['cards', 'punchline', 'bluff', 'sketch'].includes(game);
@@ -1013,7 +1028,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -1443,7 +1458,7 @@ function render(s) {
   loadLiveArt(['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode, { controller: !host });
   // While the lobby carousel is open, every screen wears the browsed game's look.
   const shownMode = s.phase === 'lobby' && s.picker ? s.picker.mode : s.mode;
-  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
+  app.innerHTML = `<section class="game ${host ? 'host-screen' : 'player-only'} ${immersive ? 'immersive' : ''} ${host && tvFocus ? 'tv-focus' : ''} ${enter ? 'phase-enter' : ''}" data-deck-key="${phaseKey}" data-phase="${s.phase}" data-paused="${Boolean(s.pausedAt)}" data-mode="${shownMode}" data-result="${result}" style="${shownMode === 'marble' ? launcherVariables(shownMode) : modeVariables(shownMode)}">${sceneBackdrop(shownMode, enter && (s.phase === 'finished' || result === 'win'))}${host && s.afterDark && s.phase !== 'lobby' && s.mode !== 'tracks' ? '<div class="tv-after-hours-badge" role="note">AFTER HOURS 18+</div>' : ''}<div class="game-top">
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
@@ -1582,6 +1597,8 @@ function render(s) {
   if (enter && /^(lobby|ready|question|reveal|score-break|finished|party-)/.test(s.phase)) {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
+  // Run after the existing caret, private-panel and live-canvas restoration.
+  screenTransitions.game(app, s, {host, replaying:replayPlaying(s)});
 }
 
 function updateSoCloseReveal(s=state){
@@ -2074,6 +2091,23 @@ function stepPicker(direction) {
 function browseTo(mode) {
   if (!session || !state?.picker) return;
   api('/' + session.code + '/browse', { mode, game: state.game }).catch(showGameError);
+}
+
+async function chooseMarble(button) {
+  if (!session || !state?.picker || centredPick() !== 'marble') return;
+  const current = session, game = state.game;
+  button.disabled = true;
+  try {
+    await api('/' + current.code + '/marble/enter', {
+      game, lobbyVersion:state.lobbyVersion, pickerVersion:state.picker.version,
+    }, current.key);
+    // The shared room update sends the TV and every joined phone to the race.
+  } catch (error) {
+    if (session === current && state?.game === game) {
+      if (button.isConnected) button.disabled = false;
+      showGameError(error);
+    }
+  }
 }
 
 // ---- The TV's sealed copy of its room (room-handover.js on the server) ----
@@ -2856,7 +2890,8 @@ document.addEventListener('click', async event => {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
   }
   if (action === 'picker-step' && session && state?.picker) return stepPicker(Number(button.dataset.direction));
-  if (action === 'picker-settings' && session && state?.picker) return openDialog('configure', state.category, centredPick());
+  if (action === 'picker-settings' && session && state?.picker) return centredPick() === 'marble'
+    ? chooseMarble(button) : openDialog('configure', state.category, centredPick());
   // After Hours (18+) for the whole night: the games with grown-up prompts use them; nothing else changes.
   if (action === 'after-hours-night' && session && state && ['lobby', 'finished'].includes(state.phase)) {
     button.disabled = true;
@@ -2864,6 +2899,7 @@ document.addEventListener('click', async event => {
       .catch(showGameError).finally(() => { if (button.isConnected) button.disabled = false; });
   }
   if (action === 'picker-play' && session && state?.picker) {
+    if (centredPick() === 'marble') return chooseMarble(button);
     button.disabled = true;
     const mode = centredPick();
     try {

@@ -162,6 +162,8 @@ test('HTTP points and elimination games keep answers private and reach final res
 
 test('seen comparisons are avoided until their pool is exhausted',()=>{
  const room=setup();
+ const last=comparisons.at(-1);
+ room.moreLessDifficulty=last.difficulty<=2?'easy':last.difficulty<=4?'medium':'hard';
  for(const q of comparisons.slice(0,-1))room.seen.add(questionHistoryId('moreless:'+q.id));
  startMoreLess(room,noop);
  assert.equal(room.party.question.id,comparisons.at(-1).id);

@@ -1,0 +1,37 @@
+/* Only semantic screen changes marked by screen-transitions.js animate.
+   Nothing is hidden, made inert, moved out of the viewport, or held for a cue.
+   Keep the shared TV/phone layout safety styles later in the stylesheet list. */
+#app [data-screen-motion] { animation:none; }
+
+@media (prefers-reduced-motion:no-preference) {
+  #app [data-screen-motion][data-screen-enter="content"] {
+    animation:screen-content-in .26s cubic-bezier(.2,.7,.2,1);
+  }
+  #app [data-screen-motion][data-screen-enter="navigation"] {
+    animation:screen-navigation-in .3s cubic-bezier(.2,.7,.2,1);
+  }
+  #app [data-screen-motion][data-screen-enter="card"] {
+    animation:screen-card-in .24s cubic-bezier(.2,.7,.2,1);
+  }
+  #app [data-screen-motion][data-screen-enter] {
+    animation-delay:var(--screen-elapsed,0ms);
+  }
+  /* A short settle leaves the layout itself in its final position.
+     Controls are already visible, enabled and clickable on the first frame. */
+  @keyframes screen-content-in {
+    from {opacity:.82;translate:0 6px}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes screen-navigation-in {
+    from {opacity:.86;translate:0 8px}
+    to {opacity:1;translate:0 0}
+  }
+  @keyframes screen-card-in {
+    from {opacity:.82;translate:0 5px;scale:.98}
+    to {opacity:1;translate:0 0;scale:1}
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  #app [data-screen-motion][data-screen-enter] {animation:none!important}
+}

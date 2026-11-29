@@ -67,7 +67,8 @@ try {
   assert.equal(await shelf.locator('.carousel-info [data-action="party"], .carousel-info [data-action="carousel-voice"]').count(), 0);
   assert.equal(early.length, 0, 'browsing the Marble poster is silent and does not fetch its film');
   await shelf.screenshot({path:join(output, 'marble-home-shelf.png'), animations:'disabled'});
-  await shelf.locator('.carousel-card[aria-current="true"]').click();
+  assert.match(await shelf.locator('.carousel-info [data-launcher-route]').innerText(), /Host game/);
+  await shelf.locator('.carousel-info [data-launcher-practice]').click();
   await shelf.waitForURL(url => url.pathname === '/marble-preview/');
   await shelf.locator('#ball-picker button').first().waitFor();
   await reachable(shelf, '[data-marble-guide]');
@@ -95,7 +96,7 @@ try {
   await shelf.waitForFunction(() => document.body.dataset.phase === 'racing');
   assert.ok(await shelf.locator('[data-marble-guide]').isDisabled(), 'practice cannot open a film over its race');
   await shelf.close();
-  console.log('PASS: the shelf routes to the playtest; film is opt-in, captioned, pausable, closable and released on completion.');
+  console.log('PASS: the shelf keeps solo practice secondary; film is opt-in, captioned, pausable, closable and released on completion.');
 
   const gallery = await screen();
   await gallery.goto(site, {waitUntil:'networkidle'});
@@ -106,8 +107,6 @@ try {
   assert.ok(Math.abs(square.width - square.height) <= 1, 'Marble uses the same square library tile');
   await gallery.screenshot({path:join(output, 'marble-home-gallery.png'), animations:'disabled'});
   await tile.click();
-  await gallery.waitForURL(url => url.pathname === '/marble-preview/');
-  await gallery.locator('#room-link').click();
   await gallery.waitForURL(url => url.pathname === '/marble-preview/room.html');
   await gallery.locator('#host-room').waitFor();
   await gallery.evaluate(() => document.fonts.ready);
@@ -135,7 +134,7 @@ try {
   await reachable(phone, '.game-tile[data-mode="marble"]');
   await phone.screenshot({path:join(output, 'marble-home-phone.png'), animations:'disabled'});
   await phone.locator('.game-tile[data-mode="marble"]').click();
-  await phone.waitForURL(url => url.pathname === '/marble-preview/');
+  await phone.waitForURL(url => url.pathname === '/marble-preview/room.html');
   await reachable(phone, '[data-marble-guide]');
   await phone.locator('[data-marble-guide]').click();
   await playing(phone);

@@ -14,6 +14,7 @@ import { partyModes, startParty, advanceParty, advancePartyWhenReady, expirePart
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
+import {moreLessDifficulties} from './public/more-less-settings.js';
 import express from 'express';
 import QRCode from 'qrcode';
 import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
@@ -115,6 +116,8 @@ function readSettings(body = {}) {
   if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![60, 120, 180].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
+  const moreLessDifficulty = body?.moreLessDifficulty === undefined ? 'easy' : body.moreLessDifficulty;
+  if (mode === 'moreless' && !moreLessDifficulties.some(([id]) => id === moreLessDifficulty)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
   const bankTarget = body?.bankTarget ?? 20;
@@ -143,7 +146,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: ['bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: ['bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -336,6 +339,13 @@ app.use('/api/rooms/:code/marble', (_req,res,next) => {
 app.post('/api/rooms/:code/marble/enter', (req,res) => {
   const {room,key} = res.locals;
   if (!controlsRoom(room,key)) return res.status(403).json({error:'Only the TV host or captain can choose Marble Race.'});
+  // A carousel choice is bound to the exact shared selection. Direct entry
+  // from Marble's host page still uses the existing game/lobby freshness.
+  const pickerVersion = req.body?.pickerVersion;
+  if (pickerVersion !== undefined && (!Number.isSafeInteger(pickerVersion) || !room.picker
+    || room.picker.mode !== 'marble' || room.picker.version !== pickerVersion)) {
+    return res.status(409).json({error:'The selected game has changed. Choose Marble Race again.'});
+  }
   if (room.marble || !['lobby','finished'].includes(room.phase) || req.body?.game !== room.game || req.body?.lobbyVersion !== room.lobbyVersion) {
     return res.status(409).json({error:'The game or lobby has changed.'});
   }
@@ -471,7 +481,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     } : undefined,
     ceremony: isHost && phase === 'finished' ? room.ceremony : undefined,
     awards: !waiting && phase === 'finished' ? room.awards : undefined,
-    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
+    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? 'easy'):undefined, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
     raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, captainId: captain?.id, captainName: captain?.name,
@@ -1771,7 +1781,9 @@ app.post('/api/rooms/:code/browse', (req, res) => {
   if (open === true) room.picker ??= { mode: room.mode, version: 0 };
   else if (!room.picker) return res.status(409).json({ error: 'Open the game carousel first.' });
   if (mode !== undefined) {
-    if (!modes.some(([id]) => id === mode)) return res.status(400).json({ error: 'Choose a game from the carousel.' });
+    // Marble shares this room and its players, but enters its own heat flow
+    // through /marble/enter instead of the ordinary /configure endpoint.
+    if (mode !== 'marble' && !modes.some(([id]) => id === mode)) return res.status(400).json({ error: 'Choose a game from the carousel.' });
     room.picker.mode = mode;
   }
   room.picker.version++;

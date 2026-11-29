@@ -26,8 +26,8 @@ function card([id, name], offset) {
   const distance = Math.abs(offset);
   const hidden = distance > CAROUSEL_REACH;
   return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${distance}"
-    ${offset === 0 ? 'aria-current="true"' : ''} ${hidden ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${escapeHtml(name)}${launcherRoute(id) ? ' playtest' : ''}${offset === 0 ? ' (selected)' : ''}">
-    ${tileArt(id)}${launcherRoute(id) ? '<span class="marble-playtest" aria-hidden="true">Playtest</span>' : ''}</button>`;
+    ${offset === 0 ? 'aria-current="true"' : ''} ${hidden ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${escapeHtml(name)}${offset === 0 ? ' (selected)' : ''}">
+    ${tileArt(id)}</button>`;
 }
 
 // Three short steps for the box under the shelf (owner, 29 November 2026): every game's box is the same size
@@ -69,12 +69,12 @@ export function carouselInfo([id, name, description], voiceOn) {
   const { kind } = launcherCopy(id);
   const steps = shelfSteps[id] ?? launcherCopy(id).steps.slice(0, 3);
   if (launcherRoute(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
-    <p class="carousel-kind">PLAYTEST · 2–12 players · Switchback Circuit</p>
+    <p class="carousel-kind">RACING · 2–12 players · Switchback Circuit</p>
     <h2 class="carousel-name">Marble Race</h2><p class="carousel-description">${escapeHtml(description)}</p>
     <ol class="carousel-steps">${steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
-    <div class="carousel-actions"><a class="button primary" data-launcher-route href="${launcherRoute(id)}">Open playtest <span aria-hidden="true">→</span></a>
-      <a class="button outline" href="/marble-preview/room.html">Race with phones</a></div>
-    <small class="carousel-voice-note">Solo practice or race with phones · ← → or swipe to browse</small>
+    <div class="carousel-actions"><a class="button primary" data-launcher-route href="${launcherRoute(id)}?host=1">Host game <span aria-hidden="true">→</span></a>
+      <a class="button outline" data-launcher-practice href="/marble-preview/">Solo practice</a></div>
+    <small class="carousel-voice-note">TV follows the leaders · Phones race from their own marble</small>
   </div>`;
   const players = playerRange(id);
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">

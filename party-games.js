@@ -98,10 +98,13 @@ function startBluffRound(room,publish) {
     publish(room);
     return;
   }
-  if(room.index===0){room.bluffQueue=[];room.bluffStats=new Map();}
-  room.bluffQueue=(room.bluffQueue??[]).filter(key=>keys.includes(key));
-  if(!room.bluffQueue.length)room.bluffQueue=shuffleBluffRoles(keys);
-  const liar=room.bluffQueue.shift();
+  if(room.index===0)room.bluffStats=new Map();
+  // The first queued player who is here bluffs. Someone briefly away keeps their place, and the
+  // queue carries into a rematch, so players who have not bluffed yet go first in the next match.
+  const queue=(room.bluffQueue??[]).filter(key=>room.players.has(key));
+  if(!queue.some(key=>keys.includes(key)))queue.push(...shuffleBluffRoles(keys.filter(key=>!queue.includes(key))));
+  room.bluffQueue=queue;
+  const liar=queue.splice(queue.findIndex(key=>keys.includes(key)),1)[0];
   const bank=room.afterDark?afterHoursBluffs:prompts;
   const fresh = bank.filter(prompt => !room.seen.has(prompt) && !room.seen.has(questionHistoryId(prompt)));
   // Once a pack runs out, rotate the oldest eligible prompt to the back.

@@ -125,6 +125,44 @@ test('Sketch Sprint keeps an artist’s turn for later when they are briefly awa
   assert.equal(room.party.artist, 'k3', 'everyone draws once in a four-round game with four players');
 });
 
+test('Spot the Bluff keeps a bluffer’s turn when they are briefly away, and carries the rotation into a rematch', () => {
+  const room = roomFor('bluff', 5, {count: 3});
+  const bluffers = [];
+  const playRound = () => {
+    bluffers.push(room.party.liar);
+    // Nobody writes: the host closes writing and voting, and the unmasking lands.
+    advanceParty(room, publish);
+    advanceParty(room, publish);
+    assert.equal(room.phase, 'party-reveal');
+    room.party.settled = true;
+  };
+  startParty(room, publish);
+  const queued = room.bluffQueue[0];
+  playRound();
+  // The next bluffer in the queue is away as the round starts.
+  disconnect(room, queued);
+  advanceParty(room, publish);
+  assert.notEqual(room.party.liar, queued);
+  playRound();
+  room.liveConnections.set(queued, {});
+  advanceParty(room, publish);
+  assert.equal(room.party.liar, queued, 'their turn waited for them');
+  playRound();
+  assert.equal(room.phase, 'party-reveal');
+  advanceParty(room, publish);
+  assert.equal(room.phase, 'finished');
+  assert.equal(new Set(bluffers).size, 3);
+
+  // "Play again" (the server's resetGame) starts the next match at round 0.
+  Object.assign(room, {game: 2, index: 0, phase: 'lobby', party: undefined});
+  startParty(room, publish);
+  const second = [room.party.liar];
+  playRound();
+  advanceParty(room, publish);
+  second.push(room.party.liar);
+  assert.deepEqual(new Set([...bluffers, ...second]).size, 5, 'the two players who have not bluffed go first');
+});
+
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
   const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
   startParty(room, publish);

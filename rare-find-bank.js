@@ -3,6 +3,7 @@ import {inQuestionBand} from './public/play-controls.js';
 // Links point to official source material where subject matter warrants it.
 import {rareReferencePack} from './rare-find-reference-pack.js';
 import {rareReviewedNovember30} from './rare-find-reviewed-2026-11-30.js';
+import {rareHardNovember30} from './rare-find-hard-2026-11-30.js';
 import panels from './rare-panel-data.json' with {type:'json'};
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
@@ -78,7 +79,7 @@ for (const entry of rareReferencePack) {
   add(id,difficulty,category,prompt,answers,source,aliases,
     {verifiedOn:'2026-11-29', status:'verified', sourceSection, mayChange});
 }
-for (const entry of rareReviewedNovember30) {
+for (const entry of [...rareReviewedNovember30, ...rareHardNovember30]) {
   const {id,difficulty,category,prompt,answers,source,aliases,...review} = entry;
   add(id,difficulty,category,prompt,answers,source,aliases,review);
 }

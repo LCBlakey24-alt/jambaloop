@@ -28,10 +28,12 @@ const placed = (party, key) => party.guesses.get(key) ?? [];
 
 function startRound(room, publish) {
   const party = room.party;
-  // The next clue-giver still in the room; skip anyone who has left.
-  while (party.order.length && !connectedPlayers(room).includes(party.order[0])) party.order.shift();
-  if (!party.order.length || connectedPlayers(room).filter(key => party.seats.includes(key)).length < 2) { room.phase = 'finished'; publish(room); return; }
-  party.giver = party.order.shift();
+  // The next clue-giver who is here. Someone briefly away keeps their place and
+  // gives clues once back, instead of losing their turn (and the game a round).
+  const here = connectedPlayers(room);
+  const next = party.order.findIndex(key => here.includes(key));
+  if (next < 0 || here.filter(key => party.seats.includes(key)).length < 2) { room.phase = 'finished'; publish(room); return; }
+  party.giver = party.order.splice(next, 1)[0];
   // Keep the target off the outer edge so every target has a full ring of near misses.
   party.target = [1 + randomInt(SHADE_COLUMNS - 2), 1 + randomInt(SHADE_ROWS - 2)];
   party.guesses = new Map();

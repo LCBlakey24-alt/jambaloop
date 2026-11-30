@@ -2,7 +2,7 @@
 // See docs/GAME_AUDIT_2026-11-30_PARTY_AND_SOCIAL.md for the record.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {startParty, submitParty, advancePartyWhenReady, publicParty} from '../party-games.js';
+import {startParty, submitParty, advanceParty, advancePartyWhenReady, publicParty} from '../party-games.js';
 
 const publish = () => {};
 
@@ -73,6 +73,41 @@ test('Fill the Blank deals each card to one hand only, including after a redraw'
   const crowd = roomFor('cards', 80, {afterDark: true});
   startParty(crowd, publish);
   for (const hand of crowd.party.hands.values()) assert.equal(new Set(hand).size, 6);
+});
+
+test('Shade keeps a clue-giver’s turn for later when they are briefly away, and still plays every round', () => {
+  const room = roomFor('shade', 4);
+  startParty(room, publish);
+  const [a, b, c, d] = [room.party.giver, ...room.party.order];
+  assert.equal(room.count, 4);
+  // The host moves each step on: three clues, the reveal, then the next round.
+  const nextRound = () => { for (let step = 0; step < 4; step++) advanceParty(room, publish); };
+  assert.equal(room.party.giver, a);
+  disconnect(room, b);
+  nextRound();
+  assert.equal(room.party.giver, c, 'the next giver is away, so the following player gives clues');
+  room.liveConnections.set(b, {});
+  nextRound();
+  assert.equal(room.party.giver, b, 'the player who was away gets their turn once back');
+  nextRound();
+  assert.equal(room.phase, 'shade-clue', 'a fourth round is still played');
+  assert.equal(room.party.giver, d);
+  nextRound();
+  assert.equal(room.phase, 'finished');
+
+  // Someone who never comes back does not keep the game waiting for them.
+  const gone = roomFor('shade', 4);
+  startParty(gone, publish);
+  const away = gone.party.order[0];
+  disconnect(gone, away);
+  const givers = [gone.party.giver];
+  for (let round = 0; round < 3; round++) {
+    for (let step = 0; step < 4; step++) advanceParty(gone, publish);
+    if (gone.phase === 'shade-clue') givers.push(gone.party.giver);
+  }
+  assert.equal(gone.phase, 'finished');
+  assert.equal(givers.length, 3, 'the three players who are here each gave clues');
+  assert.ok(!givers.includes(away));
 });
 
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {

@@ -1,4 +1,5 @@
 import { graded } from './question-grade.js';
+import { measurementsNovember30 } from './so-close-reviewed-2026-11-30.js';
 /**
  * So Close: real-world measurement questions.
  *
@@ -107,10 +108,10 @@ const rows = [
   graded(2, ['general', 'What is the national speed limit for a car that is not towing on a UK motorway, in miles per hour?', 70, 'mph', 30, 130, 'https://www.gov.uk/speed-limits']),
 ];
 
-export const soCloseBank = Object.freeze(rows.map(row => {
+export const soCloseBank = Object.freeze([...rows.map(row => {
   const [category, prompt, answer, unit, min, max, source] = row;
   return Object.freeze({ category, prompt, answer, unit, min, max, source, difficulty: row.difficulty, status: 'sourced' });
-}));
+}), ...measurementsNovember30]);
 
 const sources = new Map(soCloseBank.map(row => [row.prompt, row.source]));
 export const soCloseSourceFor = prompt => sources.get(prompt);

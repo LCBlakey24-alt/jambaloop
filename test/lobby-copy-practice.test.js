@@ -77,7 +77,7 @@ test('team wording only where the game has teams, sides or a team option', () =>
 test('the facts date shows only in games that ask factual questions', () => {
   const facts = /Facts checked to \d{1,2} [A-Z][a-z]+ \d{4}/;
   for (const view of [tv, phone]) {
-    for (const mode of ['dontlook', 'brain', 'bloodmoon', 'shade', 'samepage', 'sketch', 'punchline', 'cards', 'bluff', 'tracks', 'topanswers']) {
+    for (const mode of ['dontlook', 'brain', 'bloodmoon', 'shade', 'samepage', 'sketch', 'punchline', 'cards', 'bluff', 'tracks', 'topanswers', 'debate']) {
       assert.doesNotMatch(view(mode), facts, `${mode} has no facts to check`);
     }
     assert.doesNotMatch(view('quizrace', { raceStyle: 'symbols' }), facts, 'Symbol Dash only matches symbols');
@@ -85,6 +85,9 @@ test('the facts date shows only in games that ask factual questions', () => {
       assert.match(view(mode), facts, `${mode} asks factual questions`);
     }
     assert.doesNotMatch(view('classic', { quizTitle: 'Our quiz' }), facts, 'a room’s own quiz is not ours to date');
+    assert.match(view('debate'),/Debates updated 30 November 2026/);
+    assert.match(view('knockout',{quizTitle:'Our quiz'}),/Your quiz starts the ladder; built-in questions follow if players remain\./);
+    assert.doesNotMatch(view('classic',{quizTitle:'Our quiz'}),/built-in questions follow|Question bank updated/);
   }
 });
 

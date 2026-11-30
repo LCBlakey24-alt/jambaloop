@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {debateScenarios} from '../debate-scenarios.js';
+import {questionHistoryId} from '../public/question-history.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
@@ -32,17 +34,28 @@ try{
    return page;
  }
  const tv=await screen(host,true,{width:1280,height:720});
+ // Use the normal replay-history input to make the creator's new door debate
+ // the only unseen first matchup, without a production-only test hook.
+ const seenQuestions=debateScenarios.flatMap(scenario=>scenario.choices.flatMap((_,left)=>
+   scenario.choices.flatMap((__,right)=>right>left&&scenario.id!=='closed-door-on-off'
+     ? [questionHistoryId('debate:pair:'+scenario.id+':'+left+'-'+right)] : [])));
  const seats=[];
  for(const [i,name] of ['Alex','Morgan','Jo','Sam'].entries()){
-   const {key}=await api(path+'/join',null,{name});
+   const {key}=await api(path+'/join',null,{name,...(i===0?{seenQuestions}:{})});
    seats.push({name,key,page:await screen(key,false,i%2?{width:390,height:844}:{width:320,height:568})});
  }
  let s=await api(path,host);
+ for(const page of [tv,...seats.map(seat=>seat.page)]){
+   await page.getByText('Debates updated 30 November 2026',{exact:true}).waitFor();
+   assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
+ }
+ await tv.screenshot({path:captureDir+'/floor-time-updated-lobby.png'});
  await api(path+'/advance',host,{phase:'lobby',game:s.game,index:0,lobbyVersion:s.lobbyVersion});
  for(let i=0;i<4;i++){
    await tv.getByRole('button',{name:'Next speaker'}).waitFor();
    s=await api(path,host);
    const {premise,choices}=s.party.scenario;
+   if(i===0)assert.equal(s.party.scenario.id,'closed-door-on-off','new fixed two-sided debate is drawn and playable');
    assert.equal(await tv.locator('.debate-stage h1').textContent(),premise);
    assert.deepEqual(await tv.locator('.debate-side strong').allTextContents(),choices);
    const speaking=seats.find(seat=>seat.name===s.party.speakers[0]).page;

@@ -1,6 +1,8 @@
 // Family opinion prompts. There is no answer key: the audience chooses who made the better case.
 // IDs and choice positions identify played matchups. Append new choices without reordering existing ones.
 // The first two positions on migrated prompts correspond to the former fixed pairing.
+import {familyDebateExpansion} from './debate-replay-expansion.js';
+
 export const debateScenarios = [
   {
     id: 'long-weekend', legacy: 'The best family holiday',
@@ -122,4 +124,5 @@ export const debateScenarios = [
     premise: 'Your street is filming its own game show. What should the two finalist families do for the trophy?',
     choices: ['Build a bridge from paper', 'Invent a jingle for the street', 'Use a toy crane to stack cups', 'Race to solve a giant puzzle', 'Decorate a cake against the clock'],
   },
+  ...familyDebateExpansion,
 ];

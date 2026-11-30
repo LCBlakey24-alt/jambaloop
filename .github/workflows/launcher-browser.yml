@@ -2,6 +2,11 @@ name: Jambaloop launcher browser layout
 on:
   pull_request:
     paths:
+      # Content-only edits can change card fit, question length and replay selection.
+      - '*.js'
+      - 'public/content-*.js'
+      - 'public/game-views.js'
+      - 'public/host-viewport.css'
       - 'public/home-*'
       - 'public/index.html'
       - 'public/app.js'

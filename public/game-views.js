@@ -6,6 +6,7 @@ import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';
 import { asksFacts, factsCheckedLabel } from './content-date.js';
+import {contentUpdatedLabel} from './content-updates.js';
 import { showMark } from './show-identity.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
 
@@ -197,6 +198,9 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const practice = plan ? `<button class="button outline" data-action="practice">${plan.demo ? 'Try a practice round' : 'Practice answers'}</button>` : '';
   const captain = state.captainName ? `<p class="lobby-rule">Captain <strong>${escape(state.captainName)}</strong></p>` : '<p class="lobby-rule">The first player to join becomes captain.</p>';
   const game = escape(state.quizTitle || modeName(state.mode));
+  const contentUpdate = contentUpdatedLabel(state);
+  const customContinuation = state.mode === 'knockout' && state.quizTitle
+    ? 'Your quiz starts the ladder; built-in questions follow if players remain.' : '';
   const party = partyModes.includes(state.mode);
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
@@ -205,6 +209,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
     ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
+    ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
+    ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
     ${!race && state.scoring ? `<small>${state.scoring.base} base pts${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
     ${boardPlan && state.boardSpeed ? `<small>Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
@@ -240,7 +246,9 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     // The game's name is in the bar at the top; here only what players need to know about this room.
     const notes = [state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : '',
       state.connected < minimum ? `<span>Needs at least ${minimum} players</span>` : '',
-      asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : ''].filter(Boolean);
+      asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
+      contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
+      customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
     const phoneConfig = state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
       <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;

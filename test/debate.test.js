@@ -53,14 +53,28 @@ for(const size of [4,5,12])test('Floor Time rotates both speaking positions for 
 
 const pairId = ({id,choices}) => id+'|'+[...choices].sort().join('|');
 
-test('every situation has a distinct premise and at least four distinct, displayable choices',()=>{
+test('the requested everyday arguments retain their exact two sides and remember a complete matchup',()=>{
+ for(const id of ['dinner-pizza-burger','takeaway-mcdonalds-kfc','closed-door-on-off']){
+   const expected=debateScenarios.find(s=>s.id===id);
+   assert.ok(expected,id);
+   assert.equal(expected.choices.length,2);
+   const seen=new Set(),played=new Set(debateScenarios.filter(s=>s.id!==id).map(s=>s.id));
+   const drawn=drawDebateScenario(seen,played);
+   assert.equal(drawn.id,id);
+   assert.deepEqual([...drawn.choices].sort(),[...expected.choices].sort());
+   assert.ok(seen.has(drawn.historyId));
+   assert.ok(played.has(id));
+ }
+});
+
+test('every situation has a distinct premise and two to five distinct, displayable choices',()=>{
  const ids=new Set(), premises=new Set();
  for(const {id,premise,choices} of debateScenarios){
    assert.match(id,/^[a-z0-9-]+$/);
    assert.ok(!ids.has(id)&&!premises.has(premise)); ids.add(id); premises.add(premise);
    assert.match(premise,/\?$/);
    assert.ok(premise.length>=30&&premise.length<=120,premise);
-   assert.ok(choices.length>=4,premise);
+   assert.ok(choices.length>=2&&choices.length<=5,premise);
    assert.equal(new Set(choices.map(s=>s.trim().toLowerCase())).size,choices.length);
    assert.ok(choices.every(choice=>choice===choice.trim()&&choice.length>0&&choice.length<=44));
  }
@@ -143,7 +157,7 @@ test('After Hours debates follow the same rules and are never mixed with the fam
    assert.ok(!ids.has(id)&&!premises.has(premise)); ids.add(id); premises.add(premise);
    assert.match(premise,/\?$/);
    assert.ok(premise.length>=30&&premise.length<=120,premise);
-   assert.ok(choices.length>=4,premise);
+   assert.ok(choices.length>=2&&choices.length<=5,premise);
    assert.equal(new Set(choices.map(c=>c.trim().toLowerCase())).size,choices.length);
    assert.ok(choices.every(choice=>choice===choice.trim()&&choice.length>0&&choice.length<=44));
  }

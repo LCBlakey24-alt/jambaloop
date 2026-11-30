@@ -5,6 +5,7 @@ import {questionHistoryId} from './public/question-history.js';
 import {sketchObjectsV4} from './creative-expansion-v4.js';
 import {sketchObjectsV5} from './creative-expansion-v5.js';
 import {backstageSketches} from './creative-expansion-v6.js';
+import {familyReplaySketches} from './family-replay-expansion.js';
 const objects=["bicycle","rainbow","ice cream cone","football","basketball","swimming goggles","sandcastle","lighthouse","telescope","volcano","treasure chest","pirate ship","hot air balloon","rocket","roller coaster","campfire","snowman","snowflake","treehouse","toothbrush","umbrella","teapot","alarm clock","train","backpack","camera","birthday cake","bookcase","guitar","piano","sunflower","wheelbarrow","scarecrow","waterfall","bridge","castle","dragon","wizard hat","robot","spaceship","moon","solar system","dinosaur","hedgehog","butterfly","octopus","jellyfish","penguin","giraffe","elephant","raincloud","toaster","skateboard","microscope","lifebuoy","traffic light","bowling pins","bus stop","bow tie","paintbrush"];
 const animals=["giraffe","penguin","elephant","octopus","hedgehog","kangaroo","fox","owl","panda","tiger","dog","cat","rabbit","dinosaur","dragon","monkey","hippo","crocodile","parrot","llama"];
 const situations=["riding a bicycle","playing basketball","wearing sunglasses","driving a bus","eating spaghetti","holding an umbrella","playing a guitar","building a sandcastle","flying a kite","carrying a birthday cake","sleeping in a hammock","wearing a superhero cape"];
@@ -15,6 +16,11 @@ export const sketchPrompts=Object.freeze([
   ...sketchObjectsV5.filter(answer=>!objects.includes(answer)&&!animals.includes(answer)&&!sketchObjectsV4.includes(answer)).map((answer,index)=>Object.freeze({id:'object-v5-'+index,answer,category:'Objects & places',difficulty:'easy',aliases:[],historyId:questionHistoryId('sketch:'+answer)})),
   ...backstageSketches.map(([difficulty, answer, ...aliases]) => Object.freeze({
     id:'backstage-'+answer.replace(/[^a-z0-9]+/g,'-'), answer, aliases, category:'Backstage',
+    difficulty, historyId:questionHistoryId('sketch:'+answer),
+  })),
+  ...familyReplaySketches.map(([difficulty, answer, ...aliases]) => Object.freeze({
+    id:'replay-'+answer.replace(/[^a-z0-9]+/g,'-'), answer, aliases,
+    category:difficulty==='standard'?'Objects & places':'Everyday scenes',
     difficulty, historyId:questionHistoryId('sketch:'+answer),
   })),
   ...animals.flatMap((animal,i)=>situations.map((action,j)=>{

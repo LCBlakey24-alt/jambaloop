@@ -1,10 +1,11 @@
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
 import {isConnected} from './room-presence.js';
+import {brainReplayPuzzles} from './brain-replay-expansion.js';
 
 // Original, deterministic reasoning puzzles. Every answer is calculated rather
 // than asserted from a fictional survey or claimed population pass rate.
-// Ten increasing reasoning levels, twenty-four deterministic variants per level.
+// Ten levels, two reasoning structures and thirty-six calculated instances per level.
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const colours=['Red','Blue','Green','Yellow','Purple'];
 const positiveOptions=(value,step=1)=>[value,value-step,value+step,value+2*step];
@@ -75,12 +76,16 @@ function makePuzzle(level,v) {
 
 export const brainPuzzleBank=Object.freeze(
   Array.from({length:10},(_,i)=>Object.freeze(
-    Array.from({length:24},(_,v)=>{
+    [...Array.from({length:24},(_,v)=>{
       const entry=makePuzzle(i+1,v);
       if(new Set(entry.options).size!==4 || entry.options.length!==4 ||
         !entry.options.includes(entry.answer)) throw Error('Invalid brain puzzle choices');
       return Object.freeze({...entry,id:`brain-v1-${i+1}-${v}`,historyId:questionHistoryId(entry.prompt)});
-    })
+    }), ...brainReplayPuzzles.filter(entry=>entry.level===i+1).map(entry=>{
+      if(new Set(entry.options).size!==4 || entry.options.length!==4 ||
+        !entry.options.includes(entry.answer)) throw Error('Invalid brain puzzle choices');
+      return Object.freeze({...entry,historyId:questionHistoryId(entry.prompt)});
+    })]
   ))
 );
 
@@ -96,8 +101,14 @@ const shuffle=list=>{
 export function drawBrainPuzzle(level,seen=new Set()) {
   const pool=brainPuzzleBank[level-1];
   if(!pool) throw new Error('Invalid Brain Ladder stage');
-  const unused=pool.filter(p=>!seen.has(p.id)&&!seen.has(p.historyId)&&!seen.has(p.prompt));
-  const choice=(unused.length?unused:pool)[randomInt((unused.length?unused:pool).length)];
+  const recency=new Map([...seen].map((entry,index)=>[entry,index]));
+  // Old room IDs, opaque device IDs and raw prompts all identify the same
+  // puzzle. Unseen entries come first; exhausted tiers rotate their oldest.
+  const ranked=pool.map(puzzle=>({puzzle,last:Math.max(recency.get(puzzle.id)??-1,
+    recency.get(puzzle.historyId)??-1,recency.get(puzzle.prompt)??-1)}));
+  const oldest=Math.min(...ranked.map(item=>item.last));
+  const eligible=ranked.filter(item=>item.last===oldest);
+  const {puzzle:choice}=eligible[randomInt(eligible.length)];
   const options=shuffle(choice.options);
   return {id:choice.id,historyId:choice.historyId,level,
     prompt:choice.prompt,options,correct:options.indexOf(choice.answer),
@@ -117,6 +128,9 @@ function startRound(room,publish) {
   }
   const level=room.index+1;
   party.question=drawBrainPuzzle(level,room.seen);
+  room.seen.delete(party.question.prompt);
+  room.seen.delete(party.question.id);
+  room.seen.delete(party.question.historyId);
   room.seen.add(party.question.id);
   room.seen.add(party.question.historyId);
   party.entries=new Map();

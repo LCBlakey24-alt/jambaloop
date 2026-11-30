@@ -19,7 +19,9 @@ captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART
 
 ## Development roadmap and coding handoff
 
-**Current improvement batch, 29 November:** [Replayability and show presentation](docs/REPLAYABILITY_AND_SHOW_POLISH_2026-11-29.md) — targeted Easy estimation/ordering content, Bank's public current-turn card trail, and optional Punchline Party spotlights/results. The record distinguishes implementation and verification from subsequent Game Night, Marble Race and spectator-participation work. The pull request records exact-head CI, merge and live deployment evidence.
+**Current improvement batch, 30 November:** [Game Night settings and recap](docs/GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md) — independently configured playlist entries, pace choices and a recap for every room member. Release checks also fixed long-answer layouts on short phones and an early-timer race in So Close/Way Off reveal notifications. The pull request records exact-head CI, merge and live deployment evidence.
+
+**29 November improvement batch:** [Replayability and show presentation](docs/REPLAYABILITY_AND_SHOW_POLISH_2026-11-29.md) — targeted Easy estimation/ordering content, Bank's public current-turn card trail, and optional Punchline Party spotlights/results. The record distinguishes implementation and verification from subsequent Game Night, Marble Race and spectator-participation work.
 
 **29 November playtest follow-up:** [Timer controls, strict difficulty bands, detailed So Close results, guide-picture recovery and phone installation](docs/PLAYTEST_CONTROLS_AND_PRESENTATION_2026-11-29.md). So Close/Way Off quick starts now use Easy with no timer. The update also adds the skippable Rookie Quest opening and [official Fire TV Appstore preparation](docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md). Verify the merged and live commits separately before announcing availability.
 

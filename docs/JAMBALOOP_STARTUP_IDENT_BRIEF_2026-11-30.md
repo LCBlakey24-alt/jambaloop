@@ -33,7 +33,7 @@ AI video is useful for trying a more cinematic material, lighting or swoosh trea
 |---|---|---|
 | Runway video | Text/image-to-video and video editing; start/end-frame inputs are exposed. | Suitable for an optional cinematic ident concept. The account check returned **UNAUTHORIZED / reauthentication required**, so usable models and generation access were not confirmed. |
 | Runway 3D | Text/image-to-textured-GLB generation is exposed. | Could produce a 3D object, but this is not a finished logo animation. Workspace 3D access must be confirmed after reauthentication; tool presence alone does not establish access. |
-| fal | A model catalogue, recommendation and generation tools for video and 3D are exposed. | An alternative for a future video or mesh experiment. No endpoint, account entitlement, price or generation was selected or verified for this brief. |
+| fal | A model catalogue, recommendation and generation tools for video and 3D are exposed. | The read-only account check on 30 November reported **balance exhausted**: catalogue/pricing remain available, while uploads and generation are blocked until credits are added. No endpoint, price or generation was selected. |
 | to3D | Image-to-3D conversion, with glTF and other mesh export choices exposed. | Useful if a reusable 3D object is wanted. A mesh still needs animation, lighting and rendering before it becomes an ident. Account access and output quality were not tested. |
 
 No paid generation, asset upload or credit spend was performed. Plugin capabilities and account access are separate facts and should be checked again when an actual generation is commissioned.
@@ -83,4 +83,4 @@ Primary platform references consulted for this brief:
 4. [Android: TV app icon design guidelines](https://developer.android.com/design/ui/tv/guides/system/tv-app-icon-guidelines)
 5. [Android: Version your app](https://developer.android.com/studio/publish/versioning)
 
-Project evidence: `docs/BRANDING_ASSETS.md`, `docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md`, `fire-tv-app/README.md`, `fire-tv-app/app/build.gradle`, `fire-tv-app/app/src/main/AndroidManifest.xml`, `public/manifest.webmanifest`, `public/brand-intro.js`, and `public/brand-intro.css`. Plugin evidence is the exposed Runway/fal/to3D tool descriptions and the Runway authentication result reported during this session; no generation output was inspected.
+Project evidence: `docs/BRANDING_ASSETS.md`, `docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md`, `fire-tv-app/README.md`, `fire-tv-app/app/build.gradle`, `fire-tv-app/app/src/main/AndroidManifest.xml`, `public/manifest.webmanifest`, `public/brand-intro.js`, and `public/brand-intro.css`. Plugin evidence is the exposed Runway/fal/to3D tool descriptions, the Runway authentication result and the read-only fal account-status result reported during this session; no generation output was inspected.

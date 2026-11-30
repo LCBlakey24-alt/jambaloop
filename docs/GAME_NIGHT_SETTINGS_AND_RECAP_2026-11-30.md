@@ -47,6 +47,12 @@ The full recap is fetched through an authenticated room endpoint when someone op
 
 Queue choices, private quiz snapshots, pace, completed outcomes and accumulated stars are plain data in the existing sealed room handover. Repeated finish publications and restored finished games do not award stars twice.
 
+## Additional fixes from release verification
+
+Short-phone multiple-choice rows now grow with their own answer text instead of making every row as tall as the longest choice. Full words and at least 44px answer targets remain visible. Small team-question screens also leave room for a naturally wrapped team caption and the captain's control. The browser regression includes the long JUICE agency choices, both phone display modes, both player roles and an explicitly two-line team caption.
+
+So Close and Way Off now recheck the wall-clock deadline before publishing a staged reveal. An early timer callback rearms instead of sending the previous stage and leaving the screen waiting for an update that never arrives. Cancellation and restored-room scheduling retain their identity guards. Reveal durations and the separate guesses, answer and results privacy gates are unchanged. Deterministic early-callback tests and the original live browser reveal flow verify this correction.
+
 ## Verification and remaining device checks
 
 The regression suite covers all 28 released games through current-game capture and validation, legacy playlist loading, duplicate configured entries, permissions, stale controls, custom quiz privacy, After Hours inheritance, actual configured capacity and sealed recovery. Recap tests cover the established game awards, shared places, practice and cooperative outcomes, old rooms, all participants and a 300-player / 24-game payload fixture.

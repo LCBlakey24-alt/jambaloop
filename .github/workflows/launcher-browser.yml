@@ -20,6 +20,7 @@ on:
       - 'game-night-*.js'
       - 'public/room-avatars.js'
       - 'server.js'
+      - 'estimate-reveal.js'
       - 'bank-*.js'
       - 'public/bank*'
       - 'public/bank/**'

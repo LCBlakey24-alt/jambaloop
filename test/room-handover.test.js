@@ -323,8 +323,10 @@ test('Showdown preserves its captains, round win and private phone seat across a
   assert.ok(before.question.prompt);
   assert.equal((await snap(host)).question, undefined);
   const {makeQuestions} = await import('../questions.js');
+  const {triviaFactId} = await import('../related-trivia-facts.js');
   const reference = makeQuestions('mixed', Number.MAX_SAFE_INTEGER, new Set(), before.question.type, false)
-    .find(q => q.prompt === before.question.prompt);
+    .find(q => triviaFactId(q.prompt) === triviaFactId(before.question.prompt));
+  assert.ok(reference, 'The private question must match a fact in the real library');
   const option = before.question.options.indexOf(reference.options[reference.correct]);
   assert.ok(option >= 0);
   assert.equal((await api(path + '/answer',{key:players[1],body:{game:before.game,index:before.index,option}})).status,204);

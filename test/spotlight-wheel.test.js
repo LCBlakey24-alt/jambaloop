@@ -3,6 +3,7 @@ import test from 'node:test';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {makeQuestions} from '../questions.js';
+import {triviaFactId} from '../related-trivia-facts.js';
 
 async function withServer(run) {
   const child=spawn(process.execPath,['server.js'],{
@@ -34,14 +35,33 @@ async function withServer(run) {
 }
 
 function correctOption(question) {
-  const original=makeQuestions(question.category,100,new Set(),'choice')
-    .find(candidate=>candidate.prompt===question.prompt);
+  // Draw the whole topic and match the reviewed fact: independent draws can
+  // keep different wordings when the selector deduplicates related questions.
+  const original=makeQuestions(question.category,Infinity,new Set(),'choice')
+    .find(candidate=>triviaFactId(candidate.prompt)===triviaFactId(question.prompt));
   assert.ok(original,'Question must come from real library');
   const correctText=original.options[original.correct];
   const index=question.options.indexOf(correctText);
   assert.ok(index>=0,'Correct answer must be among public options');
   return index;
 }
+
+test('Spotlight answer lookup handles reviewed wording variants from independent draws',t=>{
+  const random=t.mock.method(Math,'random',()=>0);
+  try {
+    const question=makeQuestions('games',Infinity,new Set(),'choice')
+      .find(candidate=>candidate.prompt==='Which chess piece moves in an L shape?');
+    assert.ok(question,'The original chess wording is in the real library');
+    const {correct,...publicQuestion}=question;
+    random.mock.mockImplementation(()=>0.999999);
+    const otherDraw=makeQuestions('games',Infinity,new Set(),'choice');
+    assert.ok(!otherDraw.some(candidate=>candidate.prompt===question.prompt),
+      'The independent draw must omit the exact wording to reproduce the regression');
+    assert.ok(otherDraw.some(candidate=>triviaFactId(candidate.prompt)===triviaFactId(question.prompt)),
+      'The independent draw contains another wording of the same reviewed fact');
+    assert.equal(correctOption(publicQuestion),correct);
+  } finally { random.mock.restore(); }
+});
 
 test('Spotlight rotates contestant, keeps expert hints confidential and scores both roles',async()=>{
   await withServer(async request=>{

@@ -3,7 +3,8 @@ import {settingsOptions} from './settings-options.js';
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks } from './result-ranks.js';
-import { revealPlan as estimateRevealPlan, estimateRevealVersion } from './public/so-close-reveal.js';
+import { estimateRevealVersion } from './public/so-close-reveal.js';
+import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
@@ -414,34 +415,6 @@ app.post('/api/rooms/:code/marble/:action', (req,res) => {
 
 function controlsRoom(room, key) {
   return key === room.host || (room.captain !== undefined && key === room.captain);
-}
-
-// So Close reveals are staged on the server, not only in the animation.
-// 'guesses': names and numbers only; 'answer': the actual value too;
-// 'results': winners, distances, points and updated scores.
-function estimateStage(room, now = Date.now()) {
-  const reveal = room.estimateReveal;
-  if (!isEstimateShow(room.mode) || room.phase !== 'reveal' || !reveal || reveal.skipped) return 'results';
-  const plan = estimateRevealPlan(reveal);
-  const elapsed = now - reveal.starts;
-  return elapsed >= plan.duration ? 'results' : elapsed >= plan.duration - plan.actual ? 'answer' : 'guesses';
-}
-
-function clearEstimateTimers(room) {
-  for (const timer of room.estimateTimers ?? []) clearTimeout(timer);
-  room.estimateTimers = undefined;
-}
-
-function scheduleEstimateStages(room) {
-  clearEstimateTimers(room);
-  const { starts } = room.estimateReveal;
-  const plan = estimateRevealPlan(room.estimateReveal);
-  const { game, index } = room;
-  const publishStage = () => {
-    if (room.phase === 'reveal' && room.game === game && room.index === index && room.estimateReveal?.starts === starts) publish(room);
-  };
-  room.estimateTimers = [plan.duration - plan.actual, plan.duration]
-    .map(delay => setTimeout(() => roomTask(room, 'reveal stage', publishStage), Math.max(0, starts + delay - Date.now())));
 }
 
 function publicNightState(room) {
@@ -1178,7 +1151,7 @@ function reveal(room) {
       return participant ? [{id:participant.id,name:participant.name,guess:entry.option,distance:Math.abs(entry.option-question.correct),won:Boolean(entry.won),points:entry.won?entry.points:0}] : [];
     }).sort((a,b)=>a.distance-b.distance);
     room.estimateReveal = { starts: Date.now(), count: room.estimateGuesses.length, version:estimateRevealVersion, skipped: false, before, remainingBefore };
-    scheduleEstimateStages(room);
+    scheduleEstimateStages(room, publish);
   }
   room.phase = 'reveal';
   stopDeadline(room);
@@ -2034,7 +2007,7 @@ function resumeTimers(room, now = Date.now()) {
     room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), Math.max(0, (room.motion.ends ?? now) - now));
   }
   scheduleReveal(room);
-  if (room.phase === 'reveal' && room.estimateReveal && !room.estimateReveal.skipped) scheduleEstimateStages(room);
+  if (room.phase === 'reveal' && room.estimateReveal && !room.estimateReveal.skipped) scheduleEstimateStages(room, publish);
   const show = room.replayShow;
   if (show && show.until > now) {
     setTimeout(() => roomTask(room, 'replay end', () => { if (room.replayShow === show) publish(room); }), show.until - now + 50).unref();

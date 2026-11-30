@@ -11,12 +11,12 @@
 }
 .marble-game h1 { letter-spacing:-.035em; }
 .marble-game .marble-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
-.marble-game [data-marble-guide] {
+.marble-game [data-marble-guide], .marble-game #room-safety {
   min-height:44px; padding:.55em .85em; border:1px solid var(--marble-mint); border-radius:12px;
   color:var(--marble-cream); background:var(--marble-night); font-size:clamp(.82rem,1.05vw,1.05rem); cursor:pointer;
 }
 .marble-game [data-marble-guide]:disabled { opacity:.5; cursor:default; }
-.marble-guide-icon { display:none; }
+.marble-guide-icon,.marble-safety-icon { display:none; }
 .marble-game :is(button,a,input):focus-visible { outline:4px solid var(--marble-mint); outline-offset:3px; }
 .marble-game .room-link { border-color:#4a8e7d; color:var(--marble-mint); background:#123c41; }
 .marble-game .intro {
@@ -111,6 +111,19 @@
   .marble-game main[data-role="phone"] > header img { width:100px; }
   .marble-game main[data-role="phone"] .marble-header-actions { margin-right:80px; max-width:none; }
   .marble-game main[data-role="phone"][data-phase="racing"] [data-marble-guide] { display:none; }
+}
+@media (max-width:520px) and (orientation:portrait), (max-height:480px) and (orientation:landscape) {
+  /* The logo, two 44px controls and room code share one narrow phone row.
+     Keep safety's full accessible name without pushing Help under the code. */
+  .marble-game main[data-role="phone"] #room-safety:not([hidden]) { display:grid; place-items:center; flex:0 0 44px; width:44px; min-height:44px; padding:7px; }
+  .marble-game main[data-role="phone"] .marble-safety-icon { display:block; }
+  .marble-game main[data-role="phone"] .marble-safety-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  /* This header shares its row with the winner's full name on short phones. */
+  .marble-game main[data-role="phone"] [data-marble-guide] { flex:0 0 44px; min-width:44px; width:44px; padding:7px; font-size:1.15rem; }
+  .marble-game main[data-role="phone"] .marble-guide-icon { display:inline; }
+  .marble-game main[data-role="phone"] .marble-guide-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }
 @media (max-width:380px) {
   /* Keep practice's two header actions on one line on short narrow phones. */

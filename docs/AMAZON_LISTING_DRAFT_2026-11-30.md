@@ -93,7 +93,7 @@ Do not provide one fixed room code as the review credential: room codes are crea
 
 ### Content and privacy checks
 
-- Open **Report** from a player's screen, or **Room safety** from a controlling screen. A report uses a selected target and reason; there is no free-text report message.
+- Open **Report** from a player's screen, **Safety** from the captain's phone, or **Room safety** from the TV. A report uses a selected target and reason; there is no free-text report message.
 - The TV host/captain can review reports and use the appropriate removal action. Clearing the game or removing a player resets the current game, queue, scores and recap, with confirmation; test that after the basic game or in a fresh room.
 - Room reports stay within the room. They are not automatically delivered to a publisher support inbox.
 - The current candidate asks for an explicit 18+ declaration before After Hours and when joining an adult room. This is not independent age verification. Final review notes must accurately describe whichever age-verification/content safeguards are actually shipped after the open policy decisions are resolved.

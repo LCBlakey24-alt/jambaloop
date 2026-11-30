@@ -103,11 +103,11 @@ try {
   console.log('PASS healthy film, manual switch, exact audio/VTT clock, pause, seek, caption toggle, retry and once-only close');
 
   await tv.evaluate(()=>{window.failFilmPixels='black';});
-  await openRoom(tv,'moreless');
+  await openRoom(tv,'samepage');
   await tv.locator('.film-player.is-illustrated').waitFor({timeout:9000});
   const recoveryTime=await tv.locator('video').evaluate(v=>v.currentTime);
   assert.ok(recoveryTime>=2&&recoveryTime<9,'tolerant recovery after sustained blank output');
-  await waitPicture(tv,'moreless',recoveryTime);
+  await waitPicture(tv,'samepage',recoveryTime);
   assert.match(await tv.locator('[data-film-status]').innerText(),/Narration continues/);
   assert.ok(await tv.locator('[data-film-caption]').innerText());
   await tv.evaluate(()=>{window.failFilmPixels=false;});

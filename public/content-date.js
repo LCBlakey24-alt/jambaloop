@@ -6,7 +6,7 @@ export const factsCheckedOn = '2026-11-27';
 
 /** Games with nothing to fact-check: opinions, jokes, drawings, roles, colours, words to describe and
  * calculated logic puzzles. */
-const opinionModes = ['bank', 'punchline', 'cards', 'tracks', 'bluff', 'bloodmoon', 'samepage', 'sketch', 'topanswers', 'shade', 'dontlook', 'brain'];
+const opinionModes = ['relicriot', 'colourcircuit', 'bank', 'punchline', 'cards', 'tracks', 'bluff', 'bloodmoon', 'samepage', 'sketch', 'topanswers', 'shade', 'dontlook', 'brain'];
 /** Whether a game asks factual questions. Quiz Race's Symbol Dash only matches shapes, so it asks none. */
 export const asksFacts = (mode, raceStyle) => !opinionModes.includes(mode) && !(mode === 'quizrace' && raceStyle === 'symbols');
 

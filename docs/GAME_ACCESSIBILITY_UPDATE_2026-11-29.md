@@ -25,7 +25,7 @@ The existing shared-room race is now discoverable as a normal game choice:
 - The ordinary homepage room-code form and invite/QR link both reach the race. Existing room/player identities survive moving from another game into Marble and returning to the lobby.
 - The TV uses the leader-following 3D camera. Every active phone uses its own marble's first-person camera, with three boosts and three jumps. Two to twelve racers can compete; other room members watch.
 - Reconnect, charge counts, graphics fallback, reduced motion, finish and rematch continue through the existing race engine. Historical `/marble-preview/` asset and entry URLs remain compatible.
-- The registered quiz/party catalogue remains at 28 modes. Marble has a separate heat lifecycle and does not yet award Game Night playlist stars.
+- At this 29 November checkpoint, the registered quiz/party catalogue had 28 modes. Marble has a separate heat lifecycle and does not yet award Game Night playlist stars. The later card-table candidate is recorded below.
 
 ## Transitions
 
@@ -35,7 +35,7 @@ The transition runs after the existing renderer restores inputs, focus and live 
 
 ## Roadmap additions
 
-The creator's fantasy card brawler and colour/number shedding game are recorded in [a dedicated original-card-games brief](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md). It includes independently authored rules/design boundaries, private hands, TV tables, accessibility, open rules decisions and a prototype sequence. These remain planning-only, with no new catalogue entries or assets.
+**30 November follow-up:** the two games from the [original-card-games brief](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md) are now implemented in a subsequent release candidate: **Relic Riot for 2–4** and **Colour Circuit for 2–8**. Both show public seats and resources on the TV and keep actual hands private on phones, with their own art, written rules and illustrated/captioned guides using optional device speech. See [the candidate's release/QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md) and [gameplay mathematics review](GAMEPLAY_BALANCE_REVIEW_2026-11-30.md). Human balance, pacing and mixed-device playtests remain; this addendum does not assert deployment. The verification results below still describe the earlier accessibility batch.
 
 ## Verification
 

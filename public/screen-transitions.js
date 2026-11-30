@@ -8,13 +8,17 @@ export function gameScreenKey(state, {host = false, replaying = false} = {}) {
   const s = state;
   const party = s.party;
   const bank = s.bank;
+  const table = s.cardTable;
   const own = !host && s.race?.own;
   return JSON.stringify([
-    'game', s.code, s.game, s.mode, s.phase, s.index, Boolean(s.pausedAt),
+    'game', s.code, s.game, s.mode, s.phase, table ? null : s.index, Boolean(s.pausedAt),
     s.questionVersion ?? 0,
     s.question?.id ?? s.question?.historyId ?? null,
     s.picker ? [Boolean(s.gathering), s.picker.mode] : null,
     bank ? [bank.gameId, bank.turnId, bank.phase, bank.currentCard?.id] : null,
+    // Retained hands and table seats have their own small card/turn animations.
+    // Never sweep the whole stage away for a draw, selection or next turn.
+    table ? [table.gameId, table.phase] : null,
     // The TV track has its own continuous motion. Only a phone's own question
     // or feedback is a new screen; a rival's speed/answer is not.
     own ? [own.question?.id ?? null, own.question ? null : own.feedback?.at ?? null] : null,
@@ -53,6 +57,7 @@ function gameTargets(root, state, {host = false} = {}) {
   if (state.bank) return find(state.phase === 'finished'
     ? '.bank-finale-heading, .bank-personal-finish'
     : '.bank-card, .bank-headline, .bank-phone-cardline > div');
+  if (state.cardTable) return find(state.phase === 'finished' ? '.ct-finale-title' : '.ct-stage-heading');
   if (state.mode === 'quizrace' && state.race) return find(host
     ? '.race-broadcast-head > div:first-child, .race-finish-panel > h1'
     : '.race-question, .race-phone-intro, .race-phone-finish > h1, .race-personal-finish');

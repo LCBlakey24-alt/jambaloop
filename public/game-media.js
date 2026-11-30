@@ -9,7 +9,9 @@ export const recordedShowIds = Object.freeze([
   'catchup', 'shade', 'dontlook', 'sketch', 'moreless', 'gridgambit', 'debate',
 ]);
 const recordedShows = new Set(recordedShowIds);
-export const filmModeIds = Object.freeze([...recordedShowIds, 'marble']);
+// More or Less changed its all-miss rule on 30 November 2026. Its old how-to
+// film is retired until re-recorded; the still-accurate intro/music/sting stay.
+export const filmModeIds = Object.freeze([...recordedShowIds.filter(mode => mode !== 'moreless'), 'marble']);
 const films = new Set(filmModeIds);
 
 export const hasFilm = mode => films.has(mode);

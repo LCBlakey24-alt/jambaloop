@@ -8,6 +8,27 @@
 // scripts/generate-duo-voices.mjs. Games with their own host get a handover
 // from Max and Poppy first. All original; no real people or shows.
 export const gameGuides = {
+  relicriot: [
+    ['max', 'Welcome to Relic Riot. A small hand, a curious hero, and a little trouble in the Moonmoss Arena.', 'title'],
+    ['poppy', 'Two to four players. Your hero starts with twelve health. Your hand stays private on your phone.', 'cardhand'],
+    ['max', 'Seats and heroes are shuffled. In a two-player duel, the second player begins with one protection.', 'relicbattle'],
+    ['max', 'Draw one each turn. Tap a card to read it, then choose a rival if it attacks. Press Play when you are ready.', 'relicbattle'],
+    ['poppy', 'Attack, add protection, or heal. Health stops at twelve and protection at five. Protection absorbs attacks first.', 'relicbattle'],
+    ['max', 'Chain cards give another play. You can play at most three cards in a turn, or finish early after your first.', 'cardchain'],
+    ['poppy', 'On the first lap, a rival can lose only two health in one turn. Everybody gets a chance to play.', 'relicbattle'],
+    ['max', 'From lap nine, the storm hits every survivor together. It grows by one damage each lap and ignores protection.', 'storm'],
+    ['poppy', 'The last hero standing wins. If the final heroes fall together, they share the victory. Let the riot begin!', 'go'],
+  ],
+  colourcircuit: [
+    ['max', 'Welcome to Colour Circuit. Keep your hand on your phone, and follow the shared table on the TV.', 'title'],
+    ['poppy', 'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.', 'circuitmatch'],
+    ['max', 'Tap to inspect, then Play. Or draw one card. You may play that exact card immediately, or keep it and pass.', 'cardhand'],
+    ['poppy', 'Jump skips the next player. Turnaround reverses direction; with two players, it also skips your rival.', 'circuitturn'],
+    ['max', 'Charge plus two and Surge plus four make the next player draw and miss a turn. The penalties do not stack.', 'circuitturn'],
+    ['poppy', 'Prism and Surge choose a colour. Surge is allowed only with no card of the active colour. We check that privately.', 'circuitmatch'],
+    ['max', 'Your last card is announced automatically. Empty your hand to win; a final draw penalty still resolves.', 'win'],
+    ['poppy', 'Used cards reshuffle. If nobody can draw, or four hundred turns pass, fewest cards wins. Equal counts share places. Let us play!', 'go'],
+  ],
   bank: [
     ['poppy', 'This is Bank. A card game of Higher or Lower, and knowing when to stop.', 'title'],
     ['max', 'Choose a target of twenty, thirty or forty. Ace is one, and King is thirteen.', 'banksetup'],
@@ -216,7 +237,7 @@ export const gameGuides = {
     ["max", "Make your pick on your phone. Earth? Lock it in.", "vote"],
     ["max", "The TV reveals both measurements. Earth, twenty-four hours. Mars, about twenty-four point seven.", "answer"],
     ["max", "In points play, every correct pick earns a hundred.", "scores"],
-    ["max", "In elimination, miss or pick wrong and you're out. If everyone left misses together, they share the win.", "out"],
+    ["max", "Miss or pick wrong and you're out. If everyone left misses, they stay in for the next question. At the round limit, survivors share the win.", "out"],
     ["max", "Set three, five, seven or ten rounds, and trust that second look.", "go"],
   ],
   debate: [

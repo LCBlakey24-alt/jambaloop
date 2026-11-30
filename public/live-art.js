@@ -1,6 +1,7 @@
 // Keep the film artwork off the game shelf and load just the current show's
 // stylesheet when play starts. The existing identity is the network fallback.
 const families = {
+  'card-tables': ['relicriot','colourcircuit'],
   bank: ['bank'],
   trivia: ['classic', 'wheel', 'board', 'dice', 'knockout', 'gridgambit'],
   party: ['punchline', 'cards', 'tracks', 'bluff', 'samepage', 'debate'],

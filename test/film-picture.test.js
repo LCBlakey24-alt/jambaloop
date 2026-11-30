@@ -19,7 +19,9 @@ function jpegSize(bytes) {
 }
 
 test('every published film has a modest timeline of reproducible original stills', () => {
-  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome'].sort());
+  // More or Less's old master/stills remain archived, but its revised rules
+  // retire it from the published film list until a matching take is available.
+  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome', 'moreless'].sort());
   const files = new Set();
   for (const [mode, entry] of Object.entries(filmPictures)) {
     assert.ok(entry.duration > 0 && entry.frames.length >= 5 && entry.frames.length <= 10, mode);

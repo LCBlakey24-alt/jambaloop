@@ -1,22 +1,22 @@
 # Jambaloop — Game Expansion Planning Roadmap
-**Planning update:** 24 November 2026
+**Original planning:** 24 November 2026. **Latest implementation addendum:** 30 November 2026.
 **Repository:** LCBlakey24-alt/jambaloop
-**Status:** DESIGN ONLY — no gameplay, UI, database, authentication, or deployment changes authorised by this document.
+**Scope:** original design proposals with dated implementation addenda. Proposed entries do not imply implementation or publication; current source and the relevant release record take precedence.
 
-## Current creator addendum — 29 November 2026
+## Current creator addendum — 30 November 2026
 
-The older dated entries below are historical planning snapshots. Bank has since been implemented and merged in [PR #188](https://github.com/LCBlakey24-alt/jambaloop/pull/188); its current rules are in [the integration record](BANK_INTEGRATION_2026-11-29.md). Verify deployment separately. The registered catalogue has 28 games, with Marble Race also available through its own room experience. Current source takes precedence over old game counts and “not implemented” statements below.
+The older dated entries below are historical planning snapshots. Bank was implemented and merged in [PR #188](https://github.com/LCBlakey24-alt/jambaloop/pull/188); its current rules are in [the integration record](BANK_INTEGRATION_2026-11-29.md). The current card-table release candidate adds Relic Riot and Colour Circuit, bringing this branch to **30 registered games plus standalone Marble Race**. Verify merge and live deployment separately in [the new release and QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md).
 
-Two further **card-only games are now on the roadmap**, following the creator's family-game request:
+The creator's two further **card-only games are now implemented in this release candidate**:
 
-| Concept | Intended experience | Status |
+| Game | Implemented experience | Status |
 | --- | --- | --- |
-| **Fantasy card brawler** (working title: Relic Riot) | Original heroes with private hands, quick attacks, protection, healing and short combinations; public health and effects on a shared TV arena | Design exploration only; write and balance our own rules, decks and identity |
-| **Colour-and-number shedding game** (working title: Colour Circuit) | Match cards and manage turn-changing actions; player seats and card backs around the TV table, own hand on the phone | Design exploration only; settle draw/stacking/end rules and original deck before prototyping |
+| **Relic Riot · 2–4 players** | Original heroes, private hands, attacks, protection, healing and bounded combinations; public health and effects on the TV arena | Server engine, room integration, original identity and guides implemented; human hero-balance and elimination-wait playtests remain |
+| **Colour Circuit · 2–8 players** | Match colours, numbers and action symbols; public seats and card counts around the TV, own cards on the phone | Original deck, explicit draw/recycle/final-action rules, room integration and guides implemented; human pacing and readability playtests remain |
 
-See [the full original-card-games brief](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md) for proposed loops, TV/phone layouts, privacy, accessibility, art preparation and open design decisions. Dungeon Mayhem and UNO describe the requested inspiration; neither title nor its characters, text, artwork, deck or distinctive presentation is licensed for reuse. Underlying methods and protected expression are different questions: renaming an exact copy is not legal clearance. Names above are unverified placeholders. These ideas add no tiles and do not alter Bank.
+See [the updated card-games brief](ORIGINAL_CARD_GAMES_ROADMAP_2026-11-29.md), [Relic Riot rules and balance evidence](RELIC_RIOT_RULES_2026-11-30.md), [Colour Circuit rules and simulation](COLOUR_CIRCUIT_RULES_2026-11-30.md), and [existing-game mathematics review](GAMEPLAY_BALANCE_REVIEW_2026-11-30.md). Dungeon Mayhem and UNO describe the requested inspiration; the implementation uses original names, characters, code, deck compositions, rules text and art. Naming and commercial-release review remain separate from implementation. Bank's established rules are preserved.
 
-Immediate work remains **Easy-by-default More or Less (levels 1–2; Medium 3–4; Hard 5–6)**, normal **Marble Race Host/phone discovery**, and responsive **screen/question transitions**. Implement and verify those existing-game improvements before starting another production game.
+Easy-by-default More or Less, normal Marble Race Host/phone discovery and screen transitions were implemented in the [29 November accessibility batch](GAME_ACCESSIBILITY_UPDATE_2026-11-29.md). Current work finishes this candidate's QA and family playtests. Amazon contact details and store submission are intentionally deferred until the creator returns home; this gameplay update does not claim an Amazon upload or approval.
 
 ## Purpose
 Add genuinely different games inspired by popular *types* of browser/tabletop party entertainment, without copying another publisher's names, artwork, wording, card decks, branding, audio or distinctive presentation. Jambaloop games must each have their own central player decision, moment-to-moment loop, win condition, and TV/phone experience. Expand existing games by introducing *modes* when the core experience would otherwise be redundant.

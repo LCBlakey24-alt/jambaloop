@@ -5,7 +5,7 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
-import { recordedShowIds, musicFor } from '../public/game-media.js';
+import { recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
 
 test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
@@ -29,7 +29,7 @@ test('all published cast introductions keep their recordings and complete line t
     assert.equal(duoRecordings[game]?.length, lines.length, game);
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
-  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), ['bank'], 'Bank deliberately uses device voice/timed captions');
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]).sort(), ['bank','colourcircuit','relicriot'], 'unrecorded card-game intros deliberately use device voice/timed captions');
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {
@@ -142,8 +142,10 @@ test('the Showdown film and its short intro teach the same round point and tie r
 test('the films and reduced-motion guides share the same spoken rules and caption clock', () => {
   const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
   // Fork has a separate, fully narrated character film with its own timed cues.
-  assert.deepEqual(Object.keys(films).sort(), recordedShowIds.filter(id => id !== 'tracks').sort());
-  for (const [mode, film] of Object.entries(films)) {
+  assert.deepEqual(Object.keys(films).filter(hasFilm).sort(), filmModeIds.filter(id => !['tracks','marble'].includes(id)).sort());
+  // The source ledger also retains retired masters, such as the old More or
+  // Less rule. Only current, advertised films may constrain live guide text.
+  for (const [mode, film] of Object.entries(films).filter(([mode]) => hasFilm(mode))) {
     const key = 'guide-' + mode;
     assert.equal(film.stem, 'public' + duoTake(key));
     const lines = gameGuides[mode];

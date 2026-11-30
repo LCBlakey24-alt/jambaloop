@@ -71,7 +71,7 @@ test('both directions score correctly without revealing votes or values beforeha
  }
 });
 
-test('elimination finishes on a sole survivor and all misses tie previous survivors',()=>{
+test('elimination finishes on a sole survivor but a shared opening miss gets a reprieve',()=>{
  for(const bothWrong of [false,true]) {
   const room=setup('elimination');
   startMoreLess(room,noop);
@@ -81,9 +81,49 @@ test('elimination finishes on a sole survivor and all misses tie previous surviv
   voteMoreLess(room,'c',{action:'vote',game:7,index:0,option:1-right},noop);
   assert.equal(room.phase,'moreless-reveal');
   assert.equal(room.moreLessAlive.size,bothWrong?3:1);
+  assert.equal(publicMoreLess(room,'a').reprieve,bothWrong);
   advanceMoreLess(room,noop);
-  assert.equal(room.phase,'finished');
+  assert.equal(room.phase,bothWrong?'moreless-vote':'finished');
  }
+});
+
+test('shared misses keep the same survivors, score nothing and finish at the chosen round cap',()=>{
+ const room=setup('elimination');
+ startMoreLess(room,noop);
+ const seen=new Set();
+ for(let index=0;index<room.count;index++) {
+  assert.equal(room.index,index);
+  assert.equal(publicMoreLess(room,'a').reprieve,undefined,'the result stays hidden before reveal');
+  assert.equal(publicMoreLess(room,'a').sharedFinish,undefined);
+  assert.ok(!seen.has(room.party.question.id),'reprieves use a fresh scheduled question');
+  seen.add(room.party.question.id);
+  const wrong=1-correct(room.party.question);
+  for(const key of room.players.keys())voteMoreLess(room,key,{action:'vote',game:7,index,option:wrong},noop);
+  assert.equal(room.moreLessAlive.size,3);
+  assert.deepEqual([...room.players.values()].map(player=>player.score),[0,0,0]);
+  const view=publicMoreLess(room,'a');
+  assert.equal(view.reprieve,index+1<room.count);
+  assert.equal(view.sharedFinish,index+1===room.count);
+  advanceMoreLess(room,noop);
+ }
+ assert.equal(room.phase,'finished');
+ assert.equal(room.index,room.count-1,'the reprieve never silently adds extra rounds');
+});
+
+test('reprieves never revive eliminated players or accept another vote in a revealed round',()=>{
+ const room=setup('elimination');
+ startMoreLess(room,noop);
+ let right=correct(room.party.question);
+ for(const [index,key] of [...room.players.keys()].entries())voteMoreLess(room,key,{action:'vote',game:7,index:0,option:index===2?1-right:right},noop);
+ assert.deepEqual([...room.moreLessAlive],['a','b']);
+ advanceMoreLess(room,noop);
+ right=correct(room.party.question);
+ for(const key of ['a','b'])voteMoreLess(room,key,{action:'vote',game:7,index:1,option:1-right},noop);
+ assert.equal(room.party.reprieve,true);
+ assert.deepEqual([...room.moreLessAlive],['a','b']);
+ assert.equal(voteMoreLess(room,'a',{action:'vote',game:7,index:1,option:right},noop)[0],409);
+ advanceMoreLess(room,noop);
+ assert.equal(voteMoreLess(room,'c',{action:'vote',game:7,index:2,option:0},noop)[0],403);
 });
 
 test('host can advance stalled rounds and missed votes cannot arrive after reveal',()=>{

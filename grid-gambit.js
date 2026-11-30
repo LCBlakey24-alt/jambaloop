@@ -21,7 +21,11 @@ export function startGridGambit(room, publish) {
   const connected = connectedPlayers(room);
   const order = [...room.players.keys()];
   const columns = makeGridBoard(room.seen, {includeChristmas:room.includeChristmas});
-  room.count = columns.reduce((total, column) => total + column.questions.length, 0);
+  const tiles = columns.reduce((total, column) => total + column.questions.length, 0);
+  // Play whole laps only: with 5, 7, 8, 10 or 11 seats, 36 tiles would give
+  // the first seats one extra pick. The leftover tiles (fewer than one per
+  // seat) stay unplayed, so every seat gets the same number of picks.
+  room.count = tiles - tiles % Math.max(1, order.length);
   room.party = {
     type:'gridgambit', columns, used:new Set(), order,
     active:connected.length ? connected[randomInt(connected.length)] : order[0], turn:1,

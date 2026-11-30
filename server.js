@@ -1411,6 +1411,8 @@ function startGame(room) {
     if (allocation.ids.has(key)) player.team = allocation.ids.get(key);
     else delete player.team;
   }
+  // A Board Race turn limit ends on a whole lap, so every piece gets the same number of rolls.
+  if (room.mode === 'board' && room.teams.length) room.count = Math.ceil(room.count / room.teams.length) * room.teams.length;
   if (room.mode === 'board') for (const team of room.teams) {
     // Teams start with none; tests can deal some out to exercise each one.
     team.powers = Object.fromEntries(boardPowers.map(power => [power.id, Math.max(0, Number(process.env.BOARD_START_POWERS) || 0)]));

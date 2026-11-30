@@ -21,7 +21,8 @@ function fixture(prefix = ['clubs-2', 'hearts-4', 'spades-6']) {
     liveConnections:new Map(), publications:0};
   const publish = r => { r.publications++; };
   const deckFactory = ordered(prefix);
-  startBank(room, publish, {deckFactory, gameId:'match-1'});
+  // Seats are shuffled in play; these scenarios pin Alex to the opening seat.
+  startBank(room, publish, {deckFactory, gameId:'match-1', seatRandomInt:max => max - 1});
   let sequence = 0;
   const command = (type, extra = {}) => ({game:room.game, gameId:room.bank.gameId, turnId:room.bank.turnId,
     revision:room.bank.revision, actionId:'request-' + (++sequence), type, ...extra});

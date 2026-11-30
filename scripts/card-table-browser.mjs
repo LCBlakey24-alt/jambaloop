@@ -98,12 +98,26 @@ async function fitTv(page,label){
   await page.locator('.ct-stage img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
   const layout=await page.evaluate(()=>{
     const root=document.scrollingElement;
-    const boxes=[...document.querySelectorAll('.ct-stage,.ct-stage-heading,.ct-seat,.ct-centre-card,.ct-table-footer,.ct-finale,.ct-results')]
+    const boxes=[...document.querySelectorAll('.ct-stage,.ct-stage-heading,.ct-seat,.ct-centre-card,.ct-table-footer,.ct-finale,.ct-finale-title,.ct-results,.ct-replay button')]
       .filter(el=>el.getClientRects().length).map(el=>{const b=el.getBoundingClientRect();return {label:el.className,x:b.x,y:b.y,right:b.right,bottom:b.bottom};});
+    const stage=document.querySelector('.ct-stage').getBoundingClientRect();
+    const heading=document.querySelector('.ct-stage-heading').getBoundingClientRect();
+    const finale=document.querySelector('.ct-finale')?.getBoundingClientRect();
+    // A flex item can fit the viewport while its content overflows above or
+    // below it and is clipped by the stage. Check the actual finale content,
+    // including the complete button rectangles, inside its visible region.
+    const clipped=finale?[...document.querySelectorAll('.ct-finale-title,.ct-finale-title p,.ct-results li,.ct-replay button')]
+      .filter(el=>el.getClientRects().length).map(el=>{const b=el.getBoundingClientRect();return {label:el.dataset.action||el.className||el.tagName,x:b.x,y:b.y,right:b.right,bottom:b.bottom};})
+      .filter(box=>box.x<Math.max(stage.left,finale.left)-1||box.y<Math.max(heading.bottom,finale.top)-1
+        ||box.right>Math.min(stage.right,finale.right)+1||box.bottom>Math.min(stage.bottom,finale.bottom)+1):[];
+    const covered=[...document.querySelectorAll('.ct-replay button')].filter(el=>el.getClientRects().length)
+      .map(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+        return {label:el.dataset.action,reachable:Boolean(hit&&(hit===el||el.contains(hit)))};})
+      .filter(button=>!button.reachable);
     return {width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,
-      bad:boxes.filter(box=>box.x<-.5||box.y<-.5||box.right>innerWidth+1||box.bottom>innerHeight+1)};
+      bad:boxes.filter(box=>box.x<-.5||box.y<-.5||box.right>innerWidth+1||box.bottom>innerHeight+1),clipped,covered};
   });
-  const okay=layout.scrollWidth<=layout.width+1&&layout.scrollHeight<=layout.height+1&&!layout.bad.length;
+  const okay=layout.scrollWidth<=layout.width+1&&layout.scrollHeight<=layout.height+1&&!layout.bad.length&&!layout.clipped.length&&!layout.covered.length;
   if(!okay)await shot(page,label+'-overflow');
   assert.ok(okay,'TV '+label+' '+JSON.stringify(layout));
 }

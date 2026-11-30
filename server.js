@@ -743,8 +743,23 @@ function finishLeagueRace(room) {
   return over;
 }
 
+// Catch Up is won by a side (rounds, then right answers, then fewer mistakes).
+// Every member shares the side's place, whatever their individual points.
+function catchUpPlaces(room) {
+  if (room.mode !== 'catchup' || room.phase !== 'finished') return;
+  const outcome = publicParty(room, room.host);
+  if (outcome?.sides?.length !== 2) return;
+  const places = new Map();
+  for (const side of outcome.sides) {
+    for (const member of side.members) places.set(member.id, outcome.champion === null || side.id === outcome.champion ? 1 : 2);
+  }
+  return places;
+}
+
 function rankings(room) {
   if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
+  const sidePlaces = catchUpPlaces(room);
+  if (sidePlaces) return [...room.players.values()].sort((a, b) => (sidePlaces.get(a.id) ?? 3) - (sidePlaces.get(b.id) ?? 3) || comparePlayers(a, b));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
   if (room.mode === 'quizrace' && room.race) return racePlacings(room.race).map(r => [...room.players.values()].find(p => p.id === r.id));
   return caughtLast([...room.players.values()], playerOrder(room), caughtHolder(room));
@@ -754,6 +769,8 @@ function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
   if(room.mode==='potato' && room.potatoSeconds===0)return new Map();
   if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
+  const sidePlaces = catchUpPlaces(room);
+  if (sidePlaces) return sidePlaces;
   return orderedFinishRanks(rows, ['knockout','wayoff'].includes(room.mode) ? survivalOrder(compare) : compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
 }
 

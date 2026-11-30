@@ -101,10 +101,11 @@ for (const mode of games) {
   // Play on to the end: reveal → next, answering as we go, until finished.
   for (let i = 0; i < 80 && (s = await state()).phase !== 'finished'; i++) {
     if (s.phase === 'question') {
-      for (const key of keys) {
+      for (const [seat, key] of keys.entries()) {
         const mine = (await api('/' + code, { key })).body;
         const question = mine.question ?? {};
-        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) : question.type === 'order' ? question.options.map((_, index) => index) : 0;
+        // Different guesses per player: in Way Off, equally far guesses knock nobody out, so the game would never end.
+        const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index) : 0;
         await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
       }
     } else if (['rolling'].includes(s.phase)) { await pause(3200); continue; }

@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -21,7 +20,8 @@ import android.webkit.WebViewClient;
 
 /**
  * Jambaloop on a Fire TV: the website, full screen, as the TV everyone watches.
- * The game itself runs on the website, so the app never needs updating when the games change.
+ * The game itself runs on the website. Native changes still need a new package, and material web
+ * changes must remain consistent with the store listing, privacy information and content rating.
  * ?tv tells the site this screen is the TV; it then lays the page out at 1280 wide (the size the
  * TV screens are designed for) and the WebView scales it to fit the television.
  *
@@ -36,8 +36,8 @@ import android.webkit.WebViewClient;
  *   history, which can be too large to save and can fail to restore), and the app reopens that page.
  */
 public class MainActivity extends Activity {
-    private static final String HOST = "jambaloop-family-test.onrender.com";
-    private static final String HOME = "https://" + HOST + "/?tv";
+    private static final String HOST = BuildConfig.JAMBALOOP_HOST;
+    private static final String HOME = BuildConfig.JAMBALOOP_ORIGIN + "/?tv";
     private static final String SAVED_PAGE = "jambaloop.page";
     private static final int BACKGROUND = Color.parseColor("#101226");
     private static final String OFFLINE = noticePage("Jambaloop can't reach the internet",
@@ -53,6 +53,18 @@ public class MainActivity extends Activity {
     private boolean notice;
     /** The Jambaloop page now loading failed. Its late "finished" call must not switch OK off on the notice. */
     private boolean loadFailed;
+    /** Invalidates a late JavaScript reply after a newer Back press or page replacement. */
+    private int backRequest;
+    private static final String BACK_SCRIPT = "(function(){"
+            + "var handled=document.createEvent('Event');"
+            + "handled.initEvent('jambaloop-native-back',true,true);"
+            + "if(!window.dispatchEvent(handled))return true;"
+            + "var dialogs=document.querySelectorAll('dialog[open]');"
+            + "var dialog=dialogs.length?dialogs[dialogs.length-1]:null;"
+            + "if(!dialog||typeof dialog.close!=='function')return false;"
+            + "var cancel=document.createEvent('Event');cancel.initEvent('cancel',false,true);"
+            + "if(dialog.dispatchEvent(cancel))dialog.close();"
+            + "return true;})()";
 
     private static String noticePage(String title, String line) {
         return "<html><body style=\"margin:0;background:#101226;color:#fff;font-family:sans-serif;"
@@ -94,19 +106,19 @@ public class MainActivity extends Activity {
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setSupportZoom(false);
-        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/1.3");
+        settings.setUserAgentString(settings.getUserAgentString() + " JambaloopTV/" + BuildConfig.VERSION_NAME);
 
         view.setWebChromeClient(new WebChromeClient());
         view.setWebViewClient(new WebViewClient() {
             // Stay on Jambaloop: links anywhere else are not opened inside the app.
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String url) {
-                return !HOST.equals(Uri.parse(url).getHost());
+                return !PageRecovery.onSite(url, HOST);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
-                return !HOST.equals(request.getUrl().getHost());
+                return !PageRecovery.onSite(request.getUrl().toString(), HOST);
             }
 
             @Override
@@ -158,6 +170,7 @@ public class MainActivity extends Activity {
 
     /** The stopped page engine cannot be reused: swap in a fresh page, then reopen the last page or say why not. */
     private void replacePage(boolean reopen) {
+        backRequest++;
         WebView dead = web;
         web = buildWebView();
         setContentView(web);
@@ -204,7 +217,35 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
+        if (notice || !PageRecovery.onSite(web.getUrl(), HOST)) {
+            nativeBack();
+            return;
+        }
+        final WebView page = web;
+        final int request = ++backRequest;
+        // Web dialogs get the same cancellable close request as Escape in a browser. Closing a guide
+        // also runs the website's close listener, which stops its soundtrack. No native JS bridge is exposed.
+        final Runnable fallback = () -> {
+            if (request != backRequest || page != web || isFinishing()) return;
+            backRequest++;
+            nativeBack();
+        };
+        // A stalled renderer must never trap the remote's Back button.
+        page.postDelayed(fallback, 750);
+        try {
+            page.evaluateJavascript(BACK_SCRIPT, handled -> {
+                if (request != backRequest || page != web || isFinishing()) return;
+                page.removeCallbacks(fallback);
+                backRequest++;
+                if (!"true".equals(handled)) nativeBack();
+            });
+        } catch (IllegalStateException stoppedPage) {
+            fallback.run();
+        }
+    }
+
+    private void nativeBack() {
+        if (!notice && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
 
@@ -229,6 +270,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        backRequest++;
         web.destroy();
         super.onDestroy();
     }

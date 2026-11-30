@@ -1,0 +1,10 @@
+# Private signing material and machine-local Android SDK configuration.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.b64
+keystore.properties
+local.properties
+.gradle/
+__pycache__/

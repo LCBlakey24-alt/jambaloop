@@ -1,12 +1,21 @@
 name: Fire TV app
 # Builds the Jambaloop Fire TV app (fire-tv-app/): a full-screen window onto the website, set up as the TV.
-# Debug APKs are test artifacts. The unsigned release candidate needs the existing signing key before publication.
+# Debug and unsigned APKs are test/build artifacts. A separate manual workflow produces a verified signed candidate.
 on:
   push:
     paths:
       - 'fire-tv-app/**'
       - '.github/workflows/fire-tv-app.yml'
+      - '.github/workflows/fire-tv-release.yml'
+  pull_request:
+    paths:
+      - 'fire-tv-app/**'
+      - '.github/workflows/fire-tv-app.yml'
+      - '.github/workflows/fire-tv-release.yml'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -28,22 +37,48 @@ jobs:
           java -cp build/check com.rookiequest.jambaloop.PageRecoveryCheck
       - name: Check the native TV launcher artwork
         run: python3 fire-tv-app/check/LauncherArtworkCheck.py
+      - name: Check release identity and signer safeguards
+        run: python3 fire-tv-app/check/ReleasePackageCheckTest.py
       - name: Build the app
         working-directory: fire-tv-app
-        run: gradle assembleDebug assembleRelease --no-daemon --stacktrace
-      - name: Check the app
+        run: gradle assembleDebug assembleRelease writeReleaseMetadata --no-daemon --stacktrace
+      - name: Verify both APKs and record their source/identity
         run: |
-          APK=fire-tv-app/app/build/outputs/apk/debug/app-debug.apk
-          ls -la "$APK"
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/aapt2" dump badging "$APK" | grep -E "package:|launchable-activity|leanback|banner|sdkVersion|targetSdkVersion"
+          python3 fire-tv-app/check/ReleasePackageCheck.py \
+            --apk fire-tv-app/app/build/outputs/apk/debug/app-debug.apk \
+            --metadata fire-tv-app/app/build/reports/release-metadata.json \
+            --build-tools "$ANDROID_HOME/build-tools/34.0.0" --kind debug \
+            --report fire-tv-app/build/reports/debug-verification.json
+          python3 fire-tv-app/check/ReleasePackageCheck.py \
+            --apk fire-tv-app/app/build/outputs/apk/release/app-release-unsigned.apk \
+            --metadata fire-tv-app/app/build/reports/release-metadata.json \
+            --build-tools "$ANDROID_HOME/build-tools/34.0.0" --kind unsigned \
+            --report fire-tv-app/build/reports/unsigned-verification.json
+      - name: Check that a requested signed build fails without credentials
+        working-directory: fire-tv-app
+        run: |
+          if gradle help -PrequireReleaseSigning=true --no-daemon > build/signing-required-check.log 2>&1; then
+            echo 'A requested signed build unexpectedly accepted missing credentials.' >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          log = Path('build/signing-required-check.log').read_text()
+          assert 'Release signing requires FIRE_TV_KEYSTORE' in log, 'Gradle failed for an unrelated reason.'
+          print('PASS: requested signed build fails without release credentials.')
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: jambaloop-fire-tv
-          path: fire-tv-app/app/build/outputs/apk/debug/app-debug.apk
+          name: jambaloop-fire-tv-debug-test
+          path: |
+            fire-tv-app/app/build/outputs/apk/debug/app-debug.apk
+            fire-tv-app/build/reports/debug-verification.json
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: jambaloop-fire-tv-unsigned-release
-          path: fire-tv-app/app/build/outputs/apk/release/app-release-unsigned.apk
+          path: |
+            fire-tv-app/app/build/outputs/apk/release/app-release-unsigned.apk
+            fire-tv-app/app/build/reports/release-metadata.json
+            fire-tv-app/build/reports/unsigned-verification.json
           if-no-files-found: error

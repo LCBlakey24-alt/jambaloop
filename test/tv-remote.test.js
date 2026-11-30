@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { nextInDirection } from '../public/tv-remote.js';
 import { looksLikeTvBrowser } from '../public/device.js';
 
@@ -33,10 +34,11 @@ test('the Fire TV app is recognised as the TV, and the site listens to the remot
 test('the Fire TV app opens the site as the TV, full screen, with sound, and shows on the TV home screen', () => {
   const read = path => readFileSync(new URL('../fire-tv-app/' + path, import.meta.url), 'utf8');
   const activity = read('app/src/main/java/com/rookiequest/jambaloop/MainActivity.java');
-  assert.match(activity, /HOME = "https:\/\/" \+ HOST \+ "\/\?tv"/);
+  assert.match(activity, /HOME = BuildConfig\.JAMBALOOP_ORIGIN \+ "\/\?tv"/);
+  assert.match(activity, /HOST = BuildConfig\.JAMBALOOP_HOST/);
   assert.match(activity, /setMediaPlaybackRequiresUserGesture\(false\)/);
   assert.match(activity, /setUseWideViewPort\(true\)/);
-  assert.match(activity, /JambaloopTV\/1\.\d/);
+  assert.match(activity, /" JambaloopTV\/" \+ BuildConfig\.VERSION_NAME/);
   // Steady on a small stick: a stopped page engine is replaced instead of closing the app, at the page the
   // TV was showing, a limited number of times (PageRecovery; checked in fire-tv-app/check/), and display,
   // remote or font changes never restart it.
@@ -56,7 +58,7 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.match(recovery, /static final int LIMIT = 3;/);
   assert.match(recovery, /static final long WINDOW_MS = 3 \* 60 \* 1000;/);
   assert.match(readFileSync(new URL('../.github/workflows/fire-tv-app.yml', import.meta.url), 'utf8'), /java -cp build\/check com\.rookiequest\.jambaloop\.PageRecoveryCheck/, 'CI runs the recovery check');
-  assert.match(activity, /return !HOST\.equals\(/, 'it stays on Jambaloop');
+  assert.match(activity, /return !PageRecovery\.onSite\(url, HOST\)/, 'navigation remains inside the compiled HTTPS origin');
   const manifest = read('app/src/main/AndroidManifest.xml');
   assert.match(manifest, /android\.intent\.category\.LEANBACK_LAUNCHER/);
   for (const change of ['screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'fontScale', 'keyboard', 'keyboardHidden', 'navigation', 'uiMode']) {
@@ -65,6 +67,32 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.match(manifest, /android:banner="@drawable\/banner"/);
   assert.match(manifest, /android\.hardware\.touchscreen" android:required="false"/);
   assert.match(read('app/build.gradle'), /minSdk 22/);
+});
+
+test('native Back gives the latest web dialog a cancellable close before falling back to history', () => {
+  const activity = readFileSync(new URL('../fire-tv-app/app/src/main/java/com/rookiequest/jambaloop/MainActivity.java', import.meta.url), 'utf8');
+  // Execute the actual Java string sent to evaluateJavascript, rather than a copy of its behaviour.
+  const declaration = activity.match(/private static final String BACK_SCRIPT = ([\s\S]*?);\n/)[1];
+  const script = declaration.match(/"(?:\\.|[^"\\])*"/g).map(JSON.parse).join('');
+  const scenario = ({ count = 2, cancelled = false, handledByPage = false } = {}) => {
+    const closed = [], events = [];
+    const dialogs = Array.from({ length: count }, (_, index) => ({
+      dispatchEvent(event) { events.push([index, event.type, event.cancelable]); return !cancelled; },
+      close() { closed.push(index); },
+    }));
+    const document = {
+      createEvent() { return { initEvent(type, bubbles, cancelable) { Object.assign(this, { type, bubbles, cancelable }); } }; },
+      querySelectorAll(selector) { assert.equal(selector, 'dialog[open]'); return dialogs; },
+    };
+    const window = { dispatchEvent(event) { assert.equal(event.type, 'jambaloop-native-back'); assert.equal(event.cancelable, true); return !handledByPage; } };
+    return { result: runInNewContext(script, { document, window }), closed, events };
+  };
+  assert.deepEqual(scenario(), { result: true, closed: [1], events: [[1, 'cancel', true]] });
+  assert.deepEqual(scenario({ cancelled: true }), { result: true, closed: [], events: [[1, 'cancel', true]] });
+  assert.deepEqual(scenario({ count: 0 }), { result: false, closed: [], events: [] });
+  assert.deepEqual(scenario({ handledByPage: true }), { result: true, closed: [], events: [] });
+  assert.match(activity, /page\.postDelayed\(fallback, 750\)/, 'a stalled renderer cannot indefinitely swallow Back');
+  assert.doesNotMatch(activity, /addJavascriptInterface/);
 });
 
 test('the built app is served at /tv.apk, so a Fire TV can download it with Downloader', async () => {

@@ -2,27 +2,117 @@ plugins {
     id 'com.android.application'
 }
 
+// Signing material is supplied by the owner/CI environment, never a repository file.
+def signingValues = [
+    storeFile: System.getenv('FIRE_TV_KEYSTORE'),
+    storePassword: System.getenv('FIRE_TV_STORE_PASSWORD'),
+    keyAlias: System.getenv('FIRE_TV_KEY_ALIAS'),
+    keyPassword: System.getenv('FIRE_TV_KEY_PASSWORD')
+]
+def signingCount = signingValues.values().count { it != null && !it.isEmpty() }
+def releaseSigningReady = signingCount == signingValues.size()
+def signingRequired = providers.gradleProperty('requireReleaseSigning').orNull == 'true'
+if ((signingCount > 0 && !releaseSigningReady) || (signingRequired && !releaseSigningReady)) {
+    throw new GradleException('Release signing requires FIRE_TV_KEYSTORE, FIRE_TV_STORE_PASSWORD, FIRE_TV_KEY_ALIAS and FIRE_TV_KEY_PASSWORD. No unsigned fallback is allowed for a requested signed release.')
+}
+if (releaseSigningReady) {
+    def keyFile = file(signingValues.storeFile).canonicalFile
+    if (!new File(signingValues.storeFile).isAbsolute() || !keyFile.isFile() || !keyFile.canRead()) {
+        throw new GradleException('FIRE_TV_KEYSTORE must be an absolute path to a readable keystore file.')
+    }
+    if (keyFile.toPath().startsWith(rootProject.projectDir.parentFile.canonicalFile.toPath())) {
+        throw new GradleException('Keep the release keystore outside the source repository.')
+    }
+}
+if (releaseSigningReady && signingValues.keyAlias.equalsIgnoreCase('androiddebugkey')) {
+    throw new GradleException('An Android debug key must not be used for a release.')
+}
+
+// An origin only: a future domain change must preserve the same HTTPS navigation boundary.
+def webOrigin = System.getenv('FIRE_TV_WEB_ORIGIN') ?: 'https://jambaloop-family-test.onrender.com'
+def site
+try {
+    site = new URI(webOrigin)
+} catch (URISyntaxException ignored) {
+    throw new GradleException('FIRE_TV_WEB_ORIGIN must be a valid HTTPS origin.')
+}
+if (site.scheme != 'https' || !site.host || site.rawUserInfo != null || site.port != -1
+        || !(site.rawPath in ['', '/']) || site.rawQuery != null || site.rawFragment != null) {
+    throw new GradleException('FIRE_TV_WEB_ORIGIN must contain only https:// and a host, with no credentials, port, path, query or fragment.')
+}
+webOrigin = 'https://' + site.host.toLowerCase(Locale.ROOT)
+
 android {
     namespace 'com.rookiequest.jambaloop'
     compileSdk 34
+    buildToolsVersion '34.0.0'
 
     defaultConfig {
         applicationId 'com.rookiequest.jambaloop.tv'
-        // Fire OS 5 (Android 5.1, API 22) and newer: every Fire TV Stick that runs Android apps.
+        // Source compatibility only. Appstore device support must follow physical testing.
+        // Vega OS devices require a separate VPKG and cannot use this Android package.
         minSdk 22
         targetSdk 34
-        versionCode 4
-        versionName '1.3'
+        versionCode 5
+        versionName '1.4'
+        buildConfigField 'String', 'JAMBALOOP_ORIGIN', groovy.json.JsonOutput.toJson(webOrigin)
+        buildConfigField 'String', 'JAMBALOOP_HOST', groovy.json.JsonOutput.toJson(site.host.toLowerCase(Locale.ROOT))
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        if (releaseSigningReady) {
+            release {
+                storeFile file(signingValues.storeFile)
+                storePassword signingValues.storePassword
+                keyAlias signingValues.keyAlias
+                keyPassword signingValues.keyPassword
+                // API 22 devices need the original JAR signature as well as modern schemes.
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
     }
 
     buildTypes {
         release {
+            debuggable false
             minifyEnabled false
+            if (releaseSigningReady) signingConfig signingConfigs.release
         }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+// Public provenance for artifact checks. Do not add signing passwords or the keystore path here.
+tasks.register('writeReleaseMetadata') {
+    def destination = layout.buildDirectory.file('reports/release-metadata.json')
+    outputs.file(destination)
+    // The origin can change between otherwise identical invocations.
+    inputs.property('webOrigin', webOrigin)
+    inputs.property('versionCode', android.defaultConfig.versionCode)
+    inputs.property('versionName', android.defaultConfig.versionName)
+    inputs.property('applicationId', android.defaultConfig.applicationId)
+    inputs.property('minSdk', android.defaultConfig.minSdk)
+    inputs.property('targetSdk', android.defaultConfig.targetSdk)
+    doLast {
+        def output = destination.get().asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([
+            schemaVersion: 1,
+            applicationId: android.defaultConfig.applicationId,
+            versionCode: android.defaultConfig.versionCode,
+            versionName: android.defaultConfig.versionName,
+            minSdk: android.defaultConfig.minSdk,
+            targetSdk: android.defaultConfig.targetSdk,
+            webOrigin: webOrigin
+        ])) + '\n'
     }
 }

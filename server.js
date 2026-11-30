@@ -12,7 +12,7 @@ import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
-import { onlyTvMovesOn, tvStepNote } from './public/captain-controls.js';
+import { captainMayMove, tvStepNote } from './public/captain-controls.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
@@ -532,6 +532,10 @@ app.post('/api/rooms/:code/marble/:action', (req,res) => {
   return sendMarble(room,key,res);
 });
 
+// The TV has no live connection: a captain may then move on the steps that are normally the TV's alone
+// where that is allowed (public/captain-controls.js), so the room is never left stuck.
+const tvAway = room => !liveConnection(room, room.host);
+
 function controlsRoom(room, key) {
   return key === room.host || (room.captain !== undefined && key === room.captain);
 }
@@ -632,7 +636,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? 'easy'):undefined, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
-    raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, captainId: captain?.id, captainName: captain?.name,
+    raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, tvAway: key === room.captain && tvAway(room) || undefined, captainId: captain?.id, captainName: captain?.name,
     quizTitle: room.customQuiz?.title, quizTypes: room.quizTypes,
     // Names and selfies of everyone playing, so each screen can show a face beside a name.
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
@@ -1597,7 +1601,7 @@ app.post('/api/rooms/:code/pause', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can pause the timer.' });
   const { phase, game, index, paused, clockVersion } = req.body ?? {};
-  if(key!==room.host && onlyTvMovesOn(room.mode,room.phase))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
+  if(key!==room.host && !captainMayMove(room.mode,room.phase,tvAway(room)))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
   if (typeof paused !== 'boolean') return res.status(400).json({ error: 'Choose pause or resume.' });
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     if (game !== room.game || phase !== room.phase || index !== room.index || clockVersion !== room.clockVersion) return res.status(409).json({error:'The race has changed.'});
@@ -1646,7 +1650,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
-  if (key !== room.host && onlyTvMovesOn(room.mode, room.phase))
+  if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room)))
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
   if (room.phase === 'lobby') {
@@ -2107,7 +2111,8 @@ setInterval(() => {
   for (const room of rooms.values()) roomTask(room, 'presence', () => {
     if (!room.clients.size && Date.now() - room.updated > 60000) return;
     const counts = liveCounts(room);
-    const presence = [...counts.ids].join('/');
+    // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
+    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '');
     if (room.presence === presence) return;
     room.presence = presence;
     publish(room, room.mode !== 'bank');

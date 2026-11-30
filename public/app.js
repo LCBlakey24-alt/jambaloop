@@ -1,4 +1,4 @@
-import {onlyTvMovesOn} from './captain-controls.js';
+import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -1360,7 +1360,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && (host||!onlyTvMovesOn(s.mode,s.phase)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1401,7 +1401,10 @@ function render(s) {
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
   } else if (s.party) {
-    body = partyView(s, { host, canControl, escape, icons, reply: partyReply, pauseButton });
+    // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
+    const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
+    body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
+      + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
       const clock=body.includes('id="timer"')?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';

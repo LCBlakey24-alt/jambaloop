@@ -9,6 +9,7 @@ import { reviewedEasyReplay } from './verified-easy-replay-2026-11-29.js';
 import { reviewedSupplyNovember30 } from './verified-supply-2026-11-30.js';
 import { reviewedThinCNovember30 } from './verified-thin-c-2026-11-30.js';
 import { reviewedThinCellsA } from './verified-thin-a-2026-11-30.js';
+import { reviewedThinCellsB } from './verified-thin-b-2026-11-30.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 import { extraChoiceQuestions, extraBooleanQuestions } from './question-expansion-v2.js';
@@ -552,7 +553,7 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
-for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];

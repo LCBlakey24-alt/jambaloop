@@ -304,10 +304,14 @@
   body.playing .host-screen[data-phase="finished"] > .awards-panel .award-card > div { min-width: 0; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel .award-icon { flex: none; width: clamp(24px, 3.6dvh, 40px); height: clamp(24px, 3.6dvh, 40px); }
   body.playing .host-screen[data-phase="finished"] > .awards-panel .award-icon { flex: none; width: clamp(24px, 3.6dvh, 40px); height: clamp(24px, 3.6dvh, 40px); }
-  body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel h3 { font-size: clamp(12px, 1.9dvh, 21px); margin: 0; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.playing .host-screen[data-phase="finished"] > .awards-panel h3 { font-size: clamp(12px, 1.9dvh, 21px); margin: 0; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel small { display: block; font-size: clamp(10px, 1.35dvh, 15px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  body.playing .host-screen[data-phase="finished"] > .awards-panel small { display: block; font-size: clamp(10px, 1.35dvh, 15px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel h3 { font-size: clamp(12px, 1.9dvh, 21px); margin: 0 0 .15em; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  body.playing .host-screen[data-phase="finished"] > .awards-panel h3 { font-size: clamp(12px, 1.9dvh, 21px); margin: 0 0 .15em; line-height: 1.1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  /* The strip is too narrow for each award's explanation, which only ever showed as "Fastest answ…": the TV
+     shows the award and its winner; the full explanation stays in the recap and the phones' results. */
+  body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel small { display: none; }
+  /* The strip is too narrow for each award's explanation, which only ever showed as "Fastest answ…": the TV
+     shows the award and its winner; the full explanation stays in the recap and the phones' results. */
+  body.playing .host-screen[data-phase="finished"] > .awards-panel small { display: none; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel strong { display: block; font-size: clamp(12px, 1.8dvh, 20px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.playing .host-screen[data-phase="finished"] > .awards-panel strong { display: block; font-size: clamp(12px, 1.8dvh, 20px); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .night-panel { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; padding: clamp(6px, 1.1dvh, 14px) clamp(12px, 1.6vw, 26px); margin: 0; min-height: 0; }

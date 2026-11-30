@@ -1205,6 +1205,9 @@ document.addEventListener('submit', async event => {
 const sameRank = (a, b) => a.score === b.score && a.lives === b.lives && (a.pace ?? 0) === (b.pace ?? 0);
 const rankOf = (players, player) => player.rank ?? players.findIndex(entry => sameRank(entry, player)) + 1;
 const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
+/** True when two players finished level on points (and lives) but in different places: the server's faster-answers tie-break decided it. */
+const speedBrokeTie = players => players.some((player, index) => index > 0 && player.score === players[index - 1].score
+  && (player.lives ?? 0) === (players[index - 1].lives ?? 0) && rankOf(players, player) !== rankOf(players, players[index - 1]));
 const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
 
@@ -1457,7 +1460,8 @@ function render(s) {
       : winners.length === 1 ? escape(winners[0].name) + ' takes the crown!' : 'It’s a tie!';
     body = `<div class="game-panel results"><div class="eyebrow">FINAL RESULTS</div><h1>${title}</h1>
       ${host ? winnerBanner(s, escape) : playerFinish(s)}
-      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>' : ''}
+      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>'
+        : speedBrokeTie(s.players) ? '<p class="status">Level on points? Whoever answered correctly faster on average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
       ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}

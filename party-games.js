@@ -27,7 +27,7 @@ import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} f
 import {startLook,advanceLook,expireLook,submitLook,publicLook} from './dont-look.js';
 import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} from './catch-up.js';
 import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
-import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch} from './sketch-sprint.js';
+import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch,sketchReady} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
 export { partyModes };
 const prompts = Object.freeze([
@@ -491,6 +491,7 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'dontlook') return false;
   if (room.mode === 'shade') return advanceShadeWhenReady(room, publish);
   if (room.mode === 'bloodmoon') return bloodmoonWhenReady(room, publish);
+  if (room.mode === 'sketch') return sketchReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
   if (room.mode === 'topanswers') return advanceTopAnswersWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);

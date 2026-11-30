@@ -37,3 +37,28 @@ test('Top Answers moves on when the only player still to answer leaves, as the o
   assert.equal(advancePartyWhenReady(room, publish), false, 'nothing to complete at the reveal');
   assert.equal(room.phase, 'top-reveal');
 });
+
+test('Sketch Sprint reveals when the only player yet to guess leaves, rather than waiting for the clock', () => {
+  const room = roomFor('sketch', 4, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
+  startParty(room, publish);
+  assert.equal(room.phase, 'sketch-draw');
+  assert.equal(room.ends, 0, 'the room chose no drawing timer');
+  const artist = room.party.artist;
+  const [first, second, last] = [...room.players.keys()].filter(key => key !== artist);
+  const answer = room.party.prompt.answer;
+  for (const key of [first, second]) assert.equal(submitParty(room, key, {game: 1, index: 0, action: 'guess', text: answer}, publish)[0], 204);
+  assert.equal(room.phase, 'sketch-draw');
+  disconnect(room, last);
+  assert.equal(advancePartyWhenReady(room, publish), true);
+  assert.equal(room.phase, 'sketch-reveal');
+  assert.equal(room.players.get(artist).score, 50);
+  assert.equal(advancePartyWhenReady(room, publish), false);
+});
+
+test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
+  const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
+  startParty(room, publish);
+  for (const key of room.players.keys()) if (key !== room.party.artist) disconnect(room, key);
+  assert.equal(advancePartyWhenReady(room, publish), false);
+  assert.equal(room.phase, 'sketch-draw');
+});

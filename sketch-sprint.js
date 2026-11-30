@@ -78,12 +78,20 @@ export function submitSketch(room,key,data,publish){
    const place=p.correctOrder.length;
    const points=place===0?150:place===1?100:75;
    p.correctOrder.push(key);p.guesses.set(key,raw);p.earned.set(key,points);room.players.get(key).score+=points;
-   const eligible=connectedPlayers(room).filter(other=>other!==p.artist);
-   if(eligible.length>0&&eligible.every(other=>p.correctOrder.includes(other)))revealSketch(room,publish);
-   else publish(room);
+   if(!sketchReady(room,publish))publish(room);
    return [204];
  }
  return [409,'This action is not available now.'];
+}
+/** Every connected guesser has the answer. Also called when presence changes, so a
+ * player leaving after everyone else has guessed does not hold the round open. */
+export function sketchReady(room,publish){
+ const p=room.party;
+ if(room.mode!=='sketch'||room.phase!=='sketch-draw'||p?.type!=='sketch'||!p.correctOrder.length)return false;
+ const eligible=connectedPlayers(room).filter(other=>other!==p.artist);
+ if(!eligible.length||!eligible.every(other=>p.correctOrder.includes(other)))return false;
+ revealSketch(room,publish);
+ return true;
 }
 export function publicSketch(room,key){
  const p=room.party;if(!p)return;

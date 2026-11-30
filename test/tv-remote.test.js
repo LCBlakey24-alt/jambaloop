@@ -1,10 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { nextInDirection } from '../public/tv-remote.js';
 import { looksLikeTvBrowser } from '../public/device.js';
 
 const box = (left, top, width = 100, height = 40) => ({ left, top, width, height });
+
+function nativeBackSource() {
+  const activity = readFileSync(new URL('../fire-tv-app/app/src/main/java/com/rookiequest/jambaloop/MainActivity.java', import.meta.url), 'utf8');
+  const declaration = activity.match(/private static final String BACK_SCRIPT = ([\s\S]*?);\n/)[1];
+  return {activity,script:declaration.match(/"(?:\\.|[^"\\])*"/g).map(JSON.parse).join('')};
+}
 
 test('the remote moves to the nearest button in the direction pressed, preferring ones in line', () => {
   // A row of three buttons and one below the middle.
@@ -33,10 +40,11 @@ test('the Fire TV app is recognised as the TV, and the site listens to the remot
 test('the Fire TV app opens the site as the TV, full screen, with sound, and shows on the TV home screen', () => {
   const read = path => readFileSync(new URL('../fire-tv-app/' + path, import.meta.url), 'utf8');
   const activity = read('app/src/main/java/com/rookiequest/jambaloop/MainActivity.java');
-  assert.match(activity, /HOME = "https:\/\/" \+ HOST \+ "\/\?tv"/);
+  assert.match(activity, /HOME = BuildConfig\.JAMBALOOP_ORIGIN \+ "\/\?tv"/);
+  assert.match(activity, /HOST = BuildConfig\.JAMBALOOP_HOST/);
   assert.match(activity, /setMediaPlaybackRequiresUserGesture\(false\)/);
   assert.match(activity, /setUseWideViewPort\(true\)/);
-  assert.match(activity, /JambaloopTV\/1\.\d/);
+  assert.match(activity, /" JambaloopTV\/" \+ BuildConfig\.VERSION_NAME/);
   // Steady on a small stick: a stopped page engine is replaced instead of closing the app, at the page the
   // TV was showing, a limited number of times (PageRecovery; checked in fire-tv-app/check/), and display,
   // remote or font changes never restart it.
@@ -56,7 +64,7 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.match(recovery, /static final int LIMIT = 3;/);
   assert.match(recovery, /static final long WINDOW_MS = 3 \* 60 \* 1000;/);
   assert.match(readFileSync(new URL('../.github/workflows/fire-tv-app.yml', import.meta.url), 'utf8'), /java -cp build\/check com\.rookiequest\.jambaloop\.PageRecoveryCheck/, 'CI runs the recovery check');
-  assert.match(activity, /return !HOST\.equals\(/, 'it stays on Jambaloop');
+  assert.match(activity, /return !PageRecovery\.onSite\(url, HOST\)/, 'navigation remains inside the compiled HTTPS origin');
   const manifest = read('app/src/main/AndroidManifest.xml');
   assert.match(manifest, /android\.intent\.category\.LEANBACK_LAUNCHER/);
   for (const change of ['screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'fontScale', 'keyboard', 'keyboardHidden', 'navigation', 'uiMode']) {
@@ -65,6 +73,81 @@ test('the Fire TV app opens the site as the TV, full screen, with sound, and sho
   assert.match(manifest, /android:banner="@drawable\/banner"/);
   assert.match(manifest, /android\.hardware\.touchscreen" android:required="false"/);
   assert.match(read('app/build.gradle'), /minSdk 22/);
+});
+
+test('native Back gives the latest web dialog a cancellable close before falling back to history', () => {
+  // Execute the actual Java string sent to evaluateJavascript, rather than a copy of its behaviour.
+  const {activity,script} = nativeBackSource();
+  const scenario = ({ count = 2, cancelled = false, handledByPage = false } = {}) => {
+    const closed = [], events = [];
+    const dialogs = Array.from({ length: count }, (_, index) => ({
+      dispatchEvent(event) { events.push([index, event.type, event.cancelable]); return !cancelled; },
+      close() { closed.push(index); },
+    }));
+    const document = {
+      createEvent() { return { initEvent(type, bubbles, cancelable) { Object.assign(this, { type, bubbles, cancelable }); } }; },
+      querySelectorAll(selector) { assert.equal(selector, 'dialog[open]'); return dialogs; },
+    };
+    const window = { dispatchEvent(event) { assert.equal(event.type, 'jambaloop-native-back'); assert.equal(event.cancelable, true); return !handledByPage; } };
+    return { result: runInNewContext(script, { document, window }), closed, events };
+  };
+  assert.deepEqual(scenario(), { result: true, closed: [1], events: [[1, 'cancel', true]] });
+  assert.deepEqual(scenario({ cancelled: true }), { result: true, closed: [], events: [[1, 'cancel', true]] });
+  assert.deepEqual(scenario({ count: 0 }), { result: false, closed: [], events: [] });
+  assert.deepEqual(scenario({ handledByPage: true }), { result: true, closed: [], events: [] });
+  assert.match(activity, /page\.postDelayed\(fallback, 750\)/, 'a stalled renderer cannot indefinitely swallow Back');
+  assert.doesNotMatch(activity, /addJavascriptInterface/);
+});
+
+test('native Back reaches the actual illustrated-guide listener and leaves a modal above it in control', () => {
+  const {script} = nativeBackSource();
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  // Extract and execute the complete registration statement, including its
+  // event target. A document/window mismatch must fail through behaviour.
+  const listener = app.match(/(?:window|document)\.addEventListener\('jambaloop-native-back'[\s\S]*?^\}\);/m)?.[0];
+  assert.ok(listener, 'the app installs its illustrated-guide Back handler');
+  function scenario({visible = true, disabled = false, modal = false} = {}) {
+    let guideOpen = true, clicked = 0, closed = 0;
+    function eventSurface() {
+      const target = new EventTarget();
+      return {
+        addEventListener:target.addEventListener.bind(target),
+        dispatchEvent:event => target.dispatchEvent(new Event(event.type, {bubbles:event.bubbles,cancelable:event.cancelable})),
+      };
+    }
+    const skip = {disabled,getClientRects:() => visible ? [{}] : [],click() { clicked++; guideOpen = false; }};
+    const dialog = {dispatchEvent:() => true,close() { closed++; modal = false; }};
+    // Window and document deliberately have separate EventTargets: events
+    // dispatched at window do not propagate down to document in a browser.
+    const window = eventSurface();
+    const document = {...eventSurface(),
+      createEvent:() => ({initEvent(type, bubbles, cancelable) { Object.assign(this, {type,bubbles,cancelable}); }}),
+      querySelector(selector) {
+        if (selector === 'dialog[open]') return modal ? dialog : null;
+        if (selector === '.guide-show:not(dialog) .guide-skip') return guideOpen ? skip : null;
+        assert.fail('Unexpected selector: ' + selector);
+      },
+      querySelectorAll(selector) { assert.equal(selector, 'dialog[open]'); return modal ? [dialog] : []; },
+    };
+    runInNewContext(listener, {window,document});
+    return {back:() => runInNewContext(script, {window,document}),get clicked() {return clicked;},get closed() {return closed;}};
+  }
+  const guide = scenario();
+  assert.equal(guide.back(), true, 'the page consumes native Back while an illustrated guide is visible');
+  assert.equal(guide.clicked, 1, 'Back uses the real guide skip control');
+  assert.equal(guide.back(), false, 'after the guide closes, native history may handle the next Back');
+  assert.equal(guide.clicked, 1);
+  const modal = scenario({modal:true});
+  assert.equal(modal.back(), true);
+  assert.equal(modal.closed, 1, 'the modal closes first');
+  assert.equal(modal.clicked, 0, 'Back cannot skip a guide behind a modal');
+  assert.equal(modal.back(), true);
+  assert.equal(modal.clicked, 1, 'the next Back can now skip the guide');
+  for (const options of [{visible:false},{disabled:true}]) {
+    const unavailable = scenario(options);
+    assert.equal(unavailable.back(), false);
+    assert.equal(unavailable.clicked, 0);
+  }
 });
 
 test('the built app is served at /tv.apk, so a Fire TV can download it with Downloader', async () => {

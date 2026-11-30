@@ -42,6 +42,9 @@ html.mobile-deck #dialog-content .room-settings > button[type="submit"] { positi
 /* The bar at the top of a phone: the game's name on one line, however long. */
 .mobile-deck .game.player-only .game-top .screen-identity, .mobile-deck .game.player-only .game-top .screen-identity > div { min-width: 0; }
 .mobile-deck .game.player-only .game-top .screen-mode-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A status caption can yield width to the Captain/After Hours badges instead
+   of adding another header line above a short phone's gameplay controls. */
+.mobile-deck .game.player-only .game-top .phase-caption { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Pop-ups on a phone are as tall as they need to be, up to the whole screen, and scroll inside; the main
    button (Join the room, Save settings) stays at the bottom of the pop-up where a thumb finds it. */
@@ -253,8 +256,10 @@ html.mobile-deck .phone-home-host .text-button { min-height: 44px; padding: 0 4p
 /* In a room the game's bar is the only bar at the top of the phone: no site header above it in the lobby, while
    waiting or at the finish. */
 html.mobile-deck body.playing > .header { display: none; }
-/* The bar's Home button is a full-size thumb target (#app outranks the phone-wide 42px button rule). */
-html.mobile-deck #app .game .game-top .game-controls > [data-action="leave"] { min-height: 44px; min-width: 44px; }
+/* Keep Safety and Home together so adding a report control does not consume a
+   second row above the player's answers. Both remain full-size thumb targets. */
+html.mobile-deck .game.player-only .game-top .game-controls { flex-shrink: 0; flex-wrap: nowrap; }
+html.mobile-deck #app .game .game-top .game-controls > :is([data-action="leave"], [data-action="room-safety"]) { min-height: 44px; min-width: 44px; }
 
 /* The phone home's install offer sits above the hosting line, full width like the Join card. */
 html.mobile-deck .phone-home-install { width: 100%; }

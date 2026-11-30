@@ -222,9 +222,9 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     for(const key of plain.keys){const view=await plain.state(key);assert.equal(view.party.afterDark,false);if(view.party.hand)hands.push(...view.party.hand);}
     assert.ok(hands.length>0&&hands.every(card=>family.has(card)&&!adult.has(card)),'the family room deals family cards only');
     // Switched on by the host.
-    const setup=await request('',undefined,{...base,mode:'tracks',afterDark:true},201);
+    const setup=await request('',undefined,{...base,mode:'tracks',afterDark:true,adultConfirmed:true},201);
     const path='/'+setup.code;const keys=[];
-    for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'Adult '+i},201)).key);
+    for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'Adult '+i,adultConfirmed:true},201)).key);
     let now=await request(path,setup.host);
     assert.equal(now.afterDark,true,'the lobby says so');
     await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase},204);
@@ -252,9 +252,9 @@ test('After Hours covers Punchline, Fill the Blank, Spot the Bluff, Same Page an
   for(const card of adult.afterHoursCards)assert.ok(card.length<=60&&!/[.?!]$/.test(card),card);
   await liveServer(async({request})=>{
     for(const [mode,pool] of Object.entries(pools))for(const afterDark of [false,true]){
-      const setup=await request('',undefined,{mode,playStyle:'individual',category:'mixed',format:'mixed',count:3,seconds:0,...(afterDark&&{afterDark})},201);
+      const setup=await request('',undefined,{mode,playStyle:'individual',category:'mixed',format:'mixed',count:3,seconds:0,...(afterDark&&{afterDark,adultConfirmed:true})},201);
       const path='/'+setup.code;const keys=[];
-      for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'P'+i},201)).key);
+      for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'P'+i,adultConfirmed:afterDark},201)).key);
       let now=await request(path,setup.host);
       assert.equal(now.afterDark,afterDark||undefined,mode+' lobby flag');
       await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase,lobbyVersion:now.lobbyVersion},204);
@@ -277,9 +277,9 @@ test('Floor Time After Hours: the host switches it on, the room shows an 18+ deb
   const adultPremises=new Set(afterHoursDebates.map(d=>d.premise));
   await liveServer(async({request})=>{
     for(const afterDark of [false,true]){
-      const setup=await request('',undefined,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0,...(afterDark&&{afterDark})},201);
+      const setup=await request('',undefined,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0,...(afterDark&&{afterDark,adultConfirmed:true})},201);
       const path='/'+setup.code;const keys=[];
-      for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'P'+i},201)).key);
+      for(let i=0;i<4;i++)keys.push((await request(path+'/join',undefined,{name:'P'+i,adultConfirmed:afterDark},201)).key);
       let now=await request(path,setup.host);
       assert.equal(now.afterDark,afterDark||undefined,'lobby flag');
       await request(path+'/advance',setup.host,{game:now.game,index:now.index,phase:now.phase,lobbyVersion:now.lobbyVersion},204);

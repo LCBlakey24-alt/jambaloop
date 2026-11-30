@@ -1,0 +1,116 @@
+name: Fire TV signed release candidate
+
+# Produces a GitHub Actions artifact only. It never replaces /tv.apk or submits to Amazon.
+# Configure the owner's permanent keystore and certificate pin before dispatching.
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 'Full 40-character SHA of the reviewed current main commit'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fire-tv-signed-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+      - name: Require the reviewed current main commit
+        env:
+          JAMBALOOP_RELEASE_SHA: ${{ inputs.source_sha }}
+        run: |
+          [[ "$JAMBALOOP_RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Use a full lowercase commit SHA.' >&2; exit 1; }
+          JAMBALOOP_MAIN_SHA=$(git ls-remote origin refs/heads/main | cut -f1)
+          test "$JAMBALOOP_RELEASE_SHA" = "$JAMBALOOP_MAIN_SHA" || { echo 'The requested source is not current main. Review the new head before building.' >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$JAMBALOOP_RELEASE_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          # Do not persist signing-related Gradle state in a shared cache.
+          cache-disabled: true
+      - name: Check source safeguards
+        run: |
+          python3 fire-tv-app/check/LauncherArtworkCheck.py
+          python3 fire-tv-app/check/ReleasePackageCheckTest.py
+          javac -d fire-tv-app/build/check fire-tv-app/app/src/main/java/com/rookiequest/jambaloop/PageRecovery.java fire-tv-app/check/PageRecoveryCheck.java
+          java -cp fire-tv-app/build/check com.rookiequest.jambaloop.PageRecoveryCheck
+      - name: Restore the owner's signing material to temporary storage
+        env:
+          FIRE_TV_KEYSTORE_BASE64: ${{ secrets.FIRE_TV_KEYSTORE_BASE64 }}
+          FIRE_TV_STORE_PASSWORD: ${{ secrets.FIRE_TV_STORE_PASSWORD }}
+          FIRE_TV_KEY_ALIAS: ${{ secrets.FIRE_TV_KEY_ALIAS }}
+          FIRE_TV_KEY_PASSWORD: ${{ secrets.FIRE_TV_KEY_PASSWORD }}
+          FIRE_TV_CERT_SHA256: ${{ vars.FIRE_TV_CERT_SHA256 }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+          import re
+          names = ['FIRE_TV_KEYSTORE_BASE64', 'FIRE_TV_STORE_PASSWORD', 'FIRE_TV_KEY_ALIAS', 'FIRE_TV_KEY_PASSWORD', 'FIRE_TV_CERT_SHA256']
+          missing = [name for name in names if not os.environ.get(name)]
+          if missing:
+              raise SystemExit('Missing release configuration: ' + ', '.join(missing))
+          pin = os.environ['FIRE_TV_CERT_SHA256'].replace(':', '').strip().lower()
+          if not re.fullmatch(r'[0-9a-f]{64}', pin):
+              raise SystemExit('FIRE_TV_CERT_SHA256 must be the public SHA-256 certificate fingerprint.')
+          if os.environ['FIRE_TV_KEY_ALIAS'].lower() == 'androiddebugkey':
+              raise SystemExit('A debug key cannot be used for a release.')
+          try:
+              data = base64.b64decode(os.environ['FIRE_TV_KEYSTORE_BASE64'], validate=True)
+          except (ValueError, base64.binascii.Error):
+              raise SystemExit('The configured keystore is not valid single-line base64.')
+          if not data:
+              raise SystemExit('The configured release keystore is empty.')
+          key = Path(os.environ['RUNNER_TEMP']) / 'jambaloop-release-key.jks'
+          descriptor = os.open(key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+          with os.fdopen(descriptor, 'wb') as output:
+              output.write(data)
+          with open(os.environ['GITHUB_ENV'], 'a') as output:
+              output.write(f'FIRE_TV_KEYSTORE={key}\n')
+          print('Release configuration present; private key restored to temporary storage.')
+          PY
+      - name: Build the signed release
+        working-directory: fire-tv-app
+        env:
+          FIRE_TV_STORE_PASSWORD: ${{ secrets.FIRE_TV_STORE_PASSWORD }}
+          FIRE_TV_KEY_ALIAS: ${{ secrets.FIRE_TV_KEY_ALIAS }}
+          FIRE_TV_KEY_PASSWORD: ${{ secrets.FIRE_TV_KEY_PASSWORD }}
+          FIRE_TV_WEB_ORIGIN: ${{ vars.FIRE_TV_WEB_ORIGIN }}
+        run: gradle clean assembleRelease writeReleaseMetadata -PrequireReleaseSigning=true --no-daemon --no-configuration-cache
+      - name: Verify package, signature, alignment and provenance
+        env:
+          FIRE_TV_CERT_SHA256: ${{ vars.FIRE_TV_CERT_SHA256 }}
+        run: |
+          python3 fire-tv-app/check/ReleasePackageCheck.py \
+            --apk fire-tv-app/app/build/outputs/apk/release/app-release.apk \
+            --metadata fire-tv-app/app/build/reports/release-metadata.json \
+            --build-tools "$ANDROID_HOME/build-tools/34.0.0" --kind signed \
+            --report fire-tv-app/build/reports/signed-verification.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jambaloop-fire-tv-signed-candidate-${{ inputs.source_sha }}
+          path: |
+            fire-tv-app/app/build/outputs/apk/release/app-release.apk
+            fire-tv-app/app/build/reports/release-metadata.json
+            fire-tv-app/build/reports/signed-verification.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/jambaloop-release-key.jks"

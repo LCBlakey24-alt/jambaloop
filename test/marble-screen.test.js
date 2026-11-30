@@ -21,7 +21,7 @@ function surface(t, {agent = 'AFTKA Silk/120', width = 960, touch = 0, search = 
   const doc = {
     documentElement:{classList:{toggle:(name,on) => on ? classes.add(name) : classes.delete(name)}},
     querySelector:selector => selector === 'meta[name="viewport"]' ? viewport : null,
-    querySelectorAll:() => buttons,
+    querySelectorAll:selector => selector === 'dialog[open]' ? [] : buttons,
     activeElement:buttons[0],
   };
   const env = {

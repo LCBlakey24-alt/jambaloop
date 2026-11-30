@@ -1,4 +1,4 @@
-// A deploy or restart no longer ends a game (issue #41). A real TV page and a real phone page are mid-question
+// A real TV page and a real phone page are mid-question (issue #41)
 // when the server stops; a new server starts on the same address; the TV gives back its sealed copy of the
 // room and both screens carry on with the same question, the phone's answer still in, and nobody rejoins.
 // A completed Game Night result and a queued game's chosen settings/private quiz survive the same handover.
@@ -8,6 +8,8 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { keepRoom, openKept, sealingKey } from '../room-handover.js';
+import { partySettings } from '../public/game-night.js';
 
 const port = Number(process.env.RESTORE_PORT) || 32140;
 const site = 'http://127.0.0.1:' + port;
@@ -20,6 +22,118 @@ async function startServer(build) {
   return child;
 }
 const stop = async child => { if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); } };
+
+async function legacyAfterHoursFixture(marble) {
+  const create = await fetch(site + '/api/rooms', {method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({...partySettings('punchline'),seconds:0,afterDark:true,adultConfirmed:true})});
+  assert.equal(create.status, 201, await create.clone().text());
+  const made = await create.json();
+  const path = site + '/api/rooms/' + made.code;
+  const headers = {'x-game-key':made.host};
+  if (marble) {
+    const current = await (await fetch(path, {headers})).json();
+    const enter = await fetch(path + '/marble/enter', {method:'POST',headers:{...headers,'content-type':'application/json'},
+      body:JSON.stringify({game:current.game,lobbyVersion:current.lobbyVersion})});
+    assert.equal(enter.status, 200, await enter.text());
+  }
+  const response = await fetch(path + '/keep', {headers});
+  assert.equal(response.status, 200, await response.clone().text());
+  const copy = await response.json();
+  // Reproduce a copy made before declarations existed. This isolated server's
+  // public test key seals the fixture; no production key or API is involved.
+  const key = sealingKey(env.ROOM_SEAL_KEY);
+  const legacy = openKept(key, copy.room, copy.faces).room;
+  delete legacy.contentSafetyState;
+  const sealed = keepRoom(key, legacy);
+  return {marble,session:{code:made.code,key:made.host,host:true},
+    copy:{code:made.code,revision:legacy.revision,room:sealed.room,faces:sealed.faces,digest:sealed.digest}};
+}
+
+async function checkAfterHoursRecovery(browser, fixture, errors) {
+  const label = fixture.marble ? 'marble' : 'main';
+  const context = await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  try {
+    await context.addInitScript(({session,copy}) => {
+      if (sessionStorage.getItem('recovery-browser-fixture')) return;
+      sessionStorage.setItem('recovery-browser-fixture', 'set');
+      sessionStorage.setItem('quizmas-session', JSON.stringify(session));
+      sessionStorage.setItem('jambaloop-room-keep', JSON.stringify(copy));
+      sessionStorage.setItem('jambaloop-welcomed', session.code);
+    }, fixture);
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(label + ' recovery: ' + error.message));
+    const posts = [];
+    let failedPolls = 0;
+    page.on('request', request => {
+      if (request.url() === site + '/api/rooms/restore' && request.method() === 'POST') posts.push(request.postDataJSON());
+    });
+    page.on('response', response => {
+      if (response.url().startsWith(site + '/api/rooms/' + fixture.session.code) && [404,503].includes(response.status())) failedPolls++;
+    });
+    await page.goto(site + (fixture.marble ? '/marble-preview/room.html?tv' : '/?tv'));
+    const declaration = page.locator('dialog.safety-confirmation[open]');
+    await declaration.waitFor({timeout:15000});
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].adultConfirmed, undefined, label + ': recovery never declares consent automatically');
+    assert.equal(await declaration.locator('[data-safety-cancel]').evaluate(button => button === document.activeElement), true);
+    await page.keyboard.press('Enter'); // the declaration starts on its cancel control
+    const notice = page.locator('.room-recovery-notice');
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Saved room recovery paused/);
+    const retry = notice.locator('[data-recovery-retry]');
+    const home = notice.locator('[data-recovery-home]');
+    assert.equal(await retry.evaluate(button => button === document.activeElement), true, label + ': retry receives focus after declining');
+    // Exercise the real shared remote handler on both TV pages, with no mouse.
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await home.evaluate(button => button === document.activeElement), true, label + ': the remote reaches Return home');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await retry.evaluate(button => button === document.activeElement), true, label + ': the remote returns to Retry');
+    for (const control of [retry,home]) {
+      const reachable = await control.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.width >= 44 && rect.height >= 44 && rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight
+          && button.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+      });
+      assert.ok(reachable, label + ': recovery controls fit the TV and are not covered');
+    }
+    const pollsBefore = failedPolls;
+    const until = Date.now() + 12000;
+    while (failedPolls < pollsBefore + 2 && Date.now() < until) await pause(100);
+    assert.ok(failedPolls >= pollsBefore + 2, label + ': the real room client continued polling while recovery was paused');
+    assert.equal(posts.length, 1, label + ': polling cannot submit another restore after decline');
+    assert.equal(await declaration.count(), 0, label + ': polling cannot reopen the declaration');
+    assert.equal(await retry.evaluate(button => button === document.activeElement), true, label + ': paused polling preserves the focused recovery control');
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('jambaloop-room-keep')).room), fixture.copy.room,
+      label + ': the stored legacy copy survives decline');
+    await page.screenshot({path:'browser-screenshots/room-restore-after-hours-' + label + '-paused.png'});
+    await page.keyboard.press('Enter'); // explicitly review the declaration again
+    await declaration.waitFor();
+    assert.equal(await notice.count(), 0, label + ': the paused notice gives way to the declaration');
+    assert.equal(posts.length, 2);
+    assert.equal(posts[1].adultConfirmed, undefined);
+    await declaration.locator('input[type="checkbox"]').check();
+    const restored = page.waitForResponse(response => response.url() === site + '/api/rooms/restore' && response.status() === 201);
+    await declaration.locator('button[type="submit"]').click();
+    await restored;
+    await page.locator(fixture.marble ? '#room:not([hidden])' : '.game.host-screen').first().waitFor({timeout:15000});
+    assert.deepEqual(posts.map(body => body.adultConfirmed), [undefined,undefined,true]);
+    assert.ok(posts.every(body => body.room === fixture.copy.room), label + ': every attempt uses the exact saved copy');
+    assert.equal(await notice.count(), 0);
+    assert.equal(await declaration.count(), 0);
+    const current = await fetch(site + '/api/rooms/' + fixture.session.code, {headers:{'x-game-key':fixture.session.key}});
+    assert.equal(current.status, 200);
+    const state = await current.json();
+    assert.equal(state.afterDark, true);
+    assert.equal(state.contentSafety.adultConfirmed, true, label + ': the recovered server records the explicit declaration');
+    const keptSession = await page.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));
+    assert.equal(keptSession.code, fixture.session.code);
+    assert.equal(keptSession.key, fixture.session.key);
+    await page.screenshot({path:'browser-screenshots/room-restore-after-hours-' + label + '-resumed.png'});
+    console.log('PASS: ' + label + ' TV keeps its legacy After Hours copy on decline, exposes remote-accessible retry/home, and restores only after explicit approval.');
+  } finally {
+    await context.close();
+  }
+}
 
 const firstBuild = 'aaaaaaaaaaaa';
 let server = await startServer(firstBuild);
@@ -235,6 +349,16 @@ try {
   await driver.screenshot({path:'browser-screenshots/marble-restore-phone.png'});
   assert.deepEqual(errors,[]);
   console.log('PASS: an open marble TV recovered its running heat after restart; phones kept their marbles and could spend their remaining charges.');
+  await raceTV.context().close();
+  await driver.context().close();
+
+  // An older After Hours room must pause safely for a new declaration on both
+  // host clients. Use the actual restore endpoint after a real server restart.
+  const legacyFixtures = [await legacyAfterHoursFixture(false),await legacyAfterHoursFixture(true)];
+  await stop(server);
+  server = await startServer('bbbbbbbbbbbb');
+  for (const fixture of legacyFixtures) await checkAfterHoursRecovery(browser, fixture, errors);
+  assert.deepEqual(errors, [], 'no page errors during either recovery declaration flow');
 } finally {
   await browser.close();
   await stop(server);

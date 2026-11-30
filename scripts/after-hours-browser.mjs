@@ -45,8 +45,8 @@ const measureTvBadge=page=>page.evaluate(()=>{const b=document.querySelector('.t
 try{
   for(const mode of games)for(const afterDark of [true,false]){
     const timed=mode==='punchline'&&!afterDark;
-    const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark}),...(timed&&{phaseTimers:{write:180}})});
-    const keys=[];for(const name of ['Ada','Bo','Cy','Di'])keys.push((await api('/'+made.code+'/join',null,{name})).key);
+    const made=await api('',null,{...partySettings(mode),seconds:0,...(afterDark&&{afterDark,adultConfirmed:true}),...(timed&&{phaseTimers:{write:180}})});
+    const keys=[];for(const name of ['Ada','Bo','Cy','Di'])keys.push((await api('/'+made.code+'/join',null,{name,adultConfirmed:afterDark})).key);
     const ctx=await browser.newContext({viewport:{width:1280,height:720}});
     await ctx.addInitScript(({code,key})=>{sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));sessionStorage.setItem('jambaloop-welcomed',code);},{code:made.code,key:made.host});
     const tv=await ctx.newPage();tv.on('pageerror',e=>errors.push(mode+': '+e.message));

@@ -1,5 +1,7 @@
 import {answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
+import {publicInfo} from './public-info.js';
+import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks } from './result-ranks.js';
@@ -97,6 +99,23 @@ const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(secon
   .json({ error: 'Reconnecting to this room…', restoring: true });
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
+app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));
+app.get('/privacy', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/privacy.html', import.meta.url))));
+app.get('/support', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/support.html', import.meta.url))));
+
+// This declaration is an explicit group/entrant acknowledgement, not proof of
+// age. Actual age-verification requirements remain a store-release decision.
+function adultConfirmationNeeded(res, room, body, needed, scope = 'group') {
+  if (!needed || body?.adultConfirmed === true || scope === 'group' && room?.contentSafetyState?.adultConfirmed === true) return false;
+  res.status(409).json({adultConfirmationRequired: scope, error: scope === 'player'
+    ? 'After Hours is for adults aged 18 and over. Confirm your age before joining this room.'
+    : 'Confirm that everyone in this room is aged 18 or over and agrees to After Hours.'});
+  return true;
+}
+
+function acceptAdultConfirmation(room, body, needed) {
+  if (needed && body?.adultConfirmed === true) ensureContentSafety(room).adultConfirmed = true;
+}
 
 // After Hours for the whole night: the switch on the game carousel. A game chosen without its full setup
 // form (from the carousel, the playlist or a quick replay) starts in After Hours when it has grown-up prompts
@@ -145,6 +164,7 @@ function readSettings(body = {}) {
   if (customQuiz !== null) {
     if (!fixedQuestionModes.includes(mode)) return;
     try { quiz = validateQuiz(customQuiz); } catch { return; }
+    if (customQuizSafetyIssue(quiz)) return;
   }
   if (!difficulties.some(([id]) => id === difficulty) || (quiz && questionDifficulty!=='mixed')) return;
   // The adults-only prompts exist for a named set of party games and must be asked for explicitly.
@@ -238,12 +258,14 @@ app.post('/api/rooms', async (req, res) => {
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
   const settings = readSettings(req.body);
   if (!settings) return res.status(400).json({ error: 'Choose a game mode, category, question count and timer.' });
+  if (adultConfirmationNeeded(res, undefined, req.body, settings.afterDark)) return;
   const seenQuestions = deviceHistory(req.body);
   if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
   let code;
   do { code = String(randomInt(100000, 1000000)); } while (rooms.has(code));
   const host = token();
   const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], entries: [], pace: 'game', played: 0, version: 0, completed: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
+  acceptAdultConfirmation(room, req.body, settings.afterDark);
   resetGame(room, settings);
   if (req.body?.marblePreview === true) room.marble = newMarbleRoom();
   // Lobby-first hosting: the room opens on a game carousel the captain drives.
@@ -284,6 +306,8 @@ app.post(restorePath, express.json({ limit: '4mb' }), async (req, res) => {
   }
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
   const room = kept.room;
+  if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight)) return;
+  acceptAdultConfirmation(room, req.body, room.afterDark || room.afterHoursNight);
   reviveRoom(room, kept.sealedAt);
   rooms.set(kept.code, room);
   try { room.qr = await QRCode.toDataURL(room.joinUrl, { margin: 2, width: 220 }); }
@@ -311,7 +335,7 @@ app.use('/api/rooms/:code', (req, res, next) => {
     if (room.phase === 'question' && clockExpired(room)) reveal(room);
     touchPlayer(room, key);
   }
-  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain'].includes(req.path)) {
+  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
   }
   next();
@@ -329,6 +353,99 @@ app.get('/api/rooms/:code/recap', (_req, res) => {
   const {room, member} = res.locals;
   if (!member) return res.status(403).json({error:'Join the room to view its recap.'});
   res.json({game:room.game, revision:room.revision, night:publicNightResults(room, {full:true})});
+});
+
+app.get('/api/rooms/:code/content-safety', (_req, res) => {
+  const details = contentSafetyDetails(res.locals.room, res.locals.key);
+  if (!details) return res.status(403).json({error: 'Join the room to open room safety.'});
+  res.json(details);
+});
+
+app.post('/api/rooms/:code/content-report', (req, res) => {
+  const {room, key} = res.locals;
+  const result = submitContentReport(room, key, req.body);
+  if (result.error) return res.status(result.status).json({error: result.error});
+  // Only managers and the reporter need a safety update. The other players
+  // are not told who reported something or what the report contains.
+  room.revision++;
+  for (const [client, clientKey] of room.clients) {
+    if (clientKey === key || controlsRoom(room, clientKey)) sendState(room, clientKey, client);
+  }
+  res.status(result.status).json({reportId: result.reportId});
+});
+
+function removePlayerPhoto(room, playerId) {
+  const player = [...room.players.values(), ...room.waiting.values()].find(entry => entry.id === playerId);
+  if (!player || !room.avatars?.has(playerId)) return false;
+  const url = `/api/rooms/${room.code}/avatar/${playerId}`;
+  room.avatars.delete(playerId);
+  // Historical score rows and phase snapshots can also hold this avatar URL.
+  // Remove those references so a client does not reuse its cached old image.
+  const seen = new Set();
+  const scrub = value => {
+    if (!value || typeof value !== 'object' || seen.has(value) || Buffer.isBuffer(value)) return;
+    seen.add(value);
+    if (value instanceof Map || value instanceof Set) { for (const item of value.values()) scrub(item); return; }
+    if (!Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return;
+    if (value.avatar === url) delete value.avatar;
+    for (const item of Object.values(value)) scrub(item);
+  };
+  scrub(room);
+  delete room.kept;
+  delete room.keptFaces;
+  return true;
+}
+
+// A safety reset intentionally discards scores, the queue and its recap too.
+// Reconstruct from a small allowlist so a new game cannot retain an old custom
+// quiz, answer, drawing or hidden phase-specific copy of the reported content.
+function clearReportedGame(room, removePlayerId) {
+  stopDeadline(room);
+  for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
+  clearEstimateTimers(room);
+  const players = new Map([...room.players, ...room.waiting]);
+  const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
+  if (removedKey) {
+    players.delete(removedKey);
+    room.avatars?.delete(removePlayerId);
+    room.lastSeen.delete(removedKey);
+    room.liveConnections.delete(removedKey);
+    for (const [client, clientKey] of room.clients) {
+      if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
+    }
+  }
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState']
+    .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
+  const game = room.game + 1;
+  const revision = room.revision;
+  const captain = players.has(room.captain) ? room.captain : players.keys().next().value;
+  const theme = room.theme;
+  const lobbyVersion = room.lobbyVersion ?? 0;
+  for (const name of Object.keys(room)) delete room[name];
+  Object.assign(room, kept, {game, revision, captain, players, waiting: new Map(), answers: new Map(), seen: new Set(),
+    night: {queue: [], entries: [], pace: 'game', played: 0, version: 0, completed: 0, results: [], standings: []},
+    updated: Date.now(), lobbyVersion});
+  // Keep only each player's profile; game-specific fields may hold old answers.
+  for (const [key, player] of players) players.set(key, Object.fromEntries(['id', 'name', 'avatar', 'returning']
+    .filter(name => player[name] !== undefined).map(name => [name, player[name]])));
+  ensureContentSafety(room).adultConfirmed = false;
+  resetGame(room, readSettings({mode: 'classic', category: 'mixed', count: 5, seconds: 0, theme}));
+  room.picker = {mode: 'classic', version: 0};
+  room.gathering = false;
+  return true;
+}
+
+app.post('/api/rooms/:code/content-resolve', (req, res) => {
+  const {room, key} = res.locals;
+  const result = resolveContentReport(room, key, req.body, report => {
+    if (report.action === 'remove-photo') return removePlayerPhoto(room, report.playerId);
+    if (report.action === 'clear-game') return clearReportedGame(room);
+    if (report.action === 'remove-player') return clearReportedGame(room, report.playerId);
+    return false;
+  });
+  if (result.error) return res.status(result.status).json({error: result.error});
+  publish(room);
+  res.sendStatus(204);
 });
 
 // The preview reuses the site's trusted invite origin, including the LAN
@@ -351,7 +468,7 @@ async function sendMarble(room, key, res) {
   }
   // Another controller can start or leave the room during QR encoding.
   if (!room.marble) return res.status(409).json({active:false, error:'Marble Race has closed. Return to the games-night lobby.'});
-  const state = marbleSnapshot(room, key);
+  const state = {...marbleSnapshot(room, key), game: room.game, contentSafety: publicContentSafety(room, key)};
   if (state.racers.length > 4) {
     // A full grid repeats course and skin metadata across twelve rows. On a
     // busy LAN, negotiate compression without changing any physics readings.
@@ -478,6 +595,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
+    contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount,
     bank: waiting ? undefined : publicBank(room, key),
@@ -796,6 +914,9 @@ app.post('/api/rooms/:code/join', (req, res) => {
   if (!name || name.length > 24 || /[\p{Cc}\p{Bidi_Control}]/u.test(name)) {
     return res.status(400).json({ error: 'Enter a nickname of up to 24 characters with no control characters.' });
   }
+  const nameIssue = textSafetyIssue(name);
+  if (nameIssue) return res.status(400).json({error: 'Please choose a different nickname.', code: nameIssue.code});
+  if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch.
   if (room.players.size + room.waiting.size >= maximumPlayers(room.mode)) return res.status(409).json({ error: 'This room is full.' });
   if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
@@ -823,6 +944,9 @@ app.post('/api/rooms/:code/join', (req, res) => {
     room.players.set(key, player);
     room.captain ??= key;
   } else room.waiting.set(key, player);
+  // A new unconfirmed entrant to a family room invalidates any previous group
+  // declaration before grown-up prompts can next be selected or loaded.
+  if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
   touchPlayer(room, key);
   room.updated = Date.now();
   res.status(201).json({ key });
@@ -882,6 +1006,9 @@ function notifyPlayers(room, recipients) {
   }
 }
 app.post('/api/rooms/:code/party', (req, res) => {
+  if (!res.locals.member) return res.status(403).json({error: 'Join the room to continue.'});
+  const issue = textSafetyIssue(req.body?.text, {family: !res.locals.room.afterDark});
+  if (issue) return res.status(400).json({error: issue.message, code: issue.code});
   const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);
   if (message) return res.status(status).json({ error: message });
   if (status === 204 && ['party-write', 'party-vote'].includes(res.locals.room.phase)) {
@@ -1671,6 +1798,9 @@ app.post('/api/rooms/:code/playlist', (req, res) => {
   if (game !== room.game || version !== room.night.version) return res.status(409).json({ error: 'The lineup changed. Open it again to see the latest games.' });
   const planned = prepareNightPlaylist(room, req.body, {readSettings, groupSize, capacityError});
   if (planned.error) return res.status(planned.status).json({error:planned.error});
+  const adultQueue = planned.entries.some(entry => withAfterHoursNight(room, {...entry.settings, mode: entry.mode}).afterDark === true);
+  if (adultConfirmationNeeded(res, room, req.body, adultQueue)) return;
+  acceptAdultConfirmation(room, req.body, adultQueue);
   Object.assign(room.night, {queue:planned.queue, entries:planned.entries, pace:planned.pace});
   room.night.version++;
   publish(room);
@@ -1686,6 +1816,8 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   }
   const next = prepareNightNext(room, {readSettings, withAfterHoursNight, groupSize, capacityError});
   if (next.error) return res.status(next.status).json({error:next.error});
+  if (adultConfirmationNeeded(res, room, req.body, next.settings.afterDark)) return;
+  acceptAdultConfirmation(room, req.body, next.settings.afterDark);
   room.night.queue.shift();
   room.night.entries?.shift();
   room.night.played++;
@@ -1705,9 +1837,11 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   const body = req.body?.useRoomQuiz === true && room.customQuiz ? { ...req.body, customQuiz: room.customQuiz } : req.body;
   const settings = readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings or saved quiz.' });
+  if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
   const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
   if (tooMany) return res.status(409).json({ error: tooMany });
   const picked = Boolean(room.picker);
+  acceptAdultConfirmation(room, req.body, settings.afterDark);
   resetGame(room, settings);
   // Choosing a game closes the lobby's game carousel.
   room.picker = undefined;
@@ -1824,6 +1958,9 @@ app.post('/api/rooms/:code/after-hours', (req, res) => {
   const { on, game } = req.body ?? {};
   if (typeof on !== 'boolean') return res.status(400).json({ error: 'Choose on or off.' });
   if (!['lobby', 'finished'].includes(room.phase) || game !== room.game) return res.status(409).json({ error: 'Switch After Hours between games.' });
+  if (adultConfirmationNeeded(res, room, req.body, on)) return;
+  acceptAdultConfirmation(room, req.body, on);
+  if (!on && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
   room.afterHoursNight = on;
   // A game already chosen in the lobby follows the switch too (its prompts are drawn when it starts).
   if (room.phase === 'lobby' && !room.picker && afterHoursModes.includes(room.mode) && Boolean(room.afterDark) !== on) {
@@ -1858,8 +1995,11 @@ app.post('/api/rooms/:code/rematch', (req, res) => {
     : { ...room.settings, afterDark: room.afterHoursNight };
   const settings = body?.sameGame === true ? again : readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings.' });
+  if (customQuizSafetyIssue(settings.customQuiz)) return res.status(400).json({error: 'Please review the wording in this saved quiz.'});
+  if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
   const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
   if (tooMany) return res.status(409).json({ error: tooMany });
+  acceptAdultConfirmation(room, req.body, settings.afterDark);
   room.game++;
   resetGame(room, settings);
   // "Choose another game": straight back to the carousel, on the game just played.

@@ -189,10 +189,13 @@ try {
   const guest = await screen({viewport:{width:320, height:568}, isMobile:true, hasTouch:true},
     {code:session.code, key:racers[0].key, host:false});
   const active = [];
-  for (const page of [host, guest]) {
+  for (const [index, page] of [host, guest].entries()) {
     await page.goto(site + '/marble-preview/room.html?room=' + session.code, {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('main').dataset.phase === 'lobby');
+    await page.screenshot({path:join(output, 'marble-room-header-' + (index ? 'phone' : 'tv') + '.png')});
     await reachable(page, '[data-marble-guide]');
+    await reachable(page, '#room-safety');
+    assert.equal(await page.getByRole('button', {name:'Room safety',exact:true}).count(), 1);
     await page.locator('[data-marble-guide]').click();
     active.push(await playing(page));
   }

@@ -48,7 +48,12 @@ async function checkLayout(page, width, height, fixture) {
     };
     const driver = document.querySelector('.race-driver-view');
     const controls = [...document.querySelectorAll('.race-question button, .race-powers button, .race-phone [data-action="clock"]')];
-    return { driver: rect(driver), controls: controls.map(rect), width: innerWidth, height: innerHeight,
+    const roomControls = [...document.querySelectorAll('.game-top :is([data-action="room-safety"], [data-action="leave"])')].map(element => {
+      const box = rect(element);
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return {...box, reachable:hit === element || element.contains(hit)};
+    });
+    return { driver: rect(driver), controls: controls.map(rect), roomControls, width: innerWidth, height: innerHeight,
       scroll: document.documentElement.scrollWidth, canvas: driver.querySelector('canvas')?.clientWidth };
   }, fixture);
   const suffix = fixture ? '-long-question' : '';
@@ -56,6 +61,10 @@ async function checkLayout(page, width, height, fixture) {
   assert.equal(layout.controls.length, 9, 'Four answers, pass, three powers and captain pause');
   assert.ok(layout.driver.height > 0 && layout.canvas > 0, 'A real driver viewport occupies space');
   assert.ok(layout.scroll <= width + 1);
+  assert.equal(layout.roomControls.length, 2, 'Safety and Home remain available during the race');
+  for (const control of layout.roomControls) {
+    assert.ok(control.width >= 44 && control.height >= 44 && control.reachable, 'Room control remains a reachable thumb target: ' + JSON.stringify(control));
+  }
   for (const control of layout.controls) {
     assert.ok(control.width >= 24 && control.height >= 24, JSON.stringify(control));
     assert.ok(control.x >= -1 && control.y >= -1 && control.bottom <= height + 1 &&

@@ -4,15 +4,17 @@ For the official store release route, the current build/signing gaps and a draft
 [Fire TV Appstore preparation](../docs/FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md).
 
 A small Android TV app: it opens the Jambaloop website full screen, set up as the TV (`?tv`), so the page is
-laid out at 1280 wide and scaled to the television. The games all run on the website, so the app does not need
-updating when the games change.
+laid out at 1280 wide and scaled to the television. The game runs on the website; native changes need a new
+APK, and material web changes must remain consistent with the store listing, privacy information and rating.
 
 - **Remote:** up, down, left and right move between buttons; OK presses; the menu button returns to the Jambaloop
-  home screen; Back goes back (and leaves the app from the home screen).
+  home screen; Back first requests closure of an open web dialog, then goes back through page history
+  (and leaves the app if there is no page history).
 - **Sound** plays without having to press anything first.
-- **Built by GitHub:** `.github/workflows/fire-tv-app.yml` builds a debug test APK and an unsigned release
-  candidate on every change to this folder. The release candidate needs the existing app's signing key before
-  it can be installed as an update; see **Build and signing** below.
+- **Built by GitHub:** `.github/workflows/fire-tv-app.yml` builds and verifies separate debug and unsigned
+  artifacts. `.github/workflows/fire-tv-release.yml` can build a signed candidate from the reviewed current
+  main commit after the owner configures a permanent keystore and certificate pin. It does not submit to
+  Amazon or replace the website download. See [Release setup and acceptance](RELEASE.md).
 - **Download:** the current build is served by the site itself at `/tv.apk` (`public/tv.apk`, copied from the
   build artifact of the commit that added it; replace it when the app changes).
 - **Staying steady (since source version 1.2):** display, font and remote changes never restart the app. If Fire OS
@@ -27,9 +29,13 @@ updating when the games change.
 - **Native launcher artwork (source version 1.3):** the current two-player emblem and Jambaloop lettering fill
   an opaque 16:9 tile. Both the application and launch activity expose a banner and icon. The television-mode
   icon is rectangular too, so a Fire OS launcher that uses the ordinary icon gets the same wide artwork.
-- **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.3
-  (version code 4), including the 1.2 recovery changes. The new source has not been installed on a real stick.
-  Publish only after signing with the existing key, verifying the certificate, and testing the update on the stick.
+- **Release preparation (source version 1.4):** repeatable signed builds, certificate/identity checks, a
+  configurable HTTPS website origin, and native Back handling for web dialogs. Website-specific screens can
+  consume a cancellable `jambaloop-native-back` event. A stalled page gets at most 750 ms before native Back
+  takes over. This needs physical-device verification.
+- **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.4
+  (version code 5), including the 1.2 recovery and 1.3 artwork changes. The new source has not been installed
+  on a real stick. A website deployment does not update that APK or an existing installation.
 
 ## Launcher artwork
 
@@ -64,16 +70,33 @@ References:
 
 ## Build and signing
 
-Use Java 17, Gradle 8.9 and Android SDK 34, as configured in the workflow:
+Use Java 17, Gradle 8.9, Android SDK 34 and Build Tools 34.0.0, as configured in the workflows:
 
 ```sh
 cd fire-tv-app
-gradle assembleDebug assembleRelease --no-daemon
+gradle assembleDebug assembleRelease writeReleaseMetadata --no-daemon
 ```
 
-The workflow uploads `jambaloop-fire-tv` for disposable debug testing and `jambaloop-fire-tv-unsigned-release`
-for signing. The latter contains `app-release-unsigned.apk`; it cannot be installed until signed. No keystore
-is committed, imported or persisted by this workflow, and no release signing configuration is present.
+Without signing environment variables, the normal workflow uploads `jambaloop-fire-tv-debug-test` for
+disposable testing and `jambaloop-fire-tv-unsigned-release` for inspection/signing. The latter contains
+`app-release-unsigned.apk`; it cannot be installed. Each artifact includes a verification report linking it
+to the checked-out commit, package identity, version and SDK settings. A debug build is never a store release.
+
+The release signing configuration reads only these environment variables:
+
+- `FIRE_TV_KEYSTORE`: absolute path to the owner's keystore, outside the repository.
+- `FIRE_TV_STORE_PASSWORD`, `FIRE_TV_KEY_ALIAS`, `FIRE_TV_KEY_PASSWORD`: the matching private credentials.
+
+All four values are required if any are supplied. Add `-PrequireReleaseSigning=true` to require signing;
+the build then fails if credentials are absent rather than silently producing an unsigned artifact. CI also
+requires `FIRE_TV_CERT_SHA256`, the expected public certificate fingerprint, before it labels an APK signed.
+The full setup and Windows commands are in [RELEASE.md](RELEASE.md). No key is generated by either workflow.
+
+`FIRE_TV_WEB_ORIGIN` optionally changes the site at build time. It must be an HTTPS origin without credentials,
+an explicit port, path, query or fragment. The default remains `https://jambaloop-family-test.onrender.com`.
+The compiled host allowlist and home address come from that same value; arbitrary external navigation is
+not enabled. The public build metadata records the selected origin. Changing it needs a new APK and a check
+of room/session continuity across origins.
 
 On 29 November 2026, the served `public/tv.apk` was inspected as:
 
@@ -90,29 +113,26 @@ build generates a different development key and cannot update the existing insta
 the APK is public verification material, not the private key. The original key is not available in the current
 documented build configuration, so `public/tv.apk` is deliberately unchanged by the artwork fix.
 
-Once the owner has configured that existing keystore, align and sign the release candidate using Android
-build tools, then verify the signer before copying anything to `public/tv.apk`:
+That missing development key is **not automatically a blocker to a first Appstore release**. Amazon applies
+its own developer-account signature to Android binaries it distributes. Establish a permanent release key
+for the upload build, then separately test migration from the older sideloaded installation. Different
+signatures can require uninstalling the old build before installing from Amazon, which removes its local
+app data. Do not describe a new debug key or a new release key as a seamless update to the old APK.
 
-```sh
-zipalign -f 4 app-release-unsigned.apk app-release-aligned.apk
-apksigner sign --ks /secure/path/existing-keystore --out app-release.apk app-release-aligned.apk
-apksigner verify --verbose --print-certs app-release.apk
-```
-
-Keep the key and passwords outside the repository. Confirm the fingerprint above, package ID and version
-code 4, then test an update over the existing installation on the owner's Fire TV Stick. Check the Home and
-Apps tiles, Settings entry, remote navigation, sound, and returning to an active room. A website deployment
-alone cannot change an already installed APK's artwork.
+For any deliberate future replacement of `/tv.apk`, verify the intended distribution signer and test the
+installation/migration path first. The signed-candidate workflow intentionally does not overwrite it.
 
 [Android app-signing documentation](https://developer.android.com/studio/publish/app-signing)
 
+[Amazon app signatures](https://developer.amazon.com/docs/app-submission/understanding-submission#amazon-app-signatures)
+
 ## Installing on a Fire TV Stick
 
-Works on Fire TV devices that run Fire OS (Android based). The newest sticks that run Vega OS cannot install
-Android apps; use the Silk browser and `/?tv` there instead.
+This Android package targets compatible Fire OS devices. Actual support must follow testing and Appstore
+device selection. Vega OS requires a separate VPKG build; no Vega version or browser fallback is verified here.
 
-Checked against the owner's stick on 28 November 2026: a Fire TV Stick HD (1st generation) on Fire OS 7.7, which
-is Android based, so the app installs (not yet tried on it).
+The project notes identify the owner's device as a Fire TV Stick HD (1st generation) on Fire OS 7.7.
+That identifies a Fire OS test target; it does not establish acceptance of the current 1.4 source.
 
 1. Install the free **Downloader** app from the Amazon Appstore (search for "Downloader"). It has to be installed
    first, or it is missing from the list in step 3.
@@ -123,5 +143,5 @@ is Android based, so the app installs (not yet tried on it).
    Choose Done (not Open) if you want Downloader to offer to delete the download afterwards; it is tiny either way.
 5. Jambaloop is now with your apps: press and hold the home button, choose Apps, and move it to the front.
 
-The current download is the existing development-signed 1.1 build. An update download will be published only
-after it has been signed with the same key and tested; the unsigned CI candidate is not that download.
+The current download is the existing development-signed 1.1 build. A replacement needs a verified signing
+and installation plan; the unsigned CI candidate and new debug-test artifact are not that download.

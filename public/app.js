@@ -1,4 +1,5 @@
 import {onlyTvMovesOn} from './captain-controls.js';
+import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -39,6 +40,7 @@ import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
+import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
@@ -909,7 +911,7 @@ function openDialog(mode, value, gameMode, quizId) {
           <label class="button outline small file-button">Choose photo<input data-selfie type="file" accept="image/*" aria-label="Choose photo"></label>
           <button type="button" class="button outline small" data-action="clear-selfie" hidden>Remove photo</button>
         </div>
-        <small class="photo-privacy">Your photo is optional and only visible to players who have joined the same room.</small>
+        <small class="photo-privacy">Your photo is optional and only visible to players who have joined the same room. <a href="/privacy">Privacy details</a></small>
       </details>
       <p class="error" role="alert"></p>
       <button class="button primary join-room-submit" type="submit">Join the room ${icons('arrow-up-right')}</button>
@@ -947,7 +949,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <li>Host a game in the TV browser or connect a laptop to the TV. Choose a game mode and create a room.</li>
     <li>On each phone, scan the QR code or open the same site and enter the room code and a nickname.</li>
     <li>Start when everyone has joined. Tap answers on your phone. Board Race assigns teams automatically, and anyone on the active team can roll.</li>
-    </ol><div class="actions"><button class="button primary" data-action="host">Host a game</button><button class="button outline" data-action="practice">Practice answers</button></div>`;
+    </ol><div class="actions"><button class="button primary" data-action="host">Host a game</button><button class="button outline" data-action="practice">Practice answers</button><a class="button outline" href="/support">Help and support</a><a class="button outline" href="/privacy">Privacy</a></div>`;
   }
   content.querySelector('h2').id = 'dialog-title';
   if (!dialog.open) dialog.showModal();
@@ -957,16 +959,21 @@ function openDialog(mode, value, gameMode, quizId) {
   }
 }
 
-async function api(path, body, key = session?.key) {
+async function api(path, body, key = session?.key, adultRetry = false) {
+  const requestSession = session;
   const headers = key ? { 'x-game-key': key } : {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const response = await fetch('/api/rooms' + path, { method: body === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) });
   noteBuild(watchBuild, response);
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    const error = new Error(body.error ?? 'Could not connect. Please try again.');
+    const result = await response.json().catch(() => ({}));
+    if (!adultRetry && body && session === requestSession && ['group','player'].includes(result.adultConfirmationRequired)) {
+      const confirmed = await confirmAdultAccess(result.adultConfirmationRequired);
+      if (confirmed && session === requestSession) return api(path, {...body, adultConfirmed:true}, key, true);
+    }
+    const error = new Error(result.error ?? 'Could not connect. Please try again.');
     error.status = response.status;
-    error.restoring = body.restoring === true;
+    error.restoring = result.restoring === true;
     throw error;
   }
   if (response.status !== 204) return response.json();
@@ -992,6 +999,7 @@ document.addEventListener('input', event => { if (event.target.closest?.('#join-
 let pendingJoin;
 
 function startSession(next) {
+  closeRoomSafety();
   promptReader.cancel();
   stream?.abort();
   stream = undefined;
@@ -1033,6 +1041,7 @@ function startSession(next) {
 }
 
 function leave() {
+  closeRoomSafety();
   closeWelcome();
   promptReader.cancel();
   closeGuide();
@@ -1590,6 +1599,7 @@ function render(s) {
     ${host && s.mode !== 'bank' && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
+    <button class="button outline small room-safety-open" data-action="room-safety" aria-label="Room safety${s.contentSafety?.openReports ? ', ' + s.contentSafety.openReports + ' open reports' : ''}">${host ? icons('shield-check', 'host-compact-icon') : ''}<span>${host ? 'Room safety' : s.isCaptain ? 'Safety' : 'Report'}${s.contentSafety?.openReports ? ' (' + s.contentSafety.openReports + ')' : ''}</span></button>
     <button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div>${host ? '<p class="small-host-note" role="note"><strong>This phone is acting as the TV.</strong> For a group, host on a laptop plugged into your TV instead.</p>' : ''}</div>
     <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>${connectionMessage(navigator.onLine)}</div>
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
@@ -2257,18 +2267,28 @@ async function chooseMarble(button) {
 }
 
 // ---- The TV's sealed copy of its room (room-handover.js on the server) ----
-// The TV holds the latest copy, in memory and in storage, and gives it back if the server restarts, so a
-// deploy never ends a game. Only the TV asks for it; phones just wait while it is brought back.
-const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response));
+// The TV holds the latest copy, in memory and in storage, and offers it back after a server restart.
+// Only the TV asks for it; phones wait while the room recovers or the host reviews After Hours.
+const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response), confirmAdultAccess);
 
 function askForKeep() {
-  if (state && !reconnecting) keeper.ask();
+  if (state && !reconnecting) {
+    clearRoomRecoveryNotice(app);
+    keeper.ask();
+  }
 }
 
 function bringBack(current) {
   return keeper.restore(current, result => {
-    if (result === 'expired') connectionError(Object.assign(new Error('Room not found. Check the code and try again.'), {status:404}), current);
-    else if (result === 'restored') { nextConnect = 0; refresh(); }
+    if (result === 'confirmation-required') {
+      showRoomRecoveryNotice(app, {
+        onRetry:() => { if (session === current && keeper.retryConfirmation(current)) bringBack(current); },
+        onHome:() => { if (session === current) leave(); },
+      });
+    } else if (result === 'expired') {
+      clearRoomRecoveryNotice(app);
+      connectionError(Object.assign(new Error('Room not found. Check the code and try again.'), {status:404}), current);
+    } else if (result === 'restored') { clearRoomRecoveryNotice(app); nextConnect = 0; refresh(); }
   });
 }
 
@@ -3026,6 +3046,13 @@ document.addEventListener('click', async event => {
   if (action === 'close') return dialog.close();
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
+  if (action === 'room-safety' && session && state) {
+    const current = session;
+    return openRoomSafety({api:(path, body) => {
+      if (session !== current) return Promise.reject(new Error('This room is no longer open on this device.'));
+      return api('/' + current.code + path, body, current.key);
+    }, onChange:() => session === current ? refresh() : undefined});
+  }
   if (action === 'install-app') return promptInstall();
   // A player leaving mid-game is asked first: the Home button sits beside the timer.
   if (action === 'leave') {
@@ -3254,6 +3281,16 @@ connectSketchPainter(async data=>{
 });
 
 dialog.addEventListener('close', () => { stopScan?.(); stopScan = undefined; content.querySelector('video')?.pause(); });
+window.addEventListener('jambaloop-native-back', event => {
+  // Illustrated/reduced-motion guides use a section rather than an HTML dialog.
+  // Let a real modal close first; otherwise skip the visible guide through its
+  // existing control so the shared room and its soundtrack advance together.
+  if (document.querySelector('dialog[open]')) return;
+  const skip = document.querySelector('.guide-show:not(dialog) .guide-skip');
+  if (!skip || !skip.getClientRects().length || skip.disabled) return;
+  event.preventDefault();
+  skip.click();
+});
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || dialog.open || session || !homeSelected) return;
   const id = homeSelected;

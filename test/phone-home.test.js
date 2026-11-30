@@ -77,7 +77,7 @@ test('app.js shows the phone home on phones only, before the launcher, and joins
   assert.match(app, /if \(action === 'join' && button\.dataset\.scan && canScan\(\)\) \{\n\s+openDialog\('join'\);\n\s+return content\.querySelector\('\[data-action="scan-start"\]'\)\?\.click\(\);/);
 });
 
-test('phone-only CSS: the launcher hides behind the phone home, the site header leaves the room, Home is 44px', () => {
+test('phone-only CSS: the launcher hides behind the phone home, the site header leaves the room, inputs stay readable', () => {
   const block = css.slice(css.indexOf('/* ===== Phone home and less chrome in the room'));
   assert.ok(block.length > 100, 'the phone home block is appended to phone-simple.css');
   // Everything is scoped to the phone layout, except keeping the phone home hidden everywhere else.
@@ -91,9 +91,9 @@ test('phone-only CSS: the launcher hides behind the phone home, the site header 
   assert.match(block, /html\.mobile-deck body:has\(\[data-home-shell\]\.phone-home-on\) > \.header \{ display: none; \}/);
   // In a room: no site header above the game's own bar (lobby, waiting, finished and the connecting screen).
   assert.match(block, /html\.mobile-deck body\.playing > \.header \{ display: none; \}/);
-  // Home in the game bar: at least 44px, and specific enough to beat the phone-wide 42px button rule.
-  assert.match(block, /html\.mobile-deck #app \.game \.game-top \.game-controls > \[data-action="leave"\] \{ min-height: 44px; min-width: 44px; \}/);
-  assert.match(read('public/mobile-deck.css'), /\.mobile-deck :is\(#dialog-content,\.game,\.hero\) \.button \{[^}]*min-height: 42px/, 'the rule it has to beat');
+  // Actual Home/Safety target size and hit areas are checked in the real
+  // browser by phone-home-browser.mjs and race-driver-browser.mjs. A literal
+  // selector-string check cannot verify the cascade or a covered control.
   // The inputs are 16px or more, so iPhones do not zoom in when they are tapped.
   assert.match(block, /#home-player-name \{ min-height: 52px; font-size: 18px; \}/);
 });

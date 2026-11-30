@@ -56,7 +56,7 @@ async function checkFit(page,label) {
     const {scrollWidth,scrollHeight}=document.documentElement;
     const issues=[];
     if (scrollWidth>innerWidth+1 || scrollHeight>innerHeight+1) issues.push('document '+scrollWidth+'×'+scrollHeight);
-    const controls=document.querySelectorAll('#room button, #room a[href]');
+    const controls=document.querySelectorAll('main > header button, #room button, #room a[href]');
     for (const element of controls) {
       if (!element.getClientRects().length) continue;
       const {left,top,right,bottom,width,height}=element.getBoundingClientRect();
@@ -67,6 +67,7 @@ async function checkFit(page,label) {
     }
     return issues;
   });
+  if (problems.length && output) await page.screenshot({path:join(output,'layout-failure-'+label.replace(/[^a-z0-9]+/gi,'-')+'.png')});
   assert.deepEqual(problems,[],label);
 }
 

@@ -116,7 +116,9 @@ async function fitPhone(page,label){
     });
     return {width:innerWidth,scrollWidth:root.scrollWidth,bad:rows.filter(row=>row.width<43.5||row.height<43.5)};
   });
-  assert.ok(layout.scrollWidth<=layout.width+1&&!layout.bad.length,'Phone controls '+label+' '+JSON.stringify(layout));
+  const controlsFit=layout.scrollWidth<=layout.width+1&&!layout.bad.length;
+  if(!controlsFit)await shot(page,label+'-controls');
+  assert.ok(controlsFit,'Phone controls '+label+' '+JSON.stringify(layout));
   // A hand can scroll internally. Every inspector/action control must still
   // scroll into view and remain reachable rather than being clipped by a shell.
   for(const button of await page.locator('.ct-card-inspector button:visible,.ct-phone-actions button:visible,.ct-replay button:visible').all()){

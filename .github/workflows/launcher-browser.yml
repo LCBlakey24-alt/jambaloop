@@ -257,7 +257,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: bank bank-presentation card-table
+            suites: card-table bank bank-presentation
           - group: Party
             suites: fork same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

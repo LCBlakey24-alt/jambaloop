@@ -21,7 +21,7 @@ import {startForkRound, advanceFork, submitFork, publicFork, advanceForkWhenRead
 import {startSamePageRound, advanceSamePage, submitSamePage, publicSamePage, advanceSamePageWhenReady} from './same-page.js';
 import {startSpotlightGame,advanceSpotlight,submitSpotlight,publicSpotlight} from './spotlight-wheel.js';
 import {startBrainGame,advanceBrain,submitBrain,publicBrain} from './brain-ladder.js';
-import {startTopAnswersRound,advanceTopAnswers,submitTopAnswers,publicTopAnswers} from './top-answers.js';
+import {startTopAnswersRound,advanceTopAnswers,advanceTopAnswersWhenReady,submitTopAnswers,publicTopAnswers} from './top-answers.js';
 import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} from './rare-find.js';
 import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} from './shade-game.js';
 import {startLook,advanceLook,expireLook,submitLook,publicLook} from './dont-look.js';
@@ -492,6 +492,7 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'shade') return advanceShadeWhenReady(room, publish);
   if (room.mode === 'bloodmoon') return bloodmoonWhenReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
+  if (room.mode === 'topanswers') return advanceTopAnswersWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);
   if (!['party-write', 'party-vote'].includes(room.phase)) return false;

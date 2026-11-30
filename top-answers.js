@@ -178,9 +178,18 @@ export function submitTopAnswers(room,key,data,publish) {
   const current=voting?p.votes:p.predictions;
   if(current.has(key))return [409,'Your answer is already locked.'];
   current.set(key,data.option);
-  if(current.size&&current.size===eligible(room,current))advanceTopAnswers(room,publish);
-  else publish(room);
+  if(!advanceTopAnswersWhenReady(room,publish))publish(room);
   return [204];
+}
+
+/** Everyone still here has voted or predicted. Also called when presence changes,
+ * so a player leaving after everyone else has answered does not stall the round. */
+export function advanceTopAnswersWhenReady(room,publish) {
+  const p=room.party;
+  if(p?.type!=='topanswers'||!['top-poll','top-guess'].includes(room.phase))return false;
+  const current=room.phase==='top-poll'?p.votes:p.predictions;
+  if(!current.size||current.size!==eligible(room,current))return false;
+  return advanceTopAnswers(room,publish);
 }
 
 export function publicTopAnswers(room,key) {

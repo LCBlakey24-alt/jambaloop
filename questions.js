@@ -8,6 +8,7 @@ import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { reviewedEasyReplay } from './verified-easy-replay-2026-11-29.js';
 import { reviewedSupplyNovember30 } from './verified-supply-2026-11-30.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
+import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 import { extraChoiceQuestions, extraBooleanQuestions } from './question-expansion-v2.js';
 import { difficultyQuestions } from './difficulty-questions.js';
 import { estimates, orders } from './extra-questions.js';
@@ -561,6 +562,16 @@ for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSu
   }
 }
 export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedChessSourceFor(prompt);
+// Every authored multiple-choice row the shared selectors can serve, before any
+// reviewed wrong answers are applied. Read-only, for content audits and tests.
+export const choiceRowsForAudit = () => [
+  ...Object.entries(banks).flatMap(([category, rows]) =>
+    rows.map(row => ({ from: 'bank', category, level: row.difficulty, row: [...row] }))),
+  ...Object.entries(difficultyQuestions).flatMap(([edition, rows]) =>
+    rows.map(row => ({ from: 'edition', edition, category: row[0], level: row.difficulty, row: row.slice(1) }))),
+  ...Object.entries(boardExpert).filter(([, formats]) => formats.choice)
+    .map(([category, formats]) => ({ from: 'board-expert', category, level: 6, row: [...formats.choice] })),
+];
 export const questionCategories = Object.keys(banks);
 
 // Inspect each authored variant before the live selector deduplicates it.
@@ -689,7 +700,7 @@ function formatQuestion(id, format, row, difficulty = row.difficulty) {
     }
     return { ...base, options, correct: sequence.map(item => options.indexOf(item)) };
   }
-  const options = shuffle([correct, ...rest]);
+  const options = shuffle([correct, ...reviewedDistractors(prompt, correct, rest)]);
   return { ...base, options, correct: options.indexOf(correct) };
 }
 

@@ -89,8 +89,8 @@ test('each new row can be selected as the sole unseen quiz and exact-grade Board
 
 test('So Close Easy gains all 37 estimates and prioritises each unseen addition before any repeat', () => {
   const pool = makeSoCloseQuestions('mixed', 10000, new Set(), false, 'easy');
-  assert.equal(pool.length, 77);
-  assert.equal(pool.filter(q => !newPrompts.has(q.prompt)).length, 40);
+  assert.ok(pool.length >= 77, 'later reviewed packs may extend the Easy pool');
+  assert.ok(pool.filter(q => !newPrompts.has(q.prompt)).length >= 40, 'the pre-existing supply remains available');
   assert.equal(pool.filter(q => newPrompts.has(q.prompt)).length, 37);
   for (const row of entries.filter(row => row.type === 'estimate')) {
     for (const historyKey of [prompt => prompt, questionHistoryId]) {
@@ -103,7 +103,8 @@ test('So Close Easy gains all 37 estimates and prioritises each unseen addition 
   }
   const seen = new Set(pool.map(q => questionHistoryId(q.prompt)));
   const replay = makeSoCloseQuestions('mixed', 10000, seen, false, 'easy');
-  assert.equal(replay.length, 77);
+  assert.equal(replay.length, pool.length);
+  assert.deepEqual(new Set(replay.map(q => q.prompt)), new Set(pool.map(q => q.prompt)));
   assert.ok(replay.every(q => q.difficulty <= 2));
 });
 

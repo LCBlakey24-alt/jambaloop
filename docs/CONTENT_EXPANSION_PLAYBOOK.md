@@ -2,11 +2,13 @@
 
 **Applies to:** all future Rookie Quest Games / Jambaloop feature and polish pull requests.
 
+**Latest content review:** [30 November 2026 — content depth and game audit](CONTENT_DEPTH_REVIEW_2026-11-30.md), with actual assembled counts, per-edition update dates and regression evidence. Reproduce the inventory with `node scripts/content-inventory.mjs`. Earlier batches below are historical additions, not current totals.
+
 ## Product principles
 
 Jambaloop should not become a game people can memorise after a few evenings. Every substantial feature, gameplay or visual-quality iteration should assess content needs **at the same time as code changes**, adding fresh well-written entries to the relevant banks. A pure security hotfix can be exempt, but must not introduce bad content merely to meet a quota.
 
-**All new content must be original**, suitable for family play and reviewed for the intended age range. Never copy the distinctive questions, scripts or set dressings of existing television game shows.
+**All new content must be original** and reviewed for its intended age range. Family content stays suitable for family play. The explicitly approved After Hours editions stay separate, opt-in and labelled 18+, following their existing content rules. Never copy the distinctive questions, scripts or set dressings of existing television game shows.
 
 ## Content types and locations
 
@@ -29,7 +31,7 @@ Jambaloop should not become a game people can memorise after a few evenings. Eve
 2. Add a batch of original entries, preferably several per affected genre, and document exactly how many. Do not inflate the numbers with trivial rewordings of the same answer.
 3. Check each real-world factual claim against a reliable source. Source metadata can be added to the verified bank **only after the source is actually checked**. New v2 evergreen questions are *editorially authored*, **not independently source-verified**.
 4. Run `node --test` including `test/content-expansion-v2.test.js`. The new content audit rejects duplicates inside batches, malformed answers, missing topics, out-of-bounds numerical answers, and incomplete board difficulty maps.
-5. Run responsive browser tests. At desktop widths >= 1100px and height >= 700px, all 17 game tiles should be visible without scrolling; smaller screens intentionally paginate to keep controls readable.
+5. Run responsive browser tests against the current explicit catalogue in `released-games.js` and `public/game-config.js`, including the standalone Marble Race entry. Check TV layouts at 1280×720 and 1920×1080, landscape tablet, and 320px phones; keep the carousel and paginated smaller-screen grid usable as the catalogue grows.
 6. Play a representative full game using actual phones and a host TV, including unusual accents, duplicate names, reconnections, three rounds in one game night, and rematches.
 7. Record remaining uncertainties and review decisions in the draft pull request; do not claim that automated validity checks prove every trivia answer is factually correct.
 

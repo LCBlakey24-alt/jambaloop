@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {queuedSettings} from '../public/game-night.js';
 
 const site=process.env.SITE||'http://127.0.0.1:3000';
-const shots=process.env.SHOTS||'/tmp/jambaloop-play-controls';
+const shots=process.env.SHOTS||'browser-screenshots';
 await mkdir(shots,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
 const errors=[];
@@ -48,9 +48,11 @@ try{
  form=await settings(estimate);assert.equal(await form.locator('[name="seconds"]').inputValue(),'90');
  await form.locator('[name="timerEnabled"]').selectOption('off');
  await form.locator('[name="category"]').selectOption('nba');
- await form.locator('[data-supply-note]').filter({hasText:'No questions'}).waitFor();
- assert.equal(await form.getByRole('button',{name:'Save settings',exact:true}).isDisabled(),true);
+ await form.locator('[data-supply-note]').filter({hasText:'3 questions available'}).waitFor();
+ assert.equal(await form.getByRole('button',{name:'Save settings',exact:true}).isDisabled(),false);
+ assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),['3'],'The newly filled topic offers its real pool size');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy','No harder automatic fallback');
+ await estimate.phone.screenshot({path:shots+'/play-controls-nba-easy-phone.png'});
  await form.locator('[name="category"]').selectOption('mixed');
  await form.getByRole('button',{name:'Save settings',exact:true}).waitFor();
  await estimate.phone.screenshot({path:shots+'/estimate-settings-phone.png'});
@@ -90,9 +92,12 @@ try{
  await form.locator('[name="questionDifficulty"] option[value="hard"][disabled]').waitFor({state:'attached'});
  await form.locator('[name="rareScoring"]').selectOption('room');
  await form.locator('[name="questionDifficulty"] option[value="hard"]:not([disabled])').waitFor({state:'attached'});
- await form.locator('[name="questionDifficulty"]').selectOption('hard');await save(form);
+ await form.locator('[name="questionDifficulty"]').selectOption('hard');
+ await form.locator('[data-supply-note]').filter({hasText:'5 questions available'}).waitFor();
+ assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),['3','5']);
+ await form.locator('[name="count"]').selectOption('5');await save(form);
  assert.equal((await rare.state()).rareScoring,'room');assert.equal((await rare.state()).questionDifficulty,'hard');
- assert.ok((await rare.state()).total<=4,'Only the four authored Hard room prompts are offered');
+ assert.equal((await rare.state()).total,5,'The five authored Hard room prompts are offered without panel substitution');
 
  const potato=await roomFor({...queuedSettings('potato','club')});
  form=await settings(potato);
@@ -112,5 +117,5 @@ try{
  }
 
  assert.deepEqual(errors,[]);
- console.log('PASS: TV and 320px phone timer settings, 90-second retention, strict empty-topic feedback, timed expiry/pause, untimed estimation and Catch Up, source-preserving Rare Find bands, Potato practice, and untimed Quiz Race/Symbol Dash Pass.');
+ console.log('PASS: TV and 320px phone timer settings, 90-second retention, strict topic supply, timed expiry/pause, untimed estimation and Catch Up, source-preserving Rare Find bands, Potato practice, and untimed Quiz Race/Symbol Dash Pass.');
 }finally{await browser.close();}

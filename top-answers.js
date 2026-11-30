@@ -5,6 +5,7 @@ import {v2Topanswers} from './creative-expansion-v2.js';
 import {topanswersV4} from './creative-expansion-v4.js';
 import {topanswersV5} from './creative-expansion-v5.js';
 import {topanswersV6} from './creative-expansion-v6.js';
+import {familyReplayTopAnswers} from './family-replay-expansion.js';
 
 // Original, subjective questions. Popularity is only measured from this room's actual choices.
 // No external audience, prior poll percentages or fabricated survey scores are implied.
@@ -94,12 +95,20 @@ export const topAnswersPrompts=Object.freeze([
   ...topanswersV4.map(row=>ask(...row)),
   ...topanswersV5.map(row=>ask(...row)),
   ...topanswersV6.map(row=>ask(...row)),
+  ...familyReplayTopAnswers.map(row=>ask(...row)),
 ]);
 
 export function chooseTopAnswersPrompt(seen=new Set()) {
-  const fresh=topAnswersPrompts.filter(p=>!seen.has(p.historyId)&&!seen.has('topanswers:'+p.prompt));
-  const pool=fresh.length?fresh:topAnswersPrompts;
-  return pool[randomInt(pool.length)];
+  const recency=new Map([...seen].map((entry,index)=>[entry,index]));
+  // Unseen prompts have recency -1, ahead of every replay. Once exhausted,
+  // use the oldest eligible prompt and honour both old text and device IDs.
+  const ranked=topAnswersPrompts.map(prompt=>({prompt,last:Math.max(
+    recency.get(prompt.historyId)??-1,recency.get('topanswers:'+prompt.prompt)??-1,
+    recency.get(prompt.prompt)??-1,
+  )}));
+  const oldest=Math.min(...ranked.map(item=>item.last));
+  const pool=ranked.filter(item=>item.last===oldest);
+  return pool[randomInt(pool.length)].prompt;
 }
 
 const shuffleChoices=options=>{
@@ -114,10 +123,13 @@ const shuffleChoices=options=>{
 const eligible=(room,submissions)=>[...room.players.keys()].filter(key=>submissions.has(key)||isConnected(room,key)).length;
 
 export function startTopAnswersRound(room,publish) {
+  room.seen??=new Set();
   const original=chooseTopAnswersPrompt(room.seen);
   // Prevent fixed A/B/C/D positions from influencing the group's own survey.
   const prompt={...original,options:shuffleChoices(original.options)};
-  room.seen.add('topanswers:'+prompt.prompt);
+  room.seen.delete(prompt.prompt);
+  room.seen.delete('topanswers:'+prompt.prompt);
+  room.seen.delete(prompt.historyId);
   room.seen.add(prompt.historyId);
   room.party={type:'topanswers',prompt, votes:new Map(),predictions:new Map(),counts:null,results:null,roundEarned:null};
   room.phase='top-poll';

@@ -1,5 +1,6 @@
 import { comparisonsNovember29 } from './more-less-pack-2026-11-29.js';
 import { comparisonsEasyNovember29 } from './more-less-pack-easy-2026-11-29.js';
+import { comparisonsNovember30 } from './more-less-reviewed-2026-11-30.js';
 // The values are published approximations, not live statistics. Question wording
 // names the measurement and source where definitions can affect the comparison.
 const nasa = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
@@ -34,4 +35,5 @@ export const comparisons = [
   {id:'mass-ounce-troy-ordinary', difficulty:5, direction:'less', prompt:'Which ounce weighs less on the same scale?', options:[{label:'One troy ounce',value:31.103},{label:'One avoirdupois ounce',value:28.350}], unit:'grams', source:nistUnits, reviewedOn:reviewed},
   ...comparisonsNovember29,
   ...comparisonsEasyNovember29,
+  ...comparisonsNovember30,
 ];

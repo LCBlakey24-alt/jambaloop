@@ -36,16 +36,23 @@ test('strict bands apply before freshness, exhaustion and mixed-format interleav
   assert.equal(makeQuestions('mixed',15,new Set(),'choice',false,'family','hard').length,0,'no source substitution');
 });
 
-test('So Close filters preferred measurements and fallback without escaping an empty specialist band',()=>{
+test('So Close filters preferred measurements and fallback without escaping a thin specialist band',()=>{
   for(const band of ['easy','medium','hard']){
     const all=makeSoCloseQuestions('mixed',10000,new Set(),false,band);
     assert.ok(all.length>=40);
     assert.ok(all.every(row=>inQuestionBand(row.difficulty,band)));
     assert.ok(makeSoCloseQuestions('mixed',15,new Set(all.map(row=>row.prompt)),false,band).every(row=>inQuestionBand(row.difficulty,band)));
   }
-  assert.equal(makeSoCloseQuestions('nba',5,new Set(),false,'easy').length,0);
+  const nbaEasy=makeSoCloseQuestions('nba',5,new Set(),false,'easy');
+  assert.equal(nbaEasy.length,3,'the formerly empty band now contains three reviewed estimates');
+  assert.ok(nbaEasy.every(row=>row.category==='nba'&&inQuestionBand(row.difficulty,'easy')));
+  assert.equal(new Set(nbaEasy.map(row=>row.prompt)).size,3,'asking for five must not duplicate or escape the band');
+  const nbaReplay=makeSoCloseQuestions('nba',5,new Set(nbaEasy.map(row=>row.prompt)),false,'easy');
+  assert.deepEqual(new Set(nbaReplay.map(row=>row.prompt)),new Set(nbaEasy.map(row=>row.prompt)),'exhaustion stays in the same band');
   assert.deepEqual(settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'}).counts,[2]);
-  assert.equal(settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'}).valid,false);
+  const nbaSettings=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
+  assert.equal(nbaSettings.valid,true);
+  assert.deepEqual(nbaSettings.counts,[3]);
   assert.deepEqual(settingsOptions({mode:'showdown',category:'general',format:'order',questionDifficulty:'hard'}).counts,[1]);
   for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,0);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });

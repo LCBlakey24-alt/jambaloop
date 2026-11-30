@@ -1,0 +1,1347 @@
+{
+  "generatedAt": "2026-11-30T18:05:19.588Z",
+  "countingRules": [
+    "Family and After Hours are separate selectable editions.",
+    "Prompt/card text is normalised for case, punctuation and spacing; similar ideas still require editorial review.",
+    "Shared trivia counts use current fact-identity deduplication; do not sum formats or bands to claim a unique total.",
+    "Mixed Bag here excludes Christmas and specialist packs; category coverage lists all named topics.",
+    "Reply cards and scenario pairings are separate from independently written prompts.",
+    "Calculated puzzle instances and animal/action combinations are reported separately from authored ideas.",
+    "Private quizzes and player answers are excluded from bundled-content totals."
+  ],
+  "creative": {
+    "punchline": {
+      "family": {
+        "rows": 312,
+        "uniqueText": 312
+      },
+      "afterHours": {
+        "rows": 180,
+        "uniqueText": 180
+      }
+    },
+    "cards": {
+      "family": {
+        "prompts": {
+          "rows": 303,
+          "uniqueText": 303
+        },
+        "replyCards": {
+          "rows": 358,
+          "uniqueText": 358
+        }
+      },
+      "afterHours": {
+        "prompts": {
+          "rows": 170,
+          "uniqueText": 170
+        },
+        "replyCards": {
+          "rows": 226,
+          "uniqueText": 226
+        }
+      }
+    },
+    "samepage": {
+      "family": {
+        "rows": 302,
+        "uniqueText": 302
+      },
+      "afterHours": {
+        "rows": 160,
+        "uniqueText": 160
+      }
+    },
+    "bluff": {
+      "family": {
+        "rows": 307,
+        "uniqueText": 307
+      },
+      "afterHours": {
+        "rows": 172,
+        "uniqueText": 172
+      }
+    },
+    "topanswers": {
+      "family": {
+        "rows": 302,
+        "uniqueText": 302
+      }
+    },
+    "tracks": {
+      "family": {
+        "good": {
+          "rows": 141,
+          "uniqueText": 141
+        },
+        "bad": {
+          "rows": 129,
+          "uniqueText": 129
+        }
+      },
+      "afterHours": {
+        "good": {
+          "rows": 124,
+          "uniqueText": 124
+        },
+        "bad": {
+          "rows": 124,
+          "uniqueText": 124
+        }
+      }
+    },
+    "debate": {
+      "family": {
+        "rows": 100,
+        "uniqueText": 100,
+        "matchups": 316
+      },
+      "afterHours": {
+        "rows": 62,
+        "uniqueText": 62,
+        "matchups": 388
+      }
+    },
+    "dontlook": {
+      "family": {
+        "rows": 324,
+        "uniqueText": 324
+      },
+      "decks": {
+        "Animals": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Food and drink": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Jobs": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Around the house": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Act it out": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Places": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Sport and games": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Backstage": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Out and about": {
+          "rows": 36,
+          "uniqueText": 36
+        }
+      }
+    },
+    "sketch": {
+      "total": {
+        "rows": 452,
+        "uniqueText": 452
+      },
+      "standalone": {
+        "rows": 212,
+        "uniqueText": 212
+      },
+      "combinations": {
+        "rows": 240,
+        "uniqueText": 240
+      },
+      "byDifficulty": {
+        "easy": {
+          "rows": 167,
+          "uniqueText": 167
+        },
+        "standard": {
+          "rows": 104,
+          "uniqueText": 104
+        },
+        "challenge": {
+          "rows": 181,
+          "uniqueText": 181
+        }
+      }
+    },
+    "brain": {
+      "calculatedInstances": 360,
+      "templates": 20,
+      "byLevel": [
+        {
+          "level": 1,
+          "instances": 36
+        },
+        {
+          "level": 2,
+          "instances": 36
+        },
+        {
+          "level": 3,
+          "instances": 36
+        },
+        {
+          "level": 4,
+          "instances": 36
+        },
+        {
+          "level": 5,
+          "instances": 36
+        },
+        {
+          "level": 6,
+          "instances": 36
+        },
+        {
+          "level": 7,
+          "instances": 36
+        },
+        {
+          "level": 8,
+          "instances": 36
+        },
+        {
+          "level": 9,
+          "instances": 36
+        },
+        {
+          "level": 10,
+          "instances": 36
+        }
+      ]
+    }
+  },
+  "factual": {
+    "sharedTrivia": {
+      "choice": {
+        "allLevels": 1148,
+        "easy": 450,
+        "medium": 461,
+        "hard": 239
+      },
+      "boolean": {
+        "allLevels": 570,
+        "easy": 220,
+        "medium": 211,
+        "hard": 139
+      },
+      "estimate": {
+        "allLevels": 146,
+        "easy": 75,
+        "medium": 45,
+        "hard": 26
+      },
+      "order": {
+        "allLevels": 141,
+        "easy": 82,
+        "medium": 37,
+        "hard": 22
+      },
+      "mixed": {
+        "allLevels": 2002,
+        "easy": 826,
+        "medium": 753,
+        "hard": 426
+      }
+    },
+    "soCloseAndWayOff": {
+      "allLevels": 230,
+      "easy": 78,
+      "medium": 71,
+      "hard": 81
+    },
+    "moreless": {
+      "comparisons": 65,
+      "byBand": {
+        "easy": 26,
+        "medium": 20,
+        "hard": 19
+      }
+    },
+    "rare": {
+      "room": {
+        "rows": 56,
+        "uniqueText": 56,
+        "byBand": {
+          "easy": 31,
+          "medium": 20,
+          "hard": 5
+        }
+      },
+      "panel": {
+        "rows": 15,
+        "uniqueText": 15,
+        "byBand": {
+          "easy": 11,
+          "medium": 4,
+          "hard": 0
+        }
+      }
+    },
+    "emptyTriviaCombinations": [],
+    "thinTriviaCombinations": [
+      {
+        "category": "general",
+        "name": "General Knowledge",
+        "format": "estimate",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "general",
+        "name": "General Knowledge",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "general",
+        "name": "General Knowledge",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "history",
+        "name": "History",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "boolean",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "news",
+        "name": "World News",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "estimate",
+        "band": "easy",
+        "available": 1
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "estimate",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "christmas",
+        "name": "Christmas",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "entertainment",
+        "name": "Entertainment",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "sports",
+        "name": "Sports",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "sports",
+        "name": "Sports",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "sports",
+        "name": "Sports",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "sports",
+        "name": "Sports",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "sports",
+        "name": "Sports",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "geography",
+        "name": "Geography",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "science",
+        "name": "Science & Nature",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "science",
+        "name": "Science & Nature",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "science",
+        "name": "Science & Nature",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "science",
+        "name": "Science & Nature",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "science",
+        "name": "Science & Nature",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "food",
+        "name": "Food & Drink",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "food",
+        "name": "Food & Drink",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "food",
+        "name": "Food & Drink",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "food",
+        "name": "Food & Drink",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "food",
+        "name": "Food & Drink",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "music",
+        "name": "Music",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "music",
+        "name": "Music",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "music",
+        "name": "Music",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "music",
+        "name": "Music",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "music",
+        "name": "Music",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "books",
+        "name": "Books & Stories",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "technology",
+        "name": "Technology",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "estimate",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "art",
+        "name": "Art & Design",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "games",
+        "name": "Games & Puzzles",
+        "format": "estimate",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "games",
+        "name": "Games & Puzzles",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "games",
+        "name": "Games & Puzzles",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "animals",
+        "name": "Animals",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "animals",
+        "name": "Animals",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "animals",
+        "name": "Animals",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "animals",
+        "name": "Animals",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "animals",
+        "name": "Animals",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "space",
+        "name": "Space & Astronomy",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "space",
+        "name": "Space & Astronomy",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "space",
+        "name": "Space & Astronomy",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "space",
+        "name": "Space & Astronomy",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "space",
+        "name": "Space & Astronomy",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "estimate",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "estimate",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "order",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "language",
+        "name": "Words & Language",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "maths",
+        "name": "Maths & Numbers",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "maths",
+        "name": "Maths & Numbers",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "maths",
+        "name": "Maths & Numbers",
+        "format": "order",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "football",
+        "name": "Football",
+        "format": "estimate",
+        "band": "easy",
+        "available": 1
+      },
+      {
+        "category": "football",
+        "name": "Football",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "football",
+        "name": "Football",
+        "format": "order",
+        "band": "easy",
+        "available": 1
+      },
+      {
+        "category": "football",
+        "name": "Football",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "nba",
+        "name": "NBA Basketball",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "nba",
+        "name": "NBA Basketball",
+        "format": "estimate",
+        "band": "hard",
+        "available": 1
+      },
+      {
+        "category": "nba",
+        "name": "NBA Basketball",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "nba",
+        "name": "NBA Basketball",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "nba",
+        "name": "NBA Basketball",
+        "format": "order",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "nfl",
+        "name": "NFL",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "nfl",
+        "name": "NFL",
+        "format": "estimate",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "nfl",
+        "name": "NFL",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "nfl",
+        "name": "NFL",
+        "format": "order",
+        "band": "medium",
+        "available": 1
+      },
+      {
+        "category": "nfl",
+        "name": "NFL",
+        "format": "order",
+        "band": "hard",
+        "available": 2
+      },
+      {
+        "category": "nhl",
+        "name": "NHL Ice Hockey",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "nhl",
+        "name": "NHL Ice Hockey",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "nhl",
+        "name": "NHL Ice Hockey",
+        "format": "order",
+        "band": "easy",
+        "available": 1
+      },
+      {
+        "category": "nhl",
+        "name": "NHL Ice Hockey",
+        "format": "order",
+        "band": "medium",
+        "available": 1
+      },
+      {
+        "category": "nhl",
+        "name": "NHL Ice Hockey",
+        "format": "order",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "f1",
+        "name": "Formula 1",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "f1",
+        "name": "Formula 1",
+        "format": "estimate",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "f1",
+        "name": "Formula 1",
+        "format": "order",
+        "band": "easy",
+        "available": 1
+      },
+      {
+        "category": "f1",
+        "name": "Formula 1",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "olympics",
+        "name": "Olympics",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "olympics",
+        "name": "Olympics",
+        "format": "estimate",
+        "band": "medium",
+        "available": 1
+      },
+      {
+        "category": "olympics",
+        "name": "Olympics",
+        "format": "order",
+        "band": "easy",
+        "available": 2
+      },
+      {
+        "category": "olympics",
+        "name": "Olympics",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "olympics",
+        "name": "Olympics",
+        "format": "order",
+        "band": "hard",
+        "available": 3
+      },
+      {
+        "category": "disney",
+        "name": "Disney & Pixar",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "disney",
+        "name": "Disney & Pixar",
+        "format": "estimate",
+        "band": "medium",
+        "available": 1
+      },
+      {
+        "category": "disney",
+        "name": "Disney & Pixar",
+        "format": "order",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "disney",
+        "name": "Disney & Pixar",
+        "format": "order",
+        "band": "medium",
+        "available": 3
+      },
+      {
+        "category": "superheroes",
+        "name": "Superheroes",
+        "format": "estimate",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "superheroes",
+        "name": "Superheroes",
+        "format": "estimate",
+        "band": "medium",
+        "available": 1
+      },
+      {
+        "category": "superheroes",
+        "name": "Superheroes",
+        "format": "order",
+        "band": "easy",
+        "available": 3
+      },
+      {
+        "category": "superheroes",
+        "name": "Superheroes",
+        "format": "order",
+        "band": "medium",
+        "available": 2
+      },
+      {
+        "category": "superheroes",
+        "name": "Superheroes",
+        "format": "order",
+        "band": "hard",
+        "available": 3
+      }
+    ],
+    "authoredGradeErrors": []
+  },
+  "catalogue": [
+    {
+      "id": "classic",
+      "name": "Classic Quiz"
+    },
+    {
+      "id": "wheel",
+      "name": "Spin the Wheel"
+    },
+    {
+      "id": "board",
+      "name": "Board Race"
+    },
+    {
+      "id": "dice",
+      "name": "Dice Rally"
+    },
+    {
+      "id": "knockout",
+      "name": "Knockout"
+    },
+    {
+      "id": "punchline",
+      "name": "Punchline Party"
+    },
+    {
+      "id": "cards",
+      "name": "Fill the Blank"
+    },
+    {
+      "id": "tracks",
+      "name": "Fork in the Tracks"
+    },
+    {
+      "id": "bluff",
+      "name": "Spot the Bluff"
+    },
+    {
+      "id": "bloodmoon",
+      "name": "Bloodmoon"
+    },
+    {
+      "id": "potato",
+      "name": "Hot Potato"
+    },
+    {
+      "id": "quizrace",
+      "name": "Quiz Race"
+    },
+    {
+      "id": "showdown",
+      "name": "Team Showdown"
+    },
+    {
+      "id": "samepage",
+      "name": "Same Page"
+    },
+    {
+      "id": "spotlight",
+      "name": "Spotlight Wheel"
+    },
+    {
+      "id": "brain",
+      "name": "Brain Ladder"
+    },
+    {
+      "id": "topanswers",
+      "name": "Top Answers"
+    },
+    {
+      "id": "rare",
+      "name": "Rare Find"
+    },
+    {
+      "id": "soclose",
+      "name": "So Close"
+    },
+    {
+      "id": "wayoff",
+      "name": "Way Off"
+    },
+    {
+      "id": "catchup",
+      "name": "Catch Up"
+    },
+    {
+      "id": "shade",
+      "name": "Shade"
+    },
+    {
+      "id": "dontlook",
+      "name": "Don’t Look!"
+    },
+    {
+      "id": "sketch",
+      "name": "Sketch Sprint"
+    },
+    {
+      "id": "moreless",
+      "name": "More or Less"
+    },
+    {
+      "id": "gridgambit",
+      "name": "Grid Gambit"
+    },
+    {
+      "id": "debate",
+      "name": "Floor Time"
+    },
+    {
+      "id": "bank",
+      "name": "Bank"
+    },
+    {
+      "id": "relicriot",
+      "name": "Relic Riot"
+    },
+    {
+      "id": "colourcircuit",
+      "name": "Colour Circuit"
+    },
+    {
+      "id": "marble",
+      "name": "Marble Race"
+    }
+  ],
+  "gameplayWithoutQuestionQuota": [
+    "bank",
+    "relicriot",
+    "colourcircuit",
+    "shade",
+    "bloodmoon",
+    "marble"
+  ]
+}

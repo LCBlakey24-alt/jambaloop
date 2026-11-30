@@ -10,6 +10,8 @@
 
 import { doubleMeaningPunchlines, doubleMeaningBlanks, doubleMeaningCards,
   doubleMeaningBluffs, doubleMeaningSamePage } from './after-hours-double-meanings.js';
+import { adultLifePunchlines, adultLifeBlanks, adultLifeCards, adultLifeBluffs,
+  adultLifeSamePage, adultLifeDebates } from './after-hours-life-2026-11-30.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -25,7 +27,7 @@ export const afterHoursPunchlines = Object.freeze([
   'What is the real reason the office party was cancelled?',
   'Write the note left by the worst babysitter in Britain.',
   'What should never be said during a job interview, but would be very honest?',
-  'What is the worst possible last words?',
+  'What are the worst possible last words?',
   'Name a cocktail nobody should ever order twice.',
   'What is the least comforting thing a pilot could announce?',
   'What does the hangover fairy leave under your pillow?',
@@ -117,6 +119,7 @@ export const afterHoursPunchlines = Object.freeze([
   'What did the witness accidentally add to the minutes of the divorce mediation?',
   'Write the subject line for an email recalling every email you sent after the leaving drinks.',
   ...doubleMeaningPunchlines,
+  ...adultLifePunchlines,
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -216,6 +219,7 @@ export const afterHoursBlanks = Object.freeze([
   'Our couples’ retreat ended early when the instructor brought out ____.',
   'The night bus driver still tells the story about ____.',
   ...doubleMeaningBlanks,
+  ...adultLifeBlanks,
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -266,6 +270,7 @@ export const afterHoursCards = Object.freeze([
   'a luxury hamper full of expense claims',
   'a voice note labelled absolutely do not send',
   ...doubleMeaningCards,
+  ...adultLifeCards,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -371,6 +376,7 @@ export const afterHoursBluffs = Object.freeze([
   'What excuse might someone give for leaving a painfully awkward reunion early?',
   'Name something you might hear through the wall of a very cheap honeymoon suite.',
   ...doubleMeaningBluffs,
+  ...adultLifeBluffs,
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -460,6 +466,7 @@ export const afterHoursSamePage = Object.freeze([
   'Name a snack you would buy on the way home from a lock-in.',
   'Name a reason to want separate rooms on a work trip.',
   ...doubleMeaningSamePage,
+  ...adultLifeSamePage,
 ]);
 
 /**
@@ -470,7 +477,7 @@ export const afterHoursSamePage = Object.freeze([
 export const afterHoursDebates = Object.freeze([
   Object.freeze({ id: 'ah-wedding-ruin', premise: 'Someone has to ruin the wedding. Whose disaster would make the best story?', choices: Object.freeze(['The best man’s speech', 'The bride’s ex turning up', 'The groom’s mum at the bar', 'A food poisoning outbreak', 'The vicar forgetting the names']) }),
   Object.freeze({ id: 'ah-stag-destination', premise: 'The stag do budget is blown either way. Where should the lads go?', choices: Object.freeze(['Benidorm', 'Newcastle', 'A caravan in Skegness', 'Amsterdam', 'A paintball weekend in Wales']) }),
-  Object.freeze({ id: 'ah-hangover-cure', premise: 'Your hangover is a ten out of ten. What is the only real cure?', choices: Object.freeze(['A full English', 'Hair of the dog', 'Twelve hours in bed', 'A cold shower and a run', 'A greasy kebab']) }),
+  Object.freeze({ id: 'ah-hangover-cure', premise: 'An overdramatic sitcom character has a hangover. Which ritual would make the funniest scene?', choices: Object.freeze(['A full English', 'Hair of the dog', 'Twelve hours in bed', 'A cold shower and a run', 'A greasy kebab']) }),
   Object.freeze({ id: 'ah-confess-to', premise: 'You must confess your worst secret to one person. Who hears it?', choices: Object.freeze(['Your mum', 'Your boss', 'Your ex', 'The vicar', 'A taxi driver at 3am']) }),
   Object.freeze({ id: 'ah-funeral-song', premise: 'Your funeral needs one song as the coffin leaves. Which is best?', choices: Object.freeze(['Highway to Hell', 'Always Look on the Bright Side', 'Another One Bites the Dust', 'Bat Out of Hell', 'Staying Alive']) }),
   Object.freeze({ id: 'ah-worst-date', premise: 'Which is the worst possible venue for a first date?', choices: Object.freeze(['A funeral', 'Your parents’ living room', 'A soft play centre', 'A tax office', 'A hospital waiting room']) }),
@@ -494,4 +501,5 @@ export const afterHoursDebates = Object.freeze([
   Object.freeze({ id: 'ah-night-out-end', premise: 'The night out has to end somewhere. Where is the best place to end up?', choices: Object.freeze(['A kebab shop', 'A stranger’s wedding', 'A lock-in', 'A 24-hour casino', 'A police station, briefly']) }),
   Object.freeze({ id: 'ah-flat-deposit', premise: 'The flat inspection starts in twenty minutes. What should the departing tenants fix first?', choices: Object.freeze(['The wonky loo seat', 'The mystery carpet stain', 'The missing cupboard door', 'The wall painted plum']) }),
   Object.freeze({ id: 'ah-wedding-budget', premise: 'The wedding budget will stretch to one final luxury. Which expense deserves the last of the cash?', choices: Object.freeze(['A taxi home for every guest', 'A midnight chip van', 'A band for the last hour', 'Breakfast the morning after']) }),
+  ...adultLifeDebates,
 ]);

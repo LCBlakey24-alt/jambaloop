@@ -10,6 +10,7 @@ import {bluffV4} from './creative-expansion-v4.js';
 import {bluffV5} from './creative-expansion-v5.js';
 import {bluffV6} from './bluff-prompts-v6.js';
 import {bluffV7} from './bluff-prompts-v7.js';
+import {familyReplayBluffs} from './family-replay-expansion.js';
 import {questionHistoryId} from './public/question-history.js';
 import {bluffHint} from './bluff-hints.js';
 import {afterHoursBluffs} from './after-hours.js';
@@ -29,7 +30,7 @@ import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBl
 import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
 export { partyModes };
-const prompts = [
+const prompts = Object.freeze([
   'Name something you might find under a sofa.',
   'Name a strange thing to bring to a picnic.',
   'What would you buy first if you won a small lottery prize?',
@@ -63,7 +64,9 @@ const prompts = [
   ...bluffV5,
   ...bluffV6,
   ...bluffV7,
-];
+  ...familyReplayBluffs,
+]);
+export {prompts as familyBluffPrompts};
 export const bluffPromptCount = prompts.length;
 // How long the TV shows the vote count before the bluffer is unmasked. The server holds the name back until then.
 const BLUFF_UNMASK_MS = process.env.BLUFF_UNMASK_MS === undefined ? 5000 : Math.max(0, Number(process.env.BLUFF_UNMASK_MS) || 0);

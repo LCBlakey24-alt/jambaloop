@@ -194,11 +194,13 @@ test('invalid configuration, too few players, duplicate choices and premature ju
 
 test('After Dark is an adults-only deck for the trolley game: off by default, never mixed with the family deck',async()=>{
   const {afterDarkGood,afterDarkBad,afterDarkScenes,afterDarkStages}=await import('../fork-after-dark.js');
-  const {forkGoodCards,forkBadCards}=await import('../public/fork-cards.js');
-  const v2=await import('../creative-expansion-v2.js'), v4=await import('../creative-expansion-v4.js'), v5=await import('../creative-expansion-v5.js');
-  const {forkGoodV6, forkBadV6} = await import('../creative-expansion-v6.js');
-  const family=new Set([...forkGoodCards,...forkBadCards,...v2.v2ForkGood,...v2.v2ForkBad,...v4.forkGoodV4,...v4.forkBadV4,...v5.forkGoodV5,...v5.forkBadV5,...forkGoodV6,...forkBadV6]);
+  // Use the assembled server banks so new family packs remain covered by the
+  // exact membership and edition-isolation checks below.
+  const {familyForkGoodCards,familyForkBadCards}=await import('../fork-game.js');
+  const familyGood=new Set(familyForkGoodCards);
+  const family=new Set([...familyForkGoodCards,...familyForkBadCards]);
   const adult=new Set([...afterDarkGood,...afterDarkBad]);
+  assert.equal(family.size,familyForkGoodCards.length+familyForkBadCards.length,'no repeated family cards');
   assert.ok(afterDarkGood.length>=90&&afterDarkBad.length>=90,'deep enough for many rounds without repeats');
   assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');
   for(const card of adult){
@@ -220,7 +222,8 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     await plain.advance();
     const hands=[];
     for(const key of plain.keys){const view=await plain.state(key);assert.equal(view.party.afterDark,false);if(view.party.hand)hands.push(...view.party.hand);}
-    assert.ok(hands.length>0&&hands.every(card=>family.has(card)&&!adult.has(card)),'the family room deals family cards only');
+    assert.ok(hands.length>0&&hands.every(card=>familyGood.has(card)&&!adult.has(card)),
+      'the family room’s first placement deals family good cards only');
     // Switched on by the host.
     const setup=await request('',undefined,{...base,mode:'tracks',afterDark:true,adultConfirmed:true},201);
     const path='/'+setup.code;const keys=[];

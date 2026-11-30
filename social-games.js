@@ -8,9 +8,10 @@ import {punchlineV3,blankV3,cardV3} from './party-content-v3.js';
 import {punchlineV4,blankV4,cardV4} from './creative-expansion-v4.js';
 import {punchlineV5,blankV5,cardV5} from './creative-expansion-v5.js';
 import {punchlineV6,blankV6,cardV6} from './creative-expansion-v6.js';
+import {familyReplayPunchlines, familyReplayBlanks, familyReplayReplies} from './family-replay-expansion.js';
 import {afterHoursPunchlines, afterHoursBlanks, afterHoursCards} from './after-hours.js';
 
-const punchlines = [
+const punchlines = Object.freeze([
   'What is the worst name for a very fancy restaurant?',
   'What would a cat put on its résumé?',
   'Invent a warning label for a trampoline.',
@@ -28,8 +29,11 @@ const punchlines = [
   ...punchlineV4,
   ...punchlineV5,
   ...punchlineV6,
-];
-const blanks = [
+  ...familyReplayPunchlines,
+]);
+// Keep the first copy of a repeated legacy sentence without moving any pack's
+// entries or changing its history ID. The v2/v3 magician sentence was duplicated.
+const blanks = Object.freeze([...new Set([
   'The holiday brochure promised sunshine and ____.',
   'The school talent show ended with ____.',
   'This year, the village is holding its first-ever festival of ____.',
@@ -47,8 +51,8 @@ const blanks = [
   ...blankV4,
   ...blankV5,
   ...blankV6,
-];
-const cards = [
+]), ...familyReplayBlanks]);
+const cards = Object.freeze([
   'a goose in sunglasses', 'a very dramatic potato', 'six minutes of awkward silence', 'a marching band of hamsters',
   'a dog with a clipboard', 'a suspiciously shiny spoon', 'a tiny disco ball', 'two left slippers',
   'a picnic for ants', 'a lifetime supply of toast', 'competitive napping', 'a tap-dancing cactus',
@@ -63,7 +67,8 @@ const cards = [
   ...cardV4,
   ...cardV5,
   ...cardV6,
-];
+  ...familyReplayReplies,
+]);
 const dilemmas = [
   ['The town can fund one annual festival. Which track gets your vote?', 'A parade where all the floats are made of cake', 'A silent disco in the supermarket'],
   ['You’re booking the family holiday, and only two unusual options are left.', 'A hotel run entirely by friendly robots', 'A train where every carriage has a different theme'],
@@ -237,7 +242,9 @@ export function submitSocial(room, key, data, publish) {
     return [204];
   }
   if (room.phase === 'party-write' && ['write', 'card'].includes(data.action)) {
-    if (room.mode === 'cards' && data.action === 'card' &&
+    if ((room.mode === 'cards') !== (data.action === 'card'))
+      return [400, room.mode === 'cards' ? 'Choose a card from your hand.' : 'Type a reply to submit.'];
+    if (room.mode === 'cards' &&
         (data.handVersion ?? 0) !== (party.redrawn.has(key) ? 1 : 0))
       return [409, 'Your hand has changed. Select a card from the current hand.'];
     const text = room.mode === 'cards' ? party.hands.get(key)?.[data.option]
@@ -309,4 +316,4 @@ export function publicSocial(room, key) {
   };
 }
 
-export { socialModes, blanks as familyBlankPrompts, cards as familyReplyCards };
+export { socialModes, punchlines as familyPunchlinePrompts, blanks as familyBlankPrompts, cards as familyReplyCards };

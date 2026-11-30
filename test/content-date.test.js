@@ -4,6 +4,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { asksFacts, factsCheckedLabel, factsCheckedOn } from '../public/content-date.js';
 
+test('opinion-only Floor Time does not claim its debates were fact-checked', () => {
+  assert.equal(asksFacts('debate'), false);
+});
+
 test('the facts-checked date matches the latest written-up review and is shown in question-game lobbies', () => {
   const reviews = readdirSync(new URL('../docs/', import.meta.url)).map(name => name.match(/^QUESTION_FACT_CHECK_(\d{4}-\d{2}-\d{2})\.md$/)?.[1]).filter(Boolean).sort();
   assert.equal(factsCheckedOn, reviews.at(-1), 'bump the date only with a written review, and never leave it behind one');

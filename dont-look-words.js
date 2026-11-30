@@ -1,7 +1,9 @@
 // Don't Look!: original word decks. Each entry is something a team can
 // describe, act out or hint at without saying the word itself. Family
 // friendly, British English, no brand names and no real living people.
-export const lookDecks = Object.freeze({
+import {familyReplayLookDecks} from './family-replay-expansion.js';
+
+const baseDecks = {
   Animals: ['Penguin', 'Giraffe', 'Hedgehog', 'Octopus', 'Kangaroo', 'Flamingo', 'Squirrel', 'Crocodile', 'Peacock', 'Hamster', 'Dolphin', 'Camel', 'Owl', 'Sloth', 'Lobster', 'Zebra', 'Seagull', 'Goldfish', 'Gorilla', 'Bat', 'Ladybird', 'Badger', 'Parrot', 'Snail', 'Walrus', 'Chameleon', 'Donkey', 'Jellyfish', 'Meerkat', 'Woodpecker', 'Polar bear', 'Caterpillar'],
   'Food and drink': ['Spaghetti', 'Pancake', 'Fish and chips', 'Ice lolly', 'Popcorn', 'Roast dinner', 'Custard', 'Sushi', 'Jacket potato', 'Candyfloss', 'Milkshake', 'Crumpet', 'Pineapple', 'Hot chocolate', 'Pizza', 'Boiled egg', 'Trifle', 'Curry', 'Toast', 'Lemonade', 'Sausage roll', 'Doughnut', 'Gravy', 'Avocado', 'Cheese on toast', 'Jelly', 'Chewing gum', 'Porridge', 'Burrito', 'Cup of tea', 'Beans on toast', 'Birthday cake'],
   'Jobs': ['Plumber', 'Lifeguard', 'Magician', 'Dentist', 'Postman', 'Astronaut', 'Hairdresser', 'Firefighter', 'Librarian', 'Chef', 'Referee', 'Lollipop lady', 'Farmer', 'Vet', 'Window cleaner', 'Bus driver', 'Pilot', 'Butcher', 'Detective', 'Lighthouse keeper', 'Stunt double', 'Weather presenter', 'Zookeeper', 'Taxi driver', 'Florist', 'Traffic warden', 'Beekeeper', 'Clown', 'Surgeon', 'Tour guide', 'Scarecrow', 'Tooth fairy'],
@@ -18,4 +20,6 @@ export const lookDecks = Object.freeze({
     'Waving from the balcony', 'Making a puppet wave', 'Folding a paper crown', 'Opening a folding fan',
   ],
   'Out and about': ['Traffic jam', 'Rainbow', 'Picnic', 'Hot air balloon', 'Sandcastle', 'Pothole', 'Zebra crossing', 'Bonfire night', 'Thunderstorm', 'Ice cream van', 'Scarecrow festival', 'Double-decker bus', 'Speed bump', 'Puddle', 'Fireworks', 'Queue', 'Postbox', 'Snowball fight', 'Sunburn', 'Bouncy castle', 'Roadworks', 'Pigeon', 'Deckchair', 'Kite', 'Car alarm', 'Windmill', 'Bus stop', 'Shooting star', 'Lost glove', 'Fancy dress', 'Wedding', 'Camping in the rain'],
-});
+};
+export const lookDecks = Object.freeze(Object.fromEntries(Object.entries(baseDecks)
+  .map(([name, words]) => [name, Object.freeze([...words, ...familyReplayLookDecks[name]])])));

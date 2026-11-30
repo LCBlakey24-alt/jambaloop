@@ -8,6 +8,8 @@
 // real atrocities. Historical villains are fair game as things worth hitting.
 // Every card is an original noun phrase that fits "The trolley would hit ...".
 
+import {adultLifeForkGood, adultLifeForkBad} from './fork-after-hours-life-2026-11-30.js';
+
 /** Things nobody wants on their conscience: played to protect your own track. */
 export const afterDarkGood = Object.freeze([
   'a minibus of orphans on their way to be adopted',
@@ -104,6 +106,7 @@ export const afterDarkGood = Object.freeze([
   'the accountant who spotted your double rent payment',
   'a mate holding your lost wallet at the taxi rank',
   'a freshly made spare bed after a spectacular breakup',
+  ...adultLifeForkGood,
 ]);
 
 /** Things the world would not miss: played to sabotage the other track. */
@@ -202,6 +205,7 @@ export const afterDarkBad = Object.freeze([
   'a reunion DJ about to play your old answerphone messages',
   'a printer that emails every expense claim to your ex',
   'a ticket tout selling spaces in the queue for the bar',
+  ...adultLifeForkBad,
 ]);
 
 /** Scene-setters for the After Dark deck. */

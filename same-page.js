@@ -5,6 +5,7 @@ import {v2Samepage} from './creative-expansion-v2.js';
 import {samepageV4} from './creative-expansion-v4.js';
 import {samepageV5} from './creative-expansion-v5.js';
 import {samepageV6} from './creative-expansion-v6.js';
+import {familyReplaySamePage} from './family-replay-expansion.js';
 import {afterHoursSamePage} from './after-hours.js';
 
 // Original creative prompts. No survey statistics or factual claims are required.
@@ -69,6 +70,7 @@ export const samePagePrompts = Object.freeze([
   ...samepageV4,
   ...samepageV5,
   ...samepageV6,
+  ...familyReplaySamePage,
 ]);
 
 export function normaliseSamePageAnswer(value) {
@@ -82,10 +84,22 @@ export function normaliseSamePageAnswer(value) {
 
 function choosePrompt(room) {
   const bank = room.afterDark ? afterHoursSamePage : samePagePrompts;
-  const fresh = bank.filter(prompt => !room.seen.has('samepage:' + prompt) && !room.seen.has(questionHistoryId(prompt)));
-  const pool = fresh.length ? fresh : bank;
-  const prompt = pool[randomInt(pool.length)];
-  room.seen.add('samepage:' + prompt);
+  const seen = room.seen ??= new Set();
+  const recency = new Map([...seen].map((entry, index) => [entry, index]));
+  // Old rooms used prefixed text; returning devices provide opaque IDs.
+  // The newest alias wins when both are present. Never recycle another edition.
+  const ranked = bank.map(prompt => ({prompt, last: Math.max(
+    recency.get(questionHistoryId(prompt)) ?? -1,
+    recency.get('samepage:' + prompt) ?? -1, recency.get(prompt) ?? -1,
+  )}));
+  const oldest = Math.min(...ranked.map(item => item.last));
+  const pool = ranked.filter(item => item.last === oldest);
+  const {prompt} = pool[randomInt(pool.length)];
+  const historyId = questionHistoryId(prompt);
+  seen.delete(prompt);
+  seen.delete('samepage:' + prompt);
+  seen.delete(historyId);
+  seen.add(historyId);
   return prompt;
 }
 

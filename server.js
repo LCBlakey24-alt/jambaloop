@@ -2,12 +2,13 @@ import {answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,pha
 import {settingsOptions} from './settings-options.js';
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
-import { caughtLast, finishRanks as orderedFinishRanks, nightAward, placementRanks } from './result-ranks.js';
+import { caughtLast, finishRanks as orderedFinishRanks, placementRanks } from './result-ranks.js';
 import { revealPlan as estimateRevealPlan, estimateRevealVersion } from './public/so-close-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
-import { playlistLimit, queuedGameIssue, queuedSettings } from './public/game-night.js';
+import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
+import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { onlyTvMovesOn, tvStepNote } from './public/captain-controls.js';
 import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
@@ -43,6 +44,7 @@ import { isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestio
 const gzipJSON = promisify(gzip);
 const app = express();
 const rooms = new Map();
+const nightViews = new WeakMap();
 const port = process.env.PORT || 3000;
 const maxRooms = positiveSetting('MAX_ROOMS', 128);
 const idleRoomMs = positiveSetting('ROOM_IDLE_MS', 4 * 60 * 60 * 1000);
@@ -240,7 +242,7 @@ app.post('/api/rooms', async (req, res) => {
   let code;
   do { code = String(randomInt(100000, 1000000)); } while (rooms.has(code));
   const host = token();
-  const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], played: 0, version: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
+  const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], entries: [], pace: 'game', played: 0, version: 0, completed: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
   resetGame(room, settings);
   if (req.body?.marblePreview === true) room.marble = newMarbleRoom();
   // Lobby-first hosting: the room opens on a game carousel the captain drives.
@@ -318,6 +320,14 @@ app.get('/api/rooms/:code', (_req, res) => {
   const { room, key, member } = res.locals;
   if (!member) return res.status(403).json({ error: 'Join the room to continue.' });
   res.json(roomState(room, key));
+});
+
+// Detailed history is fetched when a room member opens the recap, rather than
+// sending every completed game's participant list on every live update.
+app.get('/api/rooms/:code/recap', (_req, res) => {
+  const {room, member} = res.locals;
+  if (!member) return res.status(403).json({error:'Join the room to view its recap.'});
+  res.json({game:room.game, revision:room.revision, night:publicNightResults(room, {full:true})});
 });
 
 // The preview reuses the site's trusted invite origin, including the LAN
@@ -434,6 +444,14 @@ function scheduleEstimateStages(room) {
     .map(delay => setTimeout(() => roomTask(room, 'reveal stage', publishStage), Math.max(0, starts + delay - Date.now())));
 }
 
+function publicNightState(room) {
+  const cached = nightViews.get(room);
+  if (cached?.revision === room.revision) return cached.view;
+  const view = {...publicNight(room), ...publicNightResults(room)};
+  nightViews.set(room, {revision:room.revision, view});
+  return view;
+}
+
 function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)) {
   const isHost = key === room.host;
   const captain = room.players.get(room.captain);
@@ -505,7 +523,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     connected: counts.connected, waitingCount: room.waiting.size, responseTarget: counts.target,
     readyCount: phase === 'lobby' ? counts.ready : undefined, lobbyVersion: room.lobbyVersion,
     pausedAt: !waiting && room.pausedAt ? room.pausedAt : undefined, clockVersion: room.clockVersion,
-    night: room.night, difficulty: room.difficulty, questionDifficulty: room.questionDifficulty, phaseTimers: room.phaseTimers, sketchDifficulty: room.sketchDifficulty, raceQuestionSeconds:room.raceQuestionSeconds, prediction: publicPrediction(room, key),
+    night: publicNightState(room), difficulty: room.difficulty, questionDifficulty: room.questionDifficulty, phaseTimers: room.phaseTimers, sketchDifficulty: room.sketchDifficulty, raceQuestionSeconds:room.raceQuestionSeconds, prediction: publicPrediction(room, key),
     scoring: room.scoring, boardSpeed: room.boardSpeed, boost: roundMultiplier(room.scoring, index, room.count),
     scoreInterval: room.scoreInterval, scoreCheckpointNext: revealed && !waiting && scoreCheckpointDue(room),
     scoreBreak: scoreBreak ? {
@@ -687,41 +705,32 @@ function nightPlacings(room) {
   return finishRanks(room, rankings(room), comparePlayers);
 }
 
+function nightOutcome(room, ranks) {
+  if (room.mode === 'potato' && room.potatoSeconds === 0) return {kind:'unscored',practice:true};
+  if (room.mode === 'bloodmoon' && ['village','vampires'].includes(room.party?.winner)) {
+    return {kind:'faction',names:[room.party.winner === 'village' ? 'Village' : 'Vampires']};
+  }
+  if (room.mode === 'catchup' || room.mode === 'dontlook') {
+    const result = publicParty(room, room.host);
+    const sides = result?.sides ?? result?.teams;
+    if (room.mode === 'dontlook' && sides?.length === 1) return {kind:'cooperative'};
+    if (sides?.length === 2) {
+      const winners = sides.filter(side => result.champion === null || side.id === result.champion);
+      return {kind:winners.length > 1 ? 'shared-team' : 'team',names:winners.map(side => side.name)};
+    }
+  }
+  const stableTeams = room.teams.length && room.mode !== 'tracks' && room.mode !== 'quizrace' &&
+    (room.playStyle === 'teams' || room.mode === 'board');
+  if (stableTeams) {
+    const winners = room.teams.filter(team => team.members.some(member => ranks.get(member.id) === 1));
+    return {kind:winners.length > 1 ? 'shared-team' : 'team',names:winners.map(team => team.name)};
+  }
+}
+
 function recordNightResult(room) {
   if (room.phase !== 'finished' || room.night.lastScoredGame === room.game) return;
-  if(room.mode==='potato' && room.potatoSeconds===0){room.night.lastScoredGame=room.game;return;}
   const ranks = nightPlacings(room);
-  const caught = caughtHolder(room);
-  const winners = new Set();
-  const byPlayer = new Map(room.night.standings.map(entry => [entry.id, entry]));
-
-  for (const player of room.players.values()) {
-    const placing = ranks.get(player.id);
-    if (!placing) continue;
-    let standing = byPlayer.get(player.id);
-    if (!standing) {
-      standing = {id: player.id, name: player.name, avatar: player.avatar, stars: 0, wins: 0, podiums: 0, games: 0};
-      room.night.standings.push(standing);
-    }
-    standing.name = player.name;
-    standing.avatar = player.avatar;
-    standing.games++;
-    const award = nightAward(placing, player.id === caught);
-    standing.stars += award.stars;
-    if (award.win) {
-      standing.wins++;
-      winners.add(player.id);
-    }
-    if (award.podium) standing.podiums++;
-  }
-  room.night.standings.sort((a, b) => b.stars - a.stars || b.wins - a.wins || a.name.localeCompare(b.name));
-  room.night.results.push({
-    game: room.game,
-    mode: room.mode,
-    winners: room.night.standings.filter(entry => winners.has(entry.id)).map(entry => entry.id),
-  });
-  room.night.results = room.night.results.slice(-24);
-  room.night.lastScoredGame = room.game;
+  storeNightResult(room, {ranks, caughtId:caughtHolder(room), outcome:nightOutcome(room, ranks)});
 }
 
 function liveCounts(room) {
@@ -1685,14 +1694,11 @@ app.post('/api/rooms/:code/ceremony', (req, res) => {
 app.post('/api/rooms/:code/playlist', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can edit the playlist.' });
-  const { game, version, queue } = req.body ?? {};
+  const { game, version } = req.body ?? {};
   if (game !== room.game || version !== room.night.version) return res.status(409).json({ error: 'The lineup changed. Open it again to see the latest games.' });
-  if (!Array.isArray(queue) || queue.length > playlistLimit || queue.some(id => !modes.some(([mode]) => mode === id))) {
-    return res.status(400).json({ error: 'Choose up to ' + playlistLimit + ' games for the playlist.' });
-  }
-  const unfit = queue.map(mode => capacityError(mode, queuedSettings(mode, room.theme).playStyle, groupSize(room))).find(Boolean);
-  if (unfit) return res.status(409).json({ error: unfit });
-  room.night.queue = queue;
+  const planned = prepareNightPlaylist(room, req.body, {readSettings, groupSize, capacityError});
+  if (planned.error) return res.status(planned.status).json({error:planned.error});
+  Object.assign(room.night, {queue:planned.queue, entries:planned.entries, pace:planned.pace});
   room.night.version++;
   publish(room);
   res.sendStatus(204);
@@ -1705,19 +1711,14 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
-  const mode = room.night.queue[0];
-  const nextSettings = readSettings(withAfterHoursNight(room, queuedSettings(mode, room.theme)));
-  if (!nextSettings || nextSettings.mode !== mode) return res.status(409).json({ error: 'This queued game cannot be loaded with its current settings. Edit the playlist to continue.' });
-  const players = groupSize(room);
-  const tooMany = capacityError(mode, nextSettings.playStyle, players);
-  if (tooMany) return res.status(409).json({ error: tooMany + ' Edit the playlist to continue.' });
-  const issue = queuedGameIssue(mode, players);
-  if (issue) return res.status(409).json({ error: issue + '. Invite more players or edit the playlist.' });
+  const next = prepareNightNext(room, {readSettings, withAfterHoursNight, groupSize, capacityError});
+  if (next.error) return res.status(next.status).json({error:next.error});
   room.night.queue.shift();
+  room.night.entries?.shift();
   room.night.played++;
   room.night.version++;
   room.game++;
-  resetGame(room, nextSettings);
+  resetGame(room, next.settings);
   publish(room);
   res.sendStatus(204);
 });

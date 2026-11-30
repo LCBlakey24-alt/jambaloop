@@ -16,6 +16,8 @@ on:
       - 'public/duo-recordings.js'
       - 'scripts/film-library-browser.mjs'
       - 'public/game-night*'
+      - 'public/night-settings.js'
+      - 'game-night-*.js'
       - 'public/room-avatars.js'
       - 'server.js'
       - 'bank-*.js'

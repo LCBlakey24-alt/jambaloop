@@ -101,7 +101,7 @@ test('a rematch into a smaller game is refused, the same game still works', asyn
 
 test('the phone playlist editor flags outgrown games and disables adding them', () => {
   const html = playlistEditor(['quizrace', 'samepage'], String, () => '', 13);
-  assert.match(html, /class="playlist-unfit"[\s\S]*Quiz Race<small>Up to 12 players/);
+  assert.match(html, /class="playlist-unfit"[\s\S]*Quiz Race[\s\S]*<small>Up to 12 players/);
   assert.match(html, /<option value="quizrace" disabled>Quiz Race · Up to 12 players<\/option>/);
   assert.match(html, /<option value="samepage"\s*>Same Page · 3\+ players<\/option>/);
   assert.doesNotMatch(playlistEditor(['quizrace'], String, () => '', 4), /playlist-unfit|disabled>Quiz/);

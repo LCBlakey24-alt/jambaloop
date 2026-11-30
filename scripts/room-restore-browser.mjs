@@ -1,6 +1,7 @@
 // A deploy or restart no longer ends a game (issue #41). A real TV page and a real phone page are mid-question
 // when the server stops; a new server starts on the same address; the TV gives back its sealed copy of the
 // room and both screens carry on with the same question, the phone's answer still in, and nobody rejoins.
+// A completed Game Night result and a queued game's chosen settings/private quiz survive the same handover.
 // Starts its own server (it has to stop and start it). Run: CHROME_BIN=... node scripts/room-restore-browser.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -26,7 +27,22 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 const errors = [];
 try {
   const { code, host } = await (await fetch(site + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mode: 'classic', category: 'mixed', count: 5, seconds: 45, format: 'choice' }) })).json();
+    body: JSON.stringify({ mode: 'classic', category: 'mixed', count: 1, seconds: 0, format: 'choice', autoReveal: false,
+      customQuiz: {title: 'Game Night warm-up', questions: [{type: 'boolean', prompt: 'The warm-up is ready.', correct: 0}]} }) })).json();
+  const read = async (suffix = '', key = host) => {
+    const response = await fetch(site + '/api/rooms/' + code + suffix, {headers: {'x-game-key': key}});
+    assert.equal(response.status, 200, await response.clone().text());
+    return response.json();
+  };
+  const post = async (suffix, body, key = host) => {
+    const response = await fetch(site + '/api/rooms/' + code + suffix, {method: 'POST',
+      headers: {'content-type': 'application/json', 'x-game-key': key}, body: JSON.stringify(body)});
+    assert.equal(response.status, 204, await response.text());
+  };
+  const advance = async () => {
+    const {game, phase, index, lobbyVersion} = await read();
+    await post('/advance', {game, phase, index, lobbyVersion});
+  };
   const tvContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await tvContext.addInitScript(({ code, key }) => {
     if (!sessionStorage.getItem('quizmas-session')) sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: true }));
@@ -42,18 +58,58 @@ try {
   await phone.locator('#join-form button[type="submit"]').first().click();
   await phone.locator('.game.player-only').first().waitFor({ timeout: 15000 });
 
-  const lobby = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
+  const firstLobby = await read();
+  const savedPrompt = 'This saved question belongs to the queued game.';
+  await post('/playlist', {game: firstLobby.game, version: firstLobby.night.version, pace: 'game', entries: [
+    {id: 'restart-current', mode: 'classic', settings: {category: 'mixed', count: 5, seconds: 45,
+      format: 'choice', autoReveal: false, difficulty: 'standard', questionDifficulty: 'easy', phoneView: 'full'}},
+    {id: 'restart-saved-quiz', mode: 'classic', settings: {category: 'mixed', seconds: 30, format: 'choice',
+      autoReveal: false, phoneView: 'answers', scoring: {base: 250, bonus: 0, doubles: 'off'},
+      customQuiz: {title: 'Saved after restart', questions: [{type: 'boolean', prompt: savedPrompt, correct: 0}]}}},
+  ]});
+  // Finish one real game before the interruption: an empty history would not
+  // detect lost participant snapshots, standings or completion counters.
+  await advance();
+  await phone.locator('[data-action="answer"]').first().waitFor({timeout: 15000});
+  const warmupAnswer = phone.waitForResponse(response => response.url().endsWith('/answer') && response.status() === 204);
+  await phone.locator('[data-action="answer"]').first().click();
+  await warmupAnswer;
+  await advance();
+  await advance();
+  const warmup = await read();
+  assert.equal(warmup.phase, 'finished');
+  assert.equal(warmup.night.completed, 1);
+  assert.equal(warmup.night.standings[0].stars, 3);
+  await post('/playlist/next', {game: warmup.game, version: warmup.night.version});
+  await phone.locator('.game.player-only[data-phase="lobby"]').waitFor();
+
+  const lobby = await read();
+  assert.equal(lobby.seconds, 45, 'the first queued game uses its saved timer');
+  assert.equal(lobby.questionDifficulty, 'easy');
+  assert.equal(lobby.night.entries[0].id, 'restart-saved-quiz');
   const started = await fetch(site + '/api/rooms/' + code + '/advance', { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': host },
     body: JSON.stringify({ game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion }) });
   assert.equal(started.status, 204);
   await phone.locator('[data-action="answer"]').first().waitFor({ timeout: 15000 });
+  const locked = phone.waitForResponse(response => response.url().endsWith('/answer') && response.status() === 204);
   await phone.locator('[data-action="answer"]').first().click();
-  // The TV has asked for its sealed copy (every few seconds) and holds it.
-  await tv.waitForFunction(() => JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null')?.room, null, { timeout: 15000 });
+  await locked;
   const prompt = await tv.evaluate(() => document.body.innerText);
-  const before = await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json();
+  const before = await read();
   assert.equal(before.answered, 1);
   const seat = await phone.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')).key);
+  const beforeRecap = (await read('/recap', seat)).night;
+  assert.equal(beforeRecap.results.length, 1);
+  assert.equal(beforeRecap.results[0].participants[0].name, 'Ada');
+  assert.equal(beforeRecap.recap.participants[0].stars, 3);
+  assert.equal(before.night.entries[0].hasQuiz, true);
+  assert.ok(!JSON.stringify(before.night).includes(savedPrompt), 'queued question bodies stay out of live state');
+  // Wait for this revision, not merely any earlier copy made in the lobby.
+  // The sealed TV copy must include the answer, completed result and settings.
+  await tv.waitForFunction(revision => {
+    const kept = JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null');
+    return kept?.room && kept.revision >= revision;
+  }, before.revision, {timeout: 15000});
 
   await stop(server);
   await pause(1500);
@@ -80,6 +136,12 @@ try {
   assert.equal(after.phase, 'question', 'still on the same question');
   assert.equal(after.index, before.index);
   assert.equal(after.answered, 1, "the phone's answer is still in");
+  assert.deepEqual(after.night.entries, before.night.entries, 'queued settings and quiz identity survived the sealed handover');
+  assert.deepEqual(after.night.queue, before.night.queue);
+  assert.equal(after.night.pace, before.night.pace);
+  assert.equal(after.night.version, before.night.version);
+  assert.deepEqual(after.night.standings, before.night.standings, 'Game Night awards survive without duplication');
+  assert.deepEqual((await read('/recap', seat)).night, beforeRecap, 'authenticated full recap retains its exact completed game and participant snapshot');
   // The phone found the room again by itself, still Ada, still with her answer locked in.
   assert.ok(await reconnected, 'the original seated phone reopened its live stream on the replacement server');
   await phone.locator('.game.player-only[data-phase="question"][data-result="locked"]').waitFor();
@@ -102,8 +164,27 @@ try {
   await advanced;
   await Promise.all([tv,phone].map(page => page.locator('.game[data-phase="reveal"]').waitFor()));
   assert.equal((await (await fetch(site + '/api/rooms/' + code, { headers: { 'x-game-key': host } })).json()).phase, 'reveal');
+  // Finish the interrupted game and launch the saved quiz to prove its sealed
+  // private source, as well as the public settings, was retained and is usable.
+  for (let step = 0; step < 12 && (await read()).phase !== 'finished'; step++) await advance();
+  const finished = await read();
+  assert.equal(finished.phase, 'finished');
+  const finishedRecap = (await read('/recap', seat)).night;
+  assert.equal(finishedRecap.completed, 2, 'the completed warm-up was not counted twice after recovery');
+  assert.equal(finishedRecap.results.length, 2);
+  assert.deepEqual(finishedRecap.results[0], beforeRecap.results[0]);
+  await post('/playlist/next', {game: finished.game, version: finished.night.version}, seat);
+  const restoredQueueGame = await read();
+  assert.equal(restoredQueueGame.quizTitle, 'Saved after restart');
+  assert.equal(restoredQueueGame.seconds, 30);
+  assert.equal(restoredQueueGame.phoneView, 'answers');
+  assert.deepEqual(restoredQueueGame.scoring, {base: 250, bonus: 0, doubles: 'off'});
+  assert.deepEqual(restoredQueueGame.night.entries, []);
+  await advance();
+  assert.equal((await read()).question.prompt, savedPrompt, 'the queued private quiz still launches after restart');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: TV and phone rode through a server restart mid-question; same question, answer kept, nobody rejoined');
+  console.log('PASS: Game Night queue settings, saved quiz and full recap survived recovery and the captain launched the saved game');
   await tvContext.close();
   await phone.context().close();
 

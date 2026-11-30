@@ -11,6 +11,271 @@ const browser=await chromium.launch({
 });
 await mkdir('browser-screenshots',{recursive:true});
 const streams=new AbortController();
+const unsealedKeepProbes=new Set();
+
+async function request(context,path,key,data,status=200){
+  const response=await context.request.fetch(site+'/api/rooms'+path,{
+    method:data===undefined?'GET':'POST',headers:key?{'x-game-key':key}:{},
+    ...(data===undefined?{}:{data}),
+  });
+  assert.equal(response.status(),status,`${path}: ${await response.text()}`);
+  return status===204?undefined:response.json();
+}
+
+async function memberPage(context,session,errors){
+  await context.addInitScript(value=>sessionStorage.setItem('quizmas-session',JSON.stringify(value)),session);
+  const page=await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('response',response=>{
+    // A server without ROOM_SEAL_KEY deliberately answers this host-only
+    // capability probe with 404. Check the actual response and exact endpoint;
+    // unrelated missing resources and all JavaScript errors remain failures.
+    const url=new URL(response.url());
+    if(session.host&&response.status()===404&&response.request().method()==='GET'
+      &&url.origin===new URL(site).origin&&url.pathname===`/api/rooms/${session.code}/keep`
+      &&/^\d{6}$/.test(session.code))unsealedKeepProbes.add(response.url());
+  });
+  page.on('console',message=>{if(message.type()==='error')errors.push({kind:'console',message:message.text(),url:message.location().url});});
+  await page.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
+  return page;
+}
+
+async function recapLayout(page,width,height,label){
+  await page.setViewportSize({width,height});
+  const dialog=page.locator('#dialog.night-recap-dialog');
+  await dialog.waitFor();
+  const geometry=await page.evaluate(()=>{
+    const dialog=document.querySelector('#dialog');
+    const content=document.querySelector('#dialog-content');
+    const box=dialog.getBoundingClientRect();
+    return {width:innerWidth,height:innerHeight,documentWidth:document.scrollingElement.scrollWidth,
+      x:box.x,y:box.y,right:box.right,bottom:box.bottom,contentWidth:content.clientWidth,contentScrollWidth:content.scrollWidth};
+  });
+  assert.ok(geometry.documentWidth<=geometry.width+2,`${label}: page overflows horizontally ${JSON.stringify(geometry)}`);
+  assert.ok(geometry.x>=-1&&geometry.y>=-1&&geometry.right<=geometry.width+1&&geometry.bottom<=geometry.height+1,
+    `${label}: recap dialog leaves the viewport ${JSON.stringify(geometry)}`);
+  assert.ok(geometry.contentScrollWidth<=geometry.contentWidth+1,`${label}: recap content overflows horizontally ${JSON.stringify(geometry)}`);
+  const rows=page.locator('.night-recap-person');
+  for(let index=0;index<await rows.count();index++){
+    const row=rows.nth(index);
+    await row.scrollIntoViewIfNeeded();
+    const reachable=await row.evaluate(node=>{
+      const box=node.getBoundingClientRect();
+      const parent=document.querySelector('#dialog-content').getBoundingClientRect();
+      return box.top>=parent.top-1&&box.bottom<=parent.bottom+1&&box.left>=parent.left-1&&box.right<=parent.right+1;
+    });
+    assert.ok(reachable,`${label}: participant ${index+1} cannot be reached by scrolling`);
+  }
+  const detail=page.locator('.night-recap-places').first();
+  await detail.locator('summary').scrollIntoViewIfNeeded();
+  if(!await detail.evaluate(node=>node.open))await detail.locator('summary').click();
+  const lastDetail=detail.locator('li').last();
+  await lastDetail.scrollIntoViewIfNeeded();
+  assert.ok(await lastDetail.isVisible(),`${label}: the last per-game participant is reachable`);
+  const contentFit=await page.locator('#dialog-content').evaluate(node=>node.scrollWidth<=node.clientWidth+1);
+  assert.ok(contentFit,`${label}: expanded per-game results overflow horizontally`);
+  await page.locator('#dialog-content').evaluate(node=>{node.scrollTop=0;});
+  await page.screenshot({path:`browser-screenshots/game-night-recap-${label}.png`});
+}
+
+async function openRecap(page,expectedParticipants,{keyboard=false}={}){
+  const opener=page.locator('[data-action="night-recap"]').first();
+  await opener.waitFor();
+  await opener.scrollIntoViewIfNeeded();
+  const loaded=page.waitForResponse(response=>response.url().endsWith('/recap')&&response.request().method()==='GET');
+  if(keyboard){await opener.focus();await page.keyboard.press('Enter');}
+  else await opener.click();
+  assert.equal((await loaded).status(),200,'the recap loads through its authenticated endpoint');
+  await page.locator('.night-recap-person').last().waitFor();
+  assert.equal(await page.locator('.night-recap-person').count(),expectedParticipants);
+  return opener;
+}
+
+async function finishQuiz(context,room,keys,{wrong=false}={}){
+  const state=()=>request(context,'/'+room.code,room.host);
+  let snapshot=await state();
+  for(let step=0;step<80&&snapshot.phase!=='finished';step++){
+    if(snapshot.phase==='question'&&wrong){
+      await Promise.all(keys.map(key=>request(context,'/'+room.code+'/answer',key,
+        {game:snapshot.game,index:snapshot.index,option:1},204)));
+    }
+    await request(context,'/'+room.code+'/advance',room.host,
+      {game:snapshot.game,index:snapshot.index,phase:snapshot.phase},204);
+    snapshot=await state();
+  }
+  assert.equal(snapshot.phase,'finished','the fixture reaches a real completed-game result');
+  return snapshot;
+}
+
+async function expandedNightChecks(errors){
+  const tvContext=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  const phoneContext=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try{
+    const quiz={title:'Saved evening quiz',questions:[{type:'boolean',prompt:'RECAP_PRIVATE_PROMPT_4821',correct:0}]};
+    const room=await request(tvContext,'',null,{mode:'classic',category:'mixed',format:'choice',count:1,seconds:0,
+      playStyle:'individual',autoReveal:false,customQuiz:quiz},201);
+    const names=['Ada','Bo','Cal','Dara','Eli','Frankie','Gabrielle Longname','Harper'];
+    const seats=[];
+    for(const [index,name] of names.entries())seats.push(await request(tvContext,'/'+room.code+'/join',null,
+      {name,seenQuestions:[],...(index===0?{avatar:'data:image/jpeg;base64,'+jpeg}:{})},201));
+    // The ordinary phone below owns its real stream; duplicate connections
+    // for one seat are correctly rejected by the production server.
+    await keepTestSeatsOnline(site,room.code,seats.filter((_,index)=>index!==1),streams.signal);
+    const tv=await memberPage(tvContext,{code:room.code,key:room.host,host:true},errors);
+    const phone=await memberPage(phoneContext,{code:room.code,key:seats[1].key,host:false},errors);
+    await tv.locator('.roster-panel').waitFor();
+    const state=key=>request(tvContext,'/'+room.code,key??room.host);
+    let snapshot=await state();
+    assert.equal((await state(seats[1].key)).isCaptain,false,'the recap phone is not a captain');
+    await request(tvContext,'/'+room.code+'/advance',room.host,{game:snapshot.game,index:snapshot.index,phase:snapshot.phase},204);
+    const waiting=await request(tvContext,'/'+room.code+'/join',null,{name:'Late arrival',seenQuestions:[]},201);
+    snapshot=await finishQuiz(tvContext,room,seats.map(seat=>seat.key),{wrong:true});
+    assert.deepEqual(snapshot.night.queue,[],'ordinary phone recap starts with an empty queue');
+    assert.equal(snapshot.night.standings.length,8);
+    assert.ok(snapshot.night.standings.every(row=>row.stars===3&&row.wins===1&&row.rank===1),'all eight equal results share the existing first-place stars');
+    await tv.locator('[data-action="night-recap"]').first().waitFor();
+    await phone.locator('[data-action="night-recap"]').first().waitFor();
+
+    await request(tvContext,'/'+room.code+'/recap',null,undefined,403);
+    const copies=[];
+    for(const key of [room.host,seats[0].key,seats[1].key,waiting.key])copies.push(await request(tvContext,'/'+room.code+'/recap',key));
+    for(const copy of copies)assert.deepEqual(copy.night,copies[0].night,'host, captain, ordinary phone and waiting phone receive the same safe recap');
+    const full=copies[0].night;
+    assert.equal(full.recap.participants.length,9);
+    assert.equal(full.results[0].participants.length,8);
+    assert.equal(full.results[0].winners.length,8);
+    assert.equal(full.recap.participants.find(row=>row.name==='Late arrival').rank,null);
+    const publicJSON=JSON.stringify(full);
+    assert.doesNotMatch(publicJSON,/RECAP_PRIVATE_PROMPT_4821|"correct"|"customQuiz"|"questions"|"answers"|"ballots"|"roles"/);
+    for(const key of [room.host,...seats.map(seat=>seat.key),waiting.key])assert.equal(publicJSON.includes(key),false,'authentication keys never enter the recap');
+
+    let opener=await openRecap(tv,9,{keyboard:true});
+    assert.equal(await tv.locator('.night-recap-rank[aria-label="Shared place 1"]').count(),8);
+    assert.match(await tv.locator('.night-recap-outcome').innerText(),/Shared victory/);
+    await tv.locator('.night-recap-person img.player-avatar').first().waitFor();
+    await recapLayout(tv,1280,720,'tv-1280x720');
+    await recapLayout(tv,1920,1080,'tv-1920x1080');
+    await tv.keyboard.press('Escape');
+    await tv.locator('#dialog').waitFor({state:'hidden'});
+    assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns TV focus to the recap opener');
+
+    opener=await openRecap(phone,9,{keyboard:true});
+    await recapLayout(phone,320,568,'phone-320x568');
+    await recapLayout(phone,844,390,'phone-844x390');
+    await phone.keyboard.press('Escape');
+    await phone.locator('#dialog').waitFor({state:'hidden'});
+    assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns ordinary-phone focus to the opener');
+    const beforeRefresh=await state();
+    await phone.reload({waitUntil:'domcontentloaded'});
+    await phone.locator('[data-action="night-recap"]').first().waitFor();
+    await openRecap(phone,9);
+    const afterRefresh=await state();
+    assert.deepEqual(afterRefresh.night.standings,beforeRefresh.night.standings,'phone refresh and stream reconnect do not award more stars');
+    assert.equal(afterRefresh.night.completed,1);
+    assert.equal(afterRefresh.night.results.length,1);
+    await phone.keyboard.press('Escape');
+    console.log('PASS: complete tied recap, waiting member, four authenticated audiences, responsive dialog, keyboard focus and refresh');
+
+    // Two entries for the same mode must keep separate settings and quiz sources.
+    await tv.setViewportSize({width:1280,height:720});
+    await tv.locator('.night-panel [data-action="night"]').click();
+    await tv.locator('[data-night-edit="current"]').click();
+    await tv.locator('#night-form [name="queuedMode"]').selectOption('classic');
+    await tv.locator('[data-night-edit="add"]').click();
+    assert.equal(await tv.locator('.playlist-editor > li').count(),2);
+    await tv.locator('#night-form [name="nightPace"]').selectOption('relaxed');
+    await tv.locator('[data-night-edit="settings"][data-index="0"]').click();
+    let form=tv.locator('#night-entry-form');
+    await form.waitFor();
+    assert.equal(await form.locator('[name="quiz"]').inputValue(),'current','copy-current retains the private room quiz by reference');
+    assert.equal(await form.locator('.mode-options').isVisible(),false,'queued settings cannot change the entry mode accidentally');
+    assert.equal(await form.locator('[data-action="library"]').count(),0,'queued quiz editing cannot jump into current-game setup');
+    await form.locator('[name="timerEnabled"]').selectOption('on');
+    await form.locator('[name="seconds"]').selectOption('30');
+    await form.locator('[name="phoneView"]').selectOption('full');
+    await form.locator('button[type="submit"]').click();
+    await tv.locator('#night-form').waitFor();
+    assert.equal(await tv.locator('[name="nightPace"]').inputValue(),'relaxed','opening entry settings keeps the unsaved pace');
+    await tv.locator('[name="nightPace"]').selectOption('game');
+    await tv.locator('[data-night-edit="settings"][data-index="1"]').click();
+    form=tv.locator('#night-entry-form');
+    await form.waitFor();
+    assert.equal(await form.locator('[name="quiz"]').inputValue(),'');
+    await form.locator('[name="difficulty"]').selectOption('standard');
+    await form.locator('[name="category"]').selectOption('sports');
+    await form.locator('[name="questionDifficulty"]').selectOption('easy');
+    await form.locator('[name="timerEnabled"]').selectOption('on');
+    await form.locator('[name="seconds"]').selectOption('60');
+    await form.locator('[name="count"]').selectOption('5');
+    await form.locator('[name="autoReveal"]').uncheck();
+    await form.locator('button[type="submit"]').click();
+    await tv.locator('#night-form').waitFor();
+    await tv.locator('[data-night-edit="up"][data-index="1"]').click();
+    assert.match(await tv.locator('.playlist-editor > li').first().innerText(),/60s answers/);
+    await tv.locator('[data-night-edit="down"][data-index="0"]').click();
+    assert.match(await tv.locator('.playlist-editor > li').first().innerText(),/Saved evening quiz/);
+    assert.equal((await state()).seconds,0,'editing queued games leaves the current game settings intact');
+    const saved=tv.waitForResponse(response=>response.url().endsWith('/playlist')&&response.request().method()==='POST');
+    await tv.locator('#night-form button[type="submit"]').click();
+    assert.equal((await saved).status(),204);
+    await tv.locator('#dialog').waitFor({state:'hidden'});
+    snapshot=await state();
+    assert.deepEqual(snapshot.night.queue,['classic','classic']);
+    const ids=snapshot.night.entries.map(entry=>entry.id);
+    assert.equal(new Set(ids).size,2);
+    assert.equal(snapshot.night.entries[0].settings.seconds,30);
+    assert.equal(snapshot.night.entries[0].hasQuiz,true);
+    assert.equal(snapshot.night.entries[0].settings.customQuiz,undefined,'saved quiz answers stay server-private');
+    assert.equal(snapshot.night.entries[1].settings.seconds,60);
+    assert.equal(snapshot.night.entries[1].settings.category,'sports');
+
+    await tv.locator('.night-panel [data-action="night"]').click();
+    for(const [index,seconds,source] of [[0,'30','current'],[1,'60','']]){
+      await tv.locator(`[data-night-edit="settings"][data-index="${index}"]`).click();
+      form=tv.locator('#night-entry-form');
+      await form.waitFor();
+      assert.equal(await form.locator('[name="seconds"]').inputValue(),seconds,`entry ${index+1} retains its own timer`);
+      assert.equal(await form.locator('[name="quiz"]').inputValue(),source,`entry ${index+1} retains its own question source`);
+      if(index===1){
+        assert.equal(await form.locator('[name="category"]').inputValue(),'sports');
+        assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy');
+        assert.equal(await form.locator('[name="count"]').inputValue(),'5');
+      }
+      await form.locator('[data-night-edit="cancel-settings"]').click();
+    }
+    await tv.keyboard.press('Escape');
+    for(const [index,seconds] of [[0,30],[1,60]]){
+      const loaded=tv.waitForResponse(response=>response.url().endsWith('/playlist/next')&&response.request().method()==='POST');
+      await tv.locator('.night-panel [data-action="night-next"]').click();
+      assert.equal((await loaded).status(),204);
+      await tv.locator('.host-screen[data-mode="classic"][data-phase="lobby"]').waitFor();
+      snapshot=await state();
+      assert.equal(snapshot.seconds,seconds);
+      assert.equal(snapshot.playerCount,9,'the waiting member joins the next lobby');
+      assert.equal(snapshot.night.completed,index+1,'loading a lobby never fabricates a completed game');
+      if(index===0){
+        assert.equal(snapshot.quizTitle,'Saved evening quiz');
+        assert.equal(snapshot.phoneView,'full');
+        assert.equal(snapshot.total,1);
+        assert.equal(snapshot.night.entries[0].id,ids[1]);
+        await finishQuiz(tvContext,room,[...seats.map(seat=>seat.key),waiting.key],{wrong:true});
+        await tv.locator('.night-panel [data-action="night-next"]').waitFor();
+      }else{
+        assert.equal(snapshot.quizTitle,undefined);
+        assert.equal(snapshot.category,'sports');
+        assert.equal(snapshot.questionDifficulty,'easy');
+        assert.equal(snapshot.total,5);
+        assert.deepEqual(snapshot.night.queue,[]);
+      }
+    }
+    await openRecap(tv,9);
+    assert.equal(await tv.locator('.night-recap-game').count(),2);
+    assert.equal(await tv.locator('.night-recap-person').filter({hasText:'Late arrival'}).count(),1);
+    await tv.screenshot({path:'browser-screenshots/game-night-two-classic-recap.png'});
+    console.log('PASS: duplicate Classic entries keep distinct settings and private quiz sources through editing, reorder, save, reopen and loading');
+  }finally{await phoneContext.close();await tvContext.close();}
+}
+
 try{
   const context=await browser.newContext({viewport:{width:1280,height:720}});
   const errors=[];
@@ -76,7 +341,7 @@ try{
   // editor and next-game button, and keep the same captain and game-night stars.
   const before = await state();
   await tv.locator('.night-panel [data-action="night"]').click();
-  await tv.locator('#night-form select').selectOption('wayoff');
+  await tv.locator('#night-form [name="queuedMode"]').selectOption('wayoff');
   await tv.locator('[data-night-edit="add"]').click();
   await tv.locator('#night-form button[type="submit"]').click();
   const load = tv.locator('.night-panel [data-action="night-next"]');
@@ -99,4 +364,9 @@ try{
   await mobile.close();
   await context.close();
   console.log('PASS: protected avatars and normalized game-night standings at 1280x720 and 390x844');
+  await expandedNightChecks(errors);
+  const unexpected=errors.filter(error=>!(error?.kind==='console'
+    &&/^Failed to load resource: the server responded with a status of 404\b/.test(error.message)
+    &&unsealedKeepProbes.has(error.url)));
+  assert.deepEqual(unexpected,[],'no page or unexpected console errors during the complete Game Night flow');
 }finally{streams.abort();await browser.close();}

@@ -59,7 +59,7 @@ test('the phone lobby is one simple screen: ready, how to play, and the captain\
 test('the phone lobby and end screen leave out what belongs on the TV', () => {
   assert.match(app, /if \(host && !partyModes\.includes\(s\.mode\)\) body \+= `<section class="game-panel lobby-guide">/, 'answer guide on the TV only');
   assert.match(app, /\['lobby', 'waiting'\]\.includes\(s\.phase\) && !s\.picker && host\) body \+= gameNightView/, 'Game Night planning on the TV only');
-  assert.match(app, /const nextUp = host \|\| s\.night\.queue\.length \? gameNightView/, 'a queued playlist still reaches the captain');
+  assert.match(app, /const nextUp = gameNightView\(s, \{ canControl, escape, icons \}\);/, 'every finished phone can reach the recap, including an empty playlist');
   assert.match(app, /\(host \? awardView\(s\.awards, escape, icons\) : ''\)/, 'awards on the TV only');
   const css = read('public/phone-simple.css');
   assert.match(css, /\[data-phase="finished"\] \.personal-scorecard \{ display: none; \}/);
@@ -72,7 +72,7 @@ test('a player leaving mid-game is asked first; the phone bar names the game', (
 });
 
 test('the captain\'s Settings on a phone are this game\'s settings only', () => {
-  assert.match(app, /const phoneSettings = mode === 'configure' && smallScreen\(\);/);
+  assert.match(app, /const phoneSettings = \(mode === 'configure' \|\| queued\) && smallScreen\(\);/);
   assert.match(app, /<form id="\$\{mode\}-form" class="\$\{phoneSettings \? 'room-settings' : ''\}">/);
   for (const field of ['quiz-source', 'score-interval-field', 'setup-presets', 'quiz-scoring', 'phone-view-field', 'theme-field']) {
     assert.match(app, new RegExp(`${field}[^>]*advanced-setting|advanced-setting[^>]*${field}`), `${field} is under More options`);

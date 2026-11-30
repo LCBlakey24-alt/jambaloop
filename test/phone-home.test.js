@@ -66,7 +66,7 @@ test('app.js shows the phone home on phones only, before the launcher, and joins
   assert.match(app, /new MutationObserver\(syncPhoneHome\)\.observe\(document\.documentElement, \{ attributes: true, attributeFilter: \['class'\] \}\);/);
   assert.match(app, /mobileDeck\(\);\nrenderHome\(\);/, 'the phone layout is known before the first home is drawn');
   // The Join card goes through the same join as the pop-up (remembered rooms, errors, connecting screen).
-  assert.match(app, /\['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form'\]\.includes\(form\.id\)/);
+  assert.match(app, /\['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form', 'night-entry-form'\]\.includes\(form\.id\)/);
   assert.match(app, /const avatar = form\.id === 'join-form' \? joinAvatar : undefined;/, 'a photo picked in the pop-up never rides along');
   assert.match(app, /matches\(':is\(#join-form, #home-join-form\) input\[name="code"\]'\)/, 'a pasted invite link becomes the code here too');
   // A hosting error (from "Host on this phone anyway") shows on the phone home, not in the hidden launcher.

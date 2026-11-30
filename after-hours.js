@@ -12,6 +12,8 @@ import { doubleMeaningPunchlines, doubleMeaningBlanks, doubleMeaningCards,
   doubleMeaningBluffs, doubleMeaningSamePage } from './after-hours-double-meanings.js';
 import { adultLifePunchlines, adultLifeBlanks, adultLifeCards, adultLifeBluffs,
   adultLifeSamePage, adultLifeDebates } from './after-hours-life-2026-11-30.js';
+import { depthPunchlines, depthBlanks, depthCards, depthBluffs,
+  depthSamePage } from './after-hours-depth-2026-11-30.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -120,6 +122,7 @@ export const afterHoursPunchlines = Object.freeze([
   'Write the subject line for an email recalling every email you sent after the leaving drinks.',
   ...doubleMeaningPunchlines,
   ...adultLifePunchlines,
+  ...depthPunchlines,
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -220,6 +223,7 @@ export const afterHoursBlanks = Object.freeze([
   'The night bus driver still tells the story about ____.',
   ...doubleMeaningBlanks,
   ...adultLifeBlanks,
+  ...depthBlanks,
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -271,6 +275,7 @@ export const afterHoursCards = Object.freeze([
   'a voice note labelled absolutely do not send',
   ...doubleMeaningCards,
   ...adultLifeCards,
+  ...depthCards,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -377,6 +382,7 @@ export const afterHoursBluffs = Object.freeze([
   'Name something you might hear through the wall of a very cheap honeymoon suite.',
   ...doubleMeaningBluffs,
   ...adultLifeBluffs,
+  ...depthBluffs,
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -467,6 +473,7 @@ export const afterHoursSamePage = Object.freeze([
   'Name a reason to want separate rooms on a work trip.',
   ...doubleMeaningSamePage,
   ...adultLifeSamePage,
+  ...depthSamePage,
 ]);
 
 /**

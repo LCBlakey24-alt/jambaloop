@@ -21,13 +21,13 @@ import {startForkRound, advanceFork, submitFork, publicFork, advanceForkWhenRead
 import {startSamePageRound, advanceSamePage, submitSamePage, publicSamePage, advanceSamePageWhenReady} from './same-page.js';
 import {startSpotlightGame,advanceSpotlight,submitSpotlight,publicSpotlight} from './spotlight-wheel.js';
 import {startBrainGame,advanceBrain,submitBrain,publicBrain} from './brain-ladder.js';
-import {startTopAnswersRound,advanceTopAnswers,submitTopAnswers,publicTopAnswers} from './top-answers.js';
+import {startTopAnswersRound,advanceTopAnswers,advanceTopAnswersWhenReady,submitTopAnswers,publicTopAnswers} from './top-answers.js';
 import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} from './rare-find.js';
 import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} from './shade-game.js';
 import {startLook,advanceLook,expireLook,submitLook,publicLook} from './dont-look.js';
 import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} from './catch-up.js';
 import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
-import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch} from './sketch-sprint.js';
+import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch,sketchReady} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
 export { partyModes };
 const prompts = Object.freeze([
@@ -98,10 +98,13 @@ function startBluffRound(room,publish) {
     publish(room);
     return;
   }
-  if(room.index===0){room.bluffQueue=[];room.bluffStats=new Map();}
-  room.bluffQueue=(room.bluffQueue??[]).filter(key=>keys.includes(key));
-  if(!room.bluffQueue.length)room.bluffQueue=shuffleBluffRoles(keys);
-  const liar=room.bluffQueue.shift();
+  if(room.index===0)room.bluffStats=new Map();
+  // The first queued player who is here bluffs. Someone briefly away keeps their place, and the
+  // queue carries into a rematch, so players who have not bluffed yet go first in the next match.
+  const queue=(room.bluffQueue??[]).filter(key=>room.players.has(key));
+  if(!queue.some(key=>keys.includes(key)))queue.push(...shuffleBluffRoles(keys.filter(key=>!queue.includes(key))));
+  room.bluffQueue=queue;
+  const liar=queue.splice(queue.findIndex(key=>keys.includes(key)),1)[0];
   const bank=room.afterDark?afterHoursBluffs:prompts;
   const fresh = bank.filter(prompt => !room.seen.has(prompt) && !room.seen.has(questionHistoryId(prompt)));
   // Once a pack runs out, rotate the oldest eligible prompt to the back.
@@ -143,9 +146,22 @@ export function armBluffUnmask(room,publish) {
   setTimeout(()=>{if(room.party===party&&room.phase==='party-reveal'){settleBluff(room);publish(room);}},Math.max(0,party.unmaskAt-Date.now())+60).unref();
 }
 
+// Players still expected to vote: everyone who has voted, plus each connected player who has someone
+// else's reply to vote for. A player whose own reply is the only one has no legal vote to cast.
+function bluffVoteTarget(room) {
+  const party=room.party;
+  let total=0;
+  for(const key of room.players.keys()){
+    if(party.votes.has(key)||(isConnected(room,key)&&[...party.replies.keys()].some(other=>other!==key)))total++;
+  }
+  return total;
+}
+
 function advanceBluff(room,publish) {
   const party=room.party;
   if(!party)return;
+  // With no replies there is nothing to discuss or vote on: count the (empty) vote straight away.
+  if(['party-write','bluff-discuss'].includes(room.phase)&&!party.replies.size)room.phase='party-vote';
   if(room.phase==='party-write'){
     room.phase=room.bluffDiscussion ? 'bluff-discuss' : 'party-vote';
   }else if(room.phase==='bluff-discuss'){
@@ -468,7 +484,7 @@ export function publicParty(room, key) {
     titles: room.phase === 'finished' ? { eye: title('spotted'), bluffer: title('fooled') } : undefined,
     wrote: party.replies.has(key), voted: party.votes.has(key),
     submissions: writing ? party.replies.size : party.votes.size,
-    responseTarget: responseTarget(room, writing ? party.replies : party.votes),
+    responseTarget: writing ? responseTarget(room, party.replies) : room.phase === 'party-vote' ? bluffVoteTarget(room) : responseTarget(room, party.votes),
     replies: writing ? undefined : [...players].filter(([id])=>party.replies.has(id)).map(([id, entry]) => ({
       id: entry.id, name: entry.name, avatar: entry.avatar, text: party.replies.get(id),
       votes: counted ? party.totals.get(entry.id) ?? 0 : undefined,
@@ -491,14 +507,16 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'dontlook') return false;
   if (room.mode === 'shade') return advanceShadeWhenReady(room, publish);
   if (room.mode === 'bloodmoon') return bloodmoonWhenReady(room, publish);
+  if (room.mode === 'sketch') return sketchReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
+  if (room.mode === 'topanswers') return advanceTopAnswersWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);
   if (!['party-write', 'party-vote'].includes(room.phase)) return false;
   if (socialModes.includes(room.mode)) return advanceSocialWhenReady(room, publish);
   const party = room.party;
   const submissions = room.phase === 'party-write' ? party.replies : party.votes;
-  const target = responseTarget(room, submissions);
+  const target = room.mode === 'bluff' && room.phase === 'party-vote' ? bluffVoteTarget(room) : responseTarget(room, submissions);
   if (!submissions.size || submissions.size !== target) return false;
   advanceParty(room, publish);
   return true;

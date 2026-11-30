@@ -28,10 +28,14 @@ const placed = (party, key) => party.guesses.get(key) ?? [];
 
 function startRound(room, publish) {
   const party = room.party;
-  // The next clue-giver still in the room; skip anyone who has left.
-  while (party.order.length && !connectedPlayers(room).includes(party.order[0])) party.order.shift();
-  if (!party.order.length || connectedPlayers(room).filter(key => party.seats.includes(key)).length < 2) { room.phase = 'finished'; publish(room); return; }
-  party.giver = party.order.shift();
+  // The next clue-giver who is here. Someone briefly away keeps their place and
+  // gives clues once back, instead of losing their turn (and the game a round).
+  const here = connectedPlayers(room);
+  const next = party.order.findIndex(key => here.includes(key));
+  if (next < 0 || here.filter(key => party.seats.includes(key)).length < 2) { room.phase = 'finished'; publish(room); return; }
+  party.giver = party.order.splice(next, 1)[0];
+  // Whoever gives clues moves to the back of the room's queue for the next match.
+  room.shadeQueue = [...(room.shadeQueue ?? []).filter(key => key !== party.giver), party.giver];
   // Keep the target off the outer edge so every target has a full ring of near misses.
   party.target = [1 + randomInt(SHADE_COLUMNS - 2), 1 + randomInt(SHADE_ROWS - 2)];
   party.guesses = new Map();
@@ -42,7 +46,13 @@ function startRound(room, publish) {
 }
 
 export function startShade(room, publish) {
-  const seats = shuffle(connectedPlayers(room));
+  // At most eight players give clues in a match. A queue kept across matches puts
+  // anyone who has not given clues yet (or least recently) first next time.
+  const here = connectedPlayers(room);
+  const queue = (room.shadeQueue ?? []).filter(key => room.players.has(key));
+  queue.unshift(...shuffle(here.filter(key => !queue.includes(key))));
+  room.shadeQueue = queue;
+  const seats = queue.filter(key => here.includes(key));
   stopDeadline(room);
   room.ends = 0;
   if (seats.length < 2) { room.phase = 'finished'; publish(room); return; }

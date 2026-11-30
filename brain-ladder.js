@@ -1,16 +1,15 @@
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
 import {isConnected} from './room-presence.js';
-import {brainReplayPuzzles} from './brain-replay-expansion.js';
+import {brainReplayPuzzles,balancedBrainChoices} from './brain-replay-expansion.js';
 
 // Original, deterministic reasoning puzzles. Every answer is calculated rather
 // than asserted from a fictional survey or claimed population pass rate.
 // Ten levels, two reasoning structures and thirty-six calculated instances per level.
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const colours=['Red','Blue','Green','Yellow','Purple'];
-const positiveOptions=(value,step=1)=>[value,value-step,value+step,value+2*step];
 const numberPuzzle=(level,variant,prompt,answer,explanation,step=1)=>
-  ({level,variant,prompt,answer:String(answer),options:positiveOptions(answer,step).map(String),explanation});
+  ({level,variant,prompt,answer:String(answer),choiceSpec:{kind:'number',step},explanation});
 
 function makePuzzle(level,v) {
   if (level===1) {
@@ -28,7 +27,7 @@ function makePuzzle(level,v) {
   if (level===3) {
     const day=v%7,offset=8+v,target=(day+offset)%7;
     return {level,variant:v,prompt:`Today is ${days[day]}. What day of the week will it be in ${offset} days?`,
-      answer:days[target],options:[0,1,2,3].map(delta=>days[(target+delta)%7]),
+      answer:days[target],choiceSpec:{kind:'cycle',domain:days},
       explanation:`A week has seven days. ${offset} days is ${Math.floor(offset/7)} full ${Math.floor(offset/7)===1?'week':'weeks'} plus ${offset%7} ${offset%7===1?'day':'days'}.`};
   }
   if (level===4) {
@@ -59,7 +58,7 @@ function makePuzzle(level,v) {
   if (level===8) {
     const position=13+v,index=(position-1)%colours.length;
     return {level,variant:v,prompt:`A colour pattern repeats: Red, Blue, Green, Yellow, Purple. Which colour is in position ${position}, counting Red as position 1?`,
-      answer:colours[index],options:[0,1,2,3].map(step=>colours[(index+step)%5]),
+      answer:colours[index],choiceSpec:{kind:'cycle',domain:colours},
       explanation:`The cycle has 5 colours. Position ${position} corresponds to position ${index+1} in the repeating cycle.`};
   }
   if (level===9) {
@@ -76,8 +75,7 @@ function makePuzzle(level,v) {
 
 export const brainPuzzleBank=Object.freeze(
   Array.from({length:10},(_,i)=>Object.freeze(
-    [...Array.from({length:24},(_,v)=>{
-      const entry=makePuzzle(i+1,v);
+    [...balancedBrainChoices(Array.from({length:24},(_,v)=>makePuzzle(i+1,v)),`brain-v1-${i+1}`).map((entry,v)=>{
       if(new Set(entry.options).size!==4 || entry.options.length!==4 ||
         !entry.options.includes(entry.answer)) throw Error('Invalid brain puzzle choices');
       return Object.freeze({...entry,id:`brain-v1-${i+1}-${v}`,historyId:questionHistoryId(entry.prompt)});

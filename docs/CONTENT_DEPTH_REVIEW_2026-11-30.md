@@ -94,7 +94,17 @@ The selectors now prefer unseen eligible prompts, then use the least recently pl
 
 ### Brain Ladder: repeats after a complete level
 
-An independent review reproduced the same exhaustion problem inside a Brain Ladder level. Its selector now rotates the least recently played puzzle after all unseen puzzles are used, staying strictly within the requested level. The round refreshes the existing puzzle-ID and opaque-ID history and consolidates an old raw prompt alias. Four dedicated tests cover these cases; the two replay regressions failed before the fix. The original puzzle IDs, options and difficulty ladder are preserved.
+An independent review reproduced the same exhaustion problem inside a Brain Ladder level. Its selector now rotates the least recently played puzzle after all unseen puzzles are used, staying strictly within the requested level. The round refreshes the existing puzzle-ID and opaque-ID history and consolidates an old raw prompt alias. Four dedicated tests cover these cases; the two replay regressions failed before the fix. The original puzzle IDs and difficulty ladder are preserved.
+
+### Brain Ladder: a shortcut in the wrong-answer choices
+
+Visual review exposed a more serious mathematical weakness in the old and new distractors. Although answer buttons were shuffled, the correct **value** was second-smallest in all 192 original numeric puzzles and 108 of the 120 new numeric/clock puzzles. Picking that rank without solving anything won **300 of 312 quantitative questions (96.15%)**. The older weekday and colour questions also offered predictable consecutive subsets.
+
+Wrong-answer sets now vary their values, gaps and answer rank within each reasoning family, subject to real bounds. Positive widths and counts do not gain negative distractors; clock choices remain valid times; the second-largest-card task keeps choices that actually occur among the displayed cards. Its answer naturally occupies one of the two highest offered ranks, and those are split evenly. Other quantitative families balance all four ranks. Weekday and colour subsets also vary, removing the fixed cyclic-window shortcut.
+
+The same second-smallest strategy now wins **75/312 (24.04%)**, close to the 25% baseline of four-option guessing. The four rank totals are 75 / 75 / 81 / 81; the small excess in the upper ranks comes from the explicitly ranked-card task. A regression forces every quantitative puzzle through the real shuffled selector and measures this strategy. This is evidence against the identified shortcut, not a claim that every possible guessing strategy has been exhaustively analysed.
+
+All 360 prompts, answers, explanations, levels, variants, IDs and history IDs match the pre-fix snapshot. Only the wrong-answer sets change. Existing in-progress rounds keep their stored choices; fresh rounds use the corrected bank.
 
 ### Honest dates and clearer lobby copy
 
@@ -119,12 +129,12 @@ This is a full-catalogue automated run with targeted source and manual logic rev
 
 ## Verification and reproducibility
 
-The unchanged baseline passed **982/982 tests**. The completed candidate passed **1,025/1,025 tests**, with zero failures, cancellations or skips, in 93.9 seconds. The first combined run exposed four obsolete content fixtures: an incomplete family-card list, an expectation that NBA Easy estimates were still empty, the prior Easy pool's exact size, and the dedicated measurement provenance contract. The membership/supply fixtures were updated without relaxing their edition, band or replay safeguards. The dedicated additions retain the established `sourced` status, and that older provenance assertion remains unchanged.
+The unchanged baseline passed **982/982 tests**. The completed candidate, including the distractor correction, passed **1,030/1,030 tests**, with zero failures, cancellations or skips, in 92.9 seconds. The first combined run exposed four obsolete content fixtures: an incomplete family-card list, an expectation that NBA Easy estimates were still empty, the prior Easy pool's exact size, and the dedicated measurement provenance contract. The membership/supply fixtures were updated without relaxing their edition, band or replay safeguards. The dedicated additions retain the established `sourced` status, and that older provenance assertion remains unchanged.
 
-Targeted regressions reproduced the stale-hand action bypass and the three exhausted-history repeat issues before their fixes. Independent maths checks, selector reachability, aliases, prompt privacy and real HTTP flows are covered by the additional tests. `git diff --check` and syntax checks for the modified browser harnesses passed. Browser acceptance and physical-device verification are distinct from this local Node result.
+Targeted regressions reproduced the stale-hand action bypass and the three exhausted-history repeat issues before their fixes. Five further distractor tests preserve puzzle identity, enforce feasible choices and quantify the previously exploitable strategies through the real selector. Independent maths checks, selector reachability, aliases, prompt privacy and real HTTP flows are covered by the additional tests. `git diff --check` and syntax checks for the modified browser harnesses passed. Browser acceptance and physical-device verification are distinct from this local Node result.
 
 - `node scripts/content-inventory.mjs` reproduces the current counts, difficulty gaps, panel/room distinction and explicit catalogue. The [release inventory](CONTENT_INVENTORY_2026-11-30.json) is checked in beside this record.
-- Browser acceptance covers the existing full catalogue and real multiplayer suites. The Floor Time run forces the new closed-door debate through normal history, checks TV/phone update labels and the absence of a fact-check label, and completes the voting flow.
+- Browser acceptance covers the existing full catalogue and real multiplayer suites. The Floor Time run forces the new closed-door debate through normal history, checks TV/phone update labels and the absence of a fact-check label, and completes the voting flow. The settings harness now checks the three-question NBA Easy pool and the five Hard Rare Find room sets; its old empty/smaller-pool expectations were updated after CI exposed them.
 - Both question QA and browser workflow path filters now include root game/content modules, so a later edit solely to a new bank still triggers the relevant gates.
 - Exact-head GitHub Actions, visual artifact inspection, merge and Render Live evidence belong in the pull request. No Amazon upload or physical-device claim follows from those web checks.
 

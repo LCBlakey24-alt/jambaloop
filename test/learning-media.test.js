@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
-import { hasFilm, recordedShowIds } from '../public/game-media.js';
+import { filmModeIds, hasFilm, musicFor, titleStingFor } from '../public/game-media.js';
+import {duoRecordings} from '../public/duo-recordings.js';
+import {filmPlayer} from '../public/game-film.js';
 
 test('every setup has written rules and only published films advertise playable media', () => {
-  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), [...recordedShowIds]);
+  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), filmModeIds.filter(mode => mode !== 'marble'));
   for (const [mode] of modes) {
     const html = explainer(mode, true);
     assert.doesNotMatch(html, /undefined|autoplay/i, mode);
     assert.match(html, /How to play/);
     assert.match(html, /<ol>/);
     if (!hasFilm(mode)) {
-      assert.equal(mode, 'bank', 'only an explicitly reviewed fallback may omit a film');
+      assert.ok(['bank','moreless','colourcircuit','relicriot'].includes(mode), 'only an explicitly reviewed fallback may omit a film');
       assert.doesNotMatch(html, /<video|\/videos\//);
       assert.match(html, /Illustrated TV guide.*captions and optional device voice/);
       continue;
@@ -30,6 +32,18 @@ test('every setup has written rules and only published films advertise playable 
     assert.ok((captions.match(/ --> /g) || []).length >= 5, mode);
   }
   assert.equal(explainer('missing-game', true), '');
+});
+
+test('More or Less uses the current guide instead of its obsolete immediate-tie recording', () => {
+  assert.equal(hasFilm('moreless'),false);
+  assert.equal(filmPlayer('moreless','More or Less'),'');
+  assert.equal(duoRecordings['guide-moreless'],undefined);
+  assert.ok(duoRecordings.moreless?.length,'the still-accurate short intro stays recorded');
+  assert.equal(musicFor('moreless'),'game-moreless');
+  assert.equal(titleStingFor('moreless'),'sting-moreless');
+  const guide=explainer('moreless',true);
+  assert.doesNotMatch(guide,/<video|\/videos\/moreless/);
+  assert.match(guide,/Illustrated TV guide.*captions and optional device voice/);
 });
 
 test('Fork explains how each player on the spared track scores', () => {

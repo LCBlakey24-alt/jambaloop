@@ -9,6 +9,16 @@ import { identityOf, identityVariables } from './game-identities.js';
 export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
+  relicriot: {lines:['RELIC','RIOT'],strap:'SMALL HANDS. BIG TROUBLE.',kind:'CARD BATTLE',steps:[
+    'Meet your original hero. Everyone starts with 12 health and a private hand on their phone.',
+    'Draw, inspect a card and choose a rival if needed. Attack, protect, heal or chain up to three cards in one turn.',
+    'The last hero standing wins. From lap nine, a growing arena storm brings long battles to a close.',
+  ]},
+  colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
+    'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',
+    'Play one legal card, or draw one. You may play only that drawn card immediately, or keep it and pass.',
+    'Skip, reverse, draw cards or choose a colour. Penalties do not stack. Empty your hand first to win.',
+  ]},
   bank: {lines:['BANK'],strap:'BANK IT OR RISK IT',kind:'CARD GAME',steps:[
     'Choose a target of 20, 30 or 40. Keep your starter or replace it once; neither earns points.',
     'On your turn, choose Higher or Lower on your phone. Each correct prediction adds one point to your run. Bank the run or continue.',

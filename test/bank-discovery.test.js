@@ -24,12 +24,12 @@ const root = new URL('../', import.meta.url);
 const file = path => readFileSync(new URL(path, root));
 const game = modes.find(([id]) => id === 'bank');
 
-test('Bank is the 28th registered game and the 29th visible game alongside standalone Marble', () => {
-  assert.deepEqual([...releasedGameIds], [...recordedShowIds, 'bank']);
+test('Bank remains registered alongside the original private-hand card tables and standalone Marble', () => {
+  assert.deepEqual([...releasedGameIds], [...recordedShowIds, 'bank', 'relicriot', 'colourcircuit']);
   assert.deepEqual(modes.map(([id]) => id), [...releasedGameIds]);
-  assert.equal(modes.length, 28);
+  assert.equal(modes.length, releasedGameIds.length);
   const home = homeLauncherModes();
-  assert.equal(home.length, 29);
+  assert.equal(home.length, releasedGameIds.length + 1);
   assert.equal(home.filter(([id]) => id === 'marble').length, 1);
   assert.equal(home.filter(([id]) => id === 'bank').length, 1);
   assert.deepEqual(home.filter(([id]) => id !== 'marble'), modes);

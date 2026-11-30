@@ -51,9 +51,13 @@ export function advanceMoreLess(room, publish) {
     party.correct = correct;
     party.counts = [0,1].map(index => [...party.votes.values()].filter(value => value === index).length);
     if (room.moreLessStyle === 'elimination') {
-      // If everyone misses together, the last players standing share the win.
+      // A shared miss earns a reprieve while scheduled questions remain. This
+      // avoids ending a whole match on one difficult opening question, without
+      // extending the chosen game length. At the cap the survivors share first.
       room.moreLessAlive = new Set(survivors.length ? survivors : prior);
-      party.lastRound = survivors.length <= 1;
+      party.reprieve = survivors.length === 0 && room.index + 1 < room.count;
+      party.sharedFinish = room.moreLessAlive.size > 1 && room.index + 1 >= room.count;
+      party.lastRound = survivors.length === 1 || party.sharedFinish;
     }
     room.phase = 'moreless-reveal';
   } else if (room.phase === 'moreless-reveal') {
@@ -93,6 +97,7 @@ export function publicMoreLess(room,key) {
     locked:party.votes.has(key), ownVote:party.votes.get(key), watching:!room.moreLessAlive.has(key),
     count:party.votes.size, target:responseTarget(room), style:room.moreLessStyle,
     ...(revealed ? {correct:party.correct, counts:party.counts, values:party.question.options.map(option=>option.value),
-      unit:party.question.unit,source:party.question.source,lastRound:party.lastRound} : {})
+      unit:party.question.unit,source:party.question.source,lastRound:party.lastRound,
+      reprieve:party.reprieve,sharedFinish:party.sharedFinish} : {})
   };
 }

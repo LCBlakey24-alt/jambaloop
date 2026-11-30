@@ -73,12 +73,13 @@ async function checkDevice({name, ...options}) {
       }, id);
       const player = page.locator('.mode-explainer video');
       if (!hasFilm(id)) {
-        assert.equal(id, 'bank', 'only the deliberately supported fallback may omit a film');
+        assert.ok(['bank','moreless','relicriot','colourcircuit'].includes(id), 'only a reviewed illustrated guide may omit a film');
         assert.equal(await player.count(), 0);
         assert.equal(await page.locator('.mode-explainer ol li').count(), 3);
         assert.match(await page.locator('.mode-explainer').innerText(), /Illustrated TV guide.*captions and optional device voice/);
-        assert.match(await page.locator('.mode-explainer').innerText(), /card game with no questions/);
-        assert.equal(forThisFilm(), before, 'Bank never requests an unpublished film');
+        const rules = {bank:/card game with no questions/,moreless:/if everyone still in misses together/,relicriot:/private-hand card battle/,colourcircuit:/private-hand matching game/};
+        assert.match(await page.locator('.mode-explainer').innerText(), rules[id]);
+        assert.equal(forThisFilm(), before, id+' never requests an unavailable or outdated film');
         assert.deepEqual(errors, []);
         console.log('PASS', name, id, 'written rules and illustrated-guide fallback; no film request');
         continue;

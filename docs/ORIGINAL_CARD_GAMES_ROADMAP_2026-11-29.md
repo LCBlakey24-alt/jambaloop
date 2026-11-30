@@ -1,8 +1,8 @@
 # Two original card games for Jambaloop
 
-**Creator request:** 29 November 2026. **Status: roadmap and design exploration only.** Neither concept is registered, implemented, illustrated or released. Working titles are placeholders, not cleared product names. These are card games with no quiz questions.
+**Creator request:** 29 November 2026. **Implementation update:** 30 November 2026. **Status: both games are implemented in the current release candidate; deployment is a separate, unconfirmed milestone here.** Relic Riot and Colour Circuit have registered catalogue entries, server engines, TV/phone views, original art and guides. Their names are working product names, not a claim of commercial name clearance. Both are card games with no quiz questions.
 
-The creator wants the approachable fantasy battling their family enjoys in Dungeon Mayhem, and a colour/number shedding game with a shared table like online card games and Jambaloop's Hot Potato. Both fit the future **Rookie Quest presents Jambaloop** family. Finish the current difficulty, Marble Race and transition improvements before prototyping another game.
+The creator asked for approachable fantasy battling and familiar colour/number matching within **Rookie Quest presents Jambaloop**, with everyone around the shared TV table and each hand private on its owner's phone. The earlier difficulty, Marble Race discovery and transition work preceded this implementation. See [the candidate's release and QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md) for integration checks and subsequent publication evidence.
 
 ## Inspiration and originality
 
@@ -20,68 +20,66 @@ Reference sources, checked 29 November 2026:
 
 ## 1. Fantasy card brawler — working title: Relic Riot
 
-**Hook:** choose an original adventurer and use a small hand of attack, defence, healing and combination cards to outlast your friends in a playful arena.
+**Hook:** receive an original adventurer and use a small hand of attack, defence, healing and combination cards to outlast your friends in a playful arena.
 
 The intended appeal is quick turns, understandable card symbols, amusing character personalities and satisfying combinations. It should be approachable for a family without knowledge of D&D or a long character sheet. Fictional combat stays light and non-graphic.
 
-### Proposed loop
+### Implemented loop
 
-1. Join the existing room and choose a distinct original hero. Start with a balanced health total and a small private hand; exact health, hand size and deck size remain design decisions.
-2. On your turn, draw, choose a legal card, and select a target if needed. The phone explains the effect before committing it.
-3. Resolve attacks, protection, healing or a short combination on the server. Public effects appear on the TV; unplayed cards remain private.
-4. Pass to the next eligible player. Short rounds end when one hero remains, with an explicit simultaneous-knockout rule to be written before implementation.
-5. Show the result and offer a quick rematch with the same group.
+1. Join the existing room. The server randomly assigns distinct original heroes and turn order. Begin with 12 health and three private cards; the active player draws the normal turn card.
+2. Inspect a card on the phone and choose a living rival if it attacks. The server resolves attack, protection, healing or a Chain. A turn contains at most three played cards.
+3. Apply the explicit opening-lap protection, resource caps and deck-recycling rules. Public effects appear on the TV; unplayed cards and future draws remain private.
+4. From lap nine, an escalating storm hits every survivor together. The last hero standing wins; final heroes knocked out by the same storm share first place.
+5. Record authoritative places in Game Night and offer a same-room rematch. Reconnect restores the exact private hand; only the TV can deliberately pass a genuinely disconnected turn.
 
-First design pass: **2–4 players**, with **5–6** a later balance target, not a promised launch capacity. Aim for a short round and measure the wait after elimination. A comeback or spectator role is only an option to investigate if playtesting shows the waiting time is too long; it must not secretly change the win condition mid-game.
+The implemented limit is **2–4 players**. Five or six players remain a future balance question and are not offered. The [current Relic Riot rulebook and balance record](RELIC_RIOT_RULES_2026-11-30.md) fixes deck composition, health/shield/hand caps, opening protection, Chain timing, the storm ceiling and shared places. Human playtests still need to measure learning time and waiting after elimination; no fixed match duration or perfectly balanced hero win rate is claimed.
 
 ### Original identity and meaningful choices
 
-Possible character directions include a lantern-carrying bog explorer, a brass automaton gardener, a cloud shepherd and a mischievous mushroom courier. These are initial prompts for original designs, not swaps for named commercial characters. Each should have a distinct, independently balanced way to combine defence, attacks and resource recovery. Start with four understandable decks rather than a large untested roster.
+The four implemented heroes are **Luma Reed**, a lantern-carrying bog explorer; **Bramble-8**, a brass gardener; **Nimbus Nell**, a cloud shepherd; and **Mox Cap**, a mushroom courier. They have original portraits and tricks, a common deck foundation and different tactical benefits. Software-policy probes informed the first tuning pass; their differing results leave hero balance as an explicit human-playtest question.
 
-Decisions should be about whom to target, when to defend, when to recover and which combination to save. This is different from **Bank**, where one active player predicts a shared card and chooses whether to secure a run; it is also different from **Bloodmoon**, where discussion and hidden allegiances drive votes. Retained private hands and direct tactical card effects justify a separate game if the prototype proves enjoyable.
+Decisions concern whom to target, when to defend or recover, and which Chain to save. Retained private hands and direct tactical card effects give this game its own loop alongside Bank's shared-card predictions and Bloodmoon's hidden-allegiance discussion.
 
 ### TV and phone contract
 
 | Screen | Visible information | Action |
 | --- | --- | --- |
-| Shared TV | Seats around an original arena, hero portraits, health, public protection, active turn, card backs/counts, resolving effects and result | Host starts, pauses where supported and explicitly resolves a disconnected seat according to approved rules |
+| Shared TV | Seats around an original arena, hero portraits, health, public protection, active turn, card counts, public effects and result | Host starts/rematches and explicitly confirms an eligible disconnected-turn pass |
 | Active phone | Own readable hand, own resources, legal targets and a clear description of the selected card | Select card, inspect effect, choose target, play or finish turn |
-| Other phones | Own hand and public table state | Inspect own cards while waiting; respond only if the rules explicitly allow it |
-| Spectators | Public table and results | Follow the match without receiving hidden hands or future draws |
+| Other playing phones | Own hand and public table state | Inspect own cards while waiting |
+| Late joins | Waiting-room status | Join the next game without receiving the current table's hands |
 
-Before building: fix draw/recycle rules, turn budget and chain limit, shield duration, heal cap, target eligibility, simultaneous effects, elimination timing, empty-deck behaviour and reconnect/disconnect policy. Build a small deterministic simulation and test the complete rules before producing final artwork.
+Engine, private-view, replay, dropout and actual sealed-server recovery tests now cover those rules. [The release/QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md) separates these checks from browser-layout, physical-TV and deployment evidence.
 
 ## 2. Colour-and-number shedding game — working title: Colour Circuit
 
 **Hook:** match a colour, number or symbol, manage a few action cards, and be the first to empty your hand.
 
-Use familiar turn-taking and matching principles with an original Jambaloop deck and table. A first prototype should favour clear rules over stacking many special effects. Proposed **2–8 players**, subject to pacing and phone readability; a 12-seat version needs its own test before being advertised.
+The implemented game supports **2–8 players** with an original 104-card Jambaloop deck and table. A larger table remains future work; a 12-seat version is not offered.
 
-### Proposed loop
+### Implemented loop
 
-1. Deal a small private hand to each seat. Put an eligible starting card in the shared centre and show whose turn it is.
-2. Play a legal matching card or draw according to one clearly stated draw rule. The phone marks legal choices and explains why an unavailable card cannot be played.
-3. Resolve any direction change, missed turn or colour choice. A public turn marker moves to the correct next seat.
-4. Continue until a player empties their hand. Announce the result clearly and allow another short round.
+1. Deal seven private cards per seat, open with a numbered card, and randomly select the first player.
+2. Match colour, number or action symbol, or draw one card. After drawing, only that exact card may be played if legal; otherwise keep it and pass. The phone marks legal choices and explains restrictions.
+3. Resolve Jump, Turnaround, Charge +2, Prism or restricted Surge +4 on the server. Penalties apply immediately without stacking. The final-card announcement is automatic, with no phone reaction penalty.
+4. Empty the hand to win; any final draw penalty resolves first. Used cards recycle while the centre card stays in place. Explicit exhausted-table and 400-completed-turn endings use the fewest remaining cards, preserving equal places.
 
-The design must explicitly settle whether a drawn card may be played immediately, whether a draw ends the turn, action-card stacking, two-player direction changes, wild-card eligibility, opening special cards, draw-pile recycling and the final-card action. Do not assume house rules from UNO or an online version are universal. A last-card announcement can be an optional original interaction; decide whether it adds fun without punishing slow phones. Exact card counts, effect strengths and multi-round scoring remain to be authored and balanced.
+The [Colour Circuit rules and simulation record](COLOUR_CIRCUIT_RULES_2026-11-30.md) specifies the deck, two-player effects, Surge eligibility, partial penalties, exact draw/keep choice, recycling and shared ranks. One launch is one round, followed by the existing Game Night award and rematch flow. Human pacing and readability remain to be tested with the family.
 
 ### The table the creator requested
 
-Show every player around the edge of the TV table, with avatars, readable names and a small fan of **card backs** or a hand count at each seat. Keep a large draw pile and discard pile in the centre, a clear turn marker, and an animated direction arrow. A played card travels from its seat into the centre. Build this within Jambaloop's own table layout rather than reproducing a particular online game's artwork or screen arrangement.
+The TV shows player seats with avatars, names, card backs/counts and an active-turn marker. The centre holds the public discard, draw-pile count, active colour and direction. Played-card feedback uses Jambaloop's own table identity.
 
-The player's phone shows their own face-up hand and a large Draw control. Selecting a card should enlarge its label and explain an effect before it is played; legal plays remain accessible without precise dragging. Keep all cards reachable at 320px width. Other players' card faces and the remaining draw order must never be sent to the phone or TV, even in hidden markup.
+Each phone shows only its owner's face-up hand. Tapping a card opens its label and effect before an explicit Play action; colour choices and targets use buttons rather than dragging. The controller provides Draw and Keep when permitted. Other hands, future deck order and private action receipts stay on the server, including when public snapshots or event streams are sent.
 
-Use both colour and a persistent shape/symbol on each card, readable numbers at both orientations, strong contrast and text alternatives. The core game must work with reduced motion and sound off. This is a distinct retained-hand and turn-order strategy game; Hot Potato's turn passing is a visual reference, not its rules engine.
+Coral circles, amber diamonds, teal triangles and violet squares provide persistent shape cues as well as colour and text. Captions/written rules and optional device speech support sound-off play; the presentation respects reduced motion. Small-phone and TV browser checks belong in the QA record, followed by a physical mixed-device playtest.
 
-## Shared preparation and release sequence
+## Verification and remaining release work
 
-1. Write each independent rulebook and a one-page TV/phone flow. Resolve the open choices above before coding production behaviour.
-2. Prototype one game at a time with neutral placeholder cards. Reuse secure room identity, server-side shuffling, action freshness and reconnect patterns from Bank, while keeping its game rules separate.
-3. Test complete rounds, legal/illegal moves, retries, stale input, turn skips, deck recycling, equal outcomes, dropout and sealed room recovery. Assert that every viewer receives only their permitted hand information.
-4. Run family playtests for learning time, downtime, turn duration, frustration and replay appeal. Tune the rules and deck balance using those results.
-5. Prepare original art after the card dimensions and text budget are stable: square catalogue cover, wide TV scene, card back, legible frames, effect icons and character portraits for the brawler. Generate no third-party character or card replicas. Record asset ownership/licences and check names before publication.
-6. Add written how-to guides, captions and optional sound within existing capabilities; no new paid generation or service is authorized by this roadmap.
-7. Integrate the reviewed game into Host, QR join, rematch and Game Night only after the engine, privacy and TV/phone tests pass. Record PR, merge and live deployment as separate milestones.
+The candidate integrates both games into the catalogue, Host/join, authenticated phone actions, rematches, Game Night and sealed recovery. Its original illustrated guides have captions, written rules and optional device voice; no newly recorded presenter film is claimed.
 
-These concepts do not change the current game count. Future records, achievements and popularity badges can include them through the [statistics roadmap](PLAYER_PROFILES_AND_STATS_ROADMAP.md) once actual games and reliable result definitions exist; they do not require accounts for guest play.
+Verification is recorded in [Card tables and gameplay release/QA](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md), the two rulebooks above, and the [existing-game balance review](GAMEPLAY_BALANCE_REVIEW_2026-11-30.md). The concrete harnesses include [card-table HTTP tests](../test/card-table-http.test.js), [room-adapter tests](../test/card-table-room.test.js), both engine test files, [the browser check](../scripts/card-table-browser.mjs), and each game's seeded balance script. A harness's presence is not a claim that every release gate has passed; the release record holds run-specific results.
+
+Remaining human work is to measure learning time, elimination waits, hero choices, long hands, two-player and larger-table pacing, and replay appeal on the family's actual TV and phones. Bot simulation establishes the sampled mathematical behaviour, not human win rates or fixed match times. Keep PR, merge and verified live deployment as separate milestones. **Amazon contact details and submission are intentionally deferred until the creator is home**; no store upload or approval is claimed by this gameplay work.
+
+The branch now has **30 registered games plus standalone Marble Race**. Future lifetime records and achievements remain in the [statistics roadmap](PLAYER_PROFILES_AND_STATS_ROADMAP.md); neither card game requires an account for guest play.

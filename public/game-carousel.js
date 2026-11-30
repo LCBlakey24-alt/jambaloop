@@ -33,6 +33,8 @@ function card([id, name], offset) {
 // Three short steps for the box under the shelf (owner, 29 November 2026): every game's box is the same size
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
+  relicriot: ['Your hero has a private hand of cards.', 'Attack, protect, heal and build short combos.', 'Be the last hero standing.'],
+  colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
   wheel: ['Spin for the next category.', 'Answer on your phone.', 'Score points across the rounds.'],

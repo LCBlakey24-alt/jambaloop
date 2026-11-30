@@ -131,6 +131,8 @@ export function useRacePower(race, key, kind, at = race.time) {
   return { status: 400, error: 'Unknown power-up.' };
 }
 const between = (v, a, b) => Math.max(a, Math.min(b, v));
+const minRaceSpeed = .4;
+const maxRaceSpeed = 2.6;
 
 export function boostEffect(outcome, seconds = 12) {
   if (outcome === 'correct') return { amount: .25 + .5 * (1 - between(seconds / 12, 0, 1)), duration: 4000 };
@@ -142,12 +144,14 @@ export function boostEffect(outcome, seconds = 12) {
 
 export function raceSpeed(racer, at) {
   const effect = racer.effect;
-  if (!effect) return 1;
+  if (!effect || at < effect.start) return 1;
   const fade = between(1 - (at - effect.start) / effect.duration, 0, 1);
-  return between(1 + effect.amount * fade, .4, 2.6);
+  return between(1 + effect.amount * fade, minRaceSpeed, maxRaceSpeed);
 }
 
-// Integrate the linear fading speed effect exactly across any interval.
+// Integrate the displayed speed exactly, including its cap. An armed boost
+// during the final sprint can exceed the cap before fading; integrating the
+// unclipped effect would otherwise grant hidden extra movement.
 export function raceMovement(racer, fromMs, toMs) {
   if (toMs <= fromMs) return 0;
   const effect = racer.effect;
@@ -156,8 +160,16 @@ export function raceMovement(racer, fromMs, toMs) {
   const a = between(fromMs - effect.start, 0, effect.duration);
   const b = between(toMs - effect.start, 0, effect.duration);
   if (b > a) {
-    const integral = (b - a) - (b * b - a * a) / (2 * effect.duration);
-    distance += effect.amount * integral / 1000;
+    const points = [a, b];
+    const bound = effect.amount > 0 ? maxRaceSpeed - 1 : minRaceSpeed - 1;
+    const crossing = effect.amount ? effect.duration * (1 - bound / effect.amount) : -1;
+    if (crossing > a && crossing < b) points.splice(1, 0, crossing);
+    const speed = elapsed => between(1 + effect.amount * (1 - elapsed / effect.duration), minRaceSpeed, maxRaceSpeed);
+    for (let index = 1; index < points.length; index++) {
+      const from = points[index - 1], to = points[index];
+      // Each segment is constant or linear, so its trapezium is exact.
+      distance += ((speed(from) + speed(to)) / 2 - 1) * (to - from) / 1000;
+    }
   }
   return Math.max(0, distance);
 }

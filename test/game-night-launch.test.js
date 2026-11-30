@@ -5,12 +5,13 @@ import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import { releasedGameIds } from '../released-games.js';
 import { partySettings } from '../public/game-night.js';
+import { cardTableModes, minimumPlayers, maximumPlayers } from '../public/game-config.js';
 
 let server;
 let origin;
 before(async () => {
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '' },
+    env: { ...process.env, PORT: '0', PUBLIC_URL: '', ROOMS_PER_MINUTE: '5000', MAX_ROOMS: '5000', JOINS_PER_ROOM_PER_MINUTE: '5000' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const [output] = await once(server.stdout, 'data');
@@ -29,15 +30,20 @@ async function request(path, key, body, expected = 200) {
   return data;
 }
 
-// Five seats can start every released game, including Bloodmoon and Debate.
-async function createRoom(settings) {
+// A catalogue can contain both small tables and larger groups: no single
+// roster size is eligible for every game (Relic Riot 2–4, Bloodmoon 5–16).
+const rosterSize = mode => {
+  const settings = partySettings(mode);
+  return Math.min(maximumPlayers(mode, settings.playStyle), Math.max(2, minimumPlayers(mode), settings.playStyle === 'teams' ? settings.teamCount : 0));
+};
+async function createRoom(settings, playerCount = 5) {
   const room = await request('', undefined, { mode: 'classic', category: 'mixed', count: 5, seconds: 0, ...settings }, 201);
   const path = '/' + room.code;
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]);
   const captain = await request(path + '/join', undefined, { name: 'Morgan', avatar: 'data:image/jpeg;base64,' + jpeg.toString('base64') }, 201);
-  const guests = await Promise.all(['Jo', 'Val', 'Sam', 'Kit'].map(name =>
+  const guests = await Promise.all(['Jo', 'Val', 'Sam', 'Kit'].slice(0, playerCount - 1).map(name =>
     request(path + '/join', undefined, { name }, 201)));
-  return { ...room, path, captain: captain.key, guest: guests[0].key, jpeg,
+  return { ...room, path, captain: captain.key, guest: guests[0].key, jpeg, playerCount,
     state: (key = room.host) => request(path, key) };
 }
 
@@ -48,9 +54,9 @@ function advance(room, key, snapshot) {
 
 for (const controller of ['host', 'captain']) {
   test(controller + ' can browse and select every released game from the party carousel', async t => {
-    const room = await createRoom({ picker: true });
     for (const mode of releasedGameIds) {
       await t.test(mode, async () => {
+        const room = await createRoom({ picker: true }, rosterSize(mode));
         const { game } = await room.state();
         const key = room[controller];
         await request(room.path + '/browse', key, { open: true, skipIntro: true, game }, 204);
@@ -64,7 +70,7 @@ for (const controller of ['host', 'captain']) {
         assert.equal(selected.mode, mode);
         assert.equal(selected.picker, undefined);
         assert.equal(selected.phase, 'lobby');
-        assert.equal(selected.playerCount, 5);
+        assert.equal(selected.playerCount, room.playerCount);
       });
     }
   });
@@ -76,7 +82,7 @@ const oneQuestion = { title: 'Game night warm-up', questions: [
 
 for (const [index, mode] of releasedGameIds.entries()) {
   test('a finished game hands off to a playable ' + mode + ' without losing phones or standings', async () => {
-    const room = await createRoom({ customQuiz: oneQuestion });
+    const room = await createRoom({ customQuiz: oneQuestion }, rosterSize(mode));
     const lobby = await room.state();
     const key = index % 2 ? room.captain : room.host;
     const later = mode === 'classic' ? 'wheel' : 'classic';
@@ -90,7 +96,7 @@ for (const [index, mode] of releasedGameIds.entries()) {
     await advance(room, key, await room.state());
     const finished = await room.state();
     assert.equal(finished.phase, 'finished');
-    assert.equal(finished.night.standings.length, 5);
+    assert.equal(finished.night.standings.length, room.playerCount);
     assert.equal(finished.night.standings[0].name, 'Morgan');
     assert.equal(finished.night.standings[0].stars, 3);
     assert.equal(finished.night.standings[0].wins, 1);
@@ -119,6 +125,14 @@ for (const [index, mode] of releasedGameIds.entries()) {
     const live = await room.state(room.guest);
     assert.equal(live.mode, mode);
     assert.ok(!['lobby','finished','waiting'].includes(live.phase), mode + ' landed in ' + live.phase);
+    if (cardTableModes.includes(mode)) {
+      assert.equal(live.phase, 'card-table');
+      assert.equal(live.cardTable.mode, mode);
+      assert.equal(live.cardTable.players.length, room.playerCount);
+      assert.ok(live.cardTable.hand.length > 0, 'the joined phone receives its own playable table hand');
+      assert.equal(live.party, undefined);
+      assert.equal(live.question, undefined);
+    }
     assert.equal(live.night.played, next.night.played);
     assert.deepEqual(live.night.standings, next.night.standings);
   });

@@ -15,7 +15,10 @@ export function scoreReveal(phase, room) {
 export function revealFrames(players, awards = []) {
   let rank = 0;
   const ascending = players.map((player, index) => {
-    if (!index || player.score !== players[index - 1].score || player.lives !== players[index - 1].lives) rank = index + 1;
+    // The server knows survival order and speed tiebreaks. Reconstructing a
+    // place from points alone can contradict the phone and Game Night result.
+    if (Number.isSafeInteger(player.rank) && player.rank > 0) rank = player.rank;
+    else if (!index || player.score !== players[index - 1].score || player.lives !== players[index - 1].lives) rank = index + 1;
     return { player, rank };
   }).reverse();
   const leading = ascending.slice(-3);

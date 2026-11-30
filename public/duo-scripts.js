@@ -22,6 +22,18 @@ export const presenters = ['max', 'poppy'];
 export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, similarity_boost: .8, style: .45, use_speaker_boost: true } };
 
 export const duoIntros = {
+  relicriot: [
+    ['max', 'Welcome to Relic Riot. Meet your hero, and keep your hand on your phone.'],
+    ['poppy', 'Attack, protect or heal. Chain cards let you play again, up to three cards in a turn.'],
+    ['max', 'The last hero standing wins. A growing storm keeps long battles moving.'],
+    ['poppy', 'Ready for a little trouble?'],
+  ],
+  colourcircuit: [
+    ['max', 'Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
+    ['poppy', 'Play a card, or draw one and decide whether to use it.'],
+    ['max', 'Watch the direction, plan your next colour and be the first to empty your hand.'],
+    ['poppy', 'Your final card is announced automatically. Let the cards fly!'],
+  ],
   bank: [
     ['max', 'Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
     ['poppy', 'Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],

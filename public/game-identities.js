@@ -8,6 +8,10 @@
 // accent / accent2: highlights. question: whether prompts use the display
 // face ('display') or the readable house sans ('body').
 export const identities = {
+  relicriot: { title: 'The Moonmoss Arena', display: 'Show RelicRiot', weight: 800, question: 'body', upper: false, scheme: 'dark',
+    bg: ['#5c5352', '#1b1727'], surface: '#251f35', surface2: '#352b46', ink: '#fff6e6', muted: '#dfcfdf', accent: '#eecb85', accent2: '#abdfbb', radius: '20px' },
+  colourcircuit: { title: 'The Afterglow Table', display: 'Show ColourCircuit', weight: 800, question: 'body', upper: true, scheme: 'dark',
+    bg: ['#316f79', '#091d2b'], surface: '#102b3b', surface2: '#183b4d', ink: '#f1fbff', muted: '#c3dee7', accent: '#75e3cd', accent2: '#e8b6ff', radius: '16px' },
   bank: { title: 'The Midnight Card Room', display: 'Show Bank', weight: 400, question: 'body', upper: true, scheme: 'dark',
     bg: ['#506a85', '#081625'], surface: '#10263b', surface2: '#20364c', ink: '#fff1d1', muted: '#c9d9e6', accent: '#f2d88f', accent2: '#8de7f3', radius: '12px' },
   gridgambit: { title: 'The Brass Exchange', display: 'Show GridGambit', weight: 400, question: 'body', upper: false, scheme: 'dark',

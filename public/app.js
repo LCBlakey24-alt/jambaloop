@@ -8,6 +8,7 @@ import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { bankView, animateBankChange } from './bank-view.js';
+import {cardTableView, animateCardTableChange} from './card-table-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import {showBrandIntro} from './brand-intro.js';
@@ -73,7 +74,7 @@ import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNu
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
-import { isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
+import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" alt="">`;
@@ -137,6 +138,14 @@ let raceSending;
 let bankSending;
 let bankNotice;
 let bankActionNumber = 0;
+let tableSending;
+let tableNotice;
+let tableSelection;
+const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
+  && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
+  && tableSending.turnId === s.cardTable?.turnId && tableSending.revision === s.cardTable?.revision);
+const tableSelectionFor = s => tableSelection?.session === session && tableSelection.gameId === s.cardTable?.gameId
+  && tableSelection.turnId === s.cardTable?.turnId && tableSelection.revision === s.cardTable?.revision ? tableSelection : undefined;
 const bankActionIsPending = s => Boolean(bankSending && bankSending.session === session
   && bankSending.game === s.game && bankSending.gameId === s.bank?.gameId && bankSending.turnId === s.bank?.turnId
   && bankSending.revision === s.bank?.revision);
@@ -189,6 +198,7 @@ let boardDisplay;
 let boardModule;
 let renderedPhase;
 let renderedBank;
+let renderedCardTable;
 let lastSoCloseCue;
 let lastSoCloseRound;
 const soCloseRuler = createRulerMotion({
@@ -358,6 +368,8 @@ function renderHome() {
   app.innerHTML = home;
   renderedPhase = undefined;
   renderedBank = undefined;
+  renderedCardTable = undefined;
+  tableSelection = undefined;
   lastSoCloseCue = undefined;
   announcement.textContent = '';
   partyReply = '';
@@ -679,9 +691,10 @@ function openDialog(mode, value, gameMode, quizId) {
       const soClose = isEstimateShow(game);
       const grid = game === 'gridgambit';
       const bank = game === 'bank';
+      const cardTable = cardTableModes.includes(game);
       form.querySelector('#bank-setup').hidden = !bank;
       form.querySelector('#bank-setup').disabled = !bank;
-      if (bank) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
+      if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
       form.querySelector('#race-setup').disabled = !race;
@@ -697,7 +710,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race || grid ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable ? 'choice' : formatId(ticked);
       if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
@@ -745,7 +758,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid || bank;
+      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable;
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -808,11 +821,13 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = bank
+      form.querySelector('#scoring-note').textContent = cardTable
+        ? game === 'relicriot' ? '2–4 players, private hands and original heroes. Attack, protect, heal and chain up to three cards. No quiz questions or turn timer. The arena storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
         ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
-        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
+        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they stay in for the next scheduled question. At the chosen round limit, any remaining players share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
         : custom ? 'Uses every question in the saved quiz in its authored order.'
         : curated ? 'A curated mixed-topic pack with multiple-choice questions.' : board
@@ -1016,6 +1031,9 @@ function startSession(next) {
   raceSending = undefined;
   bankSending = undefined;
   bankNotice = undefined;
+  tableSending = undefined;
+  tableNotice = undefined;
+  tableSelection = undefined;
   document.body.classList.add('playing');
   signature = undefined;
   saveRoomSession(next);
@@ -1136,6 +1154,10 @@ document.addEventListener('submit', async event => {
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
+    if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
     if (form.id === 'night-entry-form') {
       const entry = playlistDraft?.entries.find(item => item.id === playlistEntryId);
       if (!entry) throw new Error('This queued game changed. Open the playlist again.');
@@ -1181,7 +1203,7 @@ document.addEventListener('submit', async event => {
 });
 
 const sameRank = (a, b) => a.score === b.score && a.lives === b.lives && (a.pace ?? 0) === (b.pace ?? 0);
-const rankOf = (players, player) => players.findIndex(entry => sameRank(entry, player)) + 1;
+const rankOf = (players, player) => player.rank ?? players.findIndex(entry => sameRank(entry, player)) + 1;
 const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
 const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
@@ -1271,6 +1293,7 @@ function phaseCaption(s) {
     'grid-reveal': 'Square resolved',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
+    'card-table': 'Choose on your phone',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1352,6 +1375,8 @@ function render(s) {
     ? raceNotice.message : '';
   const bankError = s.mode === 'bank' && bankNotice?.session === session && bankNotice.gameId === s.bank?.gameId
     && bankNotice.turnId === s.bank?.turnId && bankNotice.revision === s.bank?.revision ? bankNotice.message : '';
+  const tableError = tableNotice?.session === session && tableNotice.gameId === s.cardTable?.gameId
+    && tableNotice.turnId === s.cardTable?.turnId && tableNotice.revision === s.cardTable?.revision ? tableNotice.message : '';
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
@@ -1370,6 +1395,8 @@ function render(s) {
     </section>`;
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
+  } else if (cardTableModes.includes(s.mode) && s.cardTable) {
+    body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
   } else if (s.party) {
     body = partyView(s, { host, canControl, escape, icons, reply: partyReply, pauseButton });
     const phaseTimer=phaseTimerField(s.mode,s.phase);
@@ -1421,7 +1448,7 @@ function render(s) {
   } else if (s.phase === 'score-break') {
     body = scoreBreakView(s, { host, canControl, escape, icons });
   } else if (s.phase === 'finished') {
-    const winners = s.players.filter(player => sameRank(player, s.players[0]));
+    const winners = s.players.filter(player => rankOf(s.players, player) === 1);
     const winningTeams = s.teams.length ? s.teams.filter(team => s.teamWinners.includes(team.id)) : [];
     const title = board ? winningTeams.length === 1
         ? (s.playStyle === 'individual' ? escape(winningTeams[0].name) : 'Team ' + escape(winningTeams[0].name)) + ' wins the race!'
@@ -1430,6 +1457,7 @@ function render(s) {
       : winners.length === 1 ? escape(winners[0].name) + ' takes the crown!' : 'It’s a tie!';
     body = `<div class="game-panel results"><div class="eyebrow">FINAL RESULTS</div><h1>${title}</h1>
       ${host ? winnerBanner(s, escape) : playerFinish(s)}
+      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
       ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
@@ -1560,6 +1588,8 @@ function render(s) {
   // Re-rendering an unchanged live phase must not jump the player to the top
   // while they're reading a long ballot, writing an answer or drawing.
   const playerScroll = !enter && !host && !['lobby', 'waiting'].includes(s.phase) ? app.scrollTop : null;
+  const handScroll = !enter ? app.querySelector('.ct-hand')?.scrollTop : 0;
+  const tableFocus = !enter && focused?.closest('.ct-stage') ? {...focused.dataset} : undefined;
   const rosterScroll = enter ? 0 : app.querySelector('.players')?.scrollTop;
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
   const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
@@ -1596,7 +1626,7 @@ function render(s) {
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
-    ${host && s.mode !== 'bank' && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
+    ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
     ${host && document.fullscreenEnabled ? `<button class="button outline small" data-action="fullscreen" aria-label="Fullscreen">${icons('maximize', 'host-compact-icon')} <span>Fullscreen</span></button>` : ''}
     <button class="button outline small room-safety-open" data-action="room-safety" aria-label="Room safety${s.contentSafety?.openReports ? ', ' + s.contentSafety.openReports + ' open reports' : ''}">${host ? icons('shield-check', 'host-compact-icon') : ''}<span>${host ? 'Room safety' : s.isCaptain ? 'Safety' : 'Report'}${s.contentSafety?.openReports ? ' (' + s.contentSafety.openReports + ')' : ''}</span></button>
@@ -1605,7 +1635,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(bankError || raceError)}</p></section>`;
+    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -1623,6 +1653,9 @@ function render(s) {
     }
   }
   if (playerScroll !== null) app.scrollTop = playerScroll;
+  if (handScroll && app.querySelector('.ct-hand')) app.querySelector('.ct-hand').scrollTop = handScroll;
+  if (tableFocus?.action) [...app.querySelectorAll('.ct-stage button')].find(button =>
+    ['action','cardId','targetId','colour'].every(field => button.dataset[field] === tableFocus[field]))?.focus({preventScroll:true});
   switchAvatarSession.refresh();
   if (backdrop) app.querySelector('.scene-backdrop').replaceWith(backdrop);
   renderGraphics(s, stage, animateRoll);
@@ -1631,6 +1664,10 @@ function render(s) {
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
   const bankMoment = animateBankChange(app.querySelector('.bank-stage'), previousBank, s.bank);
   renderedBank = s.bank ? {code:s.code, game:s.game, bank:s.bank} : undefined;
+  const previousTable = renderedCardTable?.code === s.code && renderedCardTable.game === s.game ? renderedCardTable.table : undefined;
+  const tableMoved = animateCardTableChange(app.querySelector('.ct-stage'),previousTable,s.cardTable);
+  renderedCardTable = s.cardTable ? {code:s.code,game:s.game,table:s.cardTable} : undefined;
+  if (host && soundEnabled && tableMoved) playSfx(sound,'card-slide',{volume:0.18});
   if (host && soundEnabled && bankMoment?.cardChanged && ['correct', 'replaced'].includes(bankMoment.kind))
     playSfx(sound, 'card-slide', {volume:0.2});
   // Reveal beat: TV drum-roll and flare; phones hold their verdict to match.
@@ -2605,6 +2642,55 @@ document.addEventListener('change', async event => {
 
 let partySubmitting = false;
 
+function selectTableCard(button) {
+  if (!session || !state?.cardTable || tableActionIsPending(state)) return;
+  const table = state.cardTable;
+  const previous = tableSelectionFor(state) ?? {};
+  const action = button.dataset.action;
+  if (action === 'table-select' && !table.hand?.some(card => card.id === button.dataset.cardId)) return;
+  tableSelection = {session,gameId:table.gameId,turnId:table.turnId,revision:table.revision,
+    ...(action === 'table-select' ? {cardId:button.dataset.cardId} : previous),
+    ...(action === 'table-target' ? {targetId:button.dataset.targetId} : {}),
+    ...(action === 'table-colour' ? {colour:button.dataset.colour} : {}),
+  };
+  render(state);
+}
+
+async function sendCardTable(button) {
+  const stage = button.closest('.ct-stage');
+  if (!session || !state?.cardTable || !stage || button.disabled || tableActionIsPending(state)) return;
+  const type = {'table-play':'play','table-draw':'draw','table-keep':'keep','table-end':'end','table-pass':'pass'}[button.dataset.action];
+  if (!type) return;
+  const selection = tableSelectionFor(state);
+  if (type === 'play' && !selection?.cardId) return;
+  const passing = type === 'pass';
+  if (passing && (!session.host || !state.cardTable.canPass || !confirm(state.cardTable.passWarning + '\n\nPass this disconnected turn?'))) return;
+  const activeSession = session;
+  const command = {game:Number(stage.dataset.cardGame),gameId:stage.dataset.cardGameId,
+    turnId:stage.dataset.cardTurnId,revision:Number(stage.dataset.cardRevision),
+    actionId:globalThis.crypto?.randomUUID?.() ?? 'table-' + Date.now().toString(36) + '-' + (++bankActionNumber),
+    type,...(passing ? {confirm:true} : {}),
+    ...(type === 'play' ? {cardId:selection.cardId,...(selection.targetId && {targetId:selection.targetId}),...(selection.colour && {colour:selection.colour})} : {}),
+  };
+  const submission = {session:activeSession,...command};
+  tableSending = submission;
+  tableNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (passing ? '/card-table-pass' : '/card-table'),command,activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* Preserve the useful action error while offline. */ }
+      if (state?.cardTable?.gameId === command.gameId && state.cardTable.turnId === command.turnId && state.cardTable.revision === command.revision)
+        tableNotice = {session:activeSession,...command,message:error.message};
+    }
+  } finally {
+    if (tableSending === submission) tableSending = undefined;
+    if (session === activeSession && state?.cardTable?.gameId === command.gameId) render(state);
+  }
+}
+
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
@@ -2732,6 +2818,8 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
+  if (['table-select','table-target','table-colour'].includes(action)) return selectTableCard(button);
+  if (['table-play','table-draw','table-keep','table-end','table-pass'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){

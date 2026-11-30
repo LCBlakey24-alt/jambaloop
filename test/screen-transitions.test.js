@@ -43,6 +43,18 @@ test('Quiz Race phone question changes animate while the TV and other racers sta
   assert.equal(gameScreenKey(receipt), gameScreenKey({...receipt, revision:88}));
 });
 
+test('card tables keep their stage steady through draws, choices and turn changes', () => {
+  const room = {code:'123456',game:1,mode:'colourcircuit',phase:'card-table',index:0,
+    cardTable:{gameId:'table-1',phase:'playing',turnId:'turn-1',revision:0,hand:[{id:'private-card'}]}};
+  const next = {...room,index:5,cardTable:{...room.cardTable,turnId:'turn-6',revision:9,
+    hand:[{id:'different-private-card'}],topCard:{id:'public-discard'}}};
+  assert.equal(gameScreenKey(room),gameScreenKey(next));
+  assert.equal(gameScreenKey(room,{host:true}),gameScreenKey(next,{host:true}));
+  assert.doesNotMatch(gameScreenKey(room),/private-card|turn-1/);
+  assert.notEqual(gameScreenKey(room),gameScreenKey({...room,phase:'finished',cardTable:{...room.cardTable,phase:'finished'}}));
+  assert.notEqual(gameScreenKey(room),gameScreenKey({...room,cardTable:{...room.cardTable,gameId:'table-2'}}));
+});
+
 test('Punchline spotlights move only the TV while results follow their released step', () => {
   const room = {code:'123456', game:1, mode:'punchline', phase:'party-vote', index:0,
     party:{type:'punchline', show:{enabled:true, focus:0, revealed:0, version:1}, votedCount:0}};

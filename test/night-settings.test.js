@@ -9,6 +9,7 @@ import {
 import {playlistEditor, gameNightView} from '../public/game-night.js';
 import {publicNight} from '../game-night-settings.js';
 import {releasedGameIds} from '../released-games.js';
+import {cardTableModes, minimumPlayers, maximumPlayers} from '../public/game-config.js';
 
 const sealSecret = 'night-settings-test-seal-2026-11-30';
 let running;
@@ -236,8 +237,10 @@ test('current-game capture refuses a changed lobby and a saved quiz can be expli
 });
 
 test('current-game capture round-trips every released mode through the real validator', async () => {
-  const room = await roomWithPlayers(5);
   for (const mode of releasedGameIds) {
+    const defaults = queuedSettings(mode);
+    const count = Math.min(maximumPlayers(mode, defaults.playStyle), Math.max(2, minimumPlayers(mode), defaults.playStyle === 'teams' ? defaults.teamCount : 0));
+    const room = await roomWithPlayers(count);
     let state = await room.state();
     await request(room.path + '/configure', room.host, {...queuedSettings(mode, state.theme),
       game: state.game, lobbyVersion: state.lobbyVersion}, 204);
@@ -248,6 +251,18 @@ test('current-game capture round-trips every released mode through the real vali
     assert.equal(saved.night.entries[0].settings.seconds, state.seconds, mode);
     assert.equal(saved.night.entries[0].settings.playStyle, state.playStyle, mode);
     if (mode === 'potato') assert.equal(saved.night.entries[0].settings.potatoRounds, state.total);
+    if (cardTableModes.includes(mode)) {
+      assert.equal(state.playStyle, 'individual');
+      assert.equal(saved.night.entries[0].settings.seconds, 0);
+      await advance(room);
+      const playing = await room.state(room.captain);
+      assert.equal(playing.phase, 'card-table');
+      assert.equal(playing.cardTable.mode, mode);
+      assert.equal(playing.cardTable.players.length, count);
+      assert.ok(playing.cardTable.hand.length > 0);
+      assert.equal(playing.party, undefined);
+      assert.equal(playing.question, undefined);
+    }
   }
 });
 

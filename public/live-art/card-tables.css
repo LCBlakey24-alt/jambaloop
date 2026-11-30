@@ -1,0 +1,4 @@
+.game[data-mode="relicriot"] { --live-set: url('/live-art/relicriot-set.webp'); --live-set-base:#1b1727; }
+.game[data-mode="colourcircuit"] { --live-set: url('/live-art/colourcircuit-set.webp'); --live-set-base:#091d2b; }
+.game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) { background:linear-gradient(#101221b8,#101221eb),var(--live-set) center/cover fixed; }
+.game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) .ct-stage { box-shadow:0 15px 60px #0005; }

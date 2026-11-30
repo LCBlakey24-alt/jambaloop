@@ -24,6 +24,23 @@ const sparkle = (x, y, s, fill, opacity = 1) => star(x, y, s, s * .28, 4, fill, 
 const heart = (x, y, s, fill, extra = {}) => path(`M${x} ${y + s * .3}c0-${s * .45} ${-s * .6}-${s * .55} ${-s * .6}-${s * .05}c0 ${s * .45} ${s * .6} ${s * .7} ${s * .6} ${s * .8}c0-${s * .1} ${s * .6}-${s * .35} ${s * .6}-${s * .8}c0-${s * .5}-${s * .6}-${s * .4}-${s * .6} ${s * .05}z`, { fill, ...extra });
 
 const scenes = {
+  relicriot: c => [
+    `<defs>${radial('relic-glow',[[0,c.bg[0]],[1,c.bg[1]]])}</defs>`,rect(0,0,400,400,'url(#relic-glow)'),
+    ...range(7).map(i=>path(`M${i*70-20} 0q-25 110 0 400`,{fill:'none',stroke:c.surface2,'stroke-width':22})),
+    `<ellipse cx="200" cy="286" rx="174" ry="82" fill="${c.surface}" stroke="${c.accent}" stroke-width="3"/>`,
+    rect(124,83,152,202,c.surface2,{rx:18,stroke:c.accent,'stroke-width':4,transform:'rotate(7 200 184)'}),
+    star(200,174,58,24,4,c.accent),circle(200,174,13,c.bg[1]),
+    ...[[65,64],[320,80],[74,307],[330,319]].map(([x,y])=>sparkle(x,y,8,c.accent2)),
+    path('M115 337q85-32 170 0',{fill:'none',stroke:c.accent2,'stroke-width':3}),
+  ],
+  colourcircuit: c => [
+    `<defs>${radial('circuit-glow',[[0,c.bg[0]],[1,c.bg[1]]])}</defs>`,rect(0,0,400,400,'url(#circuit-glow)'),
+    ...range(6).map(i=>path(`M0 ${40+i*65}h${60+i*38}l32 32h300`,{fill:'none',stroke:c.accent,'stroke-width':1.5,opacity:.22})),
+    ...['#ff998e','#ffd477','#79e4ce','#c9adff'].map((colour,i)=>rect(67+i*49,98-i*7,119,181,c.surface,{rx:12,stroke:colour,'stroke-width':4,transform:`rotate(${(i-1.5)*14} ${126+i*49} ${187-i*7})`})),
+    circle(118,170,23,'#ff998e'),poly([[167,136],[192,167],[167,198],[142,167]],'#ffd477'),
+    poly([[217,128],[244,180],[190,180]],'#79e4ce'),rect(246,127,43,43,'#c9adff',{rx:3}),
+    path('M63 314q135 70 272-8m-19-4 20 3-7 20',{fill:'none',stroke:c.accent,'stroke-width':5,'stroke-linecap':'round'}),
+  ],
   bank: c => [
     `<defs>${radial('bank-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .12, .9])}</defs>`,
     rect(0, 0, 400, 400, 'url(#bank-glow)'),
@@ -350,6 +367,8 @@ export const sceneModes = Object.keys(scenes);
 
 // Fine ink on the illustrated props. Keep the centre clear for the live title.
 const inkDetails = {
+  relicriot: 'M132 97l14-4 M265 261l-7 14 M72 276q16-11 28-6 M302 307l17 5',
+  colourcircuit: 'M58 68h51l14 14 M286 320h38l14-14 M159 51h23m9 0h7',
   bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',

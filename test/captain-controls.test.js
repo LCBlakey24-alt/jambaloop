@@ -9,8 +9,9 @@ import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
 import { partyView } from '../public/party-views.js';
+import { cardTableView } from '../public/card-table-view.js';
 import { partySettings } from '../public/game-night.js';
-import { partyModes, questionCounts, minimumPlayers } from '../public/game-config.js';
+import { cardTableModes, partyModes, questionCounts, minimumPlayers } from '../public/game-config.js';
 import { onlyTvMovesOn, tvOnlyStepList, tvStepNote } from '../public/captain-controls.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
@@ -207,10 +208,10 @@ test('Fork in the Tracks: the captain moves on after each placement and verdict 
 test('every partyView game: each captain button moves the game on and each end screen lets the captain play again', async () => {
   await withServer(async ({ room }) => {
     const problems = [];
-    // Hot Potato runs on its countdown. Bank has its own renderer and authenticated
-    // card endpoint; bank-http.test.js and bank-browser.mjs exercise its captain
-    // start/result/rematch controls and reject advancing an active player's turn.
-    for (const mode of partyModes.filter(id => !['potato', 'bank'].includes(id))) {
+    // Hot Potato runs on its countdown. Retained-hand tables and Bank use their
+    // own renderers and authenticated actions. The dedicated tests below and
+    // card-table-http/bank-http cover their start/turn/result/rematch controls.
+    for (const mode of partyModes.filter(id => !['potato', 'bank', ...cardTableModes].includes(id))) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));
       const stepLimit = mode === 'gridgambit' ? 36 * 3 + 1 : 60;
       for (let step = 0; step < stepLimit; step++) {
@@ -253,6 +254,48 @@ test('every partyView game: each captain button moves the game on and each end s
     assert.deepEqual(problems, []);
   });
 });
+
+for (const mode of cardTableModes) {
+  test(`${mode}: cardTableView exposes usable private controls and captain replay without an advance bypass`, async () => {
+    await withServer(async ({room}) => {
+      const g = await room({...partySettings(mode), seconds:0}, minimumPlayers(mode));
+      const cardPhone = (state, selection) => cardTableView(state, {host:false, canControl:Boolean(state.isCaptain), escape, icons:() => '', selection});
+      let captain = await g.state(g.captain);
+      assert.equal(captain.phase, 'card-table');
+      assert.equal(captain.party, undefined);
+      assert.doesNotMatch(cardPhone(captain), advanceButton);
+      assert.equal((await g.press(g.captain, captain)).status,409);
+      assert.equal((await g.press(g.host, await g.state())).status,409);
+      let actions = 0;
+      while (captain.phase !== 'finished') {
+        const seats = await Promise.all(g.keys.map(key => g.state(key)));
+        const index = seats.findIndex(seat => seat.player.id === seat.cardTable.currentPlayerId);
+        assert.ok(index >= 0);
+        const current = seats[index], table = current.cardTable;
+        const card = table.hand.find(card => table.legalCardIds.includes(card.id));
+        const selection = card ? {cardId:card.id, ...(card.requiresTarget ? {targetId:table.targetIds[0]} : {}),
+          ...(['wild','draw4'].includes(card.kind) ? {colour:'teal'} : {})} : undefined;
+        const type = card ? 'play' : table.canKeep ? 'keep' : table.canEnd ? 'end' : 'draw';
+        const html = cardPhone(current,selection);
+        assert.match(html,new RegExp(`data-action="table-${type}"(?![^>]* disabled)`), 'the required action is enabled on its owner’s phone');
+        assert.doesNotMatch(html,advanceButton);
+        for (const waiting of seats.filter((_,seatIndex) => seatIndex !== index)) {
+          assert.doesNotMatch(cardPhone(waiting),/data-action="table-(play|draw|keep|end)"/, 'another phone has only inspect controls');
+        }
+        assert.equal((await g.call(g.path + '/card-table',g.keys[index],{game:current.game,gameId:table.gameId,
+          turnId:table.turnId,revision:table.revision,actionId:`captain-card-${actions}`,type,...selection})).status,204);
+        captain = await g.state(g.captain);
+        assert.ok(++actions <= 800);
+      }
+      assert.match(cardPhone(captain),/data-action="quick-replay"/);
+      assert.match(cardPhone(captain),/data-action="choose-game"/);
+      assert.doesNotMatch(cardPhone(await g.state(g.others[0])),/data-action="(quick-replay|choose-game)"/);
+      assert.equal((await g.call(g.path + '/rematch',g.captain,{game:captain.game,sameGame:true})).status,204);
+      assert.equal((await g.state()).phase,'lobby');
+      assert.equal((await g.state()).cardTable,undefined);
+    });
+  });
+}
 
 test('Floor Time: the captain cannot end a speech, close the vote or skip the verdict; the TV host can', async () => {
   await withServer(async ({ room }) => {

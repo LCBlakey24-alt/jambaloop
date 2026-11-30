@@ -18,6 +18,20 @@ export function placementRanks(rows, compare, distinctPositions = false) {
 }
 
 /**
+ * Survival games place eliminated players by how long they stayed in. Points
+ * earned before an early knockout cannot overtake a later survivor. Everyone
+ * eliminated in the same round shares that place. Living players retain their
+ * game's existing comparison, including its final winner/decider rules.
+ */
+export const survivalOrder = compareLiving => (a, b) => {
+  const livingA = (a.lives ?? 0) > 0;
+  const livingB = (b.lives ?? 0) > 0;
+  if (livingA || livingB) return Number(livingB) - Number(livingA) || compareLiving(a, b);
+  const eliminatedAt = row => Number.isSafeInteger(row.outAt) && row.outAt >= 0 ? row.outAt : -1;
+  return eliminatedAt(b) - eliminatedAt(a);
+};
+
+/**
  * Final places for a finished game. Hot Potato has no points: the player
  * caught holding it (`caughtId`) finishes last and everyone else shares first.
  */

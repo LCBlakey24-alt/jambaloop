@@ -7,7 +7,9 @@ export function winnerBanner(state, escape) {
   const teamFinish = state.mode === 'board' || state.playStyle === 'teams';
   const ranked = state.players ?? [];
   const top = ranked[0];
-  const leaders = top ? ranked.filter(player => player.score === top.score && player.lives === top.lives && (player.pace ?? 0) === (top.pace ?? 0)) : [];
+  const rankedByServer = Number.isSafeInteger(top?.rank) && top.rank > 0;
+  const leaders = top ? ranked.filter(player => rankedByServer ? player.rank === 1
+    : player.score === top.score && player.lives === top.lives && (player.pace ?? 0) === (top.pace ?? 0)) : [];
   const teams = (state.teams ?? []).filter(team => state.teamWinners?.includes(team.id));
   const winners = teamFinish ? teams.map(team => state.playStyle === 'individual' ? team.name : 'Team ' + team.name)
     : leaders.map(player => player.name);

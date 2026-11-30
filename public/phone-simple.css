@@ -42,6 +42,9 @@ html.mobile-deck #dialog-content .room-settings > button[type="submit"] { positi
 /* The bar at the top of a phone: the game's name on one line, however long. */
 .mobile-deck .game.player-only .game-top .screen-identity, .mobile-deck .game.player-only .game-top .screen-identity > div { min-width: 0; }
 .mobile-deck .game.player-only .game-top .screen-mode-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A status caption can yield width to the Captain/After Hours badges instead
+   of adding another header line above a short phone's gameplay controls. */
+.mobile-deck .game.player-only .game-top .phase-caption { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Pop-ups on a phone are as tall as they need to be, up to the whole screen, and scroll inside; the main
    button (Join the room, Save settings) stays at the bottom of the pop-up where a thumb finds it. */

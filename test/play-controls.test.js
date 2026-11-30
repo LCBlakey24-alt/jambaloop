@@ -53,7 +53,10 @@ test('So Close filters preferred measurements and fallback without escaping a th
   const nbaSettings=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
   assert.equal(nbaSettings.valid,true);
   assert.deepEqual(nbaSettings.counts,[3]);
-  assert.deepEqual(settingsOptions({mode:'showdown',category:'general',format:'order',questionDifficulty:'hard'}).counts,[1]);
+  // General/order/hard holds five reviewed rows since thin-cell batch A; counts stay capped to that supply.
+  const generalOrderHard=settingsOptions({mode:'showdown',category:'general',format:'order',questionDifficulty:'hard'});
+  assert.equal(generalOrderHard.available,5);
+  assert.deepEqual(generalOrderHard.counts,[5]);
   for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,0);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });
 

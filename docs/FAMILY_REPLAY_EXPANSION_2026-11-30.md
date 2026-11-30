@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-This authored content batch is implemented in the working release candidate. It is not deployment evidence. It adds **680 original entries** across nine existing games, with no new game tile, runtime generation, external content service or client endpoint. After Hours remains a separate, explicitly selected edition; its additions are documented separately.
+This authored content batch is implemented in the working release candidate. It is not deployment evidence. It adds **680 original entries** across eight existing games, with no new game tile, runtime generation, external content service or client endpoint. After Hours remains a separate, explicitly selected edition; its additions are documented separately.
 
 The owner requested continued content expansion toward 300–500 real questions or prompts where the game benefits from a bank. The first family batch brings the five main writing/matching/poll banks above 300 unique prompts. Card games and other gameplay-led modes do not acquire artificial question quotas.
 

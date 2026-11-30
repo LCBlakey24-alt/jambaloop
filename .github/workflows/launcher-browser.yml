@@ -66,6 +66,7 @@ on:
       - 'public/bloodmoon-view.js'
       - 'scripts/phone-ballot-browser.mjs'
       - 'scripts/phone-home-browser.mjs'
+      - 'scripts/short-phone-browser.mjs'
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'

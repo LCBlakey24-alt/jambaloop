@@ -3,6 +3,8 @@
 // also has room controls) and for an ordinary player.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+import { verifiedNewsNovember29 } from '../verified-news-2026-11-29.js';
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const call = async (path, key, data) => {
@@ -13,8 +15,19 @@ const games = [
   ['classic', { format: 'choice' }], ['classic', { format: 'boolean' }], ['classic', { format: 'order' }],
   ['knockout', { format: 'choice' }], ['showdown', { format: 'choice', playStyle: 'teams', teamCount: 2 }], ['dice', { format: 'choice' }],
 ];
+// The JUICE question exposed equal-height rows on a 320×568 phone: the long
+// agency names made even "NASA" four lines tall. Keep the real wording and
+// choices in the regression, both following the TV and with the full prompt.
+const juice = verifiedNewsNovember29.find(question => question.id === 'news-juice-agency-2023');
+const longChoices = { title: 'World News', questions: [{type: 'choice', prompt: juice.prompt,
+  options: [juice.answer, ...juice.distractors], correct: 0}] };
+for (const phoneView of ['answers', 'full']) games.push(['showdown', {
+  format: 'choice', playStyle: 'teams', teamCount: 2, phoneView, customQuiz: longChoices,
+}]);
 try {
+  await mkdir('browser-screenshots', {recursive: true});
   for (const [mode, extra] of games) {
+    const scenario = `${mode}-${extra.format}${extra.customQuiz ? '-juice-' + extra.phoneView : ''}`;
     const { code, host } = await call('', undefined, { mode, category: 'mixed', count: 5, seconds: 0, ...extra });
     assert.ok(code, mode + ' room');
     const keys = [];
@@ -34,6 +47,7 @@ try {
       await page.addInitScript(([code, key]) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, [code, key]);
       await page.goto(site + '/?room=' + code);
       await page.locator('.answers button, .answers [draggable], .order-list li').first().waitFor({ timeout: 15000 });
+      await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(900);
       const found = await page.evaluate(() => {
         const answers = [...document.querySelectorAll('.answers button, .order-list li')];
@@ -46,13 +60,27 @@ try {
             const top = document.elementFromPoint(box.left + box.width / 2, y);
             if (top && !answer.contains(top) && !top.contains(answer)) problems.push('covered by ' + (top.className || top.tagName) + ': ' + answer.textContent.trim().slice(0, 24));
           }
+          // Fitting a button must not hide any of the words inside it. Check
+          // every rendered text line, not merely the answer's outer box.
+          if (answer.matches('.answer')) for (const child of answer.children) {
+            const range = document.createRange();
+            range.selectNodeContents(child);
+            if ([...range.getClientRects()].some(rect => rect.top < box.top - 1 || rect.bottom > box.bottom + 1 || rect.left < box.left - 1 || rect.right > box.right + 1)) {
+              problems.push('text outside answer: ' + answer.textContent.trim().slice(0, 24));
+            }
+          }
         }
-        return { count: answers.length, problems: [...new Set(problems)] };
+        const captain = document.querySelector('.question-panel .captain-next');
+        return { count: answers.length, problems: [...new Set(problems)],
+          captainBottom: captain?.getBoundingClientRect().bottom };
       });
+      if (found.problems.length || extra.customQuiz) await page.screenshot({path: `browser-screenshots/short-phone-${scenario}-${who}-${width}x${height}.png`});
       assert.ok(found.count >= 2, `${mode} ${extra.format}: answers are shown`);
-      assert.deepEqual(found.problems, [], `${mode} ${extra.format} ${who} ${width}×${height}`);
+      assert.deepEqual(found.problems, [], `${scenario} ${who} ${width}×${height}`);
+      if (extra.customQuiz && who === 'captain') assert.ok(found.captainBottom <= height + 1,
+        `${scenario} captain control fits at ${width}×${height}: ${found.captainBottom}`);
       await context.close();
     }
-    console.log(`PASS: ${mode} (${extra.format}) answers are all visible and uncovered on short phones`);
+    console.log(`PASS: ${scenario} answers and their full text are visible and uncovered on short phones`);
   }
 } finally { await browser.close(); }

@@ -44,6 +44,16 @@ async function recapLayout(page,width,height,label){
   await page.setViewportSize({width,height});
   const dialog=page.locator('#dialog.night-recap-dialog');
   await dialog.waitFor();
+  // mobileDeck applies the visible phone height on its next animation frame.
+  // A viewport command can finish before that frame, leaving the old height
+  // temporarily in the dialog's CSS. Wait for that input, not for a fit result.
+  await page.waitForFunction(({width,height})=>{
+    const root=document.documentElement;
+    const visibleHeight=Math.round(window.visualViewport?.height??innerHeight);
+    const phoneHeight=parseFloat(getComputedStyle(root).getPropertyValue('--phone-height'));
+    return innerWidth===width&&innerHeight===height&&Math.abs(visibleHeight-height)<=1
+      &&(!root.classList.contains('mobile-deck')||Math.abs(phoneHeight-visibleHeight)<=1);
+  },{width,height},{polling:'raf',timeout:5000});
   const geometry=await page.evaluate(()=>{
     const dialog=document.querySelector('#dialog');
     const content=document.querySelector('#dialog-content');
@@ -160,8 +170,10 @@ async function expandedNightChecks(errors){
     assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns TV focus to the recap opener');
 
     opener=await openRecap(phone,9,{keyboard:true});
-    await recapLayout(phone,320,568,'phone-320x568');
-    await recapLayout(phone,844,390,'phone-844x390');
+    for(let orientation=0;orientation<2;orientation++){
+      await recapLayout(phone,320,568,'phone-320x568');
+      await recapLayout(phone,844,390,'phone-844x390');
+    }
     await phone.keyboard.press('Escape');
     await phone.locator('#dialog').waitFor({state:'hidden'});
     assert.equal(await opener.evaluate(node=>node===document.activeElement),true,'Escape returns ordinary-phone focus to the opener');

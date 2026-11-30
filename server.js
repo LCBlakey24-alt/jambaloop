@@ -604,6 +604,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     bank: waiting ? undefined : publicBank(room, key),
     cardTable: waiting ? undefined : publicCardTable(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
+    wayLevel: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayLevel : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? holdOutcome ? heldRemaining : room.remaining : undefined,
     out: room.mode === 'wayoff' && player && held(player).lives !== undefined ? held(player).lives === 0 : undefined,
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
@@ -1302,7 +1303,11 @@ function reveal(room) {
     const guessed = living.filter(([key]) => room.answers.has(key))
       .sort((a, b) => gap(b[0]) - gap(a[0]) || room.answers.get(b[0]).elapsed - room.answers.get(a[0]).elapsed);
     const silent = guessed.length ? living.filter(([key]) => !room.answers.has(key)) : [];
-    const cut = guessed.length > 1 && !silent.length ? guessed.slice(0, Math.max(1, Math.floor(living.length / 4))) : [];
+    // A closest guess is never the furthest: when every guess is equally far
+    // nobody goes, and a big room's quota never reaches a closest guess.
+    const contested = guessed.length > 1 && !silent.length;
+    const cut = contested ? guessed.filter(([key]) => gap(key) > distance).slice(0, Math.max(1, Math.floor(living.length / 4))) : [];
+    room.wayLevel = contested && guessed.every(([key]) => gap(key) === distance) ? true : undefined;
     const out = [...silent, ...cut].slice(0, living.length - 1);
     for (const [, player] of out) { player.lives = 0; player.outAt = room.index; player.lifeLostAt = room.index; }
     room.remaining = living.length - out.length;
@@ -1330,6 +1335,7 @@ function openQuestion(room, { replacement = false } = {}) {
   room.questionVersion = replacement ? room.questionVersion + 1 : 0;
   if (room.mode === 'wayoff') {
     room.wayOut = undefined;
+    room.wayLevel = undefined;
     room.count = Math.max(room.count, room.index + 1);
     if (!room.questions[room.index]) {
       const recent = new Set(room.questions.map(question => question.prompt));

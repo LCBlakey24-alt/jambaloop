@@ -110,6 +110,21 @@ test('Shade keeps a clue-giver’s turn for later when they are briefly away, an
   assert.ok(!givers.includes(away));
 });
 
+test('Sketch Sprint keeps an artist’s turn for later when they are briefly away', () => {
+  const room = roomFor('sketch', 4, {count: 4, phaseTimers: {draw: 0}, sketchQueue: ['k0', 'k1', 'k2', 'k3']});
+  const nextRound = () => { advanceParty(room, publish); advanceParty(room, publish); };
+  startParty(room, publish);
+  assert.equal(room.party.artist, 'k0');
+  disconnect(room, 'k1');
+  nextRound();
+  assert.equal(room.party.artist, 'k2', 'k1 is away, so the next player draws');
+  room.liveConnections.set('k1', {});
+  nextRound();
+  assert.equal(room.party.artist, 'k1', 'k1 draws once back');
+  nextRound();
+  assert.equal(room.party.artist, 'k3', 'everyone draws once in a four-round game with four players');
+});
+
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
   const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
   startParty(room, publish);

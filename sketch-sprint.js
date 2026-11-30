@@ -7,10 +7,13 @@ import {chooseSketchPrompt,normaliseSketchGuess} from './sketch-prompts.js';
 const inkColours=new Set(['#17223d','#e64e74','#258dd3','#21a77d','#edae49']);
 const roundSeconds=90;
 function shuffle(values){const copy=[...values];for(let i=copy.length-1;i>0;i--){const j=randomInt(i+1);[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
+// The first queued player who is here draws. Someone briefly away keeps their
+// place and draws once back; the queue refills only when nobody queued is here.
 function nextArtist(room,keys){
- room.sketchQueue=(room.sketchQueue??[]).filter(key=>keys.includes(key));
- if(!room.sketchQueue.length)room.sketchQueue=shuffle(keys);
- return room.sketchQueue.shift();
+ const queue=(room.sketchQueue??[]).filter(key=>room.players.has(key));
+ if(!queue.some(key=>keys.includes(key)))queue.push(...shuffle(keys.filter(key=>!queue.includes(key))));
+ room.sketchQueue=queue;
+ return queue.splice(queue.findIndex(key=>keys.includes(key)),1)[0];
 }
 export function startSketchRound(room,publish){
   room.clockVersion=(room.clockVersion??0)+1;

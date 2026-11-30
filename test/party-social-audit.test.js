@@ -197,6 +197,24 @@ test('Spot the Bluff never waits for a vote that no player is able to cast', () 
   assert.equal(away.phase, 'party-vote');
 });
 
+test('Shade with more than eight players: those who did not give clues go first in the next match', () => {
+  const room = roomFor('shade', 11);
+  startParty(room, publish);
+  assert.equal(room.count, 8);
+  const givers = [];
+  while (room.phase !== 'finished') {
+    if (room.phase === 'shade-clue') givers.push(room.party.giver);
+    advanceParty(room, publish);
+  }
+  assert.equal(new Set(givers).size, 8);
+  const waiting = [...room.players.keys()].filter(key => !givers.includes(key));
+  assert.equal(waiting.length, 3);
+  Object.assign(room, {game: 2, index: 0, phase: 'lobby', party: undefined});
+  startParty(room, publish);
+  const next = [room.party.giver, ...room.party.order].slice(0, 3);
+  assert.deepEqual(new Set(next), new Set(waiting));
+});
+
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
   const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
   startParty(room, publish);

@@ -146,9 +146,22 @@ export function armBluffUnmask(room,publish) {
   setTimeout(()=>{if(room.party===party&&room.phase==='party-reveal'){settleBluff(room);publish(room);}},Math.max(0,party.unmaskAt-Date.now())+60).unref();
 }
 
+// Players still expected to vote: everyone who has voted, plus each connected player who has someone
+// else's reply to vote for. A player whose own reply is the only one has no legal vote to cast.
+function bluffVoteTarget(room) {
+  const party=room.party;
+  let total=0;
+  for(const key of room.players.keys()){
+    if(party.votes.has(key)||(isConnected(room,key)&&[...party.replies.keys()].some(other=>other!==key)))total++;
+  }
+  return total;
+}
+
 function advanceBluff(room,publish) {
   const party=room.party;
   if(!party)return;
+  // With no replies there is nothing to discuss or vote on: count the (empty) vote straight away.
+  if(['party-write','bluff-discuss'].includes(room.phase)&&!party.replies.size)room.phase='party-vote';
   if(room.phase==='party-write'){
     room.phase=room.bluffDiscussion ? 'bluff-discuss' : 'party-vote';
   }else if(room.phase==='bluff-discuss'){
@@ -471,7 +484,7 @@ export function publicParty(room, key) {
     titles: room.phase === 'finished' ? { eye: title('spotted'), bluffer: title('fooled') } : undefined,
     wrote: party.replies.has(key), voted: party.votes.has(key),
     submissions: writing ? party.replies.size : party.votes.size,
-    responseTarget: responseTarget(room, writing ? party.replies : party.votes),
+    responseTarget: writing ? responseTarget(room, party.replies) : room.phase === 'party-vote' ? bluffVoteTarget(room) : responseTarget(room, party.votes),
     replies: writing ? undefined : [...players].filter(([id])=>party.replies.has(id)).map(([id, entry]) => ({
       id: entry.id, name: entry.name, avatar: entry.avatar, text: party.replies.get(id),
       votes: counted ? party.totals.get(entry.id) ?? 0 : undefined,
@@ -503,7 +516,7 @@ export function advancePartyWhenReady(room, publish) {
   if (socialModes.includes(room.mode)) return advanceSocialWhenReady(room, publish);
   const party = room.party;
   const submissions = room.phase === 'party-write' ? party.replies : party.votes;
-  const target = responseTarget(room, submissions);
+  const target = room.mode === 'bluff' && room.phase === 'party-vote' ? bluffVoteTarget(room) : responseTarget(room, submissions);
   if (!submissions.size || submissions.size !== target) return false;
   advanceParty(room, publish);
   return true;

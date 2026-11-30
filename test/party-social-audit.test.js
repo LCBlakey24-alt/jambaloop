@@ -163,6 +163,40 @@ test('Spot the Bluff keeps a bluffer’s turn when they are briefly away, and ca
   assert.deepEqual(new Set([...bluffers, ...second]).size, 5, 'the two players who have not bluffed go first');
 });
 
+test('Spot the Bluff never waits for a vote that no player is able to cast', () => {
+  // One reply: its writer has nobody else to vote for, so only the others are waited for.
+  const room = roomFor('bluff', 3, {count: 1});
+  startParty(room, publish);
+  const writer = [...room.players.keys()].find(key => key !== room.party.liar);
+  const writerId = room.players.get(writer).id;
+  assert.equal(submitParty(room, writer, {game: 1, index: 0, action: 'write', text: 'A sofa cushion'}, publish)[0], 204);
+  advanceParty(room, publish);
+  assert.equal(room.phase, 'party-vote');
+  assert.equal(publicParty(room, 'tv').responseTarget, 2, 'the writer cannot vote for their own reply');
+  assert.equal(submitParty(room, writer, {game: 1, index: 0, action: 'vote', id: writerId}, publish)[0], 400);
+  for (const key of room.players.keys()) {
+    if (key !== writer) assert.equal(submitParty(room, key, {game: 1, index: 0, action: 'vote', id: writerId}, publish)[0], 204);
+  }
+  assert.equal(room.phase, 'party-reveal', 'every vote that can be cast is in');
+
+  // No replies at all: there is nothing to vote on.
+  const empty = roomFor('bluff', 3, {count: 1});
+  startParty(empty, publish);
+  advanceParty(empty, publish);
+  assert.equal(empty.phase, 'party-reveal');
+  assert.equal(empty.party.caught, false);
+  assert.equal(empty.party.escaped, false);
+
+  // Everyone briefly away is not the same as nobody being able to vote.
+  const away = roomFor('bluff', 3, {count: 1});
+  startParty(away, publish);
+  for (const key of away.players.keys()) submitParty(away, key, {game: 1, index: 0, action: 'write', text: 'Reply ' + key}, publish);
+  assert.equal(away.phase, 'party-vote');
+  for (const key of away.players.keys()) disconnect(away, key);
+  assert.equal(advancePartyWhenReady(away, publish), false);
+  assert.equal(away.phase, 'party-vote');
+});
+
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
   const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
   startParty(room, publish);

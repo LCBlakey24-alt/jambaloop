@@ -49,6 +49,24 @@ try {
    assert.equal(await page.evaluate(()=>document.activeElement.tagName),'SUMMARY','Remote enters section controls');
    await page.keyboard.press('ArrowLeft');
    assert.equal(await page.evaluate(()=>document.activeElement.id),'fix-a-problem','Remote returns to reading');
+   // A second remote action can arrive before an anchor's queued animation frame.
+   // Exercise that ordering deterministically: a delayed focus must not take the
+   // highlight back after the user has already entered the section's controls.
+   const rapidFocus=await page.evaluate(()=>{
+    const frames=[];
+    const requestFrame=window.requestAnimationFrame;
+    window.requestAnimationFrame=callback=>{frames.push(callback);return frames.length;};
+    try {
+     const link=document.querySelector('.service-toc a[href="#fix-a-problem"]');
+     link.focus();link.click();
+     document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));
+     const beforeFrame=document.activeElement.tagName;
+     for(const callback of frames.splice(0))callback(performance.now());
+     return {beforeFrame,afterFrame:document.activeElement.tagName};
+    } finally {window.requestAnimationFrame=requestFrame;}
+   });
+   assert.equal(rapidFocus.beforeFrame,'SUMMARY','A rapid remote press enters the section controls');
+   assert.equal(rapidFocus.afterFrame,'SUMMARY','A pending section focus cannot override the next remote action');
   }
   await context.close();
  }

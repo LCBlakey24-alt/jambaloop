@@ -110,7 +110,10 @@ function setUpTvReading(doc, win = window) {
   doc.addEventListener('click', event => {
     const anchor = event.target.closest?.('a[href^="#"]');
     const section = anchor && doc.getElementById(anchor.getAttribute('href').slice(1));
-    if (sections.includes(section)) win.requestAnimationFrame(() => section.focus({preventScroll: true}));
+    // Finish focus during activation. Deferring it can steal focus back from a
+    // control reached by the next remote press before the animation frame runs.
+    // The anchor's default action still updates the hash and scrolls its target.
+    if (sections.includes(section)) section.focus({preventScroll: true});
   });
   win.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;

@@ -4,6 +4,8 @@ import { answerWall } from './party-views.js';
 import { face } from './player-face.js';
 
 // TV/phone view for original Spot the Bluff, with no secret prompt in TV markup.
+// Shown when Next was pressed with fewer than three phones connected (party-games.js holds the game).
+const shortHandedNote=(count,canControl)=>count===undefined?'':`<p class="short-handed-note" role="status"><strong>${count===1?'Only 1 player is':'Only '+count+' players are'} connected.</strong> The next round needs 3. Waiting for phones to reconnect${canControl?'; press again to end the match instead':''}.</p>`;
 export function bluffView(s,{host,canControl,escape,reply,icons}){
   const party=s.party;
   if(!party)return '';
@@ -62,6 +64,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
     ${voting&&host?answerWall(s,escape,'votes in')||`<p class="bluff-show-progress" role="status">${party.submissions} / ${party.responseTarget} votes submitted</p>`:''}
     ${voting&&!host&&party.voted?'<div class="bluff-show-locked party-vote-confirmation" role="status"><strong>Vote locked in</strong><span>Your choice is saved. Watch the TV for the reveal.</span></div>':''}
     ${showTruth&&!host?`<p class="bluff-show-earned" role="status">You earned <strong>+${party.ownEarned??0} points</strong> this round.</p>`:''}`;
+    if(showTruth)body+=shortHandedNote(party.shortHanded,canControl);
     if(discussing&&!host) body = '<div class="bluff-show-intro"><h1>Make your case</h1><p>Take turns explaining the replies on the TV. Keep the prompt secret until the vote is over.</p></div>';
     if(canControl&&!counting)actions=`<button type="button" class="button primary" data-action="advance">${
       showTruth?(s.index+1<s.total?'Next secret round':'Show final standings'):discussing?'Open the vote':'Count the votes'} ${icons('arrow-right')}</button>`;

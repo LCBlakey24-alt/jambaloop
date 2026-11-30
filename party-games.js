@@ -2,7 +2,7 @@ import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
-import { connectedPlayers, isConnected, responseTarget } from './room-presence.js';
+import { connectedPlayers, holdWhileShortHanded, isConnected, responseTarget } from './room-presence.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
 import {v2Bluff} from './creative-expansion-v2.js';
@@ -204,6 +204,7 @@ function advanceBluff(room,publish) {
     // Nobody can skip past the unmasking: the next round waits for it.
     if(party.unmaskAt!==undefined&&!party.settled)return;
     if(room.index+1<room.count){
+      if(holdWhileShortHanded(room,party,3)){publish(room);return;}
       room.index++;
       return startBluffRound(room,publish);
     }
@@ -498,6 +499,7 @@ export function publicParty(room, key) {
     escaped: revealed ? party.escaped : undefined,
     correctVotes: revealed ? party.correctVotes : undefined,
     ownEarned: revealed ? party.earned.get(key)??0 : undefined,
+    shortHanded: party.shortSince !== undefined ? connectedPlayers(room).length : undefined,
   };
 }
 

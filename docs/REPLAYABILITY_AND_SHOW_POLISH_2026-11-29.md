@@ -59,8 +59,8 @@ Automated checks do not establish real-group pacing or physical Fire TV compatib
 
 The remaining proposed improvements are recorded here so the next session can continue without re-creating this plan:
 
-- Game Night entries retain chosen settings, with an explicit night-wide pace preference where supported.
-- An end-of-night recap shows every participant and factual match outcomes, preserving ties and existing scoring rules.
+- Game Night entries retain chosen settings, with an explicit night-wide pace preference where supported. Implemented in the [30 November Game Night update](GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md).
+- An end-of-night recap shows every participant and factual match outcomes, preserving ties and existing scoring rules. Implemented in the same update.
 - Marble Race occasionally features close battles outside the leading three and can replay a genuinely close recorded finish.
 - Brain Ladder offers optional private practice answers after elimination, outside scoring and completion requirements.
 

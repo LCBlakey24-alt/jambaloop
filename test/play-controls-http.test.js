@@ -78,7 +78,13 @@ test('optional clocks support authority, pause, sealed restart and manual comple
     const practice=await create(api,{mode:'potato',count:5,potatoSeconds:0,potatoRounds:1});
     await practice.advance();current=await practice.state();assert.equal(current.ends,0);assert.equal(current.party.practice,true);
     await practice.advance();current=await practice.state();assert.equal(current.phase,'finished');
-    assert.deepEqual(current.night.standings,[]);assert.deepEqual(current.night.results,[]);
+    assert.deepEqual(current.night.standings,[]);
+    assert.equal(current.night.results.length,1);
+    assert.equal(current.night.results[0].scored,false);
+    assert.deepEqual(current.night.results[0].winners,[]);
+    assert.deepEqual(current.night.results[0].outcome,{kind:'unscored',practice:true});
+    const recap=await api(practice.path+'/recap',practice.players[0].key);
+    assert.ok(recap.night.results[0].participants.every(player=>player.stars===0 && player.placing===null));
     assert.ok(current.party.seats.every(seat=>seat.catches===0));
     assert.equal((await practice.state(practice.players[0].key)).rank,undefined);
     const chase=await create(api,{mode:'catchup',count:1,phaseTimers:{turn:60}});

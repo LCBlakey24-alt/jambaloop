@@ -105,3 +105,61 @@
 .lobby-capacity { color:#ffcf9a !important; font-weight:700; }
 .playlist-editor li.playlist-unfit { border-color:#d98a5a80; background:#3a221a40; }
 .playlist-editor li.playlist-unfit strong small { display:block; margin-top:2px; color:#ffcf9a; font-size:11px; font-weight:700; }
+
+/* Each queued entry uses the existing setup form with its game fixed. */
+#night-entry-form .mode-options { display:none; }
+.playlist-editor li > strong { min-width:0; overflow-wrap:anywhere; }
+.night-settings-summary { display:block; margin-top:4px; color:var(--muted); font-size:.78rem; line-height:1.4; font-weight:450; overflow-wrap:anywhere; }
+.playlist-buttons .button { min-width:44px; min-height:44px; }
+.playlist-buttons { justify-content:flex-end; }
+.night-pace { margin-block:14px; }
+.night-pace small { color:var(--muted); font-weight:400; line-height:1.45; }
+
+/* The full recap has its own bounded surface, separate from the TV's compact
+   next-game footer. Every person and retained result stays reachable. */
+#dialog.night-recap-dialog { width:min(1080px,calc(100% - 30px)); max-height:calc(100dvh - 30px); overflow:hidden; }
+#dialog.night-recap-dialog .dialog-inner { padding:0; min-height:0; }
+#dialog.night-recap-dialog #dialog-content { padding:26px; max-height:calc(100dvh - 32px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+#dialog.night-recap-dialog .icon-button { min-width:44px; min-height:44px; z-index:2; background:var(--panel); }
+#dialog.night-recap-dialog #dialog-title { padding-inline-end:40px; }
+.night-recap-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+.night-recap-summary { grid-column:1/-1; display:grid; gap:4px; }
+.night-recap-summary > p:first-child { color:var(--ink); font-weight:750; }
+.night-recap-note { font-size:.83rem; color:var(--muted); line-height:1.45; }
+.night-recap-section { min-width:0; display:grid; gap:10px; }
+.night-recap-section h3 { margin:0; font-size:1.3rem; letter-spacing:-.025em; }
+#dialog .night-recap-ranking, #dialog .night-recap-history, #dialog .night-recap-winners, #dialog .night-recap-places ul { list-style:none; padding:0; margin:0; }
+#dialog .night-recap-ranking, #dialog .night-recap-history { display:grid; gap:7px; }
+#dialog .night-recap-ranking > li, #dialog .night-recap-history > li, #dialog .night-recap-winners > li, #dialog .night-recap-places li { margin:0; }
+.night-recap-person { display:grid; grid-template-columns:28px 32px minmax(0,1fr) auto; align-items:center; gap:8px; padding:11px 10px; border:1px solid var(--edge); border-radius:12px; background:var(--bg); }
+.night-recap-rank { font-weight:800; color:var(--pink); font-size:1rem; }
+.night-recap-person .face { width:32px; height:32px; margin:0; }
+.night-recap-person-name, .night-recap-stars { min-width:0; display:grid; gap:2px; }
+.night-recap-person-name strong { color:var(--ink); overflow-wrap:anywhere; line-height:1.25; }
+.night-recap-person-name small, .night-recap-stars small { color:var(--muted); font-size:.72rem; line-height:1.35; }
+.night-recap-stars { text-align:right; }
+.night-recap-stars strong { color:var(--yellow); white-space:nowrap; font-size:.88rem; }
+.night-recap-game { border:1px solid var(--edge); border-radius:12px; padding:14px; background:var(--bg); min-width:0; }
+.night-recap-game-heading { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:7px; }
+.night-recap-game-heading h4 { font-family:var(--head); font-size:1.05rem; color:var(--ink); margin:0; overflow-wrap:anywhere; }
+.night-recap-game-heading > span { font-size:.72rem; color:var(--muted); flex:none; }
+.night-recap-outcome { font-weight:750; color:var(--ink)!important; overflow-wrap:anywhere; }
+#dialog .night-recap-winners { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+.night-recap-winners li { border:1px solid var(--edge); border-radius:7px; padding:3px 7px; color:var(--ink); font-size:.8rem; overflow-wrap:anywhere; max-width:100%; }
+.night-recap-places { margin-top:10px; border-top:1px solid var(--edge); }
+.night-recap-places summary { min-height:44px; padding:11px 0; cursor:pointer; font-size:.85rem; color:var(--muted); }
+.night-recap-places summary:focus-visible { outline:2px solid var(--pink); outline-offset:2px; }
+.night-recap-places li { display:flex; justify-content:space-between; gap:12px; padding:5px 0; font-size:.77rem; line-height:1.4; }
+.night-recap-places li span:first-child { overflow-wrap:anywhere; min-width:0; }
+.night-recap-places li span:last-child { text-align:right; flex-shrink:0; }
+@media(max-width:720px) {
+  .playlist-editor li { grid-template-columns:auto minmax(0,1fr); }
+  .playlist-buttons { grid-column:1/-1; }
+  .night-recap-grid { grid-template-columns:minmax(0,1fr); gap:20px; }
+  #dialog.night-recap-dialog #dialog-content { padding:16px; }
+  .night-recap-person { gap:6px; grid-template-columns:25px 28px minmax(0,1fr) auto; padding:10px 8px; }
+  .night-recap-person .face { width:28px; height:28px; }
+}
+html.mobile-deck #dialog.night-recap-dialog[open] { width:calc(100% - 14px); max-height:calc(var(--phone-height,100dvh) - 10px); }
+html.mobile-deck #dialog.night-recap-dialog #dialog-content { max-height:calc(var(--phone-height,100dvh) - 12px); }
+html.mobile-deck #dialog-content .playlist-buttons .button { min-height:44px; min-width:44px; }

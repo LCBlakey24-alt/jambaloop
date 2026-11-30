@@ -180,3 +180,11 @@ Room sessions use the existing Jambaloop host, QR origin and player keys. Race p
 
 A [side-by-side practice replay still](previews/marble-race-cameras.webp) shows the TV following the lead group as Magma’s phone approaches Tide. Open Marble Race from the homepage game navigation. The next group test should compare passing on the open bends, jump timing over home Wi-Fi, and TV legibility when the front three spread apart. Try a physical Fire Stick with four phones.
 **Fourteen additional proposals recorded:** the original six priority independent candidates and four backlog candidates, plus Secret Suspects, Bloodmoon Council, Question Vault and Mystery Market (all planning-only). Bank is tracked separately as the creator's original card-game design and is not implemented. Doodle Detectives remains a potential drawing-game sub-mode. None of the proposals listed in this roadmap is implied to be coded, published or live.
+
+## Continuation update · 30 November 2026
+
+The earlier planning snapshots above are historical. Use the current code and dated release records to determine what is implemented. The [Game Night settings and recap update](GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md) continues the approved replayability work: retain each queued game's configuration and give every participant access to factual completed-game results.
+
+**Future startup ident:** the creator proposed a brief Jambaloop opening in which the two O letters become an infinity loop, swoosh and return to the complete logo. The [startup ident brief](JAMBALOOP_STARTUP_IDENT_BRIEF_2026-11-30.md) records the visual timing, exact-brand finish, available AI video/3D routes, reduced-motion and skip behavior, and the separate Fire TV icon/build work. This is a future presentation item; no new animation or AI generation is included in the Game Night release. It enhances the existing publisher opening rather than adding a second startup delay.
+
+Marble Race coverage and replay, followed by Brain Ladder private practice, remain the next recorded gameplay batches in [Replayability and show polish](REPLAYABILITY_AND_SHOW_POLISH_2026-11-29.md).

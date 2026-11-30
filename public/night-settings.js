@@ -1,0 +1,186 @@
+import {
+  defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes,
+  isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
+  supportsScoreCheckpoints,
+} from './game-config.js';
+import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
+import {gradedModes, timerFieldsFor} from './play-controls.js';
+
+export const playlistLimit = 12;
+export const nightPaces = Object.freeze([
+  ['game', 'Use each game’s timers'], ['relaxed', 'No rush'], ['brisk', 'Brisk'],
+]);
+export const nightPaceHelp = 'Applied when queued games load. No rush removes answer and optional round timers. Brisk uses 15-second quiz answers, 60-second writing and 30-second optional stages. Quiz Race uses 12-second answers, or 4 seconds for Symbol Dash. Chosen turn clocks and Hot Potato’s catch timer stay as set.';
+
+// Only configuration belongs in a playlist. Room state, answer keys, player
+// submissions and role information are never part of a public entry.
+export const publicNightSettingFields = Object.freeze([
+  'mode', 'theme', 'format', 'category', 'count', 'seconds', 'autoReveal', 'includeChristmas',
+  'teamCount', 'boardLength', 'playStyle', 'privateQuestions', 'phoneView', 'difficulty',
+  'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
+  'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'potatoRounds', 'potatoSeconds',
+  'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount',
+  'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds',
+]);
+const knownModes = new Set(modes.map(([id]) => id));
+const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
+const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const newEntryId = () => globalThis.crypto?.randomUUID?.()
+  ?? `night-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+
+export const nightEntryMode = entry => typeof entry === 'string' ? entry : entry?.mode;
+
+export function queuedSettings(mode, theme) {
+  const category = 'mixed';
+  const estimate = isEstimateShow(mode);
+  const format = estimate ? 'estimate' : 'choice';
+  const counts = questionCounts(mode, format, category);
+  const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
+  return {
+    mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
+    questionDifficulty: estimate ? 'easy' : 'mixed',
+    seconds: estimate || ['bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: !['bank', 'gridgambit'].includes(mode),
+    playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
+    ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
+    ...(mode === 'moreless' ? {moreLessDifficulty: 'easy'} : {}),
+    ...(mode === 'gridgambit' ? {phoneView: 'full'} : {}),
+    ...(mode === 'bank' ? {bankTarget: defaultBankTarget, bankJokerCount: defaultBankJokerCount, phoneView: 'full'} : {}),
+    scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
+    privateQuestions: mode === 'showdown',
+    difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',
+  };
+}
+
+export function publicNightSettings(settings = {}) {
+  const safe = {};
+  for (const field of publicNightSettingFields) {
+    const value = settings[field];
+    if (value === undefined) continue;
+    if (field === 'scoring') {
+      if (!plain(value)) continue;
+      safe.scoring = Object.fromEntries(['base', 'bonus', 'doubles']
+        .filter(key => ['string', 'number'].includes(typeof value[key]))
+        .map(key => [key, value[key]]));
+    } else if (field === 'phaseTimers') {
+      if (!plain(value)) continue;
+      const allowed = new Set(timerFieldsFor(settings.mode).map(({id}) => id));
+      safe.phaseTimers = Object.fromEntries(Object.entries(value)
+        .filter(([id, seconds]) => allowed.has(id) && Number.isInteger(seconds)));
+    } else if (['string', 'number', 'boolean'].includes(typeof value)) safe[field] = value;
+  }
+  return safe;
+}
+
+// Form defaults are presentation only. The server preserves an existing
+// entry's original request, including omitted scoring and After Hours choices.
+export function settingsForNightEntry(entry, theme) {
+  const mode = nightEntryMode(entry);
+  return {
+    boardLength: 24, phoneView: 'answers',
+    ...queuedSettings(mode, theme),
+    ...(plain(entry?.settings) ? entry.settings : {}),
+    mode,
+  };
+}
+
+export function cloneNightEntry(entry, theme) {
+  const mode = nightEntryMode(entry);
+  const settings = typeof entry === 'string' || !plain(entry?.settings)
+    ? publicNightSettings(queuedSettings(mode, theme))
+    : publicNightSettings({...entry.settings, mode});
+  // A quiz chosen from this browser's library is already the author's data.
+  // Keep it in the unsaved draft; the server never echoes it in public state.
+  if (own(entry?.settings, 'customQuiz')) settings.customQuiz = structuredClone(entry.settings.customQuiz);
+  if (own(entry?.settings, 'useRoomQuiz')) settings.useRoomQuiz = entry.settings.useRoomQuiz;
+  return {
+    id: typeof entry?.id === 'string' ? entry.id : newEntryId(), mode, settings,
+    ...(entry?.source === 'current' ? {source: 'current'} : {}),
+    ...(Number.isInteger(entry?.sourceLobbyVersion) ? {sourceLobbyVersion: entry.sourceLobbyVersion} : {}),
+    ...(entry?.hasQuiz ? {hasQuiz: true, quizTitle: entry.quizTitle} : {}),
+    ...(entry?.clearQuiz ? {clearQuiz: true} : {}),
+    ...(entry?.inheritAfterHours ? {inheritAfterHours: true} : {}),
+  };
+}
+
+export const cloneNightEntries = (entries = [], theme) => entries.map(entry => cloneNightEntry(entry, theme));
+
+export function currentNightEntry(state) {
+  const settings = publicNightSettings(state);
+  settings.count = state.mode === 'potato' ? queuedSettings('potato', state.theme).count : state.total ?? state.count;
+  if (state.mode === 'potato') settings.potatoRounds = state.total ?? state.count ?? 1;
+  // Public state omits a false After Hours flag; copying the current game is an
+  // explicit choice of the game's actual prompts rather than night inheritance.
+  settings.afterDark = Boolean(state.afterDark);
+  return cloneNightEntry({mode: state.mode, source: 'current', sourceLobbyVersion: state.lobbyVersion, settings,
+    hasQuiz: Boolean(state.quizTitle), quizTitle: state.quizTitle}, state.theme);
+}
+
+export function applyNightPace(settings, pace = 'game') {
+  const next = {...settings};
+  if (settings.phaseTimers) next.phaseTimers = {...settings.phaseTimers};
+  if (!['relaxed', 'brisk'].includes(pace) || ['bank', 'gridgambit', 'potato'].includes(settings.mode)) return next;
+  if (settings.mode === 'quizrace') {
+    next.raceQuestionSeconds = pace === 'relaxed' ? 0 : settings.raceStyle === 'symbols' ? 4 : 12;
+    return next;
+  }
+  const fields = timerFieldsFor(settings.mode);
+  if (!fields.length) next.seconds = pace === 'relaxed' ? 0 : 15;
+  const optional = fields.filter(field => field.optional);
+  if (optional.length) {
+    next.phaseTimers = {...next.phaseTimers};
+    for (const field of optional) next.phaseTimers[field.id] = pace === 'relaxed' ? 0 : field.id === 'write' ? 60 : 30;
+  }
+  return next;
+}
+
+export function nightEntryLimits(entry) {
+  const mode = nightEntryMode(entry);
+  const settings = settingsForNightEntry(entry);
+  return {
+    min: requiredPlayers(mode, settings.playStyle, settings.teamCount, minimumPlayers(mode)),
+    max: maximumPlayers(mode, settings.playStyle),
+    teams: settings.playStyle === 'teams' ? settings.teamCount : 0,
+  };
+}
+
+export function nightEntryCapacity(entry) {
+  const {min, max, teams} = nightEntryLimits(entry);
+  const range = max === roomCapacity ? `${min}+` : `${min}–${max}`;
+  return `${range} players${teams ? ' · ' + teams + ' teams' : ''}`;
+}
+
+export function nightEntryIssue(entry, players) {
+  if (!knownModes.has(nightEntryMode(entry))) return 'Unavailable game';
+  const {min, max, teams} = nightEntryLimits(entry);
+  if (players > 0 && players < min) return `Needs ${min} ${min === 1 ? 'player' : 'players'}${teams ? ' for ' + teams + ' teams' : ''}`;
+  if (players > max) return `Up to ${max} players`;
+  return '';
+}
+
+export function nightSettingsSummary(entry, pace = 'game') {
+  const mode = nightEntryMode(entry);
+  if (!knownModes.has(mode)) return '';
+  const settings = applyNightPace(settingsForNightEntry(entry), pace);
+  const parts = [];
+  if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
+  else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, (settings.potatoSeconds ?? 120) ? `${settings.potatoSeconds ?? 120}s catch timer` : 'Untimed practice');
+  else if (mode === 'quizrace') parts.push(settings.raceStyle === 'symbols' ? 'Symbol Dash' : 'Quiz race', `${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');
+  else if (entry?.hasQuiz || settings.customQuiz) parts.push(entry.quizTitle || settings.customQuiz?.title || 'Saved quiz');
+  else if (settings.count) parts.push(mode === 'board' ? `${settings.count} turns max` : mode === 'brain' ? `${settings.count} levels` : mode === 'spotlight' ? `${settings.count} turns each` : `${settings.count} rounds`);
+  if (gradedModes.includes(mode) && !entry?.hasQuiz && !settings.customQuiz) {
+    const band = settings.questionDifficulty ?? 'mixed';
+    parts.push(`${band[0].toUpperCase() + band.slice(1)} difficulty`);
+  }
+  if (!['bank', 'gridgambit', 'potato'].includes(mode)) {
+    const fields = timerFieldsFor(mode);
+    if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? (settings.raceStyle === 'symbols' ? 4 : 12)}s answers`);
+    else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');
+    else {
+      const timed = fields.filter(field => (settings.phaseTimers?.[field.id] ?? field.seconds) > 0);
+      parts.push(timed.length ? timed.map(field => `${field.id === 'write' ? 'writing' : field.id} ${settings.phaseTimers?.[field.id] ?? field.seconds}s`).join(' / ') : 'No round timers');
+    }
+  }
+  parts.push(settings.playStyle === 'teams' ? `${settings.teamCount} teams` : 'Individual');
+  if (settings.afterDark) parts.push('After Hours 18+');
+  return parts.join(' · ');
+}

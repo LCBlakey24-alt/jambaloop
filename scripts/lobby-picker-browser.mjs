@@ -122,7 +122,10 @@ try{
   await tv.locator('.night-panel [data-action="night"]').click();
   await tv.locator('[data-night-edit="preset"][data-minutes="15"]').click();
   const editor = tv.locator('.playlist-editor li > strong');
-  assert.deepEqual(await editor.allTextContents(), ['Hot Potato', 'So Close', 'More or Less']);
+  // Settings summaries are nested below the title; compare only its own text.
+  const titles = await editor.evaluateAll(nodes => nodes.map(node => [...node.childNodes]
+    .filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('').trim()));
+  assert.deepEqual(titles, ['Hot Potato', 'So Close', 'More or Less']);
   assert.equal(await tv.locator('select[name="queuedMode"] option[value="rare"]:disabled').count(), 1);
   const saved = tv.waitForResponse(r => r.url().endsWith('/playlist') && r.request().method() === 'POST');
   await tv.locator('#night-form button[type="submit"]').click();

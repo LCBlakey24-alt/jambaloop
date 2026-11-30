@@ -33,6 +33,8 @@ const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
+import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
+import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -76,7 +78,8 @@ const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" 
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
-const switchAvatarSession = bindRoomAvatars(app);
+// The recap dialog sits beside the game surface and uses the same protected photos.
+const switchAvatarSession = bindRoomAvatars(document.body);
 bindTilt();
 bindImmersiveChrome();
 
@@ -215,6 +218,8 @@ let joinAvatar;
 let stopScan;
 
 let playlistDraft;
+let playlistEntryId;
+let recapRequest = 0;
 let reconnecting = false;
 let lastPoll = 0;
 let ceremonyFrames = [];
@@ -485,50 +490,101 @@ function renderCategories() {
   transitionHome();
 }
 
+function rememberPlaylistPace() {
+  const pace = content.querySelector('[name="nightPace"]');
+  if (pace && playlistDraft) playlistDraft.pace = pace.value;
+}
+
+function renderPlaylistEditor(next = state) {
+  content.innerHTML = playlistEditor(playlistDraft.entries, escape, icons, playlistGroupSize(next), {
+    pace:playlistDraft.pace, currentMode:next.mode, canAddCurrent:true,
+  });
+}
+
+document.addEventListener('change', event => {
+  if (!event.target.matches('#night-form [name="nightPace"]') || !playlistDraft) return;
+  const selected = content.querySelector('[name="queuedMode"]').value;
+  rememberPlaylistPace();
+  renderPlaylistEditor();
+  content.querySelector('[name="queuedMode"]').value = selected;
+  content.querySelector('[name="nightPace"]').focus({preventScroll:true});
+});
+
+const recapHeading = '<div class="eyebrow">GAME NIGHT</div><h2 id="dialog-title">Game Night recap</h2>';
+async function loadNightRecap() {
+  const generation = ++recapRequest;
+  const current = session;
+  const game = state.game;
+  const active = () => generation === recapRequest && session === current && state?.game === game && dialog.open && dialog.classList.contains('night-recap-dialog');
+  try {
+    const result = await api('/' + current.code + '/recap');
+    if (!active() || result.game !== game) return;
+    const moveFocus = content.contains(document.activeElement);
+    content.innerHTML = recapHeading + '<div class="night-recap-grid">' + gameNightRecapView({night:result.night}, {escape}) + '</div>';
+    if (moveFocus) dialog.querySelector('[data-action="close"]').focus({preventScroll:true});
+  } catch (error) {
+    if (!active()) return;
+    content.innerHTML = recapHeading + '<p role="alert">' + escape(error.message) + '</p><div class="actions"><button class="button outline" data-action="night-recap">Try again</button></div>';
+  }
+}
+
 function openDialog(mode, value, gameMode, quizId) {
   stopNarration();
   practice = undefined;
-  dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night'].includes(mode));
-  if (['host', 'configure', 'rematch'].includes(mode)) {
+  dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night', 'night-entry'].includes(mode));
+  dialog.classList.toggle('night-recap-dialog', mode === 'night-recap');
+  if (['host', 'configure', 'rematch', 'night-entry'].includes(mode)) {
+    const queued = mode === 'night-entry';
+    const entry = queued ? playlistDraft?.entries.find(item => item.id === value) : undefined;
+    if (queued && !entry) return;
+    playlistEntryId = queued ? entry.id : undefined;
+    const chosen = queued ? settingsForNightEntry(entry, state.theme) : undefined;
+    const setupState = queued ? {
+      boardLength:24, phoneView:'answers', difficulty:'standard', scoreInterval:defaultScoreInterval,
+      ...chosen, total:chosen.mode === 'potato' ? chosen.potatoRounds ?? 1 : chosen.count,
+      playerCount:playlistGroupSize(state), game:playlistDraft.game,
+      quizTitle:entry.clearQuiz ? undefined : entry.settings?.customQuiz?.title ?? entry.quizTitle,
+      afterHoursNight: false,
+    } : state;
     const configured = mode !== 'host';
     const rematch = mode === 'rematch';
     // From the lobby carousel, settings open on the game being browsed.
-    const selectedMode = quizId ? 'classic' : configured ? gameMode ?? state.mode : gameMode ?? 'classic';
-    const raceSetup = configured && state.mode === 'quizrace' ? state : {}; 
-    const seconds = configured && state.mode===selectedMode ? state.seconds : isEstimateShow(selectedMode)?0:20;
-    const scoring = configured && state.scoring ? state.scoring : defaultScoring(seconds);
-    const interval = configured ? state.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
+    const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
+    const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
+    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
+    const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
+    const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
     const intervalLabels = { 0: 'Final scores only', 1: 'Every question', 3: 'Every 3 questions', 5: 'Every 5 questions' };
-    const speed = configured && state.mode === 'board' ? state.boardSpeed : 50;
+    const speed = configured && setupState.mode === 'board' ? setupState.boardSpeed : 50;
     const selected = (items, current) => items.map(([id, name]) => `<option value="${escape(id)}" ${id === current ? 'selected' : ''}>${escape(name)}</option>`).join('');
     const library = savedQuizzes();
-    const selectedQuiz = quizId ?? (configured && state.quizTitle ? 'current' : '');
+    const selectedQuiz = quizId ?? (configured && setupState.quizTitle ? 'current' : '');
     const quizChoices = [
       ['', 'Jambaloop question bank'],
-      ...(configured && state.quizTitle ? [['current', state.quizTitle + ' (in this room)']] : []),
+      ...(configured && setupState.quizTitle ? [['current', setupState.quizTitle + ' (in this room)']] : []),
       ...library.map(quiz => [quiz.id, quiz.title]),
     ];
     // On a phone the captain's Settings are this game's settings only: Change game is its own button.
-    const phoneSettings = mode === 'configure' && smallScreen();
-    content.innerHTML = `<div class="eyebrow">GAME SETUP</div><h2>${rematch ? 'Set up a rematch' : phoneSettings ? escape(modeName(selectedMode)) + ' settings' : configured ? 'Choose a game' : 'Host a game'}</h2>
-    <p>${rematch ? 'Everyone stays in the room and starts with a fresh score.' : configured ? 'Changes appear on every screen in this room.' : 'Choose a mode, then share the room code with your group.'}</p>
+    const phoneSettings = (mode === 'configure' || queued) && smallScreen();
+    content.innerHTML = `<div class="eyebrow">GAME SETUP</div><h2>${queued ? escape(modeName(selectedMode)) + ' in your playlist' : rematch ? 'Set up a rematch' : phoneSettings ? escape(modeName(selectedMode)) + ' settings' : configured ? 'Choose a game' : 'Host a game'}</h2>
+    <p>${queued ? 'Choose how this queued game will play. Your current game keeps running. Save the playlist when you have finished editing.' : rematch ? 'Everyone stays in the room and starts with a fresh score.' : configured ? 'Changes appear on every screen in this room.' : 'Choose a mode, then share the room code with your group.'}</p>
     <form id="${mode}-form" class="${phoneSettings ? 'room-settings' : ''}">
     <fieldset class="mode-options"><legend>Game mode</legend>${modes.map(([id, name, description]) => `<label>
       <input name="mode" type="radio" value="${id}" ${id === selectedMode ? 'checked' : ''}>
       <span><i class="mode-thumb" style="${identityVariables(id)}" aria-hidden="true"></i><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</fieldset>
     <div class="explainer-slot">${setupPreview(selectedMode, Boolean(gameMode))}</div>
     <div class="quiz-source advanced-setting" id="quiz-source"><label>Question source<select name="quiz">${selected(quizChoices, selectedQuiz)}</select></label>
-      <button type="button" class="button outline small" data-action="library">My quizzes</button></div>
-    <label id="difficulty-field">Question mix<select name="difficulty">${selected(difficulties, configured ? state.difficulty : 'standard')}</select></label>
-    <label id="question-band-field">Question difficulty<select name="questionDifficulty">${selected(questionDifficulties,configured && state.mode===selectedMode ? state.questionDifficulty??'mixed' : isEstimateShow(selectedMode)?'easy':'mixed')}</select><small data-supply-note aria-live="polite"></small></label>
-    <label data-sketch-difficulty hidden>Drawing difficulty<select name="sketchDifficulty">${selected([['mixed','Mixed drawing prompts'],['easy','Easy · objects and places'],['standard','Medium · simple scenes'],['challenge','Hard · detailed scenes']],configured?state.sketchDifficulty??'mixed':'mixed')}</select></label>
+      ${queued ? '<small>Choose a quiz saved on this device, or keep this entry’s saved quiz.</small>' : '<button type="button" class="button outline small" data-action="library">My quizzes</button>'}</div>
+    <label id="difficulty-field">Question mix<select name="difficulty">${selected(difficulties, configured ? setupState.difficulty : 'standard')}</select></label>
+    <label id="question-band-field">Question difficulty<select name="questionDifficulty">${selected(questionDifficulties,configured && setupState.mode===selectedMode ? setupState.questionDifficulty??'mixed' : isEstimateShow(selectedMode)?'easy':'mixed')}</select><small data-supply-note aria-live="polite"></small></label>
+    <label data-sketch-difficulty hidden>Drawing difficulty<select name="sketchDifficulty">${selected([['mixed','Mixed drawing prompts'],['easy','Easy · objects and places'],['standard','Medium · simple scenes'],['challenge','Hard · detailed scenes']],configured?setupState.sketchDifficulty??'mixed':'mixed')}</select></label>
     <fieldset data-phase-controls hidden><legend>Round timers</legend></fieldset>
-    <div class="form-row"><label id="category-field">Category<select name="category">${selected(categories, value ?? 'mixed')}</select></label>
+    <div class="form-row"><label id="category-field">Category<select name="category">${selected(categories, queued ? setupState.category ?? 'mixed' : value ?? 'mixed')}</select></label>
     <label><span id="count-label">Questions</span><select name="count" aria-labelledby="count-label"></select></label>
     <label class="answer-timer-toggle">Answer timer<select name="timerEnabled">${selected([['off','Off · no timer'],['on','On']],seconds?'on':'off')}</select></label><label>Time per question<select name="seconds">${selected([...answerDurations, 0].map(value => [value, value ? value + ' seconds' : 'No timer']), seconds)}</select></label></div>
-    <input type="hidden" name="format" value="${configured ? state.format : 'mixed'}">
+    <input type="hidden" name="format" value="${configured ? setupState.format : 'mixed'}">
     <fieldset class="format-picks" id="format-field"><legend>Question types <small>Tick as many as you like</small></legend>
-      <div class="format-picks-grid">${questionTypes.map(([id, name]) => `<label><input type="checkbox" name="questionType" value="${id}" ${formatTypes(configured ? state.format : 'mixed').includes(id) ? 'checked' : ''}><span>${name}</span></label>`).join('')}</div>
+      <div class="format-picks-grid">${questionTypes.map(([id, name]) => `<label><input type="checkbox" name="questionType" value="${id}" ${formatTypes(configured ? setupState.format : 'mixed').includes(id) ? 'checked' : ''}><span>${name}</span></label>`).join('')}</div>
       <small class="error format-picks-note" id="format-note" aria-live="polite"></small></fieldset>
     <fieldset id="race-setup" class="race-setup"><legend>Quiz Race</legend><div class="form-row">
       <label>Race type<select name="raceStyle">${selected([['quiz','Quiz · answer questions'],['symbols','Symbol Dash · tap the matching symbol']],raceSetup.raceStyle ?? 'quiz')}</select></label>
@@ -540,18 +596,18 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Format<select name="raceLeague">${selected([['off','Single race'],['on','League · 3 races, points for every place']],raceSetup.raceLeague ? 'on' : 'off')}</select></label></div>
       <small>2–12 racers. Multiple-choice questions appear privately on phones. Correct answers boost speed; timed play rewards quicker answers. With the timer Off, answer or pass while the race continues. Quiz difficulty uses Easy levels 1–2, Medium 3–4 and Hard 5–6. Symbol Dash changes grid complexity.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
-      <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && state.mode==='potato' ? state.total : 1)}</select></label>
-      <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && state.potatoSeconds===0?'off':'on')}</select></label>
-      <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && state.mode==='potato' ? state.potatoSeconds??120 : 120)}</select></label>
+      <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
+      <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && setupState.potatoSeconds===0?'off':'on')}</select></label>
+      <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && setupState.mode==='potato' ? setupState.potatoSeconds??120 : 120)}</select></label>
     </fieldset>
     <fieldset id="bank-setup" hidden><legend>Bank card game</legend><div class="form-row">
-      <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && state.mode === 'bank' ? state.bankTarget ?? 20 : 20)}</select></label>
-      <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && state.mode === 'bank' ? state.bankJokerCount ?? 2 : 2)}</select></label>
+      <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
+      <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
-    <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && state.moreLessStyle || 'points')}</select></label>
-    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && state.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
-    <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && state.bluffDiscussion ? 'on' : 'off')}</select></label>
-    <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && state.rareScoring || 'panel')}</select></label>
+    <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
+    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
+    <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
+    <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && setupState.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
       <small id="score-interval-help">Correct answers are still revealed after each question.</small></label>
     <div class="setup-presets advanced-setting" aria-label="Timing presets"><button type="button" class="button outline small" data-preset="quick">Quick game</button>
@@ -563,41 +619,43 @@ function openDialog(mode, value, gameMode, quizId) {
       <small>Double points apply to correct answers and their speed bonus. Dice Rally also applies its dice multiplier.</small></fieldset>
     <fieldset class="team-play-setup" id="team-play-setup"><legend>How are you playing?</legend>
       <div class="play-style-options" role="group" aria-label="Play style">
-        <label><input type="radio" name="playStyle" value="individual" ${(configured ? state.playStyle : defaultPlayStyle(selectedMode)) === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
-        <label><input type="radio" name="playStyle" value="teams" ${(configured ? state.playStyle : defaultPlayStyle(selectedMode)) === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
+        <label><input type="radio" name="playStyle" value="individual" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
+        <label><input type="radio" name="playStyle" value="teams" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
       </div>
       <p id="team-play-help" class="team-play-help" aria-live="polite">Players will be assigned automatically when the game starts.</p>
     </fieldset>
-    <label class="switch-row" id="private-field"><input type="checkbox" name="privateQuestions" ${!configured || state.privateQuestions || state.mode !== 'showdown' ? 'checked' : ''}>
+    <label class="switch-row" id="private-field"><input type="checkbox" name="privateQuestions" ${!configured || setupState.privateQuestions || setupState.mode !== 'showdown' ? 'checked' : ''}>
       <span><strong>Private questions</strong><small>Deal a different question to each phone. The TV shows team scores.</small></span></label>
-    <label id="team-count-field"><span id="team-count-label">Number of teams</span><select name="teamCount" aria-labelledby="team-count-label">${selected([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' teams']), configured ? state.teamCount : 2)}</select></label>
+    <label id="team-count-field"><span id="team-count-label">Number of teams</span><select name="teamCount" aria-labelledby="team-count-label">${selected([2, 3, 4, 5, 6, 7, 8].map(n => [n, n + ' teams']), configured ? setupState.teamCount : 2)}</select></label>
     <fieldset class="board-planner" id="board-planner" hidden><legend>Board &amp; timing</legend>
-      <div class="form-row"><label>Board spaces<select name="boardLength">${selected(boardLengths.map(length => [length, length + ' spaces']), configured ? state.boardLength : 24)}</select></label>
-      <label>Expected players<input name="plannedPlayers" type="number" min="1" max="300" value="${configured ? state.playerCount || state.teamCount : 4}"></label></div>
+      <div class="form-row"><label>Board spaces<select name="boardLength">${selected(boardLengths.map(length => [length, length + ' spaces']), configured ? setupState.boardLength : 24)}</select></label>
+      <label>Expected players<input name="plannedPlayers" type="number" min="1" max="300" value="${configured ? setupState.playerCount || setupState.teamCount : 4}"></label></div>
       <label id="board-speed-field">Max speed bonus<select name="boardSpeed">${selected(boardSpeedValues.map(value => [value, value ? '+' + value + '% of the die roll' : 'Off']), speed)}</select></label>
       <div class="route-preview" aria-hidden="true"></div>
       <p class="board-path-setup-note"><strong>Two paths at the fork:</strong> Power Lane = fewer spaces and ×2 points for the active team on its special tiles; Question Trail = four extra spaces and more turns to earn points.</p>
       <output class="duration-preview" aria-live="polite"></output>
       <small>Estimates use dice odds, question time and time between turns.</small>
     </fieldset>
-    <label id="phone-view-field" class="advanced-setting">Phone display<select name="phoneView">${selected([['answers', 'Answer buttons only · follow the TV'], ['full', 'Also show the full question · no TV needed']], configured ? state.phoneView : 'answers')}</select></label>
-    <label id="theme-field" class="advanced-setting">Visual style<select name="theme">${selected(themes, configured ? state.theme : previewTheme)}</select></label>
-    <label class="switch-row advanced-setting"><input type="checkbox" name="autoReveal" ${configured && state.autoReveal ? 'checked' : ''}><span><strong>Auto-reveal answers</strong><small>Reveal when every eligible player has answered.</small></span></label>
-    <label class="switch-row" id="christmas-field"><input type="checkbox" name="includeChristmas" ${configured && state.includeChristmas ? 'checked' : ''}><span>Include Christmas questions</span></label>
-    <label class="switch-row after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" ${configured && (state.afterDark || state.afterHoursNight) ? 'checked' : ''}>
-      <span><strong>After Hours · adults only (18+)</strong><small>Grown-up, darker prompts and cards instead of the family set. Off unless you switch it on. Not for children.</small></span></label>
+    <label id="phone-view-field" class="advanced-setting">Phone display<select name="phoneView">${selected([['answers', 'Answer buttons only · follow the TV'], ['full', 'Also show the full question · no TV needed']], configured ? setupState.phoneView : 'answers')}</select></label>
+    <label id="theme-field" class="advanced-setting">Visual style<select name="theme">${selected(themes, configured ? setupState.theme : previewTheme)}</select></label>
+    <label class="switch-row advanced-setting"><input type="checkbox" name="autoReveal" ${configured && setupState.autoReveal ? 'checked' : ''}><span><strong>Auto-reveal answers</strong><small>Reveal when every eligible player has answered.</small></span></label>
+    <label class="switch-row" id="christmas-field"><input type="checkbox" name="includeChristmas" ${configured && setupState.includeChristmas ? 'checked' : ''}><span>Include Christmas questions</span></label>
+    ${queued ? `<label class="after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" hidden>
+      <span>Prompt set</span><select name="nightAfterDark">${selected([['inherit','Follow the Game Night setting'],['family','Family prompts'],['adults','After Hours · adults only (18+)']], entry.settings?.afterDark === undefined ? 'inherit' : entry.settings.afterDark ? 'adults' : 'family')}</select>
+      <small>After Hours is for adults only. Following the night setting uses its choice when this game loads.</small></label>` : `<label class="switch-row after-dark-row" id="after-dark-field" hidden><input type="checkbox" name="afterDark" ${configured && (setupState.afterDark || setupState.afterHoursNight) ? 'checked' : ''}>
+      <span><strong>After Hours · adults only (18+)</strong><small>Grown-up, darker prompts and cards instead of the family set. Off unless you switch it on. Not for children.</small></span></label>`}
     <p class="settings-note" id="scoring-note" aria-live="polite"></p>
     ${phoneSettings ? '<button type="button" class="button outline small more-settings-toggle" data-more-settings aria-expanded="false">More options</button>' : ''}
-    <p class="error" role="alert"></p><button class="button primary" type="submit">${rematch ? 'Set up rematch' : phoneSettings ? 'Save settings' : configured ? 'Apply to lobby' : 'Create room'} ${icons('arrow-up-right')}</button></form>`;
+    <p class="error" role="alert"></p><button class="button primary" type="submit">${queued ? 'Keep these game settings' : rematch ? 'Set up rematch' : phoneSettings ? 'Save settings' : configured ? 'Apply to lobby' : 'Create room'} ${icons('arrow-up-right')}</button>${queued ? '<button type="button" class="button outline" data-night-edit="cancel-settings">Back to playlist</button>' : ''}</form>`;
     const form = content.querySelector('form');
     if (configured) {
-      form.dataset.game = state.game;
-      form.dataset.lobbyVersion = state.lobbyVersion;
+      form.dataset.game = setupState.game;
+      form.dataset.lobbyVersion = setupState.lobbyVersion;
     }
     let explained = selectedMode;
-    let boardCapEdited = configured && state.mode === 'board';
-    let scoringEdited = Boolean(configured && state.scoring);
-    const updateSupply=createSupplyUpdater(form,configured?state:undefined);
+    let boardCapEdited = configured && setupState.mode === 'board';
+    let scoringEdited = Boolean(configured && setupState.scoring);
+    const updateSupply=createSupplyUpdater(form,configured?setupState:undefined);
     const update = (event) => {
       const game = form.elements.mode.value;
       if (explained !== game) {
@@ -726,7 +784,7 @@ function openDialog(mode, value, gameMode, quizId) {
       form.elements.afterDark.disabled = afterDarkField.hidden;
       form.querySelector('#count-label').textContent = board ? 'Maximum turns' : moreLess ? 'Rounds' : rare ? 'Rarity rounds' : topAnswers ? 'Room poll rounds' : brain ? 'Ladder height' : spotlight ? 'Turns per contestant' : trolley || matching || creativeRounds ? 'Rounds' : 'Questions';
       const counts = questionCounts(game, privateQuiz || curated ? 'choice' : form.elements.format.value, privateQuiz || curated ? 'mixed' : form.elements.category.value);
-      const previous = Number(form.elements.count.value) || (configured ? state.total : 0);
+      const previous = Number(form.elements.count.value) || (configured ? setupState.total : 0);
       const spaces = Number(form.elements.boardLength.value);
       const pieces = style === 'individual' ? Math.min(BOARD_PIECES,Math.max(1,Number(form.elements.plannedPlayers.value)||1)) : Number(form.elements.teamCount.value);
       const players = Math.min(300, Math.max(1, Number(form.elements.plannedPlayers.value) || pieces));
@@ -742,7 +800,7 @@ function openDialog(mode, value, gameMode, quizId) {
           return `<span style="--tile:${color}" title="${escape(tile.label)}">${tile.index}</span>`;
         }).join('');
       }
-      updatePlayControls(form,game,configured?state:undefined,event);
+      updatePlayControls(form,game,configured?setupState:undefined,event);
       const format = form.elements.format.value;
       const scoringNote = format === 'estimate' ? 'Closest guesses receive equal base points.'
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
@@ -782,8 +840,15 @@ function openDialog(mode, value, gameMode, quizId) {
     form.elements.plannedPlayers.addEventListener('input', update);
     update();
   } else if (mode === 'night') {
-    playlistDraft = { queue: [...state.night.queue], version: state.night.version, game: state.game };
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
+    if (value !== 'draft') playlistDraft = {
+      entries: cloneNightEntries(state.night.entries?.length ? state.night.entries : state.night.queue),
+      pace: state.night.pace ?? 'game', version: state.night.version, game: state.game,
+    };
+    playlistEntryId = undefined;
+    renderPlaylistEditor();
+  } else if (mode === 'night-recap') {
+    content.innerHTML = recapHeading + '<p role="status">Loading your Game Night recap…</p>';
+    loadNightRecap();
   } else if (mode === 'library') {
     content.innerHTML = '<div id="quiz-library"></div>';
     openLibrary(content.firstElementChild, escape, id => {
@@ -1015,6 +1080,7 @@ document.addEventListener('submit', async event => {
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
+      rememberPlaylistPace();
       await api('/' + session.code + '/playlist', playlistDraft);
       dialog.close();
       await refresh();
@@ -1045,7 +1111,7 @@ document.addEventListener('submit', async event => {
     }
     return;
   }
-  if (!['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form'].includes(form.id)) return;
+  if (!['host-form', 'join-form', 'home-join-form', 'configure-form', 'rematch-form', 'night-entry-form'].includes(form.id)) return;
   event.preventDefault();
   const button = form.querySelector('button:not([type="button"])');
   button.disabled = true;
@@ -1061,7 +1127,24 @@ document.addEventListener('submit', async event => {
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
-    if (form.id === 'rematch-form' || form.id === 'configure-form') {
+    if (form.id === 'night-entry-form') {
+      const entry = playlistDraft?.entries.find(item => item.id === playlistEntryId);
+      if (!entry) throw new Error('This queued game changed. Open the playlist again.');
+      // A saved queue quiz is retained privately by its entry ID. Only a new
+      // quiz authored on this device needs to send its question content.
+      delete settings.useRoomQuiz;
+      if (quiz === 'current' && entry.settings?.customQuiz) settings.customQuiz = entry.settings.customQuiz;
+      entry.clearQuiz = !quiz;
+      const policy = form.elements.nightAfterDark?.value;
+      entry.inheritAfterHours = policy === 'inherit';
+      if (!afterHoursModes.includes(mode) || policy === 'inherit') delete settings.afterDark;
+      else settings.afterDark = policy === 'adults';
+      entry.settings = settings;
+      entry.hasQuiz = Boolean(quiz);
+      entry.quizTitle = customQuiz?.title ?? (quiz === 'current' ? entry.quizTitle : undefined);
+      openDialog('night', 'draft');
+      content.querySelector(`[data-night-edit="settings"][data-index="${playlistDraft.entries.indexOf(entry)}"]`)?.focus();
+    } else if (form.id === 'rematch-form' || form.id === 'configure-form') {
       const action = form.id === 'rematch-form' ? 'rematch' : 'configure';
       await api('/' + session.code + '/' + action, { ...settings, game: Number(form.dataset.game), lobbyVersion: Number(form.dataset.lobbyVersion) });
       dialog.close();
@@ -1264,6 +1347,7 @@ function render(s) {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
       <p>The current game is underway. Keep this open and you’ll join the next lobby automatically.</p>
+      ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
     if (host && replayPlaying(s)) loadRaceReplay(s);
@@ -1418,7 +1502,7 @@ function render(s) {
   if (s.phase === 'finished' && !replayPlaying(s)) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
-    const nextUp = host || s.night.queue.length ? gameNightView(s, { canControl, escape, icons }) : '';
+    const nextUp = gameNightView(s, { canControl, escape, icons });
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
@@ -1786,12 +1870,13 @@ function setConnectionStatus(value) {
 // current selection and keyboard focus when eligibility changes.
 function refreshPlaylistSize(next) {
   if (!dialog.open || playlistGroupSize(state) === playlistGroupSize(next)) return;
-  const select = content.querySelector('#night-form select');
+  const select = content.querySelector('#night-form [name="queuedMode"]');
   if (!select) return;
+  rememberPlaylistPace();
   const selected = select.value;
   const focusIndex = [...content.querySelectorAll('button, select')].indexOf(document.activeElement);
-  content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(next));
-  const updated = content.querySelector('#night-form select');
+  renderPlaylistEditor(next);
+  const updated = content.querySelector('#night-form [name="queuedMode"]');
   if ([...updated.options].some(option => option.value === selected && !option.disabled)) updated.value = selected;
   const focused = content.querySelectorAll('button, select')[focusIndex];
   if (focused) (focused.disabled ? updated : focused).focus({preventScroll: true});
@@ -2597,23 +2682,29 @@ document.addEventListener('click', async event => {
     return;
   }
   const playlistButton = event.target.closest('[data-night-edit]');
-  if (playlistButton) {
+  if (playlistButton && playlistDraft) {
     const { nightEdit, index, minutes } = playlistButton.dataset;
-    const queue = playlistDraft.queue;
+    const queue = playlistDraft.entries;
     const players = playlistGroupSize(state);
-    if (nightEdit === 'preset') playlistDraft.queue = presetLineup(minutes, players);
+    rememberPlaylistPace();
+    if (nightEdit === 'settings') return openDialog('night-entry', queue[Number(index)]?.id);
+    if (nightEdit === 'cancel-settings') return openDialog('night', 'draft');
+    if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players));
     else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
-      if (mode && !queuedGameIssue(mode, players)) queue.push(mode);
-    }
-    else if (nightEdit === 'remove') queue.splice(Number(index), 1);
+      if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode])[0]);
+    } else if (nightEdit === 'current' && queue.length < playlistLimit) {
+      queue.push(currentNightEntry(state));
+    } else if (nightEdit === 'remove') queue.splice(Number(index), 1);
     else if (['up', 'down'].includes(nightEdit)) {
-      const to = Number(index) + (nightEdit === 'up' ? -1 : 1);
-      [queue[index], queue[to]] = [queue[to], queue[index]];
+      const from = Number(index);
+      const to = from + (nightEdit === 'up' ? -1 : 1);
+      if (from >= 0 && from < queue.length && to >= 0 && to < queue.length) [queue[from], queue[to]] = [queue[to], queue[from]];
     }
-    content.innerHTML = playlistEditor(playlistDraft.queue, escape, icons, playlistGroupSize(state));
+    renderPlaylistEditor();
     const focused = nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
       : nightEdit === 'add' || nightEdit === 'remove' ? content.querySelector('[name="queuedMode"]')
+      : nightEdit === 'current' ? content.querySelector('[data-night-edit="current"]')
       : content.querySelector(`[data-index="${Number(index) + (nightEdit === 'up' ? -1 : 1)}"]:not(:disabled)`);
     focused?.focus();
     return;
@@ -2934,6 +3025,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'close') return dialog.close();
   if (action === 'night' && session && state) return openDialog('night');
+  if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'install-app') return promptInstall();
   // A player leaving mid-game is asked first: the Home button sits beside the timer.
   if (action === 'leave') {

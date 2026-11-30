@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {makeQuestions,makeSoCloseQuestions} from '../questions.js';
 import {questionDifficulties,inQuestionBand,validatePhaseTimers} from '../public/play-controls.js';
 import {settingsOptions} from '../settings-options.js';
+import {categories} from '../public/game-config.js';
 import {queuedSettings} from '../public/game-night.js';
 import {selectRarePrompt} from '../rare-find-bank.js';
 import {chooseSketchPrompt,sketchPrompts} from '../sketch-prompts.js';
@@ -43,16 +44,23 @@ test('So Close filters preferred measurements and fallback without escaping a th
     assert.ok(all.every(row=>inQuestionBand(row.difficulty,band)));
     assert.ok(makeSoCloseQuestions('mixed',15,new Set(all.map(row=>row.prompt)),false,band).every(row=>inQuestionBand(row.difficulty,band)));
   }
-  const nbaEasy=makeSoCloseQuestions('nba',5,new Set(),false,'easy');
-  assert.equal(nbaEasy.length,3,'the formerly empty band now contains three reviewed estimates');
+  // The formerly empty NBA easy band holds five reviewed estimates since the
+  // 30 November thin-cell batch C; asking for more must still stay in band.
+  const nbaEasy=makeSoCloseQuestions('nba',10,new Set(),false,'easy');
+  assert.equal(nbaEasy.length,5,'the formerly empty band now contains five reviewed estimates');
   assert.ok(nbaEasy.every(row=>row.category==='nba'&&inQuestionBand(row.difficulty,'easy')));
-  assert.equal(new Set(nbaEasy.map(row=>row.prompt)).size,3,'asking for five must not duplicate or escape the band');
-  const nbaReplay=makeSoCloseQuestions('nba',5,new Set(nbaEasy.map(row=>row.prompt)),false,'easy');
+  assert.equal(new Set(nbaEasy.map(row=>row.prompt)).size,5,'asking for ten must not duplicate or escape the band');
+  const nbaReplay=makeSoCloseQuestions('nba',10,new Set(nbaEasy.map(row=>row.prompt)),false,'easy');
   assert.deepEqual(new Set(nbaReplay.map(row=>row.prompt)),new Set(nbaEasy.map(row=>row.prompt)),'exhaustion stays in the same band');
-  assert.deepEqual(settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'}).counts,[2]);
+  assert.deepEqual(settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'}).counts,[5]);
   const nbaSettings=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
   assert.equal(nbaSettings.valid,true);
-  assert.deepEqual(nbaSettings.counts,[3]);
+  assert.deepEqual(nbaSettings.counts,[5]);
+  // A band smaller than the five-question round is offered only at its live size.
+  const scarce=categories.filter(([id])=>id!=='mixed')
+    .map(([category])=>settingsOptions({mode:'soclose',category,format:'estimate',questionDifficulty:'easy'}))
+    .find(options=>options.available>0&&options.available<5);
+  if(scarce)assert.deepEqual(scarce.counts,[scarce.available]);
   assert.deepEqual(settingsOptions({mode:'showdown',category:'general',format:'order',questionDifficulty:'hard'}).counts,[1]);
   for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,0);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });

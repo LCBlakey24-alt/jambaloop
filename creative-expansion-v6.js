@@ -104,9 +104,9 @@ export const forkGoodV6 = [
 export const forkBadV6 = [
   'a ticket machine that only accepts exact change in buttons',
   'a novelty doorbell that plays six encores',
-  'the inventor of a kettle with an unskippable advert',
-  'a printer that insists every page needs a border of ducks',
-  'a trolley of squeaky wheels sold as a matching set',
+  'a knight who challenges every bin lorry to a duel',
+  'a wizard who turns every puddle into a deeper puddle',
+  'a jigsaw with one piece missing from the middle',
   'a clock that strikes thirteen during every quiet scene',
   'a map that marks all the exits as decorative features',
   'a suitcase that rolls away when somebody opens it',

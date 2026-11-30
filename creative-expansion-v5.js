@@ -327,7 +327,7 @@ export const forkGoodV5 = [
 ];
 export const forkBadV5 = [
   'a seagull that has learnt to open lunchboxes',
-  'a queue that joins back onto itself',
+  'a snail delivering the school’s urgent post',
   'an ice-cream van that only sells warm sprouts',
   'a deckchair that folds up while you are sitting in it',
   'a school bell that rings every four minutes',
@@ -335,7 +335,7 @@ export const forkBadV5 = [
   'a recorder orchestra tuning up next door',
   'a caravan tap that drips all night in waltz time',
   'a wasp convention at the picnic table',
-  'an automatic door that only opens for pigeons',
+  'a cat that only sits on the homework you need',
   'a jumper that shrinks a little every time you blink',
   'a biscuit tin that is secretly full of sewing things',
   'a sandcastle competition judged by the tide',
@@ -352,7 +352,7 @@ export const forkBadV5 = [
   'a pair of wellies with a slow leak',
   'a pantomime dame who heckles the audience back',
   'an alarm clock set by a cockerel with jet lag',
-  'a toaster that fires the toast behind the fridge',
+  'a dragon who sneezes out the birthday candles too early',
 ];
 
 // Sketch Sprint: extra single objects that are quick to draw and to guess.

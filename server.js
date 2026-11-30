@@ -604,6 +604,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     bank: waiting ? undefined : publicBank(room, key),
     cardTable: waiting ? undefined : publicCardTable(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
+    wayLevel: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayLevel : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? holdOutcome ? heldRemaining : room.remaining : undefined,
     out: room.mode === 'wayoff' && player && held(player).lives !== undefined ? held(player).lives === 0 : undefined,
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
@@ -743,8 +744,23 @@ function finishLeagueRace(room) {
   return over;
 }
 
+// Catch Up is won by a side (rounds, then right answers, then fewer mistakes).
+// Every member shares the side's place, whatever their individual points.
+function catchUpPlaces(room) {
+  if (room.mode !== 'catchup' || room.phase !== 'finished') return;
+  const outcome = publicParty(room, room.host);
+  if (outcome?.sides?.length !== 2) return;
+  const places = new Map();
+  for (const side of outcome.sides) {
+    for (const member of side.members) places.set(member.id, outcome.champion === null || side.id === outcome.champion ? 1 : 2);
+  }
+  return places;
+}
+
 function rankings(room) {
   if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
+  const sidePlaces = catchUpPlaces(room);
+  if (sidePlaces) return [...room.players.values()].sort((a, b) => (sidePlaces.get(a.id) ?? 3) - (sidePlaces.get(b.id) ?? 3) || comparePlayers(a, b));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
   if (room.mode === 'quizrace' && room.race) return racePlacings(room.race).map(r => [...room.players.values()].find(p => p.id === r.id));
   return caughtLast([...room.players.values()], playerOrder(room), caughtHolder(room));
@@ -754,6 +770,8 @@ function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
   if(room.mode==='potato' && room.potatoSeconds===0)return new Map();
   if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
+  const sidePlaces = catchUpPlaces(room);
+  if (sidePlaces) return sidePlaces;
   return orderedFinishRanks(rows, ['knockout','wayoff'].includes(room.mode) ? survivalOrder(compare) : compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
 }
 
@@ -1285,7 +1303,11 @@ function reveal(room) {
     const guessed = living.filter(([key]) => room.answers.has(key))
       .sort((a, b) => gap(b[0]) - gap(a[0]) || room.answers.get(b[0]).elapsed - room.answers.get(a[0]).elapsed);
     const silent = guessed.length ? living.filter(([key]) => !room.answers.has(key)) : [];
-    const cut = guessed.length > 1 && !silent.length ? guessed.slice(0, Math.max(1, Math.floor(living.length / 4))) : [];
+    // A closest guess is never the furthest: when every guess is equally far
+    // nobody goes, and a big room's quota never reaches a closest guess.
+    const contested = guessed.length > 1 && !silent.length;
+    const cut = contested ? guessed.filter(([key]) => gap(key) > distance).slice(0, Math.max(1, Math.floor(living.length / 4))) : [];
+    room.wayLevel = contested && guessed.every(([key]) => gap(key) === distance) ? true : undefined;
     const out = [...silent, ...cut].slice(0, living.length - 1);
     for (const [, player] of out) { player.lives = 0; player.outAt = room.index; player.lifeLostAt = room.index; }
     room.remaining = living.length - out.length;
@@ -1313,6 +1335,7 @@ function openQuestion(room, { replacement = false } = {}) {
   room.questionVersion = replacement ? room.questionVersion + 1 : 0;
   if (room.mode === 'wayoff') {
     room.wayOut = undefined;
+    room.wayLevel = undefined;
     room.count = Math.max(room.count, room.index + 1);
     if (!room.questions[room.index]) {
       const recent = new Set(room.questions.map(question => question.prompt));
@@ -1411,6 +1434,8 @@ function startGame(room) {
     if (allocation.ids.has(key)) player.team = allocation.ids.get(key);
     else delete player.team;
   }
+  // A Board Race turn limit ends on a whole lap, so every piece gets the same number of rolls.
+  if (room.mode === 'board' && room.teams.length) room.count = Math.ceil(room.count / room.teams.length) * room.teams.length;
   if (room.mode === 'board') for (const team of room.teams) {
     // Teams start with none; tests can deal some out to exercise each one.
     team.powers = Object.fromEntries(boardPowers.map(power => [power.id, Math.max(0, Number(process.env.BOARD_START_POWERS) || 0)]));

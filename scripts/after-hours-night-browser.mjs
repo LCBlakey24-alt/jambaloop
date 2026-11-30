@@ -37,6 +37,14 @@ try{
     assert.ok(b&&fits,"the switch is a full-size, uncovered button");}
   // The captain switches it on: everyone sees it.
   await captainSwitch.tap();
+  const declaration=captain.locator('.safety-confirmation');
+  await declaration.waitFor();
+  assert.equal((await snap(host)).afterHoursNight,undefined,'opening confirmation does not enable adult content');
+  await declaration.locator('[data-safety-cancel]').click();
+  assert.equal((await snap(host)).afterHoursNight,undefined,'cancelling keeps family prompts');
+  await captainSwitch.tap();
+  await declaration.locator('input[type=checkbox]').check();
+  await declaration.locator('button[type=submit]').click();
   await captain.locator('[data-action="after-hours-night"][aria-pressed="true"]').waitFor({timeout:5000});
   await tv.locator('[data-action="after-hours-night"][aria-pressed="true"]').waitFor({timeout:5000});
   await guest.locator('.picker-night-on').waitFor({timeout:5000});

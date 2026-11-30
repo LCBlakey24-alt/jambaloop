@@ -35,12 +35,24 @@ export function enableRemote(isTv, win = globalThis.window) {
   if (!win) return;
   // On the window, so it runs after the page's own key handlers and can see whether they used the key.
   win.addEventListener('keydown', event => {
+    if (!event.defaultPrevented && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey
+      && isTv() && (event.key === 'MediaPlayPause' || event.keyCode === 179)) {
+      const dialogs = [...win.document.querySelectorAll('dialog[open]')];
+      const scope = dialogs[dialogs.length - 1] ?? win.document;
+      // Use the existing visible controls so illustrated guide recovery and the
+      // shared server clock keep exactly the same behaviour as a button press.
+      const control = [...scope.querySelectorAll('.guide-film-toggle, [data-film-play], [data-action="clock"]')]
+        .find(element => !element.disabled && shown(element));
+      if (control) { event.preventDefault(); control.click(); }
+      return;
+    }
     const direction = directions[event.key];
     if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !isTv()) return;
     const doc = win.document;
     const typing = event.target?.closest?.('input, textarea, select, [contenteditable="true"]');
     if (typing && (direction === 'left' || direction === 'right')) return;
-    const scope = doc.querySelector('dialog[open]') ?? doc;
+    const dialogs = [...doc.querySelectorAll('dialog[open]')];
+    const scope = dialogs[dialogs.length - 1] ?? doc;
     const items = [...scope.querySelectorAll(focusable)].filter(shown);
     if (!items.length) return;
     // Nothing highlighted yet: start from the middle of the action (the centre game, or the main button),

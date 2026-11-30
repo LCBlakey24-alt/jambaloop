@@ -38,11 +38,11 @@ test('only the TV host or captain flips the switch, and only between games', asy
   await withServer(async call => {
     const room = await party(call);
     const game = (await room.state()).game;
-    assert.equal((await call(room.path + '/after-hours', room.guest, { on: true, game })).status, 403, 'another phone cannot');
+    assert.equal((await call(room.path + '/after-hours', room.guest, { on: true, adultConfirmed: true, game })).status, 403, 'another phone cannot');
     assert.equal((await call(room.path + '/after-hours', room.captain, { on: 'yes', game })).status, 400);
-    assert.equal((await call(room.path + '/after-hours', room.captain, { on: true, game: game + 1 })).status, 409, 'a stale tap is refused');
+    assert.equal((await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game: game + 1 })).status, 409, 'a stale tap is refused');
     assert.equal((await room.state()).afterHoursNight, undefined, 'off unless someone switches it on');
-    assert.equal((await call(room.path + '/after-hours', room.captain, { on: true, game })).status, 204);
+    assert.equal((await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game })).status, 204);
     assert.equal((await room.state(room.guest)).afterHoursNight, true, 'every phone can see it is on');
     assert.equal((await call(room.path + '/after-hours', room.host, { on: false, game })).status, 204);
     assert.equal((await room.state()).afterHoursNight, undefined);
@@ -55,7 +55,7 @@ test('with it on, every game with grown-up prompts starts in After Hours and not
     for (const [mode] of modes) {
       const room = await party(call);
       let now = await room.state();
-      await call(room.path + '/after-hours', room.captain, { on: true, game: now.game });
+      await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game: now.game });
       now = await room.state();
       // The carousel's "Choose this game" sends the game's quick settings, with no After Hours choice of its own.
       const picked = await call(room.path + '/configure', room.captain, { ...queuedSettings(mode), game: now.game, lobbyVersion: now.lobbyVersion });
@@ -72,14 +72,14 @@ test('a game’s own setting wins, and a chosen lobby and the playlist’s next 
   await withServer(async call => {
     const room = await party(call);
     let now = await room.state();
-    await call(room.path + '/after-hours', room.captain, { on: true, game: now.game });
+    await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game: now.game });
     now = await room.state();
     // The setup form turned it off for this one game.
     assert.equal((await call(room.path + '/configure', room.host, { ...partySettings('samepage'), afterDark: false, game: now.game, lobbyVersion: now.lobbyVersion })).status, 204);
     assert.equal((await room.state()).afterDark, undefined, 'an explicit Off is respected');
     // Switching the night off and on again updates the game waiting in the lobby, and bumps its version.
     now = await room.state();
-    await call(room.path + '/after-hours', room.captain, { on: true, game: now.game });
+    await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game: now.game });
     const followed = await room.state();
     assert.equal(followed.afterDark, true, 'the chosen game follows the switch');
     assert.ok(followed.lobbyVersion > now.lobbyVersion, 'an open setup form sees the change');
@@ -95,7 +95,7 @@ test('a game’s own setting wins, and a chosen lobby and the playlist’s next 
     let done = await room.state();
     assert.equal(done.phase, 'finished');
     await call(room.path + '/after-hours', room.captain, { on: false, game: done.game });
-    await call(room.path + '/after-hours', room.captain, { on: true, game: done.game });
+    await call(room.path + '/after-hours', room.captain, { on: true, adultConfirmed: true, game: done.game });
     assert.equal((await call(room.path + '/playlist/next', room.host, { game: done.game, version: (await room.state()).night.version })).status, 204);
     const next = await room.state();
     assert.equal(next.mode, 'punchline');

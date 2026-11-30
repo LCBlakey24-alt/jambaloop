@@ -284,7 +284,7 @@ test('After Hours explicit Off and restored inheritance remain distinct with a n
     entry.settings.phaseTimers = {write: 120, vote: 90};
     let state = await save(room, [entry], 'brisk');
     if (inherit) state = await save(room, [{...state.night.entries[0], inheritAfterHours: true}], 'brisk');
-    await request(room.path + '/after-hours', room.host, {on: true, game: state.game}, 204);
+    await request(room.path + '/after-hours', room.host, {on: true, adultConfirmed: true, game: state.game}, 204);
     const done = await finishWarmup(room);
     await request(room.path + '/playlist/next', room.host, {game: done.game, version: done.night.version}, 204);
     const next = await room.state();

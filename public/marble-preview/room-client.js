@@ -3,7 +3,9 @@ import { mountFlatCourse } from './flat-course.js';
 import { clearRoomSession, forgetPlayer, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
 import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
+import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from '../room-recovery-notice.js';
 import { buildWatcher, noteBuild } from '../app-build.js';
+import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from '../room-safety.js';
 
 const $ = id => document.getElementById(id);
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
@@ -36,7 +38,7 @@ const rankRows = new Map();
 const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','jumpHeight','roll','spin'];
 let joinedHere = false;
 const watchBuild = buildWatcher();
-const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response));
+const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response), confirmAdultAccess);
 let keepStream;
 let nextKeepStream = 0;
 
@@ -60,14 +62,25 @@ async function followHandover(currentSession) {
   }
 }
 
+$('room-safety').addEventListener('click', () => {
+  const currentSession = session;
+  if (!currentSession) return;
+  openRoomSafety({api:(path, body) => {
+    if (session !== currentSession) return Promise.reject(new Error('This room is no longer open on this device.'));
+    return request('/' + currentSession.code + path, body, currentSession.key);
+  },onChange:sync});
+});
+
 function normalLobby() {
   if (goHome) return;
   goHome = true;
+  closeRoomSafety();
   keepStream?.abort();
   location.replace('/');
 }
 
-async function request(path, body, key = session?.key) {
+async function request(path, body, key = session?.key, adultRetry = false) {
+  const requestSession = session;
   const headers = {};
   if (key) headers['x-game-key'] = key;
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -81,6 +94,11 @@ async function request(path, body, key = session?.key) {
     if (response.ok) noteBuild(watchBuild, response);
     if (response.status === 204) return;
     const value = await response.json();
+    if (!response.ok && !adultRetry && body && session === requestSession && ['group','player'].includes(value.adultConfirmationRequired)) {
+      clearTimeout(timeout);
+      if (await confirmAdultAccess(value.adultConfirmationRequired) && session === requestSession)
+        return request(path, {...body,adultConfirmed:true}, key, true);
+    }
     if (!response.ok) throw Object.assign(new Error(value.error || 'The room could not complete that action.'), {
       status: response.status, inactive: value.active === false, restoring:value.restoring === true,
     });
@@ -219,6 +237,7 @@ function rankings(rows, owners, phase) {
 }
 
 function render(next) {
+  $('room-safety').hidden = !session;
   const reset = !current || current.heat !== next.heat || current.phase !== next.phase || current.clockVersion !== next.clockVersion;
   const previousElapsed = current?.elapsed;
   const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
@@ -325,6 +344,8 @@ function render(next) {
 }
 
 function endSession() {
+  closeRoomSafety();
+  $('room-safety').hidden = true;
   keepStream?.abort();
   clearRoomSession();
   clearNotice();
@@ -356,7 +377,12 @@ async function sync() {
   } catch (error) {
     if (version !== epoch || session !== updateSession) return;
     if ((error.status === 404 || error.restoring) && keeper.restore(updateSession, result => {
-      if (result === 'restored') sync();
+      if (result === 'confirmation-required') {
+        showRoomRecoveryNotice(document.querySelector('main'), {
+          onRetry:() => { if (session === updateSession && keeper.retryConfirmation(updateSession)) sync(); },
+          onHome:() => { if (session === updateSession) { endSession(); normalLobby(); } },
+        });
+      } else if (result === 'restored') { clearRoomRecoveryNotice(); sync(); }
       else if (result === 'expired') endSession();
     })) {
       $('notice').dataset.connection = 'lost';
@@ -387,7 +413,7 @@ async function sync() {
   }
 }
 
-function clearNotice() { delete $('notice').dataset.connection; text($('notice'), ''); }
+function clearNotice() { clearRoomRecoveryNotice(); delete $('notice').dataset.connection; text($('notice'), ''); }
 
 async function perform(control, operation) {
   if (pending.has(control)) return;

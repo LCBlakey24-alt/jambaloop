@@ -1,0 +1,59 @@
+name: Amazon release preparation checks
+on:
+  pull_request:
+    paths:
+      - 'server.js'
+      - 'content-safety.js'
+      - 'public-info.js'
+      - 'public/**'
+      - 'scripts/appstore-safety-browser.mjs'
+      - 'scripts/service-pages-browser.mjs'
+      - '.github/workflows/appstore-preparation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  appstore-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked app dependencies and the existing browser runner version
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Check the privacy and support pages on phone and TV
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          test -n "$CHROME_BIN"
+          node scripts/service-pages-browser.mjs
+      - name: Check actual room reporting, removal, declarations and remote controls
+        env:
+          SITE: http://127.0.0.1:32006
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32006 node server.js > /tmp/jambaloop-appstore.log 2>&1 &
+          service_pid=$!
+          trap 'kill "$service_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          node scripts/appstore-safety-browser.mjs
+      - name: Keep review screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amazon-preparation-browser-review
+          path: browser-screenshots/appstore-*.png
+          if-no-files-found: ignore
+      - name: Keep privacy and support screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amazon-service-pages-review
+          path: browser-screenshots/service-*.png
+          if-no-files-found: ignore

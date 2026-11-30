@@ -55,6 +55,26 @@ test('Sketch Sprint reveals when the only player yet to guess leaves, rather tha
   assert.equal(advancePartyWhenReady(room, publish), false);
 });
 
+test('Fill the Blank deals each card to one hand only, including after a redraw', () => {
+  for (const afterDark of [false, true]) {
+    for (let trial = 0; trial < 40; trial++) {
+      const room = roomFor('cards', 8, {afterDark});
+      startParty(room, publish);
+      const held = () => [...room.party.hands.values()].flat();
+      assert.equal(new Set(held()).size, 48, 'eight hands of six distinct cards');
+      for (const key of ['k0', 'k1', 'k2']) {
+        assert.equal(submitParty(room, key, {game: 1, index: 0, action: 'redraw'}, publish)[0], 204);
+        assert.equal(room.party.hands.get(key).length, 6);
+        assert.equal(new Set(held()).size, 48, 'a fresh hand never copies a card another player holds');
+      }
+    }
+  }
+  // A room larger than the deck still gets full hands of six different cards.
+  const crowd = roomFor('cards', 80, {afterDark: true});
+  startParty(crowd, publish);
+  for (const hand of crowd.party.hands.values()) assert.equal(new Set(hand).size, 6);
+});
+
 test('Sketch Sprint does not reveal early just because nobody else is connected', () => {
   const room = roomFor('sketch', 3, {phaseTimers: {draw: 0}, sketchQueue: ['k0']});
   startParty(room, publish);

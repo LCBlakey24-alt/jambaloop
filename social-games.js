@@ -127,7 +127,14 @@ export function startSocialRound(room, publish) {
   // room data: a reconnect or sealed handover resumes the same displayed step.
   if (room.mode === 'punchline') room.party.show = {enabled: spotlights, gallery, focus: 0, version: 0};
   if (room.mode === 'cards') {
-    room.party.hands = new Map([...room.players.keys()].map(key => [key, shuffle(adult ? afterHoursCards : cards).slice(0, 6)]));
+    // Deal from one shuffled deck, so two players never hold (and play) the same
+    // card. Only a room too big for the deck starts a second shuffled copy.
+    const deck = adult ? afterHoursCards : cards;
+    let pile = [];
+    room.party.hands = new Map([...room.players.keys()].map(key => {
+      if (pile.length < 6) pile = [...pile, ...shuffle(deck.filter(card => !pile.includes(card)))];
+      return [key, pile.splice(0, 6)];
+    }));
     room.party.redrawn = new Set();
   }
   room.phase = tracks.length ? 'party-vote' : 'party-write';
@@ -234,7 +241,11 @@ export function submitSocial(room, key, data, publish) {
     if (party.entries.has(key) || party.redrawn.has(key)) return [409, 'Your hand is already locked or refreshed.'];
     const previous = party.hands.get(key);
     if (!previous) return [403, 'Join the room to choose a card.'];
-    const candidates = (room.afterDark ? afterHoursCards : cards).filter(card => !previous.includes(card));
+    const fresh = (room.afterDark ? afterHoursCards : cards).filter(card => !previous.includes(card));
+    // Prefer cards nobody else is holding; a very large room may have to share.
+    const held = new Set([...party.hands.values()].flat());
+    const unheld = fresh.filter(card => !held.has(card));
+    const candidates = unheld.length >= 6 ? unheld : fresh;
     if (candidates.length < 6) return [409, 'No unused cards are available.'];
     party.hands.set(key, shuffle(candidates).slice(0, 6));
     party.redrawn.add(key);

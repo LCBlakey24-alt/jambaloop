@@ -58,3 +58,16 @@ test('mobile live voting remains scrollable without deck splitting', async () =>
   assert.match(app,/app\.scrollTop = playerScroll/);
   assert.match(markup,/href="\/ballot-results\.css"/);
 });
+// Team games lead with the team result (audit, 30 November 2026): an individual "#1" beside a lost team
+// result read as a win on the phone.
+test('a team player\'s finish shows the team result first', () => {
+  const state = {rank:1, playerCount:3, player:{score:999, team:1}, teams:[{id:0, score:1}, {id:1, score:0}], mode:'showdown'};
+  const lost = playerFinish({...state, teamWinners:[0]});
+  assert.match(lost, /YOUR TEAM/);
+  assert.match(lost, /#2/);
+  assert.match(lost, /of 2 teams/);
+  assert.doesNotMatch(lost, /YOUR FINISH/);
+  assert.match(playerFinish({...state, teamWinners:[1]}), /Won/);
+  assert.match(playerFinish({...state, teamWinners:[0, 1]}), /Joint/);
+  assert.match(playerFinish({...state, mode:'board', teamWinners:[0]}), /Not this time/);
+});

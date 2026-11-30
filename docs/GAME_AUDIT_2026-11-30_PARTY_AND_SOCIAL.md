@@ -57,7 +57,7 @@ No new timers were added. The two new queues are plain arrays, so a sealed room 
 
 - New: `test/party-social-audit.test.js`, 9 tests. Every fix's test failed before its fix.
 - The existing suites for these games pass with the changes, including Shade, Spot the Bluff, Top Answers, Sketch Sprint, Same Page, Don't Look!, Floor Time, Bloodmoon, Punchline show, social hands, Fork, Marble room, party finales and legacy recovery.
-- Full `npm test`: see the branch's final commit message and the hand-off report.
+- Full `npm test` on the finished branch: **1039/1039 passed**. In one earlier full run, a Board Race test (`test/team-play-integration.test.js`), which these changes do not touch, failed once with `fetch failed` under parallel load. It passed 9/9 when its file was run on its own, and it passed in the clean full run.
 
 ## Still needs real players or physical devices
 

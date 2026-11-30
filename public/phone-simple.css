@@ -136,6 +136,10 @@ html.mobile-deck body.playing .game.player-only:not([data-phase="lobby"]):not([d
 @media (max-width: 760px) and (max-height: 600px) {
   /* Leave room for a full phone prompt and the captain's control as well. */
   html.mobile-deck body.playing .game.player-only[data-phase="question"] > .game-panel.question-panel:has(> .answers:not(.binary-answers)) { gap: 6px; }
+  /* Team names and scores can wrap to two lines. Let the panel gap separate
+     that caption and prompt instead of also stacking their own margins. */
+  html.mobile-deck body.playing .game.player-only[data-phase="question"] > .game-panel.question-panel:has(> .answers:not(.binary-answers)):has(> .your-team) { gap: 4px; }
+  html.mobile-deck body.playing .game.player-only[data-phase="question"] > .game-panel.question-panel:has(> .answers:not(.binary-answers)):has(> .your-team) > :is(.your-team, h2) { margin-block: 0; }
 }
 
 /* 2. The captain's controls: one compact row at the bottom, labelled once. Every captain control (Pause,

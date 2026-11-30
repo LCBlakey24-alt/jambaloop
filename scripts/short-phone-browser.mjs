@@ -21,18 +21,25 @@ const games = [
 const juice = verifiedNewsNovember29.find(question => question.id === 'news-juice-agency-2023');
 const longChoices = { title: 'World News', questions: [{type: 'choice', prompt: juice.prompt,
   options: [juice.answer, ...juice.distractors], correct: 0}] };
-for (const phoneView of ['answers', 'full']) games.push(['showdown', {
+for (const [phoneView, captainSeat] of [['answers', 0], ['full', 0], ['full', 1]]) games.push(['showdown', {
   format: 'choice', playStyle: 'teams', teamCount: 2, phoneView, customQuiz: longChoices,
-}]);
+}, {captainSeat}]);
 try {
   await mkdir('browser-screenshots', {recursive: true});
-  for (const [mode, extra] of games) {
-    const scenario = `${mode}-${extra.format}${extra.customQuiz ? '-juice-' + extra.phoneView : ''}`;
+  for (const [mode, extra, {captainSeat = 0} = {}] of games) {
+    const scenario = `${mode}-${extra.format}${extra.customQuiz ? '-juice-' + extra.phoneView + (captainSeat ? '-sapphire' : '') : ''}`;
     const { code, host } = await call('', undefined, { mode, category: 'mixed', count: 5, seconds: 0, ...extra });
     assert.ok(code, mode + ' room');
     const keys = [];
     for (const name of ['Maya', 'Oliver']) keys.push((await call('/' + code + '/join', undefined, { name })).key);
     let state = await call('/' + code, host);
+    // Sapphire / Poppy's longer team caption naturally wraps on the smallest
+    // phone. Transfer room controls through the real lobby action so the
+    // regression exercises that two-line caption beside the captain control.
+    if (captainSeat) {
+      await call('/' + code + '/captain', host, {game: state.game, player: state.players.find(player => player.name === 'Oliver').id});
+      state = await call('/' + code, host);
+    }
     await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
     for (let i = 0; i < 80; i++) {
       state = await call('/' + code, host);
@@ -41,7 +48,7 @@ try {
       await new Promise(done => setTimeout(done, 150));
     }
     assert.equal(state.phase, 'question', mode);
-    for (const [who, key] of [['captain', keys[0]], ['player', keys[1]]]) for (const [width, height] of [[360, 640], [320, 568]]) {
+    for (const [who, key] of [['captain', keys[captainSeat]], ['player', keys[1 - captainSeat]]]) for (const [width, height] of [[360, 640], [320, 568]]) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
       await page.addInitScript(([code, key]) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, [code, key]);
@@ -71,14 +78,25 @@ try {
           }
         }
         const captain = document.querySelector('.question-panel .captain-next');
+        const team = document.querySelector('.question-panel .your-team');
+        let teamLines = 0;
+        if (team) {
+          const range = document.createRange();
+          range.selectNodeContents(team);
+          teamLines = new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+        }
         return { count: answers.length, problems: [...new Set(problems)],
-          captainBottom: captain?.getBoundingClientRect().bottom };
+          captainBottom: captain?.getBoundingClientRect().bottom, teamText: team?.textContent, teamLines };
       });
       if (found.problems.length || extra.customQuiz) await page.screenshot({path: `browser-screenshots/short-phone-${scenario}-${who}-${width}x${height}.png`});
       assert.ok(found.count >= 2, `${mode} ${extra.format}: answers are shown`);
       assert.deepEqual(found.problems, [], `${scenario} ${who} ${width}×${height}`);
       if (extra.customQuiz && who === 'captain') assert.ok(found.captainBottom <= height + 1,
         `${scenario} captain control fits at ${width}×${height}: ${found.captainBottom}`);
+      if (captainSeat && who === 'captain' && width === 320) {
+        assert.match(found.teamText, /Team Sapphire.*Captain Poppy/);
+        assert.ok(found.teamLines >= 2, 'the long-caption regression must actually render more than one line');
+      }
       await context.close();
     }
     console.log(`PASS: ${scenario} answers and their full text are visible and uncovered on short phones`);

@@ -12,6 +12,7 @@ import { doubleMeaningPunchlines, doubleMeaningBlanks, doubleMeaningCards,
   doubleMeaningBluffs, doubleMeaningSamePage } from './after-hours-double-meanings.js';
 import { adultLifePunchlines, adultLifeBlanks, adultLifeCards, adultLifeBluffs,
   adultLifeSamePage, adultLifeDebates } from './after-hours-life-2026-11-30.js';
+import { adultDebateDepth } from './debate-depth-2026-11-30.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -502,4 +503,5 @@ export const afterHoursDebates = Object.freeze([
   Object.freeze({ id: 'ah-flat-deposit', premise: 'The flat inspection starts in twenty minutes. What should the departing tenants fix first?', choices: Object.freeze(['The wonky loo seat', 'The mystery carpet stain', 'The missing cupboard door', 'The wall painted plum']) }),
   Object.freeze({ id: 'ah-wedding-budget', premise: 'The wedding budget will stretch to one final luxury. Which expense deserves the last of the cash?', choices: Object.freeze(['A taxi home for every guest', 'A midnight chip van', 'A band for the last hour', 'Breakfast the morning after']) }),
   ...adultLifeDebates,
+  ...adultDebateDepth,
 ]);

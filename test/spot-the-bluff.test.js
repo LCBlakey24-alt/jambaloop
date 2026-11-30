@@ -390,3 +390,26 @@ test('each published Bluff pack plays completely before its first repeat', async
     assert.deepEqual(dealt.slice(count),dealt.slice(0,2),'revisit oldest prompts after exhaustion');
   }
 });
+
+// Owner report, 30 November 2026: once the vote opened, the server sent the secret prompt to every screen,
+// so the bluffer could read it and argue their reply fitted. Voters already know it; the bluffer and the TV
+// now only see it at the unmasking.
+test('without discussion, the bluffer and TV still cannot see the prompt during the vote', async () => {
+  await withServer(async ({create}) => {
+    const game = await create(3, 4);
+    await game.advance();
+    const writers = await Promise.all(game.keys.map(game.state));
+    const prompt = writers.find(s => !s.party.bluffing).party.prompt;
+    const bluffer = game.keys[writers.findIndex(s => s.party.bluffing)];
+    for (const [i,key] of game.keys.entries()) await game.send(key, 'write', {text:'Reply '+i});
+    assert.equal((await game.state()).phase, 'party-vote');
+    assert.equal((await game.state()).party.prompt, undefined, 'the TV has no prompt during the vote');
+    assert.equal((await game.state(bluffer)).party.prompt, undefined, 'the bluffer has no prompt during the vote');
+    for (const key of game.keys.filter(key => key !== bluffer)) assert.equal((await game.state(key)).party.prompt, prompt, 'voters keep the prompt');
+    for (let i=0;i<4;i++) await game.send(game.keys[i],'vote',{id:writers[(i+1)%4].player.id});
+    const revealed = await game.state();
+    assert.equal(revealed.phase, 'party-reveal');
+    assert.equal(revealed.party.prompt, prompt, 'everyone sees it at the unmasking');
+    assert.equal((await game.state(bluffer)).party.prompt, prompt);
+  });
+});

@@ -472,8 +472,11 @@ export function publicParty(room, key) {
     return best ? { count: best, names: [...stats].filter(([, entry]) => entry[field] === best).map(([statKey]) => players.get(statKey)?.name).filter(Boolean) } : undefined;
   };
   return {
-    prompt: writing ? player && key !== party.liar ? party.prompt : undefined
-      : room.bluffDiscussion && !revealed ? undefined : party.prompt,
+    // Until the unmasking the bluffer and the TV never get the prompt: the voters already know it, and showing
+    // it at the vote let the bluffer read it and talk their way out (owner report, 30 November 2026).
+    prompt: revealed ? party.prompt
+      : writing || !room.bluffDiscussion ? player && key !== party.liar ? party.prompt : undefined
+      : undefined,
     bluffing: writing && key === party.liar,
     // Only the bluffer gets the hint: the kind of answer the others are writing, never the prompt.
     hint: writing && key === party.liar ? bluffHint(party.prompt) : undefined,

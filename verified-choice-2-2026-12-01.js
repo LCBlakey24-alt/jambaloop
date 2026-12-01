@@ -229,8 +229,92 @@ const technology = [
     'Science Museum Group: Rocket was made by Robert Stephenson & Co., Newcastle upon Tyne.', 'Place of manufacture'),
 ];
 
+const tate = term => `https://www.tate.org.uk/art/art-terms/${term}`;
+const ngSunflowers = 'https://www.nationalgallery.org.uk/paintings/vincent-van-gogh-sunflowers';
+const ngTemeraire = 'https://www.nationalgallery.org.uk/paintings/joseph-mallord-william-turner-the-fighting-temeraire';
+const ngHayWain = 'https://www.nationalgallery.org.uk/paintings/john-constable-the-hay-wain';
+
+const art = [
+  // Easy multiple choice
+  choice('mc2-art-red-yellow-orange', 1, 'Which colour do you get by mixing red and yellow paint?',
+    'Orange', ['Green', 'Purple', 'Brown'], tate('c/complementary-colours'),
+    'Tate’s glossary: orange is a mix of red and yellow.', 'Traditional paint mixing'),
+  choice('mc2-art-palette-board', 1, 'What is the flat board that an artist mixes paints on called?',
+    'A palette', ['An easel', 'A canvas', 'A frame'], tate('p/palette'),
+    'Tate: a palette is a smooth, flat surface on which artists set out and mix their colours.', 'Painting equipment'),
+  choice('mc2-art-collage-definition', 2, 'What is a picture made by sticking down pieces of paper, photos and fabric called?',
+    'A collage', ['A fresco', 'A mosaic', 'An etching'], tate('c/collage'),
+    'Tate: collage is work in which paper, photographs, fabric and other pieces are arranged and stuck down on a surface.', 'Art technique'),
+  choice('mc2-art-caricature-definition', 2, 'What is a funny drawing of a person, with their features exaggerated, called?',
+    'A caricature', ['A silhouette', 'A still life', 'A landscape'], tate('c/caricature'),
+    'Tate: a caricature distorts and exaggerates a person’s features to mock or satirise them.', 'Art term'),
+  choice('mc2-art-complement-of-red', 2, 'On the painter’s colour wheel, which colour is opposite, or complementary to, red?',
+    'Green', ['Orange', 'Purple', 'Yellow'], tate('c/complementary-colours'),
+    'Tate: the complementary of red is green; of blue, orange; of yellow, violet.', 'Traditional painter’s colour wheel'),
+  choice('mc2-art-mural-definition', 1, 'What is a painting made directly on a wall called?',
+    'A mural', ['A canvas', 'A sketch', 'A print'], tate('m/mural'),
+    'Tate: a mural is a painting applied directly to a wall.', 'Art term'),
+  choice('mc2-art-plinth-definition', 2, 'What is the heavy base or box that a statue stands on called?',
+    'A plinth', ['A frame', 'An arch', 'A canvas'], tate('p/plinth'),
+    'Tate: a plinth is a heavy base or box on which a sculpture stands.', 'Art term'),
+  // Hard multiple choice
+  choice('mc2-art-sunflowers-gauguin', 5, 'Van Gogh painted his Arles Sunflowers to decorate his house for a visit from which fellow artist?',
+    'Paul Gauguin', ['Paul Cézanne', 'Georges Seurat', 'Claude Monet'], ngSunflowers,
+    'The National Gallery: Van Gogh made the paintings to decorate his house in Arles for a visit from his friend Paul Gauguin.', 'The 1888 Sunflowers series'),
+  choice('mc2-art-yellow-house', 5, 'What was Van Gogh’s rented home in Arles known as?',
+    'The Yellow House', ['The Blue House', 'The Red House', 'The White House'], ngSunflowers,
+    'The National Gallery names Van Gogh’s rented home in Arles as the “Yellow House”.', 'Van Gogh in Arles, 1888'),
+  choice('mc2-art-sunflowers-signature', 6, 'Which name did Van Gogh sign on his best Sunflowers, because people found his surname hard to say?',
+    'Vincent', ['Theo', 'Willem', 'Van Gogh'], ngSunflowers,
+    'The National Gallery: he signed them “Vincent”, using his first name only because people found his last name difficult.', 'The Munich and London Sunflowers'),
+  choice('mc2-art-temeraire-tug', 5, 'In Turner’s The Fighting Temeraire, what kind of boat tows the old warship?',
+    'A steam tug', ['A rowing boat', 'A sailing frigate', 'A horse-drawn barge'], ngTemeraire,
+    'The National Gallery: the ship is towed by a paddle-wheel steam tug.', 'The painting, not the real two-tug tow'),
+  choice('mc2-art-temeraire-rotherhithe', 6, 'In Turner’s painting, the Temeraire is towed up the Thames to which place to be broken up?',
+    'Rotherhithe', ['Greenwich', 'Chatham', 'Tilbury'], ngTemeraire,
+    'The National Gallery: the ship is towed from Sheerness to Rotherhithe in south-east London, where it was to be scrapped.', 'The 1838 final journey'),
+  choice('mc2-art-hay-wain-river', 5, 'On which river is the millpond shown in Constable’s The Hay Wain?',
+    'The Stour', ['The Thames', 'The Severn', 'The Avon'], ngHayWain,
+    'The National Gallery: the view is of the millpond at Flatford on the River Stour.', 'The scene of the painting'),
+  choice('mc2-art-hay-wain-house', 6, 'In The Hay Wain, the house on the left belonged in Constable’s time to which tenant farmer?',
+    'Willy Lott', ['Golding Constable', 'John Dunthorne', 'Thomas Gainsborough'], ngHayWain,
+    'The National Gallery: the house on the left was occupied in Constable’s time by tenant farmer Willy Lott.', 'Willy Lott’s house'),
+  choice('mc2-art-calder-mobiles', 5, 'Which artist originated the hanging, moving sculptures known as mobiles?',
+    'Alexander Calder', ['Henry Moore', 'Naum Gabo', 'Jean Arp'], tate('m/mobile'),
+    'Tate: Alexander Calder was the originator of the mobile; Marcel Duchamp gave the works their name.', 'Origin of the mobile'),
+  choice('mc2-art-spiral-jetty-lake', 6, 'Robert Smithson’s 1970 earthwork Spiral Jetty juts out into which lake?',
+    'The Great Salt Lake', ['Lake Michigan', 'Lake Tahoe', 'Lake Superior'], tate('l/land-art'),
+    'Tate: Spiral Jetty is an earthwork built out into the Great Salt Lake in the USA.', 'Spiral Jetty, 1970'),
+  choice('mc2-art-readymade-duchamp', 5, 'Which artist first used the word readymade for art made from manufactured objects?',
+    'Marcel Duchamp', ['Pablo Picasso', 'Man Ray', 'René Magritte'], tate('r/readymade'),
+    'Tate: the term readymade was first used by Marcel Duchamp.', 'Origin of the term'),
+  choice('mc2-art-trompe-loeil-meaning', 5, 'What does the French art term trompe-l’œil mean?',
+    'Deceives the eye', ['Paints the light', 'Frames the view', 'Follows the line'], tate('t/trompe-loeil'),
+    'Tate: a French phrase meaning “deceives the eye”, for paintings that create the illusion of a real object.', 'Art term'),
+  choice('mc2-art-impasto-definition', 5, 'What is the art term for paint laid on so thickly that it stands up from the surface?',
+    'Impasto', ['Sfumato', 'Glazing', 'Fresco'], tate('i/impasto'),
+    'Tate: impasto refers to an area of thick paint or texture in a painting.', 'Art term'),
+  // True/false
+  truth('mc2-art-watercolour-paper', 2, 'Watercolour paint is usually used on paper.', true, tate('w/watercolour'),
+    'Tate: watercolour is usually used on paper.', 'Art medium'),
+  truth('mc2-art-sunflowers-full-bloom', 6, 'Every flower in the National Gallery’s Sunflowers is in full bloom.', false, ngSunflowers,
+    'The National Gallery: one bud has yet to flower, seven are in full bloom and seven have lost their petals.', 'The London version'),
+  truth('mc2-art-hay-wain-outdoors', 5, 'Constable painted the final Hay Wain outdoors beside the river in Suffolk.', false, ngHayWain,
+    'The National Gallery: although it evokes Suffolk, the painting was created in his studio in London.', 'The finished 1821 painting'),
+  truth('mc2-art-temeraire-flag', 6, 'Turner shows the Temeraire flying the Union flag on its last journey.', false, ngTemeraire,
+    'The National Gallery: Turner indicates that the ship no longer flies the Union flag, having ceased to be naval property.', 'The painting'),
+  truth('mc2-art-temeraire-trafalgar', 5, 'The warship in Turner’s The Fighting Temeraire had fought at the Battle of Trafalgar.', true, ngTemeraire,
+    'The National Gallery: the Temeraire defended Nelson’s flagship Victory at Trafalgar in 1805.', 'The ship’s history'),
+  truth('mc2-art-fountain-false-name', 5, 'Duchamp signed his 1917 readymade Fountain with a false name.', true, tate('r/readymade'),
+    'Tate: Fountain was signed by the artist with a false name.', 'Fountain, 1917'),
+  truth('mc2-art-calder-1930', 6, 'Alexander Calder began making mobiles around 1930.', true, tate('k/kinetic-art'),
+    'Tate: Alexander Calder began to create mobiles from around 1930.', 'Calder’s mobiles'),
+  truth('mc2-art-pop-art-britain-1950s', 6, 'Pop art first emerged in Britain in the mid-1950s.', true, tate('p/pop-art'),
+    'Tate: pop art emerged in the mid-1950s in Britain and the late 1950s in America.', 'Origins of the movement'),
+];
+
 // NEXT-TOPIC
 
-const packs = {books, technology};
+const packs = {books, technology, art};
 export const reviewedChoiceDepth2 = Object.freeze(Object.fromEntries(
   Object.entries(packs).map(([topic, entries]) => [topic, Object.freeze(entries)])));

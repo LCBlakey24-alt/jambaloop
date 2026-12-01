@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T10:14:58.466Z",
+  "generatedAt": "2026-12-01T13:19:42.116Z",
   "countingRules": [
     "Family and After Hours are separate selectable editions.",
     "Prompt/card text is normalised for case, punctuation and spacing; similar ideas still require editorial review.",
@@ -16,8 +16,8 @@
         "uniqueText": 410
       },
       "afterHours": {
-        "rows": 292,
-        "uniqueText": 292
+        "rows": 324,
+        "uniqueText": 324
       }
     },
     "cards": {
@@ -33,12 +33,12 @@
       },
       "afterHours": {
         "prompts": {
-          "rows": 279,
-          "uniqueText": 279
+          "rows": 313,
+          "uniqueText": 313
         },
         "replyCards": {
-          "rows": 289,
-          "uniqueText": 289
+          "rows": 327,
+          "uniqueText": 327
         }
       }
     },
@@ -48,8 +48,8 @@
         "uniqueText": 404
       },
       "afterHours": {
-        "rows": 266,
-        "uniqueText": 266
+        "rows": 305,
+        "uniqueText": 305
       }
     },
     "bluff": {
@@ -58,8 +58,8 @@
         "uniqueText": 425
       },
       "afterHours": {
-        "rows": 300,
-        "uniqueText": 300
+        "rows": 316,
+        "uniqueText": 316
       }
     },
     "topanswers": {
@@ -97,9 +97,9 @@
         "matchups": 385
       },
       "afterHours": {
-        "rows": 104,
-        "uniqueText": 104,
-        "matchups": 436
+        "rows": 156,
+        "uniqueText": 156,
+        "matchups": 496
       }
     },
     "dontlook": {
@@ -224,16 +224,16 @@
   "factual": {
     "sharedTrivia": {
       "choice": {
-        "allLevels": 1148,
-        "easy": 450,
-        "medium": 461,
-        "hard": 239
+        "allLevels": 1594,
+        "easy": 525,
+        "medium": 531,
+        "hard": 540
       },
       "boolean": {
-        "allLevels": 580,
-        "easy": 220,
-        "medium": 211,
-        "hard": 149
+        "allLevels": 793,
+        "easy": 264,
+        "medium": 264,
+        "hard": 265
       },
       "estimate": {
         "allLevels": 510,
@@ -248,10 +248,10 @@
         "hard": 170
       },
       "mixed": {
-        "allLevels": 2749,
-        "easy": 1013,
-        "medium": 1011,
-        "hard": 728
+        "allLevels": 3408,
+        "easy": 1132,
+        "medium": 1134,
+        "hard": 1145
       }
     },
     "soCloseAndWayOff": {

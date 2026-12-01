@@ -15,6 +15,8 @@ import { adultLifePunchlines, adultLifeBlanks, adultLifeCards, adultLifeBluffs,
 import { adultDebateDepth } from './debate-depth-2026-11-30.js';
 import { depthPunchlines, depthBlanks, depthCards, depthBluffs,
   depthSamePage } from './after-hours-depth-2026-11-30.js';
+import { depth2Punchlines, depth2Blanks, depth2Cards, depth2Bluffs,
+  depth2SamePage, adultDebateDepth2 } from './after-hours-depth-2026-12-01.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -124,6 +126,7 @@ export const afterHoursPunchlines = Object.freeze([
   ...doubleMeaningPunchlines,
   ...adultLifePunchlines,
   ...depthPunchlines,
+  ...depth2Punchlines,
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -225,6 +228,7 @@ export const afterHoursBlanks = Object.freeze([
   ...doubleMeaningBlanks,
   ...adultLifeBlanks,
   ...depthBlanks,
+  ...depth2Blanks,
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -277,6 +281,7 @@ export const afterHoursCards = Object.freeze([
   ...doubleMeaningCards,
   ...adultLifeCards,
   ...depthCards,
+  ...depth2Cards,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -384,6 +389,7 @@ export const afterHoursBluffs = Object.freeze([
   ...doubleMeaningBluffs,
   ...adultLifeBluffs,
   ...depthBluffs,
+  ...depth2Bluffs,
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -475,6 +481,7 @@ export const afterHoursSamePage = Object.freeze([
   ...doubleMeaningSamePage,
   ...adultLifeSamePage,
   ...depthSamePage,
+  ...depth2SamePage,
 ]);
 
 /**
@@ -511,4 +518,5 @@ export const afterHoursDebates = Object.freeze([
   Object.freeze({ id: 'ah-wedding-budget', premise: 'The wedding budget will stretch to one final luxury. Which expense deserves the last of the cash?', choices: Object.freeze(['A taxi home for every guest', 'A midnight chip van', 'A band for the last hour', 'Breakfast the morning after']) }),
   ...adultLifeDebates,
   ...adultDebateDepth,
+  ...adultDebateDepth2,
 ]);

@@ -19,12 +19,15 @@ test('Floor Time reaches the depth milestone through the real banks', () => {
   assert.ok(debateScenarios.length >= 150, 'Family has ' + debateScenarios.length);
   assert.ok(afterHoursDebates.length >= 100, 'After Hours has ' + afterHoursDebates.length);
   assert.equal(debateScenarios.length, 158);
-  assert.equal(afterHoursDebates.length, 104);
+  // 104 scenes and 436 matchups after this batch; the 1 December After Hours pack
+  // (after-hours-depth-2026-12-01.js, test/after-hours-depth-2.test.js) adds 52 and 60.
+  assert.equal(afterHoursDebates.length, 156);
   assert.equal(pairs(debateScenarios), 385);
-  assert.equal(pairs(afterHoursDebates), 436);
-  // The batch is appended once to each edition, never to both.
+  assert.equal(pairs(afterHoursDebates), 496);
+  // The batch is appended once to each edition, never to both. Later After Hours
+  // batches follow it, so it keeps scenes 62 to 103.
   assert.deepEqual(debateScenarios.slice(-familyDebateDepth.length), [...familyDebateDepth]);
-  assert.deepEqual(afterHoursDebates.slice(-adultDebateDepth.length), [...adultDebateDepth]);
+  assert.deepEqual(afterHoursDebates.slice(62, 104), [...adultDebateDepth]);
 });
 
 test('existing scenario IDs and side positions are unchanged, so play history stays meaningful', () => {
@@ -61,7 +64,7 @@ test('IDs are unique, text never repeats across editions and every scene has dis
 test('every matchup has its own opaque history ID across both editions', () => {
   const ids = [...debateScenarios, ...afterHoursDebates].flatMap(s => s.choices.flatMap((_, left) =>
     s.choices.slice(left + 1).map((__, offset) => questionHistoryId('debate:pair:' + s.id + ':' + left + '-' + (left + 1 + offset)))));
-  assert.equal(ids.length, 385 + 436);
+  assert.equal(ids.length, 385 + 496);
   assert.equal(new Set(ids).size, ids.length);
 });
 

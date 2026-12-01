@@ -15,6 +15,9 @@ import { reviewedDepth2December1 } from './verified-depth-2-2026-12-01.js';
 import { reviewedDepthOne } from './verified-depth-1-2026-12-01.js';
 import { reviewedDepth3December1 } from './verified-depth-3-2026-12-01.js';
 import { reviewedDepthFour } from './verified-depth-4-2026-12-01.js';
+import { reviewedChoiceDepth2 } from './verified-choice-2-2026-12-01.js';
+import { reviewedChoiceDepthOne } from './verified-choice-1-2026-12-01.js';
+import { reviewedChoiceSports } from './verified-choice-sports-2026-12-01.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 import { extraChoiceQuestions, extraBooleanQuestions } from './question-expansion-v2.js';
@@ -558,7 +561,7 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
-for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];
@@ -566,6 +569,14 @@ for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSu
     sources[entry.type][topic].push(row);
     const formats = reviewedFormats[topic] ??= {};
     (formats[entry.type] ??= []).push(row);
+    verifiedSources.set(entry.prompt, entry.source);
+  }
+}
+// Pack 2's derived maths choices are original calculations, so they are not in
+// the source-verified catalogue above; they join the same bank and citation path.
+for (const [topic, entries] of Object.entries(reviewedChoiceDepth2)) {
+  for (const entry of entries.filter(item => item.type === 'choice' && item.status !== 'verified')) {
+    banks[topic].push(reviewedChoiceRow(entry));
     verifiedSources.set(entry.prompt, entry.source);
   }
 }

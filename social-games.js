@@ -9,6 +9,7 @@ import {punchlineV4,blankV4,cardV4} from './creative-expansion-v4.js';
 import {punchlineV5,blankV5,cardV5} from './creative-expansion-v5.js';
 import {punchlineV6,blankV6,cardV6} from './creative-expansion-v6.js';
 import {familyReplayPunchlines, familyReplayBlanks, familyReplayReplies} from './family-replay-expansion.js';
+import {familyDepthPunchlines, familyDepthBlanks, familyDepthReplies} from './family-depth-2026-12-01.js';
 import {afterHoursPunchlines, afterHoursBlanks, afterHoursCards} from './after-hours.js';
 
 const punchlines = Object.freeze([
@@ -30,6 +31,7 @@ const punchlines = Object.freeze([
   ...punchlineV5,
   ...punchlineV6,
   ...familyReplayPunchlines,
+  ...familyDepthPunchlines,
 ]);
 // Keep the first copy of a repeated legacy sentence without moving any pack's
 // entries or changing its history ID. The v2/v3 magician sentence was duplicated.
@@ -51,7 +53,7 @@ const blanks = Object.freeze([...new Set([
   ...blankV4,
   ...blankV5,
   ...blankV6,
-]), ...familyReplayBlanks]);
+]), ...familyReplayBlanks, ...familyDepthBlanks]);
 const cards = Object.freeze([
   'a goose in sunglasses', 'a very dramatic potato', 'six minutes of awkward silence', 'a marching band of hamsters',
   'a dog with a clipboard', 'a suspiciously shiny spoon', 'a tiny disco ball', 'two left slippers',
@@ -68,6 +70,7 @@ const cards = Object.freeze([
   ...cardV5,
   ...cardV6,
   ...familyReplayReplies,
+  ...familyDepthReplies,
 ]);
 const dilemmas = [
   ['The town can fund one annual festival. Which track gets your vote?', 'A parade where all the floats are made of cake', 'A silent disco in the supermarket'],

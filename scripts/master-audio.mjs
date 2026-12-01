@@ -16,7 +16,9 @@ const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
 const requested = new Set(args.filter(arg => arg !== '--dry-run'));
 // Loudness targets (LUFS). Music sits well under speech.
-const kinds = { duo: { target: -15, tempo: 1.08 }, narrator: { target: -15, tempo: 1.05 }, sfx: { target: -14 }, music: { target: -20 } };
+// Read-aloud clips (Floor Time choices and party prompts) keep their natural pace so they stay clear.
+const kinds = { duo: { target: -15, tempo: 1.08 }, narrator: { target: -15, tempo: 1.05 }, sfx: { target: -14 }, music: { target: -20 },
+  debate: { target: -16 }, prompts: { target: -16 } };
 
 // Validate the whole request before touching any files.
 const available = new Set(Object.keys(kinds).flatMap(kind =>

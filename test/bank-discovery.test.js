@@ -39,8 +39,10 @@ test('Bank remains registered alongside the original private-hand card tables an
   assert.equal(shelfSteps.bank.length, 3);
   for (const html of [launcherTile(game), launcherPreview('bank'), carouselInfo(game, false)]) {
     assert.match(html, /2–12/);
-    assert.doesNotMatch(html, /\/covers\/classic|Show Classic|Recorded announcer|Voice generated with ElevenLabs/);
+    assert.doesNotMatch(html, /\/covers\/classic|Show Classic|Recorded announcer/);
   }
+  // Since 1 December 2026 Max and Poppy's Bank introduction is recorded, so the preview credits the voice.
+  assert.match(launcherPreview('bank'), /Recorded: Max and Poppy[\s\S]*Voice generated with ElevenLabs/);
 });
 
 test('Bank starts one untimed individual card game with explicit target and Joker settings', () => {
@@ -84,13 +86,18 @@ test('Bank teaches its exact card rules and has an honest illustrated guide with
   assert.equal(openFilmGuide(null, 'bank', 'Bank', {onFallback() {calls++; return fallback;}}), fallback);
   assert.equal(calls, 1, 'unpublished media goes directly to the illustrated guide without touching the DOM');
   assert.equal(narratorAsset('bank'), null);
-  assert.equal(duoRecordings.bank, undefined);
-  assert.equal(duoRecordings['guide-bank'], undefined);
+  // Recorded on 1 December 2026: one caption timing per scripted line.
+  assert.equal(duoRecordings.bank?.length, duoIntros.bank.length);
+  assert.equal(duoRecordings['guide-bank']?.length, gameGuides.bank.length);
+  assert.ok(existsSync(new URL('public/audio/duo/bank.mp3', root)) && existsSync(new URL('public/audio/duo/guide-bank.mp3', root)));
+  assert.match(html, /Illustrated TV guide · captions and recorded hosts/);
   assert.equal(narration.bank, duoIntros.bank.map(([, text]) => spoken(text)).join(' '), 'readable intro matches device speech exactly');
   for (const [, , scene] of gameGuides.bank) assert.ok(guideScenes.includes(scene), scene);
-  assert.equal(musicFor('bank'), 'lobby');
-  assert.ok(existsSync(new URL('public/audio/music/lobby.mp3', root)));
-  assert.equal(titleStingFor('bank'), null);
+  // Bank's own late-night theme and title sting (ElevenLabs Music and Sound Effects, 1 December 2026).
+  assert.equal(musicFor('bank'), 'game-bank');
+  assert.ok(existsSync(new URL('public/audio/music/game-bank.mp3', root)));
+  assert.equal(titleStingFor('bank'), 'sting-bank');
+  assert.ok(existsSync(new URL('public/audio/sfx/sting-bank.mp3', root)));
   assert.equal(hasFilm('__proto__'), false);
   assert.equal(musicFor('__proto__'), 'lobby');
   assert.equal(titleStingFor('__proto__'), null);

@@ -30,6 +30,10 @@ export const prompts = {
   shade: 'Colourful dreamy art-pop. Soft electric piano chords, plucky synth arpeggio that shifts key like changing colours, light brushed beat and warm bass, curious and bright, 104 bpm.',
   dontlook: 'Frantic fun charades music. Fast ska-style offbeat guitar, bouncing bass, bright trumpet riff and a ticking woodblock, excitable and silly, 156 bpm.',
   sketch: 'Playful art studio doodle music. Toy piano, ukulele, shaker, tuba oom-pah and a kazoo-style lead, scribbly and silly, 116 bpm.',
+  // 1 December 2026 batch: the three card games had only the house music.
+  bank: 'Midnight card room. Late-night jazz lounge with brushed drums, warm upright bass, soft felt piano chords and a quiet ticking hi-hat, cool nerve and a hint of risk, 92 bpm.',
+  relicriot: 'Playful fantasy arena. Bouncy orchestral strings, hand drums, a cheeky bassoon and a heroic little brass motif, storybook adventure with mischief, 120 bpm.',
+  colourcircuit: 'Bright neon card table. Glowing synth arpeggios, funky slap bass, light electronic drums and colourful chime accents, quick and friendly, 124 bpm.',
 };
 
 const wanted = process.argv.slice(2).filter(arg => !arg.startsWith('--'));

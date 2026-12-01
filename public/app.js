@@ -53,7 +53,7 @@ import { bloodmoonCalls, boardCalls, momentCalls, catchupCalls, closeCalls, knoc
 import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
-import { bloodmoonBeat, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { bloodmoonBeat, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { musicFor, titleStingFor } from './game-media.js';
@@ -2058,6 +2058,9 @@ function hostReaction(s, delay) {
   const ringside = s.mode === 'knockout' && knockoutReactions[kind];
   setTimeout(() => {
     if (state?.game !== s.game || state?.index !== s.index || state?.phase !== s.phase) return;
+    // The result of a question matters more than the opening line: a kick-off line still playing when everyone
+    // answered quickly is cut short rather than the reaction being dropped (nothing ever overlaps).
+    if (/^react-kickoff-/.test(narrationPlaying() ?? '')) stopGameCommentary();
     if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, reactions[kind]);
   }, delay);
 }
@@ -2101,7 +2104,17 @@ function showCommentary(before, next) {
     if (entered('catch-result')) return say('catch', catchupCalls, next.party.result?.caught ? 'caught' : 'escaped');
     if (entered('catch-ready') && before.phase === 'catch-leg' && next.party.chasing) return say('catch', catchupCalls, 'target');
   }
-  if (isEstimateShow(next.mode) && next.closest?.distance === 0 && !before.closest) say('close', closeCalls, 'exact', 900);
+  // Knockout's opening and final bells belong to Baz and Clive.
+  if (next.mode === 'knockout' && before.phase === 'lobby' && next.phase !== 'lobby') return setTimeout(() => {
+    if (state?.game === next.game && state.phase !== 'lobby') sayReaction('react-ko-opening', knockoutReactions.opening);
+  }, 3000);
+  if (next.mode === 'knockout' && entered('finished')) return setTimeout(() => {
+    if (state?.game === next.game && state.phase === 'finished') sayReaction('react-ko-winner', knockoutReactions.winner);
+  }, 2200);
+  if (isEstimateShow(next.mode) && next.closest && !before.closest) {
+    if (next.closest.distance === 0) say('close', closeCalls, 'exact', 900);
+    else if (next.closest.count > 1) say('close', closeCalls, 'tie', 900);
+  }
 }
 
 // Vince calls Quiz Race: the start, lead changes, close battles and the flag.
@@ -2177,7 +2190,10 @@ function soundMoments(before, next) {
     playSfx(sound, 'cheer', { volume: 0.45, at: 0.6 });
   } else if (next.decider && next.phase === 'question') playMusic('decider');
   else if (next.phase !== 'finished') roomMusic(next);
+  // Each game's own effects: card events, reveals and counts the TV already shows.
+  for (const [name, volume, at] of gameSfxFor(before, next)) playSfx(sound, name, { volume, at });
   if (!moved) return;
+  if (before.phase === 'lobby' && gameSfx[next.mode]) preloadSfx(sound, gameSfx[next.mode]);
   // The first question arrives under the title sting, so no whoosh there.
   if (next.phase === 'question' && next.index > 0) playSfx(sound, 'whoosh', { volume: 0.4 });
   // Warm the next game's sting while everyone is still in the lobby.

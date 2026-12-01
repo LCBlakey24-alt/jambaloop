@@ -1,4 +1,5 @@
 import { showdownCalls, showdownIntro } from './showdown-calls.js';
+import { knockoutOpening, moreBoard, moreCatchup, moreClose, moreKnockout, moreMoments, moreRace, moreReactions, moreSkipQuips, moreVesper, moreWayoff, newMoments, fourthPass, secondPass, showBeats, thirdPass } from './host-calls-2026-12-01.js';
 
 // The regular hosts introduce each game and hand over to guest presenters.
 // Each exchange has a pre-recorded MP3 at public/audio/duo/<key>.mp3
@@ -23,22 +24,22 @@ export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, simila
 
 export const duoIntros = {
   relicriot: [
-    ['max', 'Welcome to Relic Riot. Meet your hero, and keep your hand on your phone.'],
-    ['poppy', 'Attack, protect or heal. Chain cards let you play again, up to three cards in a turn.'],
-    ['max', 'The last hero standing wins. A growing storm keeps long battles moving.'],
-    ['poppy', 'Ready for a little trouble?'],
+    ['max', '[excited] Welcome to Relic Riot. Meet your hero, and keep your hand on your phone.'],
+    ['poppy', '[playfully] Attack, protect or heal. Chain cards let you play again, up to three cards in a turn.'],
+    ['max', '[dramatic] The last hero standing wins. A growing storm keeps long battles moving.'],
+    ['poppy', '[mischievously] Ready for a little trouble?'],
   ],
   colourcircuit: [
-    ['max', 'Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
-    ['poppy', 'Play a card, or draw one and decide whether to use it.'],
-    ['max', 'Watch the direction, plan your next colour and be the first to empty your hand.'],
-    ['poppy', 'Your final card is announced automatically. Let the cards fly!'],
+    ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
+    ['poppy', '[warmly] Play a card, or draw one and decide whether to use it.'],
+    ['max', '[playfully] Watch the direction, plan your next colour and be the first to empty your hand.'],
+    ['poppy', '[excited] Your final card is announced automatically. Let the cards fly!'],
   ],
   bank: [
-    ['max', 'Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
-    ['poppy', 'Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],
-    ['max', 'Your last Bank chance is five points short of the target. After that, push on.'],
-    ['poppy', 'Reach your chosen target to win. No questions, just cards and nerve.'],
+    ['max', '[warmly] Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
+    ['poppy', '[playfully] Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],
+    ['max', '[tense] Your last Bank chance is five points short of the target. After that, push on.'],
+    ['poppy', '[confidently] Reach your chosen target to win. No questions, just cards and nerve.'],
   ],
   gridgambit: [
     ["max", "[warmly] Welcome to Grid Gambit. Six topics, thirty-six tiles. Where would you start?"],
@@ -792,6 +793,34 @@ export const momentCalls = {
     ],
   },
 };
+
+// The 1 December 2026 batch (public/host-calls-2026-12-01.js) adds variants
+// after the existing ones, so earlier recording keys keep their numbers.
+const append = (pools, extra) => { for (const [kind, lines] of Object.entries(extra)) (pools[kind] ??= []).push(...lines); };
+append(reactions, moreReactions);
+append(knockoutReactions, moreKnockout);
+append(raceCalls, moreRace);
+append(bloodmoonCalls, moreVesper);
+append(boardCalls, moreBoard);
+append(wayoffCalls, moreWayoff);
+append(catchupCalls, moreCatchup);
+append(closeCalls, moreClose);
+for (const [game, kinds] of Object.entries(moreMoments)) append(momentCalls[game], kinds);
+for (const [game, kinds] of Object.entries(newMoments)) momentCalls[game] = kinds;
+skipQuips.push(...moreSkipQuips);
+// Second pass: kick-offs, last rounds, Knockout's opening bell and more variants.
+Object.assign(momentCalls, showBeats);
+knockoutReactions.opening = knockoutOpening;
+append(reactions, secondPass.reactions);
+append(bloodmoonCalls, secondPass.vesper);
+for (const [game, kinds] of Object.entries(secondPass.moments)) append(momentCalls[game], kinds);
+// Third pass: two more variants for each kick-off, last round and finale, and a few game pools.
+for (const pool of ['kickoff', 'last', 'finale']) append(momentCalls[pool], thirdPass[pool]);
+for (const [game, kinds] of Object.entries(thirdPass.moments)) append(momentCalls[game], kinds);
+// Fourth pass: more variants for the pools heard every round.
+append(wayoffCalls, fourthPass.wayoff);
+append(catchupCalls, fourthPass.catchup);
+for (const [game, kinds] of Object.entries(fourthPass.moments)) append(momentCalls[game], kinds);
 
 export const reactionTakes = Object.fromEntries([
   ...Object.entries(reactions).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${kind}-${index + 1}`, [line]])),

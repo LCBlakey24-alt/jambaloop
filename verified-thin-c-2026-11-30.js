@@ -303,8 +303,8 @@ export const reviewedThinCNovember30 = {
       ['Grand Prix', 'First practice', 'Q1', 'Q3'], f1Weekend,
       'The guide: a Grand Prix generally runs up to two hours; FP1 one hour; Q1 18 minutes; Q3 13 minutes.', '2026 standard weekend; suspensions excluded', edition),
     order('thin-c-f1-constructors-title-count', 5, 'Order these teams by Formula 1 constructors’ titles won, most first.',
-      ['Ferrari', 'McLaren', 'Williams', 'Mercedes'], f1Basics,
-      'Formula 1’s introduction gives 16 titles for Ferrari, 10 for McLaren, 9 for Williams and 8 for Mercedes.', 'Teams’ championships as stated by Formula 1 for the 2026 season', edition),
+      ['Ferrari', 'McLaren', 'Williams', 'Red Bull Racing'], 'https://www.formula1.com/en/latest/article/rivals-congratulate-mercedes-on-2026-constructors-championship-after-sao-paulo-gp.5mQ3BkVs5HLP8LE8PduoWY',
+      'Corrected 1 December 2026: Mercedes’ ninth title (8 November 2026) ties Williams, so Red Bull Racing (6: 2010–13, 2022, 2023) replaces Mercedes. Formula 1: Ferrari 16, McLaren 10, Williams 9.', 'Constructors’ titles after Mercedes clinched the 2026 championship', edition),
   ],
   olympics: [
     number('thin-c-olympic-pool-lanes', 2, 'How many lanes wide must a pool be to host Olympic swimming races?', 8, 'lanes', 0, 20,

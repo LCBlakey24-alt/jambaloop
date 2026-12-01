@@ -29,7 +29,9 @@ test('all published cast introductions keep their recordings and complete line t
     assert.equal(duoRecordings[game]?.length, lines.length, game);
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
-  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]).sort(), ['bank','colourcircuit','relicriot'], 'unrecorded card-game intros deliberately use device voice/timed captions');
+  // The three card-game introductions were recorded on 1 December 2026, so every game now has one.
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), []);
+  for (const [game, lines] of Object.entries(duoIntros)) assert.equal(duoRecordings[game].length, lines.length, game);
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {
@@ -91,7 +93,7 @@ test('published game themes remain available and Bank selects the house music be
     assert.ok(existsSync(new URL(`../public/audio/music/game-${id}.mp3`, import.meta.url)), `${id} has a theme`);
   }
   for (const [id] of modes) assert.ok(existsSync(new URL(`../public/audio/music/${musicFor(id)}.mp3`, import.meta.url)), `${id} selects a real track`);
-  assert.equal(musicFor('bank'), 'lobby');
+  for (const id of ['bank', 'relicriot', 'colourcircuit']) assert.equal(musicFor(id), 'game-' + id, `${id} has its own theme`);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /playMusic\(musicFor\(s\.picker\?\.mode \?\? s\.mode\), \{ fallback: 'lobby' \}\)/, 'the carousel resolves published media before playback');
   assert.match(app, /playMusic\(musicFor\(s\.mode\), \{ quiet: true, fallback: 'lobby' \}\)/, 'the resolved theme carries on quietly during play');

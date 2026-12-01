@@ -413,3 +413,22 @@ test('without discussion, the bluffer and TV still cannot see the prompt during 
     assert.equal((await game.state(bluffer)).party.prompt, prompt);
   });
 });
+
+// Owner, 1 December 2026: no massive advantage for the bluffer in a big room. Fooling players is capped at
+// three players' worth (+150), so the best bluffer round is 250 rather than 550 with ten players.
+test('a big room caps what the bluffer earns for fooling players', () => {
+  const keys = Array.from({length:10}, (_, i) => 'k' + i);
+  const players = new Map(keys.map((key, i) => [key, {id:'p' + i, name:'Player ' + i, score:0}]));
+  const now = Date.now();
+  const room = {mode:'bluff', game:1, index:0, count:3, phase:'party-vote', players, lastSeen:new Map(keys.map(key => [key, now])),
+    liveConnections:new Map(), waiting:new Map(), seen:new Set(), host:'host', pausedAt:0, ends:0};
+  const liar = 'k0';
+  room.party = {liar, prompt:'A prompt', replies:new Map(keys.map(key => [key, 'Reply from ' + key])),
+    votes:new Map(keys.slice(1).map(key => [key, key === 'k1' ? 'p2' : 'p1'])), earned:new Map()};
+  advanceParty(room, () => {});
+  assert.equal(room.party.fooled, 9, 'all nine voters were fooled');
+  assert.equal(room.party.escaped, true);
+  assert.equal(room.party.bluffPoints, bluffScores.fooledCap + bluffScores.escaped, 'capped at 150 + 100');
+  assert.equal(room.party.earned.get(liar), 250);
+  assert.equal(bluffScores.fooled * 3, bluffScores.fooledCap, 'small rooms (up to three voters) are unchanged');
+});

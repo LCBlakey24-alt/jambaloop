@@ -17,7 +17,8 @@ test('every setup has written rules and only published films advertise playable 
     if (!hasFilm(mode)) {
       assert.ok(['bank','moreless','colourcircuit','relicriot'].includes(mode), 'only an explicitly reviewed fallback may omit a film');
       assert.doesNotMatch(html, /<video|\/videos\//);
-      assert.match(html, /Illustrated TV guide.*captions and optional device voice/);
+      // Each of these guides was recorded on 1 December 2026; the note says so.
+      assert.match(html, /Illustrated TV guide · captions and recorded hosts/);
       continue;
     }
     assert.match(html, /controls playsinline preload="none"/);
@@ -34,16 +35,19 @@ test('every setup has written rules and only published films advertise playable 
   assert.equal(explainer('missing-game', true), '');
 });
 
-test('More or Less uses the current guide instead of its obsolete immediate-tie recording', () => {
+test('More or Less uses the current guide instead of its obsolete immediate-tie recording', async () => {
   assert.equal(hasFilm('moreless'),false);
   assert.equal(filmPlayer('moreless','More or Less'),'');
-  assert.equal(duoRecordings['guide-moreless'],undefined);
+  // Re-recorded from the current guide on 1 December 2026 (reprieve rule included), one timing per line.
+  const {gameGuides}=await import('../public/guide-scripts.js');
+  assert.equal(duoRecordings['guide-moreless']?.length,gameGuides.moreless.length);
+  assert.match(gameGuides.moreless.map(([,text])=>text).join(' '),/If everyone left misses, they stay in/);
   assert.ok(duoRecordings.moreless?.length,'the still-accurate short intro stays recorded');
   assert.equal(musicFor('moreless'),'game-moreless');
   assert.equal(titleStingFor('moreless'),'sting-moreless');
   const guide=explainer('moreless',true);
   assert.doesNotMatch(guide,/<video|\/videos\/moreless/);
-  assert.match(guide,/Illustrated TV guide.*captions and optional device voice/);
+  assert.match(guide,/Illustrated TV guide · captions and recorded hosts/);
 });
 
 test('Fork explains how each player on the spared track scores', () => {

@@ -2058,6 +2058,9 @@ function hostReaction(s, delay) {
   const ringside = s.mode === 'knockout' && knockoutReactions[kind];
   setTimeout(() => {
     if (state?.game !== s.game || state?.index !== s.index || state?.phase !== s.phase) return;
+    // The result of a question matters more than the opening line: a kick-off line still playing when everyone
+    // answered quickly is cut short rather than the reaction being dropped (nothing ever overlaps).
+    if (/^react-kickoff-/.test(narrationPlaying() ?? '')) stopGameCommentary();
     if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, reactions[kind]);
   }, delay);
 }

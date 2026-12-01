@@ -215,12 +215,21 @@ try {
   console.log('PASS: questions/results/next round, no live-update replay, immediate answers, reduced-motion cancellation, portrait/landscape');
 
   // A physical Bank draw changes without the room phase/index changing.
+  // Bank shuffles who goes first (30 November audit), so the phone under test is whoever's turn it is.
   const bank = await room('bank', ['Ada', 'Bo'], {bankTarget:20, bankJokerCount:2});
-  await keepTestSeatsOnline(site, bank.code, [bank.players[1]], streams.signal);
   const bankTv = await screen(bank, bank.host, true);
-  const bankPhone = await screen(bank, bank.players[0].key, false);
-  await bankPhone.locator('.game[data-phase="lobby"]').waitFor();
+  const bankPhones = await Promise.all(bank.players.map(player => screen(bank, player.key, false)));
+  for (const page of bankPhones) await page.locator('.game[data-phase="lobby"]').waitFor();
   await bank.advance();
+  const activeSeat = await (async () => {
+    for (const [seat, player] of bank.players.entries()) {
+      const own = await (await fetch(site + '/api/rooms/' + bank.code, {headers:{'x-game-key':player.key}})).json();
+      if (own.bank?.currentPlayerId && own.bank.currentPlayerId === own.player?.id) return seat;
+    }
+    return 0;
+  })();
+  // The waiting player's phone stays open, which keeps their seat connected.
+  const bankPhone = bankPhones[activeSeat];
   await arrived(bankPhone, 'bank-turn', 'bank-card');
   const firstCard = (await bank.state()).bank.currentCard.id;
   await Promise.all([bankTv, bankPhone].map(clearEntries));
@@ -232,7 +241,7 @@ try {
   assert.equal(await bankTv.locator('.bank-card').count(), 1);
   await noCanvasMotion(bankTv);
   await bankPhone.screenshot({path:'browser-screenshots/transitions-bank-new-card.png'});
-  await closeScreens(bankTv, bankPhone);
+  await closeScreens(bankTv, ...bankPhones);
   console.log('PASS: a new Bank card enters on TV and phone without keeping an old card');
 
   // Quiz Race: independent phone questions enter, while the live TV canvas stays owned by the renderer.

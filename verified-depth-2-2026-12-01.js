@@ -52,6 +52,10 @@ const snookerRules = 'https://wpbsa.com/wp-content/uploads/Rulebook-Website-Upda
 const dartsRules = 'https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf';
 const rugbyGround = 'https://passport.world.rugby/laws-of-the-game/laws-by-number/1-the-ground/';
 const rugbyTeam = 'https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/';
+// Alphabets and codes: NATO, ITU-R M.1677-1 (International Morse code) and the Unicode Greek chart.
+const natoAlphabet = 'https://www.nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet';
+const ituMorse = 'https://www.itu.int/dms_pubrec/itu-r/rec/m/R-REC-M.1677-1-200910-I!!PDF-E.pdf';
+const unicodeGreek = 'https://unicode.org/Public/18.0.0/charts/PDF/U0370.pdf';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -690,6 +694,77 @@ export const reviewedDepth2December1 = {
     order('depth2-sports-rugby-ground-limits', 5, 'Order these rugby union ground limits, shortest first.',
       ['Shortest in-goal allowed', 'Longest in-goal allowed', 'Narrowest field allowed', 'Longest field of play allowed'], rugbyGround,
       'World Rugby Law 1.3: in-goal 6–22 m; width 68–70 m; field of play 94–100 m.', 'World Rugby Laws of the Game, Law 1', edition),
+  ],
+  language: [
+    // Estimates, easy
+    number('depth2-language-nato-echo-position', 1, 'The NATO code word Echo stands for a letter. What is that letter’s position in the alphabet?', 5, 'position', 1, 26,
+      natoAlphabet, 'NATO lists A Alfa, B Bravo, C Charlie, D Delta, E Echo.', 'English alphabet positions A = 1 to Z = 26', derived('E is the 5th letter')),
+    number('depth2-language-nato-kilo-position', 2, 'The NATO code word Kilo stands for a letter. What is that letter’s position in the alphabet?', 11, 'position', 1, 26,
+      natoAlphabet, 'NATO lists K as Kilo.', 'English alphabet positions A = 1 to Z = 26', derived('K is the 11th letter')),
+    number('depth2-language-greek-delta-position', 2, 'In the Greek alphabet, what position does delta hold?', 4, 'position', 1, 24,
+      unicodeGreek, 'The Unicode Greek chart lists capital alpha, beta, gamma and delta at U+0391 to U+0394.', 'Standard 24-letter Greek alphabet; alpha = 1', derived('alpha 1, beta 2, gamma 3, delta 4')),
+    number('depth2-language-morse-sos-symbols', 2, 'In International Morse code, how many dots and dashes in total spell SOS?', 9, 'symbols', 0, 30,
+      ituMorse, 'ITU-R M.1677-1: s is three dots and o is three dashes.', 'Letters S, O, S sent separately', derived('3 + 3 + 3 = 9')),
+    number('depth2-language-nato-november-letters', 2, 'How many letters are in the NATO code word for N?', 8, 'letters', 0, 20,
+      natoAlphabet, 'NATO lists N as November.', 'Spelling as given by NATO', derived('N-o-v-e-m-b-e-r = 8')),
+    // Estimates, medium
+    number('depth2-language-nato-sierra-position', 3, 'The NATO code word Sierra stands for a letter. What is that letter’s position in the alphabet?', 19, 'position', 1, 26,
+      natoAlphabet, 'NATO lists S as Sierra.', 'English alphabet positions A = 1 to Z = 26', derived('S is the 19th letter')),
+    number('depth2-language-morse-dash-length', 3, 'In International Morse code, a dash lasts as long as how many dots?', 3, 'dots', 0, 10,
+      ituMorse, 'ITU-R M.1677-1 section 2.1: a dash is equal to three dots.', 'ITU timing rules'),
+    number('depth2-language-greek-pi-position', 4, 'In the Greek alphabet, what position does pi hold?', 16, 'position', 1, 24,
+      unicodeGreek, 'The Unicode chart lists capital pi at U+03A0, the 16th letter after alpha at U+0391.', 'Standard 24-letter Greek alphabet; alpha = 1', derived('alpha ... omicron = 15, pi = 16')),
+    number('depth2-language-morse-figure-length', 4, 'In International Morse code, how many dots and dashes make up each number from 0 to 9?', 5, 'symbols', 0, 15,
+      ituMorse, 'ITU-R M.1677-1 section 1.1.2: every figure, 1 (.−−−−) to 0 (−−−−−), has five signals.', 'Morse figures 0–9 under ITU-R M.1677-1'),
+    number('depth2-language-morse-letter-gap', 4, 'In International Morse code, the gap between two letters equals how many dots?', 3, 'dots', 0, 10,
+      ituMorse, 'ITU-R M.1677-1 section 2.3: the space between two letters is equal to three dots.', 'ITU timing rules'),
+    // Estimates, hard
+    number('depth2-language-morse-word-gap', 5, 'In International Morse code, the gap between two words equals how many dots?', 7, 'dots', 0, 20,
+      ituMorse, 'ITU-R M.1677-1 section 2.4: the space between two words is equal to seven dots.', 'ITU timing rules'),
+    number('depth2-language-nato-alphabet-year', 5, 'In what year did the NATO phonetic alphabet take effect for NATO?', 1956, 'year', 1900, 2000,
+      natoAlphabet, 'NATO: the alphabet took effect on 1 March 1956, as announced on 21 February 1956.', 'NATO adoption; civil aviation’s IATA version started in 1951'),
+    number('depth2-language-itu-first-phonetic-alphabet', 6, 'In what year did the ITU produce the first internationally recognised phonetic alphabet?', 1927, 'year', 1850, 2000,
+      natoAlphabet, 'NATO’s history page: the ITU produced the first internationally recognised phonetic alphabet in 1927 and updated it in 1932.', 'International spelling alphabets'),
+    number('depth2-language-greek-upsilon-position', 6, 'In the Greek alphabet, what position does upsilon hold?', 20, 'position', 1, 24,
+      unicodeGreek, 'The Unicode chart lists pi, rho, sigma, tau and upsilon at U+03A0, U+03A1, U+03A3, U+03A4 and U+03A5 (U+03A2 is unused).', 'Standard 24-letter Greek alphabet; alpha = 1', derived('pi 16, rho 17, sigma 18, tau 19, upsilon 20')),
+    number('depth2-language-raf-able-baker-year', 6, 'In what year did Britain’s Royal Air Force adopt the Able Baker spelling alphabet?', 1943, 'year', 1900, 2000,
+      natoAlphabet, 'NATO’s history page: the US adopted Able Baker in 1941 and the RAF two years later, in 1943.', 'RAF adoption of the Able Baker alphabet'),
+    // Orders, easy
+    order('depth2-language-nato-word-lengths', 2, 'Order these NATO code words by number of letters, fewest first.',
+      ['Golf', 'Delta', 'Quebec', 'Foxtrot'], natoAlphabet, 'Spelled as NATO lists them: 4, 5, 6 and 7 letters.', 'NATO spellings', derived('4 < 5 < 6 < 7')),
+    order('depth2-language-nato-long-words', 2, 'Order these NATO code words by number of letters, most first.',
+      ['November', 'Whiskey', 'Oscar', 'Mike'], natoAlphabet, 'Spelled as NATO lists them: 8, 7, 5 and 4 letters.', 'NATO spellings', derived('8 > 7 > 5 > 4')),
+    order('depth2-language-morse-dash-count', 2, 'In International Morse code, order these letters by number of dashes, fewest first.',
+      ['E', 'A', 'M', 'O'], ituMorse, 'ITU-R M.1677-1: e (.), a (.−), m (−−) and o (−−−).', 'Morse letters under ITU-R M.1677-1', derived('0 < 1 < 2 < 3')),
+    order('depth2-language-greek-early-letters', 2, 'Put these Greek letters in alphabet order, earliest first.',
+      ['Beta', 'Delta', 'Lambda', 'Sigma'], unicodeGreek, 'The Unicode chart lists beta U+0392, delta U+0394, lamda U+039B and sigma U+03A3.', 'Standard 24-letter Greek alphabet'),
+    order('depth2-language-morse-figure-dashes', 2, 'In International Morse code, order these numbers by how many dashes they use, fewest first.',
+      ['5', '4', '3', '2'], ituMorse, 'ITU-R M.1677-1: 5 (.....), 4 (....−), 3 (...−−) and 2 (..−−−).', 'Morse figures 0–9 under ITU-R M.1677-1', derived('0 < 1 < 2 < 3')),
+    // Orders, medium
+    order('depth2-language-greek-middle-letters', 3, 'Order these Greek letters by their place in the alphabet, earliest first.',
+      ['Epsilon', 'Iota', 'Mu', 'Omicron'], unicodeGreek, 'Unicode chart: epsilon U+0395, iota U+0399, mu U+039C and omicron U+039F (5th, 9th, 12th and 15th).', 'Standard 24-letter Greek alphabet'),
+    order('depth2-language-morse-figure-dots', 3, 'In International Morse code, order these numbers by how many dots they use, fewest first.',
+      ['0', '9', '8', '7'], ituMorse, 'ITU-R M.1677-1: 0 (−−−−−), 9 (−−−−.), 8 (−−−..) and 7 (−−...).', 'Morse figures 0–9 under ITU-R M.1677-1', derived('0 < 1 < 2 < 3')),
+    order('depth2-language-morse-dashes-harder', 4, 'In International Morse code, order these letters by how many dashes they contain, fewest first.',
+      ['H', 'R', 'G', 'J'], ituMorse, 'ITU-R M.1677-1: h (....), r (.−.), g (−−.) and j (.−−−).', 'Morse letters under ITU-R M.1677-1', derived('0 < 1 < 2 < 3')),
+    order('depth2-language-greek-last-letters', 4, 'Order these Greek letters by their place in the alphabet, latest first.',
+      ['Omega', 'Psi', 'Chi', 'Phi'], unicodeGreek, 'Unicode chart: omega U+03A9, psi U+03A8, chi U+03A7 and phi U+03A6, the last four letters.', 'Standard 24-letter Greek alphabet'),
+    order('depth2-language-morse-dots-most', 4, 'In International Morse code, order these letters by number of dots, most first.',
+      ['H', 'V', 'D', 'Y'], ituMorse, 'ITU-R M.1677-1: h (....), v (...−), d (−..) and y (−.−−).', 'Morse letters under ITU-R M.1677-1', derived('4 > 3 > 2 > 1')),
+    // Orders, hard
+    order('depth2-language-spelling-alphabet-history', 6, 'Order these spelling-alphabet milestones, earliest first.',
+      ['ITU’s first international phonetic alphabet', 'US forces adopt Able Baker', 'The RAF adopts Able Baker', 'The NATO alphabet takes effect'], natoAlphabet,
+      'NATO’s history page: 1927, 1941, 1943 and 1 March 1956.', 'Spelling alphabets used in radio'),
+    order('depth2-language-morse-letter-durations', 5, 'Order these Morse letters by how long they take to send, shortest first.',
+      ['E', 'I', 'A', 'O'], ituMorse, 'ITU-R M.1677-1 section 2: dot 1, dash 3, gap inside a letter 1: e 1, i 3, a 5 and o 11 dot-lengths.', 'One letter, gaps between letters excluded', derived('1 < 1+1+1 = 3 < 1+1+3 = 5 < 3+1+3+1+3 = 11')),
+    order('depth2-language-morse-timings', 5, 'Order these Morse code timings, shortest first.',
+      ['Gap inside a letter', 'A dash', 'The whole letter A', 'Gap between words'], ituMorse,
+      'ITU-R M.1677-1 section 2: gap inside a letter 1 dot; dash 3; a (.−) is 1 + 1 + 3 = 5; word gap 7.', 'ITU timing in dot-lengths', derived('1 < 3 < 5 < 7')),
+    order('depth2-language-greek-late-letters', 6, 'Put these Greek letters in alphabet order, earliest first: they all come after lambda.',
+      ['Nu', 'Xi', 'Rho', 'Tau'], unicodeGreek, 'Unicode chart: nu U+039D, xi U+039E, rho U+03A1 and tau U+03A4 (13th, 14th, 17th and 19th).', 'Standard 24-letter Greek alphabet'),
+    order('depth2-language-morse-figure-durations', 6, 'Order these Morse numbers by how long they take to send, shortest first.',
+      ['5', '6', '2', '0'], ituMorse, 'ITU-R M.1677-1: 5 (.....), 6 (−....), 2 (..−−−) and 0 (−−−−−); a dot is 1, a dash 3 and each of the four inner gaps 1.', 'One figure, gaps between characters excluded',
+      derived('5: 5 + 4 = 9; 6: 3 + 4 + 4 = 11; 2: 2 + 9 + 4 = 15; 0: 15 + 4 = 19')),
   ],
 };
 

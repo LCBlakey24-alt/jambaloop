@@ -4,6 +4,7 @@ import { categories } from './public/game-config.js';
 import { hasSeenTriviaFact, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
+import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 
 const levels = [1, 2, 3, 4, 5, 6];
 const oldFootballStem = 'How many players does a football team have on the pitch at the start of a match?';
@@ -56,8 +57,11 @@ function answerKey(answer) {
 // Source-reviewed records override an identical editorial stem in the same topic.
 // Exclude incomplete shapes at ingestion, never substitute a question from another level.
 const catalogue = new Map();
-for (const row of [...olderRows, ...sourceRows]) {
-  if (row.prompt === oldFootballStem) continue;
+for (const authored of [...olderRows, ...sourceRows]) {
+  if (authored.prompt === oldFootballStem) continue;
+  // Balanced numeric wrong answers, as served by the shared trivia selectors.
+  const row = Array.isArray(authored.distractors)
+    ? {...authored, distractors: reviewedDistractors(authored.prompt, authored.answer, authored.distractors)} : authored;
   if (!topicNames.has(row.category) || !levels.includes(row.difficulty) || !row.prompt?.trim() ||
       !Array.isArray(row.distractors) || row.distractors.length !== 3) continue;
   const options = [row.answer, ...row.distractors];

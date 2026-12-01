@@ -210,7 +210,18 @@
 
 /* So Close reveal: the question and each guess read from the sofa. */
 @media (min-width: 900px) {
-  body.playing .immersive .so-close-reveal-prompt { font-size: clamp(22px, 4.4dvh, 46px); font-weight: 700; text-wrap: balance; }
+  body.playing .immersive .so-close-reveal-prompt { font-size: clamp(20px, 3.7dvh, 40px); font-weight: 700; text-wrap: balance; }
+  /* A two-line question still leaves room for Next question at 720p: the ruler's label space is trimmed slightly. */
+  body.playing .immersive .so-close-broadcast .so-close-scale { margin-top: clamp(26px, 4.6dvh, 52px); }
   body.playing .immersive .so-close-broadcast :is(.so-close-guess-card, .so-close-guesses li) :is(span, small, b) { font-size: clamp(15px, 2.3dvh, 24px); }
   body.playing .immersive .so-close-broadcast .so-close-bounds, body.playing .immersive .so-close-broadcast .so-close-bounds * { font-size: clamp(15px, 2.3dvh, 24px); }
+}
+
+/* So Close and Way Off reveal on a 720p TV: with a two-line question (the longest in the bank, 115
+   characters), Next question used to fall below the screen. The explanatory footnote under the ruler is
+   dropped and its label lanes are packed a little closer. */
+@media (max-height: 820px) {
+  body.playing .immersive .so-close-broadcast .ruler-note { display: none; }
+  body.playing .immersive .so-close-broadcast .ruler-label-space { height: calc(var(--ruler-lanes, 3) * 24px + 6px); margin-top: 6px; }
+  body.playing .immersive .so-close-broadcast .ruler-label { top: calc(var(--lane) * 24px); }
 }

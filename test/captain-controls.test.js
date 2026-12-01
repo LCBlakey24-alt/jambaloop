@@ -12,10 +12,11 @@ import { partyView } from '../public/party-views.js';
 import { cardTableView } from '../public/card-table-view.js';
 import { partySettings } from '../public/game-night.js';
 import { cardTableModes, partyModes, questionCounts, minimumPlayers } from '../public/game-config.js';
-import { onlyTvMovesOn, tvOnlyStepList, tvStepNote } from '../public/captain-controls.js';
+import { captainMayMove, onlyTvMovesOn, tvOnlyStepList, tvStepNote, tvStepWithFallback } from '../public/captain-controls.js';
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
-const phone = state => partyView(state, { host: false, canControl: Boolean(state.isCaptain), escape, icons: () => '', reply: '' });
+// As public/app.js: a playing captain has no button at a step held for the TV while the TV is there.
+const phone = state => partyView(state, { host: false, canControl: Boolean(state.isCaptain) && !(tvStepWithFallback(state.mode, state.phase) && !state.tvAway), escape, icons: () => '', reply: '' });
 const advanceButton = /data-action="advance"/;
 
 async function withServer(run) {
@@ -49,7 +50,7 @@ async function withServer(run) {
       const lobby = await state();
       assert.equal((await press(captain, lobby, { lobbyVersion: lobby.lobbyVersion })).status, 204, 'the captain starts the game');
       const party = async (key, data) => { const at = await state(key); return call(path + '/party', key, { game: at.game, index: at.index, ...data }); };
-      return { path, host, keys, captain, others, state, press, party, call };
+      return { path, host, keys, captain, others, state, press, party, call, liveUrl: origin + '/api/rooms' + path + '/live' };
     };
     await run({ call, room });
   } finally { child.kill(); }
@@ -60,13 +61,22 @@ const moment = state => JSON.stringify([state.phase, state.index, state.party]);
 
 test('only the listed steps stay with the TV host, each for a stated reason', () => {
   // Floor Time (added after PR #145) keeps its live steps with the TV: the captain is a speaker or a voter.
+  // Don't Look!, Sketch Sprint and Shade (party audit, 30 November 2026): a playing captain could cut another
+  // team's turn or a clue short. They stay with the TV while it is there, and fall back to the captain if not.
   assert.deepEqual(tvOnlyStepList, [['rare', 'rare-review'], ['tracks', 'party-build'],
-    ['debate', 'debate-first'], ['debate', 'debate-second'], ['debate', 'debate-vote'], ['debate', 'debate-reveal']]);
+    ['debate', 'debate-first'], ['debate', 'debate-second'], ['debate', 'debate-vote'], ['debate', 'debate-reveal'],
+    ['dontlook', 'look-turn'], ['sketch', 'sketch-draw'], ['shade', 'shade-clue'], ['shade', 'shade-clue2'], ['shade', 'shade-clue3']]);
+  for (const [mode, phase] of tvOnlyStepList) {
+    const fallback = ['dontlook', 'sketch', 'shade'].includes(mode);
+    assert.equal(tvStepWithFallback(mode, phase), fallback);
+    assert.equal(captainMayMove(mode, phase, false), false, `${mode} ${phase}: not while the TV is there`);
+    assert.equal(captainMayMove(mode, phase, true), fallback, `${mode} ${phase}: ${fallback ? 'the captain covers for an absent TV' : 'always the TV'}`);
+  }
   for (const [mode, phase] of tvOnlyStepList) {
     assert.equal(onlyTvMovesOn(mode, phase), true);
     assert.match(tvStepNote(mode, phase), /TV host/, 'the phone says plainly that the TV moves it on');
   }
-  for (const [mode, phase] of [['sketch', 'sketch-draw'], ['sketch', 'sketch-reveal'], ['spotlight', 'spotlight-ready'], ['spotlight', 'spotlight-expert'],
+  for (const [mode, phase] of [['sketch', 'sketch-reveal'], ['shade', 'shade-reveal'], ['dontlook', 'look-result'], ['spotlight', 'spotlight-ready'], ['spotlight', 'spotlight-expert'],
     ['spotlight', 'spotlight-answer'], ['spotlight', 'spotlight-reveal'], ['rare', 'rare-write'], ['rare', 'rare-reveal'], ['tracks', 'party-placed'],
     ['tracks', 'party-reveal'], ['classic', 'question'], ['classic', 'reveal'], ['constructor', 'lobby'], ['rare', 'constructor']]) {
     assert.equal(onlyTvMovesOn(mode, phase), false, `${mode} ${phase} is the captain's to move on too`);
@@ -224,7 +234,7 @@ test('every partyView game: each captain button moves the game on and each end s
         }
         const before = moment(await g.state());
         if (advanceButton.test(html)) {
-          if (onlyTvMovesOn(mode, at.phase)) problems.push(`${mode} ${at.phase}: a button for a step only the TV moves on`);
+          if (!captainMayMove(mode, at.phase, at.tvAway)) problems.push(`${mode} ${at.phase}: a button for a step only the TV moves on`);
           const pressed = await g.press(g.captain, at);
           if (pressed.status !== 204) problems.push(`${mode} ${at.phase}: the captain's button was refused (${pressed.status} ${pressed.body?.error})`);
           else if (moment(await g.state()) === before) problems.push(`${mode} ${at.phase}: the captain's button did nothing`);
@@ -319,5 +329,44 @@ test('Floor Time: the captain cannot end a speech, close the vote or skip the ve
       if (moment(await g.state()) === before) break;
     }
     assert.ok(seen.includes('debate-first') && seen.includes('debate-second'), 'both speeches were checked: ' + seen.join(','));
+  });
+});
+
+// Party audit, 30 November 2026: a playing captain could end another team's Don't Look! turn, close a Sketch
+// Sprint drawing right after their own correct guess, or close a Shade clue early. With the TV connected only
+// the TV moves these steps on; once the TV goes away the captain covers for it, so the room never sticks.
+test('Don\'t Look!, Sketch Sprint and Shade: the captain cannot cut a turn short while the TV is there', async () => {
+  const { get } = await import('node:http');
+  await withServer(async ({ room }) => {
+    for (const [settings, players, phase] of [
+      [{ mode: 'dontlook', category: 'mixed', count: 1, seconds: 0, playStyle: 'individual' }, 4, 'look-turn'],
+      [{ mode: 'sketch', format: 'choice', category: 'mixed', count: 3, seconds: 0, playStyle: 'individual' }, 3, 'sketch-draw'],
+      [{ mode: 'shade', category: 'mixed', count: 1, seconds: 0, playStyle: 'individual' }, 3, 'shade-clue'],
+    ]) {
+      const g = await room(settings, players);
+      for (let i = 0; i < 6 && (await g.state()).phase !== phase; i++) await g.press(g.host, await g.state());
+      const at = await g.state();
+      assert.equal(at.phase, phase, settings.mode + ' reached ' + phase);
+      // The TV opens its live stream.
+      const stream = await new Promise((done, fail) => {
+        const request = get(g.liveUrl, { headers: { 'x-game-key': g.host } }, response => done({ response, request }));
+        request.on('error', fail);
+      });
+      try {
+        await new Promise(done => setTimeout(done, 200));
+        const captainView = await g.state(g.captain);
+        assert.equal(captainView.tvAway, undefined, settings.mode + ': the TV is there');
+        assert.equal(advanceButton.test(phone(captainView)), false, settings.mode + ': the captain has no button while the TV is there');
+        assert.equal((await g.press(g.captain, at)).status, 403, settings.mode + ': the server refuses the captain');
+        assert.equal((await g.state()).phase, phase, settings.mode + ': still on the same step');
+      } finally {
+        stream.request.destroy();
+      }
+      await new Promise(done => setTimeout(done, 200));
+      const away = await g.state(g.captain);
+      assert.equal(away.tvAway, true, settings.mode + ': the TV has gone');
+      assert.equal((await g.press(g.captain, at)).status, 204, settings.mode + ': the captain covers for the absent TV');
+      assert.notEqual((await g.state()).phase + (await g.state()).index, at.phase + at.index, settings.mode + ': the step moved on');
+    }
   });
 });

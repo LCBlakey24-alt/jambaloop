@@ -1,4 +1,4 @@
-import {onlyTvMovesOn} from './captain-controls.js';
+import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -1205,6 +1205,9 @@ document.addEventListener('submit', async event => {
 const sameRank = (a, b) => a.score === b.score && a.lives === b.lives && (a.pace ?? 0) === (b.pace ?? 0);
 const rankOf = (players, player) => player.rank ?? players.findIndex(entry => sameRank(entry, player)) + 1;
 const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
+/** True when two players finished level on points (and lives) but in different places: the server's faster-answers tie-break decided it. */
+const speedBrokeTie = players => players.some((player, index) => index > 0 && player.score === players[index - 1].score
+  && (player.lives ?? 0) === (players[index - 1].lives ?? 0) && rankOf(players, player) !== rankOf(players, players[index - 1]));
 const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
 
@@ -1357,7 +1360,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && (host||!onlyTvMovesOn(s.mode,s.phase)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1398,7 +1401,10 @@ function render(s) {
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
   } else if (s.party) {
-    body = partyView(s, { host, canControl, escape, icons, reply: partyReply, pauseButton });
+    // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
+    const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
+    body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
+      + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
       const clock=body.includes('id="timer"')?'':s.ends?'<span class="timer" id="timer" role="timer"></span>':'<strong>No timer</strong>';
@@ -1457,15 +1463,16 @@ function render(s) {
       : winners.length === 1 ? escape(winners[0].name) + ' takes the crown!' : 'It’s a tie!';
     body = `<div class="game-panel results"><div class="eyebrow">FINAL RESULTS</div><h1>${title}</h1>
       ${host ? winnerBanner(s, escape) : playerFinish(s)}
-      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>' : ''}
+      ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>'
+        : speedBrokeTie(s.players) ? '<p class="status">Level on points? Whoever answered correctly faster on average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
       ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
-      ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>Final rank</dt><dd>#${s.rank}</dd></div></dl>` : ''}
+      ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
       ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:'<strong>NOBODY IS OUT</strong> Not enough guesses to cut anyone.'}</div>`:''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (host && s.privateQuestions) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';

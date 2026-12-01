@@ -76,8 +76,12 @@ test('the fourteen formerly empty category/format/band cells each gain three pla
   for (const [topic, type, skill] of cells) {
     const added = shared.filter(row => row.category === topic && row.type === type && band(row.difficulty) === skill);
     assert.equal(added.length, 3, `${topic}/${type}/${skill}`);
-    const dealt = makeQuestions(topic, 3, new Set(), type, false, 'standard', skill);
-    assert.deepEqual(new Set(dealt.map(row => row.prompt)), new Set(added.map(row => row.prompt)));
+    // Later batches (verified-thin-c-2026-11-30.js) deepen these cells, so the
+    // whole cell is checked rather than assuming it holds only these three rows.
+    const dealt = makeQuestions(topic, Infinity, new Set(), type, false, 'standard', skill);
+    const prompts = new Set(dealt.map(row => row.prompt));
+    assert.ok(added.every(row => prompts.has(row.prompt)), `${topic}/${type}/${skill}`);
+    assert.ok(dealt.length >= 3, `${topic}/${type}/${skill}`);
     assert.ok(dealt.every(row => band(row.difficulty) === skill));
   }
 });

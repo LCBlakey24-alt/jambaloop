@@ -16,6 +16,8 @@ function brushButtons() {
  return [...colours, ...widths].join('');
 }
 
+// Shown when Next was pressed with fewer than three phones connected (sketch-sprint.js holds the game).
+const shortHandedNote=(count,canControl)=>count===undefined?'':`<p class="short-handed-note" role="status"><strong>${count===1?'Only 1 player is':'Only '+count+' players are'} connected.</strong> The next round needs 3. Waiting for phones to reconnect${canControl?'; press again to end the match instead':''}.</p>`;
 export function sketchView(state,{host,canControl,escape,icons}){
  const p=state.party,done=state.phase==='finished',reveal=state.phase==='sketch-reveal'||done;
  const artist=escape(p.artist?.name??'The artist');
@@ -28,5 +30,5 @@ export function sketchView(state,{host,canControl,escape,icons}){
  const header=`<div class="sketch-head"><div><span class="sketch-kicker">ROUND ${state.index+1} / ${state.total} · ${escape(p.category)}</span><h1>${heading}</h1><p>${artist} is drawing · ${p.correctCount} correct ${p.correctCount===1?'guess':'guesses'}</p></div>${!reveal&&state.ends?`<div class="sketch-timer"><small>TIME LEFT</small><span id="timer" class="timer"></span></div>`:''}</div>`;
  const controls=!host&&!reveal&&p.drawing?`<div class="sketch-artist-tools"><p class="sketch-secret">Draw this: <strong>${escape(p.prompt)}</strong></p>
  <div class="sketch-tools" role="group" aria-label="Drawing controls">${brushButtons()}<button class="button outline small" data-action="sketch-clear" ${p.clearsLeft<=0?'disabled':''}>Clear · ${p.clearsLeft} left</button></div><p class="sketch-hint">Use your finger or mouse. Strokes appear on the TV as you draw. Don't write the answer!</p></div>`:!host&&!reveal?`<div class="sketch-guess"><p>Look at the TV drawing and type your guess. You have five tries.</p>${p.guessed?`<p class="sketch-correct" role="status">Correct! You earned +${p.ownEarned} points.</p>`:p.guessesMade>=5?'<p role="status">No more guesses this round. Watch the reveal.</p>':`<form id="sketch-guess-form"><label for="sketch-guess-input">Your guess</label><div class="sketch-guess-row"><input id="sketch-guess-input" data-attempts="${p.guessesMade}" name="guess" maxlength="90" autocomplete="off" placeholder="What is the picture?" required><button type="submit" class="button primary">Guess</button></div></form><small>${p.guessesMade} of 5 tries used</small>`}</div>`:'';
- return `<section class="game-panel sketch-game ${done?'sketch-finished':''}">${header}${board}${revealLine}${controls}${card}${after}</section>`;
+ return `<section class="game-panel sketch-game ${done?'sketch-finished':''}">${header}${board}${revealLine}${reveal&&!done?shortHandedNote(p.shortHanded,canControl):''}${controls}${card}${after}</section>`;
 }

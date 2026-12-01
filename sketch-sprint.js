@@ -1,16 +1,19 @@
 import {phaseSeconds} from './public/play-controls.js';
 // Sketch Sprint: all authority, secrets and points live on the server.
 import {randomInt} from 'node:crypto';
-import {connectedPlayers} from './room-presence.js';
+import {connectedPlayers,holdWhileShortHanded} from './room-presence.js';
 import {clockExpired,stopDeadline,watchDeadline} from './room-clock.js';
 import {chooseSketchPrompt,normaliseSketchGuess} from './sketch-prompts.js';
 const inkColours=new Set(['#17223d','#e64e74','#258dd3','#21a77d','#edae49']);
 const roundSeconds=90;
 function shuffle(values){const copy=[...values];for(let i=copy.length-1;i>0;i--){const j=randomInt(i+1);[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
+// The first queued player who is here draws. Someone briefly away keeps their
+// place and draws once back; the queue refills only when nobody queued is here.
 function nextArtist(room,keys){
- room.sketchQueue=(room.sketchQueue??[]).filter(key=>keys.includes(key));
- if(!room.sketchQueue.length)room.sketchQueue=shuffle(keys);
- return room.sketchQueue.shift();
+ const queue=(room.sketchQueue??[]).filter(key=>room.players.has(key));
+ if(!queue.some(key=>keys.includes(key)))queue.push(...shuffle(keys.filter(key=>!queue.includes(key))));
+ room.sketchQueue=queue;
+ return queue.splice(queue.findIndex(key=>keys.includes(key)),1)[0];
 }
 export function startSketchRound(room,publish){
   room.clockVersion=(room.clockVersion??0)+1;
@@ -39,7 +42,7 @@ export function expireSketch(room,publish){if(room.mode==='sketch'&&room.phase==
 export function advanceSketch(room,publish){
  if(room.phase==='sketch-draw')return revealSketch(room,publish);
  if(room.phase!=='sketch-reveal')return;
- if(room.index+1<room.count){room.index++;return startSketchRound(room,publish);}
+ if(room.index+1<room.count){if(holdWhileShortHanded(room,room.party,3)){publish(room);return;}room.index++;return startSketchRound(room,publish);}
  room.phase='finished';publish(room);
 }
 function validateStroke(data){
@@ -78,12 +81,20 @@ export function submitSketch(room,key,data,publish){
    const place=p.correctOrder.length;
    const points=place===0?150:place===1?100:75;
    p.correctOrder.push(key);p.guesses.set(key,raw);p.earned.set(key,points);room.players.get(key).score+=points;
-   const eligible=connectedPlayers(room).filter(other=>other!==p.artist);
-   if(eligible.length>0&&eligible.every(other=>p.correctOrder.includes(other)))revealSketch(room,publish);
-   else publish(room);
+   if(!sketchReady(room,publish))publish(room);
    return [204];
  }
  return [409,'This action is not available now.'];
+}
+/** Every connected guesser has the answer. Also called when presence changes, so a
+ * player leaving after everyone else has guessed does not hold the round open. */
+export function sketchReady(room,publish){
+ const p=room.party;
+ if(room.mode!=='sketch'||room.phase!=='sketch-draw'||p?.type!=='sketch'||!p.correctOrder.length)return false;
+ const eligible=connectedPlayers(room).filter(other=>other!==p.artist);
+ if(!eligible.length||!eligible.every(other=>p.correctOrder.includes(other)))return false;
+ revealSketch(room,publish);
+ return true;
 }
 export function publicSketch(room,key){
  const p=room.party;if(!p)return;
@@ -97,5 +108,5 @@ export function publicSketch(room,key){
    guessed:ownCorrect,ownEarned:p.earned.get(key)??0,clearsLeft:key===p.artist?3-p.clears:undefined,
    answer:revealed?p.prompt.answer:undefined,
    guessers:revealed?p.correctOrder.map((winner,index)=>({name:room.players.get(winner)?.name,id:room.players.get(winner)?.id,points:p.earned.get(winner),position:index+1})):undefined,
-   roundSeconds:phaseSeconds(room,'draw',roundSeconds)};
+   roundSeconds:phaseSeconds(room,'draw',roundSeconds),shortHanded:p.shortSince!==undefined?connectedPlayers(room).length:undefined};
 }

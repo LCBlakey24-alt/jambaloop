@@ -249,7 +249,8 @@ body.playing .immersive[data-mode="knockout"] .tv-round { grid-template-columns:
 /* Knockout TV: the survivor ladder already shows who is in, so the status bar
    drops the lock-in faces and sits between the pause and reveal buttons. */
 @media (min-width: 761px) {
-  body.playing .immersive[data-mode="knockout"] .tv-round-hud { left: 19%; max-width: 24%; }
+  /* Centred in the gap between Pause and Reveal (left: 36%, set above); 19% put the timer on top of Pause. */
+  body.playing .immersive[data-mode="knockout"] .tv-round-hud { max-width: 24%; }
   body.playing .immersive[data-mode="knockout"] .tv-round-hud .lock-rail { display: none; }
   body.playing .immersive[data-mode="knockout"] .tv-round-hud .response-progress { display: none; }
   /* Decider reveal: the guesses are the show; the question shrinks to a caption. */

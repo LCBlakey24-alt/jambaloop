@@ -31,6 +31,22 @@ export function playerFinish(state) {
   const count = state.playerCount;
   const points = state.player?.score ?? 0;
   if (!Number.isInteger(rank) || rank < 1 || !Number.isInteger(count) || count < 1) return '';
+  // In a team game the team result decides who won, so the phone leads with the team's finish (an individual
+  // "#1" beside a lost team result read as a win). The player's own rank stays in the scorecard below.
+  const team = Array.isArray(state.teams) && state.teams.length ? state.teams[state.player?.team] : undefined;
+  if (team && Array.isArray(state.teamWinners)) {
+    const won = state.teamWinners.includes(team.id);
+    const place = 1 + state.teams.filter(other => other.score > team.score).length;
+    // Board Race (position), Knockout (players left) and Quiz Race (race placings) are not ranked by score, so a
+    // losing team there is not given a number the phone cannot work out.
+    const unranked = ['board', 'knockout', 'quizrace'].includes(state.mode);
+    const finish = won ? (state.teamWinners.length > 1 ? 'Joint' : 'Won') : unranked ? 'Not this time' : '#' + place;
+    const detail = won ? (state.teamWinners.length > 1 ? 'shared the win' : 'your team won') : unranked ? 'your team' : `of ${state.teams.length} teams`;
+    return `<div class="results-player-finish" role="note" aria-label="Your team's finish and your score">
+    <div><small>YOUR TEAM</small><strong>${finish}</strong><span>${detail}</span></div>
+    <div><small>YOUR SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>
+  </div>`;
+  }
   return `<div class="results-player-finish" role="note" aria-label="Your final position and score">
     <div><small>YOUR FINISH</small><strong>#${rank}</strong><span>of ${count} ${count === 1 ? 'player' : 'players'}</span></div>
     <div><small>TOTAL SCORE</small><strong>${points.toLocaleString('en-GB')}</strong><span>points</span></div>

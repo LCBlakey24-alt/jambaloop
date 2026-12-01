@@ -33,11 +33,19 @@ function apply(room, result, publish) {
   return [204];
 }
 
-export function startBank(room, publish, {deckFactory = secureDeck, gameId = 'bank-' + randomUUID()} = {}) {
+export function startBank(room, publish, {deckFactory = secureDeck, gameId = 'bank-' + randomUUID(), seatRandomInt = randomInt} = {}) {
   if (room.mode !== 'bank' || room.playStyle !== 'individual' || room.players.size < 2 || room.players.size > 12) {
     throw new TypeError('Bank needs 2–12 individual players.');
   }
-  const state = createGame({gameId, players:[...room.players.values()].map(({id, name}) => ({id, name})),
+  // The first player to reach the target wins at once, so the opening seat is
+  // an advantage. Shuffle the seating, as the other card tables do, instead of
+  // always giving the first turn to whoever joined first (and again in rematches).
+  const seats = [...room.players.values()].map(({id, name}) => ({id, name}));
+  for (let index = seats.length - 1; index > 0; index--) {
+    const other = seatRandomInt(index + 1);
+    [seats[index], seats[other]] = [seats[other], seats[index]];
+  }
+  const state = createGame({gameId, players:seats,
     target:room.bankTarget, jokerCount:room.bankJokerCount}, {deckFactory});
   return apply(room, {ok:true, state, duplicate:false}, publish);
 }

@@ -83,7 +83,7 @@ async function checkPhone(code,key,mode) {
         }));
         assert.ok(layout.width <= width + 1, mode+' has horizontal overflow at '+width+'×'+height);
         assert.ok(layout.header.width > 0 && layout.header.right <= width + 1, mode+' header is clipped');
-        if (['bloodmoon','cards','rare','soclose'].includes(mode)) {
+        if (width === 320 || ['bloodmoon','cards','rare','soclose'].includes(mode)) {
           await page.screenshot({path:`browser-screenshots/phone-${mode}-${width}x${height}.png`});
         }
       }

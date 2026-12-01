@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {settingsOptions} from '../settings-options.js';
+import {categories} from '../public/game-config.js';
 
 const secret='play-controls-test-seal-0123456789';
 async function server(){
@@ -33,13 +35,18 @@ test('HTTP validates strict bands and timer fields, publishes honest supply, and
     for(const phaseTimers of [null,[],{answer:'60'},{answer:1},{other:60}])await api('',null,{...base,mode:'moreless',count:3,phaseTimers},400);
     for(const seconds of [60,90,120])await api('',null,{...base,seconds},201);
     await api('',null,{...base,seconds:180},400);
-    await api('',null,{...base,mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'},400);
+    // NBA easy estimates were filled to five by the 30 November thin-cell batch C, so a
+    // five-question round is now honest there; a count above the offered round is not.
+    await api('',null,{...base,mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy',count:10},400);
+    const scarce=categories.filter(([id])=>id!=='mixed').map(([category])=>({category,...settingsOptions({mode:'soclose',category,format:'estimate',questionDifficulty:'easy'})}))
+      .find(options=>options.available>0&&options.available<5);
+    if(scarce)await api('',null,{...base,mode:'soclose',category:scarce.category,format:'estimate',questionDifficulty:'easy'},400);
     await api('',null,{...base,mode:'rare',count:3,rareScoring:'panel',questionDifficulty:'hard'},400);
     const options=await fetch(service.origin+'/api/settings-options?mode=soclose&category=sports&format=estimate&questionDifficulty=easy').then(r=>r.json());
-    assert.deepEqual(options.counts,[2]);assert.equal(options.available,2);
+    assert.deepEqual(options.counts,[5]);assert.equal(options.available,5);
     assert.ok(!JSON.stringify(options).includes('correct'));
-    const room=await create(api,{mode:'soclose',category:'sports',format:'estimate',count:2,questionDifficulty:'easy'});
-    for(let i=0;i<2;i++){
+    const room=await create(api,{mode:'soclose',category:'sports',format:'estimate',count:5,questionDifficulty:'easy'});
+    for(let i=0;i<5;i++){
       await room.advance();const current=await room.state();
       assert.equal(current.phase,'question');assert.equal(current.ends,0);assert.equal(current.scoring.bonus,0);
       assert.ok([1,2].includes(current.question.difficulty));assert.equal(current.question.correct,undefined);
@@ -48,7 +55,7 @@ test('HTTP validates strict bands and timer fields, publishes honest supply, and
     }
     await room.advance();assert.equal((await room.state()).phase,'finished');
     const finished=await room.state();await api(room.path+'/rematch',room.host,{sameGame:true,game:finished.game},204);
-    const rematch=await room.state();assert.equal(rematch.seconds,0);assert.equal(rematch.questionDifficulty,'easy');assert.equal(rematch.total,2);
+    const rematch=await room.state();assert.equal(rematch.seconds,0);assert.equal(rematch.questionDifficulty,'easy');assert.equal(rematch.total,5);
     const privateRoom=await create(api,{mode:'showdown',questionDifficulty:'hard',privateQuestions:true});
     await privateRoom.advance();
     for(const player of privateRoom.players){const view=await privateRoom.state(player.key);assert.ok([5,6].includes(view.question.difficulty));assert.equal(view.question.correct,undefined);}

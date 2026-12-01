@@ -9,6 +9,17 @@ export function isConnected(room, key, now = Date.now()) {
   return Boolean(liveConnection(room, key)) || (room.lastSeen.get(key) ?? 0) + reconnectWindow > now;
 }
 
+// Spot the Bluff and Sketch Sprint need three players connected to start a round (party audit, 30 November
+// 2026). A phone asleep for a moment used to end the whole match. Now the first Next while short holds the
+// game and says why; players who reconnect let it carry on; a deliberate second press (not a double tap)
+// ends the match, so the room is never stuck. Returns true while the game should hold.
+export const SHORT_HANDED_CONFIRM_MS = 3000;
+export function holdWhileShortHanded(room, party, needed, now = Date.now()) {
+  if (connectedPlayers(room).length >= needed) { party.shortSince = undefined; return false; }
+  if (party.shortSince === undefined) { party.shortSince = now; return true; }
+  return now - party.shortSince < SHORT_HANDED_CONFIRM_MS;
+}
+
 export function connectedPlayers(room) {
   const now = Date.now();
   return [...room.players.keys()].filter(key => isConnected(room, key, now));

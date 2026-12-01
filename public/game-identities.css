@@ -309,3 +309,6 @@ body.playing .game.player-only :is([data-action="advance"], [data-action="clock"
 .host-screen .debate-stage > .button {align-self:center;width:auto;min-width:12em;}
 .debate-stage [data-speaking="true"] {outline:3px solid #fff6e8;outline-offset:3px;}
 .host-screen .debate-stage .timer {font-size:clamp(20px,3vh,32px);font-variant-numeric:tabular-nums;}
+/* The cue and its timer wrap side by side, so on a 320px phone the timer never sits on top of the words. */
+.debate-stage .debate-cue {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35em .6em;}
+.debate-stage .debate-cue .timer {position:static;margin:0;flex:0 0 auto;}

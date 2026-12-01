@@ -102,3 +102,19 @@ test('everyone gives clues once (up to a cap), then the game ends; a stale or la
   assert.equal(big.room.count, SHADE_MAX_ROUNDS, 'a big room does not run all night');
   assert.equal(table(1).room.phase, 'finished', 'not enough players to play');
 });
+
+// Owner, 1 December 2026: no massive advantage for the clue-giver in a big room. Their round is capped at a
+// perfect guesser's nine; rooms of up to four players are unchanged.
+test('a big room cannot hand the clue-giver more than a perfect guesser\'s round', async () => {
+  const { SHADE_GIVER_CAP } = await import('../shade-game.js');
+  assert.equal(SHADE_GIVER_CAP, 9);
+  const { room, guess } = table(10);
+  const { giver, target } = room.party;
+  const others = [...room.players.keys()].filter(key => key !== giver);
+  // Every guess lands on the target or right beside it (each player's three guesses are different squares).
+  for (const square of [target, offset(target, 1, 0), offset(target, 0, 1)]) for (const key of others) guess(key, square);
+  assert.equal(room.phase, 'shade-reveal');
+  assert.equal(room.players.get(giver).score, 9, '27 guesses on or beside the target, capped at 9');
+  assert.equal(room.players.get(others[0]).score, 3 + 2 + 2, 'each guesser scores as before');
+  assert.equal(publicShade(room, 'host').result.giverPoints, 9);
+});

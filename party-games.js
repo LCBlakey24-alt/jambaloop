@@ -70,7 +70,10 @@ export {prompts as familyBluffPrompts};
 export const bluffPromptCount = prompts.length;
 // How long the TV shows the vote count before the bluffer is unmasked. The server holds the name back until then.
 const BLUFF_UNMASK_MS = process.env.BLUFF_UNMASK_MS === undefined ? 5000 : Math.max(0, Number(process.env.BLUFF_UNMASK_MS) || 0);
-export const bluffScores = Object.freeze({ spotted: 100, escaped: 100, fooled: 50 });
+// The bluffer's points for fooling players are capped at three players' worth (owner, 1 December 2026: no
+// massive advantage). Rooms of up to four players are unchanged; in a ten-player room the bluffer's best round
+// is 250 rather than 550 against 100 for a correct voter, and every guide line stays true up to the cap.
+export const bluffScores = Object.freeze({ spotted: 100, escaped: 100, fooled: 50, fooledCap: 150 });
 
 const random = list => list[randomInt(list.length)];
 
@@ -183,7 +186,8 @@ function advanceBluff(room,publish) {
     party.escaped=!party.caught&&party.votes.size>0&&party.replies.has(party.liar);
     // The bluffer scores for every player they fooled, and a bonus for getting away with it.
     party.fooled=party.replies.has(party.liar)?[...party.votes].filter(([key,vote])=>key!==party.liar&&vote!==liarId).length:0;
-    const bluffPoints=party.fooled*bluffScores.fooled+(party.escaped?bluffScores.escaped:0);
+    const bluffPoints=Math.min(party.fooled*bluffScores.fooled,bluffScores.fooledCap)+(party.escaped?bluffScores.escaped:0);
+    party.bluffPoints=bluffPoints;
     if(bluffPoints){
       party.earned.set(party.liar,(party.earned.get(party.liar)??0)+bluffPoints);
     }
@@ -485,6 +489,7 @@ export function publicParty(room, key) {
     unmaskIn: counted && !revealed ? Math.max(0, party.unmaskAt - Date.now()) : undefined,
     suspects: counted ? party.suspects : undefined,
     fooled: revealed ? party.fooled : undefined,
+    bluffPoints: revealed ? party.bluffPoints : undefined,
     titles: room.phase === 'finished' ? { eye: title('spotted'), bluffer: title('fooled') } : undefined,
     wrote: party.replies.has(key), voted: party.votes.has(key),
     submissions: writing ? party.replies.size : party.votes.size,

@@ -49,7 +49,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
       ${showTruth?`<div class="bluff-show-unmask ${party.caught?'is-caught':'is-escaped'}" role="status">
         ${face(liar)}<div><span>THE BLUFFER WAS</span><strong>${escape(party.liarName)}</strong>
         <small>${party.correctVotes} ${party.correctVotes===1?'player':'players'} spotted it · ${party.fooled??0} fooled${
-          (party.fooled??0)||party.escaped?` · +${(party.fooled??0)*50+(party.escaped?100:0)} for the bluffer`:''}</small></div>
+          party.bluffPoints?` · +${party.bluffPoints} for the bluffer`:''}</small></div>
         <b>${party.caught?'CAUGHT':'ESCAPED'}</b></div>`:''}
     </div>
     <div class="bluff-replies bluff-show-cards" role="list" aria-label="${showTruth?'Round replies and voting results':'Replies to vote on'}">
@@ -79,7 +79,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
         ${party.titles.eye?`<div><span>SHARPEST EYE</span><strong>${party.titles.eye.names.map(escape).join(' & ')}</strong><small>spotted the bluffer ${party.titles.eye.count} ${party.titles.eye.count===1?'time':'times'}</small></div>`:''}
         ${party.titles.bluffer?`<div><span>BEST BLUFFER</span><strong>${party.titles.bluffer.names.map(escape).join(' & ')}</strong><small>fooled ${party.titles.bluffer.count} ${party.titles.bluffer.count===1?'player':'players'}</small></div>`:''}
       </div>`:''}
-      <p>Spot the bluffer for +100. As the bluffer: +50 for every player you fool, and +100 if you escape.</p>
+      <p>Spot the bluffer for +100. As the bluffer: +50 for every player you fool (up to +150), and +100 if you escape.</p>
       <ol class="ranking bluff-show-standings">${players.map(p=>{
         const rank=players.findIndex(candidate=>candidate.score===p.score)+1;
         return `<li><span>${rank}. ${escape(p.name)}</span><strong>${p.score.toLocaleString()} pts</strong></li>`;

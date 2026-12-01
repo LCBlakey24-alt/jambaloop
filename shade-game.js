@@ -63,6 +63,8 @@ export function startShade(room, publish) {
   startRound(room, publish);
 }
 
+export const SHADE_GIVER_CAP = 9;
+
 function score(room) {
   const party = room.party;
   const rows = [];
@@ -78,6 +80,9 @@ function score(room) {
     party.earned.set(key, (party.earned.get(key) ?? 0) + points);
     rows.push({ id: player.id, name: player.name, avatar: player.avatar, points, marks });
   }
+  // Capped at a perfect guesser's round (3 clues × 3 points), so a big room cannot hand the clue-giver a runaway
+  // lead (owner, 1 December 2026). Rooms of up to four players are unchanged.
+  giverPoints = Math.min(giverPoints, SHADE_GIVER_CAP);
   const giver = room.players.get(party.giver);
   if (giver) { giver.score += giverPoints; party.earned.set(party.giver, (party.earned.get(party.giver) ?? 0) + giverPoints); }
   party.result = { target: party.target, rows: rows.sort((a, b) => b.points - a.points), giverPoints };

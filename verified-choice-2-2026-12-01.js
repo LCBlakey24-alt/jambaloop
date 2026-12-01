@@ -16,8 +16,8 @@ const choice = (id, difficulty, prompt, answer, distractors, source, evidence, s
     {distractors: Object.freeze(distractors), ...extra});
 const truth = (id, difficulty, prompt, answer, source, evidence, scope, extra) =>
   record(id, 'boolean', difficulty, prompt, answer, source, evidence, scope, extra);
-// Original calculations: no external fact, so no verification date.
-const derived = (working, scope) => ({status: 'derived', verifiedOn: undefined, derivation: working, factualScope: scope});
+// Original calculations: the cited page defines the method; the working is recorded.
+const derived = working => ({status: 'derived', derivation: working});
 
 const nobel = year => `https://www.nobelprize.org/prizes/literature/${year}/summary/`;
 const nobelFacts = 'https://www.nobelprize.org/prizes/facts/nobel-prize-facts/';
@@ -758,8 +758,89 @@ const language = [
     'Oxford Learner’s word origin: Old English tōth, of Germanic origin, related to Dutch tand and German Zahn.', 'Etymology'),
 ];
 
+const openstax = slug => `https://openstax.org/books/contemporary-mathematics/pages/${slug}`;
+const integers = openstax('3-2-the-integers');
+const rationals = openstax('3-4-rational-numbers');
+const percent = openstax('6-1-understanding-percent');
+const primes = openstax('3-1-prime-and-composite-numbers');
+const polygons = openstax('10-4-polygons-perimeter-and-circumference');
+const sum = (id, difficulty, prompt, answer, distractors, source, working, scope) =>
+  choice(id, difficulty, prompt, answer, distractors, source, `Original calculation: ${working}.`, scope, derived(working));
+const fact = (id, difficulty, prompt, answer, source, working, scope) =>
+  truth(id, difficulty, prompt, answer, source, `Original calculation: ${working}.`, scope, derived(working));
+
+const maths = [
+  // Easy multiple choice (original calculations)
+  sum('mc2-maths-eight-plus-seven', 1, 'What is 8 + 7?', '15', ['14', '16', '25'], integers, '8 + 7 = 15', 'Whole-number addition'),
+  sum('mc2-maths-twenty-minus-six', 1, 'What is 20 − 6?', '14', ['16', '24', '26'], integers, '20 − 6 = 14', 'Whole-number subtraction'),
+  sum('mc2-maths-three-triangles-sides', 2, 'How many sides do three triangles have altogether?', '9', ['3', '6', '8'], polygons, '3 × 3 = 9', 'Straight sides of separate triangles'),
+  sum('mc2-maths-double-twelve', 1, 'What is double 12?', '24', ['6', '22', '26'], integers, '12 × 2 = 24', 'Doubling'),
+  sum('mc2-maths-five-fours', 1, 'What is 5 × 4?', '20', ['9', '15', '16'], integers, '5 × 4 = 20', 'Times tables'),
+  sum('mc2-maths-half-eighteen', 2, 'What is half of 18?', '9', ['7', '12', '18'], rationals, '18 ÷ 2 = 9', 'Halving'),
+  sum('mc2-maths-three-four-five', 1, 'What is 3 + 4 + 5?', '12', ['13', '15', '20'], integers, '3 + 4 + 5 = 12', 'Whole-number addition'),
+  sum('mc2-maths-five-bikes-wheels', 1, 'A bike has 2 wheels. How many wheels do 5 bikes have?', '10', ['2', '7', '12'], integers, '5 × 2 = 10', 'Ordinary two-wheeled bicycles'),
+  sum('mc2-maths-hundred-minus-one', 1, 'What is 100 − 1?', '99', ['9', '89', '90'], integers, '100 − 1 = 99', 'Whole-number subtraction'),
+  sum('mc2-maths-ten-tens', 2, 'What is 10 × 10?', '100', ['20', '110', '1,000'], integers, '10 × 10 = 100', 'Times tables'),
+  sum('mc2-maths-quarter-forty', 2, 'What is a quarter of 40?', '10', ['20', '25', '36'], rationals, '40 ÷ 4 = 10', 'Fractions of an amount'),
+  sum('mc2-maths-thirty-plus-forty', 2, 'What is 30 + 40?', '70', ['10', '50', '75'], integers, '30 + 40 = 70', 'Adding tens'),
+  // Hard multiple choice (original calculations)
+  sum('mc2-maths-fifteen-percent-eighty', 5, 'What is 15% of 80?', '12', ['8', '15', '20'], percent, '0.15 × 80 = 12', 'Percentages'),
+  sum('mc2-maths-pentagon-angles', 5, 'What do the interior angles of a pentagon add up to?', '540 degrees', ['600 degrees', '720 degrees', '900 degrees'], polygons,
+    '(5 − 2) × 180 = 540', 'Any simple pentagon'),
+  sum('mc2-maths-hexagon-diagonals', 6, 'How many diagonals does a hexagon have?', '9', ['3', '6', '8'], polygons,
+    '6 × (6 − 3) ÷ 2 = 9', 'Any convex hexagon'),
+  sum('mc2-maths-lcm-six-eight', 5, 'What is the lowest common multiple of 6 and 8?', '24', ['12', '48', '96'], primes,
+    'multiples of 8: 8, 16, 24; 24 is the first that 6 also divides', 'Positive whole numbers'),
+  sum('mc2-maths-hcf-36-48', 5, 'What is the highest common factor of 36 and 48?', '12', ['4', '6', '8'], primes,
+    '36 = 2² × 3², 48 = 2⁴ × 3, so the HCF is 2² × 3 = 12', 'Positive whole numbers'),
+  sum('mc2-maths-two-to-eight', 5, 'What is 2 to the power of 8?', '256', ['264', '288', '384'], openstax('3-8-exponents'),
+    '2⁸ = 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256', 'Powers of two'),
+  sum('mc2-maths-root-225', 5, 'What is the square root of 225?', '15', ['5', '14', '16'], openstax('3-5-irrational-numbers'),
+    '15 × 15 = 225', 'Positive square root'),
+  sum('mc2-maths-point-two-times-point-three', 6, 'What is 0.2 × 0.3?', '0.06', ['0.5', '0.6', '6'], rationals,
+    '2 × 3 = 6 with two decimal places, so 0.06', 'Decimal multiplication'),
+  sum('mc2-maths-seven-eighths-percent', 6, 'What is seven eighths written as a percentage?', '87.5%', ['78%', '85%', '90%'], percent,
+    '7 ÷ 8 = 0.875 = 87.5%', 'Fraction to percentage'),
+  sum('mc2-maths-half-price-original', 5, 'After a 50% reduction a shirt costs £25. What was the original price?', '£50', ['£12.50', '£40', '£75'], percent,
+    '£25 is half the original, so £25 × 2 = £50', 'Single percentage reduction'),
+  sum('mc2-maths-mean-four-numbers', 5, 'What is the mean of 3, 7, 8 and 14?', '8', ['7', '16', '32'], openstax('8-3-mean-median-and-mode'),
+    '(3 + 7 + 8 + 14) ÷ 4 = 32 ÷ 4 = 8', 'Arithmetic mean'),
+  sum('mc2-maths-median-five-numbers', 5, 'What is the median of 2, 9, 4, 11 and 6?', '6', ['2', '4', '6.4'], openstax('8-3-mean-median-and-mode'),
+    'in order 2, 4, 6, 9, 11; the middle value is 6 (the mean would be 6.4)', 'Median of an odd-sized list'),
+  sum('mc2-maths-seconds-in-day', 6, 'How many seconds are there in one day of 24 hours?', '86,400', ['3,600', '8,640', '36,000'], integers,
+    '24 × 60 × 60 = 86,400', 'A 24-hour day; leap seconds excluded'),
+  sum('mc2-maths-fraction-sum', 5, 'What is three quarters plus one eighth?', 'Seven eighths', ['Four twelfths', 'Four eighths', 'Five eighths'], rationals,
+    '3/4 + 1/8 = 6/8 + 1/8 = 7/8', 'Adding fractions'),
+  sum('mc2-maths-negative-sum', 5, 'What is −8 + 3?', '−5', ['−11', '5', '11'], integers, '−8 + 3 = −5', 'Integer addition'),
+  sum('mc2-maths-triangle-area', 5, 'What is the area of a triangle with a base of 10 cm and a height of 6 cm?', '30 cm²', ['16 cm²', '60 cm²', '600 cm²'], openstax('10-6-area'),
+    '½ × 10 × 6 = 30', 'Area of a triangle'),
+  sum('mc2-maths-circumference', 6, 'Using π = 3.14, what is the circumference of a circle with a diameter of 10 cm?', '31.4 cm', ['3.14 cm', '15.7 cm', '20 cm'], polygons,
+    '3.14 × 10 = 31.4', 'Circumference = π × diameter'),
+  sum('mc2-maths-prism-edges', 5, 'How many edges does a triangular prism have?', '9', ['5', '14', '20'], openstax('10-7-volume-and-surface-area'),
+    'two triangles give 3 + 3 edges, plus 3 edges joining them: 9', 'A triangular prism'),
+  sum('mc2-maths-twelve-point-five-percent', 6, 'What is 12.5% of 64?', '8', ['16', '18', '32'], percent, '64 ÷ 8 = 8, since 12.5% is one eighth', 'Percentages'),
+  sum('mc2-maths-which-prime', 5, 'Which of these numbers is prime?', '53', ['9', '51', '57'], primes,
+    '9 = 3 × 3, 51 = 3 × 17 and 57 = 3 × 19; 53 has no factor between 2 and 7', 'Whole numbers'),
+  sum('mc2-maths-million-divided', 6, 'What is 1,000,000 divided by 250?', '4,000', ['250', '400', '2,500'], integers,
+    '1,000,000 ÷ 250 = 4,000, because 250 × 4 = 1,000', 'Whole-number division'),
+  // True/false (original calculations)
+  fact('mc2-maths-double-eight', 1, 'Double 8 is 16.', true, integers, '8 × 2 = 16', 'Doubling'),
+  fact('mc2-maths-hexagon-angle', 5, 'Each interior angle of a regular hexagon is 120 degrees.', true, polygons,
+    '(6 − 2) × 180 ÷ 6 = 120', 'Regular hexagon'),
+  fact('mc2-maths-point-one-squared', 5, '0.1 × 0.1 = 0.01.', true, rationals, '1 × 1 = 1 with two decimal places, so 0.01', 'Decimal multiplication'),
+  fact('mc2-maths-lcm-four-ten', 5, 'The lowest common multiple of 4 and 10 is 40.', false, primes,
+    'multiples of 10: 10, 20; 4 divides 20, so the LCM is 20', 'Positive whole numbers'),
+  fact('mc2-maths-square-pyramid-faces', 5, 'A square-based pyramid has five faces.', true, openstax('10-7-volume-and-surface-area'),
+    'one square base + four triangles = 5', 'A square-based pyramid'),
+  fact('mc2-maths-three-fifths', 5, 'Three fifths is greater than 0.65.', false, rationals, '3 ÷ 5 = 0.6, which is less than 0.65', 'Comparing a fraction and a decimal'),
+  fact('mc2-maths-first-five-odds', 6, 'The first five odd numbers add up to 25.', true, openstax('3-10-arithmetic-sequences'),
+    '1 + 3 + 5 + 7 + 9 = 25', 'Positive odd numbers from 1'),
+  fact('mc2-maths-two-obtuse', 6, 'A triangle can have two obtuse angles.', false, openstax('10-3-triangles'),
+    'two angles over 90° already exceed 180°, the total for any triangle', 'Flat (Euclidean) triangles'),
+];
+
 // NEXT-TOPIC
 
-const packs = {books, technology, art, games, animals, space, language};
+const packs = {books, technology, art, games, animals, space, language, maths};
 export const reviewedChoiceDepth2 = Object.freeze(Object.fromEntries(
   Object.entries(packs).map(([topic, entries]) => [topic, Object.freeze(entries)])));

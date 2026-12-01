@@ -271,7 +271,83 @@ const general = [
     'GOV.UK: “All births in England, Wales and Northern Ireland must be registered within 42 days of the child being born.”', 'Birth registration in England and Wales'),
 ];
 
-export const reviewedChoiceDepthOne = {science, general};
+// Geography
+const worldBank = code => `https://api.worldbank.org/v2/country/${code}?format=json`;
+const noaa = fact => `https://oceanservice.noaa.gov/facts/${fact}.html`;
+const ukExtremes = 'https://www.metoffice.gov.uk/research/climate/maps-and-data/uk-climate-extremes';
+const capital = (id, difficulty, country, code, answer, distractors, note) =>
+  choice(id, difficulty, `What is the official capital of ${country}?`, answer, distractors, worldBank(code),
+    `World Bank country record ${code}: capitalCity ${note}.`, `National capital of ${country}`);
+
+const geography = [
+  // Hard multiple choice
+  capital('mc1-geo-capital-kazakhstan', 5, 'Kazakhstan', 'KAZ', 'Astana', ['Almaty', 'Bishkek', 'Tashkent'], 'Astana'),
+  capital('mc1-geo-capital-nigeria', 5, 'Nigeria', 'NGA', 'Abuja', ['Lagos', 'Kano', 'Ibadan'], 'Abuja'),
+  capital('mc1-geo-capital-tanzania', 6, 'Tanzania', 'TZA', 'Dodoma', ['Dar es Salaam', 'Arusha', 'Mwanza'], 'Dodoma'),
+  capital('mc1-geo-capital-myanmar', 6, 'Myanmar', 'MMR', 'Naypyidaw', ['Yangon', 'Mandalay', 'Bago'], 'Naypyidaw'),
+  capital('mc1-geo-capital-pakistan', 5, 'Pakistan', 'PAK', 'Islamabad', ['Karachi', 'Lahore', 'Rawalpindi'], 'Islamabad'),
+  capital('mc1-geo-capital-bhutan', 6, 'Bhutan', 'BTN', 'Thimphu', ['Paro', 'Kathmandu', 'Lhasa'], 'Thimphu'),
+  capital('mc1-geo-capital-paraguay', 5, 'Paraguay', 'PRY', 'Asunción', ['Montevideo', 'Córdoba', 'Rosario'], 'Asuncion'),
+  capital('mc1-geo-capital-slovenia', 5, 'Slovenia', 'SVN', 'Ljubljana', ['Zagreb', 'Bratislava', 'Maribor'], 'Ljubljana'),
+  capital('mc1-geo-capital-georgia', 5, 'Georgia, the country in the Caucasus', 'GEO', 'Tbilisi', ['Yerevan', 'Baku', 'Batumi'], 'Tbilisi'),
+  capital('mc1-geo-capital-botswana', 6, 'Botswana', 'BWA', 'Gaborone', ['Windhoek', 'Francistown', 'Lusaka'], 'Gaborone'),
+  capital('mc1-geo-capital-eritrea', 6, 'Eritrea', 'ERI', 'Asmara', ['Addis Ababa', 'Djibouti', 'Massawa'], 'Asmara'),
+  choice('mc1-geo-fundy-tides', 5, 'Which bay, between New Brunswick and Nova Scotia, has the highest tides in the world?',
+    'The Bay of Fundy', ['Hudson Bay', 'The Bay of Biscay', 'Chesapeake Bay'], noaa('highesttide'),
+    'NOAA: “The highest tides in the world can be found in Canada at the Bay of Fundy, which separates New Brunswick from Nova Scotia.”', 'Tidal range'),
+  choice('mc1-geo-coningsby-2022', 5, 'In which Lincolnshire place did the UK record 40.3 °C on 19 July 2022?',
+    'Coningsby', ['Skegness', 'Grantham', 'Boston'], ukExtremes,
+    'Met Office UK climate extremes: England, 40.3 °C, 19 July 2022, Coningsby (Lincolnshire).', 'Highest daily maximum temperature, 19 July 2022'),
+  choice('mc1-geo-altnaharra-cold', 6, 'As of 2026, Braemar shares the UK’s lowest temperature record, −27.2 °C, with which Highland place?',
+    'Altnaharra', ['Aviemore', 'Dalwhinnie', 'Tomintoul'], ukExtremes,
+    'Met Office UK climate extremes: −27.2 °C at Braemar in 1895 and 1982, and at Altnaharra (Highland) on 30 December 1995.', 'Lowest daily minimum temperature records, checked 1 December 2026', edition),
+  choice('mc1-geo-honister-rain', 6, 'Where in Cumbria did the UK’s highest 24-hour rainfall, 341.4 mm, fall in December 2015?',
+    'Honister Pass', ['Keswick', 'Kendal', 'Ambleside'], ukExtremes,
+    'Met Office: the highest total for any 24-hour period is 341.4 mm on 4–5 December 2015 at Honister Pass (Cumbria).', 'Any 24-hour period, December 2015'),
+  choice('mc1-geo-haar', 5, 'What is the local name for the coastal fog that rolls in from the North Sea onto the UK’s east coast?',
+    'Haar', ['Smog', 'Squall', 'Mizzle'], met('types-of-weather/fog'),
+    'Met Office: coastal fog is frequent along the UK’s east coast in spring and summer, “known locally as Haar”.', 'East-coast advection fog in the UK'),
+  // Medium multiple choice
+  choice('mc1-geo-southern-ocean-newest', 4, 'Which is the “newest” named ocean, now recognised by most countries as the fifth?',
+    'The Southern Ocean', ['The Arctic Ocean', 'The Indian Ocean', 'The Atlantic Ocean'], noaa('howmanyoceans'),
+    'NOAA: most countries now recognise the Southern (Antarctic) Ocean as the fifth; it is the “newest” named ocean.', 'Named ocean regions'),
+  choice('mc1-geo-bermuda-triangle-ocean', 3, 'The Bermuda Triangle lies in which ocean?',
+    'The Atlantic Ocean', ['The Pacific Ocean', 'The Indian Ocean', 'The Arctic Ocean'], noaa('bermudatri'),
+    'NOAA: the Bermuda Triangle is a region in the western part of the North Atlantic Ocean.', 'Location of the Bermuda Triangle'),
+  choice('mc1-geo-snowiest-nation', 3, 'Which UK nation has the most days with snow lying on the ground, on average?',
+    'Scotland', ['Wales', 'England', 'Northern Ireland'], met('types-of-weather/snow'),
+    'Met Office: “Scotland sees the most snow on the ground, with 23.0 days on average a year” (1991–2020).', '1991–2020 averages'),
+  choice('mc1-geo-atlantic-hurricane', 3, 'What is a tropical cyclone called when it forms over the Atlantic Ocean?',
+    'A hurricane', ['A typhoon', 'A monsoon', 'A tornado'], met('types-of-weather/hurricanes'),
+    'Met Office: hurricane is the name for a tropical cyclone that forms in the Atlantic or eastern Pacific.', 'Atlantic tropical cyclones'),
+  // True or false
+  truth('mc1-geo-tf-ocean-most-water', 2, 'Most of Earth’s water is in the ocean.', true, noaa('oceanwater'),
+    'NOAA: about 97 per cent of the Earth’s water can be found in the ocean.', 'Earth’s water'),
+  truth('mc1-geo-tf-gulf-stream-atlantic', 2, 'The Gulf Stream flows in the Atlantic Ocean.', true, noaa('gulfstreamspeed'),
+    'NOAA: the Gulf Stream is a warm current in the western North Atlantic that flows north-east across the Atlantic.', 'Gulf Stream'),
+  truth('mc1-geo-tf-hurricanes-polar', 2, 'Hurricanes form over cold polar seas.', false, met('types-of-weather/hurricanes'),
+    'Met Office: they form over tropical or sub-tropical oceans and need high sea temperatures.', 'Hurricane formation'),
+  truth('mc1-geo-tf-tsunami-causes', 3, 'Tsunamis can be caused by undersea earthquakes.', true, noaa('tsunami'),
+    'NOAA: “Tsunamis are giant waves caused by earthquakes or volcanic eruptions under the sea.”', 'Tsunami causes'),
+  truth('mc1-geo-tf-gulf-stream-cold', 4, 'The Gulf Stream is a cold ocean current.', false, noaa('gulfstreamspeed'),
+    'NOAA: “The Gulf Stream is an intense, warm ocean current in the western North Atlantic Ocean.”', 'Gulf Stream'),
+  truth('mc1-geo-tf-storms-land-sea', 4, 'Thunderstorms happen more often over the oceans than over land.', false, met('types-of-weather/thunder-and-lightning'),
+    'Met Office: “Landmasses, therefore, experience more storms than the oceans.”', 'Global thunderstorm frequency'),
+  truth('mc1-geo-tf-ocean-depth', 5, 'The average depth of the ocean is less than 1,000 metres.', false, noaa('oceandepth'),
+    'NOAA: “The average depth of the ocean is about 3,682 meters.”', 'Global mean ocean depth'),
+  truth('mc1-geo-tf-anchorage-tides', 6, 'The highest tides in the United States are found near Anchorage, Alaska.', true, noaa('highesttide'),
+    'NOAA: the highest US tides are near Anchorage, with tidal ranges averaging around 30 feet.', 'United States tidal range'),
+  truth('mc1-geo-tf-challenger-atlantic', 5, 'The Challenger Deep, the deepest known part of the ocean, is in the Atlantic.', false, noaa('oceandepth'),
+    'NOAA: Challenger Deep lies beneath the western Pacific at the southern end of the Mariana Trench.', 'Deepest point of the ocean'),
+  truth('mc1-geo-tf-wales-2022', 6, 'Wales set its highest temperature record, 37.1 °C, in July 2022.', true, ukExtremes,
+    'Met Office: Wales, 37.1 °C, 18 July 2022, Hawarden Airport (Flintshire).', 'Wales’s highest daily maximum temperature'),
+  truth('mc1-geo-tf-gulf-stream-rivers', 6, 'The Gulf Stream carries more water than all of the world’s rivers combined.', true, noaa('gulfstreamspeed'),
+    'NOAA: “The Gulf Stream transports an amount of water greater than that carried by all of the world’s rivers combined.”', 'Gulf Stream transport'),
+  truth('mc1-geo-tf-gulf-stream-speed', 6, 'The Gulf Stream’s average speed is about 40 miles per hour.', false, noaa('gulfstreamspeed'),
+    'NOAA: “The average speed of the Gulf Stream, however, is four miles per hour.”', 'Gulf Stream speed'),
+];
+
+export const reviewedChoiceDepthOne = {science, general, geography};
 
 for (const entries of Object.values(reviewedChoiceDepthOne)) Object.freeze(entries);
 Object.freeze(reviewedChoiceDepthOne);

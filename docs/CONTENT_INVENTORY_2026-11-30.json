@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T12:55:11.499Z",
+  "generatedAt": "2026-12-01T13:19:42.116Z",
   "countingRules": [
     "Family and After Hours are separate selectable editions.",
     "Prompt/card text is normalised for case, punctuation and spacing; similar ideas still require editorial review.",
@@ -224,16 +224,16 @@
   "factual": {
     "sharedTrivia": {
       "choice": {
-        "allLevels": 1568,
-        "easy": 519,
-        "medium": 528,
-        "hard": 523
+        "allLevels": 1594,
+        "easy": 525,
+        "medium": 531,
+        "hard": 540
       },
       "boolean": {
-        "allLevels": 778,
-        "easy": 260,
-        "medium": 260,
-        "hard": 258
+        "allLevels": 793,
+        "easy": 264,
+        "medium": 264,
+        "hard": 265
       },
       "estimate": {
         "allLevels": 510,
@@ -248,10 +248,10 @@
         "hard": 170
       },
       "mixed": {
-        "allLevels": 3367,
-        "easy": 1122,
-        "medium": 1127,
-        "hard": 1121
+        "allLevels": 3408,
+        "easy": 1132,
+        "medium": 1134,
+        "hard": 1145
       }
     },
     "soCloseAndWayOff": {

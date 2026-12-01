@@ -11,24 +11,25 @@ Detailed records:
 
 ## Questions
 
-All 26 named quiz topics now have at least **30 multiple-choice and 15 true/false questions in every difficulty band**. This is measured through the real selector, `settingsOptions`. Sports was filled by a third pack (SPORTS_PENDING).
+All 26 named quiz topics now have at least **30 multiple-choice and 15 true/false questions in every difficulty band**. This is measured through the real selector, `settingsOptions`. Sports was filled by a third pack ([record](CHOICE_DEPTH_2026-12-01_SPORTS.md)): 41 records, taking it from 25/30/14 multiple choice and 12/12/9 true/false to 31/33/31 and 16/16/16.
 
-- **713 new records** in two packs:
+- **754 new records** in three packs:
   - Part 1 has 369 records: 238 multiple choice and 131 true/false.
   - Part 2 has 344 records: 242 multiple choice and 102 true/false.
+  - Sports has 41 records: 26 multiple choice and 15 true/false.
 - **Provenance:**
-  - 672 records were checked against an official page on 1 December 2026.
+  - 713 records were checked against an official page on 1 December 2026.
   - 41 are original maths calculations with their working recorded.
   - None relies on Wikipedia alone.
   - Facts that could not be verified were left out and are listed in each record.
 - **Changeable answers** carry an as-of date. The July 2026 UK government changes, with Andy Burnham as Prime Minister and John Healey as Chancellor from 20 July 2026, were re-confirmed against the GOV.UK content API while integrating.
-- **Board Race** keeps each level-6 pool within one 12-question board, so 50 of the hardest new records are graded 5 rather than 6. Both grades are Hard.
+- **Board Race** keeps each level-6 pool within one 12-question board, so where a level-6 pool would have overflowed, the hardest new records are graded 5 rather than 6. Both grades are Hard.
 
 | Mixed Bag pool (selector-deduplicated) | Morning | Now |
 |---|---:|---:|
-| Multiple choice, easy/medium/hard | 1,148 (450/461/239) | **1,568 (519/528/523)** |
-| True/false, easy/medium/hard | 580 (220/211/149) | **778 (260/260/258)** |
-| Shared trivia, all formats | 2,749 | **3,367** |
+| Multiple choice, easy/medium/hard | 1,148 (450/461/239) | **1,594 (525/531/540)** |
+| True/false, easy/medium/hard | 580 (220/211/149) | **793 (264/264/265)** |
+| Shared trivia, all formats | 2,749 | **3,408** |
 
 ## Better sources
 
@@ -73,7 +74,7 @@ The house rules apply, and the Family banks are unchanged. Fifteen drafts were c
 
 ## Verification
 
-- **Unit and integration tests:** `npm test` on the integrated branch passes **1,181 / 1,181**.
+- **Unit and integration tests:** `npm test` on the integrated branch passes **1,189 / 1,189**.
 - **Browser checks:** `screen-phases`, `play-controls` and `host-reactions` all pass against a local server.
 - **CI, merge and Render:** recorded in the pull request.
 - **Content dates:** `factsCheckedOn` stays 27 November 2026, because these are bounded additions, not a whole-library review.

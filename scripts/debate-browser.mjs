@@ -46,7 +46,7 @@ try{
  }
  let s=await api(path,host);
  for(const page of [tv,...seats.map(seat=>seat.page)]){
-   await page.getByText('Debates updated 30 November 2026',{exact:true}).waitFor();
+   await page.getByText('Debates updated 1 December 2026',{exact:true}).waitFor();
    assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
  }
  await tv.screenshot({path:captureDir+'/floor-time-updated-lobby.png'});

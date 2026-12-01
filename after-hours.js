@@ -17,6 +17,7 @@ import { depthPunchlines, depthBlanks, depthCards, depthBluffs,
   depthSamePage } from './after-hours-depth-2026-11-30.js';
 import { depth2Punchlines, depth2Blanks, depth2Cards, depth2Bluffs,
   depth2SamePage, adultDebateDepth2 } from './after-hours-depth-2026-12-01.js';
+import {adultDebateDepth3} from './after-hours-depth-2026-12-01d.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -519,4 +520,5 @@ export const afterHoursDebates = Object.freeze([
   ...adultLifeDebates,
   ...adultDebateDepth,
   ...adultDebateDepth2,
+  ...adultDebateDepth3,
 ]);

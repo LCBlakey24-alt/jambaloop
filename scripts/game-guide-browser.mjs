@@ -95,7 +95,9 @@ try {
   const bankTvContext = await browser.newContext({viewport:{width:1280,height:720}});
   const bankPhoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const bankMediaRequests = [];
-  const unavailableBankMedia = /\/(?:videos\/bank\.(?:mp4|jpg|vtt)|audio\/(?:duo\/(?:guide-)?bank|narrator\/bank|music\/game-bank|sfx\/sting-bank)\.mp3)$/;
+  // Bank's guide, intro, theme and sting were recorded on 1 December 2026 (docs/ELEVENLABS_BATCH_2026-12-01.md);
+  // it still has no film or narrator clip, so those must never be requested.
+  const unavailableBankMedia = /\/(?:videos\/bank\.(?:mp4|jpg|vtt)|audio\/narrator\/bank\.mp3)$/;
   for (const [context, key, hostRole] of [[bankTvContext, bankRoom.host, true], [bankPhoneContext, bankPlayer.key, false]]) {
     context.on('request', request => { if (unavailableBankMedia.test(new URL(request.url()).pathname)) bankMediaRequests.push(request.url()); });
     await context.addInitScript(({code,key,host}) => sessionStorage.setItem('quizmas-session', JSON.stringify({code,key,host})), {code:bankRoom.code,key,host:hostRole});

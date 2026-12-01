@@ -28,8 +28,9 @@ try{
     return {tv,advance};
   };
   const loud=await run(true);
-  await loud.tv.locator('.duo-caption').waitFor({timeout:6000});
-  assert.match(await loud.tv.locator('.duo-caption').innerText(),/Nobody got that one|Not a single one|clean sweep/i);
+  // Since 1 December the hosts may open question one with a kick-off line first; the reaction waits its turn in
+  // the queue (no overlapping audio), so wait for it rather than reading the first caption.
+  await loud.tv.waitForFunction(()=>/Nobody got that one|Not a single one|clean sweep/i.test(document.querySelector('.duo-caption')?.innerText??''),null,{timeout:25000});
   console.log('PASS: a host reacts when nobody is right');
   await loud.tv.locator('.duo-caption').waitFor({state:'detached',timeout:15000});
   await loud.advance();await loud.advance();await loud.advance();

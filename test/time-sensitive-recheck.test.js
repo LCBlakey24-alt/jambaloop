@@ -21,7 +21,7 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 // A prompt is self-dating when it names a year, a season such as 2025–26, or an as-of date.
 const datedPrompt = /\b(1[0-9]{3}|20[0-9]{2})\b|\bas of\b/i;
 // Strong signals that an answer depends on who currently holds a record, title or place.
-const currentHolder = /\b(current|currently|reigning|incumbent|(?<!to )latest|newest|nowadays|(?:so far|to date)(?=[?.,!])|all-time|world record|(?:has |have )?won (?:the )?most|more \w+ cups|holds? the [^?.]*record|share the record|last (?:win|won)|the most (?:men’s |women’s )?(?:world cups|stanley cups|super bowls|olympic|titles|medals|championships|constructors|times|gold))/i;
+const currentHolder = /\b(current|currently|reigning|incumbent|(?<!to )latest(?! first)|newest|nowadays|(?:so far|to date)(?=[?.,!])|all-time|world record|(?:has |have )?won (?:the )?most|more \w+ cups|holds? the [^?.]*record|share the record|last (?:win|won)|the most (?:men’s |women’s )?(?:world cups|stanley cups|super bowls|olympic|titles|medals|championships|constructors|times|gold))/i;
 
 const answerText = question => question.type === 'boolean' ? String(question.correct === 0)
   : question.type === 'estimate' ? `${question.correct} ${question.unit}`

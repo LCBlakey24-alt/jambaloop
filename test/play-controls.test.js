@@ -44,13 +44,16 @@ test('So Close filters preferred measurements and fallback without escaping a th
     assert.ok(all.every(row=>inQuestionBand(row.difficulty,band)));
     assert.ok(makeSoCloseQuestions('mixed',15,new Set(all.map(row=>row.prompt)),false,band).every(row=>inQuestionBand(row.difficulty,band)));
   }
-  // The formerly empty NBA easy band holds five reviewed estimates since the
-  // 30 November thin-cell batch C; asking for more must still stay in band.
-  const nbaEasy=makeSoCloseQuestions('nba',10,new Set(),false,'easy');
-  assert.equal(nbaEasy.length,5,'the formerly empty band now contains five reviewed estimates');
+  // The formerly empty NBA easy band holds reviewed estimates since the 30 November
+  // thin-cell batch C (five) and depth batch 2 (ten). Asking for more than the live
+  // supply must still stay in band, without duplicates.
+  const nbaEasySupply=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'}).available;
+  assert.ok(nbaEasySupply>=10,'the formerly empty band now holds at least ten reviewed estimates');
+  const nbaEasy=makeSoCloseQuestions('nba',nbaEasySupply+5,new Set(),false,'easy');
+  assert.equal(nbaEasy.length,nbaEasySupply,'the draw returns exactly the live supply');
   assert.ok(nbaEasy.every(row=>row.category==='nba'&&inQuestionBand(row.difficulty,'easy')));
-  assert.equal(new Set(nbaEasy.map(row=>row.prompt)).size,5,'asking for ten must not duplicate or escape the band');
-  const nbaReplay=makeSoCloseQuestions('nba',10,new Set(nbaEasy.map(row=>row.prompt)),false,'easy');
+  assert.equal(new Set(nbaEasy.map(row=>row.prompt)).size,nbaEasySupply,'asking for more must not duplicate or escape the band');
+  const nbaReplay=makeSoCloseQuestions('nba',nbaEasySupply+5,new Set(nbaEasy.map(row=>row.prompt)),false,'easy');
   assert.deepEqual(new Set(nbaReplay.map(row=>row.prompt)),new Set(nbaEasy.map(row=>row.prompt)),'exhaustion stays in the same band');
   assert.deepEqual(settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'}).counts,[5]);
   const nbaSettings=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});

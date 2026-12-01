@@ -43,7 +43,10 @@ test('HTTP validates strict bands and timer fields, publishes honest supply, and
     if(scarce)await api('',null,{...base,mode:'soclose',category:scarce.category,format:'estimate',questionDifficulty:'easy'},400);
     await api('',null,{...base,mode:'rare',count:3,rareScoring:'panel',questionDifficulty:'hard'},400);
     const options=await fetch(service.origin+'/api/settings-options?mode=soclose&category=sports&format=estimate&questionDifficulty=easy').then(r=>r.json());
-    assert.deepEqual(options.counts,[5]);assert.equal(options.available,5);
+    // Live supply (ten since depth batch 2); the offered round length stays capped by it.
+    const sportsEasy=settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'});
+    assert.deepEqual(options.counts,sportsEasy.counts);assert.equal(options.available,sportsEasy.available);
+    assert.ok(options.available>=5);assert.ok(options.counts.every(count=>count<=options.available));assert.ok(options.counts.includes(5));
     assert.ok(!JSON.stringify(options).includes('correct'));
     const room=await create(api,{mode:'soclose',category:'sports',format:'estimate',count:5,questionDifficulty:'easy'});
     for(let i=0;i<5;i++){

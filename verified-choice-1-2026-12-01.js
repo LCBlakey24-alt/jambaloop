@@ -670,7 +670,91 @@ const history = [
     'GOV.UK: “Walpole refused the property as a personal gift”, asking that it serve future First Lords of the Treasury.', 'No. 10 as an official residence'),
 ];
 
-export const reviewedChoiceDepthOne = {science, general, geography, food, music, history};
+// Entertainment: the BBC’s own “100 objects” history of its programmes.
+const bbcObjects = 'https://www.bbc.com/historyofthebbc/bbc-100/100-objects/';
+const bbc = (id, difficulty, prompt, answer, distractors, evidence, scope) =>
+  choice(id, difficulty, prompt, answer, distractors, bbcObjects, `History of the BBC, 100 objects: ${evidence}`, scope);
+const bbcTruth = (id, difficulty, prompt, answer, evidence, scope) =>
+  truth(id, difficulty, prompt, answer, bbcObjects, `History of the BBC, 100 objects: ${evidence}`, scope);
+
+const entertainment = [
+  // Hard multiple choice
+  bbc('mc1-ent-bbc-selfridges', 5, 'The BBC’s first radio station began broadcasting in 1922 from a transmitter on the roof of which London store?',
+    'Selfridges', ['Harrods', 'Liberty', 'Fortnum & Mason'], 'the first station broadcast in 1922 “from a transmitter on the roof of Selfridges department store”.', 'BBC radio, 1922'),
+  bbc('mc1-ent-our-world', 5, 'The Beatles’ “All You Need Is Love” was commissioned by the BBC for which 1967 international satellite broadcast?',
+    'Our World', ['Live Aid', 'Top of the Pops', 'Ready Steady Go!'], 'the song “was commissioned by the BBC for its contribution to the international satellite show Our World”.', '1967 broadcast'),
+  bbc('mc1-ent-gordon-gopher', 6, 'Which puppet did Children’s BBC recruit as a presenter in 1985?',
+    'Gordon the Gopher', ['Edd the Duck', 'Basil Brush', 'Sooty'], '“In 1985 Children’s BBC recruited a new presenter – a puppet! It was the loveable Gordon the Gopher.”', 'Children’s BBC, 1985'),
+  bbc('mc1-ent-charlie-fairhead', 6, 'In Casualty, first seen in 1986, which character did Derek Thompson play?',
+    'Charlie Fairhead', ['Josh Griffiths', 'Megan Roach', 'Lisa Duffin'], 'the scrubs “belonged to Charlie Fairhead, played by Derek Thompson in the long running medical drama Casualty - first seen in 1986”.', 'Casualty'),
+  bbc('mc1-ent-evelyn-dove', 6, 'Who was the first black female singer to perform on BBC Radio, in the 1920s?',
+    'Evelyn Dove', ['Shirley Bassey', 'Cleo Laine', 'Joan Armatrading'], 'Evelyn Dove was “the first black female singer to perform on BBC Radio in the 1920s”; the others were born later.', 'BBC Radio, 1920s'),
+  bbc('mc1-ent-madhur-jaffrey', 5, 'Whose BBC Two Indian Cookery Course produced a book that became a “curry bible” for many?',
+    'Madhur Jaffrey', ['Ken Hom', 'Delia Smith', 'Nigella Lawson'], 'Madhur Jaffrey’s Indian Cookery Course on BBC Two; “her book became the curry bible for many”.', 'BBC Two cookery'),
+  bbc('mc1-ent-ken-hom-wok', 5, 'Which TV chef showed the UK how to cook with a wok on the BBC?',
+    'Ken Hom', ['Madhur Jaffrey', 'Keith Floyd', 'Delia Smith'], '“No Chinese chef could be without a wok, and Ken Hom showed the UK why.”', 'BBC cookery'),
+  bbc('mc1-ent-motson-coat', 5, 'Which BBC football commentator was famous for wearing a sheepskin coat?',
+    'John Motson', ['Barry Davies', 'Kenneth Wolstenholme', 'Brian Moore'], 'the famous sheepskin coat was “worn by John Motson during a very long career as the leading BBC Television football commentator”.', 'BBC football commentary'),
+  bbc('mc1-ent-reith-director-general', 5, 'Who was the BBC’s first Director-General?',
+    'John Reith', ['Hugh Greene', 'Alasdair Milne', 'Greg Dyke'], 'the application letter “of the BBC’s first Director-General, John Reith”.', 'BBC leadership'),
+  bbc('mc1-ent-ali-century', 5, 'Which boxer won BBC Sports Personality of the Century in 1999, aged 57?',
+    'Muhammad Ali', ['Henry Cooper', 'Frank Bruno', 'Lennox Lewis'], '“Aged 57, boxer Muhammad Ali wins the much coveted BBC Sports Personality awards, 1999.”', 'Sports Personality of the Century, 1999'),
+  bbc('mc1-ent-tv-centre-shape', 6, 'BBC Television Centre in west London was famously built in the shape of what?',
+    'A question mark', ['A letter B', 'A horseshoe', 'A figure of eight'], 'the building, “shaped like a question mark, became the UK’s ‘television Hollywood’”.', 'BBC Television Centre'),
+  bbc('mc1-ent-archers-home-service', 6, 'On which BBC radio service did The Archers begin its national run on 1 January 1951?',
+    'The Home Service', ['The Light Programme', 'The Third Programme', 'The World Service'], '“The Archers began its national run on the BBC Home Service on 1 January 1951”.', 'The Archers, 1951'),
+  bbc('mc1-ent-under-milk-wood', 5, 'Which Dylan Thomas “play for voices” was first broadcast on BBC Radio in January 1954?',
+    'Under Milk Wood', ['A Child’s Christmas in Wales', 'The Doctor and the Devils', 'Return Journey'], 'the Under Milk Wood script, Dylan Thomas’s “play for voices”, broadcast on 25 January 1954.', 'BBC Radio, 1954'),
+  bbc('mc1-ent-wilfred-pickles', 6, 'Who was the first BBC announcer to speak in a regional accent on the radio?',
+    'Wilfred Pickles', ['Alvar Lidell', 'John Snagge', 'Stuart Hibberd'], '“Wilfred was the first BBC announcer to speak in a regional accent on radio.”', 'BBC radio announcers'),
+  bbc('mc1-ent-una-marson', 6, 'Who was the first producer on BBC radio of Caribbean heritage?',
+    'Una Marson', ['Evelyn Dove', 'Isa Benzie', 'Grace Wyndham Goldie'], '“Una Marson was the first producer on BBC radio of Caribbean heritage.”', 'BBC radio producers'),
+  bbc('mc1-ent-stripper-sketch', 5, 'Which double act performed the famous “Stripper” breakfast sketch, scored in 1976?',
+    'Morecambe and Wise', ['The Two Ronnies', 'French and Saunders', 'Little and Large'], 'the music for the famous “Stripper” sketch, from Morecambe & Wise, mapped out in a score from 1976.', 'BBC comedy, 1976'),
+  bbc('mc1-ent-rev-jolly', 6, 'Which gloomy BBC Scotland comedy character dispensed “words of wisdom” from his chair between 1978 and 1999?',
+    'The Rev I M Jolly', ['Rab C. Nesbitt', 'Victor Meldrew', 'Father Ted'], 'BBC Scotland’s “best-loved and gloomiest” character, The Rev I M Jolly, sat in this chair from 1978 until 1999.', 'BBC Scotland comedy'),
+  // Medium multiple choice
+  bbc('mc1-ent-strictly-glitter-ball', 3, 'What is the trophy awarded at the end of Strictly Come Dancing?',
+    'A glitter ball', ['A golden shoe', 'A silver microphone', 'A crystal star'], 'the revolving glitter ball features in the opening titles “as well as its end of show trophy”.', 'Strictly Come Dancing'),
+  bbc('mc1-ent-del-boy-van', 3, 'What colour was Del Boy’s three-wheeled van in Only Fools and Horses?',
+    'Yellow', ['Red', 'Blue', 'White'], 'Del Boy “toured the streets of south London in this clapped out yellow three-wheeler”, a Reliant Regal Supervan III.', 'Only Fools and Horses'),
+  bbc('mc1-ent-one-foot-cat', 4, 'In which BBC sitcom did Victor Meldrew find a frozen cat in his freezer?',
+    'One Foot in the Grave', ['Keeping Up Appearances', 'Last of the Summer Wine', 'Fawlty Towers'], 'the frozen “cat” prop was found in Victor Meldrew’s freezer in a classic episode of One Foot in the Grave.', 'One Foot in the Grave'),
+  bbc('mc1-ent-sherlock-coat', 4, 'In which BBC drama did Benedict Cumberbatch wear an iconic Belstaff Milford coat?',
+    'Sherlock', ['Peaky Blinders', 'Doctor Who', 'Luther'], 'Sherlock’s coat: “The iconic Belstaff Milford coat worn by Benedict Cumberbatch.”', 'Sherlock'),
+  // Easy multiple choice
+  bbc('mc1-ent-mastermind-chair', 2, 'Which BBC quiz show is famous for its black chair?',
+    'Mastermind', ['Blankety Blank', 'Pointless', 'The Weakest Link'], 'the Mastermind chair, “the black and chrome chair that symbolised the terror of one of television’s toughest quiz programmes”.', 'Mastermind'),
+  // True or false
+  bbcTruth('mc1-ent-tf-stig-top-gear', 1, 'The Stig is the mysterious driver on Top Gear.', true,
+    'Stig’s helmet “is synonymous with the mysterious driver from the top rated motoring show Top Gear”.', 'Top Gear'),
+  bbcTruth('mc1-ent-tf-bill-ben', 2, 'Bill and Ben were known as the Flowerpot Men.', true,
+    '“Bill and Ben – the Flowerpot Men”, children’s puppets that charmed a generation.', 'BBC children’s television'),
+  bbcTruth('mc1-ent-tf-mastermind-cookery', 2, 'Mastermind is a cookery competition.', false,
+    'Mastermind is “one of television’s toughest quiz programmes”.', 'Mastermind'),
+  bbcTruth('mc1-ent-tf-ceefax-1970s', 4, 'The BBC launched its Ceefax text service in the 1970s.', true,
+    'Ceefax, “news and information in text form on your TV launched by the BBC in the 1970s”.', 'Ceefax'),
+  bbcTruth('mc1-ent-tf-website-2007', 4, 'The BBC launched its first website in 2007.', false,
+    '“15 December 1997 was a landmark moment for the BBC with the launch of its first website.”', 'BBC online'),
+  bbcTruth('mc1-ent-tf-licence-ten-shillings', 4, 'An early 1920s BBC radio licence cost 10 shillings.', true,
+    'an early licence from the 1920s, which “only covered radio and cost 10 shillings”.', 'Radio licence, 1920s'),
+  bbcTruth('mc1-ent-tf-attenborough-rejected', 5, 'David Attenborough’s first job application to the BBC was rejected.', true,
+    'his application to be a radio Talks Producer “was rejected”.', 'David Attenborough'),
+  bbcTruth('mc1-ent-tf-desert-island-1941', 6, 'Desert Island Discs was first proposed to the BBC in a letter in 1941.', true,
+    'the creator of Desert Island Discs proposed the series “outlined in a letter in 1941”.', 'Desert Island Discs'),
+  bbcTruth('mc1-ent-tf-radio-times-1923', 6, 'The Radio Times was first published in 1923.', true,
+    'the listings magazine “hit the news stands in the Autumn of 1923”.', 'Radio Times'),
+  bbcTruth('mc1-ent-tf-red-hair', 6, 'Before its TV service opened in 1936, the BBC turned down would-be women announcers with red hair.', true,
+    'the BBC advertised for women announcers “but turned down those with red hair!”', 'BBC Television Service, 1936'),
+  bbcTruth('mc1-ent-tf-lulu-1967', 5, 'Lulu won the 1967 Eurovision Song Contest for the UK.', false,
+    'the 1967 winner was the UK with “Puppet on a String”, sung by Sandie Shaw.', '1967 Eurovision Song Contest'),
+  bbcTruth('mc1-ent-tf-teletubbies-1970s', 5, 'The Teletubbies first appeared on children’s television in the 1970s.', false,
+    'the Teletubbies “made their mark on children’s television from the late 1990s”.', 'Teletubbies'),
+  bbcTruth('mc1-ent-tf-captain-tom-million', 5, 'Captain Tom Moore originally set out to raise £1 million for the NHS.', false,
+    'he “set out to raise £1000 for the NHS”; the eventual total was £40m.', 'Captain Tom Moore, 2020'),
+];
+
+export const reviewedChoiceDepthOne = {science, general, geography, food, music, history, entertainment};
 
 for (const entries of Object.values(reviewedChoiceDepthOne)) Object.freeze(entries);
 Object.freeze(reviewedChoiceDepthOne);

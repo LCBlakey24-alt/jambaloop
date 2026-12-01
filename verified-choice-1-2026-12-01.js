@@ -347,7 +347,124 @@ const geography = [
     'NOAA: “The average speed of the Gulf Stream, however, is four miles per hour.”', 'Gulf Stream speed'),
 ];
 
-export const reviewedChoiceDepthOne = {science, general, geography};
+// Food: UK protected food names. Each GOV.UK register page links the
+// product specification (PDF) that was read for the evidence note.
+const protectedName = slug => `https://www.gov.uk/protected-food-drink-names/${slug}`;
+const stilton = protectedName('stilton-blue-cheese');
+const pasty = protectedName('cornish-pasty');
+const melton = protectedName('melton-mowbray-pork-pie');
+const arbroath = protectedName('arbroath-smokies');
+const jerseyRoyal = protectedName('jersey-royal-potatoes');
+const clottedCream = protectedName('cornish-clotted-cream');
+const rhubarb = protectedName('yorkshire-forced-rhubarb');
+const cumberland = protectedName('traditional-cumberland-sausage');
+const laverbread = protectedName('welsh-laverbread');
+const stornoway = protectedName('stornoway-black-pudding');
+const parmigiano = protectedName('parmigiano-reggiano');
+const whitstable = protectedName('whitstable-oysters');
+const queenies = protectedName('isle-of-man-queenies');
+
+const food = [
+  // Hard multiple choice
+  choice('mc1-food-stilton-counties', 5, 'Under its protected name, Stilton may only be made in which three counties?',
+    'Leicestershire, Derbyshire and Nottinghamshire', ['Yorkshire, Lancashire and Cumbria', 'Somerset, Dorset and Devon', 'Cheshire, Shropshire and Staffordshire'], stilton,
+    'The Stilton PDO specification names milk and production in the three counties of Leicestershire, Derbyshire and Nottinghamshire.', 'Stilton Blue Cheese PDO'),
+  choice('mc1-food-pasty-swede', 5, 'Which of these vegetables is permitted in a protected Cornish pasty?',
+    'Swede', ['Carrot', 'Parsnip', 'Peas'], pasty,
+    'Cornish Pasty PGI: potato, swede, onion and beef; “no vegetables other than those listed”.', 'Cornish Pasty PGI recipe rules'),
+  choice('mc1-food-melton-grey', 6, 'What colour is the uncured pork filling of a Melton Mowbray pork pie?',
+    'Grey', ['Pink', 'Red', 'Orange'], melton,
+    'Melton Mowbray Pork Pie PGI: “The pork filling is uncured and therefore grey in colour — the colour of roast pork.”', 'Melton Mowbray Pork Pie PGI'),
+  choice('mc1-food-arbroath-haddock', 5, 'Which fish is hot-smoked to make Arbroath Smokies?',
+    'Haddock', ['Herring', 'Mackerel', 'Salmon'], arbroath,
+    'Arbroath Smokies PGI: “a hot-smoked, headless and gutted whole haddock processed in Arbroath”.', 'Arbroath Smokies PGI'),
+  choice('mc1-food-jersey-seaweed', 6, 'What is used extensively as a fertiliser for Jersey Royal potatoes?',
+    'Seaweed', ['Bone meal', 'Wood ash', 'Guano'], jerseyRoyal,
+    'Jersey Royal Potatoes PDO: “Seaweed is extensively used as a fertiliser”.', 'Jersey Royal Potatoes PDO'),
+  choice('mc1-food-rhubarb-candlelight', 5, 'How do growers harvest Yorkshire Forced Rhubarb in the forcing sheds wherever possible?',
+    'By candlelight', ['Under bright floodlights', 'In full midday sun', 'By moonlight outdoors'], rhubarb,
+    'Yorkshire Forced Rhubarb PDO: “The growers harvest by candlelight wherever possible”, to limit photosynthesis.', 'Yorkshire Forced Rhubarb PDO'),
+  choice('mc1-food-rhubarb-triangle', 6, 'Yorkshire’s “Rhubarb Triangle” connects the boundaries of Leeds, Bradford and which other place?',
+    'Wakefield', ['York', 'Sheffield', 'Harrogate'], rhubarb,
+    'Yorkshire Forced Rhubarb PDO: the production area “connects the boundaries of Leeds, Wakefield and Bradford”.', 'Yorkshire Forced Rhubarb PDO area'),
+  choice('mc1-food-cumberland-shape', 5, 'What shape is a Traditional Cumberland Sausage?',
+    'A long spiral coil', ['A chain of short links', 'A single straight stick', 'A flat round patty'], cumberland,
+    'Traditional Cumberland Sausage PGI: “a spiral coil shaped seasoned pork sausage … not linked but long and coiled”.', 'Traditional Cumberland Sausage PGI'),
+  choice('mc1-food-laverbread-seaweed', 5, 'Welsh Laverbread is made by cooking what?',
+    'Laver seaweed', ['Leeks', 'Cockles', 'Oatmeal'], laverbread,
+    'Welsh Laverbread PDO: “cooked laver (seaweed) gathered or ‘plucked’ from the coastline of Wales”.', 'Welsh Laverbread PDO'),
+  choice('mc1-food-stornoway-oatmeal', 6, 'Which of these is a listed ingredient of Stornoway Black Pudding?',
+    'Oatmeal', ['Barley', 'Rice', 'Breadcrumbs'], stornoway,
+    'Stornoway Black Pudding PGI lists beef suet, oatmeal, onion, blood, water, salt, pepper and casings only.', 'Stornoway Black Pudding PGI'),
+  choice('mc1-food-parmigiano-maturing', 6, 'Under its protected specification, what is the minimum maturing time for Parmigiano Reggiano?',
+    'At least 12 months', ['At least 3 months', 'At least 24 months', 'At least 36 months'], parmigiano,
+    'Parmigiano Reggiano PDO: the cheese is matured “for at least 12 months, starting from the cheese moulding”.', 'Parmigiano Reggiano PDO minimum'),
+  choice('mc1-food-parmigiano-province', 6, 'Which of these Italian provinces is in the production area of Parmigiano Reggiano?',
+    'Modena', ['Milan', 'Turin', 'Florence'], parmigiano,
+    'Parmigiano Reggiano PDO: the area covers Parma, Reggio nell’Emilia, Modena, Bologna left of the Reno and Mantua right of the Po.', 'Parmigiano Reggiano PDO area'),
+  choice('mc1-food-scotch-oak', 5, 'Scotch Whisky must be matured in casks made of which wood?',
+    'Oak', ['Chestnut', 'Cherry', 'Pine'], protectedName('scotch-whisky'),
+    'Scotch Whisky technical file: matured “only in oak casks of a capacity not exceeding 700 litres” for at least three years.', 'Scotch Whisky GI'),
+  choice('mc1-food-eels-sargasso', 6, 'Lough Neagh eels leave Northern Ireland to reproduce in which sea?',
+    'The Sargasso Sea', ['The Baltic Sea', 'The Caribbean Sea', 'The North Sea'], protectedName('lough-neagh-eel'),
+    'Lough Neagh Eel PGI: the wild eels (Anguilla anguilla) migrate “onwards to the Sargasso Sea to reproduce”.', 'Lough Neagh Eel PGI'),
+  choice('mc1-food-fenland-peat', 6, 'Fenland Celery is grown in deep soils of which type?',
+    'Peat', ['Chalk', 'Clay', 'Sand'], protectedName('fenland-celery'),
+    'Fenland Celery PGI: grown in “deep peat soils in specific parts of Cambridgeshire”.', 'Fenland Celery PGI'),
+  choice('mc1-food-herdwick-black', 6, 'What colour are purebred Herdwick lambs mostly when they are born?',
+    'Black', ['White', 'Ginger', 'Spotted'], protectedName('lakeland-herdwick'),
+    'Lakeland Herdwick PDO: “Purebred Herdwick lambs are born largely black often with tips of white on their ears.”', 'Lakeland Herdwick PDO'),
+  choice('mc1-food-wensleydale-monks', 6, 'According to its protected-name file, who first made cheese in Wensleydale?',
+    'French Cistercian monks', ['Roman soldiers', 'Viking settlers', 'Flemish weavers'], protectedName('yorkshire-wensleydale'),
+    'Yorkshire Wensleydale PGI: the cheese was “first made in the area by French Cistercian Monks who settled in the 11th” century.', 'Yorkshire Wensleydale PGI history'),
+  // Easy multiple choice
+  choice('mc1-food-cornwall-pasty', 1, 'Which English county gives its name to a famous protected pasty?',
+    'Cornwall', ['Devon', 'Kent', 'Yorkshire'], pasty,
+    'GOV.UK registers the Cornish Pasty as a protected geographical indication.', 'Cornish Pasty PGI'),
+  choice('mc1-food-arbroath-country', 2, 'Arbroath Smokies are a smoked food from which country?',
+    'Scotland', ['Wales', 'Ireland', 'England'], arbroath,
+    'Arbroath Smokies PGI: haddock smoked in Arbroath, normally sourced from the seas around Scotland.', 'Arbroath Smokies PGI'),
+  choice('mc1-food-melton-pork-pies', 2, 'The Leicestershire town of Melton Mowbray is famous for which food?',
+    'Pork pies', ['Bakewell tarts', 'Eccles cakes', 'Cheese scones'], melton,
+    'GOV.UK registers the Melton Mowbray Pork Pie as a protected geographical indication.', 'Melton Mowbray Pork Pie PGI'),
+  choice('mc1-food-clotted-cream-cows', 2, 'Cornish clotted cream is made from the milk of which animal?',
+    'Cows', ['Goats', 'Sheep', 'Buffalo'], clottedCream,
+    'Cornish Clotted Cream PDO: “heat-treated high butterfat cows’ milk cream”.', 'Cornish Clotted Cream PDO'),
+  choice('mc1-food-laverbread-wales', 2, 'Laverbread is a traditional food from which country?',
+    'Wales', ['Scotland', 'Ireland', 'England'], laverbread,
+    'GOV.UK registers Welsh Laverbread, laver gathered from the coastline of Wales.', 'Welsh Laverbread PDO'),
+  // True or false
+  truth('mc1-food-tf-stilton-cheese', 1, 'Stilton is a kind of cheese.', true, stilton,
+    'GOV.UK registers Stilton Blue Cheese in the cheeses class.', 'Stilton Blue Cheese PDO'),
+  truth('mc1-food-tf-jersey-island', 2, 'Jersey Royal potatoes are grown on the island of Jersey.', true, jerseyRoyal,
+    'Jersey Royal Potatoes PDO: “There is no source of Jersey Royals outside the Island.”', 'Jersey Royal Potatoes PDO'),
+  truth('mc1-food-tf-pasty-fish', 2, 'A Cornish pasty is traditionally filled with fish.', false, pasty,
+    'Cornish Pasty PGI: the filling is beef, potato, swede and onion; no meats other than beef.', 'Cornish Pasty PGI'),
+  truth('mc1-food-tf-pasty-d-shape', 3, 'A Cornish pasty is shaped like the letter D.', true, pasty,
+    'Cornish Pasty PGI: “a savoury ‘D’ shaped pasty”.', 'Cornish Pasty PGI'),
+  truth('mc1-food-tf-parmigiano-sheep', 4, 'Parmigiano Reggiano is made from sheep’s milk.', false, parmigiano,
+    'Parmigiano Reggiano PDO: made from the milk of cows fed mainly on forage from the area of origin.', 'Parmigiano Reggiano PDO'),
+  truth('mc1-food-tf-pasty-lamb', 4, 'A protected Cornish pasty may be made with lamb instead of beef.', false, pasty,
+    'Cornish Pasty PGI: “No meats other than beef … are permitted”.', 'Cornish Pasty PGI'),
+  truth('mc1-food-tf-stornoway-lewis', 3, 'Stornoway Black Pudding comes from the Isle of Lewis.', true, stornoway,
+    'Stornoway Black Pudding PGI: made in Stornoway, the capital of the Isle of Lewis in the Outer Hebrides.', 'Stornoway Black Pudding PGI'),
+  truth('mc1-food-tf-cumberland-meat', 5, 'A Traditional Cumberland Sausage must contain at least 80% meat.', true, cumberland,
+    'Traditional Cumberland Sausage PGI: “Meat content must be at least 80%”.', 'Traditional Cumberland Sausage PGI'),
+  truth('mc1-food-tf-clotted-fat', 5, 'Cornish clotted cream must contain at least 55% butterfat.', true, clottedCream,
+    'Cornish Clotted Cream PDO: “The cream must have a minimum butterfat content of 55%.”', 'Cornish Clotted Cream PDO'),
+  truth('mc1-food-tf-clotted-boiled', 6, 'Cornish clotted cream is made by boiling the cream.', false, clottedCream,
+    'Cornish Clotted Cream PDO: the cream is scalded to 70–80 °C “but not allowed to boil” for at least an hour.', 'Cornish Clotted Cream PDO method'),
+  truth('mc1-food-tf-arbroath-pairs', 5, 'Arbroath Smokies are sold in pairs.', true, arbroath,
+    'Arbroath Smokies PGI: they “are sold in pairs as processed tied with jute”.', 'Arbroath Smokies PGI'),
+  truth('mc1-food-tf-whitstable-five-years', 6, 'A native Whitstable oyster takes about five years to reach a marketable size.', true, whitstable,
+    'Whitstable Oysters PGI: “The native oyster takes 5 years to reach a marketable size.”', 'Native Whitstable oyster (O. edulis)'),
+  truth('mc1-food-tf-jersey-1980s', 6, 'The Jersey Royal potato was first selected and marketed in the 1980s.', false, jerseyRoyal,
+    'Jersey Royal Potatoes PDO: “first selected and marketed around 1880”.', 'Jersey Royal Potatoes PDO history'),
+  truth('mc1-food-tf-queenies-oysters', 5, 'Isle of Man Queenies are a type of oyster.', false, queenies,
+    'Isle of Man Queenies PDO: the name given to queen scallops (Aequipecten opercularis) caught in Isle of Man waters.', 'Isle of Man Queenies PDO'),
+];
+
+export const reviewedChoiceDepthOne = {science, general, geography, food};
 
 for (const entries of Object.values(reviewedChoiceDepthOne)) Object.freeze(entries);
 Object.freeze(reviewedChoiceDepthOne);

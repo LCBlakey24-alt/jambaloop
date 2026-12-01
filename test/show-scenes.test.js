@@ -54,10 +54,10 @@ test('tiles show only the game logo, with no tagline', () => {
   }
 });
 
-test('published title stings remain shipped and original card games use the procedural cue', () => {
-  for (const id of recordedShowIds) {
+test('published title stings remain shipped, including the card games recorded on 1 December 2026', () => {
+  for (const id of [...recordedShowIds, 'bank', 'relicriot', 'colourcircuit']) {
     assert.equal(titleStingFor(id), 'sting-' + id);
     assert.ok(readFileSync(new URL(`../public/audio/sfx/sting-${id}.mp3`, import.meta.url)).length > 5000, id);
   }
-  assert.deepEqual(ids.filter(id => !titleStingFor(id)), ['bank','relicriot','colourcircuit']);
+  assert.deepEqual(ids.filter(id => !titleStingFor(id)), []);
 });

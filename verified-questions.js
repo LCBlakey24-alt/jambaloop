@@ -2,6 +2,7 @@ import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
 import { reviewedChoicesNovember30 } from './verified-supply-2026-11-30.js';
+import { reviewedChoiceDepth2 } from './verified-choice-2-2026-12-01.js';
 
 // New authored multiple-choice questions: answer and distractors independently
 // reviewed against the primary reference URL on the listed verification date.
@@ -234,6 +235,10 @@ for (const [category, entries] of Object.entries(reviewedArtGames)) {
 }
 for (const [category, entries] of Object.entries(reviewedChoicesNovember30)) {
   (catalogue[category] ??= []).push(...entries);
+}
+// 1 December 2026, pack 2: source-verified choices only; derived maths rows join in questions.js.
+for (const [category, entries] of Object.entries(reviewedChoiceDepth2)) {
+  (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice' && entry.status === 'verified'));
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);
 

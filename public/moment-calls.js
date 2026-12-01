@@ -24,6 +24,21 @@ const teamLead = state => {
   return teams[0].score > teams[1].score ? teams[0].id : null;
 };
 
+// A delayed line belongs to this public moment, not the next snapshot's
+// presence or answer counts. Capture the value before scheduling so even an
+// in-place update cannot carry a line into another room, audience or timeline.
+export function commentaryMomentKey(state) {
+  if (!state) return undefined;
+  return JSON.stringify([
+    state.code, state.mode, state.game, state.index, state.phase,
+    state.clockVersion, state.pausedAt ?? 0, state.afterDark === true,
+    state.questionVersion, state.question?.id, state.party?.question?.id,
+    state.party?.step, state.party?.turn, state.party?.show?.stage,
+    state.bank?.gameId, state.bank?.revision,
+    state.cardTable?.gameId, state.cardTable?.revision,
+  ]);
+}
+
 export function momentFor(before, next) {
   if (!before || !next || before.game !== next.game) return undefined;
   const entered = phase => next.phase === phase && before.phase !== phase;

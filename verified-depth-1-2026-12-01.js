@@ -56,6 +56,17 @@ const countyTops = 'https://osmaps.com/discover/guides/county-tops-the-highest-p
 const worldBankPopulation = 'https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&date=2024&per_page=400';
 const worldBankArea = 'https://api.worldbank.org/v2/country/all/indicator/AG.SRF.TOTL.K2?format=json&date=2022:2024&per_page=1000';
 
+// Food
+const hygieneRatings = 'https://www.food.gov.uk/business-guidance/food-hygiene-ratings-for-businesses';
+const eatwellModel = 'https://assets.publishing.service.gov.uk/media/5a7f73f7e5274a2e8ab4c461/eatwell_model_guide_report.pdf';
+const nhsWeaning = 'https://www.nhs.uk/baby/weaning-and-feeding/babys-first-solid-foods/';
+const nhsSugar = 'https://www.nhs.uk/live-well/eat-well/food-types/how-does-sugar-in-our-diet-affect-our-health/';
+const nhsAlcoholUnits = 'https://www.nhs.uk/live-well/alcohol-advice/calculating-alcohol-units/';
+const energyFactors = 'https://www.legislation.gov.uk/eur/2011/1169/annex/XIV';
+const referenceIntakes = 'https://www.legislation.gov.uk/eur/2011/1169/annex/XIII';
+const frontOfPack = 'https://assets.publishing.service.gov.uk/media/5a80cd03ed915d74e33fc7c5/FoP_Nutrition_labelling_UK_guidance.pdf';
+const nhsVitamin = page => `https://www.nhs.uk/conditions/vitamins-and-minerals/${page}/`;
+
 export const reviewedDepthOne = {
   history: [
     number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
@@ -333,5 +344,70 @@ export const reviewedDepthOne = {
     order('depth1-geography-uk-heights-hard', 6, 'Order these British summits by height, lowest first.',
       ['Kinder Scout', 'Pen y Fan', 'Ben Lomond', 'Scafell Pike'], countyTops,
       'Ordnance Survey’s county tops table gives 636 m, 886 m, 974 m and 978 m.', 'Summit heights above sea level'),
+  ],
+  food: [
+    number('depth1-food-hygiene-top-rating', 1, 'What is the top score a business can get in the UK Food Hygiene Rating Scheme?', 5, 'rating', 0, 12,
+      hygieneRatings, 'The Food Standards Agency says all businesses should be able to achieve the top rating of 5, “hygiene standards are very good”.', 'Food Hygiene Rating Scheme in England, Wales and Northern Ireland'),
+    number('depth1-food-hygiene-rating-levels', 2, 'Counting zero, how many different ratings can the UK Food Hygiene Rating Scheme give?', 6, 'ratings', 0, 15,
+      hygieneRatings, 'The Food Standards Agency lists ratings from 5 (very good) down to 0 (urgent improvement is necessary).', 'Food Hygiene Rating Scheme ratings 0–5',
+      derived('Ratings 0, 1, 2, 3, 4 and 5 make six.')),
+    number('depth1-food-eatwell-segments', 2, 'How many food-group segments make up the UK’s Eatwell Guide plate?', 5, 'segments', 0, 12,
+      eatwellModel, 'The Eatwell Guide model lists five groups: fruit and vegetables; starchy carbohydrates; beans, pulses, fish, eggs, meat and other proteins; dairy and alternatives; oils and spreads.', 'The 2016 Eatwell Guide segments'),
+    number('depth1-food-weaning-age-months', 2, 'At about how many months old does the NHS say babies should start eating solid food?', 6, 'months', 0, 24,
+      nhsWeaning, 'The NHS says introducing solid foods should start when a baby is around 6 months old.', 'NHS weaning guidance'),
+    number('depth1-food-cows-milk-main-drink-months', 2, 'From what age in months does the NHS say cows’ milk can be a baby’s main drink?', 12, 'months', 0, 36,
+      nhsWeaning, 'The NHS says cows’ milk should not be introduced as a main drink until 12 months of age.', 'Whole cows’ milk as a main drink; use in cooking excluded'),
+    number('depth1-food-adult-free-sugars', 3, 'What is the NHS daily maximum of free sugars for adults, in grams?', 30, 'grams', 0, 100,
+      nhsSugar, 'The NHS says adults should have no more than 30g of free sugars a day.', 'Adults; free sugars only'),
+    number('depth1-food-weekly-alcohol-units', 3, 'What is the most alcohol units a week the NHS advises adults to drink regularly?', 14, 'units', 0, 40,
+      nhsAlcoholUnits, 'The NHS says men and women are advised not to drink more than 14 units a week on a regular basis.', 'UK low-risk drinking guideline'),
+    number('depth1-food-protein-kcal-per-gram', 3, 'For food labels, how many kilocalories does one gram of protein provide?', 4, 'kcal', 0, 15,
+      energyFactors, 'Annex XIV of Regulation 1169/2011 gives protein 17 kJ/g, 4 kcal/g.', 'Energy conversion factors for nutrition labelling'),
+    number('depth1-food-fat-kcal-per-gram', 4, 'For food labels, how many kilocalories does one gram of fat provide?', 9, 'kcal', 0, 20,
+      energyFactors, 'Annex XIV of Regulation 1169/2011 gives fat 37 kJ/g, 9 kcal/g.', 'Energy conversion factors for nutrition labelling'),
+    number('depth1-food-vitamin-d-micrograms', 4, 'How many micrograms of vitamin D a day does the NHS say adults need?', 10, 'micrograms', 0, 40,
+      nhsVitamin('vitamin-d'), 'The NHS says children from the age of 1 year and adults need 10 micrograms of vitamin D a day.', 'Adults and children over 1'),
+    number('depth1-food-alcohol-kcal-per-gram', 5, 'For food labels, how many kilocalories does one gram of alcohol provide?', 7, 'kcal', 0, 20,
+      energyFactors, 'Annex XIV of Regulation 1169/2011 gives alcohol (ethanol) 29 kJ/g, 7 kcal/g.', 'Energy conversion factors for nutrition labelling'),
+    number('depth1-food-fibre-kcal-per-gram', 6, 'For food labels, how many kilocalories does one gram of fibre provide?', 2, 'kcal', 0, 10,
+      energyFactors, 'Annex XIV of Regulation 1169/2011 gives fibre 8 kJ/g, 2 kcal/g.', 'Energy conversion factors for nutrition labelling'),
+    number('depth1-food-reference-intake-carbohydrate', 6, 'What is the adult reference intake for carbohydrate on UK food labels, in grams per day?', 260, 'grams', 50, 500,
+      referenceIntakes, 'Annex XIII Part B gives reference intakes of 260 g carbohydrate, 90 g sugars and 70 g total fat.', 'UK reference intakes for an average adult'),
+    number('depth1-food-reference-intake-sugars', 5, 'What is the adult reference intake for total sugars on UK food labels, in grams per day?', 90, 'grams', 0, 250,
+      referenceIntakes, 'Annex XIII Part B gives a reference intake of 90 g for sugars.', 'UK reference intakes for an average adult; total sugars, not free sugars'),
+    number('depth1-food-free-sugars-age-7-10', 5, 'What is the NHS daily maximum of free sugars for children aged 7 to 10, in grams?', 24, 'grams', 0, 60,
+      nhsSugar, 'The NHS says children aged 7 to 10 should have no more than 24g of free sugars a day.', 'Children aged 7–10; free sugars only'),
+    order('depth1-food-hygiene-descriptions', 3, 'Order these food hygiene rating descriptions from the highest rating to the lowest.',
+      ['Very good', 'Good', 'Generally satisfactory', 'Major improvement is necessary'], hygieneRatings,
+      'The Food Standards Agency gives 5 very good, 4 good, 3 generally satisfactory and 1 major improvement is necessary.', 'Food Hygiene Rating Scheme descriptions'),
+    order('depth1-food-eatwell-shares', 4, 'Order these Eatwell Guide food groups by the size of their segment, smallest first.',
+      ['Oils and spreads', 'Dairy and alternatives', 'Beans, pulses, fish, eggs and meat', 'Fruit and vegetables'], eatwellModel,
+      'The Eatwell Guide model gives segments of about 1%, 8%, 12% and 39–40%.', 'The 2016 Eatwell Guide'),
+    order('depth1-food-reference-intakes-small', 4, 'Order these adult reference intakes on UK food labels, smallest first.',
+      ['Salt', 'Saturates', 'Protein', 'Total fat'], referenceIntakes,
+      'Annex XIII Part B gives 6 g, 20 g, 50 g and 70 g.', 'UK reference intakes for an average adult'),
+    order('depth1-food-energy-per-gram', 4, 'Order these by the energy one gram provides on food labels, least first.',
+      ['Fibre', 'Protein', 'Alcohol', 'Fat'], energyFactors,
+      'Annex XIV of Regulation 1169/2011 gives 2, 4, 7 and 9 kcal per gram.', 'Energy conversion factors for nutrition labelling'),
+    order('depth1-food-alcohol-units-medium', 4, 'Using NHS figures, order these drinks by alcohol units, fewest first.',
+      ['Single 25ml shot of 40% spirits', 'Small 125ml glass of 12% wine', 'Pint of 5.2% lager', '750ml bottle of 13.5% wine'], nhsAlcoholUnits,
+      'The NHS gives 1, 1.5, 3 and 10 units.', 'NHS alcohol units for these drink sizes and strengths'),
+    order('depth1-food-reference-intakes-large', 6, 'Order these UK food-label reference intakes for an adult, smallest first.',
+      ['Saturates', 'Total fat', 'Sugars', 'Carbohydrate'], referenceIntakes,
+      'Annex XIII Part B gives 20 g, 70 g, 90 g and 260 g.', 'UK reference intakes for an average adult'),
+    order('depth1-food-front-of-pack-high', 6, 'On UK front-of-pack labels, order the “high” (red) thresholds per 100g, lowest first.',
+      ['Salt', 'Saturates', 'Fat', 'Sugars'], frontOfPack,
+      'The guidance sets “high” above 1.5 g, 5.0 g, 17.5 g and 22.5 g per 100 g of food.', 'Foods, per 100 g; drinks have different thresholds'),
+    order('depth1-food-nhs-needs-d-to-calcium', 6, 'Order these by the daily amount the NHS says adults need, smallest first.',
+      ['Vitamin D', 'Iron (men)', 'Vitamin C', 'Calcium'],
+      [nhsVitamin('vitamin-d'), nhsVitamin('iron'), nhsVitamin('vitamin-c'), nhsVitamin('calcium')],
+      'The NHS gives 10 micrograms, 8.7 mg, 40 mg and 700 mg a day.', 'Adults aged 19 to 64; iron for men'),
+    order('depth1-food-nhs-needs-b12-to-zinc', 6, 'Order these by the daily amount the NHS says adults need, smallest first, comparing by weight.',
+      ['Vitamin B12', 'Folate', 'Vitamin A (men)', 'Zinc (men)'],
+      [nhsVitamin('vitamin-b'), nhsVitamin('vitamin-a'), nhsVitamin('others')],
+      'The NHS gives 1.5 micrograms, 200 micrograms, 700 micrograms and 9.5 mg a day.', 'Adults aged 19 to 64; vitamin A and zinc for men'),
+    order('depth1-food-alcohol-units-hard', 5, 'Using NHS figures, order these closely matched drinks by alcohol units, fewest first.',
+      ['275ml alcopop at 4.6%', '330ml bottle of 5% beer', '175ml glass of 12% wine', '440ml can of 5.5% lager'], nhsAlcoholUnits,
+      'The NHS gives 1.3, 1.7, 2.1 and 2.4 units.', 'NHS alcohol units for these drink sizes and strengths'),
   ],
 };

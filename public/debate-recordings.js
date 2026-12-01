@@ -1,6 +1,10 @@
 // Original Jambaloop cast recordings. Exact wording prevents an edited prompt
 // from accidentally playing an outdated line. Only request the two drawn choices.
-const takes = new Map([
+// The first six were recorded by hand; the rest of the family prompts were
+// recorded on 1 December 2026 by scripts/generate-debate-clips.mjs.
+import { recordedDebateTakes } from './debate-recordings-2026-12-01.js';
+
+const handRecorded = new Map([
   ['long-weekend', { speaker: 'poppy', lines: [
     "Your family has one long weekend away. Where should everyone go?",
     "A theme park",
@@ -50,6 +54,8 @@ const takes = new Map([
     "Make any queue move twice as fast",
   ] }],
 ]);
+export const handRecordedDebateIds = [...handRecorded.keys()];
+const takes = new Map([...handRecorded, ...Object.entries(recordedDebateTakes)]);
 
 export function recordedDebateClips(id, premise, choices) {
   const take = takes.get(id);

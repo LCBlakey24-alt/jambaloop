@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T23:33:17.347Z",
+  "generatedAt": "2026-12-01T10:14:58.466Z",
   "countingRules": [
     "Family and After Hours are separate selectable editions.",
     "Prompt/card text is normalised for case, punctuation and spacing; similar ideas still require editorial review.",
@@ -12,8 +12,8 @@
   "creative": {
     "punchline": {
       "family": {
-        "rows": 312,
-        "uniqueText": 312
+        "rows": 410,
+        "uniqueText": 410
       },
       "afterHours": {
         "rows": 292,
@@ -23,12 +23,12 @@
     "cards": {
       "family": {
         "prompts": {
-          "rows": 303,
-          "uniqueText": 303
+          "rows": 404,
+          "uniqueText": 404
         },
         "replyCards": {
-          "rows": 358,
-          "uniqueText": 358
+          "rows": 445,
+          "uniqueText": 445
         }
       },
       "afterHours": {
@@ -44,8 +44,8 @@
     },
     "samepage": {
       "family": {
-        "rows": 302,
-        "uniqueText": 302
+        "rows": 404,
+        "uniqueText": 404
       },
       "afterHours": {
         "rows": 266,
@@ -54,8 +54,8 @@
     },
     "bluff": {
       "family": {
-        "rows": 307,
-        "uniqueText": 307
+        "rows": 425,
+        "uniqueText": 425
       },
       "afterHours": {
         "rows": 300,
@@ -64,8 +64,8 @@
     },
     "topanswers": {
       "family": {
-        "rows": 302,
-        "uniqueText": 302
+        "rows": 402,
+        "uniqueText": 402
       }
     },
     "tracks": {
@@ -230,35 +230,35 @@
         "hard": 239
       },
       "boolean": {
-        "allLevels": 570,
+        "allLevels": 580,
         "easy": 220,
         "medium": 211,
-        "hard": 139
+        "hard": 149
       },
       "estimate": {
-        "allLevels": 281,
-        "easy": 110,
-        "medium": 86,
-        "hard": 85
+        "allLevels": 510,
+        "easy": 170,
+        "medium": 170,
+        "hard": 170
       },
       "order": {
-        "allLevels": 284,
-        "easy": 114,
-        "medium": 85,
-        "hard": 85
+        "allLevels": 514,
+        "easy": 174,
+        "medium": 170,
+        "hard": 170
       },
       "mixed": {
-        "allLevels": 2280,
-        "easy": 893,
-        "medium": 842,
-        "hard": 548
+        "allLevels": 2749,
+        "easy": 1013,
+        "medium": 1011,
+        "hard": 728
       }
     },
     "soCloseAndWayOff": {
-      "allLevels": 365,
-      "easy": 113,
-      "medium": 112,
-      "hard": 140
+      "allLevels": 594,
+      "easy": 173,
+      "medium": 196,
+      "hard": 225
     },
     "moreless": {
       "comparisons": 65,
@@ -289,15 +289,7 @@
       }
     },
     "emptyTriviaCombinations": [],
-    "thinTriviaCombinations": [
-      {
-        "category": "news",
-        "name": "World News",
-        "format": "boolean",
-        "band": "hard",
-        "available": 3
-      }
-    ],
+    "thinTriviaCombinations": [],
     "authoredGradeErrors": []
   },
   "catalogue": [

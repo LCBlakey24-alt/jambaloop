@@ -99,3 +99,11 @@ test('each new record is reachable through the real selector with its authored a
     }
   }
 });
+
+test('no new prompt repeats the exact wording of a prompt in any other bank file', async () => {
+  const {readdirSync, readFileSync} = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const files = readdirSync(root).filter(name => name.endsWith('.js') && name !== 'verified-depth-2-2026-12-01.js');
+  const corpus = files.map(name => readFileSync(new URL(name, root), 'utf8')).join('\n');
+  for (const row of rows) assert.ok(!corpus.includes(row.prompt), row.id);
+});

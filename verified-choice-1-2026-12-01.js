@@ -1,0 +1,283 @@
+// Multiple-choice and true/false depth, batch 1 (1 December 2026).
+// Brings the named topics towards 30 multiple-choice and 15 true/false
+// questions in every difficulty band. Each record names the page that was
+// opened on 1 December 2026, a short evidence note and its factual scope.
+// These per-record dates do not claim a review of the whole library, and
+// public/content-date.js is unchanged. Record ids start with "mc1-".
+const reviewed = (id, type, difficulty, prompt, answer, source, evidence, factualScope, extra = {}) =>
+  Object.freeze({id, type, difficulty, prompt, answer, source, evidence, factualScope,
+    verifiedOn: '2026-12-01', reviewedOn: '2026-12-01', status: 'verified', mayChange: false, ...extra});
+const choice = (id, difficulty, prompt, answer, distractors, source, evidence, scope, extra) =>
+  reviewed(id, 'choice', difficulty, prompt, answer, source, evidence, scope,
+    {distractors: Object.freeze(distractors), ...extra});
+const truth = (id, difficulty, prompt, answer, source, evidence, scope, extra) =>
+  reviewed(id, 'boolean', difficulty, prompt, answer, source, evidence, scope, extra);
+const edition = {mayChange: true, asOf: '2026-12-01'};
+
+// Science
+const bipm = unit => `https://www.bipm.org/en/si-base-units/${unit}`;
+const bipmBase = 'https://www.bipm.org/en/measurement-units/si-base-units';
+const nobel = path => `https://api.nobelprize.org/2.1/nobelPrize/${path}`;
+const met = path => `https://weather.metoffice.gov.uk/learn-about/weather/${path}`;
+const usgsDensity = 'https://www.usgs.gov/special-topics/water-science-school/science/water-density';
+
+const science = [
+  // Hard multiple choice
+  choice('mc1-sci-kilogram-planck', 6, 'Since the 2018 revision of the SI, the kilogram has been defined by fixing the value of which constant?',
+    'The Planck constant', ['The speed of light', 'The Boltzmann constant', 'The Avogadro constant'], bipmBase,
+    'BIPM: the kilogram is “based on fixed numerical values of the Planck constant (h)”.', 'SI kilogram definition from the 2018 revision'),
+  choice('mc1-sci-kelvin-boltzmann', 6, 'Which constant is used to define the kelvin in today’s SI?',
+    'The Boltzmann constant', ['The Planck constant', 'The elementary charge', 'The gravitational constant'], bipmBase,
+    'BIPM lists the Boltzmann constant (k) as the defining constant for the kelvin.', 'SI kelvin definition from the 2018 revision'),
+  choice('mc1-sci-mole-avogadro', 5, 'Which constant defines the mole, the SI unit for amount of substance?',
+    'The Avogadro constant', ['The Boltzmann constant', 'The speed of light', 'The Planck constant'], bipmBase,
+    'BIPM lists the Avogadro constant (N_A) as the defining constant for the mole.', 'SI mole definition from the 2018 revision'),
+  choice('mc1-sci-ampere-elementary-charge', 6, 'The SI ampere is defined by fixing the value of which constant?',
+    'The elementary charge', ['The Avogadro constant', 'The speed of light', 'The Boltzmann constant'], bipmBase,
+    'BIPM lists the elementary charge (e) as the defining constant for the ampere.', 'SI ampere definition from the 2018 revision'),
+  choice('mc1-sci-second-caesium', 5, 'Atoms of which element are used to define the SI second?',
+    'Caesium', ['Rubidium', 'Hydrogen', 'Strontium'], bipm('second'),
+    'BIPM defines the second using the ground-state hyperfine transition frequency of the caesium-133 atom.', 'Current SI definition of the second'),
+  choice('mc1-sci-metre-speed-of-light', 5, 'The SI metre is defined by fixing the value of which quantity?',
+    'The speed of light in a vacuum', ['The speed of sound in air', 'The length of a platinum bar', 'The radius of the Earth'], bipm('metre'),
+    'BIPM: the metre is defined by taking the fixed value of the speed of light in vacuum, c, to be 299 792 458 m/s.', 'Current SI definition of the metre'),
+  choice('mc1-sci-curie-1911-elements', 5, 'Marie Curie’s 1911 Nobel Prize in Chemistry recognised her discovery of which two elements?',
+    'Radium and polonium', ['Uranium and thorium', 'Radon and helium', 'Plutonium and neptunium'], nobel('che/1911'),
+    'Nobel motivation: “by the discovery of the elements radium and polonium”.', '1911 Nobel Prize in Chemistry'),
+  choice('mc1-sci-rutherford-1908-category', 5, 'In which category was Ernest Rutherford awarded his 1908 Nobel Prize?',
+    'Chemistry', ['Physics', 'Physiology or Medicine', 'Peace'], nobel('che/1908'),
+    'The Nobel Prize API lists Rutherford as the 1908 Chemistry laureate, for investigations into the disintegration of the elements.', '1908 Nobel Prize'),
+  choice('mc1-sci-bragg-1915', 6, 'Which father-and-son pair shared the 1915 Nobel Prize in Physics for analysing crystal structure with X-rays?',
+    'William and Lawrence Bragg', ['J. J. and George Thomson', 'Niels and Aage Bohr', 'Manne and Kai Siegbahn'], nobel('phy/1915'),
+    'Nobel: William Bragg and Lawrence Bragg, “for their services in the analysis of crystal structure by means of X-rays”. The other pairs won in different years.', '1915 Nobel Prize in Physics, a shared award'),
+  choice('mc1-sci-1923-insulin', 5, 'The 1923 Nobel Prize in Physiology or Medicine was awarded for the discovery of which hormone?',
+    'Insulin', ['Adrenaline', 'Thyroxine', 'Oestrogen'], nobel('med/1923'),
+    'Nobel: Frederick Banting and John Macleod, “for the discovery of insulin”.', '1923 Nobel Prize in Physiology or Medicine'),
+  choice('mc1-sci-hodgkin-technique', 6, 'Dorothy Crowfoot Hodgkin won the 1964 Nobel Prize in Chemistry for finding the structures of biochemical substances using what?',
+    'X-ray techniques', ['Electron microscopes', 'Mass spectrometry', 'Radio telescopes'], nobel('che/1964'),
+    'Nobel: “for her determinations by X-ray techniques of the structures of important biochemical substances”.', '1964 Nobel Prize in Chemistry'),
+  choice('mc1-sci-rontgen-1901', 5, 'What did Wilhelm Röntgen discover, earning the first Nobel Prize in Physics in 1901?',
+    'X-rays', ['Radioactivity', 'The electron', 'Radio waves'], nobel('phy/1901'),
+    'Nobel: “by the discovery of the remarkable rays subsequently named after him” (Röntgen rays, X-rays).', '1901 Nobel Prize in Physics'),
+  choice('mc1-sci-ross-malaria', 6, 'Ronald Ross won the 1902 Nobel Prize in Physiology or Medicine for his work on which disease?',
+    'Malaria', ['Cholera', 'Tuberculosis', 'Smallpox'], nobel('med/1902'),
+    'Nobel: “for his work on malaria, by which he has shown how it enters the organism”.', '1902 Nobel Prize in Physiology or Medicine'),
+  choice('mc1-sci-planck-quanta', 6, 'Max Planck’s 1918 Nobel Prize in Physics recognised his discovery of what?',
+    'Energy quanta', ['Cosmic rays', 'The neutron', 'Superconductivity'], nobel('phy/1918'),
+    'Nobel: “in recognition of the services he rendered to the advancement of Physics by his discovery of energy quanta”.', '1918 Nobel Prize in Physics'),
+  choice('mc1-sci-1962-wilkins', 5, 'Francis Crick and James Watson shared the 1962 Nobel Prize for work on nucleic acids with which other scientist?',
+    'Maurice Wilkins', ['Rosalind Franklin', 'Linus Pauling', 'Erwin Chargaff'], nobel('med/1962'),
+    'The 1962 Physiology or Medicine laureates were Francis Crick, James Watson and Maurice Wilkins.', '1962 Nobel Prize in Physiology or Medicine'),
+  choice('mc1-sci-pauling-chemical-bond', 6, 'Linus Pauling’s 1954 Nobel Prize in Chemistry was for research into what?',
+    'The nature of the chemical bond', ['The structure of DNA', 'Nuclear fission', 'The ozone layer'], nobel('che/1954'),
+    'Nobel: “for his research into the nature of the chemical bond”.', '1954 Nobel Prize in Chemistry'),
+  choice('mc1-sci-heisenberg-1932', 6, 'Who received the 1932 Nobel Prize in Physics for the creation of quantum mechanics?',
+    'Werner Heisenberg', ['Erwin Schrödinger', 'Niels Bohr', 'Paul Dirac'], nobel('phy/1932'),
+    'Nobel: Werner Heisenberg, “for the creation of quantum mechanics”. Schrödinger and Dirac shared 1933; Bohr won in 1922.', '1932 Nobel Prize in Physics'),
+  choice('mc1-sci-alexanders-band', 6, 'What is the darker strip of sky between the two arcs of a double rainbow called?',
+    'Alexander’s band', ['Newton’s band', 'Halley’s band', 'Kepler’s band'], met('optical-effects/rainbows'),
+    'Met Office: the area between the two bows, known as Alexander’s band, appears darker.', 'Double rainbows'),
+  choice('mc1-sci-rayleigh-scattering', 5, 'What is the name of the scattering of sunlight that makes a clear sky look blue?',
+    'Rayleigh scattering', ['Compton scattering', 'Raman scattering', 'Doppler scattering'], met('optical-effects/why-is-the-sky-blue'),
+    'Met Office: “The sky appears blue because of a phenomenon called Rayleigh scattering.”', 'Blue daytime sky'),
+  choice('mc1-sci-luke-howard-clouds', 6, 'Which London pharmacist first proposed the classification of cloud types, in 1802?',
+    'Luke Howard', ['Robert FitzRoy', 'Francis Beaufort', 'John Dalton'], met('types-of-weather/clouds'),
+    'Met Office: cloud classification “was first proposed by Luke Howard, a London pharmacist and amateur meteorologist, in 1802”.', 'Origin of the cloud classification'),
+  choice('mc1-sci-sheet-lightning', 5, 'What is the popular name for lightning inside a cloud that lights it up without a visible main channel?',
+    'Sheet lightning', ['Forked lightning', 'Ribbon lightning', 'Streak lightning'], met('types-of-weather/thunder-and-lightning'),
+    'Met Office: sheet lightning is the popular name for a cloud discharge with no apparent main channel; forked, ribbon and streak lightning show channels.', 'Met Office lightning glossary'),
+  choice('mc1-sci-albedo-meaning', 5, 'In weather and climate science, what does albedo measure?',
+    'How reflective a surface is', ['How humid the air is', 'How fast the wind blows', 'How dense the clouds are'], met('atmosphere/albedo'),
+    'Met Office: “Albedo … is a measure of how reflective a surface is.”', 'Albedo as used by the Met Office'),
+  choice('mc1-sci-coriolis-northern', 6, 'In the northern hemisphere, which way does the Coriolis effect deflect the wind?',
+    'To the right', ['To the left', 'Towards the North Pole', 'Straight downwards'], met('how-weather-works/coriolis-effect'),
+    'Met Office: the Coriolis force deflects wind to the right in the northern hemisphere and to the left in the southern hemisphere.', 'Northern hemisphere winds'),
+  choice('mc1-sci-rime-freezing-fog', 6, 'What is the white deposit of feathery ice crystals left by freezing fog called?',
+    'Rime', ['Sleet', 'Graupel', 'Dew'], met('types-of-weather/fog'),
+    'Met Office: when droplets from freezing fog freeze onto surfaces, the feathery deposit “is referred to as rime”.', 'Freezing fog deposits'),
+  // Medium multiple choice
+  choice('mc1-sci-aurora-oxygen-green', 4, 'Which gas produces the common green light of the northern lights?',
+    'Oxygen', ['Nitrogen', 'Neon', 'Hydrogen'], met('optical-effects/northern-lights'),
+    'Met Office: “Oxygen produces green and, at higher altitudes, rare red auroras, while nitrogen creates blue and purple hues.”', 'Colours of the aurora'),
+  choice('mc1-sci-aurora-australis', 3, 'What are the southern hemisphere’s equivalent of the northern lights called?',
+    'Aurora australis', ['Aurora borealis', 'Aurora orientalis', 'Aurora tropicalis'], met('optical-effects/northern-lights'),
+    'Met Office: the southern hemisphere display is known as the southern lights or aurora australis.', 'Name of the southern aurora'),
+  choice('mc1-sci-transpiration', 3, 'What is the process called when plants release water vapour through their leaves?',
+    'Transpiration', ['Condensation', 'Precipitation', 'Respiration'], met('how-weather-works/water-cycle'),
+    'Met Office: “Plants and trees also release water vapour into the atmosphere through their leaves by transpiration.”', 'Water cycle'),
+  choice('mc1-sci-equinox-meaning', 4, 'The word “equinox” comes from Latin. What does it mean?',
+    'Equal night', ['Sun stands still', 'Longest day', 'Turning year'], met('seasons/equinox-and-solstice'),
+    'Met Office: “The term ‘equinox’ comes from Latin, meaning ‘equal night.’”', 'Word origin of equinox'),
+  choice('mc1-sci-becquerel-radioactivity', 4, 'Henri Becquerel shared the 1903 Nobel Prize in Physics for discovering what?',
+    'Spontaneous radioactivity', ['X-rays', 'The neutron', 'Electromagnetism'], nobel('phy/1903'),
+    'Nobel: Becquerel, “by his discovery of spontaneous radioactivity”.', '1903 Nobel Prize in Physics'),
+  choice('mc1-sci-kelvin-temperature', 3, 'What is the SI base unit of thermodynamic temperature?',
+    'Kelvin', ['Degree Celsius', 'Degree Fahrenheit', 'Joule'], bipmBase,
+    'BIPM lists the kelvin (K) as the base unit for thermodynamic temperature.', 'SI base units'),
+  // True or false
+  truth('mc1-sci-tf-rainbow-sun-behind', 2, 'To see a rainbow, the Sun must be behind you.', true, met('optical-effects/rainbows'),
+    'Met Office: “For a rainbow to appear, the Sun must be behind you.”', 'Ordinary rainbows'),
+  truth('mc1-sci-tf-fog-ground-cloud', 2, 'Fog is a cloud at ground level.', true, met('types-of-weather/fog'),
+    'Met Office: “Fog is essentially a cloud at ground level.”', 'Fog'),
+  truth('mc1-sci-tf-uk-hurricanes', 2, 'Hurricanes often form in the seas close to the UK.', false, met('types-of-weather/hurricanes'),
+    'Met Office: hurricanes cannot form at the latitudes of the UK, because they need much warmer seas.', 'Formation of hurricanes'),
+  truth('mc1-sci-tf-fogbow-colours', 4, 'A fogbow is usually more brightly coloured than an ordinary rainbow.', false, met('optical-effects/rainbows'),
+    'Met Office: fogbows appear pale or nearly colourless because their droplets are much smaller.', 'Fogbows'),
+  truth('mc1-sci-tf-iceberg-above', 3, 'Most of an iceberg’s volume is above the waterline.', false, usgsDensity,
+    'USGS: almost all of an iceberg’s volume is below the waterline; ice is about 90 per cent as dense as water.', 'Floating ice'),
+  truth('mc1-sci-tf-hail-thunderclouds', 3, 'Hailstones form inside thunderclouds.', true, met('types-of-weather/hail'),
+    'Met Office: hail develops in thunderclouds where strong updraughts carry droplets up to freeze.', 'Hail formation'),
+  truth('mc1-sci-tf-low-pressure-anticlockwise', 4, 'In the northern hemisphere, winds blow anticlockwise around areas of low pressure.', true, met('how-weather-works/coriolis-effect'),
+    'Met Office: winds blow anticlockwise around low pressure and clockwise around high pressure in the northern hemisphere.', 'Northern hemisphere'),
+  truth('mc1-sci-tf-double-rainbow-reversed', 5, 'In a double rainbow, the fainter outer bow has its colours in reverse order.', true, met('optical-effects/rainbows'),
+    'Met Office: the secondary, fainter rainbow appears outside the primary one, “with its colours reversed”.', 'Double rainbows'),
+  truth('mc1-sci-tf-curie-two-sciences', 5, 'Marie Curie won Nobel Prizes in both physics and chemistry.', true, nobel('che/1911'),
+    'Nobel Prize API: Marie Curie shared the 1903 Physics prize and won the 1911 Chemistry prize alone.', 'Nobel Prizes of 1903 and 1911'),
+  truth('mc1-sci-tf-einstein-relativity', 5, 'Albert Einstein’s 1921 Nobel Prize in Physics was awarded for his theory of relativity.', false, nobel('phy/1921'),
+    'Nobel motivation: “for his services to Theoretical Physics, and especially for his discovery of the law of the photoelectric effect”.', '1921 Nobel Prize in Physics'),
+  truth('mc1-sci-tf-penicillin-alone', 6, 'Alexander Fleming received the 1945 Nobel Prize for penicillin alone, without sharing it.', false, nobel('med/1945'),
+    'The 1945 Physiology or Medicine prize was shared by Alexander Fleming, Ernst Chain and Howard Florey.', '1945 Nobel Prize in Physiology or Medicine'),
+  truth('mc1-sci-tf-water-densest-4c', 5, 'Liquid water is at its densest at about 4 °C.', true, usgsDensity,
+    'USGS gives water’s greatest density, 0.9998395 g/ml, at 4.0 °C.', 'Pure water at normal pressure'),
+  truth('mc1-sci-tf-si-nine-base-units', 5, 'The SI has nine base units.', false, bipmBase,
+    'BIPM lists seven SI base units: second, metre, kilogram, ampere, kelvin, mole and candela.', 'Current SI'),
+  truth('mc1-sci-tf-lightning-width', 6, 'A lightning bolt is usually only about 2–3 centimetres wide.', true, met('types-of-weather/thunder-and-lightning'),
+    'Met Office: “the actual width of a lightning bolt is only about 2-3 cm.”', 'Typical lightning channel'),
+  truth('mc1-sci-tf-equilux', 6, 'The equilux, when day and night are exactly equal, falls a few days before the spring equinox.', true, met('seasons/equinox-and-solstice'),
+    'Met Office: the equilux “occurs a few days before the spring equinox and a few days after the autumn equinox”.', 'Northern hemisphere spring'),
+];
+
+// General knowledge
+const beaufort = 'https://www.metoffice.gov.uk/weather/guides/coast-and-sea/beaufort-scale';
+const shipping = 'https://weather.metoffice.gov.uk/specialist-forecasts/coast-and-sea/shipping-forecast';
+const metFirsts = met('met-office-and-forecasting-firsts/met-office-and-forecasting-firsts');
+const highwayCode = page => `https://www.gov.uk/guidance/the-highway-code/${page}`;
+const hcGeneral = highwayCode('general-rules-techniques-and-advice-for-all-drivers-and-riders-103-to-158');
+const clocks = 'https://www.gov.uk/when-do-the-clocks-change';
+const bankHolidays = 'https://www.gov.uk/bank-holidays';
+const banknotes = 'https://www.bankofengland.co.uk/banknotes/current-banknotes';
+const babyNames2023 = 'https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/livebirths/bulletins/babynamesenglandandwales/2023';
+const honours = 'https://www.gov.uk/honours/types-of-honours-and-awards';
+
+const general = [
+  // Hard multiple choice
+  choice('mc1-gen-beaufort-force-eight', 5, 'On the Beaufort scale used in Met Office marine forecasts, what is force 8 called?',
+    'Gale', ['Storm', 'Fresh breeze', 'Violent storm'], beaufort,
+    'Met Office table: force 7 near gale, force 8 gale, force 10 storm, force 11 violent storm, force 5 fresh breeze.', 'Wind descriptive terms in the Met Office Beaufort table'),
+  choice('mc1-gen-red-road-studs', 5, 'Under the Highway Code, what colour are the reflective road studs that mark the left edge of the road?',
+    'Red', ['White', 'Amber', 'Green'], hcGeneral,
+    'Rule 132: white studs mark lanes or the middle, red the left edge, amber the central reservation, green lay-bys and slip roads.', 'Great Britain’s Highway Code, rule 132'),
+  choice('mc1-gen-quetta-prefix', 6, 'Which SI prefix, adopted in 2022, stands for a factor of 10 to the power 30?',
+    'Quetta', ['Yotta', 'Zetta', 'Exa'], 'https://www.bipm.org/en/measurement-units/si-prefixes',
+    'BIPM lists quetta as 10^30, added by CGPM Resolution 3 (2022); yotta, zetta and exa are 10^24, 10^21 and 10^18.', 'Official SI prefixes'),
+  choice('mc1-gen-shipping-area-dogger', 5, 'Which of these is one of the 31 sea areas in the Met Office Shipping Forecast?',
+    'Dogger', ['Solent', 'Severn', 'Minch'], shipping,
+    'The Met Office page lists the 31 areas, including Dogger; Solent, Severn and Minch are not among them.', 'Shipping Forecast sea areas, checked 1 December 2026', edition),
+  choice('mc1-gen-kitemark-owner', 5, 'Which organisation owns the Kitemark, first registered as a trademark in 1903?',
+    'The British Standards Institution', ['The Advertising Standards Authority', 'The Trading Standards Institute', 'The Consumers’ Association'],
+    'https://www.bsigroup.com/en-GB/kitemark/', 'BSI: “Originally known as the British Standard Mark, the BSI Kitemark was first registered as a trademark in June 1903.”', 'The BSI Kitemark'),
+  choice('mc1-gen-first-named-storm', 5, 'Which storm, in 2015, was the first to be named by the Met Office?',
+    'Storm Abigail', ['Storm Desmond', 'Storm Ophelia', 'Storm Arwen'], metFirsts,
+    'Met Office timeline: “2015 Storm Abigail hits north-west Scotland and is the first storm to be named by the Met Office.”', 'Met Office storm naming'),
+  choice('mc1-gen-easter-monday-scotland', 6, 'Which part of the UK does not have Easter Monday as a bank holiday?',
+    'Scotland', ['England', 'Wales', 'Northern Ireland'], bankHolidays,
+    'GOV.UK’s 2027 lists include Easter Monday for England and Wales and for Northern Ireland, but not for Scotland.', 'UK bank holidays as published on 1 December 2026', edition),
+  choice('mc1-gen-two-second-gap', 5, 'On high-speed roads in dry conditions, what gap does the Highway Code say to leave behind the vehicle in front?',
+    'At least a two-second gap', ['At least a one-second gap', 'At least a five-second gap', 'At least a ten-second gap'], hcGeneral,
+    'Rule 126: allow at least a two-second gap; at least double on wet roads and up to ten times on icy roads.', 'Great Britain’s Highway Code, rule 126; dry roads'),
+  choice('mc1-gen-boys-name-2023', 5, 'According to the ONS, which was the most popular name for baby boys in England and Wales in 2023?',
+    'Muhammad', ['Noah', 'Oliver', 'George'], babyNames2023,
+    'ONS: Muhammad overtook Noah as the top name for baby boys in 2023, followed by Noah and Oliver.', 'Birth registrations in England and Wales, 2023'),
+  choice('mc1-gen-wales-girls-name-2023', 6, 'According to the ONS, which was the most popular name for baby girls in Wales in 2023?',
+    'Isla', ['Olivia', 'Amelia', 'Freya'], babyNames2023,
+    'ONS: “In 2023, the top three names for baby girls in Wales were Isla, Olivia and Freya.”', 'Birth registrations in Wales, 2023'),
+  choice('mc1-gen-obe-officer', 5, 'In the British honours system, what does the “O” in OBE stand for?',
+    'Officer', ['Order', 'Overseas', 'Outstanding'], honours,
+    'GOV.UK: OBE is “Officer of the Order of the British Empire”.', 'British honours system'),
+  choice('mc1-gen-cbe-above-obe', 6, 'In the Order of the British Empire, which award ranks directly above the OBE?',
+    'CBE', ['MBE', 'BEM', 'KBE'], honours,
+    'GOV.UK lists Knight or Dame, then CBE, OBE, MBE and the British Empire Medal in descending order.', 'Order of the British Empire ranks'),
+  choice('mc1-gen-comet-computer', 6, 'What was the nickname of the computer that made the Met Office’s first operational computer forecast, in 1965?',
+    'Comet', ['Colossus', 'LEO', 'Deep Blue'], metFirsts,
+    'Met Office timeline: “1965 First operational forecast by a computer nicknamed ‘Comet’.”', 'Met Office history'),
+  choice('mc1-gen-met-office-exeter', 5, 'In 2003, the Met Office moved its headquarters from Bracknell to which city?',
+    'Exeter', ['Reading', 'Bristol', 'Oxford'], metFirsts,
+    'Met Office timeline: “2003 Met Office Headquarters move from Bracknell to Exeter.”', 'Met Office headquarters'),
+  choice('mc1-gen-fog-visibility', 5, 'By international agreement, fog means visibility of less than what distance?',
+    '1,000 metres', ['100 metres', '5 kilometres', '10 kilometres'], met('types-of-weather/fog'),
+    'Met Office: “By international agreement (particularly for aviation purposes) fog is the name given to resulting visibility less than 1,000 metres.”', 'International (aviation) definition; public forecasts use a lower figure'),
+  choice('mc1-gen-thunder-distance-rule', 5, 'To estimate a thunderstorm’s distance in miles, what do you do with the seconds between the flash and the thunder?',
+    'Divide by five', ['Divide by two', 'Multiply by three', 'Divide by ten'], met('types-of-weather/thunder-and-lightning'),
+    'Met Office: the interval in seconds “can be divided by five to give an approximate distance in miles (or divide by three for kilometres)”.', 'Rule of thumb in miles'),
+  choice('mc1-gen-snow-temperature', 5, 'According to the Met Office, precipitation can fall as snow when the air temperature is below roughly what?',
+    '2 °C', ['−2 °C', '−5 °C', '−10 °C'], met('types-of-weather/snow'),
+    'Met Office: “Precipitation falls as snow when the air temperature is below 2 °C. It is a myth that it needs to be below zero to snow.”', 'Air temperature near the ground'),
+  // Medium multiple choice
+  choice('mc1-gen-clocks-forward', 4, 'In the UK, on which day do the clocks go forward for British Summer Time?',
+    'The last Sunday in March', ['The first Sunday in March', 'The first Sunday in April', 'The last Sunday in April'], clocks,
+    'GOV.UK: clocks go forward 1 hour at 1am on the last Sunday in March and back at 2am on the last Sunday in October.', 'UK clock changes', edition),
+  choice('mc1-gen-turing-fifty', 3, 'Which scientist appears on the Bank of England £50 note first issued in 2021?',
+    'Alan Turing', ['Isaac Newton', 'Charles Darwin', 'Rosalind Franklin'], 'https://www.bankofengland.co.uk/banknotes/polymer-50-pound-note',
+    'Bank of England: “We first issued our £50 in 2021 - it features the scientist Alan Turing.”', 'Polymer £50 note'),
+  choice('mc1-gen-motorway-sign-blue', 3, 'In the Highway Code, what background colour do signs on motorways have?',
+    'Blue', ['Green', 'Brown', 'White'], highwayCode('traffic-signs'),
+    'Highway Code traffic signs: “Signs on motorways - blue backgrounds”.', 'Great Britain direction signs'),
+  choice('mc1-gen-tourist-sign-brown', 4, 'On UK direction signs, what colour panels show the route to tourist attractions?',
+    'Brown', ['Blue', 'Green', 'Yellow'], highwayCode('traffic-signs'),
+    'Highway Code traffic signs: “Brown panels show the route to tourist attractions.”', 'Great Britain direction signs'),
+  choice('mc1-gen-autumn-equinox-date', 4, 'In the northern hemisphere, around which date does the autumn equinox fall?',
+    '22 September', ['21 June', '21 December', '20 March'], met('seasons/equinox-and-solstice'),
+    'Met Office: equinoxes fall around 20 March (spring) and 22 September (autumn); solstices around 21 June and 21 December.', 'Northern hemisphere'),
+  choice('mc1-gen-box-junction', 4, 'What road markings show a box junction in the UK?',
+    'Criss-cross yellow lines', ['Zigzag white lines', 'Double red lines', 'Broken blue lines'], highwayCode('using-the-road-159-to-203'),
+    'Rule 174: box junctions “have criss-cross yellow lines painted on the road”.', 'Great Britain’s Highway Code, rule 174'),
+  choice('mc1-gen-st-andrews-day', 3, 'St Andrew’s Day, 30 November, is a bank holiday in which part of the UK?',
+    'Scotland', ['Wales', 'Northern Ireland', 'England'], bankHolidays,
+    'GOV.UK lists St Andrew’s Day as a bank holiday only in Scotland.', 'UK bank holidays as published on 1 December 2026', edition),
+  // True or false
+  truth('mc1-gen-tf-clocks-spring', 1, 'In the UK, the clocks go forward one hour in spring.', true, clocks,
+    'GOV.UK: the clocks go forward 1 hour on the last Sunday in March.', 'UK clock changes', edition),
+  truth('mc1-gen-tf-warning-signs-circular', 2, 'Most UK road warning signs are circular.', false, highwayCode('traffic-signs'),
+    'Highway Code: warning signs are “mostly triangular”; circles give orders.', 'Great Britain road signs'),
+  truth('mc1-gen-tf-bst-evening-light', 2, 'When the UK clocks go forward, there is more daylight in the evenings.', true, clocks,
+    'GOV.UK: during British Summer Time “there’s more daylight in the evenings and less in the mornings”.', 'British Summer Time'),
+  truth('mc1-gen-tf-red-amber-go', 3, 'At UK traffic lights, red and amber showing together mean you may go.', false, highwayCode('light-signals-controlling-traffic'),
+    'Highway Code: “RED AND AMBER also means ‘Stop’. Do not pass through or start until GREEN shows.”', 'Great Britain traffic lights'),
+  truth('mc1-gen-tf-churchill-five', 3, 'As of 2026, Sir Winston Churchill appears on the Bank of England £5 note.', true, banknotes,
+    'Bank of England: “The current £5 note features Sir Winston Churchill.”', 'Bank of England notes in circulation, checked 1 December 2026', edition),
+  truth('mc1-gen-tf-hundred-pound-note', 4, 'The Bank of England issues a £100 note for everyday circulation.', false, banknotes,
+    'Bank of England: four denominations are in circulation: £5, £10, £20 and £50.', 'Bank of England notes, checked 1 December 2026', edition),
+  truth('mc1-gen-tf-gmt-after-october', 4, 'When the clocks go back in October, the UK returns to Greenwich Mean Time.', true, clocks,
+    'GOV.UK: “When the clocks go back, the UK is on Greenwich Mean Time (GMT).”', 'UK clock changes'),
+  truth('mc1-gen-tf-jury-twelve', 3, 'A jury in a criminal trial in England and Wales has 12 people.', true, 'https://www.gov.uk/jury-service/can-you-be-a-juror',
+    'GOV.UK: “You’ll be part of a jury of 12 people to decide the outcome of a criminal trial.”', 'Crown Court juries in England and Wales'),
+  truth('mc1-gen-tf-second-january-scotland', 5, '2 January is a bank holiday in Scotland but not in England.', true, bankHolidays,
+    'GOV.UK lists 2 January for Scotland; the England and Wales list has no such day.', 'UK bank holidays as published on 1 December 2026', edition),
+  truth('mc1-gen-tf-clocks-november', 5, 'UK clocks go back on the last Sunday in November.', false, clocks,
+    'GOV.UK: the clocks go back at 2am on the last Sunday in October.', 'UK clock changes', edition),
+  truth('mc1-gen-tf-king-notes-2024', 5, 'Bank of England notes showing King Charles III were first issued in 2024.', true, banknotes,
+    'Bank of England: “We began issuing banknotes featuring the King’s portrait on 5 June 2024.”', 'Bank of England notes'),
+  truth('mc1-gen-tf-shipping-31-areas', 6, 'The Shipping Forecast divides the waters around the British Isles into 31 sea areas.', true, shipping,
+    'Met Office: “The waters around the British Isles are divided into 31 sea areas.”', 'Shipping Forecast, checked 1 December 2026', edition),
+  truth('mc1-gen-tf-green-studs-central', 5, 'Under the Highway Code, green reflective studs mark the central reservation of a motorway.', false, hcGeneral,
+    'Rule 132: amber studs mark the central reservation; green studs mark the edge at lay-bys and slip roads.', 'Great Britain’s Highway Code, rule 132'),
+  truth('mc1-gen-tf-olivia-2023', 5, 'Olivia was the most popular name for baby girls in England and Wales in 2023.', true, babyNames2023,
+    'ONS: the three most popular names for girls in 2023 were Olivia, Amelia and Isla; Olivia has been top since 2016.', 'Birth registrations, 2023'),
+  truth('mc1-gen-tf-muhammad-wales', 6, 'Muhammad was the most popular boys’ name in Wales in 2023.', false, babyNames2023,
+    'ONS: Muhammad, top in England, “was the 63rd most popular baby name in Wales”; Noah led in Wales.', 'Birth registrations in Wales, 2023'),
+  truth('mc1-gen-tf-orangemen-scotland', 5, 'Orangemen’s Day, 12 July, is a bank holiday in Scotland.', false, bankHolidays,
+    'GOV.UK lists the Battle of the Boyne (Orangemen’s Day) only for Northern Ireland.', 'UK bank holidays as published on 1 December 2026', edition),
+  truth('mc1-gen-tf-birth-42-days', 6, 'In England and Wales, a birth must be registered within 42 days.', true, 'https://www.gov.uk/register-birth',
+    'GOV.UK: “All births in England, Wales and Northern Ireland must be registered within 42 days of the child being born.”', 'Birth registration in England and Wales'),
+];
+
+export const reviewedChoiceDepthOne = {science, general};
+
+for (const entries of Object.values(reviewedChoiceDepthOne)) Object.freeze(entries);
+Object.freeze(reviewedChoiceDepthOne);
+// The multiple-choice records join the verified catalogue in verified-questions.js;
+// questions.js serves the true/false records through its reviewed-format loop.
+export const reviewedChoicesDepthOne = Object.freeze(Object.fromEntries(
+  Object.entries(reviewedChoiceDepthOne).map(([topic, entries]) => [topic, Object.freeze(entries.filter(row => row.type === 'choice'))])
+    .filter(([, entries]) => entries.length)
+));

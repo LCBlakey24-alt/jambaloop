@@ -16527,5 +16527,540 @@
   "tempo": 1,
   "loudness": -16.4,
   "seconds": 3.47
+ },
+ "duo/react-bank-banked-10.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 2.19
+ },
+ "duo/react-bank-banked-11.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.2,
+  "seconds": 1.88
+ },
+ "duo/react-bank-banked-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.64
+ },
+ "duo/react-bank-banked-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 1.99
+ },
+ "duo/react-bank-banked-9.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.19
+ },
+ "duo/react-bank-bust-10.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.2,
+  "seconds": 2.25
+ },
+ "duo/react-bank-bust-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.6
+ },
+ "duo/react-bank-bust-9.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.94
+ },
+ "duo/react-bank-streak-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.81
+ },
+ "duo/react-bank-streak-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.4
+ },
+ "duo/react-bluff-vote-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.24
+ },
+ "duo/react-bluff-vote-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 2.8
+ },
+ "duo/react-board-corner-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.43
+ },
+ "duo/react-board-corner-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.43
+ },
+ "duo/react-board-junction-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.08
+ },
+ "duo/react-board-junction-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.26
+ },
+ "duo/react-brain-out-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.4
+ },
+ "duo/react-brain-out-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.85
+ },
+ "duo/react-circuit-lastcard-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.12
+ },
+ "duo/react-circuit-lastcard-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.6
+ },
+ "duo/react-dice-double-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3
+ },
+ "duo/react-dice-triple-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 4.52
+ },
+ "duo/react-everybody-11.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.94
+ },
+ "duo/react-everybody-12.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.03
+ },
+ "duo/react-everybody-13.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.32
+ },
+ "duo/react-everybody-14.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.87
+ },
+ "duo/react-floor-close-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.32
+ },
+ "duo/react-floor-second-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.85
+ },
+ "duo/react-floor-second-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.04
+ },
+ "duo/react-floor-tie-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.43
+ },
+ "duo/react-floor-verdict-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.8
+ },
+ "duo/react-floor-vote-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.4
+ },
+ "duo/react-floor-vote-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.4
+ },
+ "duo/react-funny-landslide-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.77
+ },
+ "duo/react-funny-landslide-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.21
+ },
+ "duo/react-funny-tie-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.68
+ },
+ "duo/react-funny-tie-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.87
+ },
+ "duo/react-funny-vote-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.45
+ },
+ "duo/react-funny-vote-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3
+ },
+ "duo/react-funny-vote-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.35
+ },
+ "duo/react-funny-vote-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.56
+ },
+ "duo/react-funny-votes-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.93
+ },
+ "duo/react-funny-votes-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.89
+ },
+ "duo/react-funny-votes-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.9
+ },
+ "duo/react-grid-right-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.43
+ },
+ "duo/react-grid-wrong-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3
+ },
+ "duo/react-look-blank-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.08
+ },
+ "duo/react-look-haul-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.35
+ },
+ "duo/react-moreless-out-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.37
+ },
+ "duo/react-moreless-out-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.12
+ },
+ "duo/react-nobody-11.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.21
+ },
+ "duo/react-nobody-12.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.16
+ },
+ "duo/react-onlyone-11.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.92
+ },
+ "duo/react-onlyone-12.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.89
+ },
+ "duo/react-potato-burned-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 5.67
+ },
+ "duo/react-race-boost-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.87
+ },
+ "duo/react-race-boost-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.27
+ },
+ "duo/react-race-boost-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3
+ },
+ "duo/react-race-close-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.21
+ },
+ "duo/react-race-fire-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.68
+ },
+ "duo/react-race-lead-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.7,
+  "seconds": 2.8
+ },
+ "duo/react-race-lead-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 1.75
+ },
+ "duo/react-race-miss-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.24
+ },
+ "duo/react-race-ram-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.72
+ },
+ "duo/react-race-ram-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -16.1,
+  "seconds": 3.45
+ },
+ "duo/react-race-ram-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.06
+ },
+ "duo/react-rare-review-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.32
+ },
+ "duo/react-rare-review-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.24
+ },
+ "duo/react-rare-review-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.29
+ },
+ "duo/react-rare-unique-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.32
+ },
+ "duo/react-rare-unique-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.08
+ },
+ "duo/react-relic-down-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.24
+ },
+ "duo/react-samepage-big-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.48
+ },
+ "duo/react-samepage-big-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.56
+ },
+ "duo/react-samepage-none-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.89
+ },
+ "duo/react-shade-final-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3.81
+ },
+ "duo/react-shade-final-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.2,
+  "seconds": 2.3
+ },
+ "duo/react-shade-miles-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.32
+ },
+ "duo/react-shade-near-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.19
+ },
+ "duo/react-shade-near-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.32
+ },
+ "duo/react-sketch-first-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.24
+ },
+ "duo/react-sketch-first-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.81
+ },
+ "duo/react-sketch-first-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.56
+ },
+ "duo/react-sketch-first-9.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 2.87
+ },
+ "duo/react-sketch-nobody-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 4.05
+ },
+ "duo/react-spotlight-over-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.68
+ },
+ "duo/react-spotlight-over-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.56
+ },
+ "duo/react-spotlight-right-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15,
+  "seconds": 2.53
+ },
+ "duo/react-spotlight-right-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.12
+ },
+ "duo/react-spotlight-wrong-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.72
+ },
+ "duo/react-spotlight-wrong-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.64
+ },
+ "duo/react-streak-10.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.72
+ },
+ "duo/react-streak-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.13
+ },
+ "duo/react-streak-9.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.6,
+  "seconds": 3.08
+ },
+ "duo/react-top-clear-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.29
+ },
+ "duo/react-top-clear-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.72
+ },
+ "duo/react-top-guess-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3.68
+ },
+ "duo/react-top-guess-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 3
+ },
+ "duo/react-top-guess-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.95
+ },
+ "duo/react-tracks-judge-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 3
+ },
+ "duo/react-tracks-judge-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.21
+ },
+ "duo/react-tracks-lever-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 4.21
+ },
+ "duo/react-tracks-lever-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.3,
+  "seconds": 3.03
+ },
+ "duo/react-tracks-sabotage-5.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.95
+ },
+ "duo/react-tracks-sabotage-6.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.5,
+  "seconds": 2.51
+ },
+ "duo/react-wheel-spin-7.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.56
+ },
+ "duo/react-wheel-spin-8.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 2.77
  }
 }

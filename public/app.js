@@ -49,7 +49,7 @@ import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carouse
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
-import { bloodmoonCalls, boardCalls, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
+import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
 import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
@@ -2080,7 +2080,12 @@ function showCommentary(before, next) {
     return;
   }
   const moment = momentFor(before, next);
-  if (moment) { const [game, kind, delay] = moment; return say(game, momentCalls[game], kind, delay); }
+  if (moment) {
+    // An After Hours room hears the adult variants once they are recorded; a Family room never does.
+    const [game, kind, delay] = moment;
+    const [prefix, lines] = hostPoolFor(next, game, kind);
+    return lines?.length && setTimeout(() => sayReaction(prefix, lines), delay);
+  }
   if (next.mode === 'board' && next.game === before.game) {
     if (entered('finished')) return say('board', boardCalls, 'finish', 900);
     if (entered('question')) {

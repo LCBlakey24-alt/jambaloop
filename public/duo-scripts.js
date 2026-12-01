@@ -1,4 +1,7 @@
 import { showdownCalls, showdownIntro } from './showdown-calls.js';
+import { fifthPass, sixthPass } from './host-calls-2026-12-01b.js';
+import { recordedStaged } from './host-calls-2026-12-26.js';
+import { afterHoursModes } from './game-config.js';
 import { knockoutOpening, moreBoard, moreCatchup, moreClose, moreKnockout, moreMoments, moreRace, moreReactions, moreSkipQuips, moreVesper, moreWayoff, newMoments, fourthPass, secondPass, showBeats, thirdPass } from './host-calls-2026-12-01.js';
 
 // The regular hosts introduce each game and hand over to guest presenters.
@@ -821,6 +824,59 @@ for (const [game, kinds] of Object.entries(thirdPass.moments)) append(momentCall
 append(wayoffCalls, fourthPass.wayoff);
 append(catchupCalls, fourthPass.catchup);
 for (const [game, kinds] of Object.entries(fourthPass.moments)) append(momentCalls[game], kinds);
+// Fifth pass (the second 1 December batch): the calls a normal game night repeats most.
+append(reactions, fifthPass.reactions);
+append(raceCalls, fifthPass.race);
+append(boardCalls, fifthPass.board);
+for (const [game, kinds] of Object.entries(fifthPass.moments)) append(momentCalls[game], kinds);
+// Sixth pass: the every-round reveals in the party games, and a few more in-play calls.
+append(raceCalls, sixthPass.race);
+append(boardCalls, sixthPass.board);
+for (const [game, kinds] of Object.entries(sixthPass.moments)) append(momentCalls[game], kinds);
+
+/**
+ * After Hours host lines (adults only): heard only when the room is in After
+ * Hours, in one of the After Hours games, and only once recorded. A moment
+ * with no recorded adult line falls back to the family pool.
+ */
+export const afterHoursCalls = {};
+const familyPools = { reactions, knockout: knockoutReactions, race: raceCalls, vesper: bloodmoonCalls,
+  board: boardCalls, wayoff: wayoffCalls, catchup: catchupCalls, close: closeCalls };
+const familyPrefixes = { reactions: '', knockout: 'ko-', race: 'race-', vesper: 'count-',
+  board: 'board-', wayoff: 'wayoff-', catchup: 'catch-', close: 'close-' };
+/**
+ * The pool a staged 26 December line joins ("moments.funny.vote", "race.lead",
+ * or an After Hours "<game>.<kind>") and the recording-key prefix its variants
+ * take. Family lines only deepen pools that already exist.
+ */
+export function stagedPool(group, path) {
+  const parts = String(path).split('.');
+  if (group === 'afterHours') {
+    const [game, kind] = parts;
+    if (parts.length !== 2 || !/^[a-z]+$/.test(game) || !/^[a-z]+$/.test(kind)) throw new Error('Unknown After Hours pool: ' + path);
+    const pools = afterHoursCalls[game] ??= {};
+    return { lines: pools[kind] ??= [], prefix: `react-ah-${game}-${kind}` };
+  }
+  if (group !== 'family') throw new Error('Unknown staged group: ' + group);
+  const [pool, game, kind] = parts[0] === 'moments' ? parts : [parts[0], undefined, parts[1]];
+  const lines = pool === 'moments' ? momentCalls[game]?.[kind] : familyPools[pool]?.[kind];
+  if (!Array.isArray(lines) || parts.length !== (pool === 'moments' ? 3 : 2)) throw new Error('Unknown family pool: ' + path);
+  return { lines, prefix: pool === 'moments' ? `react-${game}-${kind}` : `react-${familyPrefixes[pool]}${kind}` };
+}
+// Recorded staged lines join after every existing variant, so earlier keys keep their numbers.
+for (const [group, pools] of Object.entries(recordedStaged))
+  for (const [path, lines] of Object.entries(pools)) stagedPool(group, path).lines.push(...lines);
+
+/**
+ * Which pool a moment from momentFor (public/moment-calls.js) draws from:
+ * [recording-key prefix, variants]. Adult lines only in an After Hours room
+ * playing an After Hours game, and only when that moment has recorded adult
+ * lines; a Family room never hears them.
+ */
+export function hostPoolFor(state, game, kind, adult = afterHoursCalls) {
+  const grownUp = state?.afterDark === true && afterHoursModes.includes(state.mode) && adult[game]?.[kind]?.length > 0;
+  return grownUp ? [`react-ah-${game}-${kind}`, adult[game][kind]] : [`react-${game}-${kind}`, momentCalls[game]?.[kind]];
+}
 
 export const reactionTakes = Object.fromEntries([
   ...Object.entries(reactions).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${kind}-${index + 1}`, [line]])),
@@ -830,4 +886,6 @@ export const reactionTakes = Object.fromEntries([
   ...Object.entries(bloodmoonCalls).flatMap(([kind, lines]) => lines.map((line, index) => [`react-count-${kind}-${index + 1}`, [line]])),
   ...[['board', boardCalls], ['wayoff', wayoffCalls], ['catch', catchupCalls], ['close', closeCalls], ...Object.entries(momentCalls)].flatMap(([prefix, calls]) =>
     Object.entries(calls).flatMap(([kind, lines]) => lines.map((line, index) => [`react-${prefix}-${kind}-${index + 1}`, [line]]))),
+  ...Object.entries(afterHoursCalls).flatMap(([game, kinds]) =>
+    Object.entries(kinds).flatMap(([kind, lines]) => lines.map((line, index) => [`react-ah-${game}-${kind}-${index + 1}`, [line]]))),
 ]);

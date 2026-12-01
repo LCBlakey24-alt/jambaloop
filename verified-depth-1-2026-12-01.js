@@ -1,0 +1,110 @@
+// Source-reviewed estimate and ordering additions that deepen thin
+// category/format/band cells from five to ten questions (depth batch 1,
+// 1 December 2026). Each record names the page(s) checked, a short evidence
+// note and its factual scope. These per-record review dates do not claim a new
+// review of the whole library.
+const reviewed = (id, type, difficulty, prompt, answer, source, evidence, factualScope, extra = {}) =>
+  Object.freeze({id, type, difficulty, prompt, answer, source, evidence, factualScope,
+    verifiedOn: '2026-12-01', reviewedOn: '2026-12-01', status: 'verified', mayChange: false, ...extra});
+const number = (id, difficulty, prompt, answer, unit, min, max, source, evidence, scope, extra) =>
+  reviewed(id, 'estimate', difficulty, prompt, answer, source, evidence, scope, {unit, min, max, ...extra});
+const order = (id, difficulty, prompt, answer, source, evidence, scope, extra) =>
+  reviewed(id, 'order', difficulty, prompt, Object.freeze(answer), source, evidence, scope, extra);
+
+const edition = {mayChange: true, asOf: '2026-12-01'};
+const derived = derivation => ({answerMethod: 'derived', derivation});
+
+// History
+const royalMonarchs = 'https://www.royal.uk/kings-and-queens-1066';
+const pastPrimeMinisters = 'https://www.gov.uk/government/history/past-prime-ministers';
+const wellingtonPM = 'https://www.gov.uk/government/history/past-prime-ministers/arthur-wellesley-1st-duke-of-wellington';
+const henryVIII = 'https://www.royal.uk/henry-viii';
+const charlesI = 'https://www.royal.uk/charles-i';
+const dianaDeath = 'https://www.royal.uk/diana-princess-wales';
+const queenCoronation = 'https://www.royal.uk/the-queens-accession-and-coronation';
+const queenDeath = 'https://www.thegazette.co.uk/death-of-queen-elizabeth-ii';
+const storyOfEngland = 'https://www.english-heritage.org.uk/learn/story-of-england/';
+const columbusVoyage = 'https://www.loc.gov/exhibits/1492/columbus.html';
+const decimalDay = 'https://www.royalmintmuseum.org.uk/journal/history/decimalisation/';
+const usPresidents = 'https://bidenwhitehouse.archives.gov/about-the-white-house/presidents/';
+
+export const reviewedDepthOne = {
+  history: [
+    number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
+      royalMonarchs, 'The Royal Family’s list of monarchs since 1066 runs from Henry I to Henry VIII.', 'Kings of England since 1066; Anglo-Saxon kings excluded'),
+    number('depth1-history-kings-called-george', 2, 'How many British kings have been called George?', 6, 'kings', 0, 15,
+      royalMonarchs, 'The Royal Family’s list of monarchs includes George I to George VI.', 'Monarchs of Great Britain and the United Kingdom'),
+    number('depth1-history-kings-called-william', 2, 'Counting from 1066, how many kings of England and Britain have been called William?', 4, 'kings', 0, 12,
+      royalMonarchs, 'The Royal Family’s list includes William I, William II, William III and William IV.', 'Kings since 1066; William III counted once though he reigned jointly with Mary II'),
+    number('depth1-history-charles-iii-accession-year', 1, 'In what year did Charles III become king?', 2022, 'year', 1990, 2030,
+      queenDeath, 'The Gazette records the death of Queen Elizabeth II on 8 September 2022, when Charles III acceded.', 'Accession on the Queen’s death; not the 2023 coronation'),
+    number('depth1-history-diana-death-year', 2, 'In what year did Diana, Princess of Wales, die?', 1997, 'year', 1970, 2020,
+      dianaDeath, 'The Royal Family states she died on Sunday 31 August 1997 following a car crash in Paris.', 'Date of death'),
+    number('depth1-history-thatcher-first-pm-year', 3, 'In what year did Margaret Thatcher first become UK prime minister?', 1979, 'year', 1950, 2000,
+      pastPrimeMinisters, 'GOV.UK lists Baroness Thatcher as prime minister from 1979 to 1990.', 'Start of her first term'),
+    number('depth1-history-victoria-accession-year', 4, 'In what year did Queen Victoria come to the throne?', 1837, 'year', 1800, 1900,
+      royalMonarchs, 'The Royal Family lists Victoria’s reign as 1837–1901.', 'Accession, not the 1838 coronation'),
+    number('depth1-history-columbus-first-voyage-year', 3, 'In what year did Christopher Columbus make his first voyage across the Atlantic to the Americas?', 1492, 'year', 1400, 1600,
+      columbusVoyage, 'The Library of Congress exhibition refers to “his voyage of 1492”.', 'First voyage; later voyages excluded'),
+    number('depth1-history-kings-called-edward', 3, 'Counting from 1066, how many kings of England and Britain have been called Edward?', 8, 'kings', 0, 20,
+      royalMonarchs, 'The Royal Family’s list includes Edward I to Edward VIII.', 'Kings since 1066; Anglo-Saxon Edwards excluded'),
+    number('depth1-history-decimal-day-year', 4, 'In what year did the UK switch to decimal currency on “Decimal Day”?', 1971, 'year', 1940, 2000,
+      decimalDay, 'The Royal Mint Museum says D Day “had long been set for Monday 15 February 1971”.', 'The switchover day; earlier decimal coins issued in advance excluded'),
+    number('depth1-history-henry-viii-reign-length', 5, 'To the nearest whole year, how long did Henry VIII reign?', 38, 'years', 0, 60,
+      [royalMonarchs, henryVIII], 'The Royal Family dates his reign from 1509 until his death in January 1547.', 'From accession in April 1509 to death in January 1547',
+      derived('April 1509 to January 1547 is 37 years 9 months, which rounds to 38 years.')),
+    number('depth1-history-elizabeth-i-accession-year', 5, 'In what year did Elizabeth I become queen?', 1558, 'year', 1500, 1650,
+      royalMonarchs, 'The Royal Family lists Elizabeth I’s reign as 1558–1603.', 'Accession on Mary I’s death'),
+    number('depth1-history-charles-i-execution-year', 5, 'In what year was King Charles I executed?', 1649, 'year', 1550, 1750,
+      [charlesI, royalMonarchs], 'The Royal Family says he was sentenced on 27 January and beheaded three days later, during January 1649; his reign is listed as 1625–1649.', 'Execution outside the Banqueting House, Whitehall'),
+    number('depth1-history-restoration-year', 5, 'In what year was Charles II proclaimed king, restoring the monarchy after the Interregnum?', 1660, 'year', 1600, 1750,
+      charlesI, 'The Royal Family says that after eleven years of Parliamentary rule Charles II was proclaimed king in 1660.', 'The Restoration in England'),
+    number('depth1-history-wellington-first-pm-year', 6, 'In what year did the Duke of Wellington first become UK prime minister?', 1828, 'year', 1780, 1880,
+      wellingtonPM, 'GOV.UK lists his terms as 1828 to 1830 and 1834.', 'Start of his first term'),
+    order('depth1-history-english-heritage-periods-easy', 2, 'Put these four well-known periods of English history in order, earliest first.',
+      ['Roman', 'Tudor', 'Georgian', 'Victorian'], storyOfEngland,
+      'English Heritage dates them AD 43–c.410, 1485–1603, 1714–1837 and 1837–1901.', 'Periods as dated in English Heritage’s Story of England'),
+    order('depth1-history-royal-milestones-easy', 2, 'Put these royal events in order, earliest first.',
+      ['Henry VIII becomes king', 'Queen Victoria comes to the throne', 'Elizabeth II is crowned', 'Diana, Princess of Wales, dies'], [royalMonarchs, queenCoronation, dianaDeath],
+      'Dates: 1509, 1837, 2 June 1953 and 31 August 1997.', 'Accession, coronation and death dates'),
+    order('depth1-history-long-span-easy', 2, 'Put these events in order, earliest first.',
+      ['Columbus first sails to the Americas', 'Queen Victoria dies', 'The UK switches to decimal money', 'Charles III becomes king'], [columbusVoyage, royalMonarchs, decimalDay, queenDeath],
+      'Dates: 1492, 1901, 15 February 1971 and 8 September 2022.', 'Each event’s year'),
+    order('depth1-history-kings-easy', 2, 'Put these four famous kings in order of when their reign began, earliest first.',
+      ['William the Conqueror', 'Richard the Lionheart', 'Henry VIII', 'George III'], royalMonarchs,
+      'The Royal Family lists reigns beginning 1066, 1189, 1509 and 1760.', 'Kings of England and Great Britain'),
+    order('depth1-history-pm-recent-easy', 2, 'Put these four UK prime ministers in order of when they first took office, earliest first.',
+      ['Margaret Thatcher', 'Gordon Brown', 'Boris Johnson', 'Keir Starmer'], pastPrimeMinisters,
+      'GOV.UK lists first terms beginning in 1979, 2007, 2019 and 2024.', 'First appointment as prime minister'),
+    order('depth1-history-henry-viii-wives', 4, 'Put these wives of Henry VIII in order of marriage, earliest first.',
+      ['Anne Boleyn', 'Jane Seymour', 'Anne of Cleves', 'Catherine Parr'], henryVIII,
+      'The Royal Family names Anne Boleyn after Catherine of Aragon, Jane Seymour as his third wife, Anne of Cleves as his fourth and Catherine Parr as the last of two further marriages.', 'Order of Henry VIII’s marriages'),
+    order('depth1-history-english-heritage-periods-medium', 3, 'As English Heritage dates them, put these periods of English history in order, earliest first.',
+      ['Early medieval', 'Medieval', 'Stuart', 'Georgian'], storyOfEngland,
+      'English Heritage dates them c.410–1066, 1066–1485, 1603–1714 and 1714–1837.', 'Periods as dated in English Heritage’s Story of England'),
+    order('depth1-history-pm-medium', 3, 'Put these UK prime ministers of recent decades in order of when they first took office, earliest first.',
+      ['Margaret Thatcher', 'John Major', 'Gordon Brown', 'Theresa May'], pastPrimeMinisters,
+      'GOV.UK lists first terms beginning in 1979, 1990, 2007 and 2016.', 'First appointment as prime minister'),
+    order('depth1-history-us-presidents-medium', 3, 'Put these US presidents in order of when they first took office, earliest first.',
+      ['Thomas Jefferson', 'Franklin D. Roosevelt', 'Ronald Reagan', 'Barack Obama'], usPresidents,
+      'The White House list numbers them the 3rd, 32nd, 40th and 44th presidents.', 'Order of presidency'),
+    order('depth1-history-monarchs-medium', 4, 'Put these monarchs from the 16th to the 20th century in order of when their reign began, earliest first.',
+      ['Elizabeth I', 'Charles I', 'George I', 'Edward VII'], royalMonarchs,
+      'The Royal Family lists reigns beginning 1558, 1625, 1714 and 1901.', 'Monarchs of England and Great Britain'),
+    order('depth1-history-pm-nineteenth-century', 6, 'Put these prime ministers in order of when they first took office, earliest first.',
+      ['Duke of Wellington', 'Sir Robert Peel', 'Benjamin Disraeli', 'Marquess of Salisbury'], [pastPrimeMinisters, wellingtonPM],
+      'GOV.UK lists first terms beginning in 1828, 1834, 1868 and 1885.', 'First appointment as prime minister'),
+    order('depth1-history-pm-interwar-postwar', 6, 'Put these 20th-century prime ministers in order of when they first took office, earliest first.',
+      ['Andrew Bonar Law', 'Neville Chamberlain', 'Sir Anthony Eden', 'Sir Alec Douglas-Home'], pastPrimeMinisters,
+      'GOV.UK lists terms beginning in 1922, 1937, 1955 and 1963.', 'First appointment as prime minister'),
+    order('depth1-history-later-plantagenets', 6, 'Put these later medieval kings of England in order of when their reign began, earliest first.',
+      ['Henry III', 'Edward II', 'Richard II', 'Henry VI'], royalMonarchs,
+      'The Royal Family lists reigns beginning 1216, 1307, 1377 and 1422.', 'Kings of England'),
+    order('depth1-history-stuarts-to-hanover', 5, 'Put these 17th- and 18th-century monarchs in order of when their reign began, earliest first.',
+      ['James I', 'Charles I', 'James II', 'George I'], royalMonarchs,
+      'The Royal Family lists reigns beginning 1603, 1625, 1685 and 1714.', 'Reign in England or Great Britain'),
+    order('depth1-history-tudor-queens-1553', 5, 'Put these Tudor and Stuart rulers in order of when their reign began, earliest first.',
+      ['Lady Jane Grey', 'Mary I', 'Elizabeth I', 'James I'], royalMonarchs,
+      'The Royal Family lists Lady Jane Grey (10–19 July 1553), Mary I (1553), Elizabeth I (1558) and James I (1603).', 'Rulers of England'),
+  ],
+};

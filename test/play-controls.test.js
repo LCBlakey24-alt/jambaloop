@@ -61,10 +61,13 @@ test('So Close filters preferred measurements and fallback without escaping a th
     .map(([category])=>settingsOptions({mode:'soclose',category,format:'estimate',questionDifficulty:'easy'}))
     .find(options=>options.available>0&&options.available<5);
   if(scarce)assert.deepEqual(scarce.counts,[scarce.available]);
-  // General/order/hard holds five reviewed rows since thin-cell batch A; counts stay capped to that supply.
+  // General/order/hard holds ten reviewed rows since depth batch 1 (five since thin-cell batch A).
+  // The offered supply is read live from the real selector, and counts stay capped to it.
   const generalOrderHard=settingsOptions({mode:'showdown',category:'general',format:'order',questionDifficulty:'hard'});
-  assert.equal(generalOrderHard.available,5);
-  assert.deepEqual(generalOrderHard.counts,[5]);
+  const generalOrderHardSupply=makeQuestions('general',Infinity,new Set(),'order',false,'standard','hard').length;
+  assert.ok(generalOrderHardSupply>=10);
+  assert.equal(generalOrderHard.available,generalOrderHardSupply);
+  assert.ok(generalOrderHard.counts.length>0&&generalOrderHard.counts.every(count=>count<=generalOrderHard.available));
   for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,0);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });
 

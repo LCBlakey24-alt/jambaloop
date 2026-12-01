@@ -53,7 +53,7 @@ import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, clo
 import { openWelcome } from './welcome-show.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
-import { bloodmoonBeat, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { musicFor, titleStingFor } from './game-media.js';
@@ -2084,7 +2084,12 @@ function showCommentary(before, next) {
     // An After Hours room hears the adult variants once they are recorded; a Family room never does.
     const [game, kind, delay] = moment;
     const [prefix, lines] = hostPoolFor(next, game, kind);
-    return lines?.length && setTimeout(() => sayReaction(prefix, lines), delay);
+    const current = session, momentKey = commentaryMomentKey(next);
+    return lines?.length && setTimeout(() => {
+      if (session !== current || !session?.host || reconnecting || document.hidden
+        || commentaryMomentKey(state) !== momentKey) return;
+      sayReaction(prefix, lines);
+    }, delay);
   }
   if (next.mode === 'board' && next.game === before.game) {
     if (entered('finished')) return say('board', boardCalls, 'finish', 900);

@@ -159,7 +159,7 @@ const technology = [
     'Optical fibre', ['Mobile phone networks', 'Satellite television', 'Wi-Fi'], physics(2009),
     'NobelPrize.org: Kao’s half of the prize was for “the transmission of light in fibers for optical communication”.', '2009 physics prize'),
   choice('mc2-tech-nobel-2000-kilby', 5, 'Jack Kilby shared the 2000 Nobel Prize in Physics for his part in inventing what?',
-    'The integrated circuit', ['The laser', 'The hard disk', 'The vacuum tube'], physics(2000),
+    'The integrated circuit', ['The pocket calculator', 'The magnetic hard disk', 'The vacuum tube'], physics(2000),
     'NobelPrize.org: Kilby’s half of the 2000 prize was “for his part in the invention of the integrated circuit”.', '2000 physics prize'),
   choice('mc2-tech-transistor-lab', 5, 'At which American research laboratory was the first point-contact transistor demonstrated in 1947?',
     'Bell Labs', ['Xerox PARC', 'IBM Research', 'Los Alamos'], transistor,
@@ -195,7 +195,7 @@ const technology = [
     'Liverpool & Manchester', ['Stockton & Darlington', 'London & Birmingham', 'Great Western'], rocket,
     'Science Museum Group: Rocket won the Rainhill locomotive trials of 1829 for the Liverpool & Manchester Railway.', 'The 1829 trials'),
   choice('mc2-tech-mouse-engelbart', 5, 'Who reportedly conceived the computer mouse during a conference lecture in 1961?',
-    'Douglas Engelbart', ['Alan Kay', 'Ted Hoff', 'Bill Gates'], mouse,
+    'Douglas Engelbart', ['Ivan Sutherland', 'Ted Nelson', 'Gary Kildall'], mouse,
     'The Computer History Museum: Doug Engelbart reportedly conceived the mouse in 1961 and his first design followed in 1963.', 'The Engelbart mouse'),
   choice('mc2-tech-mouse-telefunken', 6, 'Which German company separately invented a rolling-ball computer mouse, first described in 1968?',
     'Telefunken', ['Siemens', 'Bosch', 'Grundig'], mouse,
@@ -341,7 +341,7 @@ const games = [
     'Carpenter', ['Plumber', 'Builder', 'Firefighter'], nintendo,
     'Nintendo’s history: Jumpman is a carpenter racing to save his girlfriend from an ape. Mario became a plumber later.', 'The original arcade game, not later Mario games'),
   choice('mc2-games-donkey-kong-pauline', 4, 'In the original Donkey Kong, who does the hero race to rescue from the ape?',
-    'Pauline', ['Princess Peach', 'Princess Daisy', 'Princess Zelda'], nintendo,
+    'Pauline', ['Daisy', 'Peach', 'Rosalina'], nintendo,
     'Nintendo’s history: Jumpman races to save his girlfriend, Pauline, from a crazed ape.', 'The original arcade game'),
   choice('mc2-games-game-boy-tetris', 3, 'Which puzzle game was introduced in Japan alongside the original Game Boy?',
     'Tetris', ['Pac-Man', 'Dr. Mario', 'Puyo Puyo'], nintendo,
@@ -405,7 +405,7 @@ const games = [
     'When no card matches the pile’s colour', ['When no card matches the pile’s number', 'Only as your very last card', 'Only after a Draw Two'], unoBasic,
     'Mattel: you may only play it when you do not have another card matching the colour on the discard pile.', 'Basic UNO'),
   choice('mc2-games-uno-reverse-start', 6, 'In Basic UNO, if a Reverse card is turned up to start the discard pile, who plays first?',
-    'The dealer', ['The player to the dealer’s left', 'The youngest player', 'The player to the dealer’s right'], unoBasic,
+    'The dealer themselves', ['The player on the dealer’s left', 'The youngest player', 'The player on the dealer’s right'], unoBasic,
     'Mattel: if a Reverse is turned up at the beginning, the dealer goes first and play then moves to the right.', 'Basic UNO'),
   choice('mc2-games-uno-seven-o-zero', 6, 'In the Seven-O house rule for UNO, what happens every time a 0 is played?',
     'Everyone passes their hand on', ['Everyone draws one card', 'Play reverses direction', 'The next player is skipped'], unoBasic,
@@ -520,7 +520,7 @@ const animals = [
     'Their top two front teeth', ['All their canines', 'Their back molars', 'Their bottom front teeth'], zoo('sloth-bear'),
     'Smithsonian’s National Zoo: adults are missing their top two front teeth (incisors); they keep large canines for defence.', 'Adult sloth bears'),
   choice('mc2-animals-sloth-bear-name', 5, 'Why is the sloth bear named after the sloth?',
-    'Its first describer thought they were related', ['It sleeps 20 hours a day', 'It hangs upside down', 'It moves very slowly'], zoo('sloth-bear'),
+    'A scientist thought it was a sloth relative', ['It sleeps through most of the day', 'It hangs upside down from branches', 'It moves very slowly on the ground'], zoo('sloth-bear'),
     'Smithsonian’s National Zoo: George Shaw, describing it in 1791, thought the bear was related to a sloth.', 'Origin of the name'),
   choice('mc2-animals-sloth-bear-range', 5, 'The sloth bear is native to which part of the world?',
     'South Asia', ['South America', 'East Africa', 'Northern Europe'], zoo('sloth-bear'),
@@ -605,10 +605,10 @@ const space = [
     'Titan', ['Io', 'Europa', 'Ganymede'], nasa('saturn/moons/titan'),
     'NASA: Titan is the only moon in our solar system known to have a substantial atmosphere.', 'Moons of the Solar System'),
   choice('mc2-space-titan-lakes', 5, 'What fills the lakes and seas on Saturn’s moon Titan?',
-    'Liquid methane and ethane', ['Liquid water', 'Molten lava', 'Liquid nitrogen'], nasa('saturn/moons/titan'),
+    'Liquid methane and ethane', ['Liquid water and salt', 'Molten rock and sulphur', 'Liquid nitrogen and argon'], nasa('saturn/moons/titan'),
     'NASA: Titan has rivers, lakes and seas of liquid hydrocarbons like methane and ethane.', 'Titan’s surface liquids'),
   choice('mc2-space-phobos-deimos-names', 6, 'According to NASA, Mars’s moons Phobos and Deimos are named after what?',
-    'Horses that pulled the war god’s chariot', ['Two Roman emperors', 'Two of Zeus’s eagles', 'Rivers of the underworld'], nasa('mars/facts'),
+    'Horses that pulled the war god’s chariot', ['Two Roman emperors of the first century', 'Eagles that guarded Zeus’s throne', 'Two rivers of the Greek underworld'], nasa('mars/facts'),
     'NASA: the moons get their names from the horses that pulled the chariot of Ares, the Greek god of war.', 'NASA’s account of the names'),
   choice('mc2-space-phobos-falling', 6, 'Which moon is slowly moving closer to its planet and will crash or break apart in about 50 million years?',
     'Phobos', ['Deimos', 'Triton', 'Io'], nasa('mars/facts'),
@@ -638,7 +638,7 @@ const space = [
     'Venetia Burney', ['Clyde Tombaugh', 'Percival Lowell', 'Vesto Slipher'], nasa('dwarf-planets/pluto/facts'),
     'NASA: in 1930 Venetia Burney of Oxford suggested the name to her grandfather, who forwarded it to the Lowell Observatory.', 'Naming of Pluto'),
   choice('mc2-space-mercury-crater-names', 6, 'Craters on Mercury are named after which kind of people?',
-    'Famous artists, musicians and authors', ['Famous scientists', 'Famous explorers', 'Roman gods and goddesses'], nasa('mercury/facts'),
+    'Famous artists, musicians and authors', ['Famous scientists and engineers', 'Famous explorers and sailors', 'Roman gods and goddesses'], nasa('mercury/facts'),
     'NASA: craters on Mercury are named after famous deceased artists, musicians or authors, such as Dr Seuss.', 'Mercury crater naming'),
   choice('mc2-space-caloris', 6, 'What is the name of Mercury’s huge impact basin, about 1,550 km across?',
     'Caloris', ['Hellas', 'Tharsis', 'Rheasilvia'], nasa('mercury/facts'),
@@ -704,7 +704,7 @@ const language = [
   choice('mc2-language-tycoon-origin', 5, 'From which language did English borrow the word “tycoon”?',
     'Japanese', ['Chinese', 'Korean', 'Hindi'], mw('tycoon'), 'Merriam-Webster’s etymology: Japanese taikun, “shogun”.', 'Source language'),
   choice('mc2-language-slogan-origin', 5, 'The word “slogan” comes from a war cry in which language?',
-    'Scottish Gaelic', ['Welsh', 'Old Norse', 'Dutch'], mw('slogan'),
+    'Scottish Gaelic', ['Old Norse', 'Middle Dutch', 'Cornish'], mw('slogan'),
     'Merriam-Webster: from earlier slogorn “war cry”, from Scottish Gaelic sluagh-gairm, “army cry”.', 'Source language'),
   choice('mc2-language-tattoo-origin', 5, 'The word “tattoo”, for a mark on the skin, comes from which language?',
     'Tahitian', ['Japanese', 'Hindi', 'Arabic'], mw('tattoo'), 'Merriam-Webster’s etymology for the skin-marking sense: Tahitian tatau.', 'The skin-marking sense, not the military drum call'),
@@ -787,8 +787,8 @@ const maths = [
   sum('mc2-maths-fifteen-percent-eighty', 5, 'What is 15% of 80?', '12', ['8', '15', '20'], percent, '0.15 × 80 = 12', 'Percentages'),
   sum('mc2-maths-pentagon-angles', 5, 'What do the interior angles of a pentagon add up to?', '540 degrees', ['600 degrees', '720 degrees', '900 degrees'], polygons,
     '(5 − 2) × 180 = 540', 'Any simple pentagon'),
-  sum('mc2-maths-hexagon-diagonals', 6, 'How many diagonals does a hexagon have?', '9', ['3', '6', '8'], polygons,
-    '6 × (6 − 3) ÷ 2 = 9', 'Any convex hexagon'),
+  sum('mc2-maths-octagon-diagonals', 6, 'How many diagonals does an octagon have?', '20', ['6', '12', '16'], polygons,
+    '8 × (8 − 3) ÷ 2 = 20', 'Any convex octagon'),
   sum('mc2-maths-lcm-six-eight', 5, 'What is the lowest common multiple of 6 and 8?', '24', ['12', '48', '96'], primes,
     'multiples of 8: 8, 16, 24; 24 is the first that 6 also divides', 'Positive whole numbers'),
   sum('mc2-maths-hcf-36-48', 5, 'What is the highest common factor of 36 and 48?', '12', ['4', '6', '8'], primes,
@@ -807,8 +807,8 @@ const maths = [
     '(3 + 7 + 8 + 14) ÷ 4 = 32 ÷ 4 = 8', 'Arithmetic mean'),
   sum('mc2-maths-median-five-numbers', 5, 'What is the median of 2, 9, 4, 11 and 6?', '6', ['2', '4', '6.4'], openstax('8-3-mean-median-and-mode'),
     'in order 2, 4, 6, 9, 11; the middle value is 6 (the mean would be 6.4)', 'Median of an odd-sized list'),
-  sum('mc2-maths-seconds-in-day', 6, 'How many seconds are there in one day of 24 hours?', '86,400', ['3,600', '8,640', '36,000'], integers,
-    '24 × 60 × 60 = 86,400', 'A 24-hour day; leap seconds excluded'),
+  sum('mc2-maths-minutes-in-day', 5, 'How many minutes are there in one day of 24 hours?', '1,440', ['240', '600', '1,200'], integers,
+    '24 × 60 = 1,440', 'A 24-hour day'),
   sum('mc2-maths-fraction-sum', 5, 'What is three quarters plus one eighth?', 'Seven eighths', ['Four twelfths', 'Four eighths', 'Five eighths'], rationals,
     '3/4 + 1/8 = 6/8 + 1/8 = 7/8', 'Adding fractions'),
   sum('mc2-maths-negative-sum', 5, 'What is −8 + 3?', '−5', ['−11', '5', '11'], integers, '−8 + 3 = −5', 'Integer addition'),
@@ -839,8 +839,160 @@ const maths = [
     'two angles over 90° already exceed 180°, the total for any triangle', 'Flat (Euclidean) triangles'),
 ];
 
-// NEXT-TOPIC
+// Small top-ups for the sports and screen topics.
+const ifab = law => `https://www.theifab.com/laws/latest/${law}/`;
+const lawsEdition = {mayChange: true, asOf: '2026-12-01'};
+const nflTeams = 'https://www.nfl.com/teams/';
+const nhlTeams = 'https://www.nhl.com/info/teams';
+const nbaTeams = 'https://www.nba.com/teams';
+const nhlRulebook = 'https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rules.pdf';
+const f1Drivers2026 = 'https://www.formula1.com/en/drivers';
+const athletics = path => `https://worldathletics.org/disciplines/${path}`;
+const d23 = slug => `https://d23.com/a-to-z/${slug}/`;
+const marvel = slug => `https://www.marvel.com/characters/${slug}/in-comics`;
+const listed = {mayChange: true, asOf: '2026-12-01'};
 
-const packs = {books, technology, art, games, animals, space, language, maths};
+const football = [
+  choice('mc2-football-keeper-throws-in', 6, 'Under the Laws of the Game, if a goalkeeper throws the ball directly into the opponents’ goal, what is awarded?',
+    'A goal kick', ['A goal', 'A corner kick', 'A dropped ball'], ifab('determining-the-outcome-of-a-match'),
+    'IFAB Law 10.1: if the goalkeeper throws the ball directly into the opponents’ goal, a goal kick is awarded.', 'Laws of the Game as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-goal-kick-own-goal', 6, 'Under the Laws of the Game, if a goal kick goes directly into the kicker’s own goal, what is awarded?',
+    'A corner kick to the opponents', ['A goal to the opponents', 'A retaken goal kick', 'An indirect free kick'], ifab('the-goal-kick'),
+    'IFAB Law 16: a goal may be scored directly from a goal kick only against the opponents; if it directly enters the kicker’s goal, a corner kick is awarded.', 'Laws of the Game as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-referee-touch-restart', 6, 'Under the Laws of the Game, how is play restarted if the ball touches the referee and the team in possession changes?',
+    'A dropped ball', ['A throw-in', 'An indirect free kick', 'A goal kick'], ifab('the-start-and-restart-of-play'),
+    'IFAB Laws 8–9: when the ball touches a match official and possession changes, play is restarted with a dropped ball.', 'Laws of the Game as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-penalty-second-touch', 6, 'At a penalty kick, the kicker plays the ball again before anyone else touches it. What does the referee award?',
+    'An indirect free kick to the defenders', ['A retake of the penalty by the same kicker', 'A goal kick to the defending team', 'A dropped ball for the goalkeeper'], ifab('the-penalty-kick'),
+    'IFAB Law 14: the kicker may only touch the ball again after it has touched another player, otherwise it is an indirect free kick to the defending team.', 'No handball offence; Laws as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-indirect-signal', 5, 'How does a football referee signal that a free kick is indirect?',
+    'By raising an arm above the head', ['By pointing to the penalty mark', 'By blowing the whistle twice', 'By crossing both arms'], ifab('the-referee'),
+    'IFAB Laws: the referee raises the arm above the head to signal that a free kick is indirect.', 'Laws of the Game as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-keeper-eight-seconds', 6, 'Under the Laws as published in 2026, what is awarded if a goalkeeper holds the ball in their hands for more than eight seconds?',
+    'A corner kick', ['A penalty kick', 'A throw-in', 'A drop ball to the keeper'], ifab('fouls-and-misconduct'),
+    'IFAB Law 12: a corner kick is awarded if a goalkeeper controls the ball with the hands for more than eight seconds before releasing it.', 'Laws as published on 1 December 2026; this changed from an indirect free kick in 2025', lawsEdition),
+  choice('mc2-football-throw-in-countdown', 6, 'Under the Laws as published in 2026, what happens if a throw-in is not taken within the referee’s five-second countdown?',
+    'The throw-in goes to the other team', ['The thrower is cautioned', 'A free kick is awarded', 'Play restarts with a dropped ball'], ifab('the-throw-in'),
+    'IFAB Law 15: if the ball is not in play by the end of the five-second countdown, the referee awards the throw-in to the opposing team.', 'Laws as published on 1 December 2026', lawsEdition),
+  choice('mc2-football-throw-in-own-goal', 5, 'Under the Laws of the Game, if a throw-in goes directly into the thrower’s own goal, what is awarded?',
+    'A corner kick to the opponents', ['A goal to the opponents', 'A retaken throw-in', 'A goal kick'], ifab('the-throw-in'),
+    'IFAB Law 15: a goal cannot be scored directly from a throw-in; if the ball enters the thrower’s goal, a corner kick is awarded.', 'Laws of the Game as published on 1 December 2026', lawsEdition),
+  truth('mc2-football-penalty-backheel', 6, 'Under the Laws of the Game, a penalty may be backheeled as long as the ball moves forward.', true, ifab('the-penalty-kick'),
+    'IFAB Law 14: the kicker must kick the ball forward; backheeling is permitted provided the ball moves forward.', 'Laws as published on 1 December 2026', lawsEdition),
+  truth('mc2-football-dropped-ball-goal', 6, 'Under the Laws of the Game, a goal stands if a dropped ball goes straight into the net without touching two players.', false, ifab('the-start-and-restart-of-play'),
+    'IFAB Law 8.2: if a dropped ball enters the goal without touching at least two players, play is restarted with a goal kick or corner kick.', 'Laws as published on 1 December 2026', lawsEdition),
+  truth('mc2-football-throw-in-feet', 5, 'At a correct throw-in, the thrower may have one foot fully inside the field of play.', false, ifab('the-throw-in'),
+    'IFAB Law 15: the thrower must have part of each foot on the touchline or on the ground outside it.', 'Laws as published on 1 December 2026', lawsEdition),
+];
+
+const nba = [
+  truth('mc2-nba-pacers-indiana', 1, 'Indiana’s NBA team is called the Pacers.', true, nbaTeams, 'NBA.com’s team list includes the Indiana Pacers.', 'NBA teams, 2026–27 season', listed),
+  truth('mc2-nba-cleveland-browns', 2, 'Cleveland’s NBA team is called the Browns.', false, [nbaTeams, nflTeams],
+    'NBA.com lists the Cleveland Cavaliers; the Cleveland Browns are an NFL team.', 'NBA teams, 2026–27 season', listed),
+  truth('mc2-nba-raptors-central', 5, 'In the 2026–27 season, the Toronto Raptors play in the NBA’s Central Division.', false, nbaTeams,
+    'NBA.com’s 2026–27 division list places the Raptors in the Atlantic Division with the Celtics, Nets, Knicks and 76ers.', '2026–27 NBA divisions', listed),
+];
+
+const nfl = [
+  choice('mc2-nfl-patriots-region', 2, 'Which region’s NFL team is called the Patriots?',
+    'New England', ['New York', 'Philadelphia', 'Washington'], nflTeams, 'NFL.com’s team list includes the New England Patriots.', 'NFL teams, 2026 season', listed),
+  choice('mc2-nfl-bears-animal', 1, 'Which animal gives Chicago’s NFL team its name?',
+    'Bear', ['Lion', 'Eagle', 'Wolf'], nflTeams, 'NFL.com’s team list includes the Chicago Bears.', 'NFL teams, 2026 season', listed),
+  choice('mc2-nfl-broncos-city', 2, 'Which city’s NFL team is called the Broncos?',
+    'Denver', ['Dallas', 'Houston', 'Phoenix'], nflTeams, 'NFL.com’s team list includes the Denver Broncos.', 'NFL teams, 2026 season', listed),
+  truth('mc2-nfl-bears-bulls-same-sport', 2, 'The Chicago Bears and the Chicago Bulls play the same sport.', false, [nflTeams, nbaTeams],
+    'The Bears appear on NFL.com’s team list; the Bulls appear on NBA.com’s.', 'Chicago’s NFL and NBA teams', listed),
+];
+
+const nhl = [
+  choice('mc2-nhl-canadiens-city', 2, 'Which city’s NHL team is called the Canadiens?',
+    'Montréal', ['Toronto', 'Ottawa', 'Quebec City'], nhlTeams, 'NHL.com’s team list includes the Montréal Canadiens.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-senators-city', 2, 'Which city’s NHL team is called the Senators?',
+    'Ottawa', ['Toronto', 'Winnipeg', 'Calgary'], nhlTeams, 'NHL.com’s team list includes the Ottawa Senators.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-lightning-home', 2, 'Which Florida area is home to the NHL team called the Lightning?',
+    'Tampa Bay', ['Miami', 'Orlando', 'Jacksonville'], nhlTeams, 'NHL.com’s team list includes the Tampa Bay Lightning.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-new-york-rangers', 2, 'Which of these teams plays in the NHL?',
+    'New York Rangers', ['New York Yankees', 'New York Knicks', 'New York Giants'], nhlTeams,
+    'NHL.com’s team list includes the New York Rangers. The Yankees play baseball, the Knicks basketball and the Giants American football.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-kraken-city', 2, 'Which city’s NHL team is called the Kraken?',
+    'Seattle', ['Portland', 'Vancouver', 'San Jose'], nhlTeams, 'NHL.com’s team list includes the Seattle Kraken.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-stars-city', 2, 'Which Texas city’s NHL team is called the Stars?',
+    'Dallas', ['Houston', 'Austin', 'San Antonio'], nhlTeams, 'NHL.com’s team list includes the Dallas Stars.', 'NHL teams, 2026–27 season', listed),
+  choice('mc2-nhl-crease-colour', 2, 'What colour is the goal crease painted in the NHL?',
+    'Light blue', ['Dark red', 'Pale green', 'Bright yellow'], nhlRulebook, 'NHL Rule 1.7: the area outlined by the crease line and the goal line is painted light blue.', '2025–26 NHL rulebook'),
+  truth('mc2-nhl-utah-mammoth', 2, 'The NHL’s team in Utah is called the Mammoth.', true, nhlTeams, 'NHL.com’s team list includes the Utah Mammoth.', 'NHL teams, 2026–27 season', listed),
+  truth('mc2-nhl-golden-knights', 1, 'The Vegas Golden Knights are an NHL team.', true, nhlTeams, 'NHL.com’s team list includes the Vegas Golden Knights.', 'NHL teams, 2026–27 season', listed),
+  truth('mc2-nhl-winnipeg-jets-nfl', 2, 'The Winnipeg Jets are an NFL team.', false, [nhlTeams, nflTeams],
+    'NHL.com lists the Winnipeg Jets as an NHL team; the NFL’s Jets are the New York Jets.', '2026–27 season', listed),
+];
+
+const f1 = [
+  choice('mc2-f1-hamilton-2026-team', 2, 'Which team did Lewis Hamilton drive for in the 2026 Formula 1 season?',
+    'Ferrari', ['Mercedes', 'McLaren', 'Williams'], f1Drivers2026, 'Formula 1’s 2026 driver list pairs Lewis Hamilton with Ferrari.', '2026 season'),
+  choice('mc2-f1-norris-2026-team', 1, 'Which team did Lando Norris drive for in the 2026 Formula 1 season?',
+    'McLaren', ['Ferrari', 'Williams', 'Alpine'], f1Drivers2026, 'Formula 1’s 2026 driver list pairs Lando Norris with McLaren.', '2026 season'),
+  choice('mc2-f1-alonso-2026-team', 2, 'Which team did Fernando Alonso drive for in the 2026 Formula 1 season?',
+    'Aston Martin', ['Alpine', 'Ferrari', 'Haas'], f1Drivers2026, 'Formula 1’s 2026 driver list pairs Fernando Alonso with Aston Martin.', '2026 season'),
+  choice('mc2-f1-sainz-2026-team', 2, 'Which team did Carlos Sainz drive for in the 2026 Formula 1 season?',
+    'Williams', ['Ferrari', 'McLaren', 'Red Bull Racing'], f1Drivers2026, 'Formula 1’s 2026 driver list pairs Carlos Sainz with Williams.', '2026 season'),
+  truth('mc2-f1-piastri-2026-mclaren', 2, 'Oscar Piastri drove for McLaren in the 2026 Formula 1 season.', true, f1Drivers2026,
+    'Formula 1’s 2026 driver list pairs Oscar Piastri with McLaren.', '2026 season'),
+  truth('mc2-f1-antonelli-2026-ferrari', 2, 'Kimi Antonelli drove for Ferrari in the 2026 Formula 1 season.', false, f1Drivers2026,
+    'Formula 1’s 2026 driver list pairs Kimi Antonelli with Mercedes.', '2026 season'),
+];
+
+const olympics = [
+  choice('mc2-olympics-hammer-object', 2, 'In the Olympic hammer throw, what do athletes actually throw?',
+    'A metal ball on a wire', ['A real hammer', 'A wooden club', 'A stone disc'], athletics('throws/hammer-throw'),
+    'World Athletics: the hammer is a metal ball attached to a grip by a steel wire.', 'Athletics hammer throw'),
+  truth('mc2-olympics-heptathlon-1984', 5, 'The heptathlon made its Olympic debut at the 1984 Los Angeles Games.', true, athletics('combined-events/heptathlon'),
+    'World Athletics: the heptathlon replaced the pentathlon and made its Olympic debut at the 1984 Games in Los Angeles.', 'Women’s Olympic combined event'),
+  truth('mc2-olympics-heptathlon-pole-vault', 6, 'The pole vault is one of the seven events of the heptathlon.', false, athletics('combined-events/heptathlon'),
+    'World Athletics lists 100 m hurdles, high jump, shot put, 200 m, long jump, javelin and 800 m.', 'Outdoor heptathlon'),
+  truth('mc2-olympics-steeplechase-barriers', 5, 'Steeplechase barriers are built to fall over when a runner hits them.', false, athletics('middlelong/3000-metres-steeplechase'),
+    'World Athletics: the barriers are fixed in place, so athletes can step on them and push off.', '3,000 m steeplechase'),
+  truth('mc2-olympics-womens-hammer-2000', 6, 'The first women’s Olympic hammer throw took place at the Sydney 2000 Games.', true, athletics('throws/hammer-throw'),
+    'World Athletics: the first women’s Olympic hammer was at Sydney, exactly 100 years after the first men’s event in 1900.', 'Olympic hammer history'),
+];
+
+const disney = [
+  choice('mc2-disney-bambi-author', 6, 'Disney’s Bambi (1942) was based on a book by which author?',
+    'Felix Salten', ['Kenneth Grahame', 'Jack London', 'Ernest Thompson Seton'], d23('bambi-film'),
+    'D23: Bambi is based on the book by Felix Salten.', 'Disney’s 1942 animated film'),
+  choice('mc2-disney-flower-adult-voice', 6, 'Which actor voiced Flower the skunk as an adult in Bambi?',
+    'Sterling Holloway', ['Clarence Nash', 'Pinto Colvig', 'Cliff Edwards'], d23('flower'),
+    'D23: Flower was voiced by Stanley Alexander as a youngster and Sterling Holloway as an adult.', 'Bambi (1942)'),
+  choice('mc2-disney-dumbo-director', 6, 'Who directed Disney’s Dumbo (1941)?',
+    'Ben Sharpsteen', ['David Hand', 'Wilfred Jackson', 'Hamilton Luske'], d23('dumbo-film'),
+    'D23: Dumbo, released on 23 October 1941, was directed by Ben Sharpsteen.', 'The 1941 animated film'),
+  truth('mc2-disney-bambi-london-premiere', 6, 'Disney’s Bambi had its world premiere in London.', true, d23('bambi-film'),
+    'D23: world premiere in London on 9 August 1942; released in the US on 13 August 1942.', 'Bambi (1942)'),
+];
+
+const superheroes = [
+  choice('mc2-heroes-daredevil-father', 5, 'In Marvel comics, what was the sport of Daredevil’s father, “Battlin’ Jack” Murdock?',
+    'Boxing', ['Wrestling', 'Baseball', 'Ice hockey'], marvel('daredevil-matthew-murdock'),
+    'Marvel: Matt Murdock grows up as the son of boxer “Battlin’ Jack” Murdock in Hell’s Kitchen.', 'Marvel comics'),
+  choice('mc2-heroes-human-torch-builder', 6, 'In Marvel comics, which scientist built the original android Human Torch at the end of the 1930s?',
+    'Phineas Horton', ['Hank Pym', 'Reed Richards', 'Howard Stark'], marvel('vision'),
+    'Marvel: robotics genius Phineas Horton constructed a “synthezoid” in the final days of the 1930s; a duplicate later became the Vision.', 'Marvel comics'),
+  choice('mc2-heroes-strange-tibet', 5, 'In Marvel comics, in which region did Stephen Strange find the Ancient One?',
+    'Tibet', ['Egypt', 'Peru', 'Mongolia'], marvel('doctor-strange-stephen-strange'),
+    'Marvel: Strange followed rumour and legend to Tibet, where he met the Ancient One high in the mountains.', 'Marvel comics origin'),
+  choice('mc2-heroes-vision-density', 5, 'In Marvel comics, which property of his own body can the Vision control?',
+    'His density', ['His age', 'His temperature', 'His shadow'], marvel('vision'),
+    'Marvel: the Vision fights as an Avenger with the power of density manipulation.', 'Marvel comics'),
+  truth('mc2-heroes-daredevil-radioactive', 5, 'In Marvel comics, Matt Murdock was blinded by radioactive material that spilled from a truck.', true, marvel('daredevil-matthew-murdock'),
+    'Marvel: a container of radioactive liquid fell from a truck and spilled into Matt’s eyes.', 'Marvel comics origin'),
+  truth('mc2-heroes-strange-plane-crash', 5, 'In Marvel comics, Doctor Strange’s hands were damaged in a plane crash.', false, marvel('doctor-strange-stephen-strange'),
+    'Marvel: a near-fatal car crash left Strange with severely damaged nerves in his hands.', 'Marvel comics origin'),
+  truth('mc2-heroes-daredevil-gotham', 5, 'Daredevil protects Gotham City.', false, marvel('daredevil-matthew-murdock'),
+    'Marvel: Daredevil protects Hell’s Kitchen in New York City; Gotham City belongs to DC’s Batman.', 'Marvel comics'),
+  truth('mc2-heroes-daredevil-nickname', 6, 'Young Matt Murdock was nicknamed “Daredevil” by bullies because he would not fight back.', true, marvel('daredevil-matthew-murdock'),
+    'Marvel: bullies nicknamed him “Daredevil” when he would not fight back.', 'Marvel comics origin'),
+];
+
+const packs = {books, technology, art, games, animals, space, language, maths,
+  football, nba, nfl, nhl, f1, olympics, disney, superheroes};
 export const reviewedChoiceDepth2 = Object.freeze(Object.fromEntries(
   Object.entries(packs).map(([topic, entries]) => [topic, Object.freeze(entries)])));

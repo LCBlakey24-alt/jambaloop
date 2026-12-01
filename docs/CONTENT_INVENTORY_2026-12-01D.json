@@ -1,0 +1,429 @@
+{
+  "generatedAt": "2026-12-01T18:53:45.456Z",
+  "countingRules": [
+    "Family and After Hours are separate selectable editions.",
+    "Prompt/card text is normalised for case, punctuation and spacing; similar ideas still require editorial review.",
+    "Shared trivia counts use current fact-identity deduplication; do not sum formats or bands to claim a unique total.",
+    "Mixed Bag here excludes Christmas and specialist packs; category coverage lists all named topics.",
+    "Reply cards and scenario pairings are separate from independently written prompts.",
+    "Calculated puzzle instances and animal/action combinations are reported separately from authored ideas.",
+    "Private quizzes and player answers are excluded from bundled-content totals."
+  ],
+  "creative": {
+    "punchline": {
+      "family": {
+        "rows": 410,
+        "uniqueText": 410
+      },
+      "afterHours": {
+        "rows": 324,
+        "uniqueText": 324
+      }
+    },
+    "cards": {
+      "family": {
+        "prompts": {
+          "rows": 404,
+          "uniqueText": 404
+        },
+        "replyCards": {
+          "rows": 445,
+          "uniqueText": 445
+        }
+      },
+      "afterHours": {
+        "prompts": {
+          "rows": 313,
+          "uniqueText": 313
+        },
+        "replyCards": {
+          "rows": 327,
+          "uniqueText": 327
+        }
+      }
+    },
+    "samepage": {
+      "family": {
+        "rows": 404,
+        "uniqueText": 404
+      },
+      "afterHours": {
+        "rows": 305,
+        "uniqueText": 305
+      }
+    },
+    "bluff": {
+      "family": {
+        "rows": 425,
+        "uniqueText": 425
+      },
+      "afterHours": {
+        "rows": 316,
+        "uniqueText": 316
+      }
+    },
+    "topanswers": {
+      "family": {
+        "rows": 402,
+        "uniqueText": 402
+      }
+    },
+    "tracks": {
+      "family": {
+        "good": {
+          "rows": 200,
+          "uniqueText": 200
+        },
+        "bad": {
+          "rows": 200,
+          "uniqueText": 200
+        }
+      },
+      "afterHours": {
+        "good": {
+          "rows": 200,
+          "uniqueText": 200
+        },
+        "bad": {
+          "rows": 200,
+          "uniqueText": 200
+        }
+      }
+    },
+    "debate": {
+      "family": {
+        "rows": 200,
+        "uniqueText": 200,
+        "matchups": 427
+      },
+      "afterHours": {
+        "rows": 200,
+        "uniqueText": 200,
+        "matchups": 540
+      }
+    },
+    "dontlook": {
+      "family": {
+        "rows": 324,
+        "uniqueText": 324
+      },
+      "decks": {
+        "Animals": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Food and drink": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Jobs": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Around the house": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Act it out": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Places": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Sport and games": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Backstage": {
+          "rows": 36,
+          "uniqueText": 36
+        },
+        "Out and about": {
+          "rows": 36,
+          "uniqueText": 36
+        }
+      }
+    },
+    "sketch": {
+      "total": {
+        "rows": 452,
+        "uniqueText": 452
+      },
+      "standalone": {
+        "rows": 212,
+        "uniqueText": 212
+      },
+      "combinations": {
+        "rows": 240,
+        "uniqueText": 240
+      },
+      "byDifficulty": {
+        "easy": {
+          "rows": 167,
+          "uniqueText": 167
+        },
+        "standard": {
+          "rows": 104,
+          "uniqueText": 104
+        },
+        "challenge": {
+          "rows": 181,
+          "uniqueText": 181
+        }
+      }
+    },
+    "brain": {
+      "calculatedInstances": 360,
+      "templates": 20,
+      "byLevel": [
+        {
+          "level": 1,
+          "instances": 36
+        },
+        {
+          "level": 2,
+          "instances": 36
+        },
+        {
+          "level": 3,
+          "instances": 36
+        },
+        {
+          "level": 4,
+          "instances": 36
+        },
+        {
+          "level": 5,
+          "instances": 36
+        },
+        {
+          "level": 6,
+          "instances": 36
+        },
+        {
+          "level": 7,
+          "instances": 36
+        },
+        {
+          "level": 8,
+          "instances": 36
+        },
+        {
+          "level": 9,
+          "instances": 36
+        },
+        {
+          "level": 10,
+          "instances": 36
+        }
+      ]
+    }
+  },
+  "factual": {
+    "sharedTrivia": {
+      "choice": {
+        "allLevels": 1614,
+        "easy": 530,
+        "medium": 540,
+        "hard": 546
+      },
+      "boolean": {
+        "allLevels": 805,
+        "easy": 267,
+        "medium": 271,
+        "hard": 267
+      },
+      "estimate": {
+        "allLevels": 510,
+        "easy": 170,
+        "medium": 170,
+        "hard": 170
+      },
+      "order": {
+        "allLevels": 514,
+        "easy": 174,
+        "medium": 170,
+        "hard": 170
+      },
+      "mixed": {
+        "allLevels": 3440,
+        "easy": 1140,
+        "medium": 1150,
+        "hard": 1153
+      }
+    },
+    "soCloseAndWayOff": {
+      "allLevels": 594,
+      "easy": 173,
+      "medium": 196,
+      "hard": 225
+    },
+    "moreless": {
+      "comparisons": 65,
+      "byBand": {
+        "easy": 26,
+        "medium": 20,
+        "hard": 19
+      }
+    },
+    "rare": {
+      "room": {
+        "rows": 78,
+        "uniqueText": 78,
+        "byBand": {
+          "easy": 31,
+          "medium": 20,
+          "hard": 27
+        }
+      },
+      "panel": {
+        "rows": 15,
+        "uniqueText": 15,
+        "byBand": {
+          "easy": 11,
+          "medium": 4,
+          "hard": 0
+        }
+      }
+    },
+    "emptyTriviaCombinations": [],
+    "thinTriviaCombinations": [],
+    "authoredGradeErrors": []
+  },
+  "catalogue": [
+    {
+      "id": "classic",
+      "name": "Classic Quiz"
+    },
+    {
+      "id": "wheel",
+      "name": "Spin the Wheel"
+    },
+    {
+      "id": "board",
+      "name": "Board Race"
+    },
+    {
+      "id": "dice",
+      "name": "Dice Rally"
+    },
+    {
+      "id": "knockout",
+      "name": "Knockout"
+    },
+    {
+      "id": "punchline",
+      "name": "Punchline Party"
+    },
+    {
+      "id": "cards",
+      "name": "Fill the Blank"
+    },
+    {
+      "id": "tracks",
+      "name": "Fork in the Tracks"
+    },
+    {
+      "id": "bluff",
+      "name": "Spot the Bluff"
+    },
+    {
+      "id": "bloodmoon",
+      "name": "Bloodmoon"
+    },
+    {
+      "id": "potato",
+      "name": "Hot Potato"
+    },
+    {
+      "id": "quizrace",
+      "name": "Quiz Race"
+    },
+    {
+      "id": "showdown",
+      "name": "Team Showdown"
+    },
+    {
+      "id": "samepage",
+      "name": "Same Page"
+    },
+    {
+      "id": "spotlight",
+      "name": "Spotlight Wheel"
+    },
+    {
+      "id": "brain",
+      "name": "Brain Ladder"
+    },
+    {
+      "id": "topanswers",
+      "name": "Top Answers"
+    },
+    {
+      "id": "rare",
+      "name": "Rare Find"
+    },
+    {
+      "id": "soclose",
+      "name": "So Close"
+    },
+    {
+      "id": "wayoff",
+      "name": "Way Off"
+    },
+    {
+      "id": "catchup",
+      "name": "Catch Up"
+    },
+    {
+      "id": "shade",
+      "name": "Shade"
+    },
+    {
+      "id": "dontlook",
+      "name": "Don’t Look!"
+    },
+    {
+      "id": "sketch",
+      "name": "Sketch Sprint"
+    },
+    {
+      "id": "moreless",
+      "name": "More or Less"
+    },
+    {
+      "id": "gridgambit",
+      "name": "Grid Gambit"
+    },
+    {
+      "id": "debate",
+      "name": "Floor Time"
+    },
+    {
+      "id": "bank",
+      "name": "Bank"
+    },
+    {
+      "id": "relicriot",
+      "name": "Relic Riot"
+    },
+    {
+      "id": "colourcircuit",
+      "name": "Colour Circuit"
+    },
+    {
+      "id": "marble",
+      "name": "Marble Race"
+    }
+  ],
+  "gameplayWithoutQuestionQuota": [
+    "bank",
+    "relicriot",
+    "colourcircuit",
+    "shade",
+    "bloodmoon",
+    "marble"
+  ]
+}

@@ -89,6 +89,7 @@ on:
       - 'scripts/board-team-browser.mjs'
       - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
+      - 'scripts/party-reconnect-browser.mjs'
       - 'scripts/same-page-browser.mjs'
       - 'scripts/tv-all-modes.mjs'
       - 'scripts/spotlight-browser.mjs'
@@ -264,7 +265,7 @@ jobs:
           - group: Cards
             suites: card-table bank bank-presentation
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing

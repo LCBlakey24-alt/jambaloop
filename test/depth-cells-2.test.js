@@ -6,7 +6,7 @@ import {questionHistoryId} from '../public/question-history.js';
 import {inQuestionBand} from '../public/play-controls.js';
 
 // Categories whose estimate and ordering cells this batch brought to ten per band.
-const finished = ['maths', 'nba', 'nfl', 'nhl', 'f1', 'football', 'space'];
+const finished = ['maths', 'nba', 'nfl', 'nhl', 'f1', 'football', 'space', 'sports'];
 const bands = {easy: [1, 2], medium: [3, 4], hard: [5, 6]};
 const bandOf = level => Object.entries(bands).find(([, [low, high]]) => level >= low && level <= high)[0];
 const rows = Object.entries(reviewedDepth2December1).flatMap(([category, entries]) => entries.map(row => ({...row, category})));

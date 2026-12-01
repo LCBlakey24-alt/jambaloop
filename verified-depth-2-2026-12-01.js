@@ -46,6 +46,12 @@ const fifaSeasons = 'https://api.fifa.com/api/v3/seasons?idCompetition=17&count=
 const nasaFactSheet = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
 const nasaAsteroids = 'https://science.nasa.gov/solar-system/asteroids/facts/';
 const nasaKuiper = 'https://science.nasa.gov/solar-system/kuiper-belt/facts/';
+// Rulebooks for cricket (MCC), snooker (WPBSA), darts (WDF) and rugby union (World Rugby).
+const cricketLaws = 'https://www.lords.org/getmedia/1d908298-5c44-468d-b6a7-e1414a1296e0/Laws-of-Cricket-2017-Code-4th-Edition-(2026)_3.pdf';
+const snookerRules = 'https://wpbsa.com/wp-content/uploads/Rulebook-Website-Updated-May-2022.pdf';
+const dartsRules = 'https://site.dartswdf.com/wp-content/uploads/2020/05/2018-02-28_WDF_Playing_and_Tournament_Rules_rev20.pdf';
+const rugbyGround = 'https://passport.world.rugby/laws-of-the-game/laws-by-number/1-the-ground/';
+const rugbyTeam = 'https://passport.world.rugby/laws-of-the-game/laws-by-number/3-team/';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -617,6 +623,73 @@ export const reviewedDepth2December1 = {
     order('depth2-space-distance-extremes', 6, 'Order these distances from the Sun, nearest first.',
       ['Mercury at its farthest', 'Venus at its nearest', 'Earth at its nearest', 'Earth at its farthest'], nasaFactSheet,
       'NASA’s fact sheet: Mercury aphelion 69.8; Venus perihelion 107.5; Earth perihelion 147.1 and aphelion 152.1 million km.', 'Perihelion and aphelion'),
+  ],
+  sports: [
+    // Estimates, easy
+    number('depth2-sports-snooker-colours', 2, 'Not counting the reds and the white, how many coloured balls are in a set of snooker balls?', 6, 'colours', 0, 20,
+      snookerRules, 'WPBSA Section 1: one each of Yellow, Green, Brown, Blue, Pink and Black, plus 15 Reds and a White.', 'WPBSA Official Rules of Snooker (2022 rulebook)', edition),
+    number('depth2-sports-snooker-reds', 2, 'How many red balls are in a full set of snooker balls?', 15, 'reds', 0, 30,
+      snookerRules, 'WPBSA Section 1: a set comprises 15 Red balls, six colours and a White.', 'WPBSA Official Rules of Snooker (2022 rulebook)', edition),
+    number('depth2-sports-darts-per-turn', 1, 'In a game of darts, how many darts does a player throw in each turn?', 3, 'darts', 0, 10,
+      dartsRules, 'WDF rules 2.07–2.08 refer to completing a throw once all three darts have been thrown.', 'WDF Playing and Tournament Rules, 20th revised edition (2018)', edition),
+    number('depth2-sports-cricket-umpires', 2, 'Under the Laws of Cricket, how many umpires are appointed for a match?', 2, 'umpires', 0, 10,
+      cricketLaws, 'MCC Law 2.1: before the match, two umpires shall be appointed, one for each end.', 'On-field umpires under the MCC Laws; TV umpires excluded', edition),
+    number('depth2-sports-snooker-pink-value', 2, 'How many points is the pink ball worth in snooker?', 6, 'points', 0, 10,
+      snookerRules, 'WPBSA rules: Yellow 2, Green 3, Brown 4, Blue 5, Pink 6 and Black 7.', 'WPBSA Official Rules of Snooker; potting value', edition),
+    // Estimates, medium
+    number('depth2-sports-cricket-helmet-penalty', 4, 'In cricket, how many penalty runs go to the batting side when the ball hits a fielding side’s helmet left on the ground?', 5, 'runs', 0, 20,
+      cricketLaws, 'MCC Law 28.3: the ball becomes dead and the umpire shall award 5 Penalty runs to the batting side.', 'MCC Laws of Cricket, 2017 Code 4th edition (2026)', edition),
+    number('depth2-sports-rugby-max-width', 4, 'In rugby union, what is the maximum width of the field of play, in metres?', 70, 'metres', 0, 200,
+      rugbyGround, 'World Rugby Law 1.3: width maximum 70 m, minimum 68 m.', 'World Rugby Laws of the Game, Law 1', edition),
+    number('depth2-sports-rugby-uncontested-scrum', 4, 'In rugby union, how many players per side form an uncontested scrum after a yellow card or injury?', 8, 'players', 0, 15,
+      rugbyTeam, 'World Rugby Law 3.15: uncontested scrums after a sending off, yellow card or injury must be played with eight players per side.', 'World Rugby Laws of the Game, Law 3', edition),
+    number('depth2-sports-rugby-blood-replacement', 4, 'In rugby union, after how many minutes does a blood replacement become permanent?', 15, 'minutes', 0, 60,
+      rugbyTeam, 'World Rugby Law 3.25: if the injured player is not available within 15 minutes (actual time) of leaving, the replacement is permanent.', 'World Rugby Laws of the Game, Law 3', edition),
+    number('depth2-sports-cricket-test-follow-on', 4, 'In a five-day cricket match, by how many runs must the side batting first lead to enforce the follow-on?', 200, 'runs', 0, 500,
+      cricketLaws, 'MCC Law 14.1.1: in a match of five days or more, a first-innings lead of at least 200 runs.', 'MCC Laws of Cricket; two-innings matches', edition),
+    // Estimates, hard
+    number('depth2-sports-cricket-bat-length', 5, 'What is the maximum overall length of a cricket bat, in inches?', 38, 'inches', 0, 80,
+      cricketLaws, 'MCC Law 5.7.1: the overall length of the bat shall not be more than 38 in (96.52 cm).', 'MCC Laws of Cricket; handle inserted', edition),
+    number('depth2-sports-rugby-hia-minutes', 5, 'In rugby union, how many minutes does a head injury assessment allow before the replacement becomes permanent?', 12, 'minutes', 0, 60,
+      rugbyTeam, 'World Rugby Law 3.27(b): the replacement becomes permanent if the player is not available after 12 minutes (actual time).', 'World Rugby Laws of the Game, Law 3', edition),
+    number('depth2-sports-rugby-min-field-length', 6, 'In rugby union, what is the minimum length of the field of play, in metres?', 94, 'metres', 0, 200,
+      rugbyGround, 'World Rugby Law 1.3: field of play length maximum 100 m, minimum 94 m.', 'World Rugby Laws of the Game; in-goal excluded', edition),
+    number('depth2-sports-snooker-table-height', 6, 'Under WPBSA rules, how high is a snooker table from the floor to the top of the cushion rail, in millimetres?', 864, 'mm', 0, 2000,
+      snookerRules, 'WPBSA Section 1: the height shall be 2 ft 10 in (864 mm), within a tolerance.', 'WPBSA Official Rules of Snooker (2022 rulebook)', edition),
+    number('depth2-sports-darts-board-diameter', 6, 'Under World Darts Federation rules, what is the overall diameter of a dartboard, in millimetres?', 451, 'mm', 100, 1000,
+      dartsRules, 'WDF rule 4.01 dimensions table: overall dartboard diameter 451.0 mm, ± 3.0 mm.', 'WDF Playing and Tournament Rules, 20th revised edition (2018)', edition),
+    // Orders, medium
+    order('depth2-sports-snooker-high-colours', 3, 'Order these snooker balls by points value, highest first.',
+      ['Black', 'Pink', 'Blue', 'Yellow'], snookerRules,
+      'WPBSA rules: Black 7, Pink 6, Blue 5 and Yellow 2.', 'WPBSA Official Rules of Snooker; potting values', edition),
+    order('depth2-sports-darts-big-numbers', 3, 'Order these darts numbers, smallest first.',
+      ['Score for the bull', 'Highest double finish', 'Highest three-dart score', 'Starting score in a 501 leg'], dartsRules,
+      'WDF rules: bull 50; treble 20 + treble 20 + bull = 170; three treble 20s = 180; legs such as 501.', 'WDF rules; standard dartboard', derivedEdition('50 < 170 < 180 < 501')),
+    order('depth2-sports-darts-close-scores', 4, 'Order these darts targets by points value, lowest first.',
+      ['Double 12', 'Outer bull', 'Treble 9', 'Bull'], dartsRules,
+      'WDF rules 2.03–2.04 and 4.01: double 12 = 24; outer bull 25; treble 9 = 27; bull 50.', 'WDF rules; standard dartboard', derivedEdition('24 < 25 < 27 < 50')),
+    order('depth2-sports-cricket-lengths', 4, 'Order these cricket lengths, shortest first.',
+      ['Longest bat allowed', 'Width of the pitch', 'Shortest non-turf pitch', 'Length of the pitch'], cricketLaws,
+      'MCC Laws 5.7 and 6: bat 38 in (0.97 m); pitch 10 ft (3.05 m) wide; non-turf at least 58 ft (17.68 m); pitch 22 yd (20.12 m).', 'MCC Laws of Cricket', edition),
+    order('depth2-sports-rugby-lines-from-halfway', 4, 'On a 100-metre rugby union field, order these lines by distance from the half-way line, nearest first.',
+      ['10-metre line', '22-metre line', '5-metre line before the try line', 'Try line'], rugbyGround,
+      'World Rugby Law 1: 10-metre lines 10 m from half-way; 22-metre lines 22 m out from each try line; 5-metre lines 5 m from the try line: 10, 28, 45 and 50 m.', 'Full-length 100 m field of play', derivedEdition('10 < 50 - 22 = 28 < 50 - 5 = 45 < 50')),
+    // Orders, hard
+    order('depth2-sports-snooker-table-measurements', 5, 'Order these snooker table measurements, smallest first.',
+      ['Baulk-line to bottom cushion', 'Height of the table', 'Width of the playing area', 'Length of the playing area'], snookerRules,
+      'WPBSA Section 1: baulk-line 737 mm; height 864 mm; playing area 1,778 mm × 3,569 mm.', 'WPBSA Official Rules of Snooker (2022 rulebook)', edition),
+    order('depth2-sports-cricket-follow-on-leads', 5, 'Order these cricket matches by the first-innings lead needed to enforce the follow-on, smallest first.',
+      ['One-day match', 'Two-day match', 'Three- or four-day match', 'Match of five days or more'], cricketLaws,
+      'MCC Law 14.1: 75, 100, 150 and 200 runs.', 'MCC Laws of Cricket; two-innings matches', edition),
+    order('depth2-sports-dartboard-rings', 6, 'Order these dartboard measurements, smallest first.',
+      ['Inside diameter of the bull', 'Centre to the outside of the treble wire', 'Centre to the outside of the double wire', 'Overall board diameter'], dartsRules,
+      'WDF rule 4.01 dimensions table: bull 12.7 mm; treble wire 107.4 mm; double wire 170.0 mm; board 451.0 mm.', 'WDF Playing and Tournament Rules, 20th revised edition (2018)', edition),
+    order('depth2-sports-cricket-equipment-cm', 5, 'Order these cricket measurements, smallest first.',
+      ['Widest bat blade', 'Largest men’s ball circumference', 'Longest bat', 'Width of the pitch'], cricketLaws,
+      'MCC Laws 4–6: blade 10.8 cm wide; ball at most 22.9 cm round; bat at most 96.52 cm; pitch 3.05 m wide.', 'MCC Laws of Cricket; size 1 ball', edition),
+    order('depth2-sports-rugby-ground-limits', 5, 'Order these rugby union ground limits, shortest first.',
+      ['Shortest in-goal allowed', 'Longest in-goal allowed', 'Narrowest field allowed', 'Longest field of play allowed'], rugbyGround,
+      'World Rugby Law 1.3: in-goal 6–22 m; width 68–70 m; field of play 94–100 m.', 'World Rugby Laws of the Game, Law 1', edition),
   ],
 };
 

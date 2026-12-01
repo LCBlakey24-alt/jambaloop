@@ -29,6 +29,11 @@ const nbaPlayIn = 'https://www.nba.com/news/nba-play-in-tournament';
 // NFL 2026 Official Playing Rules and NFL.com's Super Bowl results (1967–2012).
 const nflRules = 'https://static.www.nfl.com/image/upload/fl_attachment/league/tqivdkzt9mu6wdgsh1ku.pdf';
 const nflSuperBowls = 'https://www.nfl.com/news/super-bowl-champions-09000d5d826acbde';
+// NHL 2025–26 Official Rules, playoff format, Hart Trophy list and Stanley Cup roster sheet.
+const nhlRules = 'https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rules.pdf';
+const nhlPlayoffs = 'https://www.nhl.com/info/standings-info/playoff-format';
+const nhlHart = 'https://www.nhl.com/news/nhl-hart-memorial-trophy-winners-complete-list-287743272';
+const nhlCupRosters = 'https://media.nhl.com/site/asset/public/ext/2023-24/INFORMATION%20ON%20STANLEY%20CUP-WINNING%20ROSTERS%20SINCE%201917-18.pdf';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -278,6 +283,90 @@ export const reviewedDepth2December1 = {
     order('depth2-nfl-high-scoring-winners', 5, 'Order these Super Bowl winners by points scored, fewest first.',
       ['Green Bay in 1967', 'Tampa Bay in 2003', 'San Francisco in 1995', 'Dallas in 1993'], nflSuperBowls,
       'NFL.com: Green Bay 35 (1967), Tampa Bay 48 (2003), San Francisco 49 (1995) and Dallas 52 (1993).', 'Winning team’s points in those Super Bowls'),
+  ],
+  nhl: [
+    // Estimates, easy
+    number('depth2-nhl-playoff-team-count', 2, 'How many teams qualify for the Stanley Cup Playoffs?', 16, 'teams', 0, 40,
+      nhlPlayoffs, 'NHL.com: 16 teams qualify for the Stanley Cup Playoffs.', 'Current NHL playoff format', edition),
+    number('depth2-nhl-series-wins-needed', 1, 'How many games must a team win to take a Stanley Cup Playoffs series?', 4, 'wins', 0, 10,
+      nhlPlayoffs, 'NHL.com: each round is best-of-7 and the first team to win four games advances.', 'Current NHL playoff format', edition),
+    number('depth2-nhl-series-max-games', 1, 'What is the most games a Stanley Cup Playoffs series can last?', 7, 'games', 0, 15,
+      nhlPlayoffs, 'NHL.com: each of the four rounds is a best-of-7.', 'Current NHL playoff format', edition),
+    number('depth2-nhl-division-qualifiers', 2, 'How many teams from each NHL division qualify for the playoffs by finishing in its top places?', 3, 'teams', 0, 10,
+      nhlPlayoffs, 'NHL.com: the top three teams in each division make up the first 12 playoff teams.', 'Current NHL playoff format; wild cards excluded', edition),
+    number('depth2-nhl-wild-cards-per-conference', 2, 'How many wild-card playoff places does each NHL conference have?', 2, 'wild cards', 0, 10,
+      nhlPlayoffs, 'NHL.com: the remaining four spots go to the next two highest-placed finishers in each conference.', 'Current NHL playoff format', edition),
+    // Estimates, medium
+    number('depth2-nhl-gretzky-hart-count', 3, 'How many Hart Trophies did Wayne Gretzky win?', 9, 'trophies', 0, 20,
+      nhlHart, 'NHL.com: Gretzky won the award a record nine times, including eight straight from 1980 to 1987.', 'Hart Memorial Trophy, career total'),
+    number('depth2-nhl-oilers-cups-1984-1990', 4, 'How many Stanley Cups did the Edmonton Oilers win from 1984 to 1990?', 5, 'Cups', 0, 10,
+      nhlCupRosters, 'The NHL roster sheet lists Edmonton as winners in 1984, 1985, 1987, 1988 and 1990.', 'Stanley Cup winners, 1984–1990', derived('1984, 1985, 1987, 1988, 1990 = 5')),
+    number('depth2-nhl-lemieux-hart-count', 4, 'How many Hart Trophies did Mario Lemieux win?', 3, 'trophies', 0, 10,
+      nhlHart, 'NHL.com lists Lemieux as the winner in 1988, 1993 and 1996.', 'Hart Memorial Trophy, career total', derived('1988, 1993, 1996 = 3')),
+    number('depth2-nhl-rink-width', 4, 'How wide is an official NHL rink, in feet?', 85, 'feet', 20, 200,
+      nhlRules, 'NHL Rule 1.2: the rink shall be 200 feet long and 85 feet wide.', 'NHL Official Rules 2025–26', edition),
+    number('depth2-nhl-board-height', 4, 'What is the ideal height of NHL boards above the ice, in inches?', 42, 'inches', 0, 100,
+      nhlRules, 'NHL Rule 1.3: boards between 40 and 48 inches above the ice; the ideal height is 42 inches.', 'NHL Official Rules 2025–26', edition),
+    // Estimates, hard
+    number('depth2-nhl-howe-hart-count', 5, 'How many Hart Trophies did Gordie Howe win?', 6, 'trophies', 0, 15,
+      nhlHart, 'NHL.com lists Howe as the winner in 1952, 1953, 1957, 1958, 1960 and 1963.', 'Hart Memorial Trophy, career total', derived('six listed seasons = 6')),
+    number('depth2-nhl-shore-hart-count', 6, 'How many Hart Trophies did the Boston defenceman Eddie Shore win?', 4, 'trophies', 0, 10,
+      nhlHart, 'NHL.com lists Shore as the winner in 1933, 1935, 1936 and 1938.', 'Hart Memorial Trophy, career total', derived('four listed seasons = 4')),
+    number('depth2-nhl-bowman-cup-count', 6, 'How many Stanley Cups did Scotty Bowman win as a head coach?', 9, 'Cups', 0, 20,
+      nhlCupRosters, 'The NHL roster sheet names Bowman as head coach of the winners in 1973, 1976–79, 1992, 1997, 1998 and 2002.', 'Stanley Cups as head coach; his later front-office Cups excluded',
+      derived('1973 + 4 (1976–79) + 1992 + 1997 + 1998 + 2002 = 9')),
+    number('depth2-nhl-stick-max-length', 5, 'What is the maximum length of an NHL player’s stick shaft, from heel to end, in inches, without an exception?', 63, 'inches', 20, 100,
+      nhlRules, 'NHL Rule 10.1: no stick shall exceed 63 inches from the heel to the end of the shaft; exceptions up to 65 inches for players 6 ft 6 in or taller.', 'NHL Official Rules 2025–26; skaters’ sticks', edition),
+    number('depth2-nhl-corner-radius', 6, 'In feet, what is the radius of the rounded corners of an NHL rink?', 28, 'feet', 0, 100,
+      nhlRules, 'NHL Rule 1.2: the corners shall be rounded in the arc of a circle with a radius of 28 feet.', 'NHL Official Rules 2025–26', edition),
+    // Orders, easy
+    order('depth2-nhl-playoff-format-numbers', 2, 'Order these Stanley Cup Playoffs numbers, smallest first.',
+      ['Wild cards per conference', 'Top division places that qualify', 'Wins needed to take a series', 'Teams in the playoffs'], nhlPlayoffs,
+      'NHL.com: two wild cards per conference; top three in each division; first to four wins; 16 teams.', 'Current NHL playoff format', edition),
+    order('depth2-nhl-captains-first-cup', 2, 'Order these captains by their first Stanley Cup as captain, earliest first.',
+      ['Maurice Richard', 'Jean Béliveau', 'Wayne Gretzky', 'Sidney Crosby'], nhlCupRosters,
+      'The NHL roster sheet lists captains: Richard 1957, Béliveau 1965, Gretzky 1984 and Crosby 2009.', 'Stanley Cup-winning captains'),
+    order('depth2-nhl-first-cups-flyers-to-hurricanes', 2, 'Order these teams by their first Stanley Cup win, earliest first.',
+      ['Philadelphia Flyers', 'New York Islanders', 'New Jersey Devils', 'Carolina Hurricanes'], nhlCupRosters,
+      'The NHL roster sheet shows each with no previous winners: Philadelphia 1974, Islanders 1980, New Jersey 1995 and Carolina 2006.', 'Stanley Cup winners since 1917–18'),
+    order('depth2-nhl-rink-features', 2, 'Order these NHL rink measurements, smallest first.',
+      ['Ideal height of the boards', 'Radius of the goal crease', 'Radius of the rounded corners', 'Length of the rink'], nhlRules,
+      'NHL Rules 1.2, 1.3 and 1.7: boards ideally 42 inches; crease 6 ft radius; corners 28 ft radius; rink 200 ft long.', 'NHL Official Rules 2025–26', edition),
+    order('depth2-nhl-cups-2011-2023', 2, 'Order these Stanley Cup champions by year, earliest first.',
+      ['Boston Bruins', 'Washington Capitals', 'Tampa Bay Lightning', 'Vegas Golden Knights'], nhlCupRosters,
+      'The NHL roster sheet: Boston 2011, Washington 2018, Tampa Bay 2020 and 2021, Vegas 2023.', 'Stanley Cup winners, 2011–2023'),
+    // Orders, medium
+    order('depth2-nhl-hart-1970-to-1995', 4, 'Order these Hart Trophy wins by year, earliest first.',
+      ['Bobby Orr', 'Guy Lafleur', 'Mark Messier', 'Eric Lindros'], nhlHart,
+      'NHL.com: Orr 1970–72, Lafleur 1977–78, Messier 1990 and 1992, Lindros 1995.', 'Hart Memorial Trophy; each player’s wins fall in separate years'),
+    order('depth2-nhl-hart-recent', 3, 'Order these recent Hart Trophy winners by year, earliest first.',
+      ['Taylor Hall', 'Leon Draisaitl', 'Auston Matthews', 'Nathan MacKinnon'], nhlHart,
+      'NHL.com: Hall 2018, Draisaitl 2020, Matthews 2022 and MacKinnon 2024.', 'Hart Memorial Trophy, 2018–2024'),
+    order('depth2-nhl-dynasties', 3, 'Order these Stanley Cup runs by the year they began, earliest first.',
+      ['Montreal’s five in a row', 'The Islanders’ four in a row', 'Edmonton’s 1980s run', 'Tampa Bay’s back-to-back'], nhlCupRosters,
+      'The NHL roster sheet: Montreal 1956–60, Islanders 1980–83, Edmonton from 1984, Tampa Bay 2020–21.', 'Stanley Cup winners'),
+    order('depth2-nhl-cups-1991-1996', 4, 'Order these Stanley Cup wins from the early 1990s by year, earliest first.',
+      ['Pittsburgh Penguins', 'New York Rangers', 'New Jersey Devils', 'Colorado Avalanche'], nhlCupRosters,
+      'The NHL roster sheet: Pittsburgh 1991 and 1992, Rangers 1994, New Jersey 1995, Colorado 1996.', 'Stanley Cup winners, 1991–1996'),
+    order('depth2-nhl-cups-coaches', 4, 'Order these coaches by their first Stanley Cup as head coach, earliest first.',
+      ['Toe Blake', 'Scotty Bowman', 'Glen Sather', 'Joel Quenneville'], nhlCupRosters,
+      'The NHL roster sheet: Blake 1956, Bowman 1973, Sather 1984 and Quenneville 2010.', 'Head coaches of Stanley Cup winners'),
+    // Orders, hard
+    order('depth2-nhl-hart-early', 6, 'Order these pre-1960 stars by their first Hart Trophy, earliest first.',
+      ['Howie Morenz', 'Eddie Shore', 'Maurice Richard', 'Jean Béliveau'], nhlHart,
+      'NHL.com: Morenz 1928, Shore 1933, Richard 1947 and Béliveau 1956.', 'Hart Memorial Trophy'),
+    order('depth2-nhl-hart-counts', 6, 'Order these players by the number of Hart Trophies they won, fewest first.',
+      ['Bobby Hull', 'Bobby Orr', 'Eddie Shore', 'Gordie Howe'], nhlHart,
+      'Counted from NHL.com: Hull 2, Orr 3, Shore 4 and Howe 6.', 'Hart Memorial Trophy, career totals', derived('2 < 3 < 4 < 6')),
+    order('depth2-nhl-cup-counts-1990-2023', 5, 'Order these teams by Stanley Cups won from 1990 to 2023, fewest first.',
+      ['Dallas Stars', 'Colorado Avalanche', 'Detroit Red Wings', 'Pittsburgh Penguins'], nhlCupRosters,
+      'Counted from the NHL roster sheet: Dallas 1 (1999); Colorado 3 (1996, 2001, 2022); Detroit 4 (1997, 1998, 2002, 2008); Pittsburgh 5 (1991, 1992, 2009, 2016, 2017).', 'Stanley Cup winners, 1990–2023', derived('1 < 3 < 4 < 5')),
+    order('depth2-nhl-crease-and-corner', 5, 'Order these NHL goal-area and zone measurements, shortest first.',
+      ['Goal post height', 'Goal crease radius', 'Referee’s crease radius', 'Blue line to goal line'], nhlRules,
+      'NHL Rules 1.5, 1.7 and 2.1: posts 4 ft high; crease 6 ft radius; referee’s crease 10 ft radius; blue lines 64 ft from the goal lines.', 'NHL Official Rules 2025–26', edition),
+    order('depth2-nhl-early-cups', 6, 'Order these early Stanley Cup winners by year, earliest first.',
+      ['Toronto Arenas', 'Victoria Cougars', 'Montreal Maroons’ first', 'New York Rangers’ first'], nhlCupRosters,
+      'The NHL roster sheet: Toronto Arenas 1918, Victoria Cougars 1925, Montreal Maroons 1926 and New York Rangers 1928.', 'Stanley Cup winners, 1918–1928'),
   ],
 };
 

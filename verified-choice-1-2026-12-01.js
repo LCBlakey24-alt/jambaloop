@@ -329,7 +329,7 @@ const geography = [
     'Met Office: they form over tropical or sub-tropical oceans and need high sea temperatures.', 'Hurricane formation'),
   truth('mc1-geo-tf-tsunami-causes', 3, 'Tsunamis can be caused by undersea earthquakes.', true, noaa('tsunami'),
     'NOAA: “Tsunamis are giant waves caused by earthquakes or volcanic eruptions under the sea.”', 'Tsunami causes'),
-  truth('mc1-geo-tf-gulf-stream-cold', 4, 'The Gulf Stream is a cold ocean current.', false, noaa('gulfstreamspeed'),
+  truth('mc1-geo-tf-gulf-stream-cold', 4, 'The Gulf Stream carries cold water across the Atlantic.', false, noaa('gulfstreamspeed'),
     'NOAA: “The Gulf Stream is an intense, warm ocean current in the western North Atlantic Ocean.”', 'Gulf Stream'),
   truth('mc1-geo-tf-storms-land-sea', 4, 'Thunderstorms happen more often over the oceans than over land.', false, met('types-of-weather/thunder-and-lightning'),
     'Met Office: “Landmasses, therefore, experience more storms than the oceans.”', 'Global thunderstorm frequency'),

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {settingsOptions} from '../settings-options.js';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {queuedSettings} from '../public/game-night.js';
@@ -48,9 +49,12 @@ try{
  form=await settings(estimate);assert.equal(await form.locator('[name="seconds"]').inputValue(),'90');
  await form.locator('[name="timerEnabled"]').selectOption('off');
  await form.locator('[name="category"]').selectOption('nba');
- await form.locator('[data-supply-note]').filter({hasText:'3 questions available'}).waitFor();
+ // The NBA Easy pool keeps growing as sourced estimates are added (5 since 30 November), so the expected size
+ // comes from the same settings code the server uses rather than a fixed number.
+ const nbaEasy=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
+ await form.locator('[data-supply-note]').filter({hasText:`${nbaEasy.available} questions available`}).waitFor();
  assert.equal(await form.getByRole('button',{name:'Save settings',exact:true}).isDisabled(),false);
- assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),['3'],'The newly filled topic offers its real pool size');
+ assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),nbaEasy.counts.map(String),'The newly filled topic offers its real pool size');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy','No harder automatic fallback');
  await estimate.phone.screenshot({path:shots+'/play-controls-nba-easy-phone.png'});
  await form.locator('[name="category"]').selectOption('mixed');
@@ -93,11 +97,14 @@ try{
  await form.locator('[name="rareScoring"]').selectOption('room');
  await form.locator('[name="questionDifficulty"] option[value="hard"]:not([disabled])').waitFor({state:'attached'});
  await form.locator('[name="questionDifficulty"]').selectOption('hard');
- await form.locator('[data-supply-note]').filter({hasText:'5 questions available'}).waitFor();
- assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),['3','5']);
+ // Hard room sets grew from 5 to 27 on 30 November; the expected round lengths come from the server's settings code.
+ const rareHard=settingsOptions({...queuedSettings('rare','club'),mode:'rare',questionDifficulty:'hard',rareScoring:'room'});
+ await rare.phone.waitForFunction(counts=>JSON.stringify([...document.querySelectorAll('#configure-form [name="count"] option')].map(option=>option.value))===counts,
+   JSON.stringify(rareHard.counts.map(String)));
+ if(rareHard.note)await form.locator('[data-supply-note]').filter({hasText:`${rareHard.available} questions available`}).waitFor();
  await form.locator('[name="count"]').selectOption('5');await save(form);
  assert.equal((await rare.state()).rareScoring,'room');assert.equal((await rare.state()).questionDifficulty,'hard');
- assert.equal((await rare.state()).total,5,'The five authored Hard room prompts are offered without panel substitution');
+ assert.equal((await rare.state()).total,5,'Authored Hard room prompts are offered without panel substitution');
 
  const potato=await roomFor({...queuedSettings('potato','club')});
  form=await settings(potato);

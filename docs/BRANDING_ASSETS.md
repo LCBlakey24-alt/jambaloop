@@ -132,4 +132,51 @@ The Bank title reuses Bungee and the interface reuses Outfit from the existing s
 
 Following the owner's integration approval, the original exports were copied byte-for-byte to `public/covers/bank.webp`, `public/covers/bank-small.webp`, `public/live-art/bank-set.webp` and `public/live-art/phone/bank.webp`. All 55 exact cards and their SHA-256 manifest are under `public/bank/`. The generated guide scene `public/scenes/bank.svg` and its source in `public/show-scenes.js` use original vector artwork. Release verification and deployment are recorded separately in [BANK_INTEGRATION_2026-11-29.md](BANK_INTEGRATION_2026-11-29.md).
 
-The live Bank title uses the existing **Archivo Black** face because Spin the Wheel already uses Bungee and the collection keeps a distinct display-font source for each show. Its existing SIL Open Font License is `public/fonts/archivoblack-OFL.txt`; body text remains Outfit. The offline review keeps its original Bungee title. Bank has an illustrated, captioned guide with optional device speech, existing house music and a procedural title cue. No Bank presenter recording, dedicated music track or MP4 film is advertised or requested by the client.
+The live Bank title uses the existing **Archivo Black** face because Spin the Wheel already uses Bungee and the collection keeps a distinct display-font source for each show. Its existing SIL Open Font License is `public/fonts/archivoblack-OFL.txt`; body text remains Outfit. The offline review keeps its original Bungee title. Bank has an illustrated, captioned guide with optional device speech, existing house music and a procedural title cue. No Bank presenter recording, dedicated music track or MP4 film is advertised or requested by the client. (Superseded on 1 December 2026: Bank now has a recorded introduction and guide, its own theme and title sting, and game sounds; see below. There is still no Bank film.)
+
+## ElevenLabs batch (1 December 2026)
+
+The owner approved spending the remaining Creator-plan credits on more voiced material before the membership ends. Everything below was generated on 1 December 2026 on that paid ElevenLabs plan, whose terms grant commercial use of the generated audio; ElevenLabs states that Eleven Music output is cleared for nearly all commercial uses, including games. Every prompt and line is original: no named song, artist, show or real person, and no impressions. The full record, including the credit ledger, is [ELEVENLABS_BATCH_2026-12-01.md](ELEVENLABS_BATCH_2026-12-01.md). Nobody has listened to these on a real TV yet.
+
+**Voices.** The new host lines use the established cast and voice ids in `public/duo-scripts.js` (Max, Poppy, Baz, Clive, Vince and Count Vesper) with `eleven_v3` text-to-dialogue. Takes containing Poppy were recorded at the robust stability setting so her British accent holds. The lines are in `public/host-calls-2026-12-01.js`; the recordings are `public/audio/duo/react-*.mp3`, `skip-4.mp3` to `skip-6.mp3`, the card-game introductions `bank.mp3`, `relicriot.mp3`, `colourcircuit.mp3` and the guides `guide-bank.mp3`, `guide-relicriot.mp3`, `guide-colourcircuit.mp3` and `guide-moreless.mp3`, with caption timings in `public/duo-recordings.js`.
+
+**Floor Time prompts.** Every family debate prompt and choice in `debate-scenarios.js` was recorded as a separate clip (`public/audio/debate/<id>-<n>.mp3`) with `eleven_v3` text-to-speech in Max's and Poppy's voices, by `scripts/generate-debate-clips.mjs`. The exact recorded wording is in `public/debate-recordings-2026-12-01.js`; a clip only plays while the live wording still matches. After Hours prompts were not recorded.
+
+**Party prompts.** The family prompts of Same Page, Top Answers, Rare Find, Punchline Party and Fill the Blank, More or Less's questions and answers, the So Close and Way Off measurement questions and Brain Ladder's first two rungs were recorded the same way by `scripts/generate-prompt-clips.mjs` (`public/audio/prompts/<id>.mp3`, where the id hashes the game and the exact prompt; registry in `public/prompt-recordings-2026-12-01.js`). The prompt text is Jambaloop's own content. After Hours prompts were not recorded.
+
+**Music.** Three new 45-second looping themes made with ElevenLabs Music from the prompts in `scripts/generate-game-music.mjs`: `public/audio/music/game-bank.mp3` (late-night jazz card room), `game-relicriot.mp3` (playful fantasy arena) and `game-colourcircuit.mp3` (bright neon card table).
+
+**Sound effects.** Made with ElevenLabs Sound Effects (`/v1/sound-generation`, prompt influence 0.5) from the prompts in `scripts/generate-sfx.mjs`, mastered by `scripts/master-audio.mjs`, and played on the TV only when Sound is on:
+
+| File | Length asked | Prompt |
+|---|---|---|
+| `bank-coins.mp3` | 1.6 s | A small heap of coins poured into a metal cash box, then the lid clicks shut, satisfying and bright |
+| `bank-joker.mp3` | 1.8 s | A cheeky jester laugh on a kazoo, a slide whistle dropping down and a deflating balloon, comedic, no voice |
+| `bank-bust.mp3` | 1.5 s | A cash register drawer slams shut, then two sad descending tuba notes, comedic |
+| `relic-hit.mp3` | 0.9 s | Cartoon fantasy sword striking a wooden shield, a playful thwack with a little sparkle |
+| `relic-shield.mp3` | 1.2 s | Bright metallic shield clang followed by a magical shimmer of protection |
+| `relic-heal.mp3` | 1.4 s | Gentle sparkling magical healing chime with a warm harp glissando rising |
+| `relic-storm.mp3` | 2.2 s | A rolling magical thunderclap with crackling sparks and a gust of wind, fantasy |
+| `relic-down.mp3` | 1.6 s | A comedic hero tumbles over: a clatter of tin armour, a wobble and a soft thud |
+| `circuit-play.mp3` | 0.6 s | A short electric zap and neon hum as a card snaps onto a glowing table |
+| `circuit-turn.mp3` | 0.8 s | A quick playful tape rewind whoosh, reversing direction |
+| `circuit-surge.mp3` | 1.4 s | A rising electric power surge with crackles and a bright synth stab at the top |
+| `circuit-last.mp3` | 0.9 s | Two quick friendly synth alert beeps, game show last card warning |
+| `shade-drop.mp3` | 0.5 s | A single soft drop of paint plopping onto a canvas, gentle and satisfying |
+| `shade-reveal.mp3` | 1.6 s | A colourful paint splash with a shimmering magical chime opening up |
+| `look-correct.mp3` | 0.5 s | A single bright bicycle bell ding, cheerful and short |
+| `look-buzzer.mp3` | 1.2 s | A comedic game show time-up horn, short, friendly and silly |
+| `grid-flip.mp3` | 0.8 s | A wooden quiz board tile flipping over with a soft clack and a light shimmer |
+| `blood-night.mp3` | 3 s | A distant wolf howl over cold night wind in a misty forest, eerie but not scary |
+| `blood-dawn.mp3` | 3 s | A single deep church bell toll echoing across a foggy village at dawn, a crow caws once |
+| `blood-banish.mp3` | 2 s | A heavy wooden door slams shut in a stone hall with a long echo |
+| `wayoff-drop.mp3` | 1.8 s | A comedic trapdoor creaks open, a cartoon falling whistle, then a soft bump |
+| `catch-caught.mp3` | 1.3 s | A metal cage door clangs shut, followed by a comedic springy boing |
+| `debate-gavel.mp3` | 1 s | A wooden gavel strikes twice on a sound block in a quiet hall |
+| `sketch-ding.mp3` | 1 s | A quick pencil scribble on paper then a bright little ding |
+| `bluff-unmask.mp3` | 2 s | A dramatic orchestral stab with a mysterious harp glissando, detective reveal, instrumental |
+| `sting-bank.mp3` | 3.5 s | Late-night jazz card room sting, a shuffle of cards, a brushed snare roll and a cool muted trumpet hit, instrumental |
+| `sting-relicriot.mp3` | 3.5 s | Playful fantasy arena sting, a heroic little brass fanfare, hand drums and a sword shing, instrumental |
+| `sting-colourcircuit.mp3` | 3.5 s | Bright neon card table sting, a rising synth arpeggio, an electric zap and a glowing chord, instrumental |
+
+Where they play: Bank (coins on Bank, a jester on a Joker, a sad till on a lost run), Relic Riot (hit, shield, heal, storm, a hero falling), Colour Circuit (a card played, Turnaround, Surge, a last-card alert), Shade (a guess placed, the reveal), Don't Look! (each correct word, time up), Grid Gambit (a tile opening), Bloodmoon (nightfall, dawn, a banishment), Way Off (a player going out), Catch Up (caught), Floor Time (the verdict), Sketch Sprint (each correct guess) and Spot the Bluff (the unmasking). The three `sting-*` files are the title stings for Bank, Relic Riot and Colour Circuit. `public/moment-calls.js` (`gameSfxFor`) decides each one from what the TV already shows.

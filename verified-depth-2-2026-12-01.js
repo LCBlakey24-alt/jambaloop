@@ -38,6 +38,10 @@ const nhlCupRosters = 'https://media.nhl.com/site/asset/public/ext/2023-24/INFOR
 const f1Basics = 'https://www.formula1.com/en/latest/article/drivers-teams-cars-and-circuits-and-more-everything-you-need-to-know-about.7iQfL3Rivf1comzdqV5jwc';
 const f1DriversGuide = 'https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-drivers-championship.53MjXJzTDxQnfxfoCLnxNZ';
 const f1MultiChampions = 'https://www.formula1.com/en/latest/article/the-four-time-world-champions-verstappen-joins-in-the-all-time-list-and.DIIOvqAthyjnqsyOrzMon';
+// IFAB Laws of the Game, the Premier League's guide and FIFA's season list.
+const ifab = slug => `https://theifab.com/laws/latest/${slug}/`;
+const plGuide = 'https://www.premierleague.com/en/news/4365156/premier-leagues-beginners-guide-all-you-need-to-know';
+const fifaSeasons = 'https://api.fifa.com/api/v3/seasons?idCompetition=17&count=30&language=en';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -454,6 +458,89 @@ export const reviewedDepth2December1 = {
     order('depth2-f1-titles-2013-2021', 5, 'Order these title wins from 2013 to 2021 by year, earliest first.',
       ['Vettel’s fourth title', 'Hamilton’s first title with Mercedes', 'Nico Rosberg’s title', 'Verstappen’s first title'], [f1MultiChampions, f1DriversGuide],
       'formula1.com: Vettel 2010–13; Hamilton’s Mercedes titles began in 2014; Rosberg beat Hamilton in 2016; Verstappen’s titles began in 2021.', 'Drivers’ World Championships, 2013–2021'),
+  ],
+  football: [
+    // Estimates, easy
+    number('depth2-football-half-time-max', 2, 'Under the Laws of the Game, half-time may last at most how many minutes?', 15, 'minutes', 0, 60,
+      ifab('the-duration-of-the-match'), 'IFAB Law 7.2: players are entitled to an interval at half-time, not exceeding 15 minutes.', 'IFAB Laws of the Game; competition rules may set it within this limit', edition),
+    number('depth2-football-extra-time-period', 2, 'How many minutes, at most, does each period of extra time last in football?', 15, 'minutes', 0, 60,
+      ifab('determining-the-outcome-of-a-match'), 'IFAB Law 10.2: two equal periods of extra time not exceeding 15 minutes each.', 'IFAB Laws of the Game', edition),
+    number('depth2-football-free-kick-distance-yards', 2, 'At a free kick, opponents must stand at least how many yards from the ball?', 10, 'yards', 0, 40,
+      ifab('free-kicks'), 'IFAB Law 13: opponents must be at least 9.15 m (10 yds) from the ball until it is in play.', 'IFAB Laws of the Game; opponents on their own goal line between the posts excepted', edition),
+    number('depth2-football-premier-league-trophies', 2, 'How many identical Premier League trophies are there?', 2, 'trophies', 0, 10,
+      plGuide, 'Premier League guide: there are two identical Premier League Trophies.', 'Premier League trophy, 2026/27', edition),
+    number('depth2-football-premier-league-promoted', 2, 'How many clubs are promoted from the Championship to the Premier League each season?', 3, 'clubs', 0, 10,
+      plGuide, 'Premier League guide: the top two in the Championship go up, plus a third through a play-off.', 'Premier League and EFL Championship, 2026/27 arrangements', edition),
+    // Estimates, medium
+    number('depth2-football-mexico-hostings', 3, 'Including 2026, how many men’s FIFA World Cups has Mexico hosted or co-hosted?', 3, 'tournaments', 0, 10,
+      fifaSeasons, 'FIFA’s season list names Mexico for 1970 and 1986 and lists Mexico among the 2026 hosts.', 'Men’s FIFA World Cup finals, 1930–2026', derived('1970, 1986, 2026 = 3')),
+    number('depth2-football-london-clubs-2026', 3, 'How many London clubs are in the 2026/27 Premier League?', 6, 'clubs', 0, 20,
+      plGuide, 'Premier League guide: London has six clubs in 2026/27.', '2026/27 Premier League season', edition),
+    number('depth2-football-premier-league-first-size', 4, 'How many clubs were in the Premier League for its first three seasons?', 22, 'clubs', 0, 40,
+      plGuide, 'Premier League guide: the league had 22 teams for its first three seasons and 20 since 1995/96.', 'Premier League seasons 1992/93 to 1994/95'),
+    number('depth2-football-premier-league-max-points', 4, 'What is the most league points a club can earn in one 38-match Premier League season?', 114, 'points', 0, 200,
+      plGuide, 'Premier League guide: three points for a win over 38 matches gives a maximum of 114.', 'Premier League season of 38 matches', derivedEdition('38 * 3 = 114')),
+    number('depth2-football-premier-league-season-matches', 4, 'How many matches are played in a whole 20-club Premier League season?', 380, 'matches', 0, 1000,
+      plGuide, 'Premier League guide: each of 20 clubs plays every other club twice, 38 matches each.', 'One Premier League season of 20 clubs', derivedEdition('20 * 38 / 2 = 380')),
+    // Estimates, hard
+    number('depth2-football-ball-min-weight', 5, 'What is the minimum weight of a match football at the start of the match, in grams?', 410, 'grams', 0, 1000,
+      ifab('the-ball'), 'IFAB Law 2: between 410 g (14 oz) and 450 g (16 oz) at the start of the match.', 'IFAB Laws of the Game; size 5 match ball', edition),
+    number('depth2-football-arsenal-title-gap', 5, 'Arsenal won the 2025/26 Premier League. It was their first league title for how many years?', 22, 'years', 0, 60,
+      plGuide, 'Premier League guide: Arsenal’s title was their first in 22 years.', '2025/26 Premier League; previous title 2003/04'),
+    number('depth2-football-international-min-width', 5, 'For international matches, what is the minimum width of a football pitch, in metres?', 64, 'metres', 0, 120,
+      ifab('the-field-of-play'), 'IFAB Law 1: international goal-line length minimum 64 m (70 yds), maximum 75 m (80 yds).', 'IFAB Laws of the Game; international matches', edition),
+    number('depth2-football-red-shirt-titles', 6, 'Up to 2025/26, how many Premier League titles had been won by clubs in red shirts?', 19, 'titles', 0, 40,
+      plGuide, 'Premier League guide: red-shirted teams have won 19 titles and blue-shirted teams 15.', 'Premier League titles, 1992/93 to 2025/26'),
+    number('depth2-football-cooling-break-max', 6, 'Under the Laws of the Game, what is the longest a cooling break may last, in minutes?', 3, 'minutes', 0, 15,
+      ifab('the-duration-of-the-match'), 'IFAB Law 7.3: cooling breaks last between ninety seconds and three minutes.', 'IFAB Laws of the Game; drinks breaks are shorter', edition),
+    // Orders, easy
+    order('depth2-football-hosts-1930-2026', 2, 'Order these men’s World Cup hosts by tournament year, earliest first.',
+      ['Uruguay', 'England', 'Korea Republic and Japan', 'Canada, Mexico and the USA'], fifaSeasons,
+      'FIFA’s season list: Uruguay 1930, England 1966, Korea/Japan 2002 and the three-nation 2026 tournament.', 'Men’s FIFA World Cup finals'),
+    order('depth2-football-hosts-1934-2022', 2, 'Order these men’s World Cup hosts by their first tournament, earliest first.',
+      ['Italy', 'Mexico', 'USA', 'Qatar'], fifaSeasons,
+      'FIFA’s season list: Italy 1934, Mexico 1970, USA 1994 and Qatar 2022.', 'Men’s FIFA World Cup finals; first time each hosted'),
+    order('depth2-football-match-periods', 1, 'Order these football time periods, shortest first.',
+      ['One period of extra time', 'One half', 'A full match without added time', 'A full match with extra time'], [ifab('the-duration-of-the-match'), ifab('determining-the-outcome-of-a-match')],
+      'IFAB Laws 7 and 10: halves of 45 minutes; extra-time periods of at most 15 minutes: 15, 45, 90 and 120.', 'IFAB Laws of the Game; added time excluded', derivedEdition('15 < 45 < 90 < 120')),
+    order('depth2-football-laws-numbers', 2, 'Order these numbers from the Laws of the Game, smallest first.',
+      ['Coin tosses before a shoot-out', 'Kicks each team takes in a shoot-out’s first round', 'Fewest players a team may start with', 'Most players a team may have on the pitch'], [ifab('determining-the-outcome-of-a-match'), ifab('the-players')],
+      'IFAB Laws 10 and 3: two coin tosses; five kicks each; at least seven players; at most eleven.', 'IFAB Laws of the Game', edition),
+    order('depth2-football-league-results', 1, 'Order these Premier League match records by the points they earn, fewest first.',
+      ['One defeat', 'One draw', 'Two draws', 'One win'], plGuide,
+      'Premier League guide: 3 points for a win, 1 for a draw and 0 for a defeat: 0, 1, 2 and 3.', 'Premier League points', derivedEdition('0 < 1 < 2 < 3')),
+    // Orders, medium
+    order('depth2-football-time-limits', 3, 'Order these Laws of the Game time limits, shortest first.',
+      ['A substituted player leaving the pitch', 'A drinks break', 'A cooling break', 'Half-time'], [ifab('the-players'), ifab('the-duration-of-the-match')],
+      'IFAB Laws 3 and 7: 10 seconds to leave; drinks break at most one minute; cooling break up to three minutes; half-time up to 15 minutes.', 'IFAB Laws of the Game; maximum lengths', edition),
+    order('depth2-football-kick-distances', 3, 'Order these Laws of the Game distances, shortest first.',
+      ['Attackers from a defensive wall', 'Width of the goal', 'Opponents from a free kick', 'Penalty mark from the goal line'], [ifab('free-kicks'), ifab('the-field-of-play')],
+      'IFAB Laws 13 and 1: 1 m from a wall; goal 7.32 m wide; 9.15 m at free kicks; penalty mark 11 m.', 'IFAB Laws of the Game', edition),
+    order('depth2-football-equipment-sizes', 4, 'Order these Laws of the Game measurements, smallest first.',
+      ['Widest a pitch line may be', 'Largest ball circumference', 'Shortest corner flagpost', 'Height of the crossbar'], [ifab('the-field-of-play'), ifab('the-ball')],
+      'IFAB Laws 1 and 2: lines no more than 12 cm; ball 68–70 cm; flagpost at least 1.5 m; crossbar 2.44 m.', 'IFAB Laws of the Game', edition),
+    order('depth2-football-substitution-numbers', 4, 'Order these substitution numbers from Law 3, smallest first.',
+      ['Substitution opportunities in a match', 'Substitutes a top competition may allow', 'Seconds a substituted player has to leave', 'Most substitutes a competition may name'], ifab('the-players'),
+      'IFAB Law 3: three opportunities; up to five substitutes; ten seconds to leave; 3 to 15 named substitutes.', 'IFAB Laws of the Game; top-division and senior A international football', edition),
+    order('depth2-football-premier-league-numbers', 3, 'Order these Premier League numbers, smallest first.',
+      ['Clubs promoted each season', 'Clubs ever-present since 1992', 'Clubs in the league', 'Matches each club plays'], plGuide,
+      'Premier League guide: three promoted; six ever-present clubs; 20 clubs; 38 matches each.', 'Premier League, 2026/27', edition),
+    // Orders, hard
+    order('depth2-football-pitch-limits', 5, 'Order these pitch-size limits from the Laws of the Game, shortest first.',
+      ['Shortest goal line allowed', 'Shortest international goal line', 'Shortest international touchline', 'Longest touchline allowed'], ifab('the-field-of-play'),
+      'IFAB Law 1: goal line at least 45 m (64 m internationally); touchline at least 100 m internationally; touchline at most 120 m.', 'IFAB Laws of the Game', edition),
+    order('depth2-football-tournament-lengths', 6, 'Order these men’s World Cup finals by how many days they lasted, fewest first.',
+      ['Italy 1934', 'Uruguay 1930', 'England 1966', 'Canada, Mexico and the USA 2026'], fifaSeasons,
+      'FIFA’s season dates: 27 May–10 June 1934; 13–30 July 1930; 11–30 July 1966; 11 June–19 July 2026.', 'Opening day to final, inclusive', derived('15 < 18 < 20 < 39 days')),
+    order('depth2-football-opening-dates', 5, 'Order these men’s World Cups by the date in the year they kicked off, earliest first.',
+      ['Chile 1962', 'South Africa 2010', 'England 1966', 'Qatar 2022'], fifaSeasons,
+      'FIFA’s season list: 30 May 1962, 11 June 2010, 11 July 1966 and 20 November 2022.', 'Opening match date, ignoring the year'),
+    order('depth2-football-premier-league-totals', 5, 'Order these Premier League totals, smallest first.',
+      ['Clubs in the 1992/93 season', 'Matches each club plays now', 'Most points possible in a season', 'Matches in a whole season'], plGuide,
+      'Premier League guide: 22 clubs at first; 38 matches each; 114 points maximum; 20 × 38 ÷ 2 = 380 matches.', 'Premier League', derivedEdition('22 < 38 < 114 < 380')),
+    order('depth2-football-premier-league-curiosities', 6, 'Order these Premier League figures to 2025/26, smallest first.',
+      ['Seasons with 22 clubs', 'London clubs in 2026/27', 'Titles won by blue-shirted clubs', 'Titles won by red-shirted clubs'], plGuide,
+      'Premier League guide: 22 clubs for the first three seasons; six London clubs; blue shirts 15 titles; red shirts 19.', 'Premier League, 1992/93 to 2026/27', edition),
   ],
 };
 

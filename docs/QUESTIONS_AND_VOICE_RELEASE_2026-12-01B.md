@@ -11,7 +11,7 @@ Detailed records:
 
 ## Questions
 
-All 25 named quiz topics now have at least **30 multiple-choice and 15 true/false questions in every difficulty band**. This is measured through the real selector, `settingsOptions`. Christmas, one of the 25, reaches 30 and 15 too.
+All 26 named quiz topics now have at least **30 multiple-choice and 15 true/false questions in every difficulty band**. This is measured through the real selector, `settingsOptions`. Sports was filled by a third pack (SPORTS_PENDING).
 
 - **713 new records** in two packs:
   - Part 1 has 369 records: 238 multiple choice and 131 true/false.

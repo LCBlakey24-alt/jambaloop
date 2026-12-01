@@ -35,6 +35,16 @@ const stoppingDistances = ['https://www.gov.uk/guidance/the-highway-code/general
 const polygonNames = 'https://mathworld.wolfram.com/Polygon.html';
 const romanNumerals = 'https://mathworld.wolfram.com/RomanNumerals.html';
 
+// Science
+const metOfficeRainbows = 'https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/rainbows';
+const mohsScale = 'https://www.nps.gov/articles/mohs-hardness-scale.htm';
+const atomicWeights = 'https://ciaaw.org/atomic-weights.htm';
+const nistBook = name => `https://webbook.nist.gov/cgi/cbook.cgi?Name=${name}&Units=SI`;
+const seerAxial = 'https://training.seer.cancer.gov/anatomy/skeletal/divisions/axial.html';
+const seerBronchi = 'https://training.seer.cancer.gov/anatomy/respiratory/passages/bronchi.html';
+const earthFacts = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html';
+const nistTemperature = 'https://www.nist.gov/pml/owm/si-units-temperature';
+
 export const reviewedDepthOne = {
   history: [
     number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
@@ -170,5 +180,70 @@ export const reviewedDepthOne = {
       ['XL', 'XC', 'CD', 'CM'], romanNumerals,
       'MathWorld gives X = 10, L = 50, C = 100, D = 500 and M = 1000, with a smaller symbol placed before a larger one to subtract (40 is XL).', 'Standard subtractive Roman numerals',
       derived('XL = 40, XC = 90, CD = 400 and CM = 900.')),
+  ],
+  science: [
+    number('depth1-science-rainbow-colours', 1, 'How many colours are named in the classic rainbow sequence?', 7, 'colours', 0, 15,
+      metOfficeRainbows, 'The Met Office gives the classic order red, orange, yellow, green, blue, indigo and violet (ROYGBIV).', 'The traditional seven-colour sequence; the real spectrum is continuous'),
+    number('depth1-science-diamond-mohs', 2, 'On the Mohs scale of mineral hardness, what number is diamond?', 10, 'Mohs number', 0, 15,
+      mohsScale, 'The National Park Service Mohs table lists diamond at 10.', 'Mohs scale reference minerals'),
+    number('depth1-science-water-molecule-atoms', 2, 'How many atoms are in one molecule of water?', 3, 'atoms', 0, 10,
+      nistBook('water'), 'The NIST Chemistry WebBook gives the formula H₂O: two hydrogen atoms and one oxygen atom.', 'A single H₂O molecule',
+      derived('H₂O = 2 hydrogen + 1 oxygen = 3 atoms.')),
+    number('depth1-science-hydrogen-atomic-number', 2, 'What is the atomic number of hydrogen?', 1, 'atomic number', 0, 10,
+      atomicWeights, 'The IUPAC CIAAW table lists hydrogen as element 1.', 'Atomic number (protons in the nucleus)'),
+    number('depth1-science-carbon-dioxide-oxygen-atoms', 2, 'How many oxygen atoms are in one molecule of carbon dioxide?', 2, 'atoms', 0, 10,
+      nistBook('carbon%20dioxide'), 'The NIST Chemistry WebBook gives the formula CO₂.', 'A single CO₂ molecule'),
+    number('depth1-science-total-ribs', 3, 'How many ribs does a typical adult human have in total?', 24, 'ribs', 0, 50,
+      seerAxial, 'The National Cancer Institute’s SEER training module lists the ribs of the thoracic cage as 24.', 'Typical adult skeleton; anatomical variants excluded'),
+    number('depth1-science-oxygen-atomic-number', 3, 'What is the atomic number of oxygen?', 8, 'atomic number', 0, 30,
+      atomicWeights, 'The IUPAC CIAAW table lists oxygen as element 8.', 'Atomic number (protons in the nucleus)'),
+    number('depth1-science-methane-hydrogen-atoms', 3, 'How many hydrogen atoms are in one molecule of methane?', 4, 'atoms', 0, 12,
+      nistBook('methane'), 'The NIST Chemistry WebBook gives the formula CH₄.', 'A single methane molecule'),
+    number('depth1-science-quartz-mohs', 4, 'On the Mohs scale of mineral hardness, what number is quartz?', 7, 'Mohs number', 0, 15,
+      mohsScale, 'The National Park Service Mohs table lists quartz at 7.', 'Mohs scale reference minerals'),
+    number('depth1-science-right-lung-lobes', 4, 'How many lobes does the human right lung have?', 3, 'lobes', 0, 10,
+      seerBronchi, 'The National Cancer Institute’s SEER module says the right lung is divided into three lobes and the left into two.', 'Typical human anatomy'),
+    number('depth1-science-water-boils-kelvin', 6, 'To the nearest kelvin, at what temperature does water boil at standard pressure?', 373, 'kelvin', 200, 600,
+      nistTemperature, 'NIST’s temperature page gives water’s boiling point as 373 K and 0 °C as 273.15 K.', 'Boiling point at one standard atmosphere'),
+    number('depth1-science-neck-vertebrae', 5, 'How many vertebrae are in the human neck (the cervical vertebrae)?', 7, 'vertebrae', 0, 20,
+      seerAxial, 'The SEER training module lists the cervical vertebrae as 7, thoracic 12 and lumbar 5.', 'Typical adult human spine'),
+    number('depth1-science-nitrogen-share-air', 5, 'To the nearest whole percent, how much of Earth’s atmosphere by volume is nitrogen?', 78, '%', 0, 100,
+      earthFacts, 'NASA’s Earth fact sheet gives 78.08% nitrogen and 20.95% oxygen.', 'Dry air at the surface; water vapour excluded'),
+    number('depth1-science-oxygen-share-air', 5, 'To the nearest whole percent, how much of Earth’s atmosphere by volume is oxygen?', 21, '%', 0, 100,
+      earthFacts, 'NASA’s Earth fact sheet gives 20.95% oxygen.', 'Dry air at the surface; water vapour excluded'),
+    number('depth1-science-axial-skeleton-bones', 6, 'How many bones make up the human axial skeleton (skull, spine, ribs and sternum)?', 80, 'bones', 20, 200,
+      seerAxial, 'The SEER training module titles the axial skeleton “80 bones” and the appendicular skeleton 126 bones.', 'Typical adult skeleton as counted by SEER'),
+    order('depth1-science-rainbow-wavelength', 3, 'Order these rainbow colours by wavelength, longest first.',
+      ['Red', 'Yellow', 'Blue', 'Violet'], metOfficeRainbows,
+      'The Met Office gives the sequence red, orange, yellow, green, blue, indigo, violet, with red the longest wavelength and violet the shortest.', 'Visible light in a primary rainbow'),
+    order('depth1-science-mohs-common', 3, 'Order these minerals by Mohs hardness, softest first.',
+      ['Talc', 'Calcite', 'Quartz', 'Diamond'], mohsScale,
+      'The National Park Service table gives 1, 3, 7 and 10.', 'Mohs scale reference minerals'),
+    order('depth1-science-atomic-number-medium', 4, 'Order these elements by atomic number, lowest first.',
+      ['Sodium', 'Chlorine', 'Iron', 'Silver'], atomicWeights,
+      'The IUPAC CIAAW table gives 11, 17, 26 and 47.', 'Atomic number'),
+    order('depth1-science-air-major-gases', 4, 'Order these gases by their share of Earth’s atmosphere, largest first.',
+      ['Nitrogen', 'Oxygen', 'Argon', 'Carbon dioxide'], earthFacts,
+      'NASA’s Earth fact sheet gives 78.08%, 20.95%, 9340 ppm and 420 ppm.', 'Dry air by volume'),
+    order('depth1-science-molecule-atoms-medium', 4, 'Order these molecules by the number of atoms in one molecule, fewest first.',
+      ['Water', 'Ammonia', 'Methane', 'Ethanol'], [nistBook('water'), nistBook('ammonia'), nistBook('methane'), nistBook('ethanol')],
+      'NIST gives the formulas H₂O, H₃N, CH₄ and C₂H₆O: 3, 4, 5 and 9 atoms.', 'Atoms per molecule',
+      derived('H₂O = 3, NH₃ = 4, CH₄ = 5 and C₂H₆O = 9 atoms.')),
+    order('depth1-science-mohs-hard', 6, 'Order these less familiar minerals by Mohs hardness, softest first.',
+      ['Gypsum', 'Fluorite', 'Orthoclase', 'Topaz'], mohsScale,
+      'The National Park Service table gives 2, 4, 6 and 8.', 'Mohs scale reference minerals'),
+    order('depth1-science-atomic-number-hard', 6, 'Order these heavier elements by atomic number, lowest first.',
+      ['Tin', 'Iodine', 'Platinum', 'Lead'], atomicWeights,
+      'The IUPAC CIAAW table gives 50, 53, 78 and 82.', 'Atomic number'),
+    order('depth1-science-air-trace-gases', 6, 'Order these minor gases by their share of Earth’s atmosphere, largest first.',
+      ['Argon', 'Carbon dioxide', 'Neon', 'Helium'], earthFacts,
+      'NASA’s Earth fact sheet gives 9340, 420, 18.18 and 5.24 parts per million.', 'Dry air by volume'),
+    order('depth1-science-spine-bone-counts', 6, 'Order these parts of the human skeleton by number of bones, fewest first.',
+      ['Lumbar vertebrae', 'Cervical vertebrae', 'Thoracic vertebrae', 'Ribs'], seerAxial,
+      'The SEER training module lists 5 lumbar, 7 cervical and 12 thoracic vertebrae, and 24 ribs.', 'Typical adult skeleton'),
+    order('depth1-science-molecule-atoms-hard', 6, 'Order these carbon compounds by the number of atoms in one molecule, fewest first.',
+      ['Methane', 'Ethanol', 'Glucose', 'Sucrose'], [nistBook('methane'), nistBook('ethanol'), nistBook('glucose'), nistBook('sucrose')],
+      'NIST gives the formulas CH₄, C₂H₆O, C₆H₁₂O₆ and C₁₂H₂₂O₁₁: 5, 9, 24 and 45 atoms.', 'Atoms per molecule',
+      derived('CH₄ = 5, C₂H₆O = 9, C₆H₁₂O₆ = 24 and C₁₂H₂₂O₁₁ = 45 atoms.')),
   ],
 };

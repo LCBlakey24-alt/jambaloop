@@ -28,6 +28,13 @@ const columbusVoyage = 'https://www.loc.gov/exhibits/1492/columbus.html';
 const decimalDay = 'https://www.royalmintmuseum.org.uk/journal/history/decimalisation/';
 const usPresidents = 'https://bidenwhitehouse.archives.gov/about-the-white-house/presidents/';
 
+// General
+const weightsMeasures = 'https://www.legislation.gov.uk/ukpga/1985/72/schedule/1';
+const stoppingDistances = ['https://www.gov.uk/guidance/the-highway-code/general-rules-techniques-and-advice-for-all-drivers-and-riders-103-to-158',
+  'https://assets.publishing.service.gov.uk/media/65f828c3fc7fcf0011c647f9/the-highway-code-stopping-distance.jpg'];
+const polygonNames = 'https://mathworld.wolfram.com/Polygon.html';
+const romanNumerals = 'https://mathworld.wolfram.com/RomanNumerals.html';
+
 export const reviewedDepthOne = {
   history: [
     number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
@@ -106,5 +113,62 @@ export const reviewedDepthOne = {
     order('depth1-history-tudor-queens-1553', 5, 'Put these Tudor and Stuart rulers in order of when their reign began, earliest first.',
       ['Lady Jane Grey', 'Mary I', 'Elizabeth I', 'James I'], royalMonarchs,
       'The Royal Family lists Lady Jane Grey (10–19 July 1553), Mary I (1553), Elizabeth I (1558) and James I (1603).', 'Rulers of England'),
+  ],
+  general: [
+    number('depth1-general-pints-in-gallon', 3, 'How many imperial pints make one imperial gallon?', 8, 'pints', 0, 20,
+      weightsMeasures, 'The Weights and Measures Act 1985 defines the gallon as 4.54609 dm³ and the pint as 0.56826125 dm³.', 'UK imperial measures, not US gallons',
+      derived('4.54609 ÷ 0.56826125 = 8.')),
+    number('depth1-general-pounds-in-stone', 3, 'How many pounds (lb) make one stone?', 14, 'pounds', 0, 30,
+      weightsMeasures, 'Schedule 1 of the Weights and Measures Act 1985 defines a stone as 14 pounds.', 'UK imperial weight'),
+    number('depth1-general-yards-in-chain', 4, 'How many yards make one chain, the old surveying unit of length?', 22, 'yards', 0, 50,
+      weightsMeasures, 'Schedule 1 of the Weights and Measures Act 1985 defines a chain as 22 yards.', 'UK imperial length'),
+    number('depth1-general-yards-in-mile', 4, 'How many yards make one mile?', 1760, 'yards', 500, 3000,
+      weightsMeasures, 'Schedule 1 of the Weights and Measures Act 1985 defines a mile as 1760 yards.', 'Statute mile; nautical miles excluded'),
+    number('depth1-general-stopping-distance-30mph', 4, 'In the Highway Code’s chart, what is the typical overall stopping distance for a car at 30 mph, in metres?', 23, 'metres', 0, 60,
+      stoppingDistances, 'The Highway Code’s typical stopping distances chart gives 9 m thinking plus 14 m braking = 23 metres at 30 mph.', 'Highway Code typical stopping distance, thinking plus braking'),
+    number('depth1-general-grams-in-pound', 5, 'To the nearest gram, how many grams are in one pound (lb)?', 454, 'grams', 200, 800,
+      weightsMeasures, 'The Weights and Measures Act 1985 defines the pound as 0.45359237 kilogram.', 'Avoirdupois pound',
+      derived('0.45359237 kg = 453.59237 g, which rounds to 454 g.')),
+    number('depth1-general-millilitres-in-pint', 5, 'To the nearest millilitre, how many millilitres are in one imperial pint?', 568, 'ml', 300, 900,
+      weightsMeasures, 'The Weights and Measures Act 1985 defines the pint as 0.56826125 cubic decimetre (litre).', 'UK imperial pint, not the US pint',
+      derived('0.56826125 litre = 568.26125 ml, which rounds to 568 ml.')),
+    number('depth1-general-metres-in-mile', 5, 'To the nearest metre, how many metres are in one mile?', 1609, 'metres', 1000, 2500,
+      weightsMeasures, 'The Act defines the mile as 1760 yards and the yard as 0.9144 metre.', 'Statute mile',
+      derived('1760 × 0.9144 m = 1609.344 m, which rounds to 1609 m.')),
+    number('depth1-general-square-yards-in-acre', 6, 'How many square yards make one acre?', 4840, 'square yards', 1000, 10000,
+      weightsMeasures, 'Schedule 1 of the Weights and Measures Act 1985 defines an acre as 4840 square yards.', 'UK imperial area'),
+    number('depth1-general-stopping-distance-70mph', 6, 'In the Highway Code’s chart, what is the typical overall stopping distance for a car at 70 mph, in metres?', 96, 'metres', 40, 160,
+      stoppingDistances, 'The Highway Code’s chart gives 21 m thinking plus 75 m braking = 96 metres at 70 mph.', 'Highway Code typical stopping distance, thinking plus braking'),
+    order('depth1-general-imperial-lengths', 3, 'Order these imperial units of length, shortest first.',
+      ['Inch', 'Foot', 'Yard', 'Mile'], weightsMeasures,
+      'The Act defines the inch as 1/36 yard, the foot as 1/3 yard and the mile as 1760 yards.', 'UK imperial lengths'),
+    order('depth1-general-metric-volumes', 3, 'Order these metric units of volume, smallest first.',
+      ['Millilitre', 'Centilitre', 'Decilitre', 'Litre'], weightsMeasures,
+      'The Act defines them as 1/1000, 1/100 and 1/10 litre, and the litre.', 'Metric capacity units'),
+    order('depth1-general-polygon-names', 4, 'Order these polygons by number of sides, fewest first.',
+      ['Heptagon', 'Octagon', 'Decagon', 'Dodecagon'], polygonNames,
+      'Wolfram MathWorld names polygons of 7, 8, 10 and 12 sides.', 'Polygon names by number of sides'),
+    order('depth1-general-imperial-weights', 4, 'Order these imperial units of weight, lightest first.',
+      ['Ounce', 'Pound', 'Stone', 'Hundredweight'], weightsMeasures,
+      'The Act defines the ounce as 1/16 pound, the stone as 14 pounds and the hundredweight as 112 pounds.', 'UK imperial weights'),
+    order('depth1-general-imperial-capacity', 4, 'Order these imperial units of capacity, smallest first.',
+      ['Fluid ounce', 'Pint', 'Quart', 'Gallon'], weightsMeasures,
+      'The Act defines the fluid ounce as 1/20 pint and the quart as ¼ gallon; a gallon holds 8 pints.', 'UK imperial capacity'),
+    order('depth1-general-metric-areas', 5, 'Order these metric units of area, smallest first.',
+      ['Square metre', 'Are', 'Decare', 'Hectare'], weightsMeasures,
+      'The Act defines the are as 100 square metres, the decare as 10 ares and the hectare as 100 ares.', 'Metric area units'),
+    order('depth1-general-old-lengths', 6, 'Order these old units of length, shortest first.',
+      ['Yard', 'Chain', 'Furlong', 'Mile'], weightsMeasures,
+      'The Act defines the chain as 22 yards, the furlong as 220 yards and the mile as 1760 yards.', 'UK imperial lengths'),
+    order('depth1-general-old-capacities', 6, 'Order these old units of capacity, smallest first.',
+      ['Pint', 'Gallon', 'Peck', 'Bushel'], weightsMeasures,
+      'The Act defines the peck as 2 gallons and the bushel as 8 gallons; a gallon holds 8 pints.', 'UK imperial capacity'),
+    order('depth1-general-stopping-distance-parts', 6, 'Using the Highway Code’s typical stopping distances, order these by length, shortest first.',
+      ['Braking distance at 30 mph', 'Thinking distance at 70 mph', 'Braking distance at 40 mph', 'Braking distance at 50 mph'], stoppingDistances,
+      'The Highway Code chart gives 14 m, 21 m, 24 m and 38 m.', 'Highway Code typical distances for a car'),
+    order('depth1-general-roman-subtractive', 6, 'Order these Roman numerals by value, smallest first.',
+      ['XL', 'XC', 'CD', 'CM'], romanNumerals,
+      'MathWorld gives X = 10, L = 50, C = 100, D = 500 and M = 1000, with a smaller symbol placed before a larger one to subtract (40 is XL).', 'Standard subtractive Roman numerals',
+      derived('XL = 40, XC = 90, CD = 400 and CM = 900.')),
   ],
 };

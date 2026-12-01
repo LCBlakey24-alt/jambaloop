@@ -308,7 +308,7 @@ const geography = [
     'Haar', ['Smog', 'Squall', 'Mizzle'], met('types-of-weather/fog'),
     'Met Office: coastal fog is frequent along the UK’s east coast in spring and summer, “known locally as Haar”.', 'East-coast advection fog in the UK'),
   // Medium multiple choice
-  choice('mc1-geo-southern-ocean-newest', 4, 'Which is the “newest” named ocean, now recognised by most countries as the fifth?',
+  choice('mc1-geo-southern-ocean-newest', 4, 'Which ocean do most countries, including the United States, now recognise as the fifth named ocean?',
     'The Southern Ocean', ['The Arctic Ocean', 'The Indian Ocean', 'The Atlantic Ocean'], noaa('howmanyoceans'),
     'NOAA: most countries now recognise the Southern (Antarctic) Ocean as the fifth; it is the “newest” named ocean.', 'Named ocean regions'),
   choice('mc1-geo-bermuda-triangle-ocean', 3, 'The Bermuda Triangle lies in which ocean?',

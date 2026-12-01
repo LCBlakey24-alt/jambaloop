@@ -67,6 +67,14 @@ const referenceIntakes = 'https://www.legislation.gov.uk/eur/2011/1169/annex/XII
 const frontOfPack = 'https://assets.publishing.service.gov.uk/media/5a80cd03ed915d74e33fc7c5/FoP_Nutrition_labelling_UK_guidance.pdf';
 const nhsVitamin = page => `https://www.nhs.uk/conditions/vitamins-and-minerals/${page}/`;
 
+// Games
+const fideLaws = 'https://handbook.fide.com/chapter/E012023';
+const yahtzeeRules = 'https://www.hasbro.com/common/instruct/Yahtzee.pdf';
+const monopolyRules = 'https://www.hasbro.com/common/instruct/monins.pdf';
+const unoRules = 'https://service.mattel.com/instruction_sheets/UNO%20Basic%20IS.pdf';
+const catanRules = 'https://www.catan.com/sites/default/files/2021-06/catan_base_rules_2020_200707.pdf';
+const nintendoHistory = 'https://www.nintendo.co.jp/corporate/en/history/index.html';
+
 export const reviewedDepthOne = {
   history: [
     number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
@@ -407,5 +415,58 @@ export const reviewedDepthOne = {
     order('depth1-food-alcohol-units-hard', 5, 'Using NHS figures, order these closely matched drinks by alcohol units, fewest first.',
       ['275ml alcopop at 4.6%', '330ml bottle of 5% beer', '175ml glass of 12% wine', '440ml can of 5.5% lager'], nhsAlcoholUnits,
       'The NHS gives 1.3, 1.7, 2.1 and 2.4 units.', 'NHS alcohol units for these drink sizes and strengths'),
+  ],
+  games: [
+    number('depth1-games-yahtzee-score', 3, 'In Yahtzee, how many points does your first Yahtzee (five of a kind) score?', 50, 'points', 0, 120,
+      yahtzeeRules, 'The Hasbro rules give YAHTZEE (5 of a kind) 50 points.', 'Classic Yahtzee scoring; later Yahtzee bonuses excluded'),
+    number('depth1-games-yahtzee-boxes', 4, 'How many category boxes must each player fill on a Yahtzee score card in one game?', 13, 'boxes', 0, 30,
+      yahtzeeRules, 'The Hasbro rules say the game ends when all players have filled in their 13 boxes.', 'Classic Yahtzee'),
+    number('depth1-games-monopoly-starting-money', 4, 'Under the classic US Monopoly rules, how many dollars does each player start with?', 1500, 'dollars', 200, 3000,
+      monopolyRules, 'The Hasbro rules say each player is given $1500.', 'Classic US edition; the UK edition uses pounds'),
+    number('depth1-games-chess-repetition-claim', 4, 'Under the FIDE Laws of Chess, how many times must the same position occur before a player can claim a draw?', 3, 'times', 0, 10,
+      fideLaws, 'Article 9.2 allows a draw claim when the same position appears for at least the third time.', 'FIDE Laws of Chess, threefold repetition claim'),
+    number('depth1-games-uno-deck-size', 4, 'How many cards are in a Basic UNO deck?', 108, 'cards', 40, 200,
+      unoRules, 'Mattel’s Basic UNO instructions list “108 cards as follows”.', 'Basic UNO deck'),
+    number('depth1-games-chess-fifty-move-claim', 5, 'Under the FIDE Laws, how many moves by each player without a pawn move or capture let a player claim a draw?', 50, 'moves', 0, 120,
+      fideLaws, 'Article 9.3 allows a claim when the last 50 moves by each player have been made without any pawn move or capture.', 'FIDE Laws of Chess, draw claim'),
+    number('depth1-games-chess-automatic-draw-moves', 6, 'Under the FIDE Laws, after how many moves by each player without a pawn move or capture is the game drawn automatically?', 75, 'moves', 0, 150,
+      fideLaws, 'Article 9.6.2 draws the game after at least 75 moves by each player without any pawn move or capture.', 'FIDE Laws of Chess, automatic draw'),
+    number('depth1-games-chess-automatic-repetition', 6, 'Under the FIDE Laws, how many times must the same position appear for the game to be drawn automatically?', 5, 'times', 0, 12,
+      fideLaws, 'Article 9.6.1 draws the game when the same position has appeared at least five times.', 'FIDE Laws of Chess, automatic draw'),
+    number('depth1-games-yahtzee-upper-target', 6, 'In Yahtzee, what upper-section total earns the 35-point bonus?', 63, 'points', 20, 120,
+      yahtzeeRules, 'The Hasbro rules say a total of at least 63 points in the upper section earns a 35-point bonus.', 'Classic Yahtzee scoring'),
+    number('depth1-games-catan-development-cards', 5, 'How many development cards come in the CATAN base game?', 25, 'cards', 0, 60,
+      catanRules, 'The 2020 CATAN base rules list 25 development cards: 14 knights, 6 progress and 5 victory point cards.', 'CATAN base game for 3–4 players'),
+    order('depth1-games-yahtzee-lower-scores', 4, 'Order these Yahtzee scoring combinations by points scored, fewest first.',
+      ['Full House', 'Small Straight', 'Large Straight', 'Yahtzee'], yahtzeeRules,
+      'The Hasbro rules give 25, 30, 40 and 50 points.', 'Classic Yahtzee lower section; first Yahtzee only'),
+    order('depth1-games-yahtzee-numbers', 4, 'Order these numbers from the Yahtzee rules, smallest first.',
+      ['Rolls allowed in a turn', 'Dice', 'Bonus chips in the box', 'Score-card boxes per game'], yahtzeeRules,
+      'The Hasbro rules give up to 3 rolls, 5 dice, 10 bonus chips and 13 boxes.', 'Classic Yahtzee contents and rules'),
+    order('depth1-games-chess-starting-counts', 3, 'Counting both sides, order these by how many are on a chessboard at the start of a game, fewest first.',
+      ['Kings', 'Bishops', 'Pawns', 'All pieces and pawns'], fideLaws,
+      'FIDE Article 2 gives each side one king, two bishops and eight pawns among 16 pieces: 2, 4, 16 and 32 in all.', 'Standard initial position',
+      derived('Kings 1 + 1 = 2; bishops 2 + 2 = 4; pawns 8 + 8 = 16; pieces 16 + 16 = 32.')),
+    order('depth1-games-catan-player-pieces', 4, 'In the CATAN base game, order these by how many come in the box, fewest first.',
+      ['Cities per player', 'Settlements per player', 'Roads per player', 'Development cards'], catanRules,
+      'The rules give each player 4 cities, 5 settlements and 15 roads, and list 25 development cards.', 'CATAN base game'),
+    order('depth1-games-nintendo-milestones-medium', 3, 'Order these Nintendo systems by launch, earliest first.',
+      ['Game & Watch', 'Super Famicom (Super Nintendo)', 'Wii', 'Nintendo Switch 2'], nintendoHistory,
+      'Nintendo’s company history gives 1980, 1990, 2006 and 2025.', 'First launch as listed by Nintendo'),
+    order('depth1-games-chess-draw-numbers', 5, 'Under the FIDE Laws of Chess, order these draw rules by the number they count to, smallest first.',
+      ['Repetition that allows a claim', 'Repetition that draws automatically', 'Moves that allow a claim', 'Moves that draw automatically'], fideLaws,
+      'Articles 9.2, 9.6.1, 9.3 and 9.6.2 use 3 positions, 5 positions, 50 moves and 75 moves.', 'FIDE Laws of Chess draw rules'),
+    order('depth1-games-yahtzee-hard', 6, 'Order these Yahtzee scores, fewest points first.',
+      ['Full House', 'Small Straight', 'Upper-section bonus', 'Large Straight'], yahtzeeRules,
+      'The Hasbro rules give 25, 30, 35 and 40 points.', 'Classic Yahtzee scoring'),
+    order('depth1-games-nintendo-handhelds-hard', 6, 'Order these Nintendo handhelds and consoles by launch, earliest first.',
+      ['Nintendo DSi', 'Nintendo 3DS', 'Wii U', 'New Nintendo 3DS'], nintendoHistory,
+      'Nintendo’s company history gives 2008, 2011, 2012 and 2014.', 'First launch as listed by Nintendo'),
+    order('depth1-games-catan-components-hard', 6, 'In the CATAN base game, order these components by how many come in the box, fewest first.',
+      ['Victory point cards', 'Harbour pieces', 'Knight cards', 'Number tokens'], catanRules,
+      'The rules list 5 victory point cards, 9 harbour pieces, 14 knight cards and 18 number tokens.', 'CATAN base game'),
+    order('depth1-games-nintendo-early-hard', 5, 'Order these early Nintendo milestones, earliest first.',
+      ['Donkey Kong arcade game', 'Family Computer (NES)', 'Super Mario Bros.', 'Game Boy'], nintendoHistory,
+      'Nintendo’s company history gives 1981, 1983, 1985 and 1989.', 'Launch years as listed by Nintendo'),
   ],
 };

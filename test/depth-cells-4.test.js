@@ -7,7 +7,7 @@ import {inQuestionBand} from '../public/play-controls.js';
 
 // Depth batch 4 (1 December 2026): estimate and ordering cells deepened from
 // five to ten questions per band, checked through the real selectors.
-const finished = ['books', 'art', 'technology', 'music', 'entertainment'];
+const finished = ['books', 'art', 'technology', 'music', 'entertainment', 'news'];
 const bands = ['easy', 'medium', 'hard'];
 const formats = ['estimate', 'order'];
 const bandOf = level => level <= 2 ? 'easy' : level <= 4 ? 'medium' : 'hard';

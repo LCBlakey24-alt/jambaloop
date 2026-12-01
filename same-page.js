@@ -6,6 +6,7 @@ import {samepageV4} from './creative-expansion-v4.js';
 import {samepageV5} from './creative-expansion-v5.js';
 import {samepageV6} from './creative-expansion-v6.js';
 import {familyReplaySamePage} from './family-replay-expansion.js';
+import {familyDepthSamePage} from './family-depth-2026-12-01.js';
 import {afterHoursSamePage} from './after-hours.js';
 
 // Original creative prompts. No survey statistics or factual claims are required.
@@ -71,6 +72,7 @@ export const samePagePrompts = Object.freeze([
   ...samepageV5,
   ...samepageV6,
   ...familyReplaySamePage,
+  ...familyDepthSamePage,
 ]);
 
 export function normaliseSamePageAnswer(value) {

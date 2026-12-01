@@ -6,6 +6,7 @@ import {topanswersV4} from './creative-expansion-v4.js';
 import {topanswersV5} from './creative-expansion-v5.js';
 import {topanswersV6} from './creative-expansion-v6.js';
 import {familyReplayTopAnswers} from './family-replay-expansion.js';
+import {familyDepthTopAnswers} from './family-depth-2026-12-01.js';
 
 // Original, subjective questions. Popularity is only measured from this room's actual choices.
 // No external audience, prior poll percentages or fabricated survey scores are implied.
@@ -96,6 +97,7 @@ export const topAnswersPrompts=Object.freeze([
   ...topanswersV5.map(row=>ask(...row)),
   ...topanswersV6.map(row=>ask(...row)),
   ...familyReplayTopAnswers.map(row=>ask(...row)),
+  ...familyDepthTopAnswers.map(row=>ask(...row)),
 ]);
 
 export function chooseTopAnswersPrompt(seen=new Set()) {

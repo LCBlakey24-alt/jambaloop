@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {reviewedChoiceDepthOne, reviewedChoicesDepthOne} from '../verified-choice-1-2026-12-01.js';
-import {makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
+import {boardQuestion, makeQuestions, questionCategories, questionLevelAudit, verifiedSourceFor} from '../questions.js';
 import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {settingsOptions} from '../settings-options.js';
 import {questionHistoryId} from '../public/question-history.js';
@@ -126,4 +126,20 @@ test('no record repeats or rewords a prompt already in any bank', () => {
     }
   }
   for (const row of rows) assert.ok(!others.has(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
+});
+
+test('Board Race level 1 and level 6 pools still fit inside one twelve-question board', () => {
+  // content-v5 expects every levelled row to come up within twelve unseen draws,
+  // so the hardest additions use level 5 where a level-6 pool would overflow.
+  for (const category of Object.keys(reviewedChoiceDepthOne).filter(id => id !== 'news')) {
+    for (const format of ['choice', 'boolean']) for (const level of [1, 6]) {
+      const seen = new Set();
+      for (let draw = 0; draw < 40; draw++) {
+        const {prompt} = boardQuestion(category, format, level, seen);
+        if (seen.has(prompt)) break;
+        seen.add(prompt);
+      }
+      assert.ok(seen.size <= 12, `${category} ${format} level ${level}: ${seen.size} distinct rows`);
+    }
+  }
 });

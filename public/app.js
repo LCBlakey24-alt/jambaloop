@@ -2056,8 +2056,10 @@ function hostReaction(s, delay) {
   reactedAt = moment;
   // Knockout is called by Baz and Clive at ringside.
   const ringside = s.mode === 'knockout' && knockoutReactions[kind];
+  const current = session, momentKey = commentaryMomentKey(s);
   setTimeout(() => {
-    if (state?.game !== s.game || state?.index !== s.index || state?.phase !== s.phase) return;
+    if (session !== current || !session?.host || reconnecting || document.hidden
+      || commentaryMomentKey(state) !== momentKey) return;
     // The result of a question matters more than the opening line: a kick-off line still playing when everyone
     // answered quickly is cut short rather than the reaction being dropped (nothing ever overlaps).
     if (/^react-kickoff-/.test(narrationPlaying() ?? '')) stopGameCommentary();
@@ -2067,7 +2069,14 @@ function hostReaction(s, delay) {
 
 /** Board Race, Way Off, Catch Up and closest-number games: one call per public moment. */
 function showCommentary(before, next) {
-  const say = (prefix, calls, kind, delay = 600) => calls[kind] && setTimeout(() => sayReaction(`react-${prefix}-${kind}`, calls[kind]), delay);
+  const say = (prefix, calls, kind, delay = 600) => {
+    const current = session, momentKey = commentaryMomentKey(next);
+    return calls[kind] && setTimeout(() => {
+      if (session !== current || !session?.host || reconnecting || document.hidden
+        || commentaryMomentKey(state) !== momentKey) return;
+      sayReaction(`react-${prefix}-${kind}`, calls[kind]);
+    }, delay);
+  };
   const entered = phase => next.phase === phase && before.phase !== phase;
   // Party games, the wheel and the dice: one line for the moment just reached.
   if ((before.game !== next.game || before.phase !== next.phase || before.index !== next.index) && narrationPlaying()?.startsWith('react-rivalry-')) stopGameCommentary();

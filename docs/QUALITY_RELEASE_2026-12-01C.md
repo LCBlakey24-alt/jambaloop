@@ -88,6 +88,11 @@ screens stay silent. Presence and answer-count updates preserve a valid line;
 a subsequent accepted Bank/card action supersedes its stale commentary.
 No server timer, room-restore format or secret projection changes.
 
+The same review reproduced stale Board finish and generic quiz-result calls
+after switching between rooms with matching game/round/phase numbers. Those
+older callbacks now use the same guard. Their valid-current-room controls still
+play through normal presence updates.
+
 ## Validation
 
 - A clean `npm ci` and the original full Node 22 baseline passed: **1,181 tests**.
@@ -97,11 +102,20 @@ No server timer, room-restore format or secret projection changes.
   The integrated content, replay-history, numeric-balance and Board Race checks
   now pass **43/43**.
 - The delayed-commentary regression first produced **4 failures and 1 passing
-  control**. The fix passes all **31** selected voice/moment/playback tests.
+  control**. The Board/quiz follow-up then reproduced two more stale-room cases.
+  All **39** selected voice/moment/playback/show-moment tests now pass, including
+  **8/8** delayed-commentary regressions.
 - Existing recovery and privacy checks pass **58/58**, including sealed room
   handover, stream replacement, secret roles and hands, the future Bank deck
   and After Hours restore consent. The all-games handover test restores each
   game's first live phase; it does not prove every later phase to completion.
+- The first integrated fresh full run passed **1,209/1,209** tests. The final
+  full run also includes the three additional Board/quiz regression cases.
+- Local real-screen checks passed: phase screens at 1280×720, 1920×1080 and
+  320×568; the TV matrix produced 60 captures across 30 modes with zero warnings
+  and checked their 30 phone controllers at 390×844; short-phone and play-control
+  suites also passed. The phase suite's tied Knockout run stayed in question
+  phase, so that particular run did not check its final-results screen.
 
 The release gate is a fresh `npm ci`, full `npm test`, relevant real-browser
 suites and green CI on the final PR head. The PR's validation record reports

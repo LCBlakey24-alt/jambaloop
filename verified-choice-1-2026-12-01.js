@@ -464,7 +464,109 @@ const food = [
     'Isle of Man Queenies PDO: the name given to queen scallops (Aequipecten opercularis) caught in Isle of Man waters.', 'Isle of Man Queenies PDO'),
 ];
 
-export const reviewedChoiceDepthOne = {science, general, geography, food};
+// Music
+const grammys = (edition, year) => `https://www.grammy.com/awards/${edition}-annual-grammy-awards-${year}`;
+const grammy63 = grammys('63rd', 2020);
+const grammy64 = grammys('64th', 2021);
+const grammy65 = grammys('65th', 2022);
+const grammy66 = grammys('66th', 2023);
+const grammy67 = grammys('67th', 2024);
+const mercuryWinners = 'https://www.mercuryprize.com/previous-shortlists/';
+const mercuryAbout = 'https://www.mercuryprize.com/about-the-prize/';
+
+const music = [
+  // Hard multiple choice (Grammy ceremonies are named by the year they were held)
+  choice('mc1-mus-grammy-2025-album', 5, 'Which Beyoncé album won Album of the Year at the Grammy Awards in 2025?',
+    'Cowboy Carter', ['Renaissance', 'Lemonade', '4'], grammy67,
+    'Recording Academy, 67th Grammy Awards: Album of the Year, Cowboy Carter, Beyoncé.', '67th Grammy Awards, held February 2025'),
+  choice('mc1-mus-grammy-2025-record', 5, 'Which Kendrick Lamar track won both Record and Song of the Year at the 2025 Grammy Awards?',
+    'Not Like Us', ['Humble.', 'Alright', 'Swimming Pools'], grammy67,
+    'Recording Academy, 67th Grammy Awards: Record of the Year and Song of the Year, Not Like Us.', '67th Grammy Awards, held February 2025'),
+  choice('mc1-mus-grammy-2025-new-artist', 5, 'Who won Best New Artist at the 2025 Grammy Awards?',
+    'Chappell Roan', ['Sabrina Carpenter', 'Benson Boone', 'Raye'], grammy67,
+    'Recording Academy, 67th Grammy Awards: Best New Artist, Chappell Roan.', '67th Grammy Awards, held February 2025'),
+  choice('mc1-mus-grammy-2024-record', 5, 'Which Miley Cyrus song won Record of the Year at the 2024 Grammy Awards?',
+    'Flowers', ['Wrecking Ball', 'Party in the U.S.A.', 'Midnight Sky'], grammy66,
+    'Recording Academy, 66th Grammy Awards: Record of the Year, Flowers, Miley Cyrus.', '66th Grammy Awards, held February 2024'),
+  choice('mc1-mus-grammy-2024-song', 5, 'Which song from the film Barbie won Song of the Year at the 2024 Grammy Awards?',
+    'What Was I Made For?', ['Dance the Night', 'I’m Just Ken', 'Barbie World'], grammy66,
+    'Recording Academy, 66th Grammy Awards: Song of the Year, What Was I Made For? [From the motion picture Barbie].', '66th Grammy Awards, held February 2024'),
+  choice('mc1-mus-grammy-2023-new-artist', 6, 'Which jazz singer won Best New Artist at the 2023 Grammy Awards?',
+    'Samara Joy', ['Esperanza Spalding', 'Norah Jones', 'Cécile McLorin Salvant'], grammy65,
+    'Recording Academy, 65th Grammy Awards: Best New Artist, Samara Joy.', '65th Grammy Awards, held February 2023'),
+  choice('mc1-mus-grammy-2023-album', 5, 'Who won Album of the Year at the 2023 Grammy Awards with Harry’s House?',
+    'Harry Styles', ['Adele', 'Lizzo', 'Beyoncé'], grammy65,
+    'Recording Academy, 65th Grammy Awards: Album of the Year, Harry’s House, Harry Styles.', '65th Grammy Awards, held February 2023'),
+  choice('mc1-mus-grammy-2023-song', 6, 'Bonnie Raitt won Song of the Year at the 2023 Grammy Awards with which song?',
+    'Just Like That', ['Something to Talk About', 'I Can’t Make You Love Me', 'Angel from Montgomery'], grammy65,
+    'Recording Academy, 65th Grammy Awards: Song of the Year, Just Like That, Bonnie Raitt, songwriter.', '65th Grammy Awards, held February 2023'),
+  choice('mc1-mus-grammy-2023-record', 5, 'Which Lizzo song won Record of the Year at the 2023 Grammy Awards?',
+    'About Damn Time', ['Truth Hurts', 'Good as Hell', 'Juice'], grammy65,
+    'Recording Academy, 65th Grammy Awards: Record of the Year, About Damn Time, Lizzo.', '65th Grammy Awards, held February 2023'),
+  choice('mc1-mus-grammy-2022-album', 6, 'Jon Batiste won Album of the Year at the 2022 Grammy Awards with which album?',
+    'We Are', ['Hollywood Africans', 'Social Music', 'World Music Radio'], grammy64,
+    'Recording Academy, 64th Grammy Awards: Album of the Year, We Are, Jon Batiste.', '64th Grammy Awards, held April 2022'),
+  choice('mc1-mus-grammy-2021-album', 5, 'Which Taylor Swift album won Album of the Year at the 2021 Grammy Awards?',
+    'Folklore', ['Evermore', 'Lover', 'Reputation'], grammy63,
+    'Recording Academy, 63rd Grammy Awards: Album of the Year, Folklore, Taylor Swift.', '63rd Grammy Awards, held March 2021'),
+  choice('mc1-mus-grammy-2021-record', 6, 'Which Billie Eilish recording won Record of the Year at the 2021 Grammy Awards?',
+    'Everything I Wanted', ['Ocean Eyes', 'Happier Than Ever', 'Lovely'], grammy63,
+    'Recording Academy, 63rd Grammy Awards: Record of the Year, Everything I Wanted, Billie Eilish.', '63rd Grammy Awards, held March 2021'),
+  choice('mc1-mus-grammy-2021-song', 6, 'Which H.E.R. song won Song of the Year at the 2021 Grammy Awards?',
+    'I Can’t Breathe', ['Focus', 'Best Part', 'Damage'], grammy63,
+    'Recording Academy, 63rd Grammy Awards: Song of the Year, I Can’t Breathe (H.E.R.).', '63rd Grammy Awards, held March 2021'),
+  choice('mc1-mus-mercury-2025', 5, 'Who won the 2025 Mercury Prize with the album People Watching?',
+    'Sam Fender', ['Lewis Capaldi', 'Tom Grennan', 'George Ezra'], mercuryWinners,
+    'Mercury Prize previous shortlists: 2025 winner, Sam Fender, People Watching.', '2025 Mercury Prize'),
+  choice('mc1-mus-mercury-2024', 6, 'Which band won the 2024 Mercury Prize?',
+    'English Teacher', ['Fontaines D.C.', 'The Last Dinner Party', 'Kneecap'], mercuryWinners,
+    'Mercury Prize previous shortlists: 2024 winner, English Teacher, This Could Be Texas.', '2024 Mercury Prize'),
+  choice('mc1-mus-mercury-2023', 6, 'Which group won the 2023 Mercury Prize with Where I’m Meant To Be?',
+    'Ezra Collective', ['Young Fathers', 'Arctic Monkeys', 'Jockstrap'], mercuryWinners,
+    'Mercury Prize previous shortlists: 2023 winner, Ezra Collective, Where I’m Meant To Be.', '2023 Mercury Prize'),
+  choice('mc1-mus-mercury-2021', 6, 'Who won the 2021 Mercury Prize with the album Collapsed in Sunbeams?',
+    'Arlo Parks', ['Little Simz', 'Celeste', 'Laura Mvula'], mercuryWinners,
+    'Mercury Prize previous shortlists: 2021 winner, Arlo Parks, Collapsed in Sunbeams.', '2021 Mercury Prize'),
+  // Easy multiple choice
+  choice('mc1-mus-mercury-album', 2, 'The Mercury Prize is given each year for the best what?',
+    'Album', ['Single', 'Music video', 'Concert tour'], mercuryAbout,
+    'Mercury Prize: the prize celebrates 12 shortlisted “Albums of the Year” and one overall winner.', 'Mercury Prize format'),
+  choice('mc1-mus-grammy-award', 2, 'Which award, given by the Recording Academy, is one of the most famous prizes in music?',
+    'The Grammy Award', ['The Oscar', 'The Emmy', 'The Tony'], 'https://www.recordingacademy.com/about',
+    'Recording Academy: “We bestow the GRAMMY Award - the single most coveted accolade in music.”', 'Recording Academy awards'),
+  choice('mc1-mus-midnights-singer', 2, 'Which singer released Midnights, the Album of the Year at the 2024 Grammy Awards?',
+    'Taylor Swift', ['Adele', 'Billie Eilish', 'Olivia Rodrigo'], grammy66,
+    'Recording Academy, 66th Grammy Awards: Album of the Year, Midnights, Taylor Swift.', '66th Grammy Awards, held February 2024'),
+  // True or false
+  truth('mc1-mus-tf-grammys-films', 1, 'The Grammy Awards are prizes for films.', false, 'https://www.recordingacademy.com/about',
+    'Recording Academy: the Grammy Award recognises excellence in music and the recording arts.', 'Grammy Awards'),
+  truth('mc1-mus-tf-dylan-nobel', 2, 'The songwriter Bob Dylan has won a Nobel Prize.', true, nobel('lit/2016'),
+    'Nobel Prize API: Bob Dylan, 2016 Literature, “for having created new poetic expressions within the great American song tradition”.', '2016 Nobel Prize in Literature'),
+  truth('mc1-mus-tf-rodrigo-grammy', 2, 'Olivia Rodrigo has won a Grammy Award.', true, grammy64,
+    'Recording Academy, 64th Grammy Awards: Best New Artist, Olivia Rodrigo.', '64th Grammy Awards, held April 2022'),
+  truth('mc1-mus-tf-little-simz-2022', 4, 'Little Simz won the 2022 Mercury Prize.', true, mercuryWinners,
+    'Mercury Prize previous shortlists: 2022 winner, Little Simz, Sometimes I Might Be Introvert.', '2022 Mercury Prize'),
+  truth('mc1-mus-tf-mercury-categories', 4, 'The Mercury Prize has separate categories for pop, rock and jazz.', false, mercuryAbout,
+    'Mercury Prize: “The Prize has no categories - and is open to all genres of music.”', 'Mercury Prize format'),
+  truth('mc1-mus-tf-glastonbury-hendrix', 4, 'The first Glastonbury Festival began on the day after Jimi Hendrix died.', true, 'https://www.glastonburyfestivals.co.uk/history/',
+    'Glastonbury Festival history: the festival began “on the day after Jimi Hendrix died, in 1970”.', 'First Glastonbury Festival, 1970'),
+  truth('mc1-mus-tf-megan-2021', 6, 'Megan Thee Stallion won Best New Artist at the 2021 Grammy Awards.', true, grammy63,
+    'Recording Academy, 63rd Grammy Awards: Best New Artist, Megan Thee Stallion.', '63rd Grammy Awards, held March 2021'),
+  truth('mc1-mus-tf-silk-sonic-2022', 5, 'Silk Sonic’s “Leave the Door Open” won Record of the Year at the 2022 Grammy Awards.', true, grammy64,
+    'Recording Academy, 64th Grammy Awards: Record of the Year (and Song of the Year), Leave the Door Open, Silk Sonic.', '64th Grammy Awards, held April 2022'),
+  truth('mc1-mus-tf-monet-2024', 6, 'Victoria Monét won Best New Artist at the 2024 Grammy Awards.', true, grammy66,
+    'Recording Academy, 66th Grammy Awards: Best New Artist, Victoria Monét.', '66th Grammy Awards, held February 2024'),
+  truth('mc1-mus-tf-mercury-twelve', 5, 'Each year’s Mercury Prize shortlist names 12 “Albums of the Year”.', true, mercuryAbout,
+    'Mercury Prize: “There are 12 shortlisted ‘Albums of the Year’ and 1 overall winner.”', 'Mercury Prize format, checked 1 December 2026', edition),
+  truth('mc1-mus-tf-dylan-peace', 5, 'Bob Dylan’s 2016 Nobel Prize was the Nobel Peace Prize.', false, nobel('lit/2016'),
+    'Nobel Prize API: Bob Dylan received the 2016 Nobel Prize in Literature.', '2016 Nobel Prizes'),
+  truth('mc1-mus-tf-mercury-england-only', 5, 'Only artists from England can win the Mercury Prize.', false, mercuryAbout,
+    'Mercury Prize: albums by British or Irish artists are eligible; it promotes “the best of UK and Irish music”.', 'Mercury Prize eligibility'),
+  truth('mc1-mus-tf-mercury-million', 6, 'The Mercury Prize winner receives a cash prize of £1 million.', false, mercuryAbout,
+    'Mercury Prize: the overall winner receives a winner trophy “and a cash prize of £25,000”.', 'Mercury Prize, checked 1 December 2026', edition),
+];
+
+export const reviewedChoiceDepthOne = {science, general, geography, food, music};
 
 for (const entries of Object.values(reviewedChoiceDepthOne)) Object.freeze(entries);
 Object.freeze(reviewedChoiceDepthOne);

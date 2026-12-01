@@ -42,6 +42,10 @@ const f1MultiChampions = 'https://www.formula1.com/en/latest/article/the-four-ti
 const ifab = slug => `https://theifab.com/laws/latest/${slug}/`;
 const plGuide = 'https://www.premierleague.com/en/news/4365156/premier-leagues-beginners-guide-all-you-need-to-know';
 const fifaSeasons = 'https://api.fifa.com/api/v3/seasons?idCompetition=17&count=30&language=en';
+// NASA's planetary fact sheet and Solar System pages.
+const nasaFactSheet = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
+const nasaAsteroids = 'https://science.nasa.gov/solar-system/asteroids/facts/';
+const nasaKuiper = 'https://science.nasa.gov/solar-system/kuiper-belt/facts/';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -541,6 +545,78 @@ export const reviewedDepth2December1 = {
     order('depth2-football-premier-league-curiosities', 6, 'Order these Premier League figures to 2025/26, smallest first.',
       ['Seasons with 22 clubs', 'London clubs in 2026/27', 'Titles won by blue-shirted clubs', 'Titles won by red-shirted clubs'], plGuide,
       'Premier League guide: 22 clubs for the first three seasons; six London clubs; blue shirts 15 titles; red shirts 19.', 'Premier League, 1992/93 to 2026/27', edition),
+  ],
+  space: [
+    // Estimates, medium
+    number('depth2-space-pluto-moons', 3, 'According to NASA’s planetary fact sheet, how many moons does Pluto have?', 5, 'moons', 0, 20,
+      nasaFactSheet, 'NASA’s planetary fact sheet lists 5 moons for Pluto.', 'Known moons on the fact sheet, as of 2026-12-01', edition),
+    number('depth2-space-moon-orbit-days', 3, 'How many days does the Moon take to orbit Earth once, to the nearest whole day?', 27, 'days', 0, 60,
+      nasaFactSheet, 'NASA’s fact sheet gives the Moon’s orbital period as 27.3 days.', 'Sidereal orbital period, not the 29.5-day cycle of phases'),
+    number('depth2-space-jupiter-day-hours', 4, 'How many hours long is a day on Jupiter, to the nearest hour?', 10, 'hours', 0, 50,
+      nasaFactSheet, 'NASA’s fact sheet gives Jupiter’s length of day as 9.9 hours.', 'Length of day from the fact sheet'),
+    number('depth2-space-venus-mean-temperature', 4, 'What is the mean temperature of Venus, in degrees Celsius, according to NASA?', 464, '°C', 0, 1000,
+      nasaFactSheet, 'NASA’s fact sheet gives Venus a mean temperature of 464 °C.', 'Mean temperature from the fact sheet'),
+    number('depth2-space-earth-tilt', 4, 'To the nearest degree, how far is Earth’s axis tilted relative to its orbit?', 23, 'degrees', 0, 90,
+      nasaFactSheet, 'NASA’s fact sheet gives Earth’s obliquity to orbit as 23.4°.', 'Obliquity to orbit'),
+    // Estimates, hard
+    number('depth2-space-jupiter-gravity', 5, 'What is the surface gravity of Jupiter, in metres per second squared, to the nearest whole number?', 23, 'm/s²', 0, 60,
+      nasaFactSheet, 'NASA’s fact sheet gives Jupiter’s gravity as 23.1 m/s² (Earth 9.8).', 'Gravity value from the fact sheet, at the 1-bar level for a gas giant'),
+    number('depth2-space-earth-escape-velocity', 5, 'What is Earth’s escape velocity, in kilometres per second, to the nearest whole number?', 11, 'km/s', 0, 50,
+      nasaFactSheet, 'NASA’s fact sheet gives Earth’s escape velocity as 11.2 km/s.', 'Escape velocity from Earth’s surface'),
+    number('depth2-space-venus-surface-pressure', 5, 'Venus’s surface pressure is how many times Earth’s, to the nearest whole number?', 92, 'times', 0, 300,
+      nasaFactSheet, 'NASA’s fact sheet gives surface pressure as 92 bars on Venus and 1 bar on Earth.', 'Surface pressure in bars', derived('92 / 1 = 92')),
+    number('depth2-space-mercury-solar-day', 6, 'How many Earth days long is one solar day on Mercury, to the nearest day?', 176, 'days', 0, 500,
+      nasaFactSheet, 'NASA’s fact sheet gives Mercury’s length of day as 4,222.6 hours; ÷ 24 ≈ 175.9 days.', 'Sunrise-to-sunrise day, not the rotation period', derived('4222.6 / 24 = 175.94, rounded to 176')),
+    number('depth2-space-vesta-diameter', 6, 'NASA calls Vesta the largest asteroid. About how many kilometres across is it?', 530, 'km', 0, 2000,
+      nasaAsteroids, 'NASA: Vesta is the largest asteroid at about 329 miles (530 kilometres) in diameter.', 'Asteroids only; the dwarf planet Ceres is excluded'),
+    // Orders, easy
+    order('depth2-space-moon-counts-inner', 2, 'Order these planets by number of moons, fewest first.',
+      ['Venus', 'Earth', 'Mars', 'Jupiter'], nasaFactSheet,
+      'NASA’s fact sheet: Venus 0, Earth 1, Mars 2 and Jupiter 95.', 'Known moons on the fact sheet, as of 2026-12-01', edition),
+    order('depth2-space-distance-venus-uranus', 1, 'Order these planets by distance from the Sun, nearest first.',
+      ['Venus', 'Mars', 'Jupiter', 'Uranus'], nasaFactSheet,
+      'NASA’s fact sheet: 108.2, 228.0, 778.5 and 2,867 million km.', 'Mean distance from the Sun'),
+    order('depth2-space-orbit-times-outer', 2, 'Order these planets by how long they take to orbit the Sun, shortest first.',
+      ['Mars', 'Jupiter', 'Saturn', 'Neptune'], nasaFactSheet,
+      'NASA’s fact sheet: 687, 4,331, 10,747 and 59,800 days.', 'Orbital period in Earth days'),
+    order('depth2-space-sizes-pluto-saturn', 2, 'Order these Solar System bodies by diameter, smallest first.',
+      ['Pluto', 'Mercury', 'Earth', 'Saturn'], nasaFactSheet,
+      'NASA’s fact sheet: 2,376, 4,879, 12,756 and 120,536 km.', 'Mean diameter from the NASA fact sheet'),
+    order('depth2-space-belts-outwards', 2, 'Order these by distance from the Sun, nearest first.',
+      ['Mars', 'Main asteroid belt', 'Jupiter', 'Kuiper Belt'], [nasaAsteroids, nasaKuiper],
+      'NASA: most asteroids orbit between Mars and Jupiter; the Kuiper Belt lies beyond Neptune’s orbit, at about 30–50 AU.', 'Distance from the Sun; the main belt only'),
+    // Orders, medium
+    order('depth2-space-small-bodies-size', 3, 'Order these small worlds by diameter, smallest first.',
+      ['Pluto', 'The Moon', 'Mercury', 'Mars'], nasaFactSheet,
+      'NASA’s fact sheet: 2,376, 3,475, 4,879 and 6,792 km.', 'Mean diameter from the NASA fact sheet'),
+    order('depth2-space-mass-moon-to-earth', 3, 'Order these by mass, lightest first.',
+      ['The Moon', 'Mercury', 'Mars', 'Earth'], nasaFactSheet,
+      'NASA’s fact sheet: 0.073, 0.330, 0.642 and 5.97 × 10²⁴ kg.', 'Mass from the NASA fact sheet'),
+    order('depth2-space-giant-diameters', 4, 'Order these giant planets by diameter, largest first.',
+      ['Jupiter', 'Saturn', 'Uranus', 'Neptune'], nasaFactSheet,
+      'NASA’s fact sheet: 142,984, 120,536, 51,118 and 49,528 km.', 'Mean diameter from the NASA fact sheet'),
+    order('depth2-space-moon-counts-giants', 4, 'Order these planets by number of known moons, most first.',
+      ['Saturn', 'Jupiter', 'Uranus', 'Neptune'], nasaFactSheet,
+      'NASA’s fact sheet: Saturn 274, Jupiter 95, Uranus 28 and Neptune 16.', 'Known moons on the fact sheet, as of 2026-12-01', edition),
+    order('depth2-space-orbital-speed', 4, 'Order these planets by orbital speed, fastest first.',
+      ['Mercury', 'Venus', 'Earth', 'Mars'], nasaFactSheet,
+      'NASA’s fact sheet: 47.4, 35.0, 29.8 and 24.1 km/s.', 'Mean orbital velocity'),
+    // Orders, hard
+    order('depth2-space-density', 5, 'Order these planets by density, least dense first.',
+      ['Saturn', 'Uranus', 'Jupiter', 'Earth'], nasaFactSheet,
+      'NASA’s fact sheet: 687, 1,270, 1,326 and 5,514 kg/m³.', 'Mean density'),
+    order('depth2-space-eccentricity', 6, 'Order these by how stretched their orbits are, most circular first.',
+      ['Venus', 'Neptune', 'Earth', 'Mercury'], nasaFactSheet,
+      'NASA’s fact sheet gives orbital eccentricities of 0.007, 0.010, 0.017 and 0.206.', 'Orbital eccentricity'),
+    order('depth2-space-axial-tilt', 5, 'Order these planets by axial tilt, smallest first.',
+      ['Jupiter', 'Earth', 'Neptune', 'Uranus'], nasaFactSheet,
+      'NASA’s fact sheet gives obliquity to orbit of 3.1°, 23.4°, 28.3° and 97.8°.', 'Obliquity to orbit'),
+    order('depth2-space-escape-velocity', 5, 'Order these by escape velocity, lowest first.',
+      ['The Moon', 'Mars', 'Earth', 'Neptune'], nasaFactSheet,
+      'NASA’s fact sheet: 2.4, 5.0, 11.2 and 23.5 km/s.', 'Escape velocity'),
+    order('depth2-space-distance-extremes', 6, 'Order these distances from the Sun, nearest first.',
+      ['Mercury at its farthest', 'Venus at its nearest', 'Earth at its nearest', 'Earth at its farthest'], nasaFactSheet,
+      'NASA’s fact sheet: Mercury aphelion 69.8; Venus perihelion 107.5; Earth perihelion 147.1 and aphelion 152.1 million km.', 'Perihelion and aphelion'),
   ],
 };
 

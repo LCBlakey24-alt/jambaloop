@@ -45,6 +45,17 @@ const seerBronchi = 'https://training.seer.cancer.gov/anatomy/respiratory/passag
 const earthFacts = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html';
 const nistTemperature = 'https://www.nist.gov/pml/owm/si-units-temperature';
 
+// Geography
+const greatLakes = 'https://www.epa.gov/greatlakes/physical-features-great-lakes';
+const usFlagLaw = 'https://www.law.cornell.edu/uscode/text/4/1';
+const euFlag = 'https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en';
+const canadaFlag = 'https://www.canada.ca/en/canadian-heritage/services/flag-canada-history.html';
+const ukNationalParks = 'https://www.nationalparks.uk/';
+const onsEngland = 'https://www.ons.gov.uk/methodology/geography/ukgeographies/administrativegeography/england';
+const countyTops = 'https://osmaps.com/discover/guides/county-tops-the-highest-points-in-every-uk-county';
+const worldBankPopulation = 'https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&date=2024&per_page=400';
+const worldBankArea = 'https://api.worldbank.org/v2/country/all/indicator/AG.SRF.TOTL.K2?format=json&date=2022:2024&per_page=1000';
+
 export const reviewedDepthOne = {
   history: [
     number('depth1-history-kings-called-henry', 2, 'Counting from 1066, how many kings of England have been called Henry?', 8, 'kings', 0, 20,
@@ -245,5 +256,82 @@ export const reviewedDepthOne = {
       ['Methane', 'Ethanol', 'Glucose', 'Sucrose'], [nistBook('methane'), nistBook('ethanol'), nistBook('glucose'), nistBook('sucrose')],
       'NIST gives the formulas CH₄, C₂H₆O, C₆H₁₂O₆ and C₁₂H₂₂O₁₁: 5, 9, 24 and 45 atoms.', 'Atoms per molecule',
       derived('CH₄ = 5, C₂H₆O = 9, C₆H₁₂O₆ = 24 and C₁₂H₂₂O₁₁ = 45 atoms.')),
+  ],
+  geography: [
+    number('depth1-geography-great-lakes-count', 1, 'How many lakes make up North America’s Great Lakes?', 5, 'lakes', 0, 12,
+      greatLakes, 'The US EPA’s physical-features table covers five Great Lakes, from Lake Superior to Lake Erie.', 'The five Great Lakes; Lake St. Clair excluded'),
+    number('depth1-geography-us-flag-stripes', 2, 'How many horizontal stripes are on the flag of the United States?', 13, 'stripes', 0, 30,
+      usFlagLaw, '4 U.S.C. § 1 says the flag “shall be thirteen horizontal stripes, alternate red and white”.', 'US national flag'),
+    number('depth1-geography-eu-flag-stars', 2, 'How many gold stars are on the flag of the European Union?', 12, 'stars', 0, 40,
+      euFlag, 'The EU says its flag features “a circle of 12 gold stars on a blue background”, unrelated to the number of members.', 'The European flag'),
+    number('depth1-geography-canada-maple-points', 2, 'How many points does the maple leaf on Canada’s national flag have?', 11, 'points', 0, 25,
+      canadaFlag, 'The Government of Canada says the leaf was redesigned with 11 points by Jacques St-Cyr.', 'The adopted National Flag of Canada, not earlier concepts'),
+    number('depth1-geography-uk-national-parks', 2, 'How many national parks are there in the UK?', 15, 'national parks', 0, 40,
+      ukNationalParks, 'National Parks UK says “We are the 15 National Parks across England, Scotland and Wales.”', 'UK national parks as of December 2026', edition),
+    number('depth1-geography-london-boroughs', 3, 'How many London boroughs are there, not counting the City of London?', 32, 'boroughs', 0, 60,
+      onsEngland, 'The ONS says “There are 32 London boroughs … and also the City of London”.', 'London boroughs; the City of London excluded', edition),
+    number('depth1-geography-english-regions', 4, 'How many regions is England divided into for official statistics?', 9, 'regions', 0, 20,
+      onsEngland, 'The ONS says there are nine English regions, the highest tier of sub-national division in England.', 'ONS English regions', edition),
+    number('depth1-geography-scafell-pike-height', 4, 'How high is Scafell Pike, England’s highest mountain, to the nearest metre?', 978, 'metres', 500, 1500,
+      countyTops, 'Ordnance Survey’s county tops table gives Scafell Pike as 978 m, the highest English entry.', 'Summit height above sea level'),
+    number('depth1-geography-slieve-donard-height', 4, 'How high is Slieve Donard, Northern Ireland’s highest mountain, to the nearest metre?', 850, 'metres', 400, 1400,
+      countyTops, 'Ordnance Survey’s county tops table gives Slieve Donard as 850 m, the highest Northern Ireland entry.', 'Summit height above sea level'),
+    number('depth1-geography-canada-population-2024', 4, 'According to the World Bank, what was Canada’s population in 2024, to the nearest million?', 41, 'million people', 10, 80,
+      worldBankPopulation, 'World Bank indicator SP.POP.TOTL gives 41,262,329 for Canada in 2024.', 'World Bank total population, 2024', edition),
+    number('depth1-geography-japan-population-2024', 5, 'According to the World Bank, what was Japan’s population in 2024, to the nearest million?', 124, 'million people', 50, 200,
+      worldBankPopulation, 'World Bank indicator SP.POP.TOTL gives 123,975,371 for Japan in 2024.', 'World Bank total population, 2024', edition),
+    number('depth1-geography-pen-y-fan-height', 5, 'How high is Pen y Fan in the Brecon Beacons (Bannau Brycheiniog), to the nearest metre?', 886, 'metres', 400, 1400,
+      countyTops, 'Ordnance Survey’s county tops table gives Pen y Fan, the Powys county top, as 886 m.', 'Summit height above sea level'),
+    number('depth1-geography-ben-macdhui-height', 6, 'How high is Ben Macdhui in the Cairngorms, to the nearest metre?', 1309, 'metres', 800, 1800,
+      countyTops, 'Ordnance Survey’s county tops table gives Ben Macdhui as 1309 m.', 'Summit height above sea level'),
+    number('depth1-geography-lake-erie-max-depth', 6, 'In the US EPA’s low-water table, what is Lake Erie’s maximum depth in metres?', 64, 'metres', 0, 300,
+      greatLakes, 'The EPA gives Lake Erie a maximum depth of 210 feet (64 metres), measured at low water.', 'Maximum depth at low water'),
+    number('depth1-geography-lake-superior-retention', 6, 'According to the US EPA, how many years is Lake Superior’s water retention time?', 191, 'years', 20, 400,
+      greatLakes, 'The EPA physical-features table gives a retention time of 191 years for Lake Superior.', 'EPA retention time'),
+    order('depth1-geography-area-easy', 2, 'Order these countries by total area, smallest first.',
+      ['United Kingdom', 'Australia', 'Canada', 'Russia'], worldBankArea,
+      'World Bank surface area (2024): about 243,610, 7,741,220, 15,634,410 and 17,125,190 km².', 'World Bank surface area, 2024'),
+    order('depth1-geography-population-easy', 2, 'Order these countries by their 2024 population, smallest first.',
+      ['Ireland', 'United Kingdom', 'United States', 'India'], worldBankPopulation,
+      'World Bank (2024): 5.4, 69.3, 340.0 and 1,450.9 million.', 'World Bank total population, 2024', edition),
+    order('depth1-geography-population-easy-two', 2, 'Order these four countries by 2024 population, smallest first.',
+      ['Iceland', 'Sweden', 'Germany', 'Brazil'], worldBankPopulation,
+      'World Bank (2024): 0.39, 10.6, 83.5 and 212.0 million.', 'World Bank total population, 2024', edition),
+    order('depth1-geography-area-easy-two', 2, 'Order these four countries by total area, smallest first.',
+      ['Belgium', 'Italy', 'India', 'China'], worldBankArea,
+      'World Bank surface area (2024): about 30,689, 302,070, 3,287,263 and 9,562,910 km².', 'World Bank surface area, 2024'),
+    order('depth1-geography-uk-heights-easy', 2, 'Order these British hills and mountains by height, lowest first.',
+      ['Leith Hill', 'Kinder Scout', 'Snowdon (Yr Wyddfa)', 'Ben Nevis'], countyTops,
+      'Ordnance Survey’s county tops table gives 295 m, 636 m, 1085 m and 1345 m.', 'Summit heights above sea level'),
+    order('depth1-geography-population-medium', 4, 'Order these countries by 2024 population, smallest first, using World Bank figures.',
+      ['Portugal', 'Netherlands', 'Australia', 'Canada'], worldBankPopulation,
+      'World Bank (2024): 10.7, 18.0, 27.2 and 41.3 million.', 'World Bank total population, 2024', edition),
+    order('depth1-geography-population-medium-two', 4, 'Order these populous countries by 2024 population, smallest first.',
+      ['Germany', 'Japan', 'Nigeria', 'India'], worldBankPopulation,
+      'World Bank (2024): 83.5, 124.0, 232.7 and 1,450.9 million.', 'World Bank total population, 2024', edition),
+    order('depth1-geography-area-medium', 4, 'Order these European countries by total area, smallest first.',
+      ['Belgium', 'Portugal', 'United Kingdom', 'Spain'], worldBankArea,
+      'World Bank surface area (2024): about 30,689, 92,230, 243,610 and 505,981 km².', 'World Bank surface area, 2024'),
+    order('depth1-geography-area-medium-two', 4, 'Order these countries by total area, smallest first, using World Bank figures.',
+      ['Kenya', 'South Africa', 'Algeria', 'Australia'], worldBankArea,
+      'World Bank surface area (2024): about 591,970, 1,219,602, 2,381,740 and 7,741,220 km².', 'World Bank surface area, 2024'),
+    order('depth1-geography-scottish-bens', 4, 'Order these Scottish mountains by height, lowest first.',
+      ['Ben Lomond', 'Ben Lawers', 'Ben Macdhui', 'Ben Nevis'], countyTops,
+      'Ordnance Survey’s county tops table gives 974 m, 1214 m, 1309 m and 1345 m.', 'Summit heights above sea level'),
+    order('depth1-geography-great-lakes-depth', 5, 'Order these Great Lakes by maximum depth, shallowest first.',
+      ['Lake Erie', 'Lake Huron', 'Lake Michigan', 'Lake Superior'], greatLakes,
+      'The EPA gives maximum depths of 64, 229, 282 and 406 metres at low water.', 'EPA maximum depth at low water'),
+    order('depth1-geography-great-lakes-shoreline', 6, 'Order these Great Lakes by shoreline length including islands, shortest first.',
+      ['Lake Erie', 'Lake Michigan', 'Lake Superior', 'Lake Huron'], greatLakes,
+      'The EPA gives 1,402, 2,633, 4,385 and 6,157 km.', 'EPA shoreline length including islands'),
+    order('depth1-geography-population-close', 6, 'Order these countries by 2024 population, smallest first (World Bank).',
+      ['France', 'United Kingdom', 'Germany', 'Türkiye'], worldBankPopulation,
+      'World Bank (2024): 68.55, 69.28, 83.52 and 85.52 million.', 'World Bank total population, 2024', edition),
+    order('depth1-geography-area-close', 6, 'Order these countries by total area, smallest first (World Bank).',
+      ['United Kingdom', 'New Zealand', 'Italy', 'Germany'], worldBankArea,
+      'World Bank surface area (2024): about 243,610, 267,710, 302,070 and 357,680 km².', 'World Bank surface area, 2024'),
+    order('depth1-geography-uk-heights-hard', 6, 'Order these British summits by height, lowest first.',
+      ['Kinder Scout', 'Pen y Fan', 'Ben Lomond', 'Scafell Pike'], countyTops,
+      'Ordnance Survey’s county tops table gives 636 m, 886 m, 974 m and 978 m.', 'Summit heights above sea level'),
   ],
 };

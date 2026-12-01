@@ -34,6 +34,10 @@ const nhlRules = 'https://media.nhl.com/site/asset/public/ext/2025-26/2025-26Rul
 const nhlPlayoffs = 'https://www.nhl.com/info/standings-info/playoff-format';
 const nhlHart = 'https://www.nhl.com/news/nhl-hart-memorial-trophy-winners-complete-list-287743272';
 const nhlCupRosters = 'https://media.nhl.com/site/asset/public/ext/2023-24/INFORMATION%20ON%20STANLEY%20CUP-WINNING%20ROSTERS%20SINCE%201917-18.pdf';
+// formula1.com explainers.
+const f1Basics = 'https://www.formula1.com/en/latest/article/drivers-teams-cars-and-circuits-and-more-everything-you-need-to-know-about.7iQfL3Rivf1comzdqV5jwc';
+const f1DriversGuide = 'https://www.formula1.com/en/latest/article/the-beginners-guide-to-the-f1-drivers-championship.53MjXJzTDxQnfxfoCLnxNZ';
+const f1MultiChampions = 'https://www.formula1.com/en/latest/article/the-four-time-world-champions-verstappen-joins-in-the-all-time-list-and.DIIOvqAthyjnqsyOrzMon';
 
 export const reviewedDepth2December1 = {
   maths: [
@@ -367,6 +371,89 @@ export const reviewedDepth2December1 = {
     order('depth2-nhl-early-cups', 6, 'Order these early Stanley Cup winners by year, earliest first.',
       ['Toronto Arenas', 'Victoria Cougars', 'Montreal Maroons’ first', 'New York Rangers’ first'], nhlCupRosters,
       'The NHL roster sheet: Toronto Arenas 1918, Victoria Cougars 1925, Montreal Maroons 1926 and New York Rangers 1928.', 'Stanley Cup winners, 1918–1928'),
+  ],
+  f1: [
+    // Estimates, easy
+    number('depth2-f1-2026-grand-prix-weekends', 2, 'How many Grand Prix weekends are on the 2026 Formula 1 calendar?', 24, 'weekends', 0, 40,
+      f1Basics, 'formula1.com: the 2026 season has 24 Grand Prix weekends, including six Sprint weekends.', '2026 Formula 1 World Championship calendar', edition),
+    number('depth2-f1-2026-sprint-weekends', 2, 'How many Sprint weekends are on the 2026 Formula 1 calendar?', 6, 'weekends', 0, 24,
+      f1Basics, 'formula1.com: there are six Sprint weekends in 2026.', '2026 Formula 1 World Championship calendar', edition),
+    number('depth2-f1-friday-practice-minutes', 2, 'On a standard 2026 Formula 1 weekend, how many minutes long is each Friday practice session?', 60, 'minutes', 0, 180,
+      f1Basics, 'formula1.com: Friday has two 60-minute free practice sessions, FP1 and FP2.', '2026 standard (non-Sprint) weekend format', edition),
+    number('depth2-f1-points-scoring-places', 2, 'How many finishing places score championship points in a Formula 1 Grand Prix?', 10, 'places', 0, 30,
+      f1DriversGuide, 'formula1.com lists points for 1st to 10th place: 25 down to 1.', 'Current Grand Prix points system; Sprint excluded', edition),
+    number('depth2-f1-gearbox-speeds', 2, 'How many forward gears does the paddle-shift gearbox of a 2026 Formula 1 car have?', 8, 'gears', 0, 20,
+      f1Basics, 'formula1.com lists eight-speed paddle-shift gearboxes among the 2026 car components.', '2026 Formula 1 cars', edition),
+    // Estimates, medium
+    number('depth2-f1-q1-eliminations', 3, 'How many drivers are knocked out in Q1 of 2026 Formula 1 qualifying?', 6, 'drivers', 0, 22,
+      f1Basics, 'formula1.com: in Q1 the slowest six drivers are eliminated; six more go in Q2 and the top ten contest Q3.', '2026 qualifying format with 22 cars', edition),
+    number('depth2-f1-sixth-place-points', 3, 'How many championship points does sixth place in a Formula 1 Grand Prix earn?', 8, 'points', 0, 30,
+      f1DriversGuide, 'formula1.com lists Grand Prix points as 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1.', 'Current Grand Prix points system; Sprint points excluded', edition),
+    number('depth2-f1-2025-title-margin', 4, 'By how many points did Lando Norris beat Max Verstappen to the 2025 drivers’ title?', 2, 'points', 0, 50,
+      f1DriversGuide, 'formula1.com: in 2025 Norris beat Max Verstappen by two points.', '2025 final Drivers’ Championship standings'),
+    number('depth2-f1-q1-minutes', 4, 'How many minutes long is Q1 in 2026 Formula 1 qualifying?', 18, 'minutes', 0, 60,
+      f1Basics, 'formula1.com: Q1 lasts 18 minutes, Q2 15 minutes and Q3 13 minutes.', '2026 qualifying format', edition),
+    number('depth2-f1-wheel-size', 4, 'What size are the wheels used on a 2026 Formula 1 car, in inches?', 18, 'inches', 0, 30,
+      f1Basics, 'formula1.com lists 18-inch tyres among the 2026 car components.', '2026 Formula 1 cars; rim size', edition),
+    // Estimates, hard
+    number('depth2-f1-hamilton-wins-before-2026', 5, 'How many Grands Prix had Lewis Hamilton won before the 2026 season began?', 105, 'wins', 0, 200,
+      f1Basics, 'formula1.com: Hamilton had 105 wins and 104 poles before 2026.', 'World Championship Grands Prix to the end of 2025'),
+    number('depth2-f1-hamilton-poles-before-2026', 6, 'How many pole positions had Lewis Hamilton taken before the 2026 season began?', 104, 'poles', 0, 200,
+      f1Basics, 'formula1.com: Hamilton had 104 pole positions before 2026.', 'World Championship pole positions to the end of 2025'),
+    number('depth2-f1-ferrari-wins-before-2026', 6, 'How many Grands Prix had Ferrari won before the 2026 season began?', 248, 'wins', 50, 500,
+      f1Basics, 'formula1.com lists race wins by team before 2026: Ferrari 248, McLaren 203, Mercedes 131, Red Bull 130, Williams 114.', 'World Championship Grand Prix wins to the end of 2025'),
+    number('depth2-f1-monaco-minimum-distance', 5, 'A Monaco Grand Prix runs the fewest laps that exceed how many kilometres?', 260, 'km', 50, 500,
+      f1Basics, 'formula1.com: Monaco runs the fewest laps exceeding 260 km; other Grands Prix exceed 305 km.', 'Current Grand Prix distance rule', edition),
+    number('depth2-f1-uk-driver-titles', 6, 'To the end of 2025, how many Formula 1 drivers’ titles had been won by British drivers?', 21, 'titles', 0, 60,
+      f1DriversGuide, 'formula1.com: the UK has produced the most champions (11) and the most titles (21).', 'Drivers’ World Championships, 1950–2025', edition),
+    // Orders, easy
+    order('depth2-f1-title-counts-modern', 2, 'Order these drivers by Formula 1 world titles, fewest first.',
+      ['Lando Norris', 'Fernando Alonso', 'Sebastian Vettel', 'Lewis Hamilton'], [f1DriversGuide, f1MultiChampions],
+      'formula1.com: Norris 1 (2025), Alonso 2 (2005–06), Vettel 4 (2010–13) and Hamilton 7.', 'Drivers’ titles to the end of 2025', edition),
+    order('depth2-f1-first-titles-1994-2025', 2, 'Order these drivers by their first Formula 1 world title, earliest first.',
+      ['Michael Schumacher', 'Kimi Räikkönen', 'Sebastian Vettel', 'Lando Norris'], [f1MultiChampions, f1DriversGuide],
+      'formula1.com: Schumacher 1994, Räikkönen 2007, Vettel 2010 and Norris 2025.', 'Drivers’ World Championships'),
+    order('depth2-f1-2026-season-numbers', 2, 'Order these 2026 Formula 1 season numbers, smallest first.',
+      ['Sprint weekends', 'Teams', 'Drivers', 'Grand Prix weekends'], f1Basics,
+      'formula1.com: six Sprint weekends, 11 teams, 22 drivers and 24 Grand Prix weekends.', '2026 Formula 1 World Championship', edition),
+    order('depth2-f1-results-by-points', 2, 'Order these Formula 1 results by points earned, fewest first.',
+      ['Winning a Sprint', '5th in a Grand Prix', '3rd in a Grand Prix', 'Winning a Grand Prix'], [f1Basics, f1DriversGuide],
+      'formula1.com: a Sprint win is worth 8; Grand Prix 5th 10, 3rd 15 and a win 25.', 'Current points system', edition),
+    order('depth2-f1-saturday-sequence', 1, 'On a standard 2026 Formula 1 Saturday, put these sessions in order, first to last.',
+      ['Third practice', 'Q1', 'Q2', 'Q3'], f1Basics,
+      'formula1.com: Saturday has FP3, then qualifying in three parts, Q1, Q2 and Q3.', '2026 standard (non-Sprint) weekend', edition),
+    // Orders, medium
+    order('depth2-f1-first-titles-1950-2025', 4, 'Order these champions by their first Formula 1 world title, earliest first.',
+      ['Nino Farina', 'Keke Rosberg', 'Kimi Räikkönen', 'Lando Norris'], f1DriversGuide,
+      'formula1.com: Farina 1950, Keke Rosberg 1982, Räikkönen 2007 and Norris 2025.', 'Drivers’ World Championships'),
+    order('depth2-f1-title-counts-legends', 3, 'Order these legends by Formula 1 world titles, fewest first.',
+      ['Ayrton Senna', 'Alain Prost', 'Juan Manuel Fangio', 'Michael Schumacher'], [f1Basics, f1MultiChampions],
+      'formula1.com: Senna 3, Prost 4, Fangio 5 and Schumacher 7.', 'Drivers’ World Championships, career totals', derived('3 < 4 < 5 < 7')),
+    order('depth2-f1-titles-1958-1985', 4, 'Order these title wins by year, earliest first.',
+      ['Mike Hawthorn’s title', 'Keke Rosberg’s title', 'Niki Lauda’s 1984 title', 'Alain Prost’s first title'], [f1DriversGuide, f1MultiChampions],
+      'formula1.com: Hawthorn 1958, Keke Rosberg 1982, Lauda 1984 and Prost 1985.', 'Drivers’ World Championships'),
+    order('depth2-f1-champion-team-pairs', 3, 'Order these title-winning driver and team pairings by year, earliest first.',
+      ['Schumacher with Benetton', 'Alonso with Renault', 'Hamilton with McLaren', 'Vettel with Red Bull'], [f1MultiChampions, f1DriversGuide],
+      'formula1.com: Schumacher’s Benetton titles 1994–95; Alonso’s Renault title 2005; Hamilton’s McLaren title 2008; Vettel’s Red Bull titles 2010–13.', 'Drivers’ World Championships; each pairing’s titles fall in one block'),
+    order('depth2-f1-midfield-points', 3, 'Order these Grand Prix finishing places by the points they earn, fewest first.',
+      ['9th', '7th', '4th', '2nd'], f1DriversGuide,
+      'formula1.com: 9th 2, 7th 6, 4th 12 and 2nd 18 points.', 'Current Grand Prix points system', edition),
+    // Orders, hard
+    order('depth2-f1-team-wins-before-2026', 5, 'Order these teams by Grand Prix wins before 2026, fewest first.',
+      ['Williams', 'Red Bull', 'Mercedes', 'McLaren'], f1Basics,
+      'formula1.com: Williams 114, Red Bull 130, Mercedes 131 and McLaren 203.', 'World Championship wins to the end of 2025'),
+    order('depth2-f1-fangio-title-teams', 6, 'Order the teams Juan Manuel Fangio won titles with, by year, earliest first.',
+      ['Alfa Romeo', 'Mercedes', 'Ferrari', 'Maserati'], f1MultiChampions,
+      'formula1.com: Alfa Romeo 1951, Mercedes 1954–55, Ferrari 1956 and Maserati 1957.', 'Fangio’s five Drivers’ titles'),
+    order('depth2-f1-driver-titles-by-team', 5, 'Order these teams by drivers’ titles won with them, fewest first.',
+      ['Williams', 'Red Bull', 'Mercedes', 'McLaren'], f1Basics,
+      'formula1.com: Williams 7, Red Bull 8, Mercedes 9 and McLaren 13 drivers’ titles.', 'Drivers’ titles to the end of 2025'),
+    order('depth2-f1-totals-before-2026', 6, 'Order these Formula 1 totals before 2026, smallest first.',
+      ['Hamilton’s world titles', 'Hamilton’s pole positions', 'Hamilton’s race wins', 'Ferrari’s race wins'], f1Basics,
+      'formula1.com: Hamilton 7 titles, 104 poles and 105 wins; Ferrari 248 wins.', 'World Championship totals to the end of 2025'),
+    order('depth2-f1-titles-2013-2021', 5, 'Order these title wins from 2013 to 2021 by year, earliest first.',
+      ['Vettel’s fourth title', 'Hamilton’s first title with Mercedes', 'Nico Rosberg’s title', 'Verstappen’s first title'], [f1MultiChampions, f1DriversGuide],
+      'formula1.com: Vettel 2010–13; Hamilton’s Mercedes titles began in 2014; Rosberg beat Hamilton in 2016; Verstappen’s titles began in 2021.', 'Drivers’ World Championships, 2013–2021'),
   ],
 };
 

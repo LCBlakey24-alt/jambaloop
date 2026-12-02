@@ -2173,6 +2173,7 @@ app.get('/api/rooms/:code/keep', (req, res) => {
 
 // Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
 // everyone, the clock moved on by the time the room was away, and its timers running again.
+const RESTORED_REVISION_JUMP = 1_000_000;
 function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clients = new Map();
   room.liveConnections = new Map();
@@ -2180,9 +2181,15 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
+  // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few
+  // updates behind what they last saw, so a restored room counts on from well beyond it: further than any
+  // room publishes in the 20 minutes a copy stays valid.
+  room.revision = (room.revision ?? 0) + RESTORED_REVISION_JUMP;
   const gap = Math.max(0, now - sealedAt);
-  if (room.ends && !room.pausedAt) {
-    room.ends += gap;
+  // A question with no clock moves its start on too: answers are timed from it, and that pace settles
+  // places between players level on points. (A paused clock is moved on when it resumes.)
+  if (!room.pausedAt) {
+    if (room.ends) room.ends += gap;
     if (room.opened) room.opened += gap;
   }
   if (room.motion?.ends) room.motion.ends += gap;

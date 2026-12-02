@@ -266,3 +266,266 @@ test('a reload gives each phone its own secrets and nobody else\'s; a late joine
     assert.equal((await call(g.path, 'not-a-key')).status, 403, mode + ': a stranger gets nothing');
   }
 });
+
+// ---- Duplicate, late and stale requests ----
+
+const start = (mode, players, extra = {}) => game({ ...base(mode), ...extra }, players);
+const status = async sent => (await sent).status;
+const scores = async g => (await g.state()).players.map(player => player.score).sort((a, b) => a - b);
+// A Next that was pressed on an earlier step and arrives now: accepted quietly, and it moves nothing.
+async function staleNext(g, old, what) {
+  const before = await g.state();
+  assert.notDeepEqual([old.phase, old.index], [before.phase, before.index]);
+  for (const key of [g.host, g.keys[0]]) assert.equal((await g.press(key, old)).status, 204, what);
+  const now = await g.state();
+  assert.deepEqual([now.phase, now.index, now.party], [before.phase, before.index, before.party], what + ': nothing moved');
+}
+
+const repeats = {
+  async punchline() {
+    const g = await start('punchline', 3, { count: 3 });
+    const [a, b, c] = g.keys;
+    const writing = await g.state();
+    assert.equal(await status(g.party(a, { action: 'write', text: 'first thought' })), 204);
+    assert.equal(await status(g.party(a, { action: 'write', text: 'second thought' })), 204, 'a second send is acknowledged');
+    assert.equal((await g.state()).party.submissions, 1, 'but one entry stands');
+    for (const key of [b, c]) await g.party(key, { action: 'write', text: 'entry ' + key.slice(0, 5) });
+    const ballot = (await g.state(a)).party.ballot;
+    assert.deepEqual(ballot.filter(entry => entry.yours).map(entry => entry.text), ['first thought']);
+    const [mine, first, second] = [ballot.find(entry => entry.yours), ...ballot.filter(entry => !entry.yours)];
+    assert.equal(await status(g.party(a, { action: 'vote', id: mine.id })), 400, 'no voting for yourself');
+    assert.equal(await status(g.party(a, { action: 'write', text: 'too late' })), 409, 'an entry arriving in the vote is refused');
+    assert.equal(await status(g.party(a, { action: 'vote', id: first.id })), 204);
+    assert.equal(await status(g.party(a, { action: 'vote', id: second.id })), 204);
+    assert.equal(await status(g.send(b, { game: writing.game, index: 4, action: 'vote', id: first.id })), 409, 'a vote for another round is refused');
+    for (const key of [b, c]) await g.party(key, { action: 'vote', id: (await g.state(key)).party.ballot.find(entry => !entry.yours).id });
+    const shown = await g.state();
+    assert.equal(shown.phase, 'party-reveal');
+    assert.equal(shown.party.ballot.reduce((sum, entry) => sum + entry.votes, 0), 3, 'three voters, three votes');
+    assert.equal(shown.party.ballot.find(entry => entry.id === second.id).votes + shown.party.ballot.find(entry => entry.id === first.id).votes >= 1, true);
+    assert.equal((await scores(g)).reduce((sum, score) => sum + score, 0), 300, 'each vote scores once');
+    assert.equal(await status(g.party(a, { action: 'vote', id: second.id })), 409, 'a vote after the reveal is refused');
+    await staleNext(g, writing, 'punchline');
+  },
+  async cards() {
+    const g = await start('cards', 3, { count: 3 });
+    const [a] = g.keys;
+    assert.equal(await status(g.party(a, { action: 'redraw' })), 204);
+    assert.equal(await status(g.party(a, { action: 'redraw' })), 409, 'one redraw');
+    assert.equal(await status(g.party(a, { action: 'card', option: 0, handVersion: 0 })), 409, 'a card from the hand that was swapped away is refused');
+    const hand = (await g.state(a)).party.hand;
+    assert.equal(await status(g.party(a, { action: 'card', option: 1, handVersion: 1 })), 204);
+    assert.equal(await status(g.party(a, { action: 'card', option: 2, handVersion: 1 })), 204);
+    assert.equal(await status(g.party(a, { action: 'redraw' })), 409, 'no redraw once a card is played');
+    for (const key of g.keys.slice(1)) await g.party(key, { action: 'card', option: 0, handVersion: 0 });
+    assert.equal((await g.state(a)).party.ballot.find(entry => entry.yours).text, hand[1], 'the first card played stands');
+  },
+  async samepage() {
+    const g = await start('samepage', 3, { count: 3 });
+    assert.equal(await status(g.party(g.keys[0], { action: 'write', text: 'kettle' })), 204);
+    assert.equal(await status(g.party(g.keys[0], { action: 'write', text: 'toaster' })), 409);
+    assert.equal((await g.state(g.keys[0])).party.ownAnswer, 'kettle');
+    assert.equal(await status(g.send(g.keys[1], { game: 1, index: 3, action: 'write', text: 'kettle' })), 409, 'an answer for another round is refused');
+  },
+  async bluff() {
+    const g = await start('bluff', 3, { count: 3 });
+    const [a, b, c] = g.keys;
+    const ids = await Promise.all(g.keys.map(async key => (await g.state(key)).player.id));
+    for (const key of g.keys) await g.party(key, { action: 'write', text: 'reply ' + g.keys.indexOf(key) });
+    assert.equal(await status(g.party(a, { action: 'vote', id: ids[0] })), 400, 'no voting for yourself');
+    assert.equal(await status(g.party(a, { action: 'vote', id: ids[1] })), 204);
+    assert.equal(await status(g.party(a, { action: 'vote', id: ids[2] })), 204);
+    await g.party(b, { action: 'vote', id: ids[2] });
+    await g.party(c, { action: 'vote', id: ids[0] });
+    const count = await g.state();
+    assert.deepEqual([count.phase, count.party.stage, count.party.liarId], ['party-reveal', 'count', undefined]);
+    assert.deepEqual(count.party.replies.map(reply => reply.votes), [1, 1, 1], 'the first vote stood');
+    for (const key of [g.host, a]) assert.equal((await g.press(key, count)).status, 204);
+    assert.deepEqual([(await g.state()).phase, (await g.state()).index], ['party-reveal', 0], 'Next cannot skip the unmasking');
+    await until(async () => (await g.state()).party.stage === 'unmask', 'the unmasking');
+    const settled = await scores(g);
+    assert.deepEqual(settled, [0, 100, 150]);
+    assert.equal(await status(g.party(b, { action: 'vote', id: ids[0] })), 409, 'a vote after the count is refused');
+    await pause(300);
+    assert.deepEqual(await scores(g), settled, 'the points land once');
+  },
+  async tracks() {
+    const g = await start('tracks', 3);
+    const driver = await g.who(view => view.party.driverTurn);
+    const members = g.keys.filter(key => key !== driver);
+    const building = await g.state();
+    assert.equal(await status(g.party(members[0], { action: 'card', step: 0, option: 1 })), 204);
+    assert.equal(await status(g.party(members[0], { action: 'card', step: 0, option: 2 })), 409, 'one vote per placement');
+    assert.equal(await status(g.party(members[1], { action: 'card', step: 2, option: 0 })), 409, 'a vote for another placement is refused');
+    assert.equal(await status(g.party(driver, { action: 'card', step: 0, option: 0 })), 403, 'the driver holds no hand');
+    assert.equal(await status(g.party(driver, { action: 'judge', track: 0 })), 409, 'no verdict before the cards are down');
+    assert.equal(await status(g.party(members[1], { action: 'card', step: 0, option: 0 })), 204);
+    for (let step = 1; step < 3; step++) {
+      await g.press(g.host, await g.state());
+      for (const key of members) assert.equal(await status(g.party(key, { action: 'card', step, option: 0 })), 204);
+    }
+    await g.press(g.host, await g.state());
+    assert.equal((await g.state()).phase, 'party-judge');
+    assert.equal(await status(g.party(members[0], { action: 'judge', track: 0 })), 403);
+    assert.equal(await status(g.party(driver, { action: 'judge', track: 1 })), 204);
+    assert.equal(await status(g.party(driver, { action: 'judge', track: 0 })), 409, 'one verdict');
+    assert.deepEqual(await scores(g), [0, 0, 100]);
+    await staleNext(g, building, 'tracks');
+  },
+  async bloodmoon() {
+    const g = await start('bloodmoon', 5, { phaseTimers: { roles: 0, night: 0, discussion: 0, vote: 0 } });
+    assert.equal(await status(g.party(g.keys[0], { action: 'ready' })), 204);
+    assert.equal(await status(g.party(g.keys[0], { action: 'ready' })), 204);
+    assert.equal((await g.state()).party.done, 1, 'ready counts once');
+    assert.equal(await status(g.party(g.keys[0], { action: 'vote', night: 0, id: 'abstain' })), 409, 'no ballot outside the vote');
+    for (const key of g.keys.slice(1)) await g.party(key, { action: 'ready' });
+    const villager = await g.who(view => view.party.you.role === 'villager');
+    const view = await g.state(villager);
+    const [first, second] = view.party.seats.filter(seat => seat.id !== view.player.id);
+    assert.equal(await status(g.party(villager, { action: 'ready' })), 409, 'a late "ready" is refused');
+    assert.equal(await status(g.party(villager, { action: 'night', night: 0, id: first.id })), 409, 'a choice for another night is refused');
+    assert.equal(await status(g.party(villager, { action: 'night', night: 1, id: view.player.id })), 400, 'not yourself');
+    assert.equal(await status(g.party(villager, { action: 'night', night: 1, id: first.id })), 204);
+    assert.equal(await status(g.party(villager, { action: 'night', night: 1, id: second.id })), 204);
+    assert.equal((await g.state(villager)).party.you.pick, first.id, 'the first choice stands');
+    assert.equal((await g.state()).party.done, 1);
+    // On to the vote: a ballot is cast once, never for yourself.
+    for (let step = 0; step < 3; step++) await g.press(g.host, await g.state());
+    assert.equal((await g.state()).phase, 'blood-vote');
+    const voter = (await g.who(v => v.party.you.alive));
+    const mine = await g.state(voter);
+    const other = mine.party.seats.find(seat => seat.alive && seat.id !== mine.player.id);
+    assert.equal(await status(g.party(voter, { action: 'vote', night: 1, id: mine.player.id })), 400);
+    assert.equal(await status(g.party(voter, { action: 'vote', night: 1, id: other.id })), 204);
+    assert.equal(await status(g.party(voter, { action: 'vote', night: 1, id: 'abstain' })), 204);
+    assert.equal((await g.state(voter)).party.you.ballot, other.id, 'the first ballot stands');
+    assert.equal((await g.state()).party.done, 1);
+  },
+  async potato() {
+    const g = await start('potato', 3, { potatoRounds: 3, potatoSeconds: 180 });
+    const holder = await g.who(view => view.party.holding);
+    const step = (await g.state()).party.step;
+    assert.equal(await status(g.party(g.keys.find(key => key !== holder), { action: 'skip', step })), 409, 'only the holder plays');
+    assert.equal(await status(g.party(holder, { action: 'skip', step: step + 1 })), 409);
+    assert.equal(await status(g.party(holder, { action: 'skip', step })), 204);
+    assert.equal(await status(g.party(holder, { action: 'skip', step })), 409, 'a double tap skips one question');
+    assert.equal((await g.state()).party.step, step + 1);
+  },
+  async shade() {
+    const g = await start('shade', 3);
+    const giver = await g.who(view => view.party.giving);
+    const [a] = g.keys.filter(key => key !== giver);
+    assert.equal(await status(g.party(giver, { action: 'guess', step: 1, square: [2, 2] })), 403);
+    assert.equal(await status(g.party(a, { action: 'guess', step: 0, square: [2, 2] })), 409, 'a guess for another round is refused');
+    assert.equal(await status(g.party(a, { action: 'guess', step: 1, square: [2, 2] })), 204);
+    assert.equal(await status(g.party(a, { action: 'guess', step: 1, square: [2, 2] })), 409);
+    assert.equal(await status(g.party(a, { action: 'guess', step: 1, square: [5, 5] })), 409, 'one guess per clue');
+    assert.deepEqual((await g.state(a)).party.mine, [[2, 2]]);
+  },
+  async dontlook() {
+    const g = await start('dontlook', 4);
+    const guesser = await g.who(view => view.party.guessing);
+    const mate = await g.who(view => !view.party.guessing && view.party.team === view.party.active);
+    const rival = await g.who(view => view.party.team !== view.party.active);
+    const ready = await g.state();
+    assert.equal(await status(g.party(mate, { action: 'start' })), 403);
+    assert.equal(await status(g.party(guesser, { action: 'start' })), 204);
+    assert.equal(await status(g.party(guesser, { action: 'start' })), 409, 'a turn starts once');
+    const step = (await g.state()).party.step;
+    assert.equal(await status(g.party(guesser, { action: 'mark', step, result: 'correct' })), 403);
+    assert.equal(await status(g.party(rival, { action: 'mark', step, result: 'correct' })), 403);
+    assert.equal(await status(g.party(mate, { action: 'mark', step, result: 'correct' })), 204);
+    assert.equal(await status(g.party(mate, { action: 'mark', step, result: 'correct' })), 409, 'a double tap marks one word');
+    assert.equal((await g.state()).party.count, 1);
+    assert.equal((await g.state(mate)).player.score, 10);
+    await staleNext(g, ready, 'dontlook');
+  },
+  async sketch() {
+    const g = await start('sketch', 3, { count: 3 });
+    const artist = await g.who(view => view.party.drawing);
+    const guesser = g.keys.find(key => key !== artist);
+    const answer = (await g.state(artist)).party.prompt;
+    assert.equal(await status(g.party(artist, { action: 'guess', text: answer })), 403);
+    assert.equal(await status(g.party(guesser, { action: 'stroke', colour: '#17223d', weight: 4, points: [[1, 1], [9, 9]] })), 403);
+    assert.equal(await status(g.party(guesser, { action: 'guess', text: answer })), 204);
+    assert.equal(await status(g.party(guesser, { action: 'guess', text: answer })), 204);
+    assert.equal((await g.state(guesser)).player.score, 150, 'a correct guess scores once');
+    assert.equal(await status(g.send(guesser, { game: 1, index: 2, action: 'guess', text: answer })), 409, 'a guess for another round is refused');
+  },
+  async debate() {
+    const g = await start('debate', 4, { phaseTimers: { speech: 0, vote: 0 } });
+    const speaker = await g.who(view => view.party.mySide === 0);
+    const voter = await g.who(view => view.party.mySide < 0);
+    const speech = await g.state();
+    assert.equal(await status(g.party(voter, { action: 'vote', option: 0 })), 409, 'no ballot during a speech');
+    await g.press(g.host, await g.state());
+    await g.press(g.host, await g.state());
+    assert.equal(await status(g.party(speaker, { action: 'vote', option: 0 })), 403, 'speakers do not vote');
+    assert.equal(await status(g.send(voter, { game: speech.game, index: 2, action: 'vote', option: 0 })), 409);
+    assert.equal(await status(g.party(voter, { action: 'vote', option: 1 })), 204);
+    assert.equal(await status(g.party(voter, { action: 'vote', option: 0 })), 409, 'one ballot');
+    assert.equal((await g.state()).party.voted, 1);
+    await staleNext(g, speech, 'debate');
+  },
+};
+
+test('double taps, late votes, self-votes and stale presses are refused or ignored, and nothing scores twice', async () => {
+  const failures = [];
+  for (const [mode, run] of Object.entries(repeats)) {
+    try { await run(); } catch (error) { failures.push(mode + ': ' + error.message); }
+  }
+  assert.deepEqual(failures, []);
+});
+
+// ---- The TV drops or refreshes ----
+
+test('the TV drops mid-turn: the clock runs on, the TV comes back to the right screen, and two presses move one step', async () => {
+  const g = await start('dontlook', 4);
+  const guesser = await g.who(view => view.party.guessing);
+  const mate = await g.who(view => !view.party.guessing && view.party.team === view.party.active);
+  const tv = g.live();
+  const phone = g.live(mate);
+  await Promise.all([tv.first, phone.first]);
+  assert.equal((await g.party(guesser, { action: 'start' })).status, 204);
+  const turn = await g.state();
+  assert.equal((await g.party(mate, { action: 'mark', step: turn.party.step, result: 'correct' })).status, 204);
+  assert.equal((await g.state(g.keys[0])).tvAway, undefined);
+  tv.close();
+  await pause(200);
+  assert.equal((await g.state(g.keys[0])).tvAway, true, 'the captain\'s phone is told the TV has gone');
+  // Nobody asks anything now: the phone only listens. The five-second turn must end by itself.
+  await until(() => phone.last().phase === 'look-result', 'the turn to end on the server clock with the TV away', 9000);
+  const refreshed = g.live();
+  const shown = await refreshed.first;
+  assert.deepEqual([shown.phase, shown.index, shown.party.result.correct], ['look-result', 0, 1], 'the TV returns to the result, with the same count');
+  assert.equal(shown.party.card, undefined, 'and no word from the turn that has ended');
+  // The refreshed TV still has its old "End turn" press in flight; then TV and captain both press Next.
+  assert.equal((await g.press(g.host, turn)).status, 204);
+  assert.deepEqual([(await g.state()).phase, (await g.state()).index], ['look-result', 0], 'an old press moves nothing');
+  const both = await Promise.all([g.press(g.host, shown), g.press(g.keys[0], shown)]);
+  assert.deepEqual(both.map(reply => reply.status), [204, 204]);
+  const next = await g.state();
+  assert.deepEqual([next.phase, next.index, next.party.turn], ['look-ready', 1, 1], 'two presses on the same step move one turn on');
+  for (const stream of [phone, refreshed]) stream.close();
+});
+
+test('the TV drops during the Spot the Bluff count: it returns to the count without the name, and the unmasking still lands once', async () => {
+  const g = await start('bluff', 3, { count: 3 });
+  const tv = g.live();
+  await tv.first;
+  const ids = await Promise.all(g.keys.map(async key => (await g.state(key)).player.id));
+  for (const key of g.keys) await g.party(key, { action: 'write', text: 'reply ' + g.keys.indexOf(key) });
+  for (const [i, key] of g.keys.entries()) await g.party(key, { action: 'vote', id: ids[(i + 1) % 3] });
+  tv.close();
+  const refreshed = g.live();
+  const shown = await refreshed.first;
+  assert.deepEqual([shown.phase, shown.party.stage, shown.party.liarId, shown.party.liarName, shown.party.prompt], ['party-reveal', 'count', undefined, undefined, undefined],
+    'a refreshed TV is still on the count and is not sent the bluffer or the prompt early');
+  assert.ok(shown.players.every(player => player.score === 0), 'and no score has moved');
+  const unmasked = await until(() => refreshed.lines.find(line => line.party?.stage === 'unmask'), 'the unmasking on the refreshed TV');
+  assert.ok(unmasked.party.liarId && unmasked.party.prompt);
+  await pause(300);
+  assert.equal(refreshed.lines.filter(line => line.party?.stage === 'unmask' && line.phase === 'party-reveal').length >= 1, true);
+  assert.deepEqual(await scores(g), [0, 100, 150], 'scored once');
+  refreshed.close();
+});

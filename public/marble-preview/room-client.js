@@ -1,6 +1,6 @@
 import { marbleRaceCapacity, marbles } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
-import { clearRoomSession, forgetPlayer, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
 import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from '../room-recovery-notice.js';
@@ -483,7 +483,7 @@ $('join-form').onsubmit = event => {
   const name = $('join-name').value.trim();
   if (!code || !name) return;
   perform('join-room', async () => {
-    const joined = await request('/' + code + '/join', {name}, null);
+    const joined = await request('/' + code + '/join', {name, attempt:joinAttemptId(code, name)}, null);
     joinedHere = true;
     remember({code, key:joined.key, host:false, name});
     ordinary = undefined;

@@ -138,7 +138,9 @@ export function createRoomKeeper(getSession, onResponse = () => {}, confirmAdult
 
 // The standard room and the Marble TV share the same newline-delimited stream.
 // Empty heartbeats keep the connection fresh and can split at any byte.
-export async function readRoomStream(response, active, onFrame, onChunk) {
+// A frame the screen cannot draw is not a network failure. With onFrameFault it is reported there and the
+// stream carries on with the next frame; a line that is not JSON still ends the read, so the caller reconnects.
+export async function readRoomStream(response, active, onFrame, onChunk, onFrameFault) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -151,7 +153,10 @@ export async function readRoomStream(response, active, onFrame, onChunk) {
     while ((at = buffer.indexOf('\n')) >= 0) {
       const line = buffer.slice(0,at);
       buffer = buffer.slice(at+1);
-      if (line) onFrame(JSON.parse(line));
+      if (!line) continue;
+      const frame = JSON.parse(line);
+      if (!onFrameFault) onFrame(frame);
+      else try { onFrame(frame); } catch (error) { onFrameFault(error); }
     }
   }
 }

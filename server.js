@@ -59,6 +59,9 @@ const joinBudget = requestBudget(positiveSetting('JOINS_PER_ROOM_PER_MINUTE', 36
 const categories = [...questionCategories, 'mixed'];
 const token = () => randomBytes(18).toString('hex');
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+// No reply names the server software, and a browser never guesses a file's type (code sweep, 1 December 2026).
+app.disable('x-powered-by');
+app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 // A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
@@ -101,8 +104,11 @@ const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(secon
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));
-app.get('/privacy', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/privacy.html', import.meta.url))));
-app.get('/support', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/support.html', import.meta.url))));
+// Sent relative to the public folder: a checkout that lives under a dot-directory then still serves them
+// (sendFile refuses an absolute path with a dot segment, which made both pages 404 there).
+const publicRoot = fileURLToPath(new URL('./public/', import.meta.url));
+app.get('/privacy', (_req, res) => res.sendFile('privacy.html', { root: publicRoot }));
+app.get('/support', (_req, res) => res.sendFile('support.html', { root: publicRoot }));
 
 // This declaration is an explicit group/entrant acknowledgement, not proof of
 // age. Actual age-verification requirements remain a store-release decision.
@@ -945,6 +951,15 @@ app.post('/api/rooms/:code/join', (req, res) => {
   }
   const nameIssue = textSafetyIssue(name);
   if (nameIssue) return res.status(400).json({error: 'Please choose a different nickname.', code: nameIssue.code});
+  // A join can be accepted here while its reply is lost on the way back to the phone. The phone sends a
+  // random id of its own with each join; the same id and name again is that same join, so it is given its
+  // seat back instead of "That nickname is taken" and a second, empty seat. The id never leaves the server.
+  const attempt = typeof req.body?.attempt === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(req.body.attempt) ? req.body.attempt : undefined;
+  const seated = attempt === undefined ? undefined : room.joinAttempts?.get(attempt);
+  if (seated !== undefined && (room.players.get(seated) ?? room.waiting.get(seated))?.name === name) {
+    touchPlayer(room, seated);
+    return res.status(201).json({ key: seated });
+  }
   if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch.
   if (room.players.size + room.waiting.size >= maximumPlayers(room.mode)) return res.status(409).json({ error: 'This room is full.' });
@@ -973,6 +988,7 @@ app.post('/api/rooms/:code/join', (req, res) => {
     room.players.set(key, player);
     room.captain ??= key;
   } else room.waiting.set(key, player);
+  if (attempt !== undefined) (room.joinAttempts ??= new Map()).set(attempt, key);
   // A new unconfirmed entrant to a family room invalidates any previous group
   // declaration before grown-up prompts can next be selected or loaded.
   if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;
@@ -2169,6 +2185,7 @@ app.get('/api/rooms/:code/keep', (req, res) => {
 
 // Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
 // everyone, the clock moved on by the time the room was away, and its timers running again.
+const RESTORED_REVISION_JUMP = 1_000_000;
 function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clients = new Map();
   room.liveConnections = new Map();
@@ -2176,9 +2193,15 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
+  // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few
+  // updates behind what they last saw, so a restored room counts on from well beyond it: further than any
+  // room publishes in the 20 minutes a copy stays valid.
+  room.revision = (room.revision ?? 0) + RESTORED_REVISION_JUMP;
   const gap = Math.max(0, now - sealedAt);
-  if (room.ends && !room.pausedAt) {
-    room.ends += gap;
+  // A question with no clock moves its start on too: answers are timed from it, and that pace settles
+  // places between players level on points. (A paused clock is moved on when it resumes.)
+  if (!room.pausedAt) {
+    if (room.ends) room.ends += gap;
     if (room.opened) room.opened += gap;
   }
   if (room.motion?.ends) room.motion.ends += gap;

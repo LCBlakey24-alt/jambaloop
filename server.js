@@ -59,6 +59,9 @@ const joinBudget = requestBudget(positiveSetting('JOINS_PER_ROOM_PER_MINUTE', 36
 const categories = [...questionCategories, 'mixed'];
 const token = () => randomBytes(18).toString('hex');
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+// No reply names the server software, and a browser never guesses a file's type (code sweep, 1 December 2026).
+app.disable('x-powered-by');
+app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 // A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
@@ -101,8 +104,11 @@ const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(secon
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));
-app.get('/privacy', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/privacy.html', import.meta.url))));
-app.get('/support', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/support.html', import.meta.url))));
+// Sent relative to the public folder: a checkout that lives under a dot-directory then still serves them
+// (sendFile refuses an absolute path with a dot segment, which made both pages 404 there).
+const publicRoot = fileURLToPath(new URL('./public/', import.meta.url));
+app.get('/privacy', (_req, res) => res.sendFile('privacy.html', { root: publicRoot }));
+app.get('/support', (_req, res) => res.sendFile('support.html', { root: publicRoot }));
 
 // This declaration is an explicit group/entrant acknowledgement, not proof of
 // age. Actual age-verification requirements remain a store-release decision.
@@ -2177,6 +2183,7 @@ app.get('/api/rooms/:code/keep', (req, res) => {
 
 // Put a room brought back after a restart in order: no old connections, the usual reconnect grace for
 // everyone, the clock moved on by the time the room was away, and its timers running again.
+const RESTORED_REVISION_JUMP = 1_000_000;
 function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clients = new Map();
   room.liveConnections = new Map();
@@ -2184,9 +2191,15 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
+  // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few
+  // updates behind what they last saw, so a restored room counts on from well beyond it: further than any
+  // room publishes in the 20 minutes a copy stays valid.
+  room.revision = (room.revision ?? 0) + RESTORED_REVISION_JUMP;
   const gap = Math.max(0, now - sealedAt);
-  if (room.ends && !room.pausedAt) {
-    room.ends += gap;
+  // A question with no clock moves its start on too: answers are timed from it, and that pace settles
+  // places between players level on points. (A paused clock is moved on when it resumes.)
+  if (!room.pausedAt) {
+    if (room.ends) room.ends += gap;
     if (room.opened) room.opened += gap;
   }
   if (room.motion?.ends) room.motion.ends += gap;

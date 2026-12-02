@@ -59,6 +59,9 @@ const joinBudget = requestBudget(positiveSetting('JOINS_PER_ROOM_PER_MINUTE', 36
 const categories = [...questionCategories, 'mixed'];
 const token = () => randomBytes(18).toString('hex');
 if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY);
+// No reply names the server software, and a browser never guesses a file's type (code sweep, 1 December 2026).
+app.disable('x-powered-by');
+app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); next(); });
 // A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
@@ -101,8 +104,11 @@ const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(secon
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));
-app.get('/privacy', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/privacy.html', import.meta.url))));
-app.get('/support', (_req, res) => res.sendFile(fileURLToPath(new URL('./public/support.html', import.meta.url))));
+// Sent relative to the public folder: a checkout that lives under a dot-directory then still serves them
+// (sendFile refuses an absolute path with a dot segment, which made both pages 404 there).
+const publicRoot = fileURLToPath(new URL('./public/', import.meta.url));
+app.get('/privacy', (_req, res) => res.sendFile('privacy.html', { root: publicRoot }));
+app.get('/support', (_req, res) => res.sendFile('support.html', { root: publicRoot }));
 
 // This declaration is an explicit group/entrant acknowledgement, not proof of
 // age. Actual age-verification requirements remain a store-release decision.

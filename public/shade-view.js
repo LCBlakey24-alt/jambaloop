@@ -9,6 +9,8 @@ import { SHADE_COLUMNS, SHADE_ROWS, rowLetters, shadeColour, shadeName } from '.
 const range = count => Array.from({ length: count }, (_, n) => n);
 const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 const ZOOM = 3; // squares either side of the centre in the phone's magnifier
+// One dot per guesser, filled as guesses land. Decoration only: the count beside it is the accessible text.
+const pips = (done, total) => total > 0 && total <= 16 ? `<span class="shade-pips" aria-hidden="true">${range(total).map(n => `<i${n < done ? ' class="is-in"' : ''}></i>`).join('')}</span>` : '';
 
 // What this phone is looking at. Kept here so a room update does not lose it.
 const lens = { step: undefined, centre: undefined, picked: undefined };
@@ -82,8 +84,8 @@ export function shadeView(state, { host, canControl, escape, icons }) {
           <ol class="shade-scores">${result.rows.slice(0, 8).map(row => `<li>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>+${row.points}</b></li>`).join('')}</ol>
           <p class="shade-giver">${giver} earns <b>+${result.giverPoints}</b> for the clues</p>${next(state.index + 1 < state.total ? 'Next clue-giver' : 'Final scores')}</aside>`
       : `<aside class="shade-side"><span class="shade-badge">${clueWords}</span><h2>${giver}</h2><p>is describing a secret square, one word at a time.</p>
-          <p class="shade-progress" role="status"><b>${party.submissions ?? 0}</b> / ${party.responseTarget ?? 0} have guessed</p>
-          <p class="shade-rule">Exact square <b>3</b> · one away <b>2</b> · two away <b>1</b></p>${next(onward)}</aside>`;
+          <p class="shade-progress" role="status"><b>${party.submissions ?? 0}</b> / ${party.responseTarget ?? 0} have guessed${pips(party.submissions ?? 0, party.responseTarget ?? 0)}</p>
+          <p class="shade-rule"><span>Exact square <b>3</b></span><i> · </i><span>one away <b>2</b></span><i> · </i><span>two away <b>1</b></span></p>${next(onward)}</aside>`;
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span></header>
       <div class="shade-stage">${board(party, { escape, target: party.target, frame: phase === 'shade-reveal' })}${side}</div>`;
   } else if (party.giving && guessing) {
@@ -100,7 +102,7 @@ export function shadeView(state, { host, canControl, escape, icons }) {
   } else if (guessing) {
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span><h1>${party.mine ? 'Guess placed' : 'Watch the TV'}</h1>
         <p>${party.mine ? (phase === 'shade-clue3' ? 'All three guesses are in. Watch the TV for the reveal.' : 'Wait for the next word. One more guess after each.') : 'You joined after this game began. You can play the next one.'}</p></header>
-      ${party.mine?.length ? `<p class="shade-note" role="status">Your guesses: ${party.mine.map(square => shadeName(...square)).join(', ')}</p>` : ''}
+      ${party.mine?.length ? `<p class="shade-note shade-mine" role="status">Your guesses: ${party.mine.map(square => `<span class="shade-chip"><i style="background:${shadeColour(...square)}"></i>${shadeName(...square)}</span>`).join('<span class="shade-comma">, </span>')}</p>` : ''}
       ${canControl ? `<div class="actions">${next(onward)}</div>` : ''}`;
   } else if (phase === 'shade-reveal') {
     const row = party.result?.rows.find(entry => entry.id === state.player?.id);

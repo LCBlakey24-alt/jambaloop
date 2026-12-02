@@ -12,7 +12,7 @@
 export const BUILD_HEADER = 'x-jambaloop-build';
 const KEY = 'jambaloop-build-reloads';
 
-export function buildWatcher({ storage = globalThis.sessionStorage, reload = () => globalThis.location.reload(), limit = 3 } = {}) {
+export function buildWatcher({ storage, reload = () => globalThis.location.reload(), limit = 3 } = {}) {
   let current;
   return function seen(build) {
     if (!build) return false;
@@ -22,6 +22,9 @@ export function buildWatcher({ storage = globalThis.sessionStorage, reload = () 
     }
     let reloaded;
     try {
+      // With cookies and site data blocked, reading window.sessionStorage itself throws. It is read here,
+      // inside the guard, and not as this function's default: the watcher is created while app.js loads.
+      storage ??= globalThis.sessionStorage;
       reloaded = JSON.parse(storage.getItem(KEY) || '[]');
       if (!Array.isArray(reloaded)) reloaded = [];
     } catch {

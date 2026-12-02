@@ -39,14 +39,15 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
-import { playSting, stingFor } from './show-sting.js';
+import { playSting, settleSting, stingFor } from './show-sting.js';
+import { createArrivals, createPhaseBeats } from './phase-motion.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
@@ -81,6 +82,9 @@ const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" 
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
+// Motion hooks (phase-motion.js): the TV's wipe and round card, and lobby arrivals.
+const phaseBeats = createPhaseBeats();
+const lobbyArrivals = createArrivals();
 // The recap dialog sits beside the game surface and uses the same protected photos.
 const switchAvatarSession = bindRoomAvatars(document.body);
 bindTilt();
@@ -193,7 +197,10 @@ let soundEnabled = false;
 let draftKey;
 let draft;
 let practice;
-let previewTheme = localStorage.getItem('quiz-club-theme') ?? defaultTheme;
+// Browser storage is a convenience only. With cookies and site data blocked, reading it throws.
+const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
+let previewTheme = stored('quiz-club-theme') ?? defaultTheme;
 let boardDisplay;
 let boardModule;
 let renderedPhase;
@@ -217,8 +224,6 @@ let homeSelected;
 let carouselIndex = 0;
 let lastLobbyMode;
 let carouselTimer;
-const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
-const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 let homeView = stored('jambaloop-home-view') === 'grid' ? 'grid' : 'carousel';
 let carouselVoice = false;
 const carouselScreen = matchMedia('(min-width: 1000px) and (min-height: 600px)');
@@ -242,7 +247,7 @@ function setTheme(id) {
 
 function previewStyle(id) {
   previewTheme = id;
-  localStorage.setItem('quiz-club-theme', id);
+  store('quiz-club-theme', id);
   setTheme(id);
 }
 
@@ -367,6 +372,7 @@ function renderHome() {
   setTheme(previewTheme);
   app.innerHTML = home;
   renderedPhase = undefined;
+  phaseBeats.reset(); lobbyArrivals.reset(); settleSting(); // motion hook: leaving a room forgets its beats
   renderedBank = undefined;
   renderedCardTable = undefined;
   tableSelection = undefined;
@@ -1191,7 +1197,7 @@ document.addEventListener('submit', async event => {
       }
       // The home screen's Join card has no photo picker: a photo chosen earlier in the join pop-up stays there.
       const avatar = form.id === 'join-form' ? joinAvatar : undefined;
-      const player = await api('/' + code + '/join', { name, avatar, seenQuestions: readQuestionHistory(), returning: isReturning() });
+      const player = await api('/' + code + '/join', { name, avatar, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
       pendingJoin = { name, avatar };
       startSession({ code, key: player.key, host: false });
     }
@@ -1568,6 +1574,8 @@ function render(s) {
       if (recording) playSfx(sound, recording, { volume: 0.5 });
       else playCue(sound, s.mode, 'finished');
     } else playCue(sound, s.mode, 'rolling'); } });
+  // Motion hook: a full-screen intro steps aside as soon as the game moves on.
+  if (enter && !stingKind) settleSting(s);
   const animateRoll = Boolean(boardDisplay && s.phase === 'rolling' && renderedPhase === `${s.code}/${s.game}/${s.index}/ready`);
   renderedPhase = phaseKey;
   const stage = enter && !animateRoll ? null : app.querySelector('#board-stage, .wheel-frame');
@@ -1784,6 +1792,10 @@ function render(s) {
   }
   // Run after the existing caret, private-panel and live-canvas restoration.
   screenTransitions.game(app, s, {host, replaying:replayPlaying(s)});
+  // Motion hooks: one TV beat per real phase change (never presence, counts or a
+  // restored room's first paint); a lobby face pops only when that player joins.
+  phaseBeats.update(s, {host, sting:stingKind, replaying:replayPlaying(s), reducedMotion:prefersReducedMotion()});
+  lobbyArrivals.mark(app, s, {reducedMotion:prefersReducedMotion()});
 }
 
 function updateSoCloseReveal(s=state){
@@ -2383,13 +2395,23 @@ async function refresh() {
   const current = session;
   pending = true;
   lastPoll = Date.now();
+  let next;
   try {
-    receive(await api('/' + current.code), current);
+    next = await api('/' + current.code);
   } catch (error) {
     connectionError(error, current);
+    return;
   } finally {
     pending = false;
   }
+  try { receive(next, current); } catch (error) { showUpdateFault(error); }
+}
+
+// An update this screen could not draw is not a lost connection: the room strip must not say "Reconnecting"
+// and the live stream must not be dropped for it. Report it, and draw the next update from scratch.
+function showUpdateFault(error) {
+  signature = undefined;
+  console.error('Jambaloop could not draw a room update:', error);
 }
 
 async function connect() {
@@ -2418,7 +2440,7 @@ async function connect() {
     await readRoomStream(response, () => current === session && stream === controller, message => {
       if (message.$keep) keeper.hold(current.code, message.$keep);
       else receive(message, current);
-    }, () => { streamReady = true; lastUpdate = Date.now(); });
+    }, () => { streamReady = true; lastUpdate = Date.now(); }, showUpdateFault);
   } catch {
     if (current === session) {
       setConnectionStatus(true);

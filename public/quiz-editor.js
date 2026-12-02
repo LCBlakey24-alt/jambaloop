@@ -15,13 +15,20 @@ export function savedQuizzes() {
   }
 }
 
+// Saving needs this browser's storage. When it is blocked or full, say so instead of showing the browser's own error.
+function writeLibrary(library) {
+  try { localStorage.setItem(storageKey, JSON.stringify(library)); } catch {
+    throw new Error('This browser is not letting Jambaloop save quizzes. Allow site data for this site, or free some space, and try again.');
+  }
+}
+
 function save(record) {
   const library = savedQuizzes();
   const index = library.findIndex(quiz => quiz.id === record.id);
   if (index < 0 && library.length >= maxLibrary) throw new Error('Your library holds up to 30 quizzes. Export and remove one to make room.');
   if (index < 0) library.unshift(record);
   else library[index] = record;
-  localStorage.setItem(storageKey, JSON.stringify(library));
+  writeLibrary(library);
 }
 
 export function openLibrary(container, escape, onPlay) {
@@ -132,9 +139,11 @@ export function openLibrary(container, escape, onPlay) {
     const row = Number(button.closest('[data-question]')?.dataset.question);
     if (action === 'remove' && quiz) {
       if (confirm('Delete “' + quiz.title + '” from this browser?')) {
-        localStorage.setItem(storageKey, JSON.stringify(savedQuizzes().filter(entry => entry.id !== quiz.id)));
-        notice = 'Quiz deleted.';
-        render();
+        try {
+          writeLibrary(savedQuizzes().filter(entry => entry.id !== quiz.id));
+          notice = 'Quiz deleted.';
+          render();
+        } catch (err) { error(err.message); }
       }
       return;
     }

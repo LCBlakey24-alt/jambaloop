@@ -591,6 +591,11 @@ export const choiceRowsForAudit = () => [
   ...Object.entries(boardExpert).filter(([, formats]) => formats.choice)
     .map(([category, formats]) => ({ from: 'board-expert', category, level: 6, row: [...formats.choice] })),
 ];
+// Every authored row of every format, as the shared selectors hold it. Read-only,
+// for the fact-check ledger (scripts/fact-check-ledger.mjs) and content tests.
+export const formatRowsForAudit = () => Object.entries(sources).flatMap(([format, topics]) =>
+  Object.entries(topics).flatMap(([category, rows]) =>
+    rows.map(row => ({ format, category, level: row.difficulty, row: [...row] }))));
 export const questionCategories = Object.keys(banks);
 
 // Inspect each authored variant before the live selector deduplicates it.

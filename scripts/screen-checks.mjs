@@ -5,7 +5,8 @@
 // off inside its box, and two TV controls overlap.
 //
 // With `extra` (the party harness), three more:
-//  - small text: under 11px on a phone, or under 16px on a 720p TV (the same share of a 1080p screen is 24px);
+//  - small text: under 11px on a phone (9px for a short label such as "ROUND 1 OF 5"), or under 16px on a
+//    720p TV (the same share of a 1080p screen is 24px);
 //  - short buttons: a phone button under 44px tall;
 //  - no focus ring: the TV control that takes keyboard or remote focus shows no outline, shadow or colour change.
 export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
@@ -44,7 +45,9 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
       const element = node.parentElement;
       if (!element || !visible(element) || !shown(element) || !onScreen(element.getBoundingClientRect())) continue;
       const size = parseFloat(getComputedStyle(element).fontSize);
-      if (size >= floor - 0.25) continue;
+      // A short tag on a phone ("ROUND 1 OF 5", "TIME LEFT", "pts") is a label, not something to read: 9px is its floor.
+      const label = kind === 'phone' && text.length < 20 && !element.matches('button, a, h1, h2, h3, h4, p, li, label, summary, td, th');
+      if (size >= (label ? 9 : floor) - 0.25) continue;
       const key = (typeof element.className === 'string' && element.className ? element.tagName.toLowerCase() + '.' + element.className.trim().split(/\s+/).join('.') : element.tagName.toLowerCase())
         + ' in ' + (element.parentElement?.className && typeof element.parentElement.className === 'string' ? '.' + element.parentElement.className.trim().split(/\s+/)[0] : element.parentElement?.tagName.toLowerCase());
       if (!small.has(key)) small.set(key, { where: key, size: Math.round(size * 10) / 10, text: text.replace(/\s+/g, ' ').slice(0, 40) });

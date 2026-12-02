@@ -158,9 +158,11 @@ const games = {
     async act(c) {
       const { s, ps } = c, holder = ps.findIndex(p => p.party.holding);
       if (s.phase !== 'party-potato') return c.advance();
+      // The answer key never leaves the server, so the holder guesses until the potato has changed hands a few
+      // times; after that the room waits for the timer, as it would.
       c.memo.moves = (c.memo.moves ?? 0) + 1;
-      if (c.memo.moves > 6 || holder < 0) return pause(1500);
-      return c.party(holder, { action: c.memo.moves % 3 ? 'answer' : 'skip', step: ps[holder].party.step, option: c.memo.moves % 4 });
+      if (s.party.passes >= 3 || c.memo.moves > 40 || holder < 0) return pause(1500);
+      return c.party(holder, { action: c.memo.moves % 5 ? 'answer' : 'skip', step: ps[holder].party.step, option: c.memo.moves % 4 });
     },
   },
   // A three-potato match without a timer, for the break between potatoes.
@@ -168,8 +170,10 @@ const games = {
     mode: 'potato', players: 4, settings: { potatoSeconds: 0, potatoRounds: 3 }, special: p => p.party.holding,
     async act(c) {
       const { s, ps } = c, holder = ps.findIndex(p => p.party.holding);
-      if (s.phase !== 'party-potato' || !c.once('pass' + s.index + ':' + ps[holder]?.party.step) || ps[holder].party.step > 3) return c.advance();
-      return c.party(holder, { action: 'answer', step: ps[holder].party.step, option: ps[holder].party.step % 4 });
+      const moves = 'moves' + s.index;
+      c.memo[moves] = (c.memo[moves] ?? 0) + 1;
+      if (s.phase !== 'party-potato' || s.party.passes >= 2 || c.memo[moves] > 30 || holder < 0) return c.advance();
+      return c.party(holder, { action: 'answer', step: ps[holder].party.step, option: c.memo[moves] % 4 });
     },
   },
   samepage: {
@@ -300,9 +304,9 @@ const games = {
       const { s, ps } = c;
       if (s.bank.phase === 'turn-result') return c.advance();
       const seat = ps.findIndex(p => p.bank.availableActions.length), bank = ps[seat].bank, can = bank.availableActions;
-      const type = can.includes('bank') && bank.run >= 3 ? 'bank' : bank.currentCard.suit === 'joker' ? (can.includes('replace') ? 'replace' : 'keep')
-        : can.includes('higher') ? (bank.currentCard.rank <= 7 ? 'higher' : 'lower') : can[0];
-      return c.post('/bank', c.keys[seat], { game: s.game, gameId: bank.gameId, turnId: bank.turnId, revision: bank.revision, actionId: 'screens-' + c.step, type });
+      const move = can.includes('bank') && bank.run >= 3 ? { type: 'bank' } : bank.currentCard.suit === 'joker' ? { type: can.includes('replace') ? 'replace' : 'keep' }
+        : can.includes('higher') ? { type: 'predict', direction: bank.currentCard.rank <= 7 ? 'higher' : 'lower' } : { type: can[0] };
+      return c.post('/bank', c.keys[seat], { game: s.game, gameId: bank.gameId, turnId: bank.turnId, revision: bank.revision, actionId: 'screens-' + c.step, ...move });
     },
   },
   relicriot: cardTable(),

@@ -1671,9 +1671,11 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
     if (room.mode === 'gridgambit' && room.phase !== 'grid-reveal') return res.status(409).json({error:'Wait for the active player to finish this tile.'});
-    if (room.phase === 'potato-break' && liveCounts(room).connected < 2)
-      return res.status(409).json({ error: 'Two players must be connected to start another potato.' });
+    const shortBreak = room.phase === 'potato-break' && liveCounts(room).connected < 2;
     advanceParty(room, publish);
+    // Still at the break: the first press waits for a second phone; a later press ends the match (party-games.js).
+    if (shortBreak && room.phase === 'potato-break')
+      return res.status(409).json({ error: 'Two players must be connected to start another potato. Waiting for phones to reconnect; press again to end the match instead.' });
   } else if (room.phase === 'question') {
     reveal(room);
   } else if (room.phase === 'reveal' && estimateStage(room) !== 'results') {

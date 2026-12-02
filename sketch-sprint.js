@@ -1,7 +1,7 @@
 import {phaseSeconds} from './public/play-controls.js';
 // Sketch Sprint: all authority, secrets and points live on the server.
 import {randomInt} from 'node:crypto';
-import {connectedPlayers,holdWhileShortHanded} from './room-presence.js';
+import {connectedPlayers,holdWhileShortHanded,shortHandedCount} from './room-presence.js';
 import {clockExpired,stopDeadline,watchDeadline} from './room-clock.js';
 import {chooseSketchPrompt,normaliseSketchGuess} from './sketch-prompts.js';
 const inkColours=new Set(['#17223d','#e64e74','#258dd3','#21a77d','#edae49']);
@@ -108,5 +108,5 @@ export function publicSketch(room,key){
    guessed:ownCorrect,ownEarned:p.earned.get(key)??0,clearsLeft:key===p.artist?3-p.clears:undefined,
    answer:revealed?p.prompt.answer:undefined,
    guessers:revealed?p.correctOrder.map((winner,index)=>({name:room.players.get(winner)?.name,id:room.players.get(winner)?.id,points:p.earned.get(winner),position:index+1})):undefined,
-   roundSeconds:phaseSeconds(room,'draw',roundSeconds),shortHanded:p.shortSince!==undefined?connectedPlayers(room).length:undefined};
+   roundSeconds:phaseSeconds(room,'draw',roundSeconds),shortHanded:shortHandedCount(room,p,3)};
 }

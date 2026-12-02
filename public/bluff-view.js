@@ -6,6 +6,8 @@ import { face } from './player-face.js';
 // TV/phone view for original Spot the Bluff, with no secret prompt in TV markup.
 // Shown when Next was pressed with fewer than three phones connected (party-games.js holds the game).
 const shortHandedNote=(count,canControl)=>count===undefined?'':`<p class="short-handed-note" role="status"><strong>${count===1?'Only 1 player is':'Only '+count+' players are'} connected.</strong> The next round needs 3. Waiting for phones to reconnect${canControl?'; press again to end the match instead':''}.</p>`;
+// How many replies share the TV: the stylesheet picks the columns and text size that keep them all on screen.
+const replySize=count=>count<=3?'few':count===4?'four':count<=6?'six':count<=8?'eight':'many';
 export function bluffView(s,{host,canControl,escape,reply,icons}){
   const party=s.party;
   if(!party)return '';
@@ -52,7 +54,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
           party.bluffPoints?` · +${party.bluffPoints} for the bluffer`:''}</small></div>
         <b>${party.caught?'CAUGHT':'ESCAPED'}</b></div>`:''}
     </div>
-    <div class="bluff-replies bluff-show-cards" role="list" aria-label="${showTruth?'Round replies and voting results':'Replies to vote on'}">
+    <div class="bluff-replies bluff-show-cards" data-size="${replySize((party.replies??[]).length)}"${showTruth?' data-unmasked':''} role="list" aria-label="${showTruth?'Round replies and voting results':'Replies to vote on'}">
       ${(party.replies??[]).length?(party.replies??[]).map((entry,i)=>`<article class="bluff-card party-vote-card ${showTruth&&entry.id===party.liarId?'revealed-bluff':''} ${revealing&&(party.suspects??[]).includes(entry.id)?'is-suspect':''}" role="listitem">
         <header>${face(entry)}<strong>${escape(entry.name)}</strong>${showTruth&&entry.id===party.liarId?'<b class="bluff-show-truth">THE BLUFF</b>':revealing&&(party.suspects??[]).includes(entry.id)?'<b class="bluff-show-suspect">MOST SUSPECTED</b>':''}</header>
         <p>${escape(entry.text)}</p>

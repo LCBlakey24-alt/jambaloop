@@ -32,13 +32,16 @@ const site = process.env.SITE || 'http://127.0.0.1:32000';
 const flags = process.argv.slice(2).filter(arg => arg.startsWith('--'));
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const jobs = Number(flags.find(flag => flag.startsWith('--jobs='))?.slice(7)) || 3;
+// --players=8 plays the chosen games with a bigger room than the script's usual one.
+const roomSize = Number(flags.find(flag => flag.startsWith('--players='))?.slice(10)) || 0;
 const sheets = flags.includes('--sheets');
 const out = 'browser-screenshots/party-phases';
 await mkdir(out, { recursive: true });
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
 // Long names: the join form allows 24 characters.
-const names = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Maximilian Ashworth-Reid', 'Gwendolyn Fairweather', 'Jo', 'Christopher Wainwrights', 'Anastasia Bellweather'];
+const names = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Maximilian Ashworth-Reid', 'Gwendolyn Fairweather', 'Jo', 'Christopher Wainwrights', 'Anastasia Bellweather',
+  'Montgomery Tattersall', 'Theodora Blackwood', 'Evangeline Rosencrantz', 'Al', 'Fitzwilliam Cavendish'];
 const longReply = [
   'A wonderfully over-engineered answer that uses very nearly every one of the hundred characters ok',
   'Seventeen penguins in a trench coat pretending, quite convincingly, to be the regional sales manager',
@@ -83,7 +86,7 @@ const social = card => ({
     if (s.phase === 'party-write') {
       // Punchline Party's second round uses the optional spotlight presentation.
       if (show && s.index === 1 && !show.enabled) return c.show('enable');
-      return c.submit(p => !p.party.wrote, (p, i) => card ? { action: 'card', option: longestIndex(p.party.hand), handVersion: p.party.handVersion ?? 0 } : { action: 'write', text: longReply[i] });
+      return c.submit(p => !p.party.wrote, (p, i) => card ? { action: 'card', option: longestIndex(p.party.hand), handVersion: p.party.handVersion ?? 0 } : { action: 'write', text: longReply[i % longReply.length] });
     }
     if (s.phase === 'party-vote') {
       if (show?.enabled && !show.gallery && show.focus === 0 && c.once('focus' + s.index)) return c.show('next');
@@ -109,12 +112,12 @@ const games = {
   },
   bluff: {
     players: 4, settings: { bluffDiscussion: true }, special: p => p.party.bluffing,
-    stage: s => s.party?.stage ?? '',
+    stage: s => (s.party?.stage ?? '') + (s.party?.caught === false ? '-escaped' : ''),
     async act(c) {
       const { s, ps } = c;
       if (s.phase === 'party-write') {
         c.memo.liar = ps.find(p => p.party.bluffing)?.player.id ?? c.memo.liar;
-        return c.submit(p => !p.party.wrote, (p, i) => ({ action: 'write', text: longReply[i] }));
+        return c.submit(p => !p.party.wrote, (p, i) => ({ action: 'write', text: longReply[i % longReply.length] }));
       }
       if (s.phase === 'party-vote') {
         // Caught in the first round, away with it in the second: both verdicts get a screen.
@@ -379,8 +382,9 @@ async function play(name) {
   const created = await request('', { body: settings });
   if (created.status !== 201) return record(name, 'error', 'create ' + JSON.stringify(created.body));
   const { code, host } = created.body, keys = [];
+  if (flags.includes('--verbose')) log('room', code, 'host key', host);
   const seen = (await seenFor[mode]?.()) ?? [];
-  for (let i = 0; i < game.players; i++) {
+  for (let i = 0; i < (roomSize || game.players); i++) {
     const joined = await request('/' + code + '/join', { body: { name: names[i], seenQuestions: seen.slice(i * questionHistoryLimit, (i + 1) * questionHistoryLimit) } });
     if (joined.status !== 201) return record(name, 'error', 'join ' + JSON.stringify(joined.body));
     keys.push(joined.body.key);

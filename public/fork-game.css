@@ -202,3 +202,11 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 
 .fork-after-dark { padding:.1em .5em; border-radius:6px; background:#7a1626; color:#ffe1e4; letter-spacing:.08em; }
 .after-dark-row small { color:#ffb4b4; }
+
+/* 2 December 2026. Results: the last round's tracks, scene and driver are over, so the standings take the space.
+   The collapsed junction left the tram sitting on top of the first team's name, and on a phone the result sat
+   below the old tracks. */
+.fork-game[data-fork-phase="finished"] :is(.fork-junction, .fork-intro p, .fork-judge-label) { display:none; }
+/* Choosing a card is the phone's one job while the tracks are being built: the hand comes before the board. */
+.fork-phone[data-fork-phase="party-build"] :is(.fork-score-strip, .fork-junction, .fork-vote-status) { order:2; }
+.fork-phone[data-fork-phase="party-build"] .fork-hand { order:1; }

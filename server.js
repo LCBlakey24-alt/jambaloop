@@ -2175,8 +2175,10 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   room.updated = now;
   room.presence = undefined;
   const gap = Math.max(0, now - sealedAt);
-  if (room.ends && !room.pausedAt) {
-    room.ends += gap;
+  // A question with no clock moves its start on too: answers are timed from it, and that pace settles
+  // places between players level on points. (A paused clock is moved on when it resumes.)
+  if (!room.pausedAt) {
+    if (room.ends) room.ends += gap;
     if (room.opened) room.opened += gap;
   }
   if (room.motion?.ends) room.motion.ends += gap;

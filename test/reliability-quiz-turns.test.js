@@ -230,6 +230,11 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     assert.deepEqual([mine.phase, mine.party.pollLocked, mine.party.ownPoll, mine.party.counts], ['top-poll', true, 3, undefined]);
     assert.deepEqual([(await g.state(bo)).party.ownPoll, (await g.state()).party.ownPoll], [undefined, undefined], 'a vote is private to its phone');
     for (const key of [bo, cy]) assert.equal((await g.party(key, { action: 'poll', option: 1 }, at)).status, 204);
+    // A late joiner waits for the next game and is not waited for.
+    const late = (await g.call('/join', { body: { name: 'Eve', seenQuestions: [] } })).body.key;
+    assert.deepEqual([(await g.state(late)).phase, (await g.state(late)).party], ['waiting', undefined]);
+    assert.equal((await g.party(late, { action: 'poll', option: 1 }, at)).status, 403);
+    assert.deepEqual([(await g.state()).party.pollResponseTarget, (await g.state()).party.pollCount], [4, 3]);
     // The TV closes the vote before the last player taps: their late vote is refused, not counted.
     assert.equal((await g.press(g.host, at)).status, 204);
     assert.equal((await g.press(g.host, at)).status, 204, 'the second tap does not also close the predictions');
@@ -255,6 +260,10 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     assert.deepEqual([mine.party.answered, mine.party.ownAnswer], [true, 'Zxqv one']);
     assert.ok(!JSON.stringify(await g.state(bo)).includes('Zxqv'), 'another phone never sees it');
     assert.ok(!JSON.stringify(await g.state()).includes('Zxqv'), 'nor does the TV while answers are open');
+    // A late joiner waits for the next game: the round still closes when the four players have answered.
+    const late = (await g.call('/join', { body: { name: 'Eve', seenQuestions: [] } })).body.key;
+    assert.deepEqual([(await g.state(late)).phase, (await g.state(late)).party], ['waiting', undefined]);
+    assert.equal((await g.party(late, { action: 'write', text: 'Zxqv three' }, at)).status, 403);
     for (const key of g.keys.slice(1)) assert.equal((await g.party(key, { action: 'write', text: 'Zxqv two' }, at)).status, 204);
     let tv = await g.state();
     assert.equal(tv.phase, 'rare-review', 'everyone answered: straight to the review');
@@ -491,6 +500,37 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     assert.equal(finished.race.racers.length, 3);
     assert.equal((await send(bo, { questionId: theirs.question.id, option: 0 })).status, 409, 'a tap after the flag');
     assert.equal((await g.state(late)).phase, 'waiting');
+  });
+
+  test('Quiz Race league: the captain pauses and resumes with the TV away, and a double tap starts one next race', async () => {
+    const g = await server.room({ mode: 'quizrace', category: 'mixed', count: 5, seconds: 0, raceLength: 'short', raceLeague: true }, ['Ada', 'Bo']);
+    const [captain, bo] = g.keys;
+    const racing = await until(async () => { const now = await g.state(captain); return now.phase === 'race' && now.race.own.question && now; }, 'the first race to start');
+    assert.equal(racing.tvAway, true);
+    const pauseRace = (at, paused) => g.call('/pause', { key: captain, body: { game: at.game, phase: at.phase, index: at.index, clockVersion: at.clockVersion, paused } });
+    assert.equal((await pauseRace(racing, true)).status, 204);
+    assert.equal((await pauseRace(racing, true)).status, 409, 'a second tap does not un-pause it');
+    const held = await g.state(captain);
+    assert.equal(held.race.paused, true);
+    assert.equal((await g.call('/race-answer', { key: bo, body: { game: held.game, questionId: (await g.state(bo)).race.own.question.id, option: 0 } })).status, 409, 'no answers while paused');
+    await pause(400);
+    assert.equal((await g.state()).race.time, held.race.time, 'the race clock is stopped on the server');
+    assert.equal((await pauseRace(held, false)).status, 204);
+    // Nobody presses anything else: the race finishes and the league table comes up by itself.
+    const phone = g.live(bo);
+    assert.equal(await phone.ready, 200);
+    const table = await until(() => phone.lines.find(line => line.phase === 'race-standings'), 'the league table', 25000);
+    assert.deepEqual([table.league.round, table.league.table.length], [1, 2]);
+    assert.deepEqual([(await g.press(captain, table)).status, (await g.press(captain, table)).status], [204, 204]);
+    const next = await g.state(captain);
+    assert.deepEqual([next.phase, next.league.round], ['race-countdown', 1], 'one new race');
+    assert.ok(next.race.time < 1500, 'and its countdown was not restarted by the second tap');
+    // A tap left over from the first race is not taken as an answer in the second.
+    await until(async () => (await g.state(bo)).race.own.question, 'the second race to ask a question');
+    const now = await g.state(bo);
+    assert.equal((await g.call('/race-answer', { key: bo, body: { game: now.game, questionId: now.race.own.question.id, option: 0 } })).status, 409, 'an answer without this race\'s number');
+    assert.equal((await g.call('/race-answer', { key: bo, body: { game: now.game, raceRound: 1, questionId: now.race.own.question.id, option: 0 } })).status, 204);
+    phone.close();
   });
 });
 

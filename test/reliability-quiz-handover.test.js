@@ -191,11 +191,11 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
       const g = roomOn(first, { ...made.body, keys });
       assert.equal((await g.press()).status, 204, name + ' starts');
       await entry.reach(g);
-      // The copy the TV holds, taken in the middle of the step.
-      const copy = await first.call('/' + g.code + '/keep', { key: g.host });
-      assert.equal(copy.status, 200, name);
+      // What the TV shows, then the copy it holds, taken in the middle of the step.
       const before = await g.state();
       assert.equal(before.phase, entry.step, name + ' is mid-step when its copy is taken');
+      const copy = await first.call('/' + g.code + '/keep', { key: g.host });
+      assert.equal(copy.status, 200, name);
       rooms.set(name, { ...entry, name, code: g.code, host: g.host, keys, copy: copy.body, before, copiedAt: Date.now() });
     }
     // A room with no question clock: one player answers (correctly) before the server goes away.
@@ -212,11 +212,11 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
     await pause(2500);
     second = await startServer();
     for (const room of rooms.values()) {
+      // At least this long passed between the copy and the room coming back.
+      room.away = Date.now() - room.copiedAt;
+      room.returning = Date.now();
       const restored = await second.call('/restore', { key: room.host, body: room.copy });
       assert.equal(restored.status, 201, room.name + ': ' + JSON.stringify(restored.body));
-      room.restoredAt = Date.now();
-      // How long this room was away, as its screens saw it.
-      room.away = room.restoredAt - room.copiedAt;
       room.g = roomOn(second, room);
       // The TV reconnects, and the first player's phone reloads, as soon as the room is back.
       room.tv = room.g.live(room.host);
@@ -245,8 +245,8 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
       entry.kept(view, mine, before);
       if (before.ends && !before.pausedAt) {
         // The clock is moved on by the time away: the same time left, not less.
-        assert.ok(view.ends >= before.ends + away - 300, name + ': the deadline moved on by the time away');
-        assert.ok(view.ends - view.now <= before.ends - before.now + 50, name + ': and nobody gained time either');
+        assert.ok(view.ends >= before.ends + away, name + ': the deadline moved on by the time away');
+        assert.ok(view.ends - view.now <= before.ends - before.now, name + ': and nobody gained time either');
       }
       if (!entry.then) return;
       // No request from any screen: the step ends on the new server's own clock.
@@ -267,7 +267,8 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
     assert.equal((await g.post('/pause', captain, { game: paused.game, phase: paused.phase, index: paused.index, clockVersion: paused.clockVersion, paused: false })).status, 204, 'the captain resumes');
     const running = await g.state();
     assert.equal(running.pausedAt, undefined);
-    assert.ok(Math.abs((running.ends - running.now) - left) < 400, `the time left is what it was when paused (${running.ends - running.now} of ${left})`);
+    const remaining = running.ends - running.now;
+    assert.ok(remaining <= left && remaining > left - 2000, `the time left is what it was when paused (${remaining} of ${left})`);
     const revealed = await until(() => room.tv.lines.find(line => line.phase === 'reveal'), 'the resumed clock to run out by itself', left + 3000);
     assert.ok(revealed.now >= running.ends - 50);
   });
@@ -281,7 +282,7 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
     // Ada answered just before the room went away. Bo answers (correctly) once it is back.
     assert.equal((await g.answer(bo, 0, back)).status, 204);
     // The time Bo really had the question: before the room went away, plus since it came back.
-    const thinking = (room.copiedAt - before.opened) + (Date.now() - room.restoredAt);
+    const thinking = (room.copiedAt - before.opened) + (Date.now() - room.returning);
     assert.equal((await g.press(g.host, back)).status, 204);
     const table = (await g.state()).players;
     const pace = Object.fromEntries(table.map(row => [row.name, row.pace]));
@@ -290,7 +291,7 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
     // The pace decides places between players level on points. Bo's must not include the seconds away.
     assert.ok(away > 2000);
     assert.ok(pace.Bo <= thinking + 600, `Bo had the question for about ${thinking} ms but is timed at ${pace.Bo} ms: the ${away} ms away were counted`);
-    assert.ok(back.opened >= before.opened + away - 300, 'the question\'s start moved on by the time away');
+    assert.ok(back.opened >= before.opened + away, 'the question\'s start moved on by the time away');
     assert.equal((await g.state(ada)).selection, 0);
   });
 });

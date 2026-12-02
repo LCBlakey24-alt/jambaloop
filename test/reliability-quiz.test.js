@@ -134,12 +134,17 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.equal((await g.answer(ada, mine, at)).status, 204, mode);
     // The phone sleeps: its stream drops. Inside the grace the room still counts it.
     stream.close();
-    await until(async () => (await g.live(ada).ready) === 200, mode + ': the stream to reopen after the drop');
     const tv = await g.state();
     assert.deepEqual([tv.connected, tv.responseTarget, tv.answered, tv.phase], [4, 4, 1, 'question'], mode);
     // It wakes (or the page reloads): one request with the same key brings everything back.
     const back = await g.state(ada);
     assert.deepEqual([back.phase, back.index, back.selection, back.ends, back.opened], ['question', at.index, mine, at.ends, at.opened], mode + ': same question, own answer, same clock');
+    // Its stream reopens once the server has let go of the old one, and starts with the same view.
+    let again;
+    await until(async () => { again?.close(); again = g.live(ada); return (await again.ready) === 200; }, mode + ': the stream to reopen after the drop');
+    const first = await until(() => again.lines[0], mode + ': the first update on the new stream');
+    assert.deepEqual([first.phase, first.selection, first.ends], ['question', mine, at.ends], mode);
+    again.close();
     assert.ok(back.ends - back.now > 0 && back.ends - back.now <= 30_000, mode + ': the time left is the server\'s');
     assert.equal(back.player.name, 'Ada');
     // Nothing a phone should not have: no answer key, no other answers, none of the TV's boards.

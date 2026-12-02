@@ -21,4 +21,45 @@
 @keyframes sting-bar { 0% { transform:translateX(-110%) skewX(-18deg); } 22%, 70% { transform:translateX(0) skewX(-18deg); } 100% { transform:translateX(110%) skewX(-18deg); } }
 @keyframes sting-card { 0%, 14% { transform:scale(.6); opacity:0; } 28% { transform:scale(1.04); opacity:1; } 34%, 68% { transform:scale(1); opacity:1; } 82%, 100% { transform:scale(1.08); opacity:0; } }
 @keyframes sting-out { 0%, 99% { opacity:1; } 100% { opacity:0; } }
+
+/* The intro (show-sting.js): after the title card, the aim and the phone's one
+   job. "cards" fills the screen and is only used while no clock is running.
+   "strip" keeps the 1.6s title card, then shows the two lines as a small pill
+   under the top bar while a deadline is already counting. Transform and
+   opacity only; nothing here takes a pointer event. */
+.show-sting[data-layout] .sting-card { grid-area:1 / 1; }
+.intro-line { max-width:min(88vw,20em); font:var(--id-weight) clamp(30px,8.4vh,108px)/1.04 var(--id-display), var(--head); text-transform:var(--id-case);
+  text-wrap:balance; text-shadow:0 .06em 0 color-mix(in srgb,var(--id-bg2) 70%,#000), 0 .2em .6em #0007; }
+.show-sting:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .intro-line { text-shadow:0 .05em 0 #0002; }
+.intro-pips { position:absolute; z-index:2; left:50%; bottom:6vh; display:flex; gap:1.4vh; transform:translateX(-50%); opacity:0; }
+.intro-pips i { width:1.7vh; height:1.7vh; border-radius:50%; background:var(--id-ink); opacity:.3; }
+.intro-skip { position:absolute; z-index:2; right:3vw; bottom:5.4vh; font:800 clamp(11px,1.9vh,22px)/1 var(--head); letter-spacing:.16em; text-transform:uppercase; color:var(--id-ink); opacity:0; }
+
+.show-sting[data-layout="cards"] { animation-duration:5.2s; }
+.show-sting[data-layout="cards"] .sting-bar { animation-name:intro-bar; animation-duration:5.2s; }
+.show-sting[data-layout="cards"] .sting-card { animation:intro-card 1.55s .2s cubic-bezier(.2,1.2,.4,1) both; }
+.show-sting[data-layout="cards"] .sting-card[data-step="2"] { animation-delay:1.8s; }
+.show-sting[data-layout="cards"] .sting-card[data-step="3"] { animation-delay:3.4s; }
+.show-sting[data-layout="cards"] .intro-pips { animation:intro-fade 5.2s linear both; }
+.show-sting[data-layout="cards"] .intro-skip { animation:intro-hint 5.2s linear both; }
+.show-sting[data-layout="cards"] .intro-pips i { animation:intro-pip 1.55s .2s ease-out both; }
+.show-sting[data-layout="cards"] .intro-pips i:nth-child(2) { animation-delay:1.8s; }
+.show-sting[data-layout="cards"] .intro-pips i:nth-child(3) { animation-delay:3.4s; }
+
+.show-sting[data-layout="strip"] { animation-duration:5.4s; }
+.show-sting[data-layout="strip"] .intro-card { position:absolute; z-index:3; left:50%; top:clamp(58px,9.5dvh,102px); display:flex; align-items:center; gap:.7em;
+  max-width:94vw; padding:.4em 1.1em .4em .45em; border-radius:999px; background:var(--id-surface); border:2px solid var(--id-accent); box-shadow:0 8px 26px #0006;
+  white-space:nowrap; opacity:0; transform:translate(-50%,0); animation:intro-pill 1.85s 1.55s cubic-bezier(.2,.9,.3,1) both; }
+.show-sting[data-layout="strip"] .intro-card[data-step="3"] { animation-delay:3.45s; }
+.show-sting[data-layout="strip"] .intro-card .sting-kicker { flex:none; font-size:clamp(10px,1.6dvh,18px); letter-spacing:.18em; background:var(--id-accent); color:var(--id-surface); }
+.show-sting[data-layout="strip"] .intro-line { max-width:none; overflow:hidden; text-overflow:ellipsis; font:800 clamp(15px,3dvh,36px)/1.15 var(--head); text-transform:none; text-shadow:none; color:var(--id-ink); }
+.show-sting[data-layout="strip"] :is(.intro-pips,.intro-skip) { display:none; }
+
+@keyframes intro-bar { 0% { transform:translateX(-110%) skewX(-18deg); } 7%, 92% { transform:translateX(0) skewX(-18deg); } 100% { transform:translateX(110%) skewX(-18deg); } }
+@keyframes intro-card { 0% { transform:scale(.7); opacity:0; } 14% { transform:scale(1.03); opacity:1; } 20%, 84% { transform:scale(1); opacity:1; } 100% { transform:scale(1.06); opacity:0; } }
+@keyframes intro-fade { 0%, 5% { opacity:0; } 9%, 90% { opacity:1; } 94%, 100% { opacity:0; } }
+@keyframes intro-hint { 0%, 5% { opacity:0; } 9%, 90% { opacity:.72; } 94%, 100% { opacity:0; } }
+@keyframes intro-pip { 0% { opacity:.3; transform:scale(1); } 12%, 88% { opacity:1; transform:scale(1.3); } 100% { opacity:.3; transform:scale(1); } }
+@keyframes intro-pill { 0% { opacity:0; transform:translate(-50%,-14px) scale(.94); } 10% { opacity:1; transform:translate(-50%,0) scale(1); }
+  88% { opacity:1; transform:translate(-50%,0) scale(1); } 100% { opacity:0; transform:translate(-50%,-10px) scale(.98); } }
 @media (prefers-reduced-motion:reduce) { .show-sting { display:none; } }

@@ -57,12 +57,16 @@ export const INTRO_STRIP_MS = 5400;
  * 'cards': three full-screen cards, used only while no clock is running, so
  * nothing timed is ever covered. 'strip': the usual 1.6 second title card,
  * then the two lines as a small pill on the top edge, clear of the stage,
- * when a deadline is already counting. Undefined: title card only.
+ * when a deadline is already counting or a turn is already open.
+ * Undefined: title card only.
  */
 export function introLayout(s) {
   if (!s || !Object.hasOwn(introLines, s.mode)) return undefined;
   const clockRunning = (s.ends > 0 && !s.pausedAt) || ['race-countdown', 'race', 'party-potato'].includes(s.phase);
-  return clockRunning ? 'strip' : 'cards';
+  // Bank and the card tables play many turns inside one phase, so the table
+  // must be in view the moment the first player is asked to choose.
+  const playInsidePhase = ['bank', 'relicriot', 'colourcircuit'].includes(s.mode);
+  return clockRunning || playInsidePhase ? 'strip' : 'cards';
 }
 
 /** Which sting (if any) the change from `previousKey` to state `s` deserves. */

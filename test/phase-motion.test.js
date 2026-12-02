@@ -167,6 +167,7 @@ test('the intro has an aim and a phone line for every game and never covers a ru
   assert.equal(introLayout(room('question', 0, {ends:Date.now() + 20000, pausedAt:1})), 'cards');
   assert.equal(introLayout(room('race-countdown', 0, {mode:'quizrace'})), 'strip', 'The start lights stay in view');
   assert.equal(introLayout(room('party-potato', 0, {mode:'potato'})), 'strip');
+  for (const mode of ['bank', 'relicriot', 'colourcircuit']) assert.equal(introLayout(room('card-table', 0, {mode})), 'strip', mode + ' keeps its table in view');
   assert.equal(introLayout(room('question', 0, {mode:'marble'})), undefined, 'Title card only where no lines are written');
   const html = stingView('title', 'bank', undefined, 'cards');
   assert.match(html, /data-layout="cards"/);

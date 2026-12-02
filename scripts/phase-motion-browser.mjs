@@ -254,7 +254,6 @@ try {
   await closeScreens(tv, quizPhone);
   console.log('PASS: with a clock running the intro is a 1.6s title card then a small strip; deadline and answering are untouched');
 
-  if (process.env.ONLY4) throw new Error('stop');
   /* ---- 5. A full intro steps aside when the game moves on ---- */
   const next = await room('soclose', ['Ada', 'Bo']);
   await keepTestSeatsOnline(site, next.code, next.players, streams.signal);

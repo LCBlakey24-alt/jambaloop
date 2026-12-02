@@ -194,11 +194,21 @@ export function submitBrain(room,key,data,publish) {
     return [400,'Choose one of the four answers.'];
   if(party.entries.has(key))return [409,'Your answer is already locked.'];
   party.entries.set(key,data.option);
+  // Otherwise everyone receives only the submission count; answers remain private.
+  if(!advanceBrainWhenReady(room,publish))publish(room);
+  return [204];
+}
+
+/** Everyone still in and still here has answered. Also called when presence changes, so a
+ * player who leaves after everyone else has answered does not stall the question. */
+export function advanceBrainWhenReady(room,publish) {
+  const party=room.party;
+  if(party?.type!=='brain'||room.phase!=='brain-question'||!party.entries.size)return false;
   const eligible=activeKeys(room).filter(member=>
     party.entries.has(member)||isConnected(room,member)).length;
-  if(party.entries.size && party.entries.size===eligible)revealBrain(room,publish);
-  else publish(room); // Everyone receives only the submission count; answers remain private.
-  return [204];
+  if(party.entries.size!==eligible)return false;
+  revealBrain(room,publish);
+  return true;
 }
 
 export function publicBrain(room,key) {

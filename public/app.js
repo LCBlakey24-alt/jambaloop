@@ -39,7 +39,7 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
@@ -1197,7 +1197,7 @@ document.addEventListener('submit', async event => {
       }
       // The home screen's Join card has no photo picker: a photo chosen earlier in the join pop-up stays there.
       const avatar = form.id === 'join-form' ? joinAvatar : undefined;
-      const player = await api('/' + code + '/join', { name, avatar, seenQuestions: readQuestionHistory(), returning: isReturning() });
+      const player = await api('/' + code + '/join', { name, avatar, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
       pendingJoin = { name, avatar };
       startSession({ code, key: player.key, host: false });
     }

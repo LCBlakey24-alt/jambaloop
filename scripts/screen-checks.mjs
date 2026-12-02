@@ -1,0 +1,91 @@
+// Layout checks shared by the real-screen harnesses (screen-phases-browser.mjs and
+// screen-phases-party-browser.mjs). Each check runs inside the page on the settled screen.
+//
+// The four original checks: the page scrolls sideways, a heading or control sits outside the screen, text is cut
+// off inside its box, and two TV controls overlap.
+//
+// With `extra` (the party harness), three more:
+//  - small text: under 11px on a phone, or under 16px on a 720p TV (the same share of a 1080p screen is 24px);
+//  - short buttons: a phone button under 44px tall;
+//  - no focus ring: the TV control that takes keyboard or remote focus shows no outline, shadow or colour change.
+export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
+  const report = await page.evaluate(({ kind, extra }) => {
+    const root = document.scrollingElement;
+    const sideways = root.scrollWidth > innerWidth + 1;
+    const visible = element => { const box = element.getBoundingClientRect(); const style = getComputedStyle(element); return box.width > 1 && box.height > 1 && style.clipPath === 'none' && style.visibility !== 'hidden' && !element.closest('[hidden],[aria-hidden="true"]'); };
+    const name = element => (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 30);
+    const offscreen = [...document.querySelectorAll('button, [role="button"], h1, h2, .question, .prompt')].filter(visible)
+      .filter(element => { const box = element.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1 || (element.tagName === 'BUTTON' && box.bottom > innerHeight + 1 && !element.closest('.game.player-only')); })
+      .map(name);
+    const clipped = [...document.querySelectorAll('button, h1, h2, p, li, .question, .prompt, .option')].filter(visible)
+      .filter(element => getComputedStyle(element).overflowX !== 'visible' && element.scrollWidth > element.clientWidth + 2 && getComputedStyle(element).textOverflow !== 'ellipsis')
+      .map(name);
+    const boxes = [...document.querySelectorAll('.host-screen button, .host-screen .tv-clock, .host-screen .response-pill, .host-screen [class*="answer-meter"]')].filter(visible).map(element => [element, element.getBoundingClientRect()]);
+    const overlaps = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const [ea, a] = boxes[i], [eb, b] = boxes[j];
+      if (ea.contains(eb) || eb.contains(ea)) continue;
+      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (w > 4 && h > 4) overlaps.push((ea.className || ea.tagName) + ' × ' + (eb.className || eb.tagName));
+    }
+    const base = { sideways, overlaps: overlaps.slice(0, 5), offscreen: offscreen.slice(0, 5), clipped: clipped.slice(0, 5), phase: document.querySelector('[data-phase]')?.dataset.phase ?? '' };
+    if (!extra) return base;
+
+    const game = document.querySelector('section.game') ?? document.body;
+    const onScreen = box => box.bottom > 1 && box.top < innerHeight - 1 && box.right > 1 && box.left < innerWidth - 1;
+    const shown = element => { for (let node = element; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none') return false; } return true; };
+    // Small text. A 720p TV is read from across a room: 16px there is the same share of a 1080p screen as 24px.
+    const floor = kind === 'phone' ? 11 : Math.round(16 * innerHeight / 720);
+    const small = new Map();
+    const walker = document.createTreeWalker(game, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent.trim();
+      if (text.length < 3) continue;
+      const element = node.parentElement;
+      if (!element || !visible(element) || !shown(element) || !onScreen(element.getBoundingClientRect())) continue;
+      const size = parseFloat(getComputedStyle(element).fontSize);
+      if (size >= floor - 0.25) continue;
+      const key = (typeof element.className === 'string' && element.className ? element.tagName.toLowerCase() + '.' + element.className.trim().split(/\s+/).join('.') : element.tagName.toLowerCase())
+        + ' in ' + (element.parentElement?.className && typeof element.parentElement.className === 'string' ? '.' + element.parentElement.className.trim().split(/\s+/)[0] : element.parentElement?.tagName.toLowerCase());
+      if (!small.has(key)) small.set(key, { where: key, size: Math.round(size * 10) / 10, text: text.replace(/\s+/g, ' ').slice(0, 40) });
+    }
+    // Short buttons: a thumb needs 44px. Only what a player can press now, inside the game.
+    const short = kind !== 'phone' ? [] : [...game.querySelectorAll('button:not([disabled]), [role="button"]:not([aria-disabled="true"]), summary, a[href]')]
+      .filter(element => visible(element) && shown(element) && onScreen(element.getBoundingClientRect()))
+      .filter(element => element.getBoundingClientRect().height < 43.5)
+      .map(element => ({ where: name(element), height: Math.round(element.getBoundingClientRect().height * 10) / 10 }));
+    return { ...base, floor, small: [...small.values()], short };
+  }, { kind, extra });
+  return report;
+}
+
+// The TV is driven by a keyboard or a remote, so whatever takes focus has to show it. Tab to the first control,
+// then compare how it looks focused with how it looks after losing focus.
+export async function inspectFocus(page) {
+  await page.evaluate(() => document.activeElement?.blur?.());
+  // A remote's first arrow press highlights the main button (public/tv-remote.js); Tab is the keyboard's way in.
+  await page.keyboard.press('ArrowDown');
+  if (await page.evaluate(() => !document.activeElement || document.activeElement === document.body)) await page.keyboard.press('Tab');
+  // Read each look once any colour transition has finished.
+  await page.waitForTimeout(260);
+  const read = blur => page.evaluate(blur => {
+    const element = blur ? window.__focusProbe : document.activeElement;
+    if (!element || element === document.body || !element.closest?.('section.game')) return null;
+    const style = getComputedStyle(element);
+    const look = { outline: style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) || 0,
+      all: [style.outlineStyle, style.outlineWidth, style.outlineColor, style.boxShadow, style.borderColor, style.backgroundColor].join('|') };
+    if (blur) { delete window.__focusProbe; return look; }
+    const box = element.getBoundingClientRect();
+    window.__focusProbe = element;
+    element.blur();
+    return { ...look, where: (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 30),
+      onScreen: box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth };
+  }, blur);
+  const focused = await read(false);
+  if (!focused) return { none: true };
+  await page.waitForTimeout(260);
+  const blurred = await read(true);
+  return { where: focused.where, onScreen: focused.onScreen, outline: focused.outline, ring: focused.outline >= 2 || blurred === null || focused.all !== blurred.all };
+}
+
+export const hasProblem = report => Boolean(report.sideways || report.overlaps.length || report.offscreen.length || report.clipped.length);

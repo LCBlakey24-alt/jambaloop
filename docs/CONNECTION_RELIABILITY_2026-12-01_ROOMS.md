@@ -133,4 +133,4 @@ Quiz Race's race side shares none of the code touched here; see the quiz record.
 
 ## Verification
 
-`npm test` on this branch after the merge: see the commit message for the totals. The three new files were also run on their own (16 tests, all passing).
+`npm test` on this branch after the merge: **1,254 passed, 0 failed, 0 skipped** (about 5 minutes 20 seconds). The three new files were also run on their own (16 tests, all passing). The run was made before the two documentation edits in the same commit; no test reads those documents.

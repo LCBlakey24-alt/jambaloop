@@ -4,10 +4,11 @@
 // The four original checks: the page scrolls sideways, a heading or control sits outside the screen, text is cut
 // off inside its box, and two TV controls overlap.
 //
-// With `extra` (the party harness), three more:
+// With `extra` (the party harness), four more:
 //  - small text: under 11px on a phone (9px for a short label such as "ROUND 1 OF 5"), or under 16px on a
 //    720p TV (the same share of a 1080p screen is 24px);
 //  - short buttons: a phone button under 44px tall;
+//  - cut off: a box that hides its overflow holds more than fits, so words or cards are sliced off;
 //  - no focus ring: the TV control that takes keyboard or remote focus shows no outline, shadow or colour change.
 export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
   const report = await page.evaluate(({ kind, extra }) => {
@@ -56,8 +57,19 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
     const short = kind !== 'phone' ? [] : [...game.querySelectorAll('button:not([disabled]), [role="button"]:not([aria-disabled="true"]), summary, a[href]')]
       .filter(element => visible(element) && shown(element) && onScreen(element.getBoundingClientRect()))
       .filter(element => element.getBoundingClientRect().height < 43.5)
-      .map(element => ({ where: name(element), height: Math.round(element.getBoundingClientRect().height * 10) / 10 }));
-    return { ...base, floor, small: [...small.values()], short };
+      .map(element => ({ where: name(element), height: Math.round(element.getBoundingClientRect().height * 10) / 10 }))
+      // One finding per kind of button: a board of 480 squares is one problem, not 480.
+      .filter((item, index, all) => all.findIndex(other => other.height === item.height && other.where.split(':')[0] === item.where.split(':')[0]) === index);
+    // Cut off: a box that hides what does not fit (no scrollbar) and holds more than its height. Line-clamped
+    // text is meant to be shortened and ends in an ellipsis, so it does not count.
+    const cut = [...game.querySelectorAll('*')].filter(element => {
+      if (element.scrollHeight <= element.clientHeight + 6 || element.clientHeight < 24) return false;
+      const style = getComputedStyle(element);
+      if (!['hidden', 'clip'].includes(style.overflowY) || style.webkitLineClamp !== 'none' || style.position === 'fixed') return false;
+      return visible(element) && shown(element) && onScreen(element.getBoundingClientRect()) && element.textContent.trim().length > 0;
+    }).filter((element, index, all) => !all.some(other => other !== element && element.contains(other)))
+      .map(element => ({ where: name(element), over: element.scrollHeight - element.clientHeight }));
+    return { ...base, floor, small: [...small.values()], short, cut };
   }, { kind, extra });
   return report;
 }

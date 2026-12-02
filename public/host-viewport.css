@@ -287,7 +287,9 @@
 @media (min-width: 1000px) and (min-height: 560px) {
   body.playing .host-screen[data-phase="finished"] > #post-ceremony:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: clamp(7px, 1vh, 13px); }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; }
-  body.playing .host-screen[data-phase="finished"] > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; }
+  /* flex is restated here: an older rule in finish.css pinned these panels to their full height, which pushed
+     "Plan the next game" off the bottom of the TV for every party game whose results are a direct child. */
+  body.playing .host-screen[data-phase="finished"] > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .results { flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] > .results { flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px clamp(10px, 1.4vw, 24px); padding: clamp(6px, 1.1dvh, 14px) clamp(12px, 1.6vw, 26px); margin: 0; }

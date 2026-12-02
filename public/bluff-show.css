@@ -68,7 +68,7 @@
   color:#f4faff;font:650 clamp(14px,2.2dvh,23px)/1.2 'House Sans',sans-serif;
   margin:0;overflow-wrap:anywhere;
 }
-.bluff-show-cards .bluff-card button {margin-top:auto;min-height:42px;}
+.bluff-show-cards .bluff-card button {margin-top:auto;min-height:44px;}
 .bluff-show-cards .bluff-card small {margin-top:auto;color:#c5f1e5;}
 .bluff-show-number {
   display:grid;place-items:center;width:29px;height:29px;border-radius:8px;

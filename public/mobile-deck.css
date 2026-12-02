@@ -124,6 +124,8 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
 .mobile-deck .game .answer > strong { flex-basis: 26px; height: 26px; }
 .mobile-deck .game .actions, .mobile-deck .game .round-footer { gap: 5px; margin-top: 6px; }
 .mobile-deck :is(#dialog-content,.game,.hero) .button { min-height: 42px; padding-inline: 8px; white-space: normal; line-height: 1.13; }
+/* A thumb needs 44px: the buttons a player presses during a game (votes, replay, role actions) were 42px. */
+.mobile-deck #app .game.player-only .button:not(.game-controls *) { min-height: 44px; }
 .mobile-deck .game .game-controls .button { min-height: 35px; }
 .game-controls .host-compact-icon { display: none; }
 @media (max-width: 500px) {

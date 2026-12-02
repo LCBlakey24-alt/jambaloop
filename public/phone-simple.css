@@ -45,6 +45,12 @@ html.mobile-deck #dialog-content .room-settings > button[type="submit"] { positi
 /* A status caption can yield width to the Captain/After Hours badges instead
    of adding another header line above a short phone's gameplay controls. */
 .mobile-deck .game.player-only .game-top .phase-caption { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* On the narrowest phones the captain's badge left the caption four letters ("Writ…"). The badge keeps its
+   star there; the captain's own buttons below still carry the word. */
+@media (max-width: 359px) {
+  .mobile-deck .game.player-only .game-top .captain-tag { font-size: 0; }
+  .mobile-deck .game.player-only .game-top .captain-tag::before { content: "★"; font-size: .64rem; }
+}
 
 /* Pop-ups on a phone are as tall as they need to be, up to the whole screen, and scroll inside; the main
    button (Join the room, Save settings) stays at the bottom of the pop-up where a thumb finds it. */

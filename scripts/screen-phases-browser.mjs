@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
+import { hasProblem, inspectScreen } from './screen-checks.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 // The question-led games that this generic driver can play end to end. Party, card and racing games use their
-// own phases and have their own browser checks.
+// own phases: screen-phases-party-browser.mjs plays those.
 const games = (only.length ? only : ['classic', 'showdown', 'soclose', 'wayoff', 'knockout']);
 const out = 'browser-screenshots/phases';
 await mkdir(out, { recursive: true });
@@ -24,29 +25,11 @@ const api = async (path, { body, key } = {}) => {
 };
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
+// The checks themselves live in screen-checks.mjs, shared with screen-phases-party-browser.mjs.
 async function screen(page, name) {
   await page.waitForTimeout(900);
-  const report = await page.evaluate(() => {
-    const root = document.scrollingElement;
-    const sideways = root.scrollWidth > innerWidth + 1;
-    const visible = element => { const box = element.getBoundingClientRect(); const style = getComputedStyle(element); return box.width > 1 && box.height > 1 && style.clipPath === 'none' && style.visibility !== 'hidden' && !element.closest('[hidden],[aria-hidden="true"]'); };
-    const offscreen = [...document.querySelectorAll('button, [role="button"], h1, h2, .question, .prompt')].filter(visible)
-      .filter(element => { const box = element.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1 || (element.tagName === 'BUTTON' && box.bottom > innerHeight + 1 && !element.closest('.game.player-only')); })
-      .map(element => (element.className || element.tagName) + ':' + element.textContent.trim().slice(0, 30));
-    const clipped = [...document.querySelectorAll('button, h1, h2, p, li, .question, .prompt, .option')].filter(visible)
-      .filter(element => getComputedStyle(element).overflowX !== 'visible' && element.scrollWidth > element.clientWidth + 2 && getComputedStyle(element).textOverflow !== 'ellipsis')
-      .map(element => (element.className || element.tagName) + ':' + element.textContent.trim().slice(0, 30));
-    const boxes = [...document.querySelectorAll('.host-screen button, .host-screen .tv-clock, .host-screen .response-pill, .host-screen [class*="answer-meter"]')].filter(visible).map(element => [element, element.getBoundingClientRect()]);
-    const overlaps = [];
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const [ea, a] = boxes[i], [eb, b] = boxes[j];
-      if (ea.contains(eb) || eb.contains(ea)) continue;
-      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-      if (w > 4 && h > 4) overlaps.push((ea.className || ea.tagName) + ' × ' + (eb.className || eb.tagName));
-    }
-    return { sideways, overlaps: overlaps.slice(0, 5), offscreen: offscreen.slice(0, 5), clipped: clipped.slice(0, 5), phase: document.querySelector('[data-phase]')?.dataset.phase ?? '' };
-  });
-  if (report.sideways || report.overlaps.length || report.offscreen.length || report.clipped.length) problems.push({ name, ...report });
+  const report = await inspectScreen(page);
+  if (hasProblem(report)) problems.push({ name, ...report });
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 

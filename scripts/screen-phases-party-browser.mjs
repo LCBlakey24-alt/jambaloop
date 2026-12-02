@@ -20,7 +20,7 @@
 //   --sheets   also build one contact sheet per game and screen size
 //   --jobs=3   games played at once (default 3)
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
 import { timerFieldsFor } from '../public/play-controls.js';
@@ -189,6 +189,13 @@ const games = {
   },
   shade: {
     players: 4, special: p => p.party.giving,
+    // A guesser taps the small board to open the magnifier, where the squares are finger-sized.
+    async poke(c, phone) {
+      if (c.s.phase !== 'shade-clue' || !c.once('magnifier')) return;
+      const seat = c.ps[c.iB].party.giving ? 'a' : 'b';
+      await phone.page(seat).locator('[data-action="shade-zoom"]').nth(250).tap();
+      await phone.shot(seat, 'magnifier');
+    },
     async act(c) {
       const { s, ps } = c;
       if (!s.phase.startsWith('shade-clue')) return c.advance();
@@ -369,12 +376,15 @@ async function capture(page, name, kind, phase) {
   if (report.sideways) record(name, 'sideways', 'the page scrolls sideways');
   for (const item of report.small) record(name, 'small', `${item.size}px (floor ${report.floor}px) ${item.where}: ${item.text}`);
   for (const item of report.short) record(name, 'short', `${item.height}px tall ${item.where}`);
+  for (const item of report.cut) record(name, 'cut', `${item.over}px hidden in ${item.where}`);
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 
 async function play(name) {
   const game = games[name], mode = game.mode ?? name;
   const log = (...words) => console.log(`[${name}]`, ...words);
+  // Screens are numbered as they are met, so an earlier run's files would not line up with this one's.
+  for (const file of await readdir(out)) if (new RegExp(`^(sheet-)?${name}-(\\d\\d-|tv|phone)`).test(file)) await rm(`${out}/${file}`);
   const settings = { ...queuedSettings(mode, 'club'), seconds: 0, autoReveal: false,
     // Every optional round timer is switched on, long enough never to run out here, so its clock is on screen.
     phaseTimers: Object.fromEntries(timerFieldsFor(mode).filter(field => field.optional).map(field => [field.id, 180])), ...game.settings };
@@ -390,10 +400,12 @@ async function play(name) {
     keys.push(joined.body.key);
   }
   // Seats without a browser still hold a live connection, as their phones would.
-  const connections = new AbortController();
-  const online = key => fetch(site + '/api/rooms/' + code + '/live', { headers: { 'x-game-key': key }, signal: connections.signal })
-    .then(response => response.body.pipeTo(new WritableStream(), { signal: connections.signal })).catch(() => {});
-  for (const key of keys) online(key);
+  // The server allows one live connection per seat, so a seat's stand-in connection is dropped just before its
+  // phone page opens: otherwise the page is refused its own and shows stale screens.
+  const streams = new Map(keys.map(key => [key, new AbortController()]));
+  const connections = { abort: () => { for (const stream of streams.values()) stream.abort(); } };
+  for (const [key, stream] of streams) fetch(site + '/api/rooms/' + code + '/live', { headers: { 'x-game-key': key }, signal: stream.signal })
+    .then(response => response.body.pipeTo(new WritableStream(), { signal: stream.signal })).catch(() => {});
   await pause(300);
   const contexts = [];
   const open = async (key, viewport, tv) => {
@@ -405,6 +417,7 @@ async function play(name) {
       if (tv) localStorage.setItem('jambaloop-screen', 'tv');
     }, { code, key, tv });
     const page = await context.newPage();
+    streams.get(key)?.abort();
     page.on('pageerror', error => record(name, 'error', error.message));
     await page.goto(site + (tv ? '/?tv' : '/'));
     return page;
@@ -420,8 +433,8 @@ async function play(name) {
   const iB = Math.max(0, ps.findIndex((p, i) => i !== iA && (game.ordinary ? game.ordinary(p) : !special(p))));
   const extras = game.extras?.(ps) ?? [];
   const tvs = [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]];
-  const phones = [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320]], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390]]];
-  for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false)]);
+  const phones = [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320], iA], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390], iB]];
+  for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false), undefined, index]);
   await pause(1200);
 
   const c = { name, mode, code, host, keys, iA, iB, memo: {}, step: 0,
@@ -439,7 +452,9 @@ async function play(name) {
     },
   };
 
-  const seenScreens = new Set();
+  // A device is captured when what IT shows is new: the TVs on a new phase or stage, a phone on a new job
+  // within one. A round that only swaps the jobs between seats is not captured all over again.
+  const seenScreens = new Map([['tv', new Set()], ...phones.map(([seat]) => [seat, new Set()])]);
   let shots = 0, stalls = 0;
   for (c.step = 0; c.step < (game.maxSteps ?? 500); c.step++) {
     s = await state(host);
@@ -447,17 +462,28 @@ async function play(name) {
     Object.assign(c, { s, ps });
     const stage = game.stage?.(s) ?? '';
     const roles = [seatFlags(ps[iA]), seatFlags(ps[iB])];
-    const signature = [s.phase, stage, ...roles].join('|');
     const finished = s.phase === 'finished';
-    if (!seenScreens.has(signature) && (finished || shots < (game.maxShots ?? 26))) {
-      seenScreens.add(signature);
+    const fresh = (device, view) => { const key = [s.phase, stage, view].join('|'); if (seenScreens.get(device).has(key)) return false; seenScreens.get(device).add(key); return true; };
+    const wanted = finished || shots < (game.maxShots ?? 26) ? new Set(['tv', ...phones.map(([seat]) => seat)].filter(device => fresh(device, device === 'tv' ? '' : seatFlags(ps[phones.find(([seat]) => seat === device)[3]])))) : new Set();
+    if (wanted.size) {
       shots++;
       // The finale counts its results in; capture it once it has settled.
       if (finished) await pause(6500);
       const label = `${name}-${String(shots).padStart(2, '0')}-${finished ? 'results' : s.phase}${stage ? '-' + stage : ''}`;
       const files = [];
+      // A phone is captured upright, then turned on its side, then turned back.
+      const shootPhone = async ([seat, page, landscape], label) => {
+        await capture(page, `${label}-phone-${seat}-320x568`, 'phone', s.phase); files.push(`${label}-phone-${seat}-320x568`);
+        if (!landscape) return;
+        const [width, height] = landscape;
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(width => innerWidth === width, width);
+        await capture(page, `${label}-phone-${seat}-${width}x${height}`, 'phone', s.phase); files.push(`${label}-phone-${seat}-${width}x${height}`);
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.waitForFunction(() => innerWidth === 320);
+      };
       await Promise.all([
-        ...tvs.map(async ([size, page]) => {
+        ...tvs.filter(() => wanted.has('tv')).map(async ([size, page]) => {
           await capture(page, `${label}-${size}`, 'tv', s.phase); files.push(`${label}-${size}`);
           if (size !== 'tv1280') return;
           // A remote key press shows the TV's controls and puts the highlight on the main button.
@@ -469,17 +495,10 @@ async function play(name) {
           await page.screenshot({ path: `${out}/${label}-tv1280-remote.png` }); files.push(`${label}-tv1280-remote`);
           await page.evaluate(() => { document.activeElement?.blur?.(); document.body.classList.remove('tv-chrome-visible'); });
         }),
-        ...phones.map(async ([seat, page, landscape]) => {
-          await capture(page, `${label}-phone-${seat}-320x568`, 'phone', s.phase); files.push(`${label}-phone-${seat}-320x568`);
-          if (!landscape) return;
-          const [width, height] = landscape;
-          await page.setViewportSize({ width, height });
-          await page.waitForFunction(width => innerWidth === width, width);
-          await capture(page, `${label}-phone-${seat}-${width}x${height}`, 'phone', s.phase); files.push(`${label}-phone-${seat}-${width}x${height}`);
-          await page.setViewportSize({ width: 320, height: 568 });
-          await page.waitForFunction(() => innerWidth === 320);
-        }),
+        ...phones.filter(([seat]) => wanted.has(seat)).map(phone => shootPhone(phone, label)),
       ]);
+      // A screen that only exists after a tap on the phone itself (Shade's magnifier).
+      await game.poke?.(c, { page: seat => phones.find(phone => phone[0] === seat)[1], shot: (seat, suffix) => shootPhone(phones.find(phone => phone[0] === seat), `${label}-${suffix}`) });
       manifest.push({ game: name, screen: label, phase: s.phase, stage, phoneA: roles[0] || 'ordinary', phoneB: roles[1] || 'ordinary', files: files.sort() });
       log(label, '· A:', roles[0] || '-', '· B:', roles[1] || '-');
       if (finished) break;

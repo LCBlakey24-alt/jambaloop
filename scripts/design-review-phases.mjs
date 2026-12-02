@@ -84,7 +84,47 @@ async function gridGambit() {
   await close([...pages, watcher]);
 }
 
-const drivers = { colourcircuit: () => cardTable('colourcircuit'), relicriot: () => cardTable('relicriot'), gridgambit: gridGambit };
+async function shade() {
+  const game = await room('shade');
+  await advance(game);
+  let s = await state(game);
+  const views = []; for (const seat of game.seats) views.push({ seat, own: await state(game, seat.key) });
+  const giver = views.find(view => view.own.party?.giving).seat;
+  const guessers = game.seats.filter(seat => seat !== giver);
+  const pages = [await open(game, game.host, 'tv'), await open(game, game.host, 'tv1080')];
+  for (const size of ['phone390', 'phone320', 'phoneland']) pages.push(await open(game, guessers[0].key, size));
+  const giverPhone = await open(game, giver.key, 'phone390'); giverPhone.label = 'phone390giver';
+  // Every other guesser plays on a phone of their own, through the same taps a person makes.
+  const others = []; for (const seat of guessers.slice(1)) others.push(await open(game, seat.key, 'phone390'));
+  await pause(2500);
+  await shots([...pages, giverPhone], 'shade-1-clue');
+  const aim = (page, c, r) => page.locator(`[data-action="shade-zoom"][data-c="${c}"][data-r="${r}"]`).tap({ timeout: 5000 }).catch(error => notes.push('shade aim: ' + error.message.split('\n')[0]));
+  const pick = (page, c, r) => page.locator(`[data-action="shade-select"][data-c="${c}"][data-r="${r}"]`).tap({ timeout: 5000 }).catch(error => notes.push('shade pick: ' + error.message.split('\n')[0]));
+  const place = page => page.locator('[data-action="shade-place"]:not([disabled])').tap({ timeout: 5000 }).catch(error => notes.push('shade place: ' + error.message.split('\n')[0]));
+  for (const page of pages.slice(2)) await aim(page, 24, 10);
+  await shots(pages.slice(2), 'shade-2-zoom');
+  for (const page of pages.slice(2)) await pick(page, 25, 11);
+  await shots(pages.slice(2), 'shade-2b-picked');
+  for (let word = 0; word < 3; word++) {
+    if (word) { await aim(pages[2], 24, 10); await pick(pages[2], 24 + word, 10); }
+    await place(pages[2]);
+    for (const [index, page] of others.entries()) { await aim(page, 22 + index, 9); await pick(page, 22 + index + word, 8 + index); await place(page); }
+    await pause(1500);
+    if (word === 0) await shots(pages, 'shade-3-placed');
+    s = await state(game);
+    if (s.phase !== 'shade-reveal') await advance(game);
+    await pause(1200);
+  }
+  await pause(2000);
+  s = await state(game);
+  await shots([...pages, giverPhone], 'shade-4-' + s.phase.replace('shade-', ''));
+  for (let i = 0; i < 40 && (s = await state(game)).phase !== 'finished'; i++) { await advance(game); await pause(250); }
+  await pause(2500);
+  await shots(pages, 'shade-5-finished');
+  await close([...pages, giverPhone, ...others]);
+}
+
+const drivers = { colourcircuit: () => cardTable('colourcircuit'), relicriot: () => cardTable('relicriot'), gridgambit: gridGambit, shade };
 for (const name of only.length ? only : Object.keys(drivers)) {
   if (!drivers[name]) { notes.push('no driver for ' + name); continue; }
   try { await drivers[name](); console.log('captured', name); } catch (error) { notes.push(name + ' failed: ' + error.message.split('\n')[0]); console.log('FAILED', name, error.message); }

@@ -116,7 +116,7 @@
 .bluff-show-hint strong {font-size:clamp(20px,5vw,30px);color:#fff;}
 .bluff-show-cards .bluff-card header .face {flex:none;width:2em;height:2em;font-size:1em;}
 .bluff-show-cards .bluff-card.is-suspect {border-color:#ff8f7a;}
-.bluff-show-suspect {margin-left:auto;padding:2px 8px;border-radius:999px;background:#ff8f7a;color:#2a1210;font-size:.62em;letter-spacing:.08em;white-space:nowrap;}
+.bluff-show-suspect {margin-left:auto;padding:2px 8px;border-radius:999px;background:#ff8f7a;color:#2a1210;font-size:max(10px,.62em);letter-spacing:.08em;white-space:nowrap;}
 .bluff-show-votes {display:flex;align-items:center;gap:10px;font-weight:800;}
 .bluff-vote-bar {flex:1;height:10px;border-radius:99px;background:#ffffff22;overflow:hidden;}
 .bluff-vote-bar i {display:block;height:100%;border-radius:99px;background:#ff8f7a;}

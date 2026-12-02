@@ -46,6 +46,8 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
       const element = node.parentElement;
       if (!element || !visible(element) || !shown(element) || !onScreen(element.getBoundingClientRect())) continue;
       const size = parseFloat(getComputedStyle(element).fontSize);
+      // Text set to no size is hidden on purpose (a badge that shows only its icon on a narrow phone).
+      if (size === 0) continue;
       // A short tag on a phone ("ROUND 1 OF 5", "TIME LEFT", "pts") is a label, not something to read: 9px is its floor.
       const label = kind === 'phone' && text.length < 20 && !element.matches('button, a, h1, h2, h3, h4, p, li, label, summary, td, th');
       if (size >= (label ? 9 : floor) - 0.25) continue;

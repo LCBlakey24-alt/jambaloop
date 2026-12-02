@@ -69,7 +69,7 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-phone .fork-rail-icon {display:none;}
 .fork-phone .fork-track-sentence {font-size:10px;line-height:1.4;overflow:visible;}
 .fork-phone .fork-track footer {font-size:9px;}
-.fork-phone .fork-vote-status {font-size:10px;}
+.fork-phone .fork-vote-status {font-size:11px;}
 .fork-locked {color:var(--muted);font-weight:750;font-size:13px;text-align:center;}
 .fork-hand {min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:4px;overflow:hidden;}
 .fork-hand h2 {font-size:clamp(16px,4vw,22px);margin:0;}
@@ -152,7 +152,7 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-phone .fork-slot.fork-tile { min-height:52px; padding:6px; border-width:2px; border-radius:10px; box-shadow:none; }
 .fork-phone .fork-slot.fork-tile strong { font-size:clamp(11px,3.3vw,14px); }
 .fork-phone .fork-slot.fork-tile.empty strong { font-size:18px; }
-.fork-phone .fork-track header .fork-hit, .fork-phone .fork-track header .fork-saved { margin-left:0; font-size:9px; }
+.fork-phone .fork-track header .fork-hit, .fork-phone .fork-track header .fork-saved { margin-left:0; font-size:11px; }
 
 @media (prefers-reduced-motion:no-preference) {
   /* A new card flips down onto its slot; Track B lands a beat after Track A. */

@@ -107,7 +107,7 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
 .mobile-deck .game h2, .mobile-deck #dialog-content h2 { font-size: clamp(20px,6.3vw,31px); line-height: 1.1; margin: 4px 0; }
 .mobile-deck .game :is(h1,h2,h3,p,small), .mobile-deck #dialog-content :is(h2,p,textarea) { overflow-wrap: anywhere; }
 .mobile-deck .game p, .mobile-deck #dialog-content p { line-height: 1.26; font-size: .86rem; }
-.mobile-deck .game .eyebrow { font-size: .65rem; letter-spacing: .1em; }
+.mobile-deck .game .eyebrow { font-size: 11px; letter-spacing: .1em; }
 .mobile-deck .game .round-kicker { gap: 2px 6px; }
 .mobile-deck .game .round-value { margin: 4px 0 5px; gap: 3px; }
 .mobile-deck .game .round-value :is(strong,span) { font-size: .69rem; padding: 2px 6px; }

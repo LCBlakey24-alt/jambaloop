@@ -57,7 +57,7 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
   border-color: #a78353;
 }
 .game.host-screen[data-mode="rare"] .rare-head { padding: .4em .85em; }
-.game.host-screen[data-mode="rare"] .rare-prompt p { color: #f6ebd9; font-size: clamp(15px, 2.15vh, 22px); }
+.game.host-screen[data-mode="rare"] .rare-prompt p { color: #f6ebd9; font-size: clamp(16px, 2.3vh, 26px); }
 .game.host-screen[data-mode="rare"] :is(.rare-stage, .rare-footer) { width: min(100%, 76rem); margin-inline: auto; }
 .game.host-screen[data-mode="rare"] .rare-answer-symbol {
   background: #183b3c; color: #96f2e6; border: 1px solid #64968b;
@@ -76,7 +76,7 @@ body.playing .game.host-screen:is([data-mode="soclose"], [data-mode="wayoff"]) :
 .game.host-screen[data-mode="topanswers"] .top-header { padding: .42em .8em; }
 .game[data-mode="topanswers"] .top-wordmark { font-family: var(--id-display), sans-serif; }
 .game.host-screen[data-mode="topanswers"] .top-stage { width: min(87%, 78rem); margin-inline: auto; }
-.game.host-screen[data-mode="topanswers"] .top-question p { color: #fff0d8; font-size: clamp(15px, 2.2vh, 22px); }
+.game.host-screen[data-mode="topanswers"] .top-question p { color: #fff0d8; font-size: clamp(16px, 2.3vh, 26px); }
 .game.host-screen[data-mode="topanswers"] .top-question h1 { text-shadow: 0 2px 5px #211009; }
 .game[data-mode="topanswers"] .top-option.is-revealed {
   border-color: #bc8452; background: #48271c; color: #fff0da;

@@ -4,7 +4,7 @@
 .sketch-head{display:flex;justify-content:space-between;align-items:center;gap:16px;min-width:0}
 .sketch-head h1{margin:3px 0;font:800 clamp(22px,3.7vw,43px)/1.06 'Club Classic',sans-serif;color:#fff}
 .sketch-head p{margin:4px 0;color:#c4d6eb;font-size:clamp(11px,1.4vw,15px)}
-.sketch-kicker{font-size:10px;letter-spacing:.16em;font-weight:800;color:#a4dcff}
+.sketch-kicker{font-size:11px;letter-spacing:.16em;font-weight:800;color:#a4dcff}
 .sketch-timer{display:grid;text-align:center;min-width:74px;padding:6px 10px;border-radius:12px;background:#2c4261;border:1px solid #647e9d}
 .sketch-timer small{font-size:9px;font-weight:800;letter-spacing:.12em}
 .sketch-timer .timer{font:900 clamp(21px,3vw,33px)/1.2 'House Sans',sans-serif;color:#ffda95}
@@ -53,7 +53,7 @@
  .sketch-artist-tools,.sketch-guess{padding:8px;gap:6px}
  .sketch-colour{width:25px;height:25px}
  .sketch-tools{gap:7px}
- .sketch-tools .button{min-height:30px;font-size:10px;padding:4px 7px}
+ .sketch-tools .button{min-height:30px;font-size:11px;padding:4px 7px}
  .sketch-guess-row input{min-height:38px}
  .sketch-guess-row button{min-height:38px}
  .sketch-reveal{padding:8px}

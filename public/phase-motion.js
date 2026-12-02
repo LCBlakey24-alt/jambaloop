@@ -93,7 +93,7 @@ export function phaseBeat(previous, s, {host = false, sting = null, replaying = 
 }
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
-export const WIPE_MS = 560;
+export const WIPE_MS = 680;
 export const ROUND_CARD_MS = 1500;
 
 export function beatView(plan) {

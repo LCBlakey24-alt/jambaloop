@@ -5,7 +5,7 @@
    under prefers-reduced-motion. Shapes are small or moving, never a cover. */
 .phase-wipe { position:fixed; inset:0; z-index:880; pointer-events:none; overflow:hidden; contain:strict;
   --a:var(--id-accent,#ffc93c); --b:var(--id-accent2,#ff6b5a); --s:var(--id-surface2,#18339b); --k:var(--id-ink,#fff);
-  --d:1; --t:.5s; --ease:cubic-bezier(.65,0,.35,1); animation:phase-wipe-life .56s linear both; }
+  --d:1; --t:.5s; --ease:cubic-bezier(.65,0,.35,1); animation:phase-wipe-life .68s linear both; }
 .phase-wipe[data-round] { animation-duration:1.5s; }
 /* A reveal answers in the second colour; scores and results run the motif backwards. */
 .phase-wipe[data-kind="reveal"] { --a:var(--id-accent2,#ff6b5a); --b:var(--id-accent,#ffc93c); }
@@ -14,10 +14,10 @@
 .phase-wipe-shape > i { position:absolute; display:block; opacity:0; will-change:transform,opacity; }
 @keyframes phase-wipe-life { from { opacity:1; } to { opacity:1; } }
 
-/* Round card: a small pill under the top bar, where the journey captions sit. */
-.phase-round { position:absolute; left:50%; top:clamp(58px,9.5dvh,102px); display:flex; align-items:baseline; gap:.45em; white-space:nowrap;
-  padding:.34em 1em .38em; border-radius:999px; border:2px solid var(--a); background:var(--id-surface,#0f2479); color:var(--k);
-  font:var(--id-weight,700) clamp(18px,3.6dvh,44px)/1.05 var(--id-display,inherit),var(--head,sans-serif); text-transform:var(--id-case,none);
+/* Round card: a small pill on the top edge, above the stage's own header row. */
+.phase-round { position:absolute; left:50%; top:max(8px,1.3dvh); display:flex; align-items:baseline; gap:.45em; white-space:nowrap;
+  padding:.26em 1em .3em; border-radius:999px; border:2px solid var(--a); background:var(--id-surface,#0f2479); color:var(--k);
+  font:var(--id-weight,700) clamp(15px,2.9dvh,36px)/1.05 var(--id-display,inherit),var(--head,sans-serif); text-transform:var(--id-case,none);
   box-shadow:0 8px 26px #0006; transform:translate(-50%,0); opacity:0; animation:phase-round 1.5s cubic-bezier(.2,.9,.3,1) both; }
 .phase-round small { font:800 .5em/1 var(--head,sans-serif); letter-spacing:.14em; text-transform:uppercase; color:var(--a); }
 @keyframes phase-round { 0% { opacity:0; transform:translate(-50%,-14px) scale(.9); } 14% { opacity:1; transform:translate(-50%,0) scale(1.04); }
@@ -96,7 +96,7 @@
 @keyframes pw-drop { 0% { opacity:.94; transform:translateY(-32vh); } 38%,62% { opacity:.94; transform:translateY(0); } 100% { opacity:0; transform:translateY(-32vh); } }
 
 /* bloodmoon: the moon crosses */
-[data-wipe="eclipse"] i { left:0; top:12vh; width:38vmin; height:38vmin; border-radius:50%; background:var(--a); animation:pw-moon .54s cubic-bezier(.4,.1,.5,1) both; }
+[data-wipe="eclipse"] i { left:0; top:12vh; width:38vmin; height:38vmin; border-radius:50%; background:var(--a); animation:pw-moon .5s cubic-bezier(.4,.1,.5,1) both; }
 [data-wipe="eclipse"] i:nth-child(2) { top:9vh; width:36vmin; height:36vmin; background:var(--id-bg2,#0d0718); animation-delay:.03s; }
 [data-wipe="eclipse"] i:nth-child(n+3) { display:none; }
 @keyframes pw-moon { 0% { opacity:0; transform:translateX(calc(40vw - var(--d) * 46vw)); } 30%,70% { opacity:.86; }
@@ -132,7 +132,7 @@
 :is([data-wipe="ripple"],[data-wipe="target"]) i:nth-child(3) { animation-delay:.16s; }
 :is([data-wipe="ripple"],[data-wipe="target"]) i:nth-child(n+4) { display:none; }
 [data-wipe="target"] i { animation-name:pw-target; }
-[data-wipe="target"] i:nth-child(4) { display:block; width:5vmin; height:5vmin; margin:-2.5vmin; border:0; background:var(--b); animation-name:pw-pop; animation-delay:.2s; }
+[data-wipe="target"] i:nth-child(4) { display:block; width:5vmin; height:5vmin; margin:-2.5vmin; border:0; background:var(--b); animation-name:pw-pop; animation-delay:.14s; }
 @keyframes pw-ripple { 0% { opacity:0; transform:scale(.15); } 25% { opacity:.85; } 100% { opacity:0; transform:scale(1.9); } }
 @keyframes pw-target { 0% { opacity:0; transform:scale(2.1); } 30% { opacity:.85; } 100% { opacity:0; transform:scale(.12); } }
 

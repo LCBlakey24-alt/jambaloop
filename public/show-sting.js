@@ -56,7 +56,7 @@ export const INTRO_STRIP_MS = 5400;
 /**
  * 'cards': three full-screen cards, used only while no clock is running, so
  * nothing timed is ever covered. 'strip': the usual 1.6 second title card,
- * then the two lines as a small strip under the top bar, clear of the stage,
+ * then the two lines as a small pill on the top edge, clear of the stage,
  * when a deadline is already counting. Undefined: title card only.
  */
 export function introLayout(s) {
@@ -114,7 +114,7 @@ export function settleSting(s) {
   if (!current) return;
   const left = !s || s.code !== current.code || s.game !== current.game || ['lobby', 'waiting', 'finished'].includes(s.phase);
   const moved = s && (s.phase !== current.phase || s.index !== current.index);
-  // The strip shares its spot with the reveal and leaderboard captions.
+  // The strip belongs to the opening prompt: a reveal or leaderboard retires it.
   const stripMayStay = current.layout === 'strip' && s?.index === current.index && ['prompt', 'stage'].includes(phaseKind(s.phase));
   if (left || (moved && !stripMayStay)) endCurrent();
 }

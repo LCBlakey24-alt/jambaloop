@@ -380,14 +380,64 @@ async function capture(page, name, kind, phase) {
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 
-async function play(name) {
+// ---- The start-of-game title cards and the round pill ------------------------------------------------------
+// These only play with motion allowed, so they get their own short pass on the two TVs. Each card is frozen
+// halfway through its own animation (fully shown), measured against the edges of the screen and photographed.
+const pills = new Set();
+const insideScreen = () => (root, step) => {
+  const target = step ? root.querySelector(`.sting-card[data-step="${step}"]`) : root.querySelector('.phase-round');
+  if (!target) return { missing: true };
+  // The backdrop and bars are held at their own halfway point, the chosen card at its halfway point (fully
+  // shown), and the other cards at their start (not yet shown).
+  for (const animation of root.getAnimations({ subtree: true })) {
+    const timing = animation.effect.getComputedTiming(), owner = animation.effect.target;
+    const card = owner?.closest?.('.sting-card, .phase-round');
+    animation.pause();
+    animation.currentTime = card && card !== target ? 0 : timing.delay + timing.duration * 0.5;
+  }
+  const out = [];
+  for (const element of [target, ...target.querySelectorAll('*')]) {
+    if (![...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) && element !== target) continue;
+    const box = element.getBoundingClientRect();
+    const where = (element.className || element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) out.push('off the screen: ' + where);
+    else if (element.scrollWidth > element.clientWidth + 2 && getComputedStyle(element).overflowX !== 'visible') out.push('cut off: ' + where);
+  }
+  return { out, text: target.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) };
+};
+async function checkIntro(page, name) {
+  const sting = await page.waitForSelector('.show-sting[data-layout]', { timeout: 6000 }).catch(() => null);
+  if (!sting) return record(name, 'error', 'no title cards appeared when the game started');
+  const layout = await sting.getAttribute('data-layout').catch(() => 'gone');
+  for (const step of [1, 2, 3]) {
+    const report = await page.evaluate(([measure, step]) => { const root = document.querySelector('.show-sting'); return root ? new Function('return ' + measure)()(root, step) : { missing: true }; }, [insideScreen().toString(), step]);
+    // The cards step aside the moment the game moves on; a card that had already gone is not a layout problem.
+    if (report.missing) continue;
+    for (const item of report.out) record(`${name}-${layout}-${step}`, 'intro', item);
+    await page.screenshot({ path: `${out}/${name}-${layout}-${step}.png` });
+    manifest.push({ game: name.split('-')[1], screen: `${name}-${layout}-${step}`, phase: 'intro', stage: layout, text: report.text, files: [`${name}-${layout}-${step}`] });
+  }
+}
+async function checkPill(page, name) {
+  const pill = await page.waitForSelector('.phase-round', { timeout: 900 }).catch(() => null);
+  if (!pill) return;
+  const report = await page.evaluate(measure => { const root = document.querySelector('.phase-wipe'); return root ? new Function('return ' + measure)()(root, 0) : { missing: true }; }, insideScreen().toString());
+  if (report.missing) return;
+  for (const item of report.out) record(name, 'intro', item);
+  await page.screenshot({ path: `${out}/${name}.png` });
+  pills.add(name.split('-')[1]);
+  manifest.push({ game: name.split('-')[1], screen: name, phase: 'round pill', stage: '', text: report.text, files: [name] });
+}
+
+async function play(name, { motion = false } = {}) {
   const game = games[name], mode = game.mode ?? name;
   const log = (...words) => console.log(`[${name}]`, ...words);
   // Screens are numbered as they are met, so an earlier run's files would not line up with this one's.
-  for (const file of await readdir(out)) if (new RegExp(`^(sheet-)?${name}-(\\d\\d-|tv|phone)`).test(file)) await rm(`${out}/${file}`);
+  if (!motion) for (const file of await readdir(out)) if (new RegExp(`^(sheet-)?${name}-(\\d\\d-|tv|phone)`).test(file)) await rm(`${out}/${file}`);
   const settings = { ...queuedSettings(mode, 'club'), seconds: 0, autoReveal: false,
     // Every optional round timer is switched on, long enough never to run out here, so its clock is on screen.
-    phaseTimers: Object.fromEntries(timerFieldsFor(mode).filter(field => field.optional).map(field => [field.id, 180])), ...game.settings };
+    // (Not in the motion pass: the full-screen title cards only play while no clock is running.)
+    phaseTimers: motion ? {} : Object.fromEntries(timerFieldsFor(mode).filter(field => field.optional).map(field => [field.id, 180])), ...game.settings };
   if (Array.isArray(settings.count)) settings.count = settings.count[0];
   const created = await request('', { body: settings });
   if (created.status !== 201) return record(name, 'error', 'create ' + JSON.stringify(created.body));
@@ -409,7 +459,7 @@ async function play(name) {
   await pause(300);
   const contexts = [];
   const open = async (key, viewport, tv) => {
-    const context = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(tv ? {} : { isMobile: true, hasTouch: true }) });
+    const context = await browser.newContext({ viewport, reducedMotion: motion ? 'no-preference' : 'reduce', ...(tv ? {} : { isMobile: true, hasTouch: true }) });
     contexts.push(context);
     await context.addInitScript(({ code, key, tv }) => {
       sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: tv }));
@@ -424,6 +474,9 @@ async function play(name) {
   };
   const state = async key => (await request('/' + code, { key })).body;
   let s = await state(host);
+  // The motion pass has its TVs in the lobby first: the title cards only play for a screen that saw the game start.
+  const motionTvs = motion ? [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]] : [];
+  if (motion) await pause(1500);
   const started = await request('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion } });
   if (started.status !== 204) { connections.abort(); return record(name, 'error', 'start ' + JSON.stringify(started.body)); }
   let ps = await Promise.all(keys.map(state));
@@ -432,12 +485,13 @@ async function play(name) {
   const iA = Math.max(0, ps.findIndex(special));
   const iB = Math.max(0, ps.findIndex((p, i) => i !== iA && (game.ordinary ? game.ordinary(p) : !special(p))));
   const extras = game.extras?.(ps) ?? [];
-  const tvs = [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]];
-  const phones = [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320], iA], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390], iB]];
-  for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false), undefined, index]);
+  if (motion) await Promise.all(motionTvs.map(([size, page]) => checkIntro(page, `intro-${name}-${size}`)));
+  const tvs = motion ? motionTvs : [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]];
+  const phones = motion ? [] : [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320], iA], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390], iB]];
+  if (!motion) for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false), undefined, index]);
   await pause(1200);
 
-  const c = { name, mode, code, host, keys, iA, iB, memo: {}, step: 0,
+  const c = { name, mode, code, host, keys, iA, iB, memo: {}, step: 0, began: Date.now(),
     once(key) { if (c.memo['once:' + key]) return false; c.memo['once:' + key] = true; return true; },
     async post(path, key, body) { const reply = await request('/' + code + path, { key, body }); if (reply.status >= 400 && flags.includes('--verbose')) log(path, reply.status, JSON.stringify(reply.body), JSON.stringify(body)); return reply; },
     party: (seat, body) => c.post('/party', keys[seat], { game: c.s.game, index: c.s.index, ...body }),
@@ -463,6 +517,16 @@ async function play(name) {
     const stage = game.stage?.(s) ?? '';
     const roles = [seatFlags(ps[iA]), seatFlags(ps[iB])];
     const finished = s.phase === 'finished';
+    if (motion) {
+      // Play on only until the second round opens: that is when the round pill drops in.
+      if (finished || s.index >= 2 || c.step > 80 || Date.now() - c.began > 40000) break;
+      if (s.index !== c.memo.pillRound) { c.memo.pillRound = s.index; if (flags.includes('--verbose')) log('motion: round', s.index + 1, s.phase); if (s.index > 0) { await Promise.all(tvs.map(([size, page]) => checkPill(page, `pill-${name}-${size}`))); if (c.memo.pill = pills.has(name)) break; } }
+      // Let the title cards finish and each wipe play out, as a room would, before the next move.
+      if (c.step === 0) await pause(Math.max(0, 6200 - (Date.now() - c.began)));
+      await game.act(c);
+      await pause(800);
+      continue;
+    }
     const fresh = (device, view) => { const key = [s.phase, stage, view].join('|'); if (seenScreens.get(device).has(key)) return false; seenScreens.get(device).add(key); return true; };
     const wanted = finished || shots < (game.maxShots ?? 26) ? new Set(['tv', ...phones.map(([seat]) => seat)].filter(device => fresh(device, device === 'tv' ? '' : seatFlags(ps[phones.find(([seat]) => seat === device)[3]])))) : new Set();
     if (wanted.size) {
@@ -513,10 +577,10 @@ async function play(name) {
     if (stalls > 60) { record(name, 'error', 'stuck in ' + s.phase + ' (' + stage + ')'); break; }
     if (stalls > 3) await pause(500);
   }
-  if (s.phase !== 'finished') record(name, 'error', 'did not finish: ' + s.phase);
+  if (s.phase !== 'finished' && !motion) record(name, 'error', 'did not finish: ' + s.phase);
   connections.abort();
   for (const context of contexts) await context.close();
-  log('done:', shots, 'screens,', s.phase);
+  log(motion ? 'motion pass done' : 'done: ' + shots + ' screens, ' + s.phase);
 }
 
 // ---- Run ---------------------------------------------------------------------------------------------------
@@ -526,7 +590,8 @@ const started = Date.now();
 const queue = [...chosen];
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => {
   for (let name = queue.shift(); name; name = queue.shift()) {
-    try { await play(name); } catch (error) { record(name, 'error', error.stack ?? String(error)); }
+    if (!flags.includes('--motion-only')) try { await play(name); } catch (error) { record(name, 'error', error.stack ?? String(error)); }
+    if (!flags.includes('--no-motion')) try { await play(name, { motion: true }); } catch (error) { record('intro-' + name, 'error', error.stack ?? String(error)); }
   }
 }));
 await writeFile(`${out}/manifest.json`, JSON.stringify({ site, seconds: Math.round((Date.now() - started) / 1000), screens: manifest, accepted, problems }, null, 1));
@@ -537,7 +602,7 @@ if (sheets) {
   const page = await context.newPage();
   const { readFile } = await import('node:fs/promises');
   for (const name of chosen) {
-    const mine = manifest.filter(entry => entry.game === name);
+    const mine = manifest.filter(entry => entry.game === name && entry.phoneA);
     const kinds = [...new Set(mine.flatMap(entry => entry.files.map(file => file.slice(entry.screen.length + 1))))];
     for (const kind of kinds) {
       const cells = [];

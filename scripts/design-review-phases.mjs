@@ -6,6 +6,16 @@
 import { advance, api, finish, notes, only, open, pause, room, shot, shots, state } from './design-review-lib.mjs';
 
 const all = ['tv', 'tv1080', 'phone390', 'phone320', 'phoneland'];
+/** Writes worst-case text into matching elements and notes any container whose content no longer fits. */
+async function stress(pages, texts, container) {
+  for (const page of pages) {
+    const spill = await page.evaluate(({ texts, container }) => {
+      for (const [selector, value] of Object.entries(texts)) document.querySelectorAll(selector).forEach((element, index) => { element.textContent = Array.isArray(value) ? value[index % value.length] : value; });
+      return [...document.querySelectorAll(container)].filter(box => box.scrollHeight > box.clientHeight + 2 || box.scrollWidth > box.clientWidth + 2).length;
+    }, { texts, container });
+    if (spill) notes.push(`${page.label}: longest text does not fit inside ${container}`);
+  }
+}
 const close = async pages => { for (const page of pages) await page.context().close(); };
 let commands = 0;
 
@@ -52,13 +62,6 @@ async function gridGambit() {
   const game = await room('gridgambit');
   await advance(game);
   const turn = async () => { const s = await state(game); const seat = game.seats.find(player => player.id === s.party?.active?.id); return { s, seat }; };
-  const play = async (level, right) => {
-    let { s, seat } = await turn();
-    if (s.phase !== 'grid-pick') return;
-    const tile = s.party.board.flatMap(column => column.tiles).filter(tile => !tile.used).find(tile => tile.level === level) ?? s.party.board.flatMap(column => column.tiles).find(tile => !tile.used);
-    await api('/' + game.code + '/grid', { key: seat.key, body: { game: s.game, turn: s.party.turn, type: 'pick', tile: tile.id } });
-    return { seat, right };
-  };
   const pages = []; for (const size of ['tv', 'tv1080']) pages.push(await open(game, game.host, size));
   let { seat } = await turn();
   const waiting = game.seats.find(other => other.id !== seat.id);
@@ -68,14 +71,17 @@ async function gridGambit() {
   await shots([...pages, watcher], 'gridgambit-1-pick');
   for (const page of pages.slice(2)) await page.locator('[data-action="grid-topic"]').nth(1).tap().catch(error => notes.push('grid topic: ' + error.message.split('\n')[0]));
   await shots(pages.slice(2), 'gridgambit-2-values');
-  await pages[2].locator('[data-action="grid-pick"]:not([disabled])').nth(2).tap().catch(error => notes.push('grid pick: ' + error.message.split('\n')[0]));
+  await pages[2].locator('[data-action="grid-pick"]:visible:not([disabled])').nth(2).tap().catch(error => notes.push('grid pick: ' + error.message.split('\n')[0]));
   await pause(2500);
   await shots([...pages, watcher], 'gridgambit-3-question');
-  await pages[2].locator('[data-action="grid-answer"]').first().tap().catch(error => notes.push('grid answer: ' + error.message.split('\n')[0]));
+  // The longest prompt and answers in the catalogue, written into the live screen to check that nothing is cut off.
+  await stress(pages, { '.gg-questionset h1': 'Which Philadelphia Flyers goaltender in December 1987 became the first NHL goaltender to score by shooting the puck into the opposing net?',
+    '.gg-answer > span:nth-child(2)': ['Machine learning with artificial neural networks', 'Male and female flowers grow on separate plants', 'Double figures in three statistical categories', 'Pelle Lindbergh'] }, '.gg-body');
+  await shots(pages, 'gridgambit-3b-longest');
+  await pages[2].locator('[data-action="grid-answer"]:visible').first().tap().catch(error => notes.push('grid answer: ' + error.message.split('\n')[0]));
   await pause(2500);
   await shots([...pages, watcher], 'gridgambit-4-reveal');
   await close([...pages, watcher]);
-  void play;
 }
 
 const drivers = { colourcircuit: () => cardTable('colourcircuit'), relicriot: () => cardTable('relicriot'), gridgambit: gridGambit };

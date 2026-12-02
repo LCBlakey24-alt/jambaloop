@@ -339,6 +339,9 @@
   /* Each chip is as wide as its name and only shrinks when the row runs out of room, so a short name is never cut. */
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings li > span { min-width: 2.2em; }
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings li small { display: none; }
+  /* When the standings are too wide to share a row, the buttons stay up beside the heading and the standings take
+     the second row: two rows, not three, which gives every game's results about 45px more at 720p. */
+  body.playing .host-screen[data-phase="finished"] .night-panel .night-standings { order: 2; }
   /* The podium cards repeat the top of the ranking beside them; the TV keeps the ranking. */
   body.playing .host-screen[data-phase="finished"] .results .podium { display: none; }
   body.playing .host-screen[data-phase="finished"] .results { overflow: hidden; align-content: start; }

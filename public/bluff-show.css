@@ -169,6 +169,9 @@
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header {flex-wrap:nowrap;}
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   body.playing .immersive[data-mode="bluff"] .bluff-show-stage p.bluff-show-prompt {font-size:clamp(18px,2.8dvh,36px);}
+  /* The vote: the wall of who has voted is shorter, so the count beneath it is not sliced by the button row. */
+  body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall {margin-block:2px;gap:4px;}
+  body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall ul.face-wall {height:clamp(60px,9.5dvh,120px);}
   .host-screen .bluff-show-unmask {padding-block:8px;margin-top:6px;}
   .host-screen .bluff-show-unmask strong {font-size:clamp(26px,3.4vw,52px);}
   .host-screen .bluff-show-unmask .face {width:clamp(56px,6.4vw,92px);height:clamp(56px,6.4vw,92px);font-size:clamp(26px,3.2vw,44px);}
@@ -179,4 +182,8 @@
   .host-screen .bluff-show-titles div {padding:clamp(6px,1dvh,12px) 12px;align-content:start;}
   .host-screen .bluff-show-titles strong {font-size:clamp(16px,2.7dvh,30px);line-height:1.15;overflow-wrap:anywhere;}
   .host-screen .bluff-show-titles small {font-size:clamp(13px,1.9dvh,20px);}
+}
+/* On a 720p TV the winner's headline keeps to two lines, so the titles and replay buttons fit above the game-night strip. */
+@media (min-width:1000px) and (min-height:560px) and (max-height:820px) {
+  .game.host-screen[data-phase="finished"] .results .bluff-show-finale h1 {font-size:clamp(26px,4.6vh,60px);}
 }

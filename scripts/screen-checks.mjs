@@ -92,18 +92,23 @@ export async function inspectFocus(page) {
     const style = getComputedStyle(element);
     const look = { outline: style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth) || 0,
       all: [style.outlineStyle, style.outlineWidth, style.outlineColor, style.boxShadow, style.borderColor, style.backgroundColor].join('|') };
-    if (blur) { delete window.__focusProbe; return look; }
     const box = element.getBoundingClientRect();
-    window.__focusProbe = element;
-    element.blur();
-    return { ...look, where: (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 30),
-      onScreen: box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth };
+    // Measured on the second look: the TV's control bar slides in over the first few hundred milliseconds.
+    const onScreen = box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
+    if (blur) { delete window.__focusProbe; return { ...look, onScreen }; }
+    window.__focusProbe = window.__focusProbed = element;
+    return { ...look, where: (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) };
   }, blur);
   const focused = await read(false);
   if (!focused) return { none: true };
   await page.waitForTimeout(260);
-  const blurred = await read(true);
-  return { where: focused.where, onScreen: focused.onScreen, outline: focused.outline, ring: focused.outline >= 2 || blurred === null || focused.all !== blurred.all };
+  // Second look: where the control has settled; then let go of it and look a third time for the unfocused style.
+  const settled = await read(true);
+  if (!settled) return { none: true };
+  await page.evaluate(() => document.activeElement?.blur?.());
+  await page.waitForTimeout(260);
+  const blurred = await page.evaluate(() => { const element = window.__focusProbed; delete window.__focusProbed; if (!element?.isConnected) return null; const style = getComputedStyle(element); return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.boxShadow, style.borderColor, style.backgroundColor].join('|'); });
+  return { where: focused.where, onScreen: settled.onScreen, outline: focused.outline, ring: focused.outline >= 2 || blurred === null || focused.all !== blurred };
 }
 
 export const hasProblem = report => Boolean(report.sideways || report.overlaps.length || report.offscreen.length || report.clipped.length);

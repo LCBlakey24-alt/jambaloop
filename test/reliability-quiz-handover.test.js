@@ -51,7 +51,8 @@ async function startServer() {
     });
     return { lines, ready, last: () => lines.at(-1), close: () => request.destroy() };
   };
-  return { origin, call, live, warnings, stop: async () => { if (child.exitCode === null) { child.kill('SIGTERM'); await once(child, 'exit'); } } };
+  const stop = async (signal = 'SIGTERM') => { if (child.exitCode === null && child.signalCode === null) { child.kill(signal); await once(child, 'exit'); } };
+  return { origin, call, live, warnings, stop, crash: () => stop('SIGKILL') };
 }
 
 // The same room on whichever server currently has it.
@@ -292,4 +293,37 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
     assert.ok(back.opened >= before.opened + away - 300, 'the question\'s start moved on by the time away');
     assert.equal((await g.state(ada)).selection, 0);
   });
+});
+
+// Every screen ignores an update older than the one it is showing (public/app.js, `receive`). After a crash
+// the TV's copy can be a few seconds, and so a few updates, behind what the screens last saw. The restored
+// room's updates must still count as newer, or every screen stays frozen on a step the room is no longer at.
+test('after a crash the restored room is newer than anything a screen saw before, so no screen ignores it', async t => {
+  const first = await startServer();
+  t.after(() => first.stop());
+  const made = await first.call('', { body: { seenQuestions: [], mode: 'classic', category: 'mixed', count: 5, seconds: 0 } });
+  const keys = [];
+  for (const player of names) keys.push((await first.call('/' + made.body.code + '/join', { body: { name: player, seenQuestions: [] } })).body.key);
+  let g = roomOn(first, { ...made.body, keys });
+  assert.equal((await g.press()).status, 204);
+  const at = await g.state();
+  // The TV's last copy. Then the room moves on: four answers and the reveal, which every screen sees.
+  const copy = (await first.call('/' + g.code + '/keep', { key: g.host })).body;
+  for (const key of keys) assert.equal((await g.answer(key, 0, at)).status, 204);
+  assert.equal((await g.press(g.host, at)).status, 204);
+  const seen = await g.state(keys[0]);
+  assert.equal(seen.phase, 'reveal');
+  assert.ok(seen.revision > copy.revision, 'the screens are ahead of the copy');
+  // The server dies without handing over.
+  await first.crash();
+  const second = await startServer();
+  t.after(() => second.stop());
+  assert.equal((await second.call('/restore', { key: g.host, body: copy })).status, 201);
+  g = roomOn(second, g);
+  const back = await g.state(keys[0]);
+  assert.deepEqual([back.phase, back.index, back.answered], ['question', 0, 0], 'the room is back at the step in the copy');
+  assert.ok(back.revision > seen.revision, `the restored update (${back.revision}) must not look older than the last one seen (${seen.revision})`);
+  // The copy the TV is given next carries on from there too.
+  const next = (await second.call('/' + g.code + '/keep', { key: g.host })).body;
+  assert.ok(next.revision > copy.revision);
 });

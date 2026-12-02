@@ -360,7 +360,11 @@
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-head { grid-column: 1 / -1; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame { display: grid; place-items: center; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame canvas { max-height: 100%; width: auto; max-width: 100%; }
-  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-end { grid-column: 2; grid-row: 2 / span 3; overflow: auto; margin: 0; }
+  /* max-height: the phone layout's 210px cap also applied here, so the TV showed one player of four in the standings. */
+  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-end { grid-column: 2; grid-row: 2 / span 3; overflow: auto; margin: 0; max-height: none; }
+  /* The last drawing is a thumbnail here: the maker's mark wrapped across it, and three buttons overflowed their row. */
+  body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-watermark { display: none; }
+  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-actions { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished { min-height: 0; padding-block: clamp(8px, 1.4dvh, 18px); }
   body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-end .ranking { max-height: none; overflow: visible; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-head h1 { margin: 0; }

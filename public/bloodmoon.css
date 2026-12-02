@@ -367,3 +367,12 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   height: clamp(15px,2.4dvh,25px);
   font-size: clamp(8px,1.3dvh,14px);
 }
+
+/* 2 December 2026, 720p TVs. The village board was a fixed 55% of the screen, so with a three-line introduction
+   "Start the first night" was cut off at the bottom edge. On a short screen the board gives up a little height. */
+@media (min-width: 900px) and (max-height: 800px) {
+  .game.host-screen[data-mode="bloodmoon"] .blood-stage { height: clamp(14rem, 45dvh, 44rem); }
+  /* Final screen: one line of verdict and tighter role cards, so the replay buttons stay on screen above the game-night strip. */
+  .game.host-screen[data-mode="bloodmoon"] .blood-finished .blood-head p { max-width: none; }
+  .game.host-screen[data-mode="bloodmoon"] .blood-finished .blood-seat { min-height: 0; padding-block: .45rem; gap: .25rem; }
+}

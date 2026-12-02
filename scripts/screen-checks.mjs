@@ -67,7 +67,8 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
     const cut = [...game.querySelectorAll('*')].filter(element => {
       if (element.scrollHeight <= element.clientHeight + 6 || element.clientHeight < 24) return false;
       const style = getComputedStyle(element);
-      if (!['hidden', 'clip'].includes(style.overflowY) || style.webkitLineClamp !== 'none' || style.position === 'fixed') return false;
+      // Nobody scrolls a TV, so a scrolling box that holds more than it shows has cut its contents off there too.
+      if (!['hidden', 'clip', ...(kind === 'tv' ? ['auto', 'scroll'] : [])].includes(style.overflowY) || style.webkitLineClamp !== 'none' || style.position === 'fixed') return false;
       return visible(element) && shown(element) && onScreen(element.getBoundingClientRect()) && element.textContent.trim().length > 0;
     }).filter((element, index, all) => !all.some(other => other !== element && element.contains(other)))
       .map(element => ({ where: name(element), over: element.scrollHeight - element.clientHeight }));

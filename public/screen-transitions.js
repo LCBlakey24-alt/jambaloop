@@ -1,6 +1,7 @@
 // Incoming content only: never retain a picture or a copy of the previous
 // screen. Private briefs and answers leave the DOM as soon as the view changes.
 import {prefersReducedMotion} from './motion.js';
+import {phaseKind, signatureOf} from './phase-motion.js';
 
 /** Stable presentation identity, deliberately independent of room revision,
  * presence, answer counts, scores, clocks and unsubmitted phone drafts. */
@@ -77,6 +78,25 @@ function gameTargets(root, state, {host = false} = {}) {
   return [main];
 }
 
+/** How long each entrance runs. screen-transitions.css uses the same numbers. */
+export const entranceDurations = Object.freeze({content:260, navigation:300, card:240, reveal:300, scores:320, results:340, option:220});
+export const OPTION_STAGGER = 40;
+const WINDOW = 340;
+const kindEntrances = ['reveal', 'scores', 'results'];
+const controlRows = '.actions, .round-footer, .captain-controls, .game-controls, .so-close-reveal-actions, .power-bar';
+
+/** The choices a new prompt offers: the first group of two to eight sibling
+ * buttons or answer tiles. They follow the prompt in, by position only. */
+function optionsOf(element) {
+  for (const option of element.querySelectorAll('button, .answer')) {
+    const parent = option.parentElement;
+    if (!parent || parent.closest(controlRows) || option.matches(protectedSurface) || option.querySelector(protectedSurface)) continue;
+    const group = [...parent.children].filter(child => child.matches('button, .answer') && child.getClientRects().length);
+    if (group.length >= 2 && group.length <= 8) return group;
+  }
+  return [];
+}
+
 /** The controller only marks existing nodes. It never changes focus, input
  * values, scroll, disabled state, canvas ownership or the timing of an action. */
 export function createScreenTransitions({
@@ -102,7 +122,8 @@ export function createScreenTransitions({
     }
     element.removeAttribute('data-screen-enter');
     element.removeAttribute('data-screen-cycle');
-    element.style.removeProperty('--screen-elapsed');
+    for (const property of ['--screen-elapsed', '--screen-order', '--screen-x', '--screen-y', '--screen-scale', '--screen-rotate'])
+      element.style.removeProperty(property);
     // Keep the owned surface marker on this DOM node. Removing it would restart
     // the older generic panel entrance after our short entrance has finished.
     running.delete(element);
@@ -115,7 +136,30 @@ export function createScreenTransitions({
   }
   mediaQuery?.addEventListener?.('change', preferenceChanged);
 
-  function arrive(root, key, candidates, kind = 'content') {
+  function mark(root, element, entrance, elapsed, order = 0) {
+    // Replace only the old broad panel-swing on this content's ancestors.
+    // Dedicated answer, wheel, dice, drawing and race animations are retained.
+    for (let parent = element; parent && parent !== root; parent = parent.parentElement) {
+      if (styleOf(parent).animationName?.split(',').some(name => name.trim() === 'panel-swing')) {
+        parent.setAttribute('data-screen-motion', 'surface');
+      }
+    }
+    element.setAttribute('data-screen-motion', entrance === 'option' ? 'option' : 'content');
+    element.style.setProperty('--screen-elapsed', `${-elapsed}ms`);
+    if (order) element.style.setProperty('--screen-order', String(order));
+    element.setAttribute('data-screen-cycle', String(cycle));
+    element.setAttribute('data-screen-enter', entrance);
+    const done = event => {
+      if (event.target === element && event.animationName?.startsWith('screen-')) finish(element);
+    };
+    running.set(element, done);
+    element.addEventListener('animationend', done);
+    element.addEventListener('animationcancel', done);
+  }
+
+  // `flavour` is the game's own settle on the TV ({enter:[x, y, scale, rotate]})
+  // and the kind of moment. Phones pass no `enter` and keep the calm default.
+  function arrive(root, key, candidates, kind = 'content', flavour = {}) {
     const changed = key !== previousKey;
     const replaced = [...running.keys()].some(element => !element.isConnected);
     // A fast SSE update and its HTTP acknowledgement can replace a new card
@@ -130,41 +174,40 @@ export function createScreenTransitions({
     } else if (!replaced) return 0;
     if (reducedMotion() || mediaQuery?.matches) return 0;
     const elapsed = changed ? 0 : Math.max(0, now() - started);
-    if (elapsed >= 300) return 0;
+    if (elapsed >= WINDOW) return 0;
     const selected = (typeof candidates === 'function' ? candidates() : candidates).filter(element =>
       element.isConnected && element.getClientRects().length && !element.closest('[hidden]') &&
       !element.matches(protectedSurface) && !element.querySelector(protectedSurface));
     const targets = selected.filter(element => !selected.some(parent => parent !== element && parent.contains(element)));
     let entered = 0;
     for (const element of targets) {
-      const entrance = element.matches('.bank-card') ? 'card' : kind;
-      const duration = entrance === 'card' ? 240 : entrance === 'navigation' ? 300 : 260;
-      if (running.has(element) || elapsed >= duration) continue;
-      // Replace only the old broad panel-swing on this content's ancestors.
-      // Dedicated answer, wheel, dice, drawing and race animations are retained.
-      for (let parent = element; parent && parent !== root; parent = parent.parentElement) {
-        if (styleOf(parent).animationName?.split(',').some(name => name.trim() === 'panel-swing')) {
-          parent.setAttribute('data-screen-motion', 'surface');
-        }
+      const entrance = element.matches('.bank-card') ? 'card'
+        : kind === 'content' && kindEntrances.includes(flavour.kind) ? flavour.kind : kind;
+      if (running.has(element) || elapsed >= entranceDurations[entrance]) continue;
+      mark(root, element, entrance, elapsed);
+      if (flavour.enter && entrance === 'content') {
+        const [x, y, scale, rotate] = flavour.enter;
+        element.style.setProperty('--screen-x', x + 'px');
+        element.style.setProperty('--screen-y', y + 'px');
+        element.style.setProperty('--screen-scale', String(scale));
+        element.style.setProperty('--screen-rotate', rotate + 'deg');
       }
-      element.setAttribute('data-screen-motion', 'content');
-      element.style.setProperty('--screen-elapsed', `${-elapsed}ms`);
-      element.setAttribute('data-screen-cycle', String(cycle));
-      element.setAttribute('data-screen-enter', entrance);
-      const done = event => {
-        if (event.target === element && event.animationName?.startsWith('screen-')) finish(element);
-      };
-      running.set(element, done);
-      element.addEventListener('animationend', done);
-      element.addEventListener('animationcancel', done);
       entered++;
+      // A new prompt stages its choices just behind it. Position only: every
+      // choice is fully visible and tappable from the first frame.
+      if (entrance !== 'content' || flavour.kind !== 'prompt') continue;
+      optionsOf(element).forEach((option, order) => {
+        if (running.has(option) || elapsed >= entranceDurations.option + order * OPTION_STAGGER) return;
+        mark(root, option, 'option', elapsed, order);
+      });
     }
     return entered;
   }
 
   return {
     game(root, state, options = {}) {
-      return arrive(root, gameScreenKey(state, options), () => gameTargets(root, state, options));
+      return arrive(root, gameScreenKey(state, options), () => gameTargets(root, state, options), 'content',
+        {kind:phaseKind(state.phase), enter:options.host ? signatureOf(state.mode).enter : null});
     },
     home(root, options = {}) {
       const selector = options.tab === 'topics' ? '#category-list'

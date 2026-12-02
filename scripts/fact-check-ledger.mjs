@@ -16,6 +16,10 @@
 //              has recorded checking, or it has no source and was added or
 //              changed after the library review
 //
+// A row re-read on 1-2 December against Wikipedia only, or from knowledge only,
+// keeps its class; the summary counts those reads separately. --before shows
+// the ledger as it stood before that fact-check.
+//
 // This is a provenance ledger. It does not judge whether an answer is right.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
@@ -64,7 +68,7 @@ import {rareReviewedNovember30} from '../rare-find-reviewed-2026-11-30.js';
 import {rareHardNovember30} from '../rare-find-hard-2026-11-30.js';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {timeSensitiveRecheck} from '../time-sensitive-recheck-2026-12-01.js';
-import {factCheckDecember1} from '../fact-check-2026-12-01.js';
+import {factCheckDecember2} from '../fact-check-2026-12-02.js';
 
 export const libraryReviewDate = '2026-11-27';
 const baselinePath = new URL('../docs/fact-check/library-review-2026-11-27.json', import.meta.url);
@@ -206,16 +210,16 @@ function readBaseline() {
 }
 
 /** The ledger: one entry per live factual row, with provenance and class. */
-export function buildLedger({baseline = readBaseline()} = {}) {
+export function buildLedger({baseline = readBaseline(), withFactCheck = true} = {}) {
   const timeSensitive = new Map(timeSensitiveRecheck.entries.map(entry => [`${entry.bank}:${entry.prompt}`, entry]));
-  const today = new Map(factCheckDecember1.entries.map(entry => [`${entry.game}:${entry.prompt}`, entry]));
+  const today = new Map((withFactCheck ? factCheckDecember2.entries : []).map(entry => [`${entry.game}\t${entry.prompt}\t${entry.answer}`, entry]));
   const game = row => row.game === 'rare-panel' ? 'rare' : row.game;
   return liveFactRows().map(row => {
     const {record} = row;
     const urls = urlsOf(record);
     const official = urls.filter(url => !isWikipedia(url));
     const recheck = timeSensitive.get(`${game(row)}:${row.prompt}`) ?? timeSensitive.get(`${game(row)}:${row.prompt.replace(/ \[[^\]]+\]$/, '')}`);
-    const checked = today.get(`${row.game}:${row.prompt}`);
+    const checked = today.get(`${row.game}\t${row.prompt}\t${row.answer}`);
     const reviewedThen = baseline.has(row.key);
     let status = record?.status ?? (record && dateOf(record) ? 'reviewed' : record ? 'sourced' : 'unsourced');
     let checkDate = dateOf(record);
@@ -239,17 +243,18 @@ export function buildLedger({baseline = readBaseline()} = {}) {
       klass = 'official'; why = `time-sensitive-${recheck.method}`;
       checkDate = recheck.asOf; source = [recheck.source]; status = 'rechecked';
     }
-    // Today's fact-check: a page read today, or a definition worked through by hand.
+    // The 1-2 December fact-check: an official page read, or a definition worked through by hand.
+    // A Wikipedia-only or knowledge-only read is recorded but does not change the class.
     if (checked && (checked.method === 'fetched' || checked.method === 'definition')) {
       klass = 'official'; why = `fact-check-${checked.method}`;
-      checkDate = factCheckDecember1.checkedOn; status = 'rechecked';
-      if (checked.source) source = [checked.source].flat();
+      checkDate = factCheckDecember2.checkedOn; status = 'rechecked';
+      if (checked.sources.length) source = checked.sources;
     }
     return {
       id: record?.id ?? questionHistoryId(row.prompt), game: row.game, format: row.format, categories: row.categories,
       bank: row.file, prompt: row.prompt, answer: row.answer, status, checkDate, source, class: klass, why,
       mayChange: record?.mayChange === true || Boolean(recheck), asOf: record?.asOf ?? recheck?.asOf ?? null,
-      standing: recheck?.method === 'standing', readToday: checked?.method ?? null, sampled: checked?.sample === true,
+      standing: recheck?.method === 'standing', readToday: checked?.method ?? null, sampled: checked?.groups.includes('sample') === true,
     };
   });
 }
@@ -274,7 +279,7 @@ export function summarise(ledger) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const only = args.includes('--class') ? args[args.indexOf('--class') + 1] : null;
-  const ledger = buildLedger().filter(row => !only || row.class === only);
+  const ledger = buildLedger({withFactCheck: !args.includes('--before')}).filter(row => !only || row.class === only);
   if (args.includes('--json')) {
     console.log(JSON.stringify(ledger, null, 1));
   } else if (args.includes('--rows')) {
@@ -292,7 +297,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const [reason, total] of Object.entries(summary.byReason).sort()) console.log(`  ${reason}: ${total}`);
     console.log('\nBy game:');
     for (const [name, total] of Object.entries(summary.byGame)) console.log(`  ${name}: ${total}`);
-    if (Object.keys(summary.readToday).length) console.log('\nRead on 1 December 2026:', JSON.stringify(summary.readToday));
+    if (Object.keys(summary.readToday).length) console.log('\nRe-checked on 1-2 December 2026, by method:', JSON.stringify(summary.readToday));
     console.log('\nBy bank (rows / official / library / weak):');
     for (const [bank, totals] of Object.entries(summary.byBank)) {
       console.log(`  ${bank.padEnd(40)} ${String(totals.rows).padStart(5)} ${String(totals.official).padStart(5)} ${String(totals.library).padStart(5)} ${String(totals.weak).padStart(5)}`);

@@ -945,6 +945,15 @@ app.post('/api/rooms/:code/join', (req, res) => {
   }
   const nameIssue = textSafetyIssue(name);
   if (nameIssue) return res.status(400).json({error: 'Please choose a different nickname.', code: nameIssue.code});
+  // A join can be accepted here while its reply is lost on the way back to the phone. The phone sends a
+  // random id of its own with each join; the same id and name again is that same join, so it is given its
+  // seat back instead of "That nickname is taken" and a second, empty seat. The id never leaves the server.
+  const attempt = typeof req.body?.attempt === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(req.body.attempt) ? req.body.attempt : undefined;
+  const seated = attempt === undefined ? undefined : room.joinAttempts?.get(attempt);
+  if (seated !== undefined && (room.players.get(seated) ?? room.waiting.get(seated))?.name === name) {
+    touchPlayer(room, seated);
+    return res.status(201).json({ key: seated });
+  }
   if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch.
   if (room.players.size + room.waiting.size >= maximumPlayers(room.mode)) return res.status(409).json({ error: 'This room is full.' });
@@ -973,6 +982,7 @@ app.post('/api/rooms/:code/join', (req, res) => {
     room.players.set(key, player);
     room.captain ??= key;
   } else room.waiting.set(key, player);
+  if (attempt !== undefined) (room.joinAttempts ??= new Map()).set(attempt, key);
   // A new unconfirmed entrant to a family room invalidates any previous group
   // declaration before grown-up prompts can next be selected or loaded.
   if (req.body?.adultConfirmed !== true && room.contentSafetyState) room.contentSafetyState.adultConfirmed = false;

@@ -37,6 +37,21 @@ test('the circle seats everyone, marks the holder and shows no question', () => 
   assert.match(html, /1 successful pass</);
 });
 
+test('crowded kitchens keep every place and only request the current holder’s portrait', () => {
+  for (const count of [20, 21, 30, 300]) {
+    const seats = Array.from({length:count}, (_, i) => ({id:String(i), name:`Cook ${i}`}));
+    let portraits = 0;
+    const view = potatoCircleView({holder:seats.at(-1), seats, passes:6}, escape, seat => {
+      portraits++;
+      return avatar(seat);
+    });
+    assert.equal(portraits, count > 20 ? 1 : count);
+    assert.equal(view.match(/class="potato-seat[ "]/g).length, count);
+    assert.match(view, new RegExp(`Cook ${count - 1} has the potato`));
+    if (count > 20) assert.match(view, new RegExp(`6 successful passes · ${count} players`));
+  }
+});
+
 test('the server sends stable seats; the jump and tick respect reduced motion and opt-in sound', () => {
   const party = readFileSync(new URL('../party-games.js', import.meta.url), 'utf8');
   assert.match(party, /seats: \[\.\.\.players\.entries\(\)\]\.map/);

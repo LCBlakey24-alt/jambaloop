@@ -229,6 +229,7 @@ function rankings(rows, owners, phase) {
     }
     if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
     const rank = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : offset + index + 1;
+    item.classList.toggle('heat-winner', Boolean(row.finished && rank === 1));
     text(item.children[0], phase === 'lobby' ? '' : String(rank));
     text(item.children[2], owners.get(row.id) ?? marble.name);
     const result = phase === 'lobby' ? marble.name : row.finished ? (row.finish / 1000).toFixed(2) + ' s' : Math.floor(row.progress * 100) + '%';

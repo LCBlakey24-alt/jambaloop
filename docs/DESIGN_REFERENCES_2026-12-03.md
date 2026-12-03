@@ -10,6 +10,12 @@ The shelf, television and phone serve different audiences. The shelf helps a gro
 | TV composition and focus | Check artwork and copy from sofa distance. Keep essential controls within a safe area and show a persistent focus outline as the remote moves. Let image backgrounds reach the edge. | A focus indicator clipped by a card, or an action whose top edge shows but whose name is hidden. | [Amazon Fire TV overscan and focus illustrations](https://developer.amazon.com/docs/fire-tv/design-and-user-experience-guidelines) · [Android TV focus examples](https://developer.android.com/design/ui/tv/guides/styles/focus-system) |
 | Transitions and feedback | Use expressive motion for opening a show or celebrating a result. Keep ordinary selection feedback quick. Animate transforms and opacity where practical and keep reduced-motion gameplay complete. | A decorative transition delaying the next answer, or an idle scene repainting continuously. | [IBM Carbon motion demonstrations](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) · [web.dev animation performance examples](https://web.dev/articles/animations-guide) |
 
+## Places to browse designs
+
+- For game inspiration, filter GameScreenDB by **HUD** to compare what stays visible during play, then by **Tutorial** to compare how the next action is taught. A good Jambaloop exercise is to sketch the same private phone turn in both arrangements and see which one a new player can use first. [GameScreenDB and its category guide](https://gamescreendb.com/about)
+- For the shelf, the U.S. Web Design System shows multiple real card layouts with images, headings and actions. Compare how much vertical room each gives its primary button on a narrow screen. [Card examples and guidance](https://designsystem.digital.gov/components/card/)
+- Compare those examples with the original Jambaloop results. Each page of the review places a game's shelf tile, TV and phone next to each other. [All 31 games](previews/visual-review-2026-12-03/game-visual-review.pdf) · [TV opening titles](previews/visual-review-2026-12-03/tv-opening-cards.webp)
+
 ## Measurements to use when reviewing a change
 
 - W3C sets an AA minimum of **4.5∶1 for ordinary text** and **3∶1 for large text**, subject to the exceptions in the criterion. Check real text on the darkest and lightest parts it can actually cover. [W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum)

@@ -45,6 +45,7 @@ on:
       - 'public/mobile-deck.js'
       - 'public/install-app.js'
       - 'public/brand-intro*'
+      - 'public/opening-entry.js'
       - 'scripts/entry-polish-browser.mjs'
       - 'public/play-controls*'
       - 'settings-options.js'

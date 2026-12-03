@@ -25,6 +25,8 @@ dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.fil
 .guide-cinema > .film-player { height:100%; }
 .guide-cinema .film-screen { flex:1; overflow:hidden; }
 .guide-cinema .film-screen video { height:100%; max-height:none; margin:0; object-fit:contain; }
+.guide-cinema .film-room-join { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+@media (max-width:760px) { .film-room-join image { display:none; } }
 .guide-cinema .guide-head { flex-wrap:wrap; }
 .guide-cinema .guide-head strong { min-width:0; overflow-wrap:anywhere; }
 .mode-explainer .film-screen video { margin:0; border-radius:0; }
@@ -39,3 +41,39 @@ dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.fil
   .guide-cinema .guide-head strong { flex-basis:100%; }
   .guide-cinema .guide-head .button { flex:1; margin:0; }
 }
+
+/* The platform guide sits beside the game briefings. Its player keeps the same
+   picture, caption and recovery controls on the handheld and television. */
+#dialog.site-guide-dialog { width:min(960px, calc(100vw - 32px)); max-height:calc(100dvh - 24px); }
+#dialog.site-guide-dialog .dialog-inner { background:#131a33; color:#f5f7ff; }
+.site-guide { display:grid; gap:12px; text-align:left; }
+.site-guide header { padding-right:40px; }
+.site-guide header h2 { margin:0; color:#fff; font:800 clamp(24px,3.5vw,42px)/1.04 'House Sans',system-ui,sans-serif; letter-spacing:-.035em; }
+.site-guide header p { margin:5px 0 0; color:#c4cfe2; }
+.site-guide .film-player { overflow:hidden; border:1px solid #344663; border-radius:12px; background:#080b13; }
+.site-guide .film-screen { display:grid; place-items:center; }
+.site-guide .film-screen video { width:100%; height:min(47vh, 52vw); height:min(47dvh, 52vw); margin:0; object-fit:contain; }
+.site-guide .film-controls [data-film-play] { display:none; }
+.site-guide-actions { display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 15px; align-items:start; }
+.site-guide-play, .site-guide-steps summary, .site-guide footer :is(a,button) { min-height:44px; }
+.site-guide-steps summary { display:list-item; width:fit-content; padding:12px 4px; color:#86eedc; font-weight:750; cursor:pointer; }
+.site-guide-steps ol { margin:0; padding-left:1.4em; }
+.site-guide-steps li { margin:0 0 .5em; line-height:1.4; color:#e4eafa; }
+.site-guide footer { display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px; border-top:1px solid #35415f; }
+.site-guide footer :is(a,button) { display:inline-flex; align-items:center; padding:0; color:#bfd1e6; font:600 14px/1.25 'House Sans',system-ui,sans-serif; text-decoration:underline; text-underline-offset:3px; }
+.site-guide :is(button,a,summary,input):focus-visible { outline:3px solid #ffbd43; outline-offset:2px; }
+.phone-home-links { display:flex; justify-content:center; flex-wrap:wrap; }
+@media (max-width:760px) {
+  #dialog.site-guide-dialog { width:calc(100vw - 12px); }
+  .site-guide { gap:10px; }
+  .site-guide .film-screen video { height:auto; aspect-ratio:16 / 9; max-height:46dvh; }
+  .site-guide-actions { grid-template-columns:1fr 1fr; }
+  .site-guide-actions:has(.site-guide-steps[open]) { grid-template-columns:1fr; }
+}
+#dialog.site-guide-dialog .dialog-inner > .icon-button {
+  width:44px; height:44px; min-height:44px; display:grid; place-items:center;
+  border:1px solid #72819c; border-radius:50%; background:#22304a;
+}
+#dialog.site-guide-dialog .dialog-inner > .icon-button img { width:20px; height:20px; filter:brightness(0) invert(1); }
+#dialog.site-guide-dialog .dialog-inner > .icon-button:focus-visible { outline:3px solid #ffbd43; outline-offset:2px; }
+#dialog.site-guide-dialog #dialog-content .site-guide-play { min-height:44px; }

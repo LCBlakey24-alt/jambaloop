@@ -1,4 +1,4 @@
-// Real fresh starts and QR joins: a skippable publisher ident must never block
+// Real fresh starts and QR joins: a skippable Jambaloop opening must never block
 // an invitation or resume, and installing must remain optional after joining.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -32,36 +32,89 @@ await mkdir('browser-screenshots', {recursive:true});
 try {
   const television = await browser.newContext({viewport:{width:1280,height:720}});
   const tv = await pageOf(television);
-  await tv.goto(site + '/?tv', {waitUntil:'domcontentloaded'});
+  // A slow TV may receive the static page long before the main game modules.
+  // Hold app.js across first paint and even across Skip to exercise that path.
+  await tv.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.brand-intro[open]')) return;
+      window.__openingAt = performance.now();
+      observer.disconnect();
+    });
+    observer.observe(document, {childList:true, subtree:true});
+  });
+  let releaseApp;
+  const appHeld = new Promise(resolve => { releaseApp = resolve; });
+  await tv.route('**/app.js', async route => { await appHeld; await route.continue(); });
+  await tv.goto(site + '/?tv&intro=1', {waitUntil:'commit'});
   const intro = tv.locator('dialog.brand-intro[open]');
   await intro.waitFor();
-  assert.match(await intro.innerText(), /Rookie Quest/i);
+  await tv.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
+  assert.ok(await tv.evaluate(() => window.__openingAt <= performance.getEntriesByName('first-contentful-paint')[0].startTime + 1),
+    'the title was open by the first contentful paint');
+  assert.ok(await intro.evaluate(panel => panel.contains(document.elementFromPoint(90, 20))),
+    'the opening covers the static header while the main app is still downloading');
+  assert.match(await intro.innerText(), /Rookie Quest Games/i);
   assert.equal(await intro.locator('video,audio').count(), 0, 'the ident needs no autoplay media');
   assert.equal(await intro.locator('button').evaluate(button => button === document.activeElement), true,
     'the remote can skip immediately');
+  assert.ok(await intro.locator('button').evaluate(button => {
+    const {right, bottom} = button.getBoundingClientRect();
+    return right + 8 <= innerWidth * .95 && bottom + 8 <= innerHeight * .95;
+  }), 'the Skip control and its focus ring remain inside the 5% TV safe area');
   await intro.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
-  // Capture the complete lockup, not an arbitrary first frame of its brief fade.
-  await tv.screenshot({path:'browser-screenshots/rookie-quest-opening-tv.png', animations:'disabled'});
+  const mark = intro.getByRole('img', {name:'Jambaloop'});
+  assert.equal(await mark.getAttribute('src'), '/branding/jambaloop-logo-white.webp', 'show the full official lockup');
+  // Park the real opening on its title hold. Fast-forwarding every animation
+  // would capture the final dissolve into the shelf.
+  await intro.evaluate(panel => panel.getAnimations({subtree:true}).forEach(animation => {
+    animation.pause();
+    animation.currentTime = 1500;
+  }));
+  await tv.screenshot({path:'browser-screenshots/jambaloop-opening-tv.png'});
   await tv.keyboard.press('Enter');
   await intro.waitFor({state:'detached'});
-  await tv.reload({waitUntil:'load'});
+  releaseApp();
+  await tv.waitForLoadState('domcontentloaded');
+  await tv.locator('.carousel-card[aria-current="true"]').waitFor();
+  assert.equal(await tv.locator('.brand-intro').count(), 0, 'app startup cannot replay the dismissed opening');
+  await tv.goto(site + '/?tv', {waitUntil:'load'});
   assert.equal(await tv.locator('.brand-intro').count(), 0, 'ordinary reload does not repeat the ident');
   assert.equal(await tv.locator('.install-offer').count(), 0, 'the TV gets no phone install offer');
   await television.close();
 
   const desktopContext = await browser.newContext({viewport:{width:1280,height:720}});
   const desktop = await pageOf(desktopContext);
-  await desktop.goto(site, {waitUntil:'domcontentloaded'});
+  await desktop.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
+  await desktop.locator('.brand-intro').waitFor({state:'detached'});
+  // Exercise remote isolation with the shelf fully initialised even on slow CI.
+  await desktop.evaluate(async () => { (await import('/brand-intro.js')).showBrandIntro(); });
   await desktop.locator('dialog.brand-intro[open]').waitFor();
   const initialGame = await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
   await desktop.keyboard.press('ArrowRight');
   assert.equal(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
-    'keyboard input cannot turn the shelf behind the publisher ident');
+    'keyboard input cannot turn the shelf behind the Jambaloop opening');
   await desktop.keyboard.press('Escape');
   await desktop.locator('.brand-intro').waitFor({state:'detached'});
   await desktop.keyboard.press('ArrowRight');
   assert.notEqual(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
     'the shelf is immediately usable after dismissing the ident');
+  const missingMark = await pageOf(desktopContext);
+  await missingMark.addInitScript(() => {
+    document.addEventListener('error', event => {
+      if (event.target.matches?.('.brand-intro-wordmark')) {
+        setTimeout(() => { window.__failedMarkDismissed = !document.querySelector('.brand-intro'); }, 0);
+      }
+    }, true);
+  });
+  await missingMark.route('**/branding/jambaloop-logo-white.webp', route => route.abort());
+  await missingMark.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
+  await missingMark.waitForFunction(() => window.__failedMarkDismissed);
+  await missingMark.locator('.carousel-card[aria-current="true"]').waitFor();
+  const missingOpening = await pageOf(desktopContext);
+  await missingOpening.route('**/opening-entry.js', route => route.abort());
+  await missingOpening.goto(site, {waitUntil:'domcontentloaded'});
+  await missingOpening.locator('.carousel-card[aria-current="true"]').waitFor();
+  assert.equal(await missingOpening.locator('.brand-intro').count(), 0, 'the app also boots if the optional opening module fails');
   await desktopContext.close();
 
   const reduced = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
@@ -91,7 +144,7 @@ try {
     const phone = await pageOf(context);
     await phone.goto(site + '/?join=' + room.code, {waitUntil:'domcontentloaded'});
     await phone.locator('#join-form').waitFor();
-    assert.equal(await phone.locator('.brand-intro').count(), 0, 'QR invitation bypasses the publisher ident');
+    assert.equal(await phone.locator('.brand-intro').count(), 0, 'QR invitation bypasses the Jambaloop opening');
     assert.equal(await phone.locator('#join-room-code').inputValue(), room.code);
     const nameInput = phone.locator('#join-player-name');
     assert.ok(await nameInput.evaluate(input => parseFloat(getComputedStyle(input).fontSize) >= 16),

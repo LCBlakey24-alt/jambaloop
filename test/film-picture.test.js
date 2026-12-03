@@ -22,9 +22,13 @@ test('every published film has a modest timeline of reproducible original stills
   // More or Less's old master/stills remain archived, but its revised rules
   // retire it from the published film list until a matching take is available.
   assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome', 'moreless'].sort());
+  const welcomeShots = JSON.parse(readFileSync(new URL('../scripts/welcome-film/shots.json', import.meta.url)));
+  assert.deepEqual(filmPictures.welcome.frames.map(([start]) => start), welcomeShots.map(([start]) => start));
   const files = new Set();
   for (const [mode, entry] of Object.entries(filmPictures)) {
-    assert.ok(entry.duration > 0 && entry.frames.length >= 5 && entry.frames.length <= 10, mode);
+    // The longer site tour covers room setup, player controls and continuation in 13 chapters.
+    const maxFrames = mode === 'welcome' ? 13 : 10;
+    assert.ok(entry.duration > 0 && entry.frames.length >= 5 && entry.frames.length <= maxFrames, mode);
     assert.equal(entry.frames[0][0], 0, mode);
     const movie = readFileSync(new URL(`../public/videos/${mode}.mp4`, import.meta.url));
     assert.equal(createHash('sha256').update(movie).digest('hex'), entry.sha256, mode + ' stills need rebuilding after the film changes');

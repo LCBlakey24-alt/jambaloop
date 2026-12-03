@@ -56,38 +56,59 @@
     "scene": "captain"
   },
   {
+    "speaker": "max",
+    "text": "Your host sets the length, question formats, and scoring before the game.",
+    "start": 32.67,
+    "end": 37.75,
+    "scene": "settings"
+  },
+  {
     "speaker": "poppy",
     "text": "Questions pop up on the TV, and you answer on your phone. Quick AND correct scores best.",
-    "start": 32.67,
-    "end": 39.19,
+    "start": 37.75,
+    "end": 44.27,
     "scene": "play"
   },
   {
     "speaker": "max",
+    "text": "The reveal shows the answer. The leaderboard returns at the interval your host picked.",
+    "start": 44.27,
+    "end": 50.15,
+    "scene": "reveal"
+  },
+  {
+    "speaker": "max",
+    "text": "Highest score wins. Pace breaks ties. Still level? A shared victory.",
+    "start": 50.15,
+    "end": 54.84,
+    "scene": "winner"
+  },
+  {
+    "speaker": "max",
     "text": "We've got quizzes, races, drawing, bluffing... and a potato that will NOT stop ticking.",
-    "start": 39.19,
-    "end": 46.81,
+    "start": 54.84,
+    "end": 62.46,
     "scene": "shows"
   },
   {
     "speaker": "poppy",
     "text": "Every game has its own look, and we'll explain each one before you play.",
-    "start": 46.81,
-    "end": 51.7,
+    "start": 62.46,
+    "end": 67.35,
     "scene": "shows"
   },
   {
     "speaker": "max",
     "text": "Right, that's quite enough from us. Captain... over to you!",
-    "start": 51.7,
-    "end": 56.15,
+    "start": 71.35,
+    "end": 75.8,
     "scene": "ready"
   },
   {
     "speaker": "poppy",
     "text": "Let's PLAY!",
-    "start": 56.15,
-    "end": 57.56,
+    "start": 75.8,
+    "end": 77.21,
     "scene": "ready"
   }
 ]

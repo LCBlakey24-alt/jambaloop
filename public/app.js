@@ -11,7 +11,6 @@ import { bankView, animateBankChange } from './bank-view.js';
 import {cardTableView, cardTableRoundLabel, animateCardTableChange} from './card-table-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
-import {showBrandIntro} from './brand-intro.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
@@ -51,6 +50,7 @@ import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWel
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
 import { openWelcome } from './welcome-show.js';
+import { bindSiteGuide, siteGuideView } from './site-guide.js';
 import { openGuide } from './guide-show.js';
 import { shadeLens } from './shade-view.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
@@ -542,7 +542,18 @@ async function loadNightRecap() {
   }
 }
 
+let siteGuideCleanup;
+let siteGuideTrigger;
+function releaseSiteGuide() {
+  if (!siteGuideCleanup) return;
+  siteGuideCleanup();
+  siteGuideCleanup = undefined;
+  if (!dialog.open && siteGuideTrigger?.isConnected) siteGuideTrigger.focus({preventScroll:true});
+  siteGuideTrigger = undefined;
+}
 function openDialog(mode, value, gameMode, quizId) {
+  releaseSiteGuide();
+  dialog.classList.toggle('site-guide-dialog', mode === 'help');
   stopNarration();
   practice = undefined;
   dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night', 'night-entry'].includes(mode));
@@ -959,16 +970,15 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
-  } else {
-    content.innerHTML = `<div class="eyebrow">QUIZ NIGHT</div><h2>How to play</h2><ol>
-    <li>Host a game in the TV browser or connect a laptop to the TV. Choose a game mode and create a room.</li>
-    <li>On each phone, scan the QR code or open the same site and enter the room code and a nickname.</li>
-    <li>Start when everyone has joined. Tap answers on your phone. Board Race assigns teams automatically, and anyone on the active team can roll.</li>
-    </ol><div class="actions"><button class="button primary" data-action="host">Host a game</button><button class="button outline" data-action="practice">Practice answers</button><a class="button outline" href="/support">Help and support</a><a class="button outline" href="/privacy">Privacy</a></div>`;
+  } else if (mode === 'help') {
+    content.innerHTML = siteGuideView();
   }
   content.querySelector('h2').id = 'dialog-title';
-  if (!dialog.open) dialog.showModal();
-  else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const wasOpen = dialog.open;
+  if (!wasOpen) dialog.showModal();
+  if (mode === 'help') {
+    siteGuideCleanup = bindSiteGuide(dialog, {onSound:muteMusicForFilm, reducedMotion:prefersReducedMotion()});
+  } else if (wasOpen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     content.animate?.([{ opacity: .76, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
       { duration: 160, easing: 'ease-out' });
   }
@@ -2250,24 +2260,37 @@ function welcomeAction(action) {
   return api('/' + session.code + '/welcome', { action, game: state.game }).catch(() => {});
 }
 
-function welcomeOverlay() {
-  welcome ??= openWelcome(document.body, { code: state.code, qr: state.qr },
-    { onSkip: () => welcomeAction('skip'), onTour: () => welcomeAction('tour') });
-  welcome.version = state.picker?.version;
-  return welcome;
-}
-
-/** TV: follow the room's welcome state with the matching scene and lines. */
+/** TV: follow the room's welcome state, including captain skip and replay. */
 function showWelcome(to) {
-  if (!to) { closeWelcome(); return; }
-  const show = welcomeOverlay();
-  if (to === 'playing') playWelcome({ onLine: (index, [, , scene]) => show.scene(scene), onDone: () => welcomeAction('end') });
-  else if (to === 'asking') { show.scene('back'); playScript('welcome-back', welcomeBack); }
-  else if (to === 'skipping') {
-    show.scene('skip');
-    const pick = Math.floor(Math.random() * skipQuips.length);
-    playScript(`skip-${pick + 1}`, skipQuips[pick], { onDone: () => welcomeAction('end') });
+  closeWelcome();
+  if (!to) return;
+  const room = { code: state.code, qr: state.qr };
+  const onSkip = () => welcomeAction('skip');
+  const onEnd = () => welcomeAction('end');
+  function showScenes() {
+    const show = openWelcome(document.body, room, { onSkip, onTour: () => welcomeAction('tour') });
+    welcome = show;
+    show.version = state.picker?.version;
+    if (to === 'playing') {
+      playWelcome({ onLine: (index, [, , scene]) => show.scene(scene), onDone: onEnd });
+    } else if (to === 'asking') {
+      show.scene('back');
+      playScript('welcome-back', welcomeBack);
+    } else if (to === 'skipping') {
+      show.scene('skip');
+      const pick = Math.floor(Math.random() * skipQuips.length);
+      playScript(`skip-${pick + 1}`, skipQuips[pick], { onDone: onEnd });
+    }
   }
+  if (to !== 'playing' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showScenes();
+    return;
+  }
+  stopNarration();
+  welcome = openFilmGuide(document.body, 'welcome', 'Jambaloop', {
+    onSkip, onEnd, onFallback: showScenes, onMusic: muteMusicForFilm, room,
+  });
+  welcome.version = state.picker?.version;
 }
 
 // The chosen game's "how to play" guide, on the TV. The room holds its state.
@@ -3163,6 +3186,7 @@ document.addEventListener('click', async event => {
     openDialog('join');
     return content.querySelector('[data-action="scan-start"]')?.click();
   }
+  if (action === 'help') siteGuideTrigger = button;
   if (['help', 'host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);
@@ -3173,7 +3197,11 @@ document.addEventListener('click', async event => {
     previewStyle(button.dataset.theme);
     return openDialog('themes');
   }
-  if (action === 'close') return dialog.close();
+  if (action === 'close') {
+    dialog.close();
+    releaseSiteGuide();
+    return;
+  }
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'room-safety' && session && state) {
@@ -3410,7 +3438,18 @@ connectSketchPainter(async data=>{
   await api('/'+session.code+'/party',{...data,game,index});
 });
 
-dialog.addEventListener('close', () => { stopScan?.(); stopScan = undefined; content.querySelector('video')?.pause(); });
+dialog.addEventListener('cancel', event => {
+  if (!siteGuideCleanup) return;
+  event.preventDefault();
+  dialog.close();
+  releaseSiteGuide();
+});
+dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  stopScan?.(); stopScan = undefined;
+  content.querySelector('video')?.pause();
+  releaseSiteGuide();
+});
 window.addEventListener('jambaloop-native-back', event => {
   // Illustrated/reduced-motion guides use a section rather than an HTML dialog.
   // Let a real modal close first; otherwise skip the visible guide through its
@@ -3540,7 +3579,8 @@ enableRemote(isTvScreen);
 // The phone layout is known first, so a phone opens straight on its own home screen.
 mobileDeck();
 renderHome();
-const code = new URLSearchParams(location.search).get('join');
+const entryParams = new URLSearchParams(location.search);
+const code = entryParams.get('join');
 const saved = restoreRoomSession();
 // The screen check is a deliberate visit: it is not replaced by a saved room or a join form. Choosing reloads the page.
 if (screenCheck) openDialog('device');
@@ -3549,8 +3589,7 @@ else if (code) {
   const remembered = rememberedPlayer(code);
   if (remembered) startSession(remembered);
   else openDialog('join', code);
-}
-showBrandIntro({hasSession:Boolean(saved || session), screenCheck:Boolean(screenCheck)});
+} else if (entryParams.get('guide') === 'welcome') openDialog('help');
 function reconnectNow() {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 15000) stream.abort();

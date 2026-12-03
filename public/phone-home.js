@@ -43,7 +43,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
       <p class="phone-home-host">Hosting? <button type="button" class="text-button" data-action="party">Open Jambaloop on your TV</button></p>
       <p class="error" role="alert" data-host-error></p>
       <nav class="phone-home-links" aria-label="Explore Jambaloop">
-        <button type="button" class="text-button phone-home-link" data-action="help">How to play Jambaloop</button>
+        <button type="button" class="text-button phone-home-link" data-action="help" aria-label="How to play Jambaloop">How to play</button>
         <button type="button" class="text-button phone-home-link phone-home-browse" data-action="phone-browse">See the games</button>
       </nav>
     </div>

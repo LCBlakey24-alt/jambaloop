@@ -20,6 +20,14 @@ export const hosts = {
   // George voices Count Vesper in the guide, home introduction and live calls.
   vesper: { name: 'Count Vesper', voice: 'JBFqnCBsd6RMkjVDRZzb' },
 };
+
+/** Credit each character who actually speaks in this particular recording. */
+export function castNames(lines) {
+  const cast = new Set(lines.map(([speaker]) => speaker));
+  const names = Object.keys(hosts).filter(speaker => cast.has(speaker)).map(speaker => hosts[speaker].name);
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0];
+}
+
 /** The regular presenters; guests take over for particular games. */
 export const presenters = ['max', 'poppy'];
 /** Model and settings for an upbeat, matching double act. */

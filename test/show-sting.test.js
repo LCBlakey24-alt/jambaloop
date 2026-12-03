@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stingFor, stingView } from '../public/show-sting.js';
+import { modes } from '../public/game-config.js';
 
 const state = (phase, index = 0, extra = {}) => ({ code: '123456', game: 1, phase, index, total: 5, mode: 'classic', ...extra });
 
@@ -29,4 +30,13 @@ test('stings wear the show identity, are decorative and respect reduced motion',
   assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{ \.show-sting \{ display:none; \} \}/);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /const stingKind = enter \? stingFor\(renderedPhase, s, host\) : null;\s+if \(enter\) playSting\(stingKind, s, \{ reducedMotion: matchMedia/);
+});
+
+test('opening cards use their own shelf illustrations and final bands stay lightweight', () => {
+  for (const [id] of modes) {
+    const title = stingView('title', id);
+    assert.ok(title.includes(`--id-cover-small:url('/covers/${id}-small.webp')`), id);
+    assert.match(title, /class="sting-illustration"/);
+    assert.doesNotMatch(stingView('final', id), /class="sting-illustration"/);
+  }
 });

@@ -13,12 +13,13 @@ import {moreLessDifficultyLabel} from './more-less-settings.js';
 export function wheelView(state) {
   const entries = wheelCategories(state.includeChristmas);
   const slice = 360 / entries.length;
-  const colors = entries.map(([, , , , color], index) => color + ' ' + index * slice + 'deg ' + (index + 1) * slice + 'deg').join(',');
+  const colors = entries.map(([, , , , fallback], index) =>
+    `var(--wheel-sector-${index % 4},${fallback}) ${index * slice}deg ${(index + 1) * slice}deg`).join(',');
   const selected = entries.findIndex(([id]) => id === state.motion?.category);
   const turn = 360 * 5 - selected * slice;
   return `<div class="wheel-frame" role="img" aria-label="${selected < 0 ? 'Category wheel ready to spin' : 'Category wheel landing on ' + categoryName(state.motion.category)}">
     <div class="wheel-pointer"></div>
-    <div class="wheel-disk ${selected < 0 ? '' : 'spinning'}" style="--wheel-colors:${colors};--wheel-start:${-slice / 2}deg;--wheel-turn:${turn}deg">
+    <div class="wheel-disk ${selected < 0 ? '' : 'spinning'}" style="--wheel-colors:${colors};--wheel-slice:${slice}deg;--wheel-start:${-slice / 2}deg;--wheel-turn:${turn}deg">
       ${entries.map(([, , , , , short], index) => `<span class="wheel-label" style="--angle:${index * slice}deg;--flip:${index * slice > 180 ? 180 : 0}deg">${short}</span>`).join('')}
     </div>
     <span class="wheel-hub">✦</span>

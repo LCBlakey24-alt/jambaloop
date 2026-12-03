@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as circuit from '../colour-circuit-game.js';
 import * as relic from '../relic-riot-game.js';
-import {animateCardTableChange, cardTableView} from '../public/card-table-view.js';
+import {animateCardTableChange, cardTableRoundLabel, cardTableView} from '../public/card-table-view.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const options = {host:false,canControl:false,escape,icons:()=>''};
@@ -18,6 +18,17 @@ const make = (mode,viewer) => {
 const playButton = html => html.match(/<button\b[^>]*data-action="table-play"[^>]*>/)?.[0];
 
 for (const mode of ['relicriot','colourcircuit']) {
+  test(`${mode} keeps the round counter on the handset without repeating the game title`, () => {
+    for (const viewer of ['active', 'other']) {
+      const state = make(mode, viewer);
+      const expected = mode === 'relicriot' ? 'Lap 1' : 'Turn 1 / 400';
+      assert.equal(cardTableRoundLabel(state), expected);
+      assert.doesNotMatch(cardTableView(state, options), /class="ct-stage-heading"/);
+      assert.match(cardTableView(state, {...options, host:true}), /class="ct-stage-heading"/);
+      assert.ok(cardTableView(state, {...options, host:true}).includes(expected.toUpperCase()));
+    }
+  });
+
   test(`${mode} shows only the public seats on TV and the complete own hand on a phone`,()=>{
     const own=make(mode,'active');
     const phone=cardTableView(own,options);

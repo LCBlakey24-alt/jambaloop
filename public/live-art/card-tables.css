@@ -2,3 +2,78 @@
 .game[data-mode="colourcircuit"] { --live-set: url('/live-art/colourcircuit-set.webp'); --live-set-base:#091d2b; }
 .game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) { background:linear-gradient(#101221b8,#101221eb),var(--live-set) center/cover fixed; }
 .game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) .ct-stage { box-shadow:0 15px 60px #0005; }
+
+/* Four suits follow their cover colours and shapes around the circuit. */
+.ct-circuit .ct-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: .28em;
+  font-style: normal;
+  line-height: 1;
+}
+.ct-circuit .ct-pips b { color: var(--pip-colour); }
+
+/* Keep the public draw count on a straight baseline beside the discard.
+   The stack can tilt without taking its label underneath the upturned card. */
+.ct-tv.ct-circuit .ct-draw-pile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: none;
+  gap: .55em;
+  width: max-content;
+  height: auto;
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.ct-tv.ct-circuit .ct-deck-back {
+  display: grid;
+  place-items: center;
+  width: clamp(48px, 7.1vh, 75px);
+  aspect-ratio: 2 / 2.7;
+  border: 2px solid #83bfc7;
+  border-radius: 7px;
+  transform: rotate(-7deg);
+  background: repeating-linear-gradient(140deg, #204955 0 1px, #10323e 1px 7px);
+  box-shadow: 3px 3px #183545, 4px 4px #72a5ad;
+}
+.ct-tv.ct-circuit .ct-deck-back .ct-pips {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: .16em;
+  padding: .27em;
+  font: 700 clamp(12px, 1.8vh, 20px)/1 var(--body), sans-serif;
+  letter-spacing: normal;
+  background: #102d39;
+  border-radius: 4px;
+}
+.ct-tv.ct-circuit .ct-draw-pile small {
+  color: #ddf2f2;
+  background: #102a35;
+  border-radius: 5px;
+  padding: .12em .35em;
+  line-height: 1.15;
+}
+.ct-tv.ct-circuit .ct-seat.is-active .ct-seat-turn { color: #b6f7ea; }
+
+/* A larger portrait and each hero's own ink connect the four public seats
+   to the characters on the Relic Riot cover. The private hand stays on phones. */
+.ct-tv.ct-relic .ct-seat {
+  border-inline-start: 3px solid var(--ct-hero, #d9b9e7);
+  background: linear-gradient(110deg, #252434f5, #181a28f2);
+}
+.ct-tv.ct-relic .ct-seat.is-active {
+  border-color: var(--id-accent);
+  border-inline-start-color: var(--ct-hero, #d9b9e7);
+  background: linear-gradient(110deg, #423736, #242431);
+}
+.ct-tv.ct-relic .ct-seat .ct-hero-art {
+  width: clamp(55px, 8.1vh, 91px);
+  height: auto;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ct-hero, #d9b9e7) 18%, transparent), transparent);
+}
+.ct-tv.ct-relic .ct-seat-identity p { color: var(--ct-hero, #e6cef5); }

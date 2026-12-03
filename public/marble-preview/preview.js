@@ -219,7 +219,9 @@ function present() {
     rows.forEach((row,index) => {
       const view = positions.get(row.id);
       if (grid.children[index] !== view.row) grid.insertBefore(view.row,grid.children[index] ?? null);
-      label(view.rank,String(row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : index + 1));
+      const place = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : index + 1;
+      view.row.classList.toggle('heat-winner', Boolean(row.finished && place === 1));
+      label(view.rank,String(place));
       label(view.result, row.finished ? timeText(row.finish) : phase === 'ready' ? row.id === playerId ? 'You' : 'CPU' : Math.floor(row.progress*100) + '%');
     });
   }

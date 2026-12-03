@@ -1,7 +1,7 @@
 .game.player-only[data-mode="gridgambit"] { --hand-scene: url('/live-art/phone/gridgambit.webp'); --hand-mark: 40% 100%; --hand-radius: 10px 3px 10px 3px; }
 .game.player-only[data-mode="bank"] { --hand-scene: url('/live-art/phone/bank.webp'); --hand-mark: 60% 100%; --hand-radius: 12px 5px 12px 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 9px); }
-.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:50% 80%; --hand-radius:16px; }
-.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:50% 80%; --hand-radius:12px; }
+.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:80% 100%; --hand-radius:16px; }
+.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 100%; --hand-radius:12px; }
 
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */
@@ -100,10 +100,13 @@
   }
 
   html body.playing .game.player-only[data-mode] > .game-panel {
-    background: linear-gradient(to bottom, var(--id-surface2) 0%,
-        var(--id-surface) 43%, color-mix(in srgb, var(--id-surface) 82%, transparent) 70%,
-        color-mix(in srgb, var(--id-surface) 65%, transparent)),
-      var(--hand-scene) right bottom / auto min(100%, 67vw) no-repeat, var(--id-surface) !important;
+    /* Fade the full-width print into the set. Action surfaces can be much taller
+       than their source illustration, especially while a player is waiting. */
+    background: linear-gradient(to bottom, var(--id-surface2),
+        var(--id-surface) max(45%, calc(100% - 50vw)),
+        color-mix(in srgb, var(--id-surface) 76%, transparent) 90%,
+        color-mix(in srgb, var(--id-surface) 58%, transparent)),
+      var(--hand-scene) center bottom / 100% auto no-repeat, var(--id-surface) !important;
   }
 
   html body.playing .game.player-only[data-mode] .game-top {
@@ -145,6 +148,51 @@
     .race-answer:not(.race-symbol-tile), .race-power, .board-path-option) {
     border-radius: var(--hand-radius);
   }
+
+  /* Use the deck's inks on the inspector and action keys. The artwork on each
+     card still carries its own suit, shape and playable state. */
+  .game.player-only .ct-phone :is(.ct-phone-actions, .ct-targets) button {
+    border-color: color-mix(in srgb, var(--id-accent) 52%, var(--id-surface2));
+    background: var(--id-surface2);
+    color: var(--id-ink);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only .ct-phone .ct-targets button[aria-pressed="true"] {
+    background: var(--id-accent);
+    color: var(--id-bg2);
+  }
+  .game.player-only .ct-phone .ct-hand-card.is-selected {
+    border-color: var(--id-accent);
+    box-shadow: 0 0 0 1px var(--id-accent);
+  }
+  .game.player-only .ct-phone .ct-phone-actions span { color: var(--id-muted); }
+
+  /* The measuring instrument belongs to the active show. So Close uses its
+     drafting-table inks; Way Off takes the same controls into its olive set. */
+  .game.player-only .so-close-editor .so-close-wheel {
+    border-color: color-mix(in srgb, var(--id-accent) 55%, var(--id-surface));
+    background: var(--id-surface2);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only .so-close-editor .so-close-wheel > button {
+    border-color: color-mix(in srgb, var(--id-accent) 65%, var(--id-surface));
+    background: var(--id-surface);
+    color: var(--id-ink);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    --ruler-ink: var(--id-ink);
+    background: var(--id-bg2);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-rows { container-type: inline-size; }
+  .game.player-only [data-editor="estimate"] .ruler-number.is-wide {
+    padding-inline-start: 4px;
+    font-family: var(--body), sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-size: clamp(12px, calc((100cqw - 6px) / var(--ruler-chars) / .63), 20px);
+  }
+  .game.player-only .so-close-precision > span { color: var(--id-muted); }
 
   /* Decorative edge only. The game's coloured face, selected rings, ballot
      totals, swatches, drawing tools and Symbol Dash shapes remain legible. */
@@ -315,6 +363,17 @@
 @media (orientation:portrait) and (max-width:600px) {
   .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}
+
+/* Leave room for the full 12-digit estimate when the phone rotates.
+   Arrow buttons keep a 48px column and the scale still has a separate tick rail. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html.mobile-deck .game.player-only .so-close-editor .so-close-wheel {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    grid-template-columns: minmax(26px, 16%) minmax(0, 1fr);
+  }
 }
 
 @media (orientation: landscape) and (max-height: 540px) and (forced-colors: none) {

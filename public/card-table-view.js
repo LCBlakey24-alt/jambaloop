@@ -8,6 +8,8 @@ export const circuitColours = Object.freeze([
   {id:'violet',name:'Violet',shape:'■',colour:'#c9adff'},
 ]);
 const palette = id => circuitColours.find(colour => colour.id === id);
+const circuitPips = circuitColours.map(({shape,colour}) =>
+  `<b style="--pip-colour:${colour}">${shape}</b>`).join('');
 const cardCount = count => `${count} ${count === 1 ? 'card' : 'cards'}`;
 const heroIds = new Set(['lantern','brass','cloud','spore']);
 const cardMark = card => card.kind === 'number' ? card.number ?? card.value
@@ -36,11 +38,13 @@ function seats(table, escape, battle) {
   return table.players.map((player,i) => {
     const active = player.id === table.currentPlayerId && table.phase !== 'finished';
     const [row,col] = positions[i];
-    return `<article class="ct-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}" style="grid-row:${row};grid-column:${col}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''}>
+    const accent = battle && /^#[a-f0-9]{6}$/i.test(player.hero?.colour) ? `;--ct-hero:${player.hero.colour}` : '';
+    const status = player.eliminated ? 'Watching' : active ? 'Playing now' : battle ? player.hero?.title : '';
+    return `<article class="ct-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}" style="grid-row:${row};grid-column:${col}${accent}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''}>
       <div class="ct-seat-identity">${battle ? heroArt(player,escape) : face(player)}<div><h2 title="${escape(player.name)}">${escape(player.name)}</h2>${battle ? `<p>${escape(player.hero?.name ?? '')}</p>` : ''}</div></div>
       ${battle ? `<div class="ct-seat-resources"><span aria-label="${player.health} health">♥ <b>${player.health}</b></span><span aria-label="${player.shield} protection">◇ <b>${player.shield}</b></span><span>${cardCount(player.handCount)}</span></div><div class="ct-health-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,player.health/(player.maxHealth ?? 12)*100))}%"></i></div>`
         : `<div class="ct-seat-hand">${cardBacks(player.handCount)}<strong>${player.handCount}<small>${player.handCount === 1 ? 'LAST CARD' : 'cards'}</small></strong></div>`}
-      <span class="ct-seat-turn">${player.eliminated ? 'Watching the arena' : active ? 'YOUR TURN' : battle ? player.hero?.title ?? 'Hero' : player.handCount === 1 ? 'One card to go' : 'Ready for the next turn'}</span>
+      ${status ? `<span class="ct-seat-turn">${escape(status)}</span>` : ''}
     </article>`;
   }).join('');
 }
@@ -62,7 +66,7 @@ function tableCentre(table, escape, battle) {
   const colour = palette(table.activeColour);
   return `<div class="ct-centre">
     <div class="ct-turn-heading"><span class="ct-eyebrow">${battle ? 'THE ARENA' : 'ON THE TABLE'}</span><h1>${escape(active?.name ?? 'Next player')}<small>is choosing a card</small></h1></div>
-    <div class="ct-centre-play">${battle ? `<div class="ct-relic-emblem" aria-hidden="true">✦</div>` : `<div class="ct-draw-pile" aria-label="${cardCount(table.drawCount)} in draw pile"><span>CC</span><small>${table.drawCount} to draw</small></div>`}
+    <div class="ct-centre-play">${battle ? `<div class="ct-relic-emblem" aria-hidden="true">✦</div>` : `<div class="ct-draw-pile" aria-label="${cardCount(table.drawCount)} in draw pile"><span class="ct-deck-back" aria-hidden="true"><i class="ct-pips">${circuitPips}</i></span><small>${table.drawCount} to draw</small></div>`}
       <div class="ct-centre-card">${card ? cardFace(card,escape) : `<img src="/card-table/arena-mark.svg" width="140" height="180" alt="The Moonmoss Arena">`}</div>
       <div class="ct-table-detail">${battle ? `<strong>${table.playsRemaining ?? 1}</strong><span>${table.playsRemaining === 1 ? 'play left' : 'plays left'}</span><small>Up to 3 cards<br>per turn</small>`
         : `<span class="ct-direction" aria-label="${table.direction === 1 ? 'Clockwise' : 'Anticlockwise'} direction">${table.direction === 1 ? '↻' : '↺'}</span><span class="ct-active-colour" style="--card-colour:${colour?.colour ?? '#fff'}">${colour?.shape ?? '✦'} ${escape(colour?.name ?? 'Choose a colour')}</span>`}</div>
@@ -115,8 +119,13 @@ function phoneView(state, {escape,pending,selection}, battle) {
         : `<p class="ct-select-hint">${own ? 'Tap a card to read its effect before you play.' : 'Your cards stay private. Plan your next move.'}</p>`}
     </div>
     <div class="ct-phone-actions">${own && table.canDraw ? `<button type="button" data-action="table-draw"${disabled}>Draw one card <span>Then play it or keep it</span></button>` : ''}${own && table.canKeep ? `<button type="button" data-action="table-keep"${disabled}>Keep card & pass</button>` : ''}${own && table.canEnd ? `<button type="button" data-action="table-end"${disabled}>End turn <span>Give up extra plays</span></button>` : ''}</div>
-    <p class="ct-controller-note">${battle ? `Lap ${table.round ?? 1} · ${table.stormDamage ? `Storm: ${table.stormDamage} damage` : 'Storm begins at lap 9'}` : table.canKeep ? 'Only the card you just drew may be played this turn.' : 'No stacking · Last card announced automatically'}</p>
+    <p class="ct-controller-note">${battle ? (table.stormDamage ? `Storm damage this lap · ${table.stormDamage}` : 'Storm begins at lap 9') : table.canKeep ? 'Only the card you just drew may be played this turn.' : 'No stacking · Last card announced automatically'}</p>
   </div>`;
+}
+
+export function cardTableRoundLabel({ mode, cardTable }) {
+  if (cardTable.phase === 'finished') return 'Final result';
+  return mode === 'relicriot' ? `Lap ${cardTable.round ?? 1}` : `Turn ${cardTable.turnNumber ?? 1} / ${cardTable.turnLimit ?? 400}`;
 }
 
 export function cardTableView(state, {host,canControl,escape,icons,pending=false,selection} = {}) {
@@ -127,7 +136,7 @@ export function cardTableView(state, {host,canControl,escape,icons,pending=false
   const options = {host,canControl,escape,icons,pending,selection};
   const reconnect = host && !finished && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
   return `<section class="game-panel ct-stage ${host ? 'ct-tv' : 'ct-phone'} ${battle ? 'ct-relic' : 'ct-circuit'}" data-card-game="${state.game}" data-card-game-id="${escape(table.gameId)}" data-card-turn-id="${escape(table.turnId)}" data-card-revision="${table.revision}" data-card-phase="${escape(table.phase)}" aria-label="${battle ? 'Relic Riot' : 'Colour Circuit'} card table">
-    <header class="ct-stage-heading"><span class="ct-wordmark">${battle ? 'Relic Riot' : 'Colour Circuit'}<i aria-hidden="true">${battle ? '✧' : '● ◆ ▲ ■'}</i></span><span>${finished ? 'FINAL RESULT' : battle ? `LAP ${table.round ?? 1}` : `TURN ${table.turnNumber} / ${table.turnLimit ?? 400}`}</span></header>
+    ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">${battle ? 'Relic Riot' : 'Colour Circuit'}<i aria-hidden="true" class="${battle ? '' : 'ct-pips'}">${battle ? '✧' : circuitPips}</i></span><span>${escape(cardTableRoundLabel(state).toUpperCase())}</span></header>` : ''}
     ${finished ? finishView(state,options,battle) : host ? `<div class="ct-arena" data-seat-count="${table.players.length}">${seats(table,escape,battle)}${tableCentre(table,escape,battle)}</div><footer class="ct-table-footer"><p class="ct-public-event" role="status">${escape(publicMessage(table))}</p><p class="ct-rule-note">${battle ? table.stormDamage ? `STORM · ${table.stormDamage} damage this lap` : 'Protection ◇ absorbs attacks · Storm starts at lap 9' : 'Private hands on phones · Match colour, number or symbol'}</p></footer>${reconnect}` : phoneView(state,options,battle)}
   </section>`;
 }

@@ -1,7 +1,7 @@
 // Optional single-channel Jambaloop narrator. Pre-recorded MP3 where available;
 // otherwise speechSynthesis reads the exact transcript locally (no AI calls or charges).
 import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, welcomeScript } from './duo-scripts.js';
+import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-scripts.js';
 import { duoRecordings, duoTake } from './duo-recordings.js';
 import { duckMusic } from './sfx.js';
 
@@ -141,7 +141,7 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recorde
     audio.onplaying = follow;
     audio.onended = done;
     audio.onerror = fallback;
-    presentation(mode, true, 'Playing Max and Poppy');
+    presentation(mode, true, 'Playing ' + castNames(lines));
     // If the browser refuses to play, the device voice (or timed captions) carries on.
     try { audio.play()?.catch(fallback); } catch { fallback(); }
     return;
@@ -176,7 +176,7 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     currentSpeech = utterance;
     try { speechSynthesis.speak(utterance); } catch { setTimeout(next, readingTime); }
   };
-  presentation(mode, true, 'Max and Poppy, read aloud by this device');
+  presentation(mode, true, castNames(lines) + ', read aloud by this device');
   next();
 }
 

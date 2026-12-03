@@ -151,7 +151,12 @@ async function stageFor(mode,width,height) {
       assert.doesNotMatch(stake,/base points|for speed/,mode+' must show the rules that decide its round');
     }
     if (mode==='quizrace') {
-      const opacity=await page.locator('.race-broadcast').evaluate(panel=>getComputedStyle(panel).opacity);
+      // A room update can replace the panel between locator resolution and evaluation.
+      // Read the currently attached track in one browser task, before any animation waits.
+      const opacity=await page.evaluate(()=>{
+        const panel=document.querySelector('.race-broadcast');
+        return panel && getComputedStyle(panel).opacity;
+      });
       assert.equal(opacity,'1','The race track must be visible as soon as the show opens');
     }
     await page.evaluate(()=>document.fonts.ready);

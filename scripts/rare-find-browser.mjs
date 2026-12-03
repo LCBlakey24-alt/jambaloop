@@ -51,8 +51,8 @@ try{
     const seenQuestions=bank.filter(p=>p.id!==(panel?'panel-chemical-element':'solar-planets')).map(p=>p.historyId);
     const common=panel?'oxygen':'Mercury';
     const single=panel?'yttrium':'Planet Earth';
-    const phoneWidth=width===1024?360:390;
-    const phoneHeight=width===1024?640:844;
+    const phoneWidth=width===1024?320:390;
+    const phoneHeight=width===1024?568:844;
     const created=await ctx.request.post(site+'/api/rooms',{data:{
       mode:'rare',rareScoring:panel?'panel':'room',category:'mixed',format:'choice',count:3,seconds:0,playStyle:teams?'teams':'individual',teamCount:2,
     }});
@@ -114,6 +114,14 @@ try{
       await fit(host,width,height,'Rare Find entry '+round);
       await fit(phone,phoneWidth,phoneHeight,'Rare Find phone entry '+round);
       if(round===0){
+        if(width===1024){
+          await phone.setViewportSize({width:844,height:390});
+          await fit(phone,844,390,'Rare Find landscape entry');
+          const submit=phone.locator('#bluff-form button[type="submit"]');
+          await submit.focus();
+          assert.ok(await submit.evaluate(button=>button.getBoundingClientRect().bottom<=innerHeight+1),'Landscape answer lock is on screen');
+          await phone.setViewportSize({width:phoneWidth,height:phoneHeight});
+        }
         await host.screenshot({path:'browser-screenshots/rare-entry-tv-'+width+'x'+height+'.png'});
         if(width===1280)await phone.screenshot({path:'browser-screenshots/rare-entry-phone.png'});
       }
@@ -121,6 +129,9 @@ try{
       await phone.locator('#bluff-form button[type="submit"]').click();
       await phone.locator('.rare-locked').waitFor({timeout:15000});
       assert.equal((await state()).party.results,undefined);
+      await host.locator('.rare-cabinet li.is-in').first().waitFor();
+      assert.equal(await host.locator('.rare-cabinet li.is-in').count(),1,'Only public lock status appears on a drawer');
+      assert.equal(await host.locator('.rare-cabinet').getByText(await phone.locator('.rare-locked > span:not(.rare-vault-seal)').innerText(),{exact:true}).count(),0,'A sealed entry is private');
       await answer(keys[1],round,round===0?single:prompt.answers[0]);
       await answer(keys[2],round,round===0?common:prompt.answers[1]);
       if(round===2){
@@ -143,6 +154,10 @@ try{
       await fit(phone,phoneWidth,phoneHeight,'Rare Find phone result');
       if(round===0){
         const reveal=(await state()).party.results;
+        const commonGroup=reveal.groups.find(g=>g.answer===common);
+        const reason=panel?`${commonGroup.mentions} of 20 panellists named this · Shared answer −5`:'2 players chose this';
+        assert.equal(await phone.locator('.rare-result p').innerText(),reason);
+        assert.equal(await host.locator('.rare-answer-row').filter({has:host.getByText(common,{exact:true})}).locator('.rare-score-reason').innerText(),reason);
         assert.equal(reveal.groups.find(g=>g.answer===common).count,2);
         assert.equal(reveal.groups.find(g=>g.answer===(panel?'yttrium':'Earth')).points,panel?191:200);
         await host.screenshot({path:'browser-screenshots/rare-reveal-tv-'+width+'x'+height+'.png'});

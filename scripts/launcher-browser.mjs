@@ -94,6 +94,42 @@ async function checkCarousel(page,width,height,posters){
   console.log(`PASS: game shelf at ${width}×${height}`);
 }
 
+async function checkSmallPhoneDetails() {
+  const page = await browser.newPage({ viewport:{width:320,height:568}, reducedMotion:'reduce' });
+  try {
+    await page.goto(base);
+    await page.locator('[data-action="phone-browse"]').click();
+    const reviewed = new Set();
+    const next = page.locator('#mode-pager [data-direction="1"]');
+    do {
+      const tiles = page.locator('.game-tile[data-action="preview-mode"]');
+      const ids = await tiles.evaluateAll(buttons => buttons.map(button => button.dataset.mode));
+      for (const id of ids) {
+        await page.locator(`.game-tile[data-mode="${id}"]`).click();
+        const card = page.locator('.game-preview');
+        await card.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        // Some long rules put the actions beyond a card with overflow:hidden;
+        // bounding boxes alone still report those buttons as visible.
+        const usable = await card.evaluate(panel =>
+          [...panel.querySelectorAll('.preview-actions button,.narrator-toggle')].every(button => {
+            const r=button.getBoundingClientRect();
+            const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+            return r.width >= 44 && r.height >= 44 && hit?.closest('button') === button;
+          }));
+        assert.ok(usable,id + ' preview actions must be reachable at 320×568');
+        await card.locator('[data-action="close-preview"]').click();
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.mode),id,'Back restores the originating tile');
+        reviewed.add(id);
+      }
+      if (!await next.isEnabled()) break;
+      await next.click();
+    } while (true);
+    assert.equal(reviewed.size,modes.filter(([id]) => id !== 'marble').length);
+    console.log('PASS: touch and return focus in all ' + reviewed.size + ' game previews at 320×568');
+  } finally { await page.close(); }
+}
+
 async function checkQueuedVoiceCancellation() {
   const page = await browser.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
   const requests = [];
@@ -285,6 +321,7 @@ try {
     }
     await page.close();
   }
+  await checkSmallPhoneDetails();
   await checkQueuedVoiceCancellation();
   const audioPage=await browser.newPage();
   for(const id of ['classic','board','quizrace']) {

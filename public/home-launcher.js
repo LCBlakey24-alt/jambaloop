@@ -2,7 +2,7 @@
 import { modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken } from './duo-scripts.js';
+import { duoIntros, hosts, spoken, castNames } from './duo-scripts.js';
 import { duoRecordings } from './duo-recordings.js';
 import { identityOf, identityVariables } from './game-identities.js';
 
@@ -113,7 +113,7 @@ export function launcherTile(mode) {
   const [id,name,description] = mode;
   if (launcherRoute(id)) return `<a class="game-tile" data-mode="marble" href="${marble.href}"
       style="${marbleVariables}" aria-label="Marble Race. Host a game on the TV or join on your phone.">
-    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">Racing</span><span class="tile-minimum">2–12<span class="tile-players-word"> players</span></span></span>
+    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">RACING</span><span class="tile-minimum">2–12<span class="tile-players-word"> players</span></span></span>
   </a>`;
   const {kind} = identity(id);
   const players = playerRange(id);
@@ -130,26 +130,32 @@ export function launcherPreview(id) {
   const [key,name,description]=mode;
   const {steps,kind}=identity(key);
   const players=playerRange(key);
-  return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}">
+  return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
     <div class="preview-cover">${tileArt(key,true)}</div>
     <div class="preview-copy">
-      <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players} PLAYERS</div>
-      <h2 id="preview-title">${name}</h2>
+      <header class="preview-heading">
+        <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players} PLAYERS</div>
+        <h2 id="preview-title">${name}</h2>
+      </header>
       <p class="preview-description">${description}</p>
-      <div class="narrator-controls">
-        <button type="button" class="narrator-toggle" data-action="narrator-toggle" data-mode="${key}"
-            aria-pressed="false" aria-label="Listen to ${name} introduction">
-          <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
-        </button>
-        <span class="narrator-mode" data-narrator-status role="status">${duoRecordings[key]?'Recorded: Max and Poppy':narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
+      <section class="preview-rules">
+        <h3>How to play</h3>
+        <ol class="preview-steps">${steps.map((step,i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><span>${step}</span></li>`).join('')}</ol>
+      </section>
+      <div class="preview-voice">
+        <div class="narrator-controls">
+          <button type="button" class="narrator-toggle" data-action="narrator-toggle" data-mode="${key}"
+              aria-pressed="false" aria-label="Listen to ${name} introduction">
+            <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
+          </button>
+          <span class="narrator-mode" data-narrator-status role="status">${duoRecordings[key]?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
+        </div>
+        <details class="narrator-script">
+          <summary>Read spoken introduction</summary>
+          ${duoRecordings[key] ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
+          ${narratorAsset(key) || duoRecordings[key] ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
+        </details>
       </div>
-      <details class="narrator-script">
-        <summary>Read spoken introduction</summary>
-        ${duoRecordings[key] ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
-      </details>
-      ${narratorAsset(key) || duoRecordings[key] ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
-      <h3>How to play</h3>
-      <ol class="preview-steps">${steps.map((step,i)=>`<li><b>${String(i+1).padStart(2,'0')}</b><span>${step}</span></li>`).join('')}</ol>
       <div class="preview-actions">
         <button type="button" class="button primary" data-action="party" data-mode="${key}">Host a party <span aria-hidden="true">→</span></button>
         <button type="button" class="button outline" data-action="close-preview">Back to games</button>

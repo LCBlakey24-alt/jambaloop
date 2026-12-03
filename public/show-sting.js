@@ -25,9 +25,14 @@ export function stingView(kind, mode, finalLabel = 'Final round') {
   const title = kind === 'title' ? lines : finalLabel.split(' ');
   return `<div class="show-sting" data-kind="${kind}" data-mode="${mode}" style="${identityVariables(mode)}" aria-hidden="true">
     <i class="sting-bar"></i><i class="sting-bar"></i><i class="sting-bar"></i>
-    <div class="sting-card"><span class="sting-kicker">${kind === 'title' ? 'Now playing' : 'Last one'}</span>
-      <span class="sting-title">${title.map(line => `<span>${escape(line)}</span>`).join('')}</span>
-      ${kind === 'title' ? `<span class="sting-strap">${escape(strap)}</span>` : ''}</div></div>`;
+    <div class="sting-card">
+      <div class="sting-billing">
+        <span class="sting-kicker">${kind === 'title' ? 'Now playing' : 'Last one'}</span>
+        <span class="sting-title">${title.map(line => `<span>${escape(line)}</span>`).join('')}</span>
+        ${kind === 'title' ? `<span class="sting-strap">${escape(strap)}</span>` : ''}
+      </div>
+      ${kind === 'title' ? '<span class="sting-illustration"></span>' : ''}
+    </div></div>`;
 }
 
 /** Play a sting once per game; returns true when one starts. */

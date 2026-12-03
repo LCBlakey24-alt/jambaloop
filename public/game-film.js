@@ -5,7 +5,7 @@ export {enhanceFilmPlayers} from './film-picture.js';
 
 // Only trusted catalogue IDs and titles are passed in by the guide and game setup.
 export function filmPlayer(mode, title) {
-  if (!hasFilm(mode)) return '';
+  if (!hasFilm(mode) && mode !== 'welcome') return '';
   return `<div class="film-player" data-film="${mode}"><div class="film-screen">
   <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
     <source src="/videos/${mode}.mp4" type="video/mp4">
@@ -22,8 +22,8 @@ export function filmPlayer(mode, title) {
 }
 
 /** A room briefing owns exactly one TV player; the captain still controls skipping. */
-export function openFilmGuide(root, mode, title, { onSkip, onEnd, onFallback, onMusic, scoreSetting }) {
-  if (!hasFilm(mode)) return onFallback?.() ?? { close() {} };
+export function openFilmGuide(root, mode, title, { onSkip, onEnd, onFallback, onMusic, scoreSetting, room }) {
+  if (!hasFilm(mode) && !(mode === 'welcome' && room)) return onFallback?.() ?? { close() {} };
   const overlay = document.createElement('dialog');
   overlay.className = 'guide-show guide-cinema';
   overlay.dataset.mode = mode;
@@ -40,6 +40,7 @@ export function openFilmGuide(root, mode, title, { onSkip, onEnd, onFallback, on
 
   const video = overlay.querySelector('video');
   const source = video.querySelector('source');
+  if (mode === 'welcome') addRoomJoinFrame(video, room);
   const skip = overlay.querySelector('.guide-skip');
   const toggle = overlay.querySelector('.guide-film-toggle');
   const picture = attachFilmPicture(overlay.querySelector('.film-player'));
@@ -108,4 +109,35 @@ export function openFilmGuide(root, mode, title, { onSkip, onEnd, onFallback, on
   onMusic(true);
   play();
   return { close };
+}
+
+// The film's reserved frame is 1280×720. SVG's default meet alignment tracks
+// the centred, contained picture through resizing and illustrated playback.
+function addRoomJoinFrame(video, room) {
+  const frame = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  frame.setAttribute('viewBox', '0 0 1280 720');
+  frame.setAttribute('class', 'film-room-join');
+  frame.setAttribute('role', 'img');
+  frame.setAttribute('aria-label', 'Join this party with room code ' + room.code);
+  frame.innerHTML = `<g display="none"><image x="842" y="224" width="244" height="244"/>
+    <rect x="804" y="492" width="320" height="66" rx="10" fill="#131a33"/>
+    <text x="964" y="540" text-anchor="middle" fill="#fff" font-family="monospace"
+      font-weight="700" font-size="46" letter-spacing="4"></text></g>`;
+  const plate = frame.querySelector('g');
+  if (room.qr) frame.querySelector('image').setAttribute('href', room.qr);
+  frame.querySelector('text').textContent = room.code;
+  video.parentElement.append(frame);
+  // Native fullscreen/PiP would detach this live layer from its picture.
+  video.controlsList?.add('nofullscreen');
+  video.disablePictureInPicture = true;
+  let visible;
+  function update() {
+    const joining = video.currentTime >= 16.3 && video.currentTime < 22.89;
+    if (visible === joining) return;
+    visible = joining;
+    frame.setAttribute('aria-hidden', String(!visible));
+    plate.setAttribute('display', visible ? 'inline' : 'none');
+  }
+  update();
+  for (const event of ['timeupdate', 'seeking', 'seeked']) video.addEventListener(event, update);
 }

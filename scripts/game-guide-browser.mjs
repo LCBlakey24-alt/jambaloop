@@ -26,8 +26,9 @@ try {
   const phone = await phoneContext.newPage(); watch(phone);
   await phone.goto(site, { waitUntil: 'domcontentloaded' });
   await phone.locator('[data-action="party-start"]').click();
-  await tv.locator('.welcome-show').waitFor({ timeout: 8000 });
+  await tv.locator('.guide-cinema[data-mode="welcome"]').waitFor({ timeout: 8000 });
   await phone.locator('.picker-welcome [data-action="welcome-skip"]').click();
+  await tv.locator('.welcome-stage[data-scene="skip"]').waitFor({ timeout: 8000 });
   await tv.locator('.welcome-show').waitFor({ state: 'detached', timeout: 25000 });
 
   // 1. Pick the game in view: the guide opens on the TV.

@@ -15,6 +15,8 @@ on:
       - 'public/game-film.js'
       - 'public/film-picture*'
       - 'scripts/film-picture-browser.mjs'
+      - 'public/site-guide.js'
+      - 'scripts/site-guide-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
       - 'public/guide-scripts.js'
@@ -43,6 +45,7 @@ on:
       - 'public/mobile-deck.js'
       - 'public/install-app.js'
       - 'public/brand-intro*'
+      - 'public/opening-entry.js'
       - 'scripts/entry-polish-browser.mjs'
       - 'public/play-controls*'
       - 'settings-options.js'
@@ -235,6 +238,7 @@ jobs:
           node scripts/show-title-layout-browser.mjs
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
+          node scripts/site-guide-browser.mjs
       - name: Check every game at both TV sizes on a fresh room server
         env:
           SITE: http://127.0.0.1:32001

@@ -299,11 +299,13 @@ def main():
         "caption_sha256": audio.sha256(captions),
     }
     if args.verify_only:
+        metadata["video_sha256"] = audio.sha256(output)
         if metadata_path.exists():
-            metadata.update(json.loads(metadata_path.read_text()))
+            previous = json.loads(metadata_path.read_text())
+            if previous.get("video_sha256") == metadata["video_sha256"]:
+                metadata = {**previous, **metadata}
         metadata["verification"] = verify(output, directory, audio, cues)
         metadata["status"] = "verified"
-        metadata["video_sha256"] = audio.sha256(output)
     elif args.frames is not None:
         renderer = scene_renderer()
         samples = args.frames or DEFAULT_SAMPLES
@@ -336,8 +338,12 @@ def main():
             metadata["verification"]["container"]["filename"] = str(output)
             metadata["status"] = "verified"
             metadata["video_sha256"] = audio.sha256(output)
-            metadata["video_bytes"] = output.stat().st_size
+    if metadata["status"] == "verified":
+        metadata["video_bytes"] = output.stat().st_size
+        if poster_path.is_file():
             metadata["poster_sha256"] = audio.sha256(poster_path)
+        else:
+            metadata.pop("poster_sha256", None)
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"[done] {metadata['status']} · {relative(metadata_path)}", flush=True)
 

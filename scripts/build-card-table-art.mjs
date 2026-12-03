@@ -27,11 +27,11 @@ const arena = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><d
 writeFileSync(art+'arena.svg',arena);
 const circuitSet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><radialGradient id="glow"><stop stop-color="#316f79"/><stop offset="1" stop-color="#091d2b"/></radialGradient></defs><rect width="1600" height="900" fill="url(#glow)"/>${Array.from({length:11},(_,i)=>line(`M0 ${i*100}h${240+i*50}l70 70h1600`,'#64bfb1',2)).join('')}<ellipse cx="800" cy="450" rx="630" ry="310" fill="#102e3d" stroke="#78cbbb" stroke-width="7"/><ellipse cx="800" cy="450" rx="590" ry="275" fill="none" stroke="#e5be83" stroke-opacity=".35" stroke-width="2"/>${circle(240,450,30,'#ff998e')}${path('m800 120 28 28-28 28-28-28Z','#ffd477')}${path('m1350 420 32 58h-64Z','#79e4ce')}<rect x="775" y="710" width="48" height="48" rx="5" fill="#c9adff"/></svg>\n`;
 writeFileSync(art+'circuit-table.svg',circuitSet);
-const source = sceneSvg('relicriot');
 const heroCorner = (id,x,y,scale) => `<g transform="translate(${x} ${y}) scale(${scale})">${heroes[id]}</g>`;
-const relicCover = source.replace('</svg>',heroCorner('lantern',-5,1,.84)+heroCorner('cloud',275,4,.84)+heroCorner('brass',3,275,.88)+heroCorner('spore',265,266,.88)+'</svg>');
-writeFileSync(art+'relicriot-cover.svg',relicCover);
-writeFileSync(art+'colourcircuit-cover.svg',sceneSvg('colourcircuit'));
+// Keep the quiet, role-neutral controller scenes separate from the detailed square posters.
+const phoneScene = mode => mode === 'colourcircuit' ? sceneSvg(mode) : sceneSvg(mode).replace('</svg>',
+  heroCorner('lantern',-5,1,.84) + heroCorner('cloud',275,4,.84) +
+  heroCorner('brass',3,275,.88) + heroCorner('spore',265,266,.88) + '</svg>');
 
 function render(input,output,width,height=width,quality=88) {
   const png=art+'.render.png';
@@ -40,9 +40,16 @@ function render(input,output,width,height=width,quality=88) {
   rmSync(png,{force:true});
 }
 for (const mode of ['relicriot','colourcircuit']) {
-  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'.webp',800);
-  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'-small.webp',360,360,84);
+  // The authored cover SVGs are the poster masters. Game titles remain live HTML.
+  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'.webp',800,800,80);
+  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'-small.webp',360,360,76);
   render(art+(mode==='relicriot'?'arena.svg':'circuit-table.svg'),root+'public/live-art/'+mode+'-set.webp',1600,900,84);
-  render(art+mode+'-cover.svg',root+'public/live-art/phone/'+mode+'.webp',320,320,76);
+  const phoneSource = art + '.' + mode + '-phone.svg';
+  try {
+    writeFileSync(phoneSource, phoneScene(mode));
+    render(phoneSource, root+'public/live-art/phone/'+mode+'.webp', 320, 320, 76);
+  } finally {
+    rmSync(phoneSource, {force:true});
+  }
 }
 console.log('Wrote four original hero portraits, two card-table scenes and eight compact WebP assets.');

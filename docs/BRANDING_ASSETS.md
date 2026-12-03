@@ -117,6 +117,20 @@ These four game-only WebPs use artwork from the original Jambaloop films. They t
 
 The Hot Potato kitchen uses its existing mascot. Spin the Wheel shares its wheel geometry between the TV, the captain’s phone and the waiting phones. [See the six games in play](previews/game-art-2026-12-03/tv-and-phone-artwork.pdf).
 
+### Contestant desks and ballots
+
+The following artwork comes from Jambaloop's original guide films. These small WebPs are loaded during the relevant game. The labels, answers, votes, scores and role instructions are live HTML.
+
+| Game | New images in `public/live-art/` | Source in `scripts/show-films/art/` |
+| --- | --- | --- |
+| Brain Ladder | `brain-engineer.webp` | `brain-set-1.webp`, the engineer at the puzzle workbench |
+| Floor Time | `debate-mint-speaker.webp`, `debate-peach-speaker.webp`, `debate-audience.webp` | `debate-party.webp`, the two speakers and the voting audience |
+| Rare Find | `rare-vault-seal.webp` | `rare-set.webp`, the brass star above the cabinet |
+| Spotlight Wheel | `spotlight-presenter.webp` | `spotlight-set-1.webp`, the presenter at the microphone |
+| Top Answers | `topanswers-ballot.webp` | `ballot-hand.webp`, the hand casting a vote |
+
+[Compare the five TV sets and phone controllers](previews/show-desks-2026-12-03/contestant-desks.pdf).
+
 ### Phone controller illustrations
 
 Each game uses one 480 × 288 WebP from `public/live-art/phone/` for the phone header, control panel and primary actions. Six original Jambaloop illustrations were created with AI assistance for Bloodmoon, Fork in the Tracks, Rare Find, Team Showdown, Punchline Party and Spotlight Wheel. Their settings depict the show, so everyone in the same room receives the same artwork regardless of private role, ballot or answer.

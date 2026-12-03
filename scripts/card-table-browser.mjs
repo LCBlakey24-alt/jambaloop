@@ -133,6 +133,11 @@ async function fitTv(page,label){
 }
 async function fitPhone(page,label){
   await ready(page);
+  assert.equal(await page.locator('.ct-phone .ct-stage-heading').count(),0,'The phone already names the show in its masthead');
+  if (await page.locator('.ct-controller').count()) {
+    const caption=await page.locator('.game-top .phase-caption').innerText();
+    assert.match(caption,/^(Lap \d+|Turn \d+ \/ \d+)$/,'The shared header shows progress for both active and waiting players');
+  }
   const layout=await page.evaluate(()=>{
     const root=document.scrollingElement;
     const rows=[...document.querySelectorAll('.ct-stage button')].filter(el=>el.getClientRects().length).map(el=>{

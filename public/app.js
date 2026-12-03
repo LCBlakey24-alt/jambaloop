@@ -8,7 +8,7 @@ import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { bankView, animateBankChange } from './bank-view.js';
-import {cardTableView, animateCardTableChange} from './card-table-view.js';
+import {cardTableView, cardTableRoundLabel, animateCardTableChange} from './card-table-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import {showBrandIntro} from './brand-intro.js';
@@ -1296,7 +1296,7 @@ function phaseCaption(s) {
     'grid-reveal': 'Square resolved',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
-    'card-table': 'Choose on your phone',
+    'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',

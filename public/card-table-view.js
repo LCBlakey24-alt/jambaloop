@@ -119,8 +119,13 @@ function phoneView(state, {escape,pending,selection}, battle) {
         : `<p class="ct-select-hint">${own ? 'Tap a card to read its effect before you play.' : 'Your cards stay private. Plan your next move.'}</p>`}
     </div>
     <div class="ct-phone-actions">${own && table.canDraw ? `<button type="button" data-action="table-draw"${disabled}>Draw one card <span>Then play it or keep it</span></button>` : ''}${own && table.canKeep ? `<button type="button" data-action="table-keep"${disabled}>Keep card & pass</button>` : ''}${own && table.canEnd ? `<button type="button" data-action="table-end"${disabled}>End turn <span>Give up extra plays</span></button>` : ''}</div>
-    <p class="ct-controller-note">${battle ? `Lap ${table.round ?? 1} · ${table.stormDamage ? `Storm: ${table.stormDamage} damage` : 'Storm begins at lap 9'}` : table.canKeep ? 'Only the card you just drew may be played this turn.' : 'No stacking · Last card announced automatically'}</p>
+    <p class="ct-controller-note">${battle ? (table.stormDamage ? `Storm damage this lap · ${table.stormDamage}` : 'Storm begins at lap 9') : table.canKeep ? 'Only the card you just drew may be played this turn.' : 'No stacking · Last card announced automatically'}</p>
   </div>`;
+}
+
+export function cardTableRoundLabel({ mode, cardTable }) {
+  if (cardTable.phase === 'finished') return 'Final result';
+  return mode === 'relicriot' ? `Lap ${cardTable.round ?? 1}` : `Turn ${cardTable.turnNumber ?? 1} / ${cardTable.turnLimit ?? 400}`;
 }
 
 export function cardTableView(state, {host,canControl,escape,icons,pending=false,selection} = {}) {
@@ -131,7 +136,7 @@ export function cardTableView(state, {host,canControl,escape,icons,pending=false
   const options = {host,canControl,escape,icons,pending,selection};
   const reconnect = host && !finished && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
   return `<section class="game-panel ct-stage ${host ? 'ct-tv' : 'ct-phone'} ${battle ? 'ct-relic' : 'ct-circuit'}" data-card-game="${state.game}" data-card-game-id="${escape(table.gameId)}" data-card-turn-id="${escape(table.turnId)}" data-card-revision="${table.revision}" data-card-phase="${escape(table.phase)}" aria-label="${battle ? 'Relic Riot' : 'Colour Circuit'} card table">
-    <header class="ct-stage-heading"><span class="ct-wordmark">${battle ? 'Relic Riot' : 'Colour Circuit'}<i aria-hidden="true" class="${battle ? '' : 'ct-pips'}">${battle ? '✧' : circuitPips}</i></span><span>${finished ? 'FINAL RESULT' : battle ? `LAP ${table.round ?? 1}` : `TURN ${table.turnNumber} / ${table.turnLimit ?? 400}`}</span></header>
+    ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">${battle ? 'Relic Riot' : 'Colour Circuit'}<i aria-hidden="true" class="${battle ? '' : 'ct-pips'}">${battle ? '✧' : circuitPips}</i></span><span>${escape(cardTableRoundLabel(state).toUpperCase())}</span></header>` : ''}
     ${finished ? finishView(state,options,battle) : host ? `<div class="ct-arena" data-seat-count="${table.players.length}">${seats(table,escape,battle)}${tableCentre(table,escape,battle)}</div><footer class="ct-table-footer"><p class="ct-public-event" role="status">${escape(publicMessage(table))}</p><p class="ct-rule-note">${battle ? table.stormDamage ? `STORM · ${table.stormDamage} damage this lap` : 'Protection ◇ absorbs attacks · Storm starts at lap 9' : 'Private hands on phones · Match colour, number or symbol'}</p></footer>${reconnect}` : phoneView(state,options,battle)}
   </section>`;
 }

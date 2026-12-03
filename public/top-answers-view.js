@@ -5,6 +5,8 @@ import {replayButtons} from './game-night.js';
 import { face } from './player-face.js';
 const letters='ABCD';
 const phaseLabels={'top-poll':'ROOM POLL','top-guess':'YOUR PREDICTION','top-reveal':'THE ANSWERS',finished:'FINAL STANDINGS'};
+// Original envelope artwork from the show's instruction film.
+const ballotArt='<img class="top-ballot-art" src="/live-art/topanswers-ballot.webp" width="240" height="160" alt="">';
 const asNumber=value=>Number.isFinite(value)?value.toLocaleString('en-GB'):'0';
 
 function optionCards(party,phase,host,escape){
@@ -17,16 +19,14 @@ function optionCards(party,phase,host,escape){
   return '<div class="top-options'+(revealed?' top-revealed':'')+'">'+party.options.map((option,index)=>{
     const count=revealed?(party.counts[index]||0):0;
     const leader=revealed&&leaderChoices.has(index);
-    const selected=host?false:poll?party.ownPoll===index:guesses?party.ownPrediction===index:party.ownPrediction===index;
     const percentage=revealed&&total?Math.round(count/total*100):0;
-    const cls='top-option'+(selected?' is-selected':'')+(leader?' is-leader':'')+(revealed?' is-revealed':'');
-    const body='<span class="top-option-letter">'+letters[index]+'</span><div class="top-option-body">'+
+    const cls='top-option'+(leader?' is-leader':'')+(revealed?' is-revealed':'');
+    const body='<span class="top-option-letter">'+letters[index]+'</span><span class="top-option-body">'+
       '<strong>'+escape(option)+'</strong>'+
-      (revealed?'<div class="top-bar-track" aria-hidden="true"><span style="width:'+percentage+'%"></span></div>':'')+
-      '</div>'+
-      (revealed?'<span class="top-vote-tally"><strong>'+count+'</strong><small>'+percentage+'%</small></span>':
-        selected?'<span class="top-locked-indicator">LOCKED</span>':'')+
-      (leader?'<span class="top-number-one">MOST POPULAR</span>':'');
+      (leader?'<span class="top-number-one">'+(leaderChoices.size>1?'Joint favourite':'Room favourite')+'</span>':'')+
+      (revealed?'<span class="top-bar-track" aria-hidden="true"><span style="width:'+percentage+'%"></span></span>':'')+
+      '</span>'+
+      (revealed?'<span class="top-vote-tally"><strong>'+percentage+'%</strong><small>'+count+' '+(count===1?'vote':'votes')+'</small></span>':'');
     return canChoose?'<button type="button" class="'+cls+'" data-action="'+(poll?'top-poll':'top-guess')+'" data-option="'+index+'">'+body+'</button>'
       :'<div class="'+cls+'">'+body+'</div>';
   }).join('')+'</div>';
@@ -65,34 +65,37 @@ export function topAnswersView(state,{host,canControl,escape,icons}){
       (canControl?'<div class="actions top-final-controls">'+replayButtons(state,icons)+'</div>':'');
   } else {
     const note=poll
-      ?'Silent ballot. Choose your own favourite and keep it to yourself.'
+      ?'Pick your favourite. Keep your vote secret.'
       :guess
-        ?'Keep it secret. Predict the room’s favourite before anyone discusses their vote.'
-        :'These are the actual choices made by players in this room — not an outside survey.';
+        ?'Which choice will get the most votes? Keep your prediction secret.'
+        :'Each bar shows the share of votes in this room.';
+    const locked=poll?party.pollLocked:guess&&party.predictionLocked;
     let status='';
     if(reveal){
       const leaders=party.results?.leaders||[];
       const topNames=leaders.map(i=>party.options[i]);
       const voted=party.results?.totalVotes??0;
-      const lead=voted===0?'Nobody voted in this round.':topNames.length>1?'It’s a tie at the top!':'And the most popular answer is…';
-      status='<div class="top-reveal-message"><strong>'+escape(lead)+'</strong>'+
-        '<span>'+voted+' actual '+(voted===1?'vote':'votes')+' · '+topNames.map(escape).join(' / ')+'</span>'+
-        (!host?'<b>You earned +'+asNumber(party.earned)+' points this round.</b>':'')+'</div>';
+      const lead=voted===0?'No ballots this round':topNames.length>1?'Joint room favourites':'The room’s favourite';
+      status='<div class="top-reveal-message" role="status"><strong>'+lead+'</strong>'+
+        (topNames.length?'<span>'+topNames.map(escape).join(' / ')+'</span>':'')+
+        '<small>'+voted+' '+(voted===1?'ballot':'ballots')+' counted</small>'+
+        (!host?'<b>+'+asNumber(party.earned)+' points this round</b>':'')+'</div>';
     }else if(host){
-      status='<div class="top-progress" role="status"><strong>'+complete+'</strong><span>/ '+target+' '+
-        (poll?'poll votes':'predictions')+' locked</span><p>Choices are hidden from the TV until the reveal.</p></div>';
-    }else {
-      const locked=poll?party.pollLocked:party.predictionLocked;
-      status=locked?'<div class="top-progress top-progress-locked" role="status"><strong>LOCKED</strong><p>Your choice is saved. Watch the shared TV.</p></div>'
-        :'<p class="top-player-tip">Choose one answer on your phone.</p>';
+      status='<div class="top-progress" role="status">'+ballotArt+'<div class="top-counter"><strong>'+complete+' / '+target+'</strong> <span>'+
+        (poll?'ballots':'predictions')+' sealed</span></div></div>';
+    }else if(locked){
+      status='<div class="top-progress top-progress-locked" role="status">'+ballotArt+
+        '<strong>'+(poll?'Ballot sealed':'Prediction sealed')+'</strong><p>'+
+        (poll?'Next, predict the room’s favourite.':'Watch the TV for the room’s votes.')+'</p></div>';
     }
-    const locked=poll?party.pollLocked:guess&&party.predictionLocked;
-    if(!host && locked){
+    if(!host&&(locked||reveal)){
       content=status;
-    }else if(!host && reveal){
-      content=status;
-    }else content='<div class="top-question"><span class="top-hero-tag">'+label+'</span><h1>'+escape(party.prompt)+'</h1><p>'+note+'</p></div>'+
-      optionCards(party,phase,host,escape)+(host?status:'');
+    }else{
+      const roundTag=host?'':'<small class="top-compact-round">Round '+(index+1)+' / '+total+'</small>';
+      content='<div class="top-question"><span class="top-phase-ribbon">'+(host?'':ballotArt)+
+        '<span class="top-hero-tag">'+label+'</span>'+roundTag+'</span><h1>'+escape(party.prompt)+'</h1><p>'+note+'</p></div>'+
+        optionCards(party,phase,host,escape)+(host?status:'');
+    }
     if(canControl)actions='<div class="top-advance"><button type="button" class="button '+(reveal?'primary':'outline')+'" data-action="advance">'+
       (poll?'Close poll and start predictions':guess?'Reveal real vote totals':index+1<total?'Next room poll':'Show final standings')+
       ' '+icons('arrow-right')+'</button></div>';

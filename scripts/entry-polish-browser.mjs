@@ -39,6 +39,10 @@ try {
   assert.equal(await intro.locator('video,audio').count(), 0, 'the ident needs no autoplay media');
   assert.equal(await intro.locator('button').evaluate(button => button === document.activeElement), true,
     'the remote can skip immediately');
+  assert.ok(await intro.locator('button').evaluate(button => {
+    const {right, bottom} = button.getBoundingClientRect();
+    return right + 8 <= innerWidth * .95 && bottom + 8 <= innerHeight * .95;
+  }), 'the Skip control and its focus ring remain inside the 5% TV safe area');
   await intro.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
   const mark = intro.getByRole('img', {name:'Jambaloop'});
   assert.equal(await mark.getAttribute('src'), '/branding/jambaloop-logo-white.webp', 'show the full official lockup');

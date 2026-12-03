@@ -4,8 +4,8 @@ dialog.brand-intro[open] {
   position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none;
   box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
   display: grid; place-items: center; isolation: isolate; color: #fff;
-  background: radial-gradient(ellipse at 18% 13%, #15414b 0%, transparent 51%),
-    radial-gradient(ellipse at 84% 88%, #332345 0%, transparent 47%), #101529;
+  background: radial-gradient(ellipse at 18% 87%, #15414b 0%, transparent 51%),
+    radial-gradient(ellipse at 84% 12%, #332345 0%, transparent 47%), #101529;
   animation: none; transform: none; box-shadow: none;
 }
 .brand-intro::backdrop {background: transparent; backdrop-filter: none;}
@@ -15,11 +15,11 @@ dialog.brand-intro[open] {
   color: #a0c0d3;
 }
 .brand-intro-mint {
-  left: 0; top: 0; --ribbon-a: #13ceb9; --ribbon-a-edge: #157477; --ribbon-a-line: #b4fff0;
+  left: 0; bottom: 0; transform: scaleY(-1); --ribbon-a: #13ceb9; --ribbon-a-edge: #157477; --ribbon-a-line: #b4fff0;
   --ribbon-b: #8661e9; --ribbon-b-edge: #533f93; --ribbon-b-line: #d1bdfc; --ribbon-star: #ffd88e;
 }
 .brand-intro-gold {
-  right: 0; bottom: 0; transform: rotate(180deg); --ribbon-a: #ffb649; --ribbon-a-edge: #a7593e;
+  right: 0; top: 0; transform: scaleX(-1); --ribbon-a: #ffb649; --ribbon-a-edge: #a7593e;
   --ribbon-a-line: #fff0bd; --ribbon-b: #e95c77; --ribbon-b-edge: #9b3d5d; --ribbon-b-line: #ffd2d8;
   --ribbon-star: #a0f4e6;
 }
@@ -44,6 +44,14 @@ dialog.brand-intro[open] {
 }
 .brand-intro-skip:hover {background: #203148;}
 .brand-intro-skip:focus-visible {outline: 3px solid #a4f9ec; outline-offset: 3px;}
+@media (orientation: landscape) {
+  /* The Fire TV focus ring extends 8px outside the button. Keep the whole
+     control inside the same 5% TV-safe inset as the rest of the app. */
+  html.tv-screen .brand-intro-skip {
+    right: max(calc(5vw + 8px), env(safe-area-inset-right));
+    bottom: max(calc(5vh + 8px), env(safe-area-inset-bottom));
+  }
+}
 @media (max-aspect-ratio: 1/1) {
   .brand-intro-corner {width: min(72vw, 42vh);}
   .brand-intro-content {width: 86vw; gap: 18px;}
@@ -58,8 +66,8 @@ dialog.brand-intro[open] {
   .brand-intro-wordmark {animation: opening-title .74s .18s cubic-bezier(.18,.78,.18,1) both;}
   .brand-intro-publisher {animation: opening-credit .44s .74s ease-out both;}
   dialog.brand-intro[open] {animation: opening-signoff .21s 2.04s ease-in forwards;}
-  @keyframes opening-mint {from {transform: translate(-48%,-39%) rotate(-9deg);} to {transform: none;}}
-  @keyframes opening-gold {from {transform: translate(48%,39%) rotate(171deg);} to {transform: rotate(180deg);}}
+  @keyframes opening-mint {from {transform: translate(-48%,39%) scaleY(-1) rotate(-9deg);} to {transform: scaleY(-1);}}
+  @keyframes opening-gold {from {transform: translate(48%,-39%) scaleX(-1) rotate(-9deg);} to {transform: scaleX(-1);}}
   @keyframes opening-title {
     from {opacity: 0; transform: translateY(6px) scale(.94); clip-path: inset(0 94% 0 0);}
     32% {opacity: 1;}

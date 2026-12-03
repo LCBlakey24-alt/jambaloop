@@ -9,6 +9,16 @@ const browser=await chromium.launch({
 });
 await mkdir('browser-screenshots',{recursive:true});
 
+async function checkPhoneControls(page, selector, count) {
+  const hitTargets=await page.locator(selector).evaluateAll(buttons=>buttons.map(button=>{
+    const rect=button.getBoundingClientRect();
+    const centre=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    return rect.height>=44 && rect.left>=0 && rect.right<=innerWidth && rect.top>=0 && rect.bottom<=innerHeight && button.contains(centre);
+  }));
+  assert.equal(hitTargets.length,count);
+  assert.ok(hitTargets.every(Boolean),'Every phone action must be visible and directly tappable before scrolling');
+}
+
 try {
   for(const [width,height] of [[1280,720],[1366,768],[1920,1080],[1024,768]]) {
     const ctx=await browser.newContext({viewport:{width,height}});
@@ -60,7 +70,6 @@ try {
       assert.equal(res.status(),200);
       return res.json();
     };
-    const contenders=await Promise.all(players.map(snap));
     const phone=async key=>{
       const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true});
       await c.addInitScript(({code,key})=>{
@@ -77,13 +86,36 @@ try {
     const driver=states.findIndex(s=>s.party.driverTurn);
     assert.ok(driver>=0);
     const picker=states.findIndex((s,i)=>i!==driver&&s.player.team===0);
+    // The two seats driven by API calls still need their normal live streams.
+    // Otherwise the reconnect window can expire while the browsers navigate.
+    const connections=new AbortController();
+    const streams=[];
+    ctx.on('close',()=>connections.abort());
+    for(const key of players.filter((_,i)=>i!==driver&&i!==picker)){
+      const live=await fetch(site+'/api/rooms/'+code+'/live',{headers:{'x-game-key':key},signal:connections.signal});
+      assert.equal(live.status,200);
+      streams.push(live.body.pipeTo(new WritableStream()).catch(error=>{
+        if(!connections.signal.aborted) throw error;
+      }));
+    }
     const pickerPhone=await phone(players[picker]);
     const driverPhone=await phone(players[driver]);
     await pickerPhone.page.locator('.fork-card-pick').first().waitFor({timeout:15000});
     assert.equal(await driverPhone.page.locator('.fork-card-pick').count(),0);
 
+    if(width===1280){
+      for(const {page} of [pickerPhone,driverPhone]) await page.setViewportSize({width:320,height:568});
+    }
     const game=states[0].game;
     for(let step=0;step<3;step++){
+      assert.equal(await pickerPhone.page.locator('.fork-route-stops [aria-current="step"]').getAttribute('data-station'),String(step));
+      await checkPhoneControls(pickerPhone.page,'.fork-card-pick',3);
+      if(step>0){
+        const log=pickerPhone.page.locator('.fork-track-log');
+        await log.locator('summary').click();
+        assert.equal(await log.locator('.fork-slot.filled:visible').count(),step*2,'Both teams can inspect the public placements');
+        await log.locator('summary').click();
+      }
       await pickerPhone.page.locator('.fork-card-pick').first().click();
       const chosen=await snap(players[picker]);
       assert.equal(chosen.party.voted,true,'Phone card must be submitted');
@@ -122,6 +154,11 @@ try {
     assert.ok(metrics.scrollHeight<=height+2,'Host TV page scrolls: '+JSON.stringify(metrics));
     assert.ok(metrics.scrollWidth<=width+2,'Host TV overflows horizontally: '+JSON.stringify(metrics));
     assert.equal(await host.locator('.fork-judge-choice').count(),0,'Host must not judge while Driver connected');
+    await driverPhone.page.locator('.fork-judge-choice').first().waitFor();
+    await checkPhoneControls(driverPhone.page,'.fork-judge-choice',2);
+    const publicCards=(await snap(hostKey)).party.placements.flat();
+    const driverLog=await driverPhone.page.locator('.fork-driver-routes').innerText();
+    for(const card of publicCards) assert.ok(driverLog.includes(card),'The Driver can read every placed card before pulling the lever');
     await driverPhone.page.locator('.fork-judge-choice[data-track="0"]').click();
     await host.locator('.fork-game[data-fork-phase="party-reveal"]').waitFor({timeout:15000});
     const final=await snap(hostKey);
@@ -132,6 +169,8 @@ try {
     console.log(`PASS: rotating Driver, 3-card stages, reveal and TV layout ${width}×${height}`);
     await pickerPhone.context.close();
     await driverPhone.context.close();
+    connections.abort();
+    await Promise.all(streams);
     await ctx.close();
   }
 } finally {await browser.close();}

@@ -213,3 +213,21 @@
     display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:12px; align-items:center;
   }
 }
+
+/* Short portrait controllers still need space for a full catalogue prompt,
+   the team name, the round timer and the captain's separate close action. */
+@media (orientation:portrait) and (max-width:480px) and (max-height:700px) {
+  .game.player-only[data-mode="rare"] .rare-game[data-rare-phase="rare-write"] { padding:6px 8px; gap:5px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-stage:has(.rare-entry-form) { margin:0; gap:5px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt:has(+ .rare-entry-form) {
+    flex-flow:row wrap; justify-content:center; gap:4px 6px;
+  }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt:has(+ .rare-entry-form) h1 {
+    width:100%; margin:0; font:700 clamp(17px,4.6vw,21px)/1.2 'House Sans',sans-serif;
+    letter-spacing:normal; text-wrap:pretty;
+  }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form { gap:5px; padding:7px 9px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form label { font-size:17px; gap:6px; }
+  .rare-entry-form label .rare-vault-seal { width:22px; height:22px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form textarea { height:50px; min-height:50px; line-height:1.2; }
+}

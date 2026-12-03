@@ -20,6 +20,34 @@ const fit=async(page,width,height,label)=>{
   assert.ok(metrics.width<=width+2,label+' horizontal overflow '+JSON.stringify(metrics));
   assert.ok(metrics.height<=height+2,label+' vertical scroll '+JSON.stringify(metrics));
 };
+// Use the real room-scoring catalogue so longer future additions exercise the
+// desk automatically. A captain needs the question, input, lock and close action.
+const longestPrompt=rareFindBank.reduce((longest,row)=>row.prompt.length>longest.prompt.length?row:longest);
+async function checkCompactEntry(page,width,height,prompt){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(h=>parseInt(document.documentElement.style.getPropertyValue('--phone-height'))===h,height);
+  await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.rare-prompt h1').innerText(),prompt);
+  const boxes=await page.evaluate(()=>{
+    const title=document.querySelector('.rare-prompt h1');
+    const range=document.createRange();
+    range.selectNodeContents(title);
+    const text=range.getBoundingClientRect();
+    const controls=[...document.querySelectorAll('#rare-answer, .rare-entry-form button, .rare-footer button')].map(el=>{
+      const r=el.getBoundingClientRect();
+      const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+      return {label:el.id||el.innerText,height:r.height,top:r.top,bottom:r.bottom,reachable:!!hit&&el.contains(hit)};
+    });
+    const app=document.querySelector('#app');
+    return {controls,textTop:text.top,textBottom:text.bottom,firstControl:document.querySelector('.rare-entry-form').getBoundingClientRect().top,
+      pageHeight:app.scrollHeight, pageWidth:app.scrollWidth, titleWidth:text.width};
+  });
+  const note=width+'×'+height+' '+JSON.stringify(boxes);
+  assert.equal(boxes.controls.length,3,note);
+  assert.ok(boxes.textTop>=0 && boxes.textBottom<=boxes.firstControl && boxes.titleWidth<=width,note);
+  assert.ok(boxes.pageHeight<=height+1 && boxes.pageWidth<=width+1,note);
+  assert.ok(boxes.controls.every(c=>c.height>=44 && c.top>=0 && c.bottom<=height && c.reachable),note);
+}
 try{
   const menuContext=await browser.newContext({viewport:{width:1366,height:768}});
   const page=await menuContext.newPage();
@@ -48,9 +76,12 @@ try{
     const teams=width===1280;
     const panel=width===1920;
     const bank=panel?panelBank:rareFindBank;
-    const seenQuestions=bank.filter(p=>p.id!==(panel?'panel-chemical-element':'solar-planets')).map(p=>p.historyId);
-    const common=panel?'oxygen':'Mercury';
-    const single=panel?'yttrium':'Planet Earth';
+    const firstPrompt=panel?bank.find(row=>row.id==='panel-chemical-element'):longestPrompt;
+    const seenQuestions=bank.filter(p=>p.id!==firstPrompt.id).map(p=>p.historyId);
+    const alias=Object.entries(firstPrompt.aliases??{}).find(([,values])=>values.length);
+    const singleCanonical=panel?'yttrium':alias?.[0]??firstPrompt.answers[0];
+    const single=panel?'yttrium':alias?.[1][0]??singleCanonical.toUpperCase();
+    const common=panel?'oxygen':firstPrompt.answers.find(answer=>answer!==singleCanonical);
     const phoneWidth=width===1024?320:390;
     const phoneHeight=width===1024?568:844;
     const created=await ctx.request.post(site+'/api/rooms',{data:{
@@ -114,6 +145,15 @@ try{
       await fit(host,width,height,'Rare Find entry '+round);
       await fit(phone,phoneWidth,phoneHeight,'Rare Find phone entry '+round);
       if(round===0){
+        if(!panel){
+          for(const reducedMotion of ['reduce','no-preference']){
+            await phone.emulateMedia({reducedMotion});
+            for(const [w,h] of [[320,540],[320,568],[360,600]]){
+              await checkCompactEntry(phone,w,h,firstPrompt.prompt);
+            }
+          }
+          await phone.setViewportSize({width:phoneWidth,height:phoneHeight});
+        }
         if(width===1024){
           await phone.setViewportSize({width:844,height:390});
           await fit(phone,844,390,'Rare Find landscape entry');
@@ -131,7 +171,11 @@ try{
       assert.equal((await state()).party.results,undefined);
       await host.locator('.rare-cabinet li.is-in').first().waitFor();
       assert.equal(await host.locator('.rare-cabinet li.is-in').count(),1,'Only public lock status appears on a drawer');
-      assert.equal(await host.locator('.rare-cabinet').getByText(await phone.locator('.rare-locked > span:not(.rare-vault-seal)').innerText(),{exact:true}).count(),0,'A sealed entry is private');
+      // A short valid answer can also be an avatar initial or the lock count.
+      // Whitelist the entire visible cabinet instead of searching it for that word.
+      const visibleCabinet=(await host.locator('.rare-cabinet').innerText()).replace(/\s+/g,' ').trim();
+      assert.match(visibleCabinet,/^A Alex ✓ Sealed B Bailey … Writing C Charlie … Writing 1 of 3 responses locked Answers stay sealed until review or reveal\.$/,'The neutral TV exposes only contestant names and their lock status');
+
       await answer(keys[1],round,round===0?single:prompt.answers[0]);
       await answer(keys[2],round,round===0?common:prompt.answers[1]);
       if(round===2){
@@ -159,7 +203,7 @@ try{
         assert.equal(await phone.locator('.rare-result p').innerText(),reason);
         assert.equal(await host.locator('.rare-answer-row').filter({has:host.getByText(common,{exact:true})}).locator('.rare-score-reason').innerText(),reason);
         assert.equal(reveal.groups.find(g=>g.answer===common).count,2);
-        assert.equal(reveal.groups.find(g=>g.answer===(panel?'yttrium':'Earth')).points,panel?191:200);
+        assert.equal(reveal.groups.find(g=>g.answer===singleCanonical).points,panel?191:200);
         await host.screenshot({path:'browser-screenshots/rare-reveal-tv-'+width+'x'+height+'.png'});
         if(width===1280)await phone.screenshot({path:'browser-screenshots/rare-reveal-phone.png'});
       }

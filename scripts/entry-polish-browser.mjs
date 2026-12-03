@@ -1,4 +1,4 @@
-// Real fresh starts and QR joins: a skippable publisher ident must never block
+// Real fresh starts and QR joins: a skippable Jambaloop opening must never block
 // an invitation or resume, and installing must remain optional after joining.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -35,13 +35,20 @@ try {
   await tv.goto(site + '/?tv', {waitUntil:'domcontentloaded'});
   const intro = tv.locator('dialog.brand-intro[open]');
   await intro.waitFor();
-  assert.match(await intro.innerText(), /Rookie Quest/i);
+  assert.match(await intro.innerText(), /Rookie Quest Games/i);
   assert.equal(await intro.locator('video,audio').count(), 0, 'the ident needs no autoplay media');
   assert.equal(await intro.locator('button').evaluate(button => button === document.activeElement), true,
     'the remote can skip immediately');
   await intro.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
-  // Capture the complete lockup, not an arbitrary first frame of its brief fade.
-  await tv.screenshot({path:'browser-screenshots/rookie-quest-opening-tv.png', animations:'disabled'});
+  const mark = intro.getByRole('img', {name:'Jambaloop'});
+  assert.equal(await mark.getAttribute('src'), '/branding/jambaloop-logo-white.webp', 'show the full official lockup');
+  // Park the real opening on its title hold. Fast-forwarding every animation
+  // would capture the final dissolve into the shelf.
+  await intro.evaluate(panel => panel.getAnimations({subtree:true}).forEach(animation => {
+    animation.pause();
+    animation.currentTime = 1500;
+  }));
+  await tv.screenshot({path:'browser-screenshots/jambaloop-opening-tv.png'});
   await tv.keyboard.press('Enter');
   await intro.waitFor({state:'detached'});
   await tv.reload({waitUntil:'load'});
@@ -56,12 +63,24 @@ try {
   const initialGame = await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
   await desktop.keyboard.press('ArrowRight');
   assert.equal(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
-    'keyboard input cannot turn the shelf behind the publisher ident');
+    'keyboard input cannot turn the shelf behind the Jambaloop opening');
   await desktop.keyboard.press('Escape');
   await desktop.locator('.brand-intro').waitFor({state:'detached'});
   await desktop.keyboard.press('ArrowRight');
   assert.notEqual(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
     'the shelf is immediately usable after dismissing the ident');
+  const missingMark = await pageOf(desktopContext);
+  await missingMark.addInitScript(() => {
+    document.addEventListener('error', event => {
+      if (event.target.matches?.('.brand-intro-wordmark')) {
+        setTimeout(() => { window.__failedMarkDismissed = !document.querySelector('.brand-intro'); }, 0);
+      }
+    }, true);
+  });
+  await missingMark.route('**/branding/jambaloop-logo-white.webp', route => route.abort());
+  await missingMark.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
+  await missingMark.waitForFunction(() => window.__failedMarkDismissed);
+  await missingMark.locator('.carousel-card[aria-current="true"]').waitFor();
   await desktopContext.close();
 
   const reduced = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
@@ -91,7 +110,7 @@ try {
     const phone = await pageOf(context);
     await phone.goto(site + '/?join=' + room.code, {waitUntil:'domcontentloaded'});
     await phone.locator('#join-form').waitFor();
-    assert.equal(await phone.locator('.brand-intro').count(), 0, 'QR invitation bypasses the publisher ident');
+    assert.equal(await phone.locator('.brand-intro').count(), 0, 'QR invitation bypasses the Jambaloop opening');
     assert.equal(await phone.locator('#join-room-code').inputValue(), room.code);
     const nameInput = phone.locator('#join-player-name');
     assert.ok(await nameInput.evaluate(input => parseFloat(getComputedStyle(input).fontSize) >= 16),

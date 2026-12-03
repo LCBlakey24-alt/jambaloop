@@ -114,6 +114,16 @@ async function fitTv(page,label){
       .map(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
         return {label:el.dataset.action,reachable:Boolean(hit&&(hit===el||el.contains(hit)))};})
       .filter(button=>!button.reachable);
+    // Measure the lettering itself. At 720p the angled deck used to paint its
+    // final word behind the discard even though both card boxes fit on screen.
+    const drawLabel=document.querySelector('.ct-draw-pile small');
+    if(drawLabel){
+      const text=document.createRange();
+      text.selectNodeContents(drawLabel);
+      const label=text.getBoundingClientRect(),card=document.querySelector('.ct-centre-card').getBoundingClientRect();
+      if(label.right>card.left-4 && label.top<card.bottom && label.bottom>card.top)
+        clipped.push({label:'draw count overlaps the played card',right:label.right,cardLeft:card.left});
+    }
     return {width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,
       bad:boxes.filter(box=>box.x<-.5||box.y<-.5||box.right>innerWidth+1||box.bottom>innerHeight+1),clipped,covered};
   });

@@ -12,13 +12,26 @@ try {
   const created = await api.request.post(site + '/api/rooms', { data: { mode: 'catchup', category: 'mixed', count: 1, seconds: 0, playStyle: 'individual' } });
   assert.equal(created.status(), 201, await created.text());
   const { code, host } = await created.json();
+  const maker = await api.newPage();
+  const selfie = await maker.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#6078ab';
+    ctx.fillRect(0, 0, 32, 32);
+    return canvas.toDataURL('image/jpeg');
+  });
+  await maker.close();
   const players = [];
-  for (const name of ['Maya', 'Oliver', 'Priya', 'Sam']) players.push({ name, ...await (await api.request.post(`${site}/api/rooms/${code}/join`, { data: { name } })).json() });
+  for (const name of ['Maya', 'Oliver', 'Priya', 'Sam']) {
+    const joined = await api.request.post(`${site}/api/rooms/${code}/join`, {data:{name, avatar:name === 'Maya' ? selfie : undefined}});
+    players.push({name, ...await joined.json()});
+  }
   const snap = async key => (await api.request.get(`${site}/api/rooms/${code}`, { headers: { 'x-game-key': key } })).json();
   const advance = async () => { const s = await snap(host); const r = await api.request.post(`${site}/api/rooms/${code}/advance`, { headers: { 'x-game-key': host }, data: { game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion } }); assert.ok(r.ok(), await r.text()); };
-  const open = async (key, isHost, options) => {
+  const open = async (key, isHost, options, roomCode = code) => {
     const context = await browser.newContext(options);
-    await context.addInitScript(({ code, key, isHost }) => sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: isHost })), { code, key, isHost });
+    await context.addInitScript(({ code, key, isHost }) => sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: isHost })), { code: roomCode, key, isHost });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site, { waitUntil: 'domcontentloaded' });
@@ -28,6 +41,10 @@ try {
   await tv.locator('.game.host-screen').waitFor({ timeout: 15000 });
   await advance();
   await tv.locator('.catch-game[data-catch="ready"]').waitFor({ timeout: 15000 });
+  const photo = tv.locator('.catch-crew img.player-avatar');
+  await photo.waitFor();
+  assert.equal(await photo.evaluate(el => getComputedStyle(el).objectFit), 'cover');
+  assert.equal(await tv.locator('.catch-crew .avatar-initial').count(), 3);
   for (const player of players) player.side = (await snap(player.key)).party.side;
   const first = (await snap(host)).party.turn;
   const runner = players.find(player => player.side === first), chaser = players.find(player => player.side !== first);
@@ -48,6 +65,12 @@ try {
   await runPhone.waitForFunction(() => document.querySelector('.catch-button')?.getBoundingClientRect().height >= 56, null, { timeout: 4000 })
     .catch(() => assert.fail('thumb-sized buttons'));
   assert.ok(await runPhone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+  // A two-line question formerly pushed part of the TV's clock control below 720p.
+  await tv.locator('.catch-question').evaluate(heading => {
+    heading.textContent = 'Which actress played Maria in the 1965 film The Sound of Music?';
+  });
+  const tvAction = await tv.locator('.catch-actions button').boundingBox();
+  assert.ok(tvAction.y + tvAction.height <= 720, 'the whole clock control fits below a wrapped question');
   // Tap answers until the count moves or the side is frozen; either way the question changes.
   const before = (await snap(host)).party.step;
   await runPhone.locator('.catch-button').first().click();
@@ -74,6 +97,35 @@ try {
   for (const phase of ['ready', 'leg', 'ready', 'leg', 'result']) { await advance(); await tv.locator(`.catch-game[data-catch="${phase}"]`).waitFor({ timeout: 15000 }); }
   await advance();
   await tv.locator('.game[data-phase="finished"] .catch-game').waitFor({ timeout: 15000 });
+  // A full roster used to fill a small captain's screen and hide Start the clock.
+  for (const page of [tv, runPhone, chasePhone]) await page.context().close();
+  const fullResponse = await api.request.post(site + '/api/rooms', {data:{mode:'catchup', category:'mixed', count:1, seconds:0}});
+  assert.equal(fullResponse.status(), 201, await fullResponse.text());
+  const full = await fullResponse.json();
+  const roomUrl = site + '/api/rooms/' + full.code;
+  let captainKey;
+  for (let i = 1; i <= 30; i++) {
+    const joined = await api.request.post(roomUrl + '/join', {data:{name:'Contestant ' + i}});
+    assert.equal(joined.status(), 201);
+    if (i === 1) captainKey = (await joined.json()).key;
+  }
+  const headers = {'x-game-key':full.host};
+  const lobby = await (await api.request.get(roomUrl, {headers})).json();
+  assert.ok((await api.request.post(roomUrl + '/advance', {headers, data:{
+    game:lobby.game, phase:lobby.phase, index:lobby.index, lobbyVersion:lobby.lobbyVersion
+  }})).ok());
+  const compact = await open(captainKey, false, {viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:'reduce'}, full.code);
+  const sheets = compact.locator('.catch-lineup');
+  await sheets.first().waitFor();
+  assert.equal(await sheets.count(), 2);
+  assert.equal(await compact.locator('.catch-lineup[open]').count(), 0);
+  assert.deepEqual(await sheets.locator('ul').evaluateAll(lists => lists.map(list => list.children.length)), [15,15]);
+  const start = await compact.getByRole('button', {name:'Start the clock'}).boundingBox();
+  assert.ok(start.y >= 0 && start.y + start.height <= 568, 'captain can start from the first screen');
+  await sheets.first().locator('summary').click();
+  assert.ok(await sheets.first().locator('li').first().isVisible(), 'the complete team sheet is available on demand');
+  await sheets.first().locator('summary').click();
+  console.log('PASS: full 30-player team sheets keep the captain’s clock control on a 320px phone');
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: run, chase, swap and full time on a TV and two phones');
 } finally { await browser.close(); }

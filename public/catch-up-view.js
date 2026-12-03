@@ -9,15 +9,21 @@ const letters = ['A', 'B', 'C', 'D'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function roster(side, escape) {
-  return `<div class="catch-side" style="--side:${side.colour}"><h3>${escape(side.name)}<small>${plural(side.wins, 'round')} won</small></h3>
-    <ul>${side.members.map(member => `<li>${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul></div>`;
+  const members = `<ul>${side.members.map(member => `<li>${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul>`;
+  const wins = plural(side.wins, 'round') + ' won';
+  if (side.members.length > 4) {
+    return `<details class="catch-side catch-lineup" style="--side:${side.colour}">
+      <summary><strong>${escape(side.name)}</strong><span>${plural(side.members.length, 'player')}</span></summary>
+      <div class="catch-lineup-list" role="region" aria-label="${escape(side.name)} lineup" tabindex="0"><small>${wins}</small>${members}</div></details>`;
+  }
+  return `<div class="catch-side" style="--side:${side.colour}"><h3>${escape(side.name)}<small>${wins}</small></h3>${members}</div>`;
 }
 
 /** TV: a side as a big team card, with its part in this leg and a pip per round won. */
 function bigSide(side, role, { active = false, crowned = false, rounds = 0, escape }) {
   const pips = rounds ? `<span class="catch-pips" aria-label="${plural(side.wins, 'round')} won">${Array.from({ length: rounds }, (_, n) => `<i class="${n < side.wins ? 'is-won' : ''}"></i>`).join('')}</span>` : '';
   return `<div class="catch-team${active ? ' is-active' : ''}${crowned ? ' is-crowned' : ''}" style="--side:${side.colour}">
-    <span class="catch-role">${role}</span><h3>${escape(side.name)}</h3>
+    <div class="catch-team-head"><span class="catch-role">${role}</span><h3>${escape(side.name)}</h3></div>
     <ul class="catch-crew face-wall" style="--cols:${wallColumns(side.members.length)}">${side.members.map(member => `<li>${avatarView(member, escape)}<span>${escape(member.name)}</span></li>`).join('')}</ul>${pips}</div>`;
 }
 
@@ -73,7 +79,7 @@ export function catchUpView(state, { host, canControl, escape, icons }) {
     const line = party.chasing ? `${party.seconds?party.seconds+' seconds':'No timer; the host or captain ends this leg'} and fresh questions. ${escape(turn.name)} need more than ${party.target} to catch ${escape(other.name)}.`
       : `${party.seconds?party.seconds+' seconds':'No timer; play until the host or captain ends this leg'} to answer as many as they can. Any player on the side can answer; the first answer counts. A wrong answer freezes the side for a moment.`;
     body = `<header class="catch-head"><span class="catch-kicker">${kicker}</span><h1>${title}</h1><p>${line}</p></header>
-      ${!host && mine ? `<p class="catch-note" role="status">You are on the ${escape(mine.name)}. ${mine.id === turn.id ? 'Your side is up: get ready.' : 'Your side watches this one.'}</p>` : ''}
+      ${!host && mine ? `<p class="catch-note catch-callup" role="status">You are on the ${escape(mine.name)}. ${mine.id === turn.id ? 'Your side is up: get ready.' : 'Your side watches this one.'}</p>` : ''}
       ${!host && !mine ? '<p class="catch-note" role="status">You joined after the sides were picked. Watch this one and play the next.</p>' : ''}
       ${host ? `<div class="catch-versus">${bigSide(turn, party.chasing ? 'CHASING NOW' : 'RUNNING FIRST', { active: true, rounds: party.rounds, escape })}
           <div class="catch-vs"><span>VS</span><div class="catch-dial"><b>${party.seconds||'OFF'}</b><small>${party.seconds?'SECONDS':'NO TIMER'}</small></div>

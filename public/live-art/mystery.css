@@ -190,6 +190,36 @@
   border-radius: 8px 8px 14px 14px;
   box-shadow: inset 0 0 0 3px #36102666;
 }
+@media (forced-colors: none) {
+  /* Unlike the multi-topic carnival spinner, this show's prop uses alternating
+     gold and red velvet wedges under independently placed contestant nameplates. */
+  .game.host-screen[data-mode="spotlight"] .spotlight-wheel {
+    border-color: #d79d54;
+    box-shadow: inset 0 0 0 2px #ffd98d, 0 0 0 3px #542335, 0 0 0 5px #bf8854;
+  }
+  .game.host-screen[data-mode="spotlight"] .spotlight-wheel-segments {
+    opacity: 1;
+    background:
+      radial-gradient(circle, transparent 48%, #42162529 74%, #ffdfa326 86%, transparent 90%),
+      repeating-conic-gradient(from -15deg,
+        #632436 0 1deg, #a82349 1deg 30deg, #683031 30deg 31deg, #df9d46 31deg 60deg);
+  }
+  .game.host-screen[data-mode="spotlight"] .spotlight-wheel-core {
+    background: radial-gradient(at 35% 24%, #74354b, #391b2b 74%);
+    box-shadow: 0 0 0 4px #efc078, 0 0 0 6px #773846;
+  }
+  .game.host-screen[data-mode="spotlight"] .spotlight-wheel-label {
+    width: max-content;
+    min-width: 12%;
+    max-width: 25%;
+    padding: .08em .35em;
+    box-sizing: border-box;
+    color: #ffedcd;
+    background: #401a2d;
+    border: 1px solid #bc825b;
+    border-radius: .24em;
+  }
+}
 .game.host-screen[data-mode="spotlight"] .spotlight-person {
   background: #32152df0;
   border-color: #d3a575a6;

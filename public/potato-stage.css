@@ -89,7 +89,7 @@ body.playing .game.host-screen[data-mode="potato"] .potato-ring .potato-stage-cl
 .game.host-screen[data-mode="potato"] .potato-seat-name { color:#fff5dc; background:#4b2118; border:1px solid #c3814d; }
 .game.host-screen[data-mode="potato"] .potato-seat.is-holder .potato-seat-name { color:#46170b; background:#ffd277; border-color:#ffedbb; }
 @supports (mask-image:radial-gradient(white,transparent)) {
-  .game.host-screen[data-mode="potato"] .potato-ring::after {
+  .game.host-screen[data-mode="potato"] .potato-ring:not([data-seats="crowd"])::after {
     content:""; position:absolute; inset:10% 7%; z-index:-1; pointer-events:none; border-radius:50%;
     background:repeating-conic-gradient(#f6d7a8 0 25%,#ab4831 0 50%) 0 0 / 16px 16px;
     mask-image:radial-gradient(ellipse closest-side,transparent 96%,#000 96.5%);

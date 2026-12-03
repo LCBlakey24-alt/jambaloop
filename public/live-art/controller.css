@@ -167,6 +167,33 @@
   }
   .game.player-only .ct-phone .ct-phone-actions span { color: var(--id-muted); }
 
+  /* The measuring instrument belongs to the active show. So Close uses its
+     drafting-table inks; Way Off takes the same controls into its olive set. */
+  .game.player-only .so-close-editor .so-close-wheel {
+    border-color: color-mix(in srgb, var(--id-accent) 55%, var(--id-surface));
+    background: var(--id-surface2);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only .so-close-editor .so-close-wheel > button {
+    border-color: color-mix(in srgb, var(--id-accent) 65%, var(--id-surface));
+    background: var(--id-surface);
+    color: var(--id-ink);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    --ruler-ink: var(--id-ink);
+    background: var(--id-bg2);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-rows { container-type: inline-size; }
+  .game.player-only [data-editor="estimate"] .ruler-number.is-wide {
+    padding-inline-start: 4px;
+    font-family: var(--body), sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-size: clamp(12px, calc((100cqw - 6px) / var(--ruler-chars) / .63), 20px);
+  }
+  .game.player-only .so-close-precision > span { color: var(--id-muted); }
+
   /* Decorative edge only. The game's coloured face, selected rings, ballot
      totals, swatches, drawing tools and Symbol Dash shapes remain legible. */
   .game.player-only[data-mode] .game-panel :is(.answers > .answer, .brain-answer, .spotlight-choice,
@@ -336,6 +363,17 @@
 @media (orientation:portrait) and (max-width:600px) {
   .game.player-only[data-mode="quizrace"] .race-phone:has(> [data-action="clock"]) .race-phone-foot { display: none; }
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
+}
+
+/* Leave room for the full 12-digit estimate when the phone rotates.
+   Arrow buttons keep a 48px column and the scale still has a separate tick rail. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html.mobile-deck .game.player-only .so-close-editor .so-close-wheel {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    grid-template-columns: minmax(26px, 16%) minmax(0, 1fr);
+  }
 }
 
 @media (orientation: landscape) and (max-height: 540px) and (forced-colors: none) {

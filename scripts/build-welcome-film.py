@@ -8,7 +8,7 @@ Run from the repository root (the script also resolves paths independently):
   python3 scripts/build-welcome-film.py
   python3 scripts/build-welcome-film.py --verify-only
 
-The default build delivers 59 seconds of H.264/AAC at 1280×720 and 24 fps,
+The default build delivers about 79 seconds of H.264/AAC at 1280×720 and 24 fps,
 with a JPEG poster, separate WebVTT, and an embedded English caption track.
 Builds use existing local assets; no network or voice-generation API is called.
 Intermediates stay under the ignored .tmp/welcome-film directory.
@@ -17,7 +17,6 @@ Intermediates stay under the ignored .tmp/welcome-film directory.
 from __future__ import annotations
 
 import argparse
-import ast
 from datetime import datetime, timezone
 from fractions import Fraction
 import html
@@ -38,9 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "scripts/welcome-film"
 SIZE = (1280, 720)
 FPS = 24
-DURATION = 59.0
+TIMELINE = json.loads(subprocess.check_output(["node", str(HERE / "timeline.mjs")], cwd=ROOT))
+DURATION = TIMELINE["duration"]
 FRAME_COUNT = round(DURATION * FPS)
-DEFAULT_SAMPLES = [0.75, 4.6, 9.7, 18.5, 27.5, 36.3, 42.5, 48.6, 54.2, 58.5]
+DEFAULT_SAMPLES = [4.6, 9.7, 14.2, 18.5, 27.5, 35.8, 41.9, 47.3, 53.0, 60.4, 64.9, 69.5, 77.6]
 
 
 def local_path(value):
@@ -68,27 +68,13 @@ def load_module(name, path):
 
 
 def extract_cues():
-    script = (ROOT / "public/duo-scripts.js").read_text(encoding="utf-8")
-    recordings = (ROOT / "public/duo-recordings.js").read_text(encoding="utf-8")
-    section = re.search(r"export const welcomeScript = \[(.*?)\n\];", script, flags=re.S)
-    timings = re.search(r'"welcome":\s*(\[\[.*?\]\])', recordings)
-    if not section or not timings:
-        raise ValueError("The copied welcome script or recording boundaries could not be found.")
-    quoted = r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\""
-    row = re.compile(r"\[\s*(" + quoted + r")\s*,\s*(" + quoted + r")\s*,\s*(" + quoted + r")\s*\]")
-    lines = [tuple(ast.literal_eval(value) for value in match.groups()) for match in row.finditer(section.group(1))]
-    times = json.loads(timings.group(1))
-    if len(lines) != len(times) or len(lines) != 13:
-        raise ValueError(f"Expected 13 matching dialogue/timing cues; got {len(lines)}/{len(times)}.")
-    cues = []
-    for (speaker, text, scene), (start, end) in zip(lines, times):
-        text = re.sub(r"\[[^\]]*\]\s*", "", text)
-        text = re.sub(r"\s{2,}", " ", text).strip()
-        if speaker not in {"max", "poppy"} or not text or not 0 <= start < end <= DURATION:
-            raise ValueError(f"Invalid welcome cue: {speaker}/{start}/{end}/{text}")
-        if cues and start < cues[-1]["end"] - 0.001:
-            raise ValueError("Welcome caption times overlap.")
-        cues.append({"speaker": speaker, "text": text, "start": start, "end": end, "scene": scene})
+    cues = TIMELINE["cues"]
+    previous_end = 0
+    for cue in cues:
+        if (cue["speaker"] not in {"max", "poppy"} or not cue["text"]
+                or not previous_end <= cue["start"] < cue["end"] <= DURATION):
+            raise ValueError(f"Invalid welcome cue: {cue}")
+        previous_end = cue["end"]
     HERE.mkdir(parents=True, exist_ok=True)
     (HERE / "cues.json").write_text(json.dumps(cues, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return cues
@@ -118,7 +104,7 @@ def scene_renderer():
     if not callable(getattr(module, "render", None)):
         raise ValueError("scenes.py must expose render(t) -> PIL RGB 1280×720.")
     if abs(float(getattr(module, "DURATION", DURATION)) - DURATION) > 0.001:
-        raise ValueError("The scene duration must match the 59-second welcome timeline.")
+        raise ValueError("The scene duration must match the recorded welcome edit.")
     if int(getattr(module, "FPS", FPS)) != FPS:
         raise ValueError("The scene frame rate must be 24 fps.")
     return module
@@ -195,6 +181,7 @@ def verify(output, directory, audio, cues):
         expected = cue["speaker"].title() + ": " + cue["text"]
         if expected not in flattened:
             raise ValueError(f"Embedded captions lost a spoken line: {expected}")
+    dialogue_check = audio.verify_dialogue(output, TIMELINE)
     measured = audio.measure(output, directory / "video-loudness.log", "encoded programme measurement")
     loudness = float(measured["input_i"])
     peak = float(measured["input_tp"])
@@ -204,7 +191,7 @@ def verify(output, directory, audio, cues):
     return {
         "passed": True, "full_decode": True, "duration_seconds": runtime,
         "frames": int(video["nb_frames"]), "loudness_lufs": loudness, "true_peak_dbtp": peak,
-        "embedded_captions_verified": len(cues), "fast_start": True,
+        "embedded_captions_verified": len(cues), "recorded_dialogue": dialogue_check, "fast_start": True,
         "streams": media["streams"], "container": media["format"], "mp4_boxes": boxes,
     }
 
@@ -224,7 +211,7 @@ def encode(renderer, destination, soundtrack, captions, directory, args):
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
         "-c:s", "mov_text", "-metadata:s:s:0", "language=eng",
         "-metadata:s:s:0", "handler_name=English captions", "-disposition:s:0", "0",
-        "-metadata", "title=Welcome to Jambaloop", "-metadata", "comment=Standalone review film; live room QR is an application overlay.",
+        "-metadata", "title=Welcome to Jambaloop", "-metadata", "comment=Games Night Guide. The room supplies its live QR and code.",
         "-t", str(DURATION), "-movflags", "+faststart", str(temporary),
     ]
     log = directory / "video-encode.log"
@@ -307,7 +294,7 @@ def main():
                               "room_code_rectangle": [804, 492, 320, 66], "coordinate_format": "x,y,width,height",
                               "note": "Integration must overlay the current room QR and room code during this scene."},
         "outputs": {"video": relative(output), "poster": relative(poster_path), "captions": relative(captions)},
-        "sources": {"dialogue": "public/duo-scripts.js#welcomeScript", "timings": "public/duo-recordings.js#welcome",
+        "sources": {"dialogue_edit": "scripts/welcome-film/timeline.mjs", "timings": "public/duo-recordings.js",
                     "renderer": "scripts/welcome-film/scenes.py", "cues": "scripts/welcome-film/cues.json"},
         "caption_sha256": audio.sha256(captions),
     }

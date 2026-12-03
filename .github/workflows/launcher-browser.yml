@@ -17,6 +17,8 @@ on:
       - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
+      - 'public/live-control-state.js'
+      - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
       - 'public/guide-scripts.js'
@@ -275,7 +277,7 @@ jobs:
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

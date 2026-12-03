@@ -5,7 +5,7 @@ export {enhanceFilmPlayers} from './film-picture.js';
 
 // Only trusted catalogue IDs and titles are passed in by the guide and game setup.
 export function filmPlayer(mode, title) {
-  if (!hasFilm(mode)) return '';
+  if (!hasFilm(mode) && mode !== 'welcome') return '';
   return `<div class="film-player" data-film="${mode}"><div class="film-screen">
   <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
     <source src="/videos/${mode}.mp4" type="video/mp4">

@@ -1,3 +1,4 @@
+import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
@@ -1583,6 +1584,7 @@ function render(s) {
   const stage = enter && !animateRoll ? null : app.querySelector('#board-stage, .wheel-frame');
   const backdrop = enter ? null : app.querySelector('.scene-backdrop');
   const focused = document.activeElement;
+  const liveControls = !enter && captureLiveControls(app, s, host);
   const sketchDraft = !enter && s.phase === 'sketch-draw' && app.querySelector('#sketch-guess-input');
   const sketchCaret = sketchDraft && sketchDraft === focused
     ? [sketchDraft.selectionStart, sketchDraft.selectionEnd, sketchDraft.selectionDirection] : null;
@@ -1759,6 +1761,7 @@ function render(s) {
   const roster = rosterScroll && app.querySelector('.players');
   if (roster) roster.scrollTop = rosterScroll;
   if (lobbyAction) app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`)?.focus({preventScroll:true});
+  restoreLiveControls(app, liveControls);
   if (punchlineFocus) {
     const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
       ?? app.querySelector('[data-action="punchline-show"]:enabled, [data-action="advance"]:enabled');

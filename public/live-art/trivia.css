@@ -90,7 +90,7 @@
   }
   /* The carnival disc uses the four enamel inks on its cover. Keep the same
      authored categories and slice angles when the Christmas wedge is added. */
-  .game.host-screen[data-mode="wheel"] .wheel-disk {
+  .game:is(.host-screen,.player-only)[data-mode="wheel"] .wheel-disk {
     --wheel-sector-0: #f7c454;
     --wheel-sector-1: #772452;
     --wheel-sector-2: #a92650;
@@ -104,7 +104,7 @@
   }
   .game.host-screen[data-mode="wheel"] .wheel-label { color: #fff3d4; }
   .game.host-screen[data-mode="wheel"] .wheel-label:nth-of-type(4n + 1) { color: #331b30; }
-  .game.host-screen[data-mode="wheel"] .wheel-hub {
+  .game:is(.host-screen,.player-only)[data-mode="wheel"] .wheel-hub {
     background: radial-gradient(circle at 37% 27%, #ffe5a0, #db9c48 60%, #902b58 66%, #422042 76%);
     color: #38183c;
   }

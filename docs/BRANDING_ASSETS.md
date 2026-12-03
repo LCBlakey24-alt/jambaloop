@@ -104,6 +104,19 @@ The live TV sets use cropped, compressed 2D art from the corresponding how-to fi
 
 The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares its main WebP as `--live-set` in its family stylesheet. Existing interface colours and layouts remain available while artwork loads.
 
+### Characters reused during play
+
+These four game-only WebPs use artwork from the original Jambaloop films. They total 137,558 bytes across the four games.
+
+| Game | Live illustration in `public/live-art/` | Original artwork |
+| --- | --- | --- |
+| Grid Gambit | `gridgambit-presenter.webp` | `scripts/show-films/art/classic-1.webp`, with the Grid Gambit film’s green and brass colour treatment |
+| Don’t Look! | `look-guesser.webp` | `scripts/show-films/art/dontlook-set-0.webp`, cropped around the turned-away contestant |
+| Catch Up | `relay-handoff.webp` | `scripts/show-films/art/action-catchup-second.webp`, cropped around the baton exchange |
+| Fork in the Tracks | `tracks-conductor.webp` | `scripts/fork-film/art/cab-conductor.webp`, cropped for the Driver’s cab |
+
+The Hot Potato kitchen uses its existing mascot. Spin the Wheel shares its wheel geometry between the TV, the captain’s phone and the waiting phones. [See the six games in play](previews/game-art-2026-12-03/tv-and-phone-artwork.pdf).
+
 ### Phone controller illustrations
 
 Each game uses one 480 × 288 WebP from `public/live-art/phone/` for the phone header, control panel and primary actions. Six original Jambaloop illustrations were created with AI assistance for Bloodmoon, Fork in the Tracks, Rare Find, Team Showdown, Punchline Party and Spotlight Wheel. Their settings depict the show, so everyone in the same room receives the same artwork regardless of private role, ballot or answer.

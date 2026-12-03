@@ -488,3 +488,40 @@
   .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options small { grid-area: hint; }
 
 }
+
+/* A pocket version of the carnival wheel. Its enamel wedges and stopping angle
+   come from the same draw as the TV. The big screen carries the category names. */
+#app .game.player-only[data-mode="wheel"] > .wheel-turn {
+  display:grid !important; grid-template-columns:minmax(0,1fr); align-content:center;
+  justify-items:center; gap:clamp(18px,4.5dvh,44px); text-align:center;
+}
+.game.player-only[data-mode="wheel"] .wheel-handset {
+  --cabinet-ink:#421734; --brass:#f5c16b;
+  position:relative; isolation:isolate; width:min(53vw,27dvh,218px);
+  aspect-ratio:1; flex:none; margin:8px auto 12px; filter:none;
+}
+/* A cut-paper stand sits behind the rotating enamel face. */
+.wheel-handset::before, .wheel-handset::after { content:""; position:absolute; pointer-events:none; z-index:-1; }
+.wheel-handset::before {
+  inset:65% 17% -6%; clip-path:polygon(23% 0,77% 0,100% 94%,100% 100%,0 100%,0 94%);
+  background:linear-gradient(106deg,#6f2346 0 24%,var(--brass) 25% 27%,#7f354f 28% 44%,#5e2143 45% 72%,var(--brass) 73% 75%,#491c38 76%);
+}
+.wheel-handset::after {
+  inset:auto 15% -8%; height:4%; border-radius:4px; border:1px solid var(--cabinet-ink); background:var(--brass);
+}
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-disk::after {
+  inset:6%; border:3px dotted #ffedb2; opacity:.98;
+  box-shadow:inset 0 0 0 1px #54203f, 0 0 0 1px #54203f;
+}
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-hub { width:23%; font-size:14cqw; }
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-pointer {
+  width:14%; height:17%; top:-5%; background:linear-gradient(100deg,#fff1bf 0 47%,#d99348 49%); }
+.game.player-only[data-mode="wheel"] .wheel-turn .turn-copy { max-width:30em; min-width:0; }
+#app .game.player-only[data-mode="wheel"] .wheel-turn [data-action="roll"] {
+  min-height:46px; padding-inline:1.25em; border:2px solid #543048; border-radius:18px 5px;
+  background:#ffda84; color:#3d1635; box-shadow:inset 0 0 0 2px #ffeaba,0 3px 0 #754659;
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #app .game.player-only[data-mode="wheel"] > .wheel-turn { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); align-items:center; gap:12px; }
+  .game.player-only[data-mode="wheel"] .wheel-handset { width:min(25vw,34dvh,160px); }
+}

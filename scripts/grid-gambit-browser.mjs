@@ -4,6 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import {setTimeout as wait} from 'node:timers/promises';
 import {chromium} from 'playwright';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
+import {categories} from '../public/game-config.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = 'browser-screenshots';
@@ -125,6 +126,16 @@ try {
     const pick = open[(round*7)%open.length];
     const version = {game,index:state.index,turn:party.turn};
     if (round===0) {
+      const expected = party.board.map(topic => categories.find(([id]) => id === topic.category)[3]);
+      for (const marks of [tv.locator('.gg-column-label .gg-topic-mark'), driver.page.locator('.gg-topic .gg-topic-mark')]) {
+        const drawn = await marks.evaluateAll(nodes => nodes.map(el => {
+          const mask = getComputedStyle(el).maskImage;
+          return mask.match(/\/icons\/([a-z0-9-]+)\.svg/)?.[1];
+        }));
+        assert.deepEqual(drawn, expected, 'topic symbols follow the board actually drawn for this room');
+      }
+      // The opening title overlays the board without changing its layout.
+      await tv.locator('.show-sting').waitFor({state:'hidden'});
       for (const [width,height] of [[1280,720],[1920,1080],[1024,768]]) {
         await tv.setViewportSize({width,height});
         await fit(tv,'[data-gg-board] [data-gg-tile]');

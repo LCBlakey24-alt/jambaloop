@@ -22,6 +22,15 @@ function wheelFaces(roster,escape) {
   }).join('');
 }
 
+function castDesk(role, player, { active, own, escape }) {
+  const name=player ? escape(player.name) : 'Wheel decides';
+  const portrait=player ? face(player) : '<span class="spotlight-unassigned" aria-hidden="true">?</span>';
+  const label=(own?'You · ':'')+role;
+  return '<article class="spotlight-person" data-desk="'+role.toLowerCase()+'"'+(active?' data-on-air':'')+'>'+
+    '<span class="spotlight-medallion">'+portrait+'</span><div class="spotlight-nameplate"><small>'+label+
+    '</small><strong>'+name+'</strong></div></article>';
+}
+
 function questionPanel(party,escape) {
   const question=party.question;
   if(!question) return '';
@@ -35,6 +44,11 @@ function optionsPanel(party,phase,{host,escape}) {
   const advice=phase==='spotlight-expert'&&party.expertTurn&&!party.expertSubmitted&&!host;
   const answer=phase==='spotlight-answer'&&party.contestantTurn&&!party.contestantSubmitted&&!host;
   const revealed=phase==='spotlight-reveal'||phase==='finished';
+  // Watching phones get a playbill. Only the expert or contestant gets answer buttons.
+  if(!host&&!advice&&!answer&&!revealed) {
+    return '<ol class="spotlight-playbill">'+question.options.map((option,index)=>
+      '<li><b aria-hidden="true">'+choices[index]+'</b><span>'+escape(option)+'</span></li>').join('')+'</ol>';
+  }
   return '<div class="spotlight-options">'+question.options.map((option,index) => {
     const chosen=party.choice===index&&revealed;
     const correct=revealed&&question.correct===index;
@@ -58,14 +72,14 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
   const tag=stageTag[phase]??'SPOTLIGHT WHEEL';
   const contestant=party.contestant?.name??'Contestant';
   const expert=party.expert?.name??'Expert';
-  const wheel='<div class="spotlight-wheel-wrap"><div class="spotlight-wheel '+(ready?'is-ready':'has-spun')+'">'+
+  const wheel=!host?'':'<div class="spotlight-wheel-wrap"><div class="spotlight-wheel '+(ready?'is-ready':'has-spun')+'">'+
     '<div class="spotlight-wheel-segments" aria-hidden="true"></div>'+
     wheelFaces(party.roster,escape)+
     '<div class="spotlight-wheel-core"><span>SPOTLIGHT</span><b>WHEEL</b><small>'+(ready?'WHO WILL HELP?':escape(party.topic??'TAKE THE STAGE'))+'</small></div>'+
     '</div><span class="spotlight-wheel-pointer" aria-hidden="true">▼</span></div>';
-  const cast='<div class="spotlight-cast"><article class="spotlight-person"><small>CONTESTANT</small><strong>'+escape(contestant)+'</strong></article>'+
-    '<div class="spotlight-cast-versus" aria-hidden="true">+</div>'+
-    '<article class="spotlight-person spotlight-helper"><small>EXPERT</small><strong>'+escape(ready?'Wheel decides':expert)+'</strong></article></div>';
+  const cast='<div class="spotlight-cast">'+
+    castDesk('Contestant',party.contestant,{active:ready||phase==='spotlight-answer',own:!host&&party.contestantTurn,escape})+
+    castDesk('Expert',party.expert,{active:phase==='spotlight-expert',own:!host&&party.expertTurn,escape})+'</div>';
   let controls='';
   let content='';
   if(finished) {
@@ -80,20 +94,23 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       (canControl?'<div class="actions">'+replayButtons(state,icons)+'</div>':'')+
       '</div>';
   } else if(ready) {
-    content='<div class="spotlight-up-next"><span class="spotlight-final-kicker">NEXT IN THE SPOTLIGHT</span>'+
-      '<h1>'+escape(contestant)+'</h1><p>The wheel will choose a topic and another player to give advice.</p>'+
-      '<span class="spotlight-round-count">'+(index+1)+' / '+total+' CONTESTANT TURNS</span></div>';
+    const myTurn=!host&&party.contestantTurn;
+    const cue=myTurn?'You have the final say after your expert gives advice.':'The wheel picks a topic and an expert to advise '+contestant+'.';
+    content='<div class="spotlight-up-next"><div class="spotlight-billing">'+
+      '<span class="spotlight-final-kicker">'+(myTurn?'YOUR TURN AS CONTESTANT':'NEXT IN THE SPOTLIGHT')+'</span>'+
+      '<h1>'+escape(contestant)+'</h1><p>'+escape(cue)+'</p></div></div>';
     controls=canControl?'<button class="button primary spotlight-primary" data-action="advance">Spin for an expert '+icons('aperture')+'</button>':'';
   } else {
     const status=phase==='spotlight-expert'
-      ? (party.expertTurn?'You are the expert. Select the answer you recommend.':party.contestantTurn?'Your expert is choosing an answer.':'The expert is preparing a suggestion.')
+      ? party.expertTurn?'Tap an answer to advise '+contestant+' privately.':expert+' is choosing a private recommendation.'
       : phase==='spotlight-answer'
-        ? (party.contestantTurn?'You have the final say. Lock your answer.':'The contestant is locking in an answer.')
+        ? party.contestantTurn?'Tap your final answer.':contestant+' is choosing their final answer.'
         : 'The points are in!';
-    const roleMessage=host?'<p class="spotlight-stage-note">'+
-      (phase==='spotlight-expert'?'The expert is advising privately.':
-      phase==='spotlight-answer'?'The contestant is deciding whether to trust their expert.':'The question and roles are revealed.')+
-      '</p>':'<p class="spotlight-role-note">'+escape(status)+'</p>';
+    const acting=!host&&(phase==='spotlight-expert'&&party.expertTurn||phase==='spotlight-answer'&&party.contestantTurn);
+    const roleMessage=host
+      ? '<p class="spotlight-stage-note">'+(phase==='spotlight-expert'?'The expert is advising privately.':
+        phase==='spotlight-answer'?'The contestant has the final say.':'The question and roles are revealed.')+'</p>'
+      : '<p class="spotlight-role-note"'+(acting?' data-your-cue':'')+'>'+escape(status)+'</p>';
     const privateHint=phase==='spotlight-answer'&&party.contestantTurn
       ? '<p class="spotlight-expert-tip">Expert advice: <strong>'+
         (party.advice===null?'No suggestion provided':escape(party.question.options[party.advice]))+
@@ -104,13 +121,12 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     const locked=phase==='spotlight-expert'&&party.expertTurn&&party.expertSubmitted
       ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted;
     content='<div class="spotlight-question-stage">'+questionPanel(party,escape)+privateHint+
-      optionsPanel(party,phase,{host,escape})+roleMessage+
+      (host?'':roleMessage)+optionsPanel(party,phase,{host,escape})+(host?roleMessage:'')+
       (locked?'<p role="status" class="spotlight-locked">Your selection is locked in.</p>':'')+
       revealSummary+source+'</div>';
     // The captain's phone never offers to skip the captain's own turn: as the expert they advise, and as the
     // contestant they answer. Skipping is for someone else's slow turn. The TV keeps every button.
-    const ownTurn=!host&&(phase==='spotlight-expert'&&party.expertTurn||phase==='spotlight-answer'&&party.contestantTurn);
-    if(canControl&&!ownTurn){
+    if(canControl&&!acting){
       controls=phase==='spotlight-expert'
         ?'<button class="button outline spotlight-primary" data-action="advance">Continue without advice '+icons('arrow-right')+'</button>'
         :phase==='spotlight-answer'

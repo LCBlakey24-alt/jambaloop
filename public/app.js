@@ -2261,24 +2261,37 @@ function welcomeAction(action) {
   return api('/' + session.code + '/welcome', { action, game: state.game }).catch(() => {});
 }
 
-function welcomeOverlay() {
-  welcome ??= openWelcome(document.body, { code: state.code, qr: state.qr },
-    { onSkip: () => welcomeAction('skip'), onTour: () => welcomeAction('tour') });
-  welcome.version = state.picker?.version;
-  return welcome;
-}
-
-/** TV: follow the room's welcome state with the matching scene and lines. */
+/** TV: follow the room's welcome state, including captain skip and replay. */
 function showWelcome(to) {
-  if (!to) { closeWelcome(); return; }
-  const show = welcomeOverlay();
-  if (to === 'playing') playWelcome({ onLine: (index, [, , scene]) => show.scene(scene), onDone: () => welcomeAction('end') });
-  else if (to === 'asking') { show.scene('back'); playScript('welcome-back', welcomeBack); }
-  else if (to === 'skipping') {
-    show.scene('skip');
-    const pick = Math.floor(Math.random() * skipQuips.length);
-    playScript(`skip-${pick + 1}`, skipQuips[pick], { onDone: () => welcomeAction('end') });
+  closeWelcome();
+  if (!to) return;
+  const room = { code: state.code, qr: state.qr };
+  const onSkip = () => welcomeAction('skip');
+  const onEnd = () => welcomeAction('end');
+  function showScenes() {
+    const show = openWelcome(document.body, room, { onSkip, onTour: () => welcomeAction('tour') });
+    welcome = show;
+    show.version = state.picker?.version;
+    if (to === 'playing') {
+      playWelcome({ onLine: (index, [, , scene]) => show.scene(scene), onDone: onEnd });
+    } else if (to === 'asking') {
+      show.scene('back');
+      playScript('welcome-back', welcomeBack);
+    } else if (to === 'skipping') {
+      show.scene('skip');
+      const pick = Math.floor(Math.random() * skipQuips.length);
+      playScript(`skip-${pick + 1}`, skipQuips[pick], { onDone: onEnd });
+    }
   }
+  if (to !== 'playing' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showScenes();
+    return;
+  }
+  stopNarration();
+  welcome = openFilmGuide(document.body, 'welcome', 'Jambaloop', {
+    onSkip, onEnd, onFallback: showScenes, onMusic: muteMusicForFilm, room,
+  });
+  welcome.version = state.picker?.version;
 }
 
 // The chosen game's "how to play" guide, on the TV. The room holds its state.

@@ -25,6 +25,8 @@ dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.fil
 .guide-cinema > .film-player { height:100%; }
 .guide-cinema .film-screen { flex:1; overflow:hidden; }
 .guide-cinema .film-screen video { height:100%; max-height:none; margin:0; object-fit:contain; }
+.guide-cinema .film-room-join { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+@media (max-width:760px) { .film-room-join image { display:none; } }
 .guide-cinema .guide-head { flex-wrap:wrap; }
 .guide-cinema .guide-head strong { min-width:0; overflow-wrap:anywhere; }
 .mode-explainer .film-screen video { margin:0; border-radius:0; }

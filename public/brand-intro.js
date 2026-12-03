@@ -4,7 +4,7 @@ export const brandIntroKey = 'jambaloop-brand-intro-v1';
 export function shouldShowBrandIntro({search = '', hasSession = false, seen = false, screenCheck = false} = {}) {
   const params = new URLSearchParams(search);
   return !hasSession && !screenCheck && !params.has('join') && !params.has('room')
-    && !params.has('device') && (!seen || params.get('intro') === '1');
+    && !params.has('device') && params.get('guide') !== 'welcome' && (!seen || params.get('intro') === '1');
 }
 
 // Two impressions of the same ribbon, printed in the four controller colours.

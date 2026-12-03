@@ -11,7 +11,6 @@ import { bankView, animateBankChange } from './bank-view.js';
 import {cardTableView, cardTableRoundLabel, animateCardTableChange} from './card-table-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
-import {showBrandIntro} from './brand-intro.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
@@ -3591,7 +3590,6 @@ else if (code) {
   if (remembered) startSession(remembered);
   else openDialog('join', code);
 } else if (entryParams.get('guide') === 'welcome') openDialog('help');
-if (!dialog.open) showBrandIntro({hasSession:Boolean(saved || session), screenCheck:Boolean(screenCheck)});
 function reconnectNow() {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 15000) stream.abort();

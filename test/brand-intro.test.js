@@ -13,7 +13,7 @@ test('joining, returning to a room and device setup always bypass the Jambaloop 
   for (const options of [
     {search:'?join=123456'}, {search:'?room=123456'}, {search:'?device'},
     {hasSession:true}, {screenCheck:true}, {hasSession:true,search:'?intro=1'},
-    {search:'?join=123456&intro=1'},
+    {search:'?join=123456&intro=1'}, {search:'?guide=welcome&intro=1'},
   ]) assert.equal(shouldShowBrandIntro(options),false,JSON.stringify(options));
 });
 

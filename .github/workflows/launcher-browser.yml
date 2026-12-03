@@ -83,6 +83,8 @@ on:
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
+      - 'scripts/show-title-layout-browser.mjs'
+      - 'public/show-sting.*'
       - 'public/showdown*.js'
       - 'scripts/showdown-rivalry-browser.mjs'
       - 'scripts/keep-test-seats.mjs'
@@ -229,6 +231,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
+          node scripts/show-title-layout-browser.mjs
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
       - name: Check every game at both TV sizes on a fresh room server

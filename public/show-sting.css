@@ -36,6 +36,10 @@
   font-size:clamp(32px,min(10vh,6vw),140px);
   font-size:clamp(32px,min(11vh,15cqw),140px); line-height:1; text-shadow:none;
 }
+.show-sting[data-kind="title"][data-mode="showdown"] .sting-title {
+  font-size:clamp(28px,min(9vh,5vw),112px);
+  font-size:clamp(28px,min(10vh,12cqw),112px);
+}
 .show-sting[data-kind="title"] .sting-kicker {
   padding:0; color:var(--id-muted); font-size:clamp(12px,1.8vh,24px);
 }

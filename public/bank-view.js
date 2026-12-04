@@ -26,20 +26,29 @@ function trailView(bank, escape) {
     }).join('')}</ol></section>`;
 }
 
+function cardMark(card, escape) {
+  const label = card.suit === 'joker' ? 'JK' : ranks[card.rank] ?? card.rank;
+  const red = card.suit === 'hearts' || card.suit === 'diamonds';
+  return `<i class="bank-rank${red?' is-red':''}" aria-hidden="true">${escape(label)}${suits[card.suit] ?? ''}</i>`;
+}
+
 function predictionView(bank, escape, compact = false) {
   const event = bank.latestEvent ?? {};
   if (!['higher','lower'].includes(event.direction)) return '';
   const direction = event.direction === 'higher' ? 'Higher' : 'Lower';
   const result = {correct:'Correct · +1', won:'Correct · target reached', wrong:'Prediction missed', pair:'Same rank · run lost', joker:'Joker · bank wiped'}[event.type];
   if (!result) return '';
-  return `<p class="bank-call" data-bank-call="${escape(event.type)}" role="status"><span><b aria-hidden="true">${event.direction === 'higher' ? '↑' : '↓'}</b> ${direction} chosen</span>${compact ? '' : `<strong>${result}</strong>`}</p>`;
+  const before = event.previousCard;
+  const drawn = bank.currentCard;
+  const comparison = before && drawn ? `<span class="bank-ranks" role="img" aria-label="${escape(before.label)} to ${escape(drawn.label)}">${cardMark(before,escape)}<i aria-hidden="true">→</i>${cardMark(drawn,escape)}</span>` : '';
+  return `<p class="bank-call" data-bank-call="${escape(event.type)}" role="status"><span><b aria-hidden="true">${event.direction === 'higher' ? '↑' : '↓'}</b> ${direction} chosen</span>${comparison}${compact ? '' : `<strong>${result}</strong>`}</p>`;
 }
 
 // The revision belongs to an accepted card/turn action. Presence, SSE counts,
 // duplicate acknowledgements, pending-button renders and restoration of the
 // same revision must not replay a card or outcome. Initial hydration is quiet.
 export function bankPresentationChange(previous, next) {
-  if (!previous || !next || previous.gameId !== next.gameId || next.revision <= previous.revision) return null;
+  if (!previous || !next || previous.gameId !== next.gameId || next.revision !== previous.revision + 1) return null;
   const kind = next.latestEvent?.type;
   if (!['turn-start','replaced','correct','wrong','pair','joker','banked','passed','won'].includes(kind)) return null;
   return {kind, cardChanged:previous.turnId !== next.turnId || previous.currentCard?.id !== next.currentCard?.id};
@@ -53,9 +62,21 @@ export function animateBankChange(stage, previous, next, {reducedMotion = global
     stage.querySelectorAll(selector).forEach(element => element.animate?.(frames, {duration,easing:'cubic-bezier(.2,.7,.2,1)'}));
   };
   if (change.cardChanged) animate('.bank-card img', [
-    {transform:'perspective(700px) rotateY(-18deg) translateY(5px)', opacity:.65},
-    {transform:'perspective(700px) rotateY(0) translateY(0)', opacity:1},
+    {transform:'translate(-12px,5px) rotate(-4deg)',opacity:.7},
+    {transform:'translate(1px,-1px) rotate(.4deg)',offset:.72},
+    {transform:'none',opacity:1},
   ],260);
+  // An unbroken turn can move points between the two layers. The new seat
+  // starts from its own settled balance, even when the previous player lost.
+  if (previous.turnId === next.turnId && previous.currentPlayerId === next.currentPlayerId) {
+    for (const field of ['combined','bank']) {
+      if (previous[field] === next[field]) continue;
+      animate(`[data-bank-fill="${field}"]`, [
+        {transform:`scaleX(${scoreFraction(previous[field],next.target)})`},
+        {transform:`scaleX(${scoreFraction(next[field],next.target)})`},
+      ],change.kind === 'banked' ? 390 : 290);
+    }
+  }
   animate('.bank-call, [data-bank-trail-current]', [{transform:'translateY(4px)',opacity:.65},{transform:'translateY(0)',opacity:1}],220);
   if (change.kind === 'banked') animate('.bank-saved, .bank-outcome-mark', [{transform:'scale(.94)'},{transform:'scale(1.035)',offset:.65},{transform:'scale(1)'}],380);
   else if (change.kind === 'joker') animate('.bank-saved, .bank-run, .bank-outcome-mark', [{transform:'translateX(0)'},{transform:'translateX(-4px)',offset:.25},{transform:'translateX(3px)',offset:.5},{transform:'translateX(0)'}],320);
@@ -68,7 +89,7 @@ function cardView(card, escape) {
   const id = cardId.test(card?.id ?? '') ? card.id : 'back';
   const label = card?.label ?? 'Playing card';
   return `<figure class="bank-card" data-bank-card="${escape(id)}">
-    <img src="/bank/cards/${id}.svg" width="240" height="336" alt="${escape(label)}" decoding="sync">
+    <span class="bank-card-pocket"><img src="/bank/cards/${id}.svg" width="240" height="336" alt="${escape(label)}" decoding="sync"></span>
     <figcaption>${escape(label)}</figcaption></figure>`;
 }
 
@@ -91,11 +112,14 @@ function scoreView(bank) {
   </dl>`;
 }
 
-function progressView(bank) {
-  const progress = Math.max(0, Math.min(100, bank.combined / bank.target * 100));
-  return `<div class="bank-progress" aria-label="${bank.combined} of ${bank.target} points; last bank at ${bank.lastBankTotal}">
-    <div class="bank-progress-track" aria-hidden="true"><i style="width:${progress}%"></i><span style="left:${bank.lastBankTotal / bank.target * 100}%"></span></div>
-    <div class="bank-progress-labels"><span>Last bank <b>${bank.lastBankTotal}</b></span><span>Win at <b>${bank.target}</b></span></div>
+const scoreFraction = (points, target) => Math.max(0, Math.min(1, points / target));
+function progressView(bank, compact=false) {
+  // The top, solid layer is secured. The striped layer beneath it reaches
+  // the combined score, so only the unsecured segment remains visible.
+  const fill = field => `<i data-bank-fill="${field}" style="transform:scaleX(${scoreFraction(bank[field],bank.target)})"></i>`;
+  return `<div class="bank-progress${compact?' bank-phone-rule':''}" role="img" aria-label="${bank.bank} banked, ${bank.run} at risk. ${bank.combined} of ${bank.target} points. Last bank at ${bank.lastBankTotal}.${compact?' Ace low.':''}">
+    <div class="bank-progress-track" aria-hidden="true">${fill('combined')}${fill('bank')}<span style="left:${bank.lastBankTotal / bank.target * 100}%"></span></div>
+    <div class="bank-progress-labels" aria-hidden="true"><span>Last bank <b>${bank.lastBankTotal}</b></span>${compact?'<span>Ace low</span>':''}<span>Win at <b>${bank.target}</b></span></div>
   </div>`;
 }
 
@@ -185,7 +209,7 @@ export function bankView(state, {host, canControl, escape, icons, pending = fals
         ${!own ? `<p>Your bank <strong>${personal?.bank ?? 0}</strong></p>` : ''}
         ${result && bank.canAdvance && canControl ? '<button type="button" class="bank-next" data-action="advance" data-bank-action="advance">Next player <span aria-hidden="true">→</span></button>' : `<p class="bank-wait-note">${result ? 'Waiting for the next turn.' : bank.activeConnected === false ? 'Their phone is reconnecting.' : 'Only the active player can play a card.'}</p>`}
       </div>`}
-      <p class="bank-phone-rule">Last bank ${bank.lastBankTotal} · Win at ${bank.target} · Ace low</p>
+      ${progressView(bank,true)}
     </div>`;
   }
   return `<section class="game-panel bank-stage ${host ? 'bank-tv' : 'bank-phone'}" data-bank-phase="${escape(bank.phase)}" data-bank-outcome="${outcome}" data-bank-game="${state.game}" data-bank-game-id="${escape(bank.gameId)}" data-bank-turn-id="${escape(bank.turnId)}" data-bank-revision="${bank.revision}" aria-label="Bank card game">

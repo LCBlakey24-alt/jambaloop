@@ -99,12 +99,13 @@ async function fit(page,controls=false) {
   await page.evaluate(()=>document.fonts.ready);
   const result=await page.evaluate(controls=>{
     const root=document.scrollingElement;
-    const selector=controls?'[data-bank-actions] button, .bank-next':'.bank-stage, .bank-head, .bank-card, .bank-trail, .bank-scores, .bank-standings';
+    const selector=controls?'[data-bank-actions] button, .bank-next':'.bank-stage, .bank-head, .bank-card, .bank-trail, .bank-scores, .bank-standings, .bank-progress, .bank-call';
     const rows=[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{
-      const b=el.getBoundingClientRect();return {label:el.className,x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height};
+      const b=el.getBoundingClientRect();return {label:el.className,x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height,
+        reachable:!controls||el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};
     });
     return {width:innerWidth,height:innerHeight,scroll:[root.scrollWidth,root.scrollHeight],
-      bad:rows.filter(r=>r.x<-.5||r.y<-.5||r.right>innerWidth+1||r.bottom>innerHeight+1||(controls&&(r.w<43.5||r.h<43.5)))};
+      bad:rows.filter(r=>r.x<-.5||r.y<-.5||r.right>innerWidth+1||r.bottom>innerHeight+1||(controls&&(r.w<43.5||r.h<43.5||!r.reachable)))};
   },controls);
   const okay=result.scroll[0]<=result.width+1&&result.scroll[1]<=result.height+1&&!result.bad.length;
   if(!okay)await shot(page,'layout-failure');
@@ -156,7 +157,7 @@ try {
       assert.equal(await tv.locator('.bank-trail-card').count(),6);
       assert.match(await tv.locator('.bank-trail-label').innerText(),/Last 6 of 9/);
       assert.equal(state.bank.trailTotal,9);
-      for(const size of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]) {
+      for(const size of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,'run-phone-'+size.width);
       }
       for(const size of [{width:1280,height:720},{width:1920,height:1080}]) {
@@ -167,10 +168,16 @@ try {
       state=await choose(fixture,phone,tv,'bank-save');
       assert.equal(state.bank.bank,8);
       assert.equal(state.bank.run,0);
+      for (const page of [phone,tv]) {
+        for (const field of ['bank','combined']) {
+          const transform=await page.locator(`[data-bank-fill="${field}"]`).evaluate(el=>el.style.transform);
+          assert.equal(transform,`scaleX(${state.bank[field]/state.bank.target})`);
+        }
+      }
       assert.equal(await phone.evaluate(()=>window.bankStageMotions),motions,'reduced motion shows the settled outcome');
       await shot(tv,'banked-tv');
     } else if(fixture.name==='replacement') {
-      for(const size of [{width:320,height:568},{width:844,height:390}]) {
+      for(const size of [{width:320,height:568},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,'opening-joker-'+size.width);
       }
       state=await choose(fixture,phone,tv,'bank-replace');
@@ -200,7 +207,7 @@ try {
       assert.equal(state.bank.bank,fixture.name==='joker'?0:fixture.name==='win'?15:9);
       assert.equal(state.bank.run,fixture.name==='win'?5:0);
       if(fixture.name==='win')assert.equal(state.phase,'finished');
-      for(const size of [{width:320,height:568},{width:844,height:390}]) {
+      for(const size of [{width:320,height:568},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,fixture.name+'-phone-'+size.width);
       }
       await fit(tv);await shot(tv,fixture.name+'-tv');

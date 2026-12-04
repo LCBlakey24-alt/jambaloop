@@ -192,3 +192,43 @@
   .bank-phone .bank-finale-heading {grid-column:1;grid-row:1/3}.bank-phone .bank-finale h1 {font-size:27px}
   .bank-phone .bank-personal-finish {font-size:14px}.bank-phone .bank-finale .bank-replay {grid-column:2}
 }
+
+/* The vault's two registers mirror the live scores. Solid steel stays in
+   the bank; striped gold sits at risk until the player banks the run. */
+.bank-progress-track { isolation:isolate; }
+.bank-progress-track [data-bank-fill] { position:absolute; inset:0; transform-origin:left center; }
+.bank-progress-track [data-bank-fill="combined"] { background:repeating-linear-gradient(115deg,#f3c472 0 6px,#a87638 6px 9px); }
+.bank-progress-track [data-bank-fill="bank"] { background:#c0deeb; border-inline-end:1px solid #071e32; }
+.bank-stage .bank-saved dd { color:#c0deeb; }
+.bank-stage[data-bank-outcome="joker"] .bank-saved dd { color:#ffb2bb; }
+.bank-phone .bank-progress { gap:4px; }
+.bank-phone .bank-progress-track { height:6px; }
+.bank-phone .bank-progress-track > span { height:10px; top:-2px; }
+.bank-phone .bank-progress-labels { font:inherit; font-variant-numeric:tabular-nums; }
+.bank-ranks { display:inline-flex; align-items:center; gap:.3em; color:var(--bank-steel); }
+.bank-ranks i { font-style:normal; }
+.bank-rank { display:inline-block; border-radius:3px; padding:.13em .32em; color:#16263b; background:#f7f0dd; font:800 .94em/1.1 var(--body); }
+.bank-rank.is-red { color:#942e35; }
+.bank-call strong { margin-inline-start:auto; }
+.bank-card-pocket { display:grid; position:relative; place-items:center; max-width:100%; }
+.bank-card-pocket img { position:relative; z-index:1; }
+.bank-tv .bank-card-pocket::before { content:''; position:absolute; inset:-7px; border:1px solid #bb945b; border-radius:8%;
+  background:#14283c; box-shadow:0 0 0 3px #172335,0 0 0 4px #678191; pointer-events:none; }
+.bank-tv .bank-card { gap:14px; }
+@media (orientation:landscape) and (max-height:440px) {
+  .game.player-only[data-mode="bank"] .bank-phone .bank-head { display:none; }
+  .game.player-only[data-mode="bank"] .bank-phone .bank-body { padding:6px 10px; justify-content:start; }
+  .game.player-only[data-mode="bank"] .bank-controller { align-items:start; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 14px; }
+  .bank-phone .bank-phone-cardline { grid-template-columns:46px minmax(0,1fr); align-self:start; gap:6px; }
+  .bank-phone .bank-phone-cardline > div { gap:3px; }
+  .bank-phone .bank-phone-cardline .bank-card img { width:46px; }
+  .game.player-only[data-mode="bank"] .bank-phone .bank-phone-cardline h1 { font-size:18px; line-height:1.06; margin:0; }
+  .bank-phone .bank-phone-cardline .bank-instruction { font-size:12px; line-height:1.13; }
+  .bank-phone .bank-phone-cardline .bank-call { padding:3px 5px; font-size:11px; }
+  .bank-phone .bank-phone-cardline .bank-call strong { margin:0; }
+  .bank-phone .bank-controller .bank-scores > div { padding:3px 6px; }
+  .bank-phone .bank-controller .bank-scores dd { margin-top:1px; font-size:21px; }
+  .bank-phone .bank-actions :is(.bank-save,.bank-replace,.bank-choice,.bank-keep-joker) { min-height:44px; padding:4px 6px; }
+  .bank-phone .bank-actions .bank-choice { font-size:17px; }
+  .bank-phone .bank-actions .bank-save { font-size:15px; }
+}

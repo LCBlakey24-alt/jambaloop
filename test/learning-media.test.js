@@ -14,13 +14,7 @@ test('every setup has written rules and only published films advertise playable 
     assert.doesNotMatch(html, /undefined|autoplay/i, mode);
     assert.match(html, /How to play/);
     assert.match(html, /<ol>/);
-    if (!hasFilm(mode)) {
-      assert.ok(['bank','moreless','colourcircuit','relicriot'].includes(mode), 'only an explicitly reviewed fallback may omit a film');
-      assert.doesNotMatch(html, /<video|\/videos\//);
-      // Each of these guides was recorded on 1 December 2026; the note says so.
-      assert.match(html, /Illustrated TV guide · captions and recorded hosts/);
-      continue;
-    }
+    assert.ok(hasFilm(mode), mode + ' has a released how-to film');
     assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {
       const path = `/videos/${mode}.${ext}`;
@@ -35,9 +29,9 @@ test('every setup has written rules and only published films advertise playable 
   assert.equal(explainer('missing-game', true), '');
 });
 
-test('More or Less uses the current guide instead of its obsolete immediate-tie recording', async () => {
-  assert.equal(hasFilm('moreless'),false);
-  assert.equal(filmPlayer('moreless','More or Less'),'');
+test('More or Less teaches the all-miss reprieve in the film, recording and written rules', async () => {
+  assert.equal(hasFilm('moreless'),true);
+  assert.match(filmPlayer('moreless','More or Less'), /moreless\.vtt/);
   // Re-recorded from the current guide on 1 December 2026 (reprieve rule included), one timing per line.
   const {gameGuides}=await import('../public/guide-scripts.js');
   assert.equal(duoRecordings['guide-moreless']?.length,gameGuides.moreless.length);
@@ -46,8 +40,8 @@ test('More or Less uses the current guide instead of its obsolete immediate-tie 
   assert.equal(musicFor('moreless'),'game-moreless');
   assert.equal(titleStingFor('moreless'),'sting-moreless');
   const guide=explainer('moreless',true);
-  assert.doesNotMatch(guide,/<video|\/videos\/moreless/);
-  assert.match(guide,/Illustrated TV guide · captions and recorded hosts/);
+  assert.match(guide,/if everyone still in misses together/i);
+  assert.match(guide,/Narrated film/);
 });
 
 test('Fork explains how each player on the spared track scores', () => {

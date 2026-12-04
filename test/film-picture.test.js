@@ -19,9 +19,7 @@ function jpegSize(bytes) {
 }
 
 test('every published film has a modest timeline of reproducible original stills', () => {
-  // More or Less's old master/stills remain archived, but its revised rules
-  // retire it from the published film list until a matching take is available.
-  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome', 'moreless'].sort());
+  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome'].sort());
   const welcomeShots = JSON.parse(readFileSync(new URL('../scripts/welcome-film/shots.json', import.meta.url)));
   assert.deepEqual(filmPictures.welcome.frames.map(([start]) => start), welcomeShots.map(([start]) => start));
   const files = new Set();
@@ -100,5 +98,5 @@ test('film markup keeps native playback and captions without preloading illustra
   assert.match(html, /data-film-controls hidden/);
   assert.doesNotMatch(html, /src="\/videos\/stills\//);
   assert.doesNotMatch(html, /<audio|autoplay/);
-  assert.equal(filmPlayer('bank','Bank'), '');
+  assert.equal(filmPlayer('missing-game','Unknown'), '');
 });

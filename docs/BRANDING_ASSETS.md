@@ -211,3 +211,7 @@ Where they play: Bank (coins on Bank, a jester on a Joker, a sad till on a lost 
 ### Moonmoss and Afterglow shelf illustrations
 
 Relic Riot’s cover shows Bramble-8 in the Moonmoss Arena, with his sprout, mint eye lamps, leaf chest plate and the deck’s four-point relic. Colour Circuit’s cover shows a hand dealing the coral circle, amber diamond, violet square and teal triangle at the Afterglow Table. Both are original Jambaloop vector illustrations. The editable masters are in `public/card-table/relicriot-cover.svg` and `public/card-table/colourcircuit-cover.svg`. Run `node scripts/build-card-table-art.mjs` with Inkscape and ImageMagick to export the 800px and 360px WebP covers. The launcher adds each game’s wordmark in its existing display font.
+
+### Bank, Relic Riot and Colour Circuit films
+
+The three card guides use Jambaloop’s existing card vault, Moonmoss heroes and Afterglow dealer artwork. Their offline compositors animate individual cards, hands, counters and table features. Each soundtrack uses the game’s existing cast guide, music and effects. More or Less uses its original observatory art with a new elimination scene and its current recording. The native captions and illustrated playback follow the same dialogue as the TV guide. Production sources and rebuild commands are in [the illustrated film guide](../scripts/show-films/README.md).

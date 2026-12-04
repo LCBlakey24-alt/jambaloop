@@ -21,7 +21,7 @@ async function checkGameFilm(phone) {
   const mode = phone ? 'bank' : 'classic';
   const viewport = phone ? {width:320,height:568} : {width:1280,height:720};
   const context = await browser.newContext({viewport,isMobile:phone,hasTouch:phone,
-    reducedMotion:phone ? 'reduce' : 'no-preference'});
+    userAgent:phone ? undefined : 'JambaloopTV',reducedMotion:phone ? 'reduce' : 'no-preference'});
   try {
     const page = await context.newPage();
     const movies = [], rooms = [];
@@ -44,7 +44,11 @@ async function checkGameFilm(phone) {
       await tile.tap();
     } else {
       const details = page.locator('.carousel-info [data-action="preview-mode"][data-mode="classic"]');
+      // The shelf can render under the first-visit modal while Skip intro owns the remote.
+      await details.waitFor();
+      await page.locator('.brand-intro').waitFor({state:'detached'});
       await details.focus();
+      assert.ok(await details.evaluate(el=>el===document.activeElement),'Full details has the TV highlight');
       await page.keyboard.press('Enter');
     }
     const cover = page.locator('#game-preview [data-action="preview-film"]');

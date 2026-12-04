@@ -159,7 +159,7 @@ function mushroomCap(cast) {
     '<ellipse cx="98" cy="34" rx="10" ry="8" transform="rotate(25 98 34)"/>' +
     '<ellipse cx="37" cy="50" rx="5.5" ry="4"/><ellipse cx="124" cy="49" rx="5" ry="3.5"/>' +
     '</g>' + dot(80,22,2.8,'#f3cebd') + dot(76,46,3.4,'#eab9b6');
-  return group(cast?'translate(1 -8) scale(1 .93) rotate(-5 75 74)':'translate(0 -7) scale(1 .95) rotate(-3 75 74)',cap);
+  return group(cast?'translate(1 -1) scale(1 .83) rotate(-5 75 74)':'translate(0 -7) scale(1 .95) rotate(-3 75 74)',cap);
 }
 
 function mailbag() {

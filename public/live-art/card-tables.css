@@ -24,6 +24,10 @@
 
   /* The bottom of a phone hand opens out into its own crop of the set.
      Keep a solid ink field behind the hand; the visible scenery grows with spare height. */
+  .ct-phone:is(.ct-relic,.ct-circuit) .ct-controller-note {
+    border-radius: 5px;
+    background-color: color-mix(in srgb, var(--id-bg2) 88%, transparent);
+  }
   html body.playing .game.player-only[data-mode] > .ct-phone:is(.ct-relic,.ct-circuit) {
     background: linear-gradient(to bottom, var(--id-surface2), var(--id-surface) max(48%, calc(100% - 52vw)),
       color-mix(in srgb, var(--id-surface) 80%, transparent) 81%,

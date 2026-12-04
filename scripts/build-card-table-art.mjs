@@ -55,12 +55,12 @@ function thumbnail(stem, size) {
   ], art + stem + '-small.webp');
 }
 
-const heroes = ['lantern', 'brass', 'cloud', 'spore'];
-for (const hero of heroes) {
+const heroIds = Object.keys(heroes);
+for (const hero of heroIds) {
   thumbnail(hero, '144x144');
   thumbnail('hero-poses/' + hero + '-cast', '144x144');
 }
-for (const move of [...heroes, 'jab', 'ward', 'mend', 'idea', 'rattle']) {
+for (const move of [...heroIds, 'jab', 'ward', 'mend', 'idea', 'rattle']) {
   thumbnail('relic-moves/' + move, '256x192');
 }
 

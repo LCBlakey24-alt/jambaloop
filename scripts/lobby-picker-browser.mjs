@@ -37,7 +37,15 @@ try{
   // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
   // then swipes once to Dice Rally: everyone follows.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};
-  for(const mode of ['wheel','board','marble']){await captain.locator('[data-action="picker-step"][data-direction="1"]').click();await settle(mode);}
+  for(const mode of ['wheel','board','marble']){
+    await captain.locator('[data-action="picker-step"][data-direction="1"]').click();
+    await settle(mode);
+    for(const screen of [tv,captain,guest]) {
+      const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
+      const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
+      assert.ok(art.includes('/covers/'+mode+'-small.webp'), 'room header follows the browsed poster on every screen');
+    }
+  }
   // A thumb flick to the left on the captain's 3D shelf.
   const shelfNode = captain.locator('.picker-carousel .carousel-track');
   // Hover uses Playwright's visible/stable action checks before reading bounds;

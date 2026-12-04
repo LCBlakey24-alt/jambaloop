@@ -27,3 +27,11 @@ The shelf, television and phone serve different audiences. The shelf helps a gro
 1. Open the same show on the shelf, TV and phone. Cover its title and see whether its illustration, colours or distinct symbol still identify it.
 2. Look away during a turn change. On returning, check whether the TV makes the active player clear and each phone gives that player an accurate next action.
 3. Read a long question, a score and the focused button from the farthest seat. Repeat with reduced motion enabled and the sound muted.
+
+## The shared Jambaloop illustration style
+
+The December shelf review compared all 31 covers as they appeared on the 720p TV. Board Race, Rare Find, Fork in the Tracks and Marble Race provide the reference prints. Each uses a single recognisable subject, a dark ink contour, a small area of warm light and directional hatching or dots to describe the material. The wood on the trolley, the metal on the vault and the red playing piece each have a different surface. Broad shapes still read when a tile shrinks beside the selected game.
+
+Carry one recognisable object from the shelf into the room. Relic Riot uses Bramble’s leaf plate and lantern-lit woodland. Colour Circuit uses the four suit marks and the dealer’s fan. Keep the action above the shelf’s title area, concentrate TV scenery at the edges and choose a deliberate phone crop. Put the displayed game name and live information in HTML with the show’s existing font and palette. Keep the art free of permanent rules, scores and lettering so one print can serve several screen sizes.
+
+For a visual review, place the selected tile beside two existing shows in the actual launcher. Then inspect the same motif during an ordinary TV turn, in the private phone controls and in the guide film. A printed corner and a clean reading area do more for continuity than putting texture behind every line of text.

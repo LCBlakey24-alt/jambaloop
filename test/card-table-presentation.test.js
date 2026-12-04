@@ -163,3 +163,54 @@ test('hydration, stale revisions and reduced motion never replay card movement',
   animateCardTableChange(stage,after,after,{reducedMotion:false});
   assert.equal(animations,2,'a repeated server snapshot does not replay them');
 });
+
+test('Moonmoss shows settled block, opening protection and health loss on the affected seat and phone',()=>{
+  const state=make('relicriot','active');
+  const target=state.player.id, other=state.cardTable.players.find(p=>p.id!==target);
+  const played={id:'turn-effect',type:'played',playerId:other.id,card:{id:'published-card',type:'rattle',label:'Relic Rattle',attack:3},
+    effects:[{playerId:target,damage:1,blocked:1,openingPrevented:1}],message:'A card was played.'};
+  state.cardTable.latestEvent=played;
+  const tv=cardTableView(state,{...options,host:true});
+  const phone=cardTableView(state,options);
+  for(const html of [tv,phone])assert.match(html,/data-ct-impact="ward">1 blocked · Opening ward stopped 1 · −1 health/);
+  assert.match(tv,/class="ct-relic-origin">[\s\S]*?Played by/);
+  assert.match(tv,/\/icons\/kenney\/sword.svg/);
+  assert.doesNotMatch(tv,/−3 health/);
+  const otherPhone=cardTableView({...state,player:other},options);
+  assert.doesNotMatch(otherPhone,/data-ct-impact=/,'a phone only carries its own impact stamp');
+  state.cardTable.latestEvent={type:'played',card:{type:'mend',heal:2},effects:[{playerId:target,healed:0}]};
+  assert.doesNotMatch(cardTableView(state,options),/data-ct-impact=/,'a capped heal cannot claim to restore health');
+});
+
+test('both Circuit screens identify the live colour and route even after a neutral Prism',()=>{
+  const state=make('colourcircuit','active');
+  state.cardTable.activeColour='violet';state.cardTable.direction=-1;
+  state.cardTable.topCard={id:'shown',kind:'wild',label:'Prism'};
+  for(const host of [true,false]){
+    const html=cardTableView(state,{...options,host});
+    assert.match(html,/class="ct-signal-label"><strong>■ Violet<\/strong>\s*<small>Anticlockwise<\/small>/);
+    assert.equal(html.includes('data-your-turn'),!host);
+  }
+});
+
+test('a resolved play drives distinct effects once and reconnect gaps land on the final state',()=>{
+  const record=[];
+  const sink=label=>({animate:(frames,options)=>record.push({label,frames,options})});
+  const stage={querySelector:s=>sink(s),querySelectorAll:()=>[{...sink('ward'),dataset:{ctImpact:'ward'}}]};
+  const before={gameId:'g',revision:5,turnId:'t5',currentPlayerId:'p'};
+  const first={type:'played',id:'play-A',card:{id:'relic-2'}};
+  const second={...first,id:'play-B'};
+  const previous={...before,latestEvent:first};
+  const play={...previous,revision:6,latestEvent:second};
+  assert.equal(animateCardTableChange(stage,previous,play,{reducedMotion:false}),true,'replaying a recycled physical card is a new public play');
+  assert.ok(record.some(cue=>cue.label==='ward'));
+  assert.ok(record.every(({options})=>options.duration<=350),'film cues never hold the next turn');
+  record.length=0;
+  assert.equal(animateCardTableChange(stage,before,{...play,revision:9},{reducedMotion:false}),false);
+  assert.equal(record.length,0,'a skipped snapshot cannot replay obsolete impacts');
+  const old={...before,direction:1,activeColour:'teal',topCard:{id:'t'}};
+  const reversed={...old,direction:-1,revision:6,turnId:'t6',latestEvent:{type:'played'},topCard:{id:'r'}};
+  animateCardTableChange(stage,old,reversed,{reducedMotion:false});
+  assert.ok(record.some(cue=>cue.label==='.ct-signal-dial'));
+  assert.ok(record.some(cue=>cue.label.includes('[data-your-turn]')),'a two-seat Reverse visibly gives the same player a fresh turn');
+});

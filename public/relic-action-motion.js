@@ -56,7 +56,7 @@ function makeStage(arena) {
 
   function cel(name, frames, duration, delay = 0, wakeAngle) {
     const sprite = doc.createElement('span');
-    sprite.className = 'rr-action-cel';
+    sprite.className = wakeAngle === undefined ? 'rr-action-cel' : 'rr-action-cel rr-action-projectile';
     sprite.dataset.move = name;
     sprite.innerHTML = glyph(name);
     if (wakeAngle !== undefined) {
@@ -75,33 +75,53 @@ function makeStage(arena) {
     movement.onfinish = dispose;
     movement.oncancel = dispose;
   }
-  return {layer, seats, cel};
+  // A rotated wake at the crest of the arc is the widest cel. Keep every
+  // visible sample inside this padding, including on tightly packed top seats.
+  const vh = doc.documentElement.clientHeight;
+  const wake = Math.max(36, Math.min(100, .088*vh));
+  return {layer, seats, cel, width:layer.clientWidth, height:layer.clientHeight, margin:Math.ceil(wake*1.12)};
 }
 
 const at = (x, y, scale = 1, tilt = 0) => 'translate('+x+'px,'+y+'px) rotate('+tilt+'deg) scale('+scale+')';
 
 function burst(stage, name, seat, delay, tilt = 0) {
   if (!seat) return;
+  const rise = seat.y < stage.margin ? -1 : 1;
   stage.cel(name, [
     {transform:at(seat.x, seat.y, .55, tilt-8), opacity:0},
-    {transform:at(seat.x, seat.y-5, 1.05, tilt), opacity:1, offset:.25},
-    {transform:at(seat.x, seat.y-10, 1, tilt), opacity:1, offset:.65},
-    {transform:at(seat.x, seat.y-17, .94, tilt+4), opacity:0},
+    {transform:at(seat.x, seat.y-5*rise, 1.05, tilt), opacity:1, offset:.25},
+    {transform:at(seat.x, seat.y-10*rise, 1, tilt), opacity:1, offset:.65},
+    {transform:at(seat.x, seat.y-17*rise, .94, tilt+4), opacity:0},
   ], 320, delay);
 }
 
 function send(stage, name, actor, target, delay) {
   const dx = target.x - actor.x, dy = target.y - actor.y;
-  // A slight bow separates the spell from the stationary card at centre.
-  const lift = Math.min(40, Math.hypot(dx,dy) * .105);
+  const distance = Math.hypot(dx,dy);
+  if (!distance) return;
+  // Bow toward the open table. In particular, two adjacent top seats cast
+  // downward and the bottom pair cast upward instead of through the rail.
+  const nx = -dy/distance, ny = dx/distance;
+  const towardCentre = nx*(stage.width-actor.x-target.x) + ny*(stage.height-actor.y-target.y);
+  const side = towardCentre < 0 || (towardCentre === 0 && ny > 0) ? -1 : 1;
+  const lift = Math.min(50, distance*.115)*side;
+  const inside = (p, extent) => {
+    const margin = Math.min(stage.margin, extent/2);
+    return Math.max(margin, Math.min(extent-margin, p));
+  };
   const angle = Math.atan2(dy,dx) * 180/Math.PI;
   const tilt = ['jab','lantern','rattle'].includes(name) ? angle+31 : 0;
-  const frames = [0, .10, .5, .90, 1].map(t => ({
-    offset:t,
-    transform:at(actor.x + dx*t, actor.y + dy*t - lift*Math.sin(Math.PI*t),
-      .77 + .33*Math.sin(Math.PI*t), tilt),
-    opacity:t === 0 || t === 1 ? 0 : 1,
-  }));
+  const frames = [0, .055, .15, .50, .85, .945, 1].map(t => {
+    const arc = Math.sin(Math.PI*t);
+    const x = actor.x + dx*t + nx*lift*arc;
+    const y = actor.y + dy*t + ny*lift*arc;
+    const endpoint = t === 0 || t === 1;
+    return {
+      offset:t,
+      transform:at(endpoint ? actor.x+dx*t : inside(x,stage.width), endpoint ? actor.y+dy*t : inside(y,stage.height), .77+.33*arc, tilt),
+      opacity:t >= .15 && t <= .85 ? 1 : 0,
+    };
+  });
   stage.cel(name, frames, 350, delay, angle - tilt);
   const step = dx >= 0 ? 1 : -1;
   const windup = name === 'brass' ? 13 : name === 'cloud' ? 4 : 8;

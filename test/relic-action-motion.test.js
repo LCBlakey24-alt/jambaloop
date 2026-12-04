@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {animateCardTableChange} from '../public/card-table-moments.js';
 
 // Mirror a real TV DOM while recording the short-lived WAAPI cels without a wall clock.
-function arenaView({phone=false, hidden=false, missingTarget=false, final=false}={}) {
+function arenaView({phone=false, hidden=false, missingTarget=false, final=false, rail}={}) {
   const records = [];
   const box = {left:10,top:15,width:800,height:400};
-  const doc = {hidden, createElement:() => element()};
+  const doc = {hidden,documentElement:{clientHeight:720},createElement:() => element()};
   function element(rect=box) {
     return {
       ownerDocument:doc,children:[],dataset:{},style:{},clientWidth:rect.width,clientHeight:rect.height,
@@ -22,7 +22,7 @@ function arenaView({phone=false, hidden=false, missingTarget=false, final=false}
     portrait.seated=id;
     return {dataset:{seatId:id},querySelector:()=>portrait};
   };
-  const seats = [makeSeat('rival',650,190),makeSeat('third',370,305),makeSeat('caster',70,110)];
+  const seats = [makeSeat('rival',650,rail??190),makeSeat('third',370,305),makeSeat('caster',70,rail??110)];
   if (missingTarget) seats.shift();
   const arena=element();
   arena.querySelectorAll=()=>seats;
@@ -107,5 +107,23 @@ test('phones, hidden TVs, reduced motion, old snapshots and an absent target nev
     run(view,opts);
     assert.equal(view.records.filter(r=>r.move==='lantern').length,0);
     assert.equal(view.arena.childElementCount,0);
+  }
+});
+
+test('projectiles between the same outer seats curve inside the board with room for the whole illustrated wake',()=>{
+  for (const rail of [28,368]) {
+    const view=arenaView({rail});
+    run(view,{hero:'brass'});
+    const {frames}=view.records.find(r=>r.move==='brass');
+    const point=f=>f.transform.match(/translate\(([\d.-]+)px,([\d.-]+)px\)/).slice(1).map(Number);
+    const seatY=point(frames[0])[1], crestY=point(frames.find(f=>f.offset===.5))[1];
+    assert.ok(rail<100 ? crestY>seatY : crestY<seatY, 'cast inward at this rail');
+    // At 720p the rotated wake can reach 71px from the small projectile.
+    for (const frame of frames.slice(1,-1)) {
+      const [x,y]=point(frame);
+      assert.ok(x>=71 && x<=800-71 && y>=71 && y<=400-71,'visible projectile and wake fit');
+    }
+    assert.equal(frames[1].opacity,0,'the wake is clear of the first portrait before fading in');
+    assert.equal(frames.at(-2).opacity,0,'the wake fades before reaching the far rail');
   }
 });

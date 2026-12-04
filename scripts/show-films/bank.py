@@ -1,4 +1,4 @@
-"""Bank, an illustrated higher-or-lower lesson in the midnight vault.
+"""Bank, an illustrated higher-or-lower lesson at the midnight counting desk.
 
 render() follows the ten existing Max/Poppy guide cues. The actual playing deck
 uses path-drawn ranks and pips, rasterised once with FFmpeg's librsvg decoder.
@@ -31,7 +31,7 @@ def progress(t, start, end):
 
 @lru_cache(maxsize=3)
 def backdrop(door):
-    path = "prototypes/bank/art/masters/phone.webp" if door else "public/live-art/bank-set.webp"
+    path = "prototypes/bank/art/masters/cover.webp" if door else "public/bank/counting-desk.webp"
     with Image.open(ROOT / path) as source:
         return ImageOps.fit(source.convert("RGB"), SIZE, centering=(.52, .48))
 

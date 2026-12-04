@@ -35,7 +35,7 @@ const scenes = {
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),
-  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern.svg" alt="Lantern Scout"><img src="/card-table/brass.svg" alt="Brass Gardener"></span>' + chip('♥ HEALTH · ◇ PROTECTION')), phone('<span class="guide-button">ATTACK</span><span class="guide-button">CHOOSE RIVAL</span>')),
+  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern-small.webp" alt="Lantern Scout"><img src="/card-table/brass-small.webp" alt="Brass Gardener"></span>' + chip('♥ HEALTH · ◇ PROTECTION')), phone('<span class="guide-button">ATTACK</span><span class="guide-button">CHOOSE RIVAL</span>')),
   cardchain: () => solo(`<span class="guide-bank-totals">${chip('1 →')}${chip('2 →')}${chip('3')}</span>${chip('THREE CARDS MAX', 'is-big')}`),
   storm: () => solo(`<span class="guide-bank-totals">${chip('LAP 9 · −1')}${chip('LAP 10 · −2')}${chip('LAP 11 · −3')}</span>${chip('EVERY HERO · TOGETHER', 'is-big')}`),
   banksetup: () => solo(`<span class="guide-bank-table">${bankCard('spades-1', 'ACE · 1')}${bankCard('hearts-13', 'KING · 13')}</span><span class="guide-bank-totals">${chip('20')}${chip('30')}${chip('40')}</span>`),

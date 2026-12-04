@@ -1,16 +1,12 @@
 """The Moonmoss Arena. Nine illustrated cels timed to its recorded Max/Poppy guide.
 
-The scenery, original Bramble cover and four actors come from the playable game.
-FFmpeg's librsvg decoder unwraps the four portrait frames for this puppet stage.
-A cut-out foreground, lantern spores and moving cards are composited independently.
+The TV arena, shelf poster, nine moves and eight hero portraits come directly
+from the playable game. The portraits turn as physical champion tokens; the
+move illustrations, lettering, storm and lantern spores animate independently.
 """
 
 from functools import lru_cache
-from io import BytesIO
 from math import cos, pi, sin
-from subprocess import check_output
-from tempfile import NamedTemporaryFile
-from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageDraw, ImageOps
 
@@ -34,11 +30,19 @@ HERO_COLOURS = {
 }
 # The labels, attack, shield, heal and Chain values match relic-riot-game.js.
 CARDS = {
-    "rattle": ("Relic Rattle", "swords", ROSE, "Deal 3 damage"),
-    "ward": ("Pocket Ward", "shield", "#a2dbc8", "Gain 2 shield"),
-    "mend": ("Campfire Snack", "heart", "#c6e8a5", "Recover 2 health"),
-    "jab": ("Quick Jab", "swords", ROSE, "1 damage · Chain"),
-    "idea": ("Bright Idea", "spark", "#d6bcff", "Draw 1 · Chain"),
+    "rattle": ("Relic Rattle", ROSE, "Deal 3 damage"),
+    "ward": ("Pocket Ward", "#a2dbc8", "Gain 2 shield"),
+    "mend": ("Campfire Snack", "#c6e8a5", "Recover 2 health"),
+    "jab": ("Quick Jab", ROSE, "1 damage · Chain"),
+    "idea": ("Bright Idea", "#d6bcff", "Draw 1 · Chain"),
+}
+
+
+SIGNATURES = {
+    "lantern": "Lantern Lunge",
+    "brass": "Hedge Hammer",
+    "cloud": "Cloud Cushion",
+    "spore": "Parcel Pounce",
 }
 
 
@@ -121,7 +125,7 @@ def heading(im, u, kicker, lines, detail="", colour=GOLD, size=70):
 def set_plate():
     with Image.open(PUB / "live-art/relicriot-set.webp") as arena:
         im = arena.convert("RGB")
-    # Keep the real arena's ellipse and striped woodland behind the puppet stage.
+    # The arena illustration leaves the centre open for the rules demonstration.
     return im
 
 
@@ -133,88 +137,6 @@ def lighting():
         [(24, 19, 34, round(188 * (1 - ease((i - 61) / 112)))) for i in range(256)]
     )
     return mask.resize(SIZE)
-
-
-@lru_cache(maxsize=1)
-def foreground():
-    im = Image.new("RGBA", SIZE)
-    d = ImageDraw.Draw(im)
-    # Fern fronds with paired leaflets grow around the proscenium.
-    for mirror in (False, True):
-        for stem in range(6):
-            x = (44 + stem * 26) if not mirror else 1236 - stem * 26
-            direction = (1 if stem % 2 else -1) * (-1 if mirror else 1)
-            h = 100 + (stem * 43) % 93
-            for n in range(9):
-                f = n / 9
-                xx = x + direction * 70 * f * f
-                yy = 717 - h * f
-                tone = ["#354c45", "#4b6556", "#637761"][stem % 3]
-                d.line(
-                    (
-                        xx,
-                        yy,
-                        x + direction * 70 * ((n + 1) / 9) ** 2,
-                        717 - h * (n + 1) / 9,
-                    ),
-                    fill=tone,
-                    width=3,
-                )
-                for sign in (-1, 1):
-                    span = (1 - f) * 24 + 4
-                    d.polygon(
-                        [
-                            (xx, yy),
-                            (xx + sign * span, yy - 13),
-                            (xx + sign * span * 0.53, yy - 2),
-                        ],
-                        fill=tone,
-                    )
-            capx = x + direction * 33
-            d.line((capx, 717, capx - 2, 681), fill="#b29f78", width=4)
-            d.pieslice((capx - 18, 669, capx + 15, 692), 180, 360, fill="#98685e")
-            d.ellipse((capx - 1, 672, capx + 4, 675), fill="#ebcd9e")
-    # Dusky hanging leaves and spotted mushroom caps mirror the show's leaf crest.
-    for side in (1, -1):
-
-        def px(x):
-            return x if side == 1 else 1280 - x
-
-        for k in range(3):
-            bx = 17 + k * 49
-            d.line(
-                [(px(0), -9), (px(bx), 9 + k * 2), (px(bx + 31), 40 + k * 3)],
-                fill="#35413b",
-                width=5,
-            )
-            for n in range(3):
-                xx = bx + n * 10
-                yy = 13 + n * 8
-                d.polygon(
-                    [
-                        (px(xx), yy),
-                        (px(xx + 8), yy + 3),
-                        (px(xx + 15), yy + 19),
-                        (px(xx + 3), yy + 13),
-                    ],
-                    fill=["#52604d", "#435447", "#6d705c"][k],
-                )
-        for x, y, rad in [(34, 656, 23), (72, 680, 15), (109, 659, 12), (168, 692, 15)]:
-            centre = px(x)
-            d.rounded_rectangle(
-                (centre - 3, y + 2, centre + 3, y + 29), radius=3, fill="#ac9679"
-            )
-            d.pieslice(
-                (centre - rad, y - rad * 0.58, centre + rad, y + rad * 0.72),
-                180,
-                360,
-                fill="#b5766f",
-            )
-            for xx, yy in [(-0.40, -0.12), (0.13, -0.32), (0.48, -0.08)]:
-                cx = centre + rad * xx
-                cy = y + rad * yy
-                d.ellipse((cx - 2, cy - 1, cx + 2, cy + 2), fill="#f3d8a8")
-    return im
 
 
 def backdrop(cue, u, s):
@@ -231,59 +153,48 @@ def backdrop(cue, u, s):
     return pic
 
 
-@lru_cache(maxsize=4)
-def actor(hero):
-    # Strip only the circular portrait surround and cast shadow. All painted
-    # clothes, faces, limbs, props and outlines are the original character.
-    ET.register_namespace("", "http://www.w3.org/2000/svg")
-    svg = ET.parse(PUB / "card-table" / (hero + ".svg")).getroot()
-    for el in list(svg):
-        if (
-            el.get("r") == "77"
-            or (el.tag.endswith("ellipse") and el.get("cy") == "143")
-            or el.get("d") == "M24 28l3-5m104 106 4 4"
-        ):
-            svg.remove(el)
-    with NamedTemporaryFile(suffix=".svg") as source:
-        source.write(ET.tostring(svg))
-        source.flush()
-        png = check_output(
-            [
-                "ffmpeg",
-                "-loglevel",
-                "error",
-                "-width",
-                "640",
-                "-height",
-                "640",
-                "-i",
-                source.name,
-                "-frames:v",
-                "1",
-                "-threads",
-                "1",
-                "-f",
-                "image2pipe",
-                "-c:v",
-                "png",
-                "pipe:1",
-            ]
-        )
-    with Image.open(BytesIO(png)) as src:
-        rgba = src.convert("RGBA")
-    return rgba.crop(rgba.getchannel("A").getbbox())
+@lru_cache(maxsize=8)
+def actor(hero, casting=False):
+    filename = f"hero-poses/{hero}-cast.webp" if casting else f"{hero}.webp"
+    with Image.open(PUB / "card-table" / filename) as source:
+        portrait = ImageOps.fit(source.convert("RGB"), (464, 464), Image.Resampling.LANCZOS)
+
+    # A bevelled brass shield gives each painted portrait a physical rim and
+    # preserves its square composition, including the hero's hands and tools.
+    token = Image.new("RGBA", (506, 533))
+    draw = ImageDraw.Draw(token)
+
+    def shield(inset):
+        return [(26 + inset, inset), (480 - inset, inset),
+                (506 - inset, 26 + inset), (506 - inset, 465 - inset),
+                (476 - inset, 500 - inset), (253, 533 - inset),
+                (30 + inset, 500 - inset), (inset, 465 - inset), (inset, 26 + inset)]
+
+    for inset, colour in [(1, INK), (6, "#c49a58"), (11, "#624633"), (15, "#28252f")]:
+        draw.polygon(shield(inset), fill=colour)
+    draw.line([(15, 173), (15, 33), (32, 16), (317, 16)], fill="#f1d796", width=4)
+    window = Image.new("L", portrait.size)
+    ImageDraw.Draw(window).rounded_rectangle((0, 0, 463, 463), radius=12, fill=255)
+    token.paste(portrait, (21, 21), window)
+    draw.rounded_rectangle((20, 20, 485, 485), radius=13, outline="#b59968", width=3)
+    for x in (48, 458):
+        draw.ellipse((x-5, 486, x+5, 496), fill="#c7a260", outline=INK, width=2)
+    draw.line((110, 498, 226, 511), fill="#866745", width=3)
+    draw.line((280, 511, 396, 498), fill="#866745", width=3)
+    star(draw, 253, 510, 8, HERO_COLOURS[hero])
+    return token
 
 
 @lru_cache(maxsize=80)
-def sized_actor(hero, height):
-    a = actor(hero)
+def sized_actor(hero, height, casting=False):
+    a = actor(hero, casting)
     return a.resize(
         (round(a.width * height / a.height), height), Image.Resampling.LANCZOS
     )
 
 
-def puppet(im, hero, x, ground, height, s, offset=0, tilt=0):
-    cel = sized_actor(hero, height)
+def champion(im, hero, x, ground, height, s, offset=0, tilt=0, casting=False):
+    cel = sized_actor(hero, height, casting)
     hop = round(offset + 2.5 * sin(2.2 * s + height * 0.09))
     top = ground - height - hop
     d = ImageDraw.Draw(im)
@@ -323,34 +234,6 @@ def emblem(d, kind, cx, cy, radius, colour):
         d.line(
             points([(0, -0.68), (0, 0.56)]), fill=INK, width=max(2, round(r * 0.083))
         )
-    elif kind == "swords":
-        for side in (-1, 1):
-
-            def swing(p):
-                return points([(a * side, b) for a, b in p])
-
-            d.polygon(
-                swing(
-                    [
-                        (-0.23, 0.41),
-                        (0.59, -0.76),
-                        (0.93, -0.94),
-                        (0.83, -0.53),
-                        (-0.09, 0.53),
-                    ]
-                ),
-                fill=colour,
-            )
-            d.line(
-                swing([(-0.48, 0.18), (0.15, 0.67)]),
-                fill=colour,
-                width=max(3, round(r * 0.14)),
-            )
-            d.line(
-                swing([(-0.26, 0.46), (-0.58, 0.88)]),
-                fill=colour,
-                width=max(3, round(r * 0.14)),
-            )
     elif kind == "heart":
         d.ellipse((x - 0.9 * r, y - 0.7 * r, x + 0.1 * r, y + 0.26 * r), fill=colour)
         d.ellipse((x - 0.1 * r, y - 0.7 * r, x + 0.9 * r, y + 0.26 * r), fill=colour)
@@ -359,11 +242,34 @@ def emblem(d, kind, cx, cy, radius, colour):
         star(d, x, y, r, colour)
 
 
+@lru_cache(maxsize=12)
+def move_art(kind, width):
+    # Preserve the authored 4:3 composition, including the move's follow-through.
+    with Image.open(PUB / "card-table/relic-moves" / f"{kind}.webp") as source:
+        return ImageOps.fit(source.convert("RGB"), (width, width * 3 // 4), Image.Resampling.LANCZOS)
+
+
+@lru_cache(maxsize=4)
+def signature_print(hero):
+    proof = Image.new("RGBA", (236, 208))
+    draw = ImageDraw.Draw(proof)
+    colour = HERO_COLOURS[hero]
+    draw.rounded_rectangle((1, 1, 234, 205), radius=13, fill=INK, outline=colour, width=3)
+    proof.paste(move_art(hero, 216), (10, 9))
+    text(draw, 118, 186, SIGNATURES[hero], 24, 214, PAPER, anchor="mm")
+    return proof
+
+
 @lru_cache(maxsize=40)
 def card_face(kind, height):
+    size = (round(height * 228 / 316), height)
+    if kind is None:
+        with Image.open(PUB / "card-table/moonmoss-deck-back.webp") as back:
+            return ImageOps.contain(back.convert("RGBA"), size, Image.Resampling.LANCZOS)
+
     base = Image.new("RGBA", (228, 316))
     d = ImageDraw.Draw(base)
-    col = CARDS[kind][2] if kind else GOLD
+    col = CARDS[kind][1]
     d.rounded_rectangle(
         (4, 4, 223, 310), radius=22, fill=INK, outline="#ad996e", width=4
     )
@@ -371,17 +277,13 @@ def card_face(kind, height):
     d.rounded_rectangle((17, 17, 210, 297), radius=13, outline="#63536a", width=2)
     for x, y in [(31, 33), (197, 277)]:
         star(d, x, y, 8, col)
-    if kind:
-        name, mark, colour, effect = CARDS[kind]
-        d.ellipse((45, 57, 183, 195), fill="#292434", outline="#806f80", width=2)
-        emblem(d, mark, 114, 124, 49, colour)
-        text(d, 114, 218, name, 30, 190, PAPER, anchor="mm")
-        d.line((44, 241, 184, 241), fill=colour, width=2)
-        text(d, 114, 263, effect, 19, 180, colour, BODY, "mm")
-    else:
-        star(d, 114, 153, 70, col)
-        d.ellipse((103, 142, 125, 164), fill=PLUM)
-    return base.resize((round(height * 228 / 316), height), Image.Resampling.LANCZOS)
+    name, colour, effect = CARDS[kind]
+    d.rectangle((16, 44, 211, 191), outline=col, width=2)
+    base.paste(move_art(kind, 192), (18, 46))
+    text(d, 114, 218, name, 30, 190, PAPER, anchor="mm")
+    d.line((44, 241, 184, 241), fill=colour, width=2)
+    text(d, 114, 263, effect, 19, 180, colour, BODY, "mm")
+    return base.resize(size, Image.Resampling.LANCZOS)
 
 
 def card(im, kind, x, y, h, angle=0):
@@ -394,12 +296,8 @@ def card(im, kind, x, y, h, angle=0):
 @lru_cache(maxsize=1)
 def cover():
     with Image.open(PUB / "covers/relicriot.webp") as src:
-        # The original cover's lower section is deliberately empty for tile lettering.
-        pic = ImageOps.fit(
-            src.convert("RGB").crop((42, 4, 758, 558)),
-            (578, 454),
-            method=Image.Resampling.LANCZOS,
-        )
+        # Use the same composition as the shelf; the lower fifth supports its wordmark.
+        pic = ImageOps.fit(src.convert("RGB"), (578, 454), Image.Resampling.LANCZOS, centering=(.5, .10))
     mask = Image.new("L", pic.size)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 577, 453), radius=45, fill=255)
     pic.putalpha(mask)
@@ -444,7 +342,16 @@ def cast(im, u, s):
     for i, h in enumerate(HEROES):
         arrive = go(u, 0.02 + i * 0.045, 0.30 + i * 0.045)
         x = 219 + i * 278 + 52 * (1 - arrive)
-        puppet(im, h, x, 429, 196, s + i, 28 * sin(pi * arrive))
+        # Each token turns to its casting pose, then reveals its own move card.
+        pose_turn = go(u, .16 + i*.025, .34 + i*.025)
+        move_turn = go(u, .50 + i*.025, .71 + i*.025)
+        face = signature_print(h) if move_turn >= .5 else sized_actor(h, 196, pose_turn >= .5)
+        rotation = move_turn if move_turn else pose_turn
+        width = max(1, round(face.width * abs(cos(pi * rotation))))
+        if width != face.width:
+            face = face.resize((width, face.height), Image.Resampling.BICUBIC)
+        top = round(429 - face.height - 22 * sin(pi * arrive))
+        im.paste(face, (round(x - width/2), top), face)
         label(im, x, 467, HEROES[h], 216, HERO_COLOURS[h], 26)
     d = ImageDraw.Draw(im)
     for i in range(3):
@@ -472,7 +379,7 @@ def rivals(im, u, s):
     )
     shift = 65 * (1 - go(u, 0, 0.40))
     for i, (h, x) in enumerate([("lantern", 744), ("brass", 1040)]):
-        puppet(im, h, x + (-1 if i else 1) * shift, 441, 266, s + i)
+        champion(im, h, x + (-1 if i else 1) * shift, 441, 266, s + i)
         label(
             im,
             x,
@@ -499,14 +406,14 @@ def turn(im, u, s):
             im,
             None,
             193 + i * 84 - 102 * (1 - travel),
-            364 - 48 * (1 - travel),
+            364 + 18 * (1 - travel),
             141,
             10 - i * 10,
         )
     press = go(u, 0.47, 0.64)
     plate(d, (169, 457, 469, 513), fill="#465b48" if press > 0.7 else PLUM, edge=MINT)
     text(d, 319, 483, "Play Relic Rattle", 25, 264, PAPER, anchor="mm")
-    puppet(im, "brass", 1043, 468, 239, s, 14 * sin(pi * go(u, 0.67, 0.82)))
+    champion(im, "brass", 1043, 468, 239, s, 14 * sin(pi * go(u, 0.67, 0.82)))
     label(im, 1045, 510, "Bramble-8", 196, GOLD)
     target = go(u, 0.27, 0.44)
     if target:
@@ -566,7 +473,7 @@ def chain(im, u, s):
             251,
             (-11 + i * 5) * (1 - show),
         )
-        label(im, x, 521, "Play " + str(i + 1), 136, CARDS[k][2], 25)
+        label(im, x, 521, "Play " + str(i + 1), 136, CARDS[k][1], 25)
         if i > 0:
             d = ImageDraw.Draw(im)
             end = x - 114
@@ -597,9 +504,9 @@ def opening_guard(im, u, s):
         size=72,
     )
     t = go(u, 0.22, 0.54)
-    puppet(im, "lantern", 738 + 55 * sin(pi * t), 458, 220, s)
+    champion(im, "lantern", 738 + 55 * sin(pi * t), 458, 220, s, casting=.22 < u < .62)
     hit = go(u, 0.49, 0.64)
-    puppet(im, "spore", 1046 + 18 * sin(pi * hit), 458, 215, s + 1, 22 * sin(pi * hit))
+    champion(im, "spore", 1046 + 18 * sin(pi * hit), 458, 215, s + 1, 22 * sin(pi * hit))
     d = ImageDraw.Draw(im)
     if 0.22 < u < 0.54:
         star(d, 817 + 158 * t, 335 - 46 * sin(pi * t), 15 + 13 * sin(pi * t), GOLD)
@@ -626,19 +533,23 @@ def storm(im, u, s):
         size=65,
     )
     d = ImageDraw.Draw(im)
-    # Layer the rolling rain clouds behind the actors and their nameplates.
+    # Etched, tapered wind strokes leave the illustrated stage visible. Their
+    # broken contours curl over both heroes before the shared storm damage lands.
     for i in range(7):
-        x = 588 + i * 90 + 20 * sin(s * 0.43 + i)
-        y = 133 + 8 * sin(i * 1.9 + s * 0.57)
-        d.ellipse((x - 64, y - 21, x + 84, y + 30), fill="#514b62")
-        d.ellipse((x - 53, y - 31, x + 69, y + 19), fill="#665d73")
+        left = 562 + (i % 4)*120 + 14*sin(s*.47+i)
+        y = 103 + i*11 + 4*cos(s*.61+i)
+        width = 170 + (i*43)%130
+        contour = [(left+width*t/20, y+12*sin(t*pi/12+i*.55)+t*.5) for t in range(21)]
+        lower = [(x, edge+3.5*sin(pi*j/20)) for j,(x,edge) in enumerate(contour)]
+        d.polygon(contour+lower[::-1], fill=["#81717f", "#97818a", "#665e75"][i%3])
     for i in range(42):
-        x = 553 + (i * 67 + int(73 * s)) % 660
-        y = 158 + (i * 97 + int(148 * s)) % 254
-        d.line((x, y, x - 11, y + 18), fill="#9c90ad", width=2)
+        x = 553 + (i*67 + int(73*s))%660
+        y = 132 + (i*97 + int(148*s))%278
+        reach = 9 + i%11
+        d.line((x, y, x-reach*.55, y+reach), fill="#9c90ad", width=1+i%2)
     for i, h in enumerate(["brass", "cloud"]):
         x = 749 + i * 283
-        puppet(im, h, x, 457, 219, s + i, 15 * sin(pi * go(u, 0.46, 0.65)))
+        champion(im, h, x, 457, 219, s + i, 15 * sin(pi * go(u, 0.46, 0.65)))
         text(d, x, 498, HEROES[h], 28, 209, HERO_COLOURS[h], anchor="mm")
     for j in range(3):
         ring = go(u, 0.26 + j * 0.10, 0.63 + j * 0.10)
@@ -666,12 +577,12 @@ def finish(im, u, s):
         size=68,
     )
     first = 898 - 149 * finale
-    puppet(im, "brass", first, 453, 232, s, 6 * sin(2 * s))
+    champion(im, "brass", first, 453, 232, s, 6 * sin(2 * s))
     label(im, first, 484, "Bramble-8", 197, HERO_COLOURS["brass"])
     text(d, first, 535, "1st", 37, 105, GOLD, anchor="mm")
     if finale:
         x = 1320 - 277 * finale
-        puppet(im, "cloud", x, 453, 232, s + 1, 6 * sin(2 * s + 1))
+        champion(im, "cloud", x, 453, 232, s + 1, 6 * sin(2 * s + 1))
         label(im, x, 484, "Nimbus Nell", 198, HERO_COLOURS["cloud"])
         text(d, x, 535, "1st", 37, 105, GOLD, anchor="mm")
     for k in range(19):
@@ -686,6 +597,4 @@ SHOTS = (opening, cast, rivals, turn, resources, chain, opening_guard, storm, fi
 def render(mode, cue, u, seconds):
     im = backdrop(cue, u, seconds)
     SHOTS[cue](im, u, seconds)
-    frame = foreground()
-    im.paste(frame, mask=frame.getchannel("A"))
     return im

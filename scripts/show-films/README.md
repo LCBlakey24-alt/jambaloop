@@ -4,7 +4,7 @@ Each film follows one example round using the art direction, lettering and voice
 
 ## Rebuild
 
-Install Python 3, NumPy, Pillow with WebP and WOFF2 support, Node and FFmpeg with libx264. The three card compositors also use FFmpeg’s librsvg decoder for the original illustrations. All art, voices, typefaces and music needed for a build are in the repository. Playback needs none of the build tools.
+Install Python 3, NumPy, Pillow with WebP and WOFF2 support, Node and FFmpeg with libx264. Bank and Colour Circuit also use FFmpeg’s librsvg decoder for separately animated card layers. Relic Riot reads the shelf and arena WebPs, the nine illustrated move cards, and both the neutral and casting WebP portraits for each hero. All art, voices, typefaces and music needed for a build are in the repository. Playback needs none of the build tools.
 
 ```sh
 node scripts/show-films/sync-recorded-guide.mjs bank relicriot colourcircuit moreless
@@ -13,6 +13,12 @@ python scripts/build-film-pictures.py --mode bank
 ```
 
 The first command synchronises the selected guides with the current cast recordings and generates the English captions. Run the last command for each edited film to refresh its illustrated fallback.
+
+For a picture-only edit, save a copy of the existing MP4 first. After rendering, the following command pairs the new picture with the exact previously approved AAC packets. Run the still generator on the final MP4 so its manifest hash matches the delivered file.
+
+```sh
+ffmpeg -i new-picture.mp4 -i previous-film.mp4 -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart final-film.mp4
+```
 
 Omit the environment variable to rebuild the whole collection. The default is two render workers. Set `--jobs 1` on a smaller machine. The separate Fork compositor still builds its approved cut.
 

@@ -155,6 +155,10 @@ The 52 ordinary faces, two Joker identifiers and one card back are original SVGs
 
 The Bank title reuses Bungee and the interface reuses Outfit from the existing self-hosted font collection. Both SIL Open Font License notices remain in `public/fonts/bungee-OFL.txt` and `public/fonts/outfit-OFL.txt`. The portable HTML embeds their notices alongside the fonts. No new voice recording, music, sound effect or guide film is claimed by this preparation.
 
+### Bank counting desk (4 December 2026)
+
+The shelf poster features a nickel handwheel and three jester-backed cards. The live table uses a separate original illustration of a night teller’s desk and a compact crop for the phone. Both were created using built-in image generation with the original Bank, Board Race and Rare Find covers as references. Rank, suit and Joker artwork still come from the 55 path-drawn production SVGs. The three register icons are original interface drawings. The cover and phone masters, export specifications and prompt notes are in the [Bank art package](../prototypes/bank/art/).
+
 ### Bank multiplayer promotion (29 November 2026)
 
 Following the owner's integration approval, the original exports were copied byte-for-byte to `public/covers/bank.webp`, `public/covers/bank-small.webp`, `public/live-art/bank-set.webp` and `public/live-art/phone/bank.webp`. All 55 exact cards and their SHA-256 manifest are under `public/bank/`. The generated guide scene `public/scenes/bank.svg` and its source in `public/show-scenes.js` use original vector artwork. Release verification and deployment are recorded separately in [BANK_INTEGRATION_2026-11-29.md](BANK_INTEGRATION_2026-11-29.md).
@@ -210,8 +214,14 @@ Where they play: Bank (coins on Bank, a jester on a Joker, a sad till on a lost 
 
 ### Moonmoss and Afterglow shelf illustrations
 
-Relic Riot’s cover shows Bramble-8 in the Moonmoss Arena, with his sprout, mint eye lamps, leaf chest plate and the deck’s four-point relic. Colour Circuit’s cover shows a hand dealing the coral circle, amber diamond, violet square and teal triangle at the Afterglow Table. Both are original Jambaloop vector illustrations. The editable masters are in `public/card-table/relicriot-cover.svg` and `public/card-table/colourcircuit-cover.svg`. Run `node scripts/build-card-table-art.mjs` with Inkscape and ImageMagick to export the 800px and 360px WebP covers. The launcher adds each game’s wordmark in its existing display font.
+Relic Riot’s cover shows Bramble-8 holding the deck’s four-point relic in the moonlit arena. Colour Circuit’s dealer fans a coral circle, amber diamond, teal triangle and violet square across the Afterglow table. Both original AI-assisted print illustrations were made for Jambaloop using each game’s existing cover and other Jambaloop posters as visual references. The full-resolution lossless masters live in `scripts/card-table-art/masters/`. Run `node scripts/build-card-table-art.mjs` with ImageMagick to export the 800px and 360px shelf images. The launcher adds each wordmark over the quiet lower quarter. The earlier layered drawings remain in `public/card-table/*-cover.svg` for film production.
 
 ### Bank, Relic Riot and Colour Circuit films
 
 The three card guides use Jambaloop’s existing card vault, Moonmoss heroes and Afterglow dealer artwork. Their offline compositors animate individual cards, hands, counters and table features. Each soundtrack uses the game’s existing cast guide, music and effects. More or Less uses its original observatory art with a new elimination scene and its current recording. The native captions and illustrated playback follow the same dialogue as the TV guide. Production sources and rebuild commands are in [the illustrated film guide](../scripts/show-films/README.md).
+
+### Moonmoss move illustrations
+
+Relic Riot’s five shared moves and four hero signatures are original, AI-assisted 2D illustrations. The artists used Jambaloop’s own Board Race, Fork in the Tracks and Rare Find imagery as the print references. The four neutral portraits and four casting portraits share costumes, props and lighting with the deck. The cast portraits are crops from the corresponding action paintings. The neutral Moonmoss card back comes from the card Bramble holds on the printed cover. Its face was straightened and the obscured corner restored from the opposite brass corner. The original four vector portraits remain available at their published URLs for older clients.
+
+The full move prints live under `public/card-table/relic-moves/`. Small prints serve the private hand and the public table. Opening the field guide requests the larger illustration. `public/card-table/hero-poses/` contains the cast portraits. The same portraits and move paintings appear in the guide film. `scripts/build-card-table-art.mjs` produces the compact WebPs from the full artwork. `public/relic-action-motion.js` draws the brief, silent TV effects for a move the server has already resolved.

@@ -1,9 +1,8 @@
-// Reproducible original vector art; no remote assets or generated character copies.
-// Run with Inkscape + ImageMagick installed to refresh the small WebP derivatives.
-import {mkdirSync,writeFileSync,rmSync} from 'node:fs';
+// Refresh the card-table SVGs and WebP derivatives offline with ImageMagick.
+// The painted game sets, move prints and hero WebPs are the source for smaller exports.
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {sceneSvg} from '../public/show-scenes.js';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const art = root + 'public/card-table/';
@@ -11,6 +10,7 @@ mkdirSync(art,{recursive:true});
 const path = (d,fill,extra='') => `<path d="${d}" fill="${fill}" ${extra}/>`;
 const circle = (x,y,r,fill,extra='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${extra}/>`;
 const line = (d,stroke,width=3) => path(d,'none',`stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"`);
+// Older clients may still request these original vector portraits by URL.
 const eyes = (colour='#292238') => circle(68,68,3,colour)+circle(90,68,3,colour)+line('M73 81q7 5 14-1',colour,2.5);
 const heroes = {
   lantern: `<ellipse cx="80" cy="143" rx="48" ry="10" fill="#141823" opacity=".5"/>${path('M43 132 48 87 80 64 112 91 119 135Z','#437b75')}${path('M49 89 32 60 55 25 83 15 111 37 121 77 103 95Z','#2b514e')}${path('M48 63Q55 37 81 36T107 71L95 88H59Z','#dfb193')}${eyes()}${path('M51 93 76 109 110 88 106 121 58 125Z','#a9c9a1')}${line('M79 109 76 132','#345851',4)}${path('M55 136v11h23v-12M88 135v12h25l-6-12Z','#2a3542')}${line('M109 101q15 5 21 18','#e5b896',9)}<rect x="115" y="106" width="27" height="31" rx="6" fill="#f0bc69" stroke="#795e47" stroke-width="3"/><rect x="121" y="112" width="15" height="19" rx="3" fill="#fff2af"/>${line('M122 106v-6q7-8 13 0v6','#bf9562',3)}${path('M50 42q4-14 15-17l-6 21Z','#84a785')}`,
@@ -27,29 +27,41 @@ const arena = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><d
 writeFileSync(art+'arena.svg',arena);
 const circuitSet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><radialGradient id="glow"><stop stop-color="#316f79"/><stop offset="1" stop-color="#091d2b"/></radialGradient></defs><rect width="1600" height="900" fill="url(#glow)"/>${Array.from({length:11},(_,i)=>line(`M0 ${i*100}h${240+i*50}l70 70h1600`,'#64bfb1',2)).join('')}<ellipse cx="800" cy="450" rx="630" ry="310" fill="#102e3d" stroke="#78cbbb" stroke-width="7"/><ellipse cx="800" cy="450" rx="590" ry="275" fill="none" stroke="#e5be83" stroke-opacity=".35" stroke-width="2"/>${circle(240,450,30,'#ff998e')}${path('m800 120 28 28-28 28-28-28Z','#ffd477')}${path('m1350 420 32 58h-64Z','#79e4ce')}<rect x="775" y="710" width="48" height="48" rx="5" fill="#c9adff"/></svg>\n`;
 writeFileSync(art+'circuit-table.svg',circuitSet);
-const heroCorner = (id,x,y,scale) => `<g transform="translate(${x} ${y}) scale(${scale})">${heroes[id]}</g>`;
-// Keep the quiet, role-neutral controller scenes separate from the detailed square posters.
-const phoneScene = mode => mode === 'colourcircuit' ? sceneSvg(mode) : sceneSvg(mode).replace('</svg>',
-  heroCorner('lantern',-5,1,.84) + heroCorner('cloud',275,4,.84) +
-  heroCorner('brass',3,275,.88) + heroCorner('spore',265,266,.88) + '</svg>');
 
-function render(input,output,width,height=width,quality=88) {
-  const png=art+'.render.png';
-  execFileSync('inkscape',[input,'--export-type=png',`--export-filename=${png}`,`--export-width=${width}`,`--export-height=${height}`],{stdio:'ignore'});
-  execFileSync('convert',[png,'-quality',String(quality),output],{stdio:'ignore'});
-  rmSync(png,{force:true});
+function convert(input, args, output) {
+  execFileSync('convert', [input, ...args, output]);
 }
-for (const mode of ['relicriot','colourcircuit']) {
-  // The authored cover SVGs are the poster masters. Game titles remain live HTML.
-  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'.webp',800,800,80);
-  render(art+mode+'-cover.svg',root+'public/covers/'+mode+'-small.webp',360,360,76);
-  render(art+(mode==='relicriot'?'arena.svg':'circuit-table.svg'),root+'public/live-art/'+mode+'-set.webp',1600,900,84);
-  const phoneSource = art + '.' + mode + '-phone.svg';
-  try {
-    writeFileSync(phoneSource, phoneScene(mode));
-    render(phoneSource, root+'public/live-art/phone/'+mode+'.webp', 320, 320, 76);
-  } finally {
-    rmSync(phoneSource, {force:true});
+
+const modes = ['relicriot', 'colourcircuit'];
+for (const mode of modes) {
+  const master = root + 'scripts/card-table-art/masters/' + mode + '.webp';
+  for (const [suffix, size, targetBytes] of [['', 800, 82000], ['-small', 360, 22500]]) {
+    convert(master, [
+      '-filter', 'Lanczos', '-resize', `${size}x${size}`, '-strip', '-define', 'webp:method=6',
+      '-define', `webp:target-size=${targetBytes}`, '-define', 'webp:pass=6', '-quality', '80'
+    ], root + 'public/covers/' + mode + suffix + '.webp');
   }
+  // Each crop follows a landmark in the play set, away from the TV's readout.
+  const crop = mode === 'relicriot' ? '740x740+0+35' : '810x810+630+0';
+  convert(root + 'public/live-art/' + mode + '-set.webp', [
+    '-gravity', 'NorthWest', '-crop', crop, '+repage', '-filter', 'Lanczos', '-resize', '400x400',
+    '-strip', '-define', 'webp:method=6', '-quality', '76'
+  ], root + 'public/live-art/phone/' + mode + '.webp');
 }
-console.log('Wrote four original hero portraits, two card-table scenes and eight compact WebP assets.');
+
+function thumbnail(stem, size) {
+  convert(art + stem + '.webp', [
+    '-resize', size, '-strip', '-define', 'webp:method=6', '-quality', '76'
+  ], art + stem + '-small.webp');
+}
+
+const heroIds = Object.keys(heroes);
+for (const hero of heroIds) {
+  thumbnail(hero, '144x144');
+  thumbnail('hero-poses/' + hero + '-cast', '144x144');
+}
+for (const move of [...heroIds, 'jab', 'ward', 'mend', 'idea', 'rattle']) {
+  thumbnail('relic-moves/' + move, '256x192');
+}
+
+console.log('Refreshed card-table vector assets, shelf covers, phone backgrounds and Moonmoss thumbnails.');

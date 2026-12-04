@@ -155,6 +155,10 @@ The 52 ordinary faces, two Joker identifiers and one card back are original SVGs
 
 The Bank title reuses Bungee and the interface reuses Outfit from the existing self-hosted font collection. Both SIL Open Font License notices remain in `public/fonts/bungee-OFL.txt` and `public/fonts/outfit-OFL.txt`. The portable HTML embeds their notices alongside the fonts. No new voice recording, music, sound effect or guide film is claimed by this preparation.
 
+### Bank counting desk (4 December 2026)
+
+The shelf poster features a nickel handwheel and three jester-backed cards. The live table uses a separate original illustration of a night teller’s desk and a compact crop for the phone. Both were created using built-in image generation with the original Bank, Board Race and Rare Find covers as references. Rank, suit and Joker artwork still come from the 55 path-drawn production SVGs. The three register icons are original interface drawings. The cover and phone masters, export specifications and prompt notes are in the [Bank art package](../prototypes/bank/art/).
+
 ### Bank multiplayer promotion (29 November 2026)
 
 Following the owner's integration approval, the original exports were copied byte-for-byte to `public/covers/bank.webp`, `public/covers/bank-small.webp`, `public/live-art/bank-set.webp` and `public/live-art/phone/bank.webp`. All 55 exact cards and their SHA-256 manifest are under `public/bank/`. The generated guide scene `public/scenes/bank.svg` and its source in `public/show-scenes.js` use original vector artwork. Release verification and deployment are recorded separately in [BANK_INTEGRATION_2026-11-29.md](BANK_INTEGRATION_2026-11-29.md).

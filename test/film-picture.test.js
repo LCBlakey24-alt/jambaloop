@@ -4,6 +4,7 @@ import {readFileSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {filmModeIds} from '../public/game-media.js';
 import {filmPictures} from '../public/film-picture-manifest.js';
+import {duoRecordings} from '../public/duo-recordings.js';
 import {blankPicture, createPictureCheck, pictureAt, captionText} from '../public/film-picture.js';
 import {filmPlayer} from '../public/game-film.js';
 
@@ -22,6 +23,12 @@ test('every published film has a modest timeline of reproducible original stills
   assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome'].sort());
   const welcomeShots = JSON.parse(readFileSync(new URL('../scripts/welcome-film/shots.json', import.meta.url)));
   assert.deepEqual(filmPictures.welcome.frames.map(([start]) => start), welcomeShots.map(([start]) => start));
+  // Each of these directors cuts on the recorded line, including adjacent
+  // lines that reuse the same HTML guide scene for different card examples.
+  for (const mode of ['bank','relicriot','colourcircuit','moreless']) {
+    assert.deepEqual(filmPictures[mode].frames.map(([start]) => start),
+      duoRecordings['guide-' + mode].map(([start]) => start), mode + ' illustrated cuts');
+  }
   const files = new Set();
   for (const [mode, entry] of Object.entries(filmPictures)) {
     // The longer site tour covers room setup, player controls and continuation in 13 chapters.

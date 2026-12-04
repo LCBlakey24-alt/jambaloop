@@ -26,6 +26,7 @@
      Keep a solid ink field behind the hand; the visible scenery grows with spare height. */
   .ct-phone:is(.ct-relic,.ct-circuit) .ct-controller-note {
     border-radius: 5px;
+    background-color: var(--id-bg2);
     background-color: color-mix(in srgb, var(--id-bg2) 88%, transparent);
   }
   html body.playing .game.player-only[data-mode] > .ct-phone:is(.ct-relic,.ct-circuit) {

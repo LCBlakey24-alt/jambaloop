@@ -176,6 +176,19 @@ async function fitPhone(page,label){
     });
     return {width:innerWidth,scrollWidth:root.scrollWidth,bad:rows.filter(row=>row.width<43.5||row.height<43.5)};
   });
+  const note = page.locator('.ct-controller-note');
+  if (await note.isVisible()) {
+    const inkAlpha = await note.evaluate(el => {
+      // Sample a single CSS colour rather than comparing a browser-specific colour string.
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).backgroundColor;
+      ctx.fillRect(0,0,1,1);
+      return ctx.getImageData(0,0,1,1).data[3] / 255;
+    });
+    assert.ok(inkAlpha >= .8, 'phone rule text keeps its ink backing over the illustrated set');
+  }
   const controlsFit=layout.scrollWidth<=layout.width+1&&!layout.bad.length;
   if(!controlsFit)await shot(page,label+'-controls');
   assert.ok(controlsFit,'Phone controls '+label+' '+JSON.stringify(layout));

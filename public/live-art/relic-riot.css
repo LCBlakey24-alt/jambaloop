@@ -1,0 +1,49 @@
+/* Only loaded at the Moonmoss table. Artwork is fetched as cards appear. */
+@import './card-tables.css';
+@import './relic-guide.css';
+@import './relic-motion.css';
+
+.game[data-mode="relicriot"] { --live-set: url('/live-art/relicriot-set.webp'); --live-set-base:#1b1727; }
+
+.ct-relic .rr-card {
+  display:flex; flex-flow:column; align-items:stretch; justify-content:flex-start; gap:0;
+  padding:4%; overflow:hidden; isolation:isolate;
+  color:#f6ecd8; background:linear-gradient(145deg,#594251,#2d2131 48%,#1d1925);
+  border:2px solid #bd996b; border-radius:9px 9px 14px 14px;
+  box-shadow:inset 0 0 0 2px #271f29,inset 0 0 0 3px #a3896759;
+}
+.ct-relic .rr-card::before {
+  inset:3px; transform:none; pointer-events:none; border:1px solid #f0d3a5;
+  border-radius:4px 4px 8px 8px; opacity:.35;
+}
+.rr-card-window {position:relative;display:block;min-height:0;flex:1 1 auto;border:1px solid #d1b68e88;border-radius:4px 4px 1px 1px;overflow:hidden;background:#302936;}
+.rr-card-art {display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;}
+.ct-relic .rr-card .ct-card-label {
+  align-self:stretch; margin:0; max-width:none; padding:6% 2% 3%; text-wrap:balance;
+  font:700 clamp(13px,1.9vh,22px)/1.1 var(--id-display),Georgia,serif; color:#fff4da;
+}
+.rr-card-kind {margin:0 2% 4%;text-align:center;color:#d7c5ac;font:600 clamp(10px,1.27vh,15px)/1.1 var(--body),sans-serif;}
+.ct-relic .ct-hand .rr-card {padding:4%;border-radius:6px;}
+.ct-relic .ct-hand .ct-hand-card {opacity:1;}
+.ct-relic .ct-hand .rr-card .ct-card-label {padding:4px 1px;font-size:clamp(10px,2.65vw,14px);line-height:1.05;}
+.ct-relic .ct-hand-card.is-selected {outline:2px solid #ffe6a9;outline-offset:-1px;}
+.ct-relic .ct-hand .rr-card::before {inset:2px;}
+.rr-guide-portrait,.rr-inspect-art {position:relative;flex-shrink:0;min-width:44px;min-height:44px;padding:0;overflow:hidden;border:1px solid #bfa47d;border-radius:9px;background:#2d2832;color:#fceccf;}
+.rr-guide-portrait {display:grid;place-items:center;align-self:center;}
+.rr-guide-portrait span,.rr-inspect-art span {position:absolute;bottom:0;inset-inline:0;background:#211b29e8;color:#ffe9bb;font:700 10px/1.1 var(--body),sans-serif;padding:2px;}
+/* The global button icon treatment inverts monochrome glyphs. Keep the
+   painted cards and portraits in their original ink colours on the handset. */
+.ct-relic button .rr-card-art,.ct-relic button .ct-hero-art {filter:none;}
+.rr-guide-portrait .ct-hero-art {display:block;object-fit:contain;margin-bottom:7px;}
+.ct-relic .rr-inspector {display:grid;grid-template-columns:clamp(62px,20vw,92px) minmax(0,1fr);align-items:center;gap:9px;}
+.rr-inspect-art {width:100%;aspect-ratio:4/3;align-self:center;}
+.rr-inspect-art span {inset-inline:auto 0;border-radius:3px 0 0;font-size:12px;}
+.ct-relic .rr-inspector .rr-tactic {color:#e6d6aa;}
+.ct-relic .ct-results .ct-hero-art {width:clamp(30px,5vh,58px);height:auto;aspect-ratio:1;}
+@media(max-height:660px) {
+  .ct-relic .rr-inspector {grid-template-columns:56px minmax(0,1fr);gap:7px;}
+  .rr-guide-portrait .ct-hero-art {width:44px;height:40px;}
+}
+@media(max-height:450px) and (orientation:landscape) {
+  .ct-relic .rr-inspector {grid-template-columns:50px minmax(0,1fr);}
+}

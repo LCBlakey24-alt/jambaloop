@@ -1,5 +1,6 @@
 import {face} from './player-face.js';
 import {replayButtons} from './game-night.js';
+import {relicMoveDetail} from './relic-field-guide.js';
 import {lastRelicPlay, relicImpact} from './card-table-moments.js';
 export {animateCardTableChange} from './card-table-moments.js';
 
@@ -18,23 +19,44 @@ const cardMark = card => card.kind === 'number' ? card.number ?? card.value
   : ({skip:'⊘',reverse:'⇄',draw2:'+2',wild:'✦',draw4:'+4'}[card.kind]
     ?? (card.attack ? '⚔' : card.shield ? '◇' : card.heal ? '+' : card.extraPlays ? '↗' : '✦'));
 const cardColour = card => palette(card.colour)?.colour ?? (card.attack ? '#ffb5a7' : card.shield ? '#a2dbc8' : card.heal ? '#c6e8a5' : '#d6bcff');
-// Existing CC0 pictograms print sharply on even the smallest private cards.
-const relicPrints = {rattle:'sword',ward:'shield',mend:'campfire',idea:'cards-fan',jab:'exploding',signature:'award'};
-const printMark = (card, heroId, escape) => {
-  if (card.type === 'signature' && heroIds.has(heroId)) {
-    return `<img class="ct-trick-portrait" src="/card-table/${heroId}.svg" alt="" width="64" height="64">`;
+function movePicture(move) {
+  return `<img class="rr-card-art" src="/card-table/relic-moves/${move.id}.svg" alt="" width="320" height="240" draggable="false">`;
+}
+
+function cardFace(card, escape, small = false, heroId) {
+  const move = relicMoveDetail(card.type, heroId);
+  if (move) {
+    return `<span class="ct-card-face rr-card" data-relic-move="${move.id}" style="--card-colour:${cardColour(card)}">
+      <span class="rr-card-window">${movePicture(move)}</span>
+      <span class="ct-card-label">${escape(card.label)}</span>
+      ${small ? '' : `<span class="rr-card-kind">${escape(move.kind)}</span>`}
+    </span>`;
   }
-  if (Object.hasOwn(relicPrints,card.type)) return `<i class="ct-relic-print" style="--ct-stamp:url('/icons/kenney/${relicPrints[card.type]}.svg')"></i>`;
-  return escape(String(cardMark(card)));
-};
-const cardFace = (card, escape, small = false, heroId) => `<span class="ct-card-face${small ? ' ct-card-small' : ''}" style="--card-colour:${cardColour(card)}">
-  <span class="ct-card-corner" aria-hidden="true">${card.type ? '✧' : escape(String(cardMark(card))) + ' <i>' + (palette(card.colour)?.shape ?? '✧') + '</i>'}</span>
-  <span class="ct-card-mark${Object.hasOwn(relicPrints,card.type) ? ' ct-illustrated' : ''}" aria-hidden="true">${printMark(card,heroId,escape)}</span>
-  <span class="ct-card-label">${escape(card.label ?? 'Card')}</span>
-  <span class="ct-card-shape" aria-hidden="true">${palette(card.colour)?.shape ?? '✧'}</span>
-</span>`;
-const heroArt = (player, escape) => heroIds.has(player.hero?.id ?? player.heroId)
-  ? `<img class="ct-hero-art" src="/card-table/${player.hero?.id ?? player.heroId}.svg" alt="${escape(player.hero?.title ?? 'Your hero')}" width="160" height="160">` : '';
+  return `<span class="ct-card-face${small ? ' ct-card-small' : ''}" style="--card-colour:${cardColour(card)}">
+    <span class="ct-card-corner" aria-hidden="true">${card.type ? '✧' : escape(String(cardMark(card))) + ' <i>' + (palette(card.colour)?.shape ?? '✧') + '</i>'}</span>
+    <span class="ct-card-mark" aria-hidden="true">${escape(String(cardMark(card)))}</span>
+    <span class="ct-card-label">${escape(card.label ?? 'Card')}</span>
+    <span class="ct-card-shape" aria-hidden="true">${palette(card.colour)?.shape ?? '✧'}</span>
+  </span>`;
+}
+
+function heroArt(player, escape, casting = false) {
+  const id = player.hero?.id ?? player.heroId;
+  if (!heroIds.has(id)) return '';
+  const path = casting ? 'hero-poses/' + id + '-cast' : id;
+  return `<img class="ct-hero-art" src="/card-table/${path}.svg" alt="${escape(player.hero?.title ?? 'Your hero')}" width="160" height="160">`;
+}
+
+function readMove(card, me, table, target) {
+  // Only offer a situational hint when it changes what this move can achieve.
+  if (card.extraPlays && table.cardsPlayed + 1 >= table.maxPlays) return 'This is your last play. Its Chain ends here.';
+  if (card.shieldIfEmpty && me.shield > 0) return 'Your hedge is intact. This swing won’t regrow it.';
+  if (card.shield && me.shield >= table.maxShield) return 'Your protection is already full.';
+  if (card.heal && me.health >= me.maxHealth) return card.attack ? 'The gust still strikes. Your health is already full.' : 'Your health is already full.';
+  if (target?.shield && card.attack) return 'Their protection takes the hit first.';
+  return '';
+}
+
 const cardBacks = count => `<span class="ct-card-backs" aria-hidden="true">${Array.from({length:Math.min(5,count)},(_,i) => `<i style="--card-i:${i}"></i>`).join('')}</span>`;
 
 function seatPositions(count) {
@@ -86,7 +108,7 @@ function tableCentre(table, escape, battle) {
   const caster = played && table.players.find(player=>player.id===played.playerId);
   return `<div class="ct-centre">
     <div class="ct-turn-heading"><span class="ct-eyebrow">${battle ? 'MOONMOSS ARENA' : 'THE AFTERGLOW TABLE'}</span><h1>${escape(active?.name ?? 'Next player')}<small>is choosing a card</small></h1></div>
-    <div class="ct-centre-play">${battle ? (caster ? `<div class="ct-relic-origin">${heroArt(caster,escape)}<small>Played by</small><strong>${escape(caster.name)}</strong></div>` : '') : `<div class="ct-draw-pile" aria-label="${cardCount(table.drawCount)} in draw pile"><span class="ct-deck-back" aria-hidden="true"><i class="ct-pips">${circuitPips}</i></span><small>${table.drawCount} to draw</small></div>`}
+    <div class="ct-centre-play">${battle ? (caster ? `<div class="ct-relic-origin">${heroArt(caster,escape,card.type === 'signature')}<small>Played by</small><strong>${escape(caster.name)}</strong></div>` : '') : `<div class="ct-draw-pile" aria-label="${cardCount(table.drawCount)} in draw pile"><span class="ct-deck-back" aria-hidden="true"><i class="ct-pips">${circuitPips}</i></span><small>${table.drawCount} to draw</small></div>`}
       <div class="ct-centre-card">${card ? cardFace(card,escape,false,caster?.heroId) : `<img src="/card-table/arena-mark.svg" width="140" height="180" alt="The Moonmoss Arena">`}</div>
       <div class="ct-table-detail">${battle ? `<strong>${table.playsRemaining ?? 1}</strong><span>${table.playsRemaining === 1 ? 'play left' : 'plays left'}</span><small>Up to 3 cards<br>per turn</small>`
         : circuitSignal(table,escape)}</div>
@@ -105,7 +127,7 @@ function finishView(state, {host,canControl,escape,icons}, battle) {
   return `<div class="ct-finale"><div class="ct-finale-title"><span aria-hidden="true">✦</span><div><p class="ct-eyebrow">${battle ? 'THE ARENA CHAMPION' : 'CIRCUIT COMPLETE'}</p><h1>${escape(title)}</h1><p>${escape(reason)}</p>${winners.length > 1 ? `<p>${escape(winners.map(player => player.name).join(' · '))}</p>` : ''}</div></div>
     <ol class="ct-results" aria-label="Final places">${(table.results ?? []).map(result => {
       const player = table.players.find(player => player.id === result.id) ?? result;
-      return `<li${result.rank === 1 ? ' class="is-winner"' : ''}><b>${result.rank}</b>${face(player)}<span>${escape(result.name)}</span><strong>${battle ? `${result.health ?? player.health} ♥` : cardCount(result.handCount)}</strong></li>`;
+      return `<li${battle ? ` data-seat-id="${escape(result.id)}"` : ''}${result.rank === 1 ? ' class="is-winner"' : ''}><b>${result.rank}</b>${battle ? heroArt(player,escape) : face(player)}<span>${escape(result.name)}</span><strong>${battle ? `${result.health ?? player.health} ♥` : cardCount(result.handCount)}</strong></li>`;
     }).join('')}</ol>
     ${canControl ? `<div class="ct-replay actions">${replayButtons(state,icons)}</div>` : '<p class="ct-wait">Stay here for the next game.</p>'}
   </div>`;
@@ -124,15 +146,19 @@ function phoneView(state, {escape,pending,selection}, battle) {
   const colour = palette(selection?.colour);
   const wild = selected && ['wild','draw4'].includes(selected.kind);
   const canPlay = own && selected && legal.has(selected.id) && (!selected.requiresTarget || target) && (!wild || colour) && !pending;
+  const heroId = me?.hero?.id ?? me?.heroId;
+  const move = battle && selected && relicMoveDetail(selected.type, heroId);
+  const hint = move && own && readMove(selected, me, table, target);
   const disabled = pending ? ' disabled' : '';
   return `<div class="ct-controller">
-    <div class="ct-phone-status"${own ? ' data-your-turn' : ''}>${battle && me ? heroArt(me,escape) : table.topCard ? `<div class="ct-phone-top">${cardFace(table.topCard,escape,true)}</div>` : ''}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : me?.eliminated ? 'YOU ARE WATCHING' : 'WAITING FOR YOUR TURN'}</p><h1>${escape(own ? battle ? me?.hero?.name ?? 'Make your move' : 'Make your move' : `${active?.name ?? 'The next player'} is playing`)}</h1>
+    <div class="ct-phone-status"${own ? ' data-your-turn' : ''}>${battle && me && heroIds.has(heroId) ? `<button type="button" class="rr-guide-portrait" data-action="relic-guide" data-relic-entry="${heroId}" data-relic-from="hero"${disabled} aria-label="Open the field guide for ${escape(me.hero?.name ?? 'your hero')}">${heroArt(me,escape)}<span>Guide</span></button>` : table.topCard ? `<div class="ct-phone-top">${cardFace(table.topCard,escape,true)}</div>` : ''}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : me?.eliminated ? 'YOU ARE WATCHING' : 'WAITING FOR YOUR TURN'}</p><h1>${escape(own ? battle ? me?.hero?.name ?? 'Make your move' : 'Make your move' : `${active?.name ?? 'The next player'} is playing`)}</h1>
       ${battle ? `<p>${me?.health ?? 0} health · ${me?.shield ?? 0} protection · ${own ? `${table.playsRemaining} ${table.playsRemaining === 1 ? 'play' : 'plays'} left` : me?.hero?.title ?? 'Hero'}</p>` : circuitSignal(table,escape)}</div></div>
     <p class="ct-phone-event" role="status">${escape(publicMessage(table))}${battle && me ? impactStamp(table.latestEvent,me.id,escape) : ''}</p>
     <div class="ct-hand-heading"><h2>Your hand <span>${cardCount(hand.length)}</span></h2><small>${own ? 'Bright edges can be played' : 'Tap a card to inspect it'}</small></div>
-    <div class="ct-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="ct-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}${selected?.id === card.id ? ' is-selected' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-pressed="${selected?.id === card.id}" aria-label="${escape(card.label)}${own ? legal.has(card.id) ? ', playable' : ', unavailable this turn' : ', inspect card'}"${disabled}>${cardFace(card,escape,true,me?.heroId)}${table.drawnCardId === card.id ? '<span class="ct-drawn-tag">JUST DRAWN</span>' : ''}</button>`).join('') || `<p class="ct-empty-hand">${me?.eliminated ? 'Your hero is out. Watch the remaining battle on the TV.' : 'No cards in your hand.'}</p>`}</div>
+    <div class="ct-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="ct-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}${selected?.id === card.id ? ' is-selected' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-pressed="${selected?.id === card.id}" aria-label="${escape(card.label)}${own ? legal.has(card.id) ? ', playable' : ', unavailable this turn' : ', inspect card'}"${disabled}>${cardFace(card,escape,true,heroId)}${table.drawnCardId === card.id ? '<span class="ct-drawn-tag">JUST DRAWN</span>' : ''}</button>`).join('') || `<p class="ct-empty-hand">${me?.eliminated ? 'Your hero is out. Watch the remaining battle on the TV.' : 'No cards in your hand.'}</p>`}</div>
     <div class="ct-card-inspector" data-card-inspector>
-      ${selected ? `<div class="ct-inspector-copy"><strong>${escape(selected.label)}</strong><p>${escape(selected.description)}</p>${own && !legal.has(selected.id) ? `<small>${escape(selected.unavailableReason ?? 'This card cannot be played now.')}</small>` : ''}</div>
+      ${selected ? `<div class="ct-inspector-copy${move ? ' rr-inspector' : ''}">${move ? `<button type="button" class="rr-inspect-art" data-action="relic-guide" data-relic-entry="${move.id}" data-relic-from="move"${disabled} aria-label="See ${escape(selected.label)} in the field guide">${movePicture(move)}<span aria-hidden="true">⤢</span></button>` : ''}
+          <div><strong>${escape(selected.label)}</strong><p>${escape(selected.description)}</p>${hint ? `<small class="rr-tactic">${escape(hint)}</small>` : ''}</div>${own && !legal.has(selected.id) ? `<small>${escape(selected.unavailableReason ?? 'This card cannot be played now.')}</small>` : ''}</div>
         ${own && legal.has(selected.id) && selected.requiresTarget ? `<div class="ct-targets" role="group" aria-label="Choose a rival">${targets.map(player => `<button type="button" data-action="table-target" data-target-id="${escape(player.id)}" aria-pressed="${target?.id === player.id}"${disabled}>${escape(player.name)}<small>${player.health} ♥ · ${player.shield} ◇</small></button>`).join('')}</div>` : ''}
         ${own && legal.has(selected.id) && wild ? `<div class="ct-colours" role="group" aria-label="Choose the next colour">${circuitColours.map(option => `<button type="button" data-action="table-colour" data-colour="${option.id}" style="--card-colour:${option.colour}" aria-pressed="${colour?.id === option.id}"${disabled}><span aria-hidden="true">${option.shape}</span>${option.name}</button>`).join('')}</div>` : ''}
         ${own ? `<button type="button" class="ct-play-card" data-action="table-play"${canPlay ? '' : ' disabled'}>${pending ? 'Sending…' : selected.requiresTarget && !target ? 'Choose a rival above' : wild && !colour ? 'Choose a colour above' : 'Play ' + escape(selected.label)}</button>` : ''}`

@@ -2,6 +2,8 @@
 
 **Owner direction:** 1 December 2026. **Status:** design roadmap for improving the existing Relic Riot game. The hero picker, additional personal cards and character-state artwork described below are proposals; this document does not implement them or add another game tile.
 
+**Play implementation, 4 December 2026.** All five shared moves and all four signature moves now have illustrated cards. Players can inspect them privately and open the illustrated Moonmoss field guide from their hero or selected card. Public plays use the acting hero's portrait, casting pose and motion aimed at the affected seat. The guide film uses the deck artwork. Hero selection and additional personal card designs remain proposals.
+
 The owner wants an approachable fantasy card battle with characters worth choosing, individual abilities, attractive playing cards and a clear phone controller. Characters should visibly talk, attack, react to a hit and become knocked out. Build on Relic Riot's original characters and working room flow, with the TV staging the action and each phone holding its owner's cards.
 
 ## 1. What already exists, and what this plan adds

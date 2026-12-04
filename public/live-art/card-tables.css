@@ -1,4 +1,3 @@
-.game[data-mode="relicriot"] { --live-set: url('/live-art/relicriot-set.webp'); --live-set-base:#1b1727; }
 .game[data-mode="colourcircuit"] { --live-set: url('/live-art/colourcircuit-set.webp'); --live-set-base:#091d2b; }
 .game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) { background:linear-gradient(#101221b8,#101221eb),var(--live-set) center/cover fixed; }
 .game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) .ct-stage { box-shadow:0 15px 60px #0005; }
@@ -91,13 +90,6 @@
 .ct-relic-origin .ct-hero-art {width:clamp(40px,6vh,75px);height:auto;aspect-ratio:1;border-radius:50%;border:1px solid #c7ac80;background:#292439;}
 .ct-relic-origin small,.ct-relic-origin strong {font:700 clamp(15px,2.25vh,23px)/1.15 var(--body),sans-serif;color:#f5e2b9;overflow-wrap:anywhere;max-width:100%;}
 .ct-relic-origin small {color:#d8c6b0;font-size:clamp(10px,1.25vh,15px);}
-.ct-relic .ct-card-mark.ct-illustrated {
-  display:grid;place-items:center;width:58%;aspect-ratio:1;margin:12% 0 5%;border-radius:50%;
-  border:1px solid currentColor;background:radial-gradient(ellipse at 30% 20%,#74576c,#382d40 78%);
-  box-shadow:0 0 0 2px #342638,0 0 0 3px #a8896a80;
-}
-.ct-trick-portrait {width:100%;height:100%;border-radius:50%;}
-.ct-relic-print {width:69%;height:69%;background:var(--card-colour);-webkit-mask:var(--ct-stamp) center/contain no-repeat;mask:var(--ct-stamp) center/contain no-repeat;}
 .ct-impact {--impact:#aacddd;display:block;line-height:1.2;margin-top:4px;border-inline-start:3px solid var(--impact);padding:.18em .45em;
   background:#181922;color:var(--impact);font-family:var(--body),sans-serif;font-weight:750;font-size:clamp(14px,1.85vh,22px);}
 .ct-impact::before {content:"";display:inline-block;width:1em;height:1em;margin-inline-end:.34em;vertical-align:-.13em;background:currentColor;

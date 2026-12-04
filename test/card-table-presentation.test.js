@@ -174,7 +174,7 @@ test('Moonmoss shows settled block, opening protection and health loss on the af
   const phone=cardTableView(state,options);
   for(const html of [tv,phone])assert.match(html,/data-ct-impact="ward">1 blocked · Opening ward stopped 1 · −1 health/);
   assert.match(tv,/class="ct-relic-origin">[\s\S]*?Played by/);
-  assert.match(tv,/\/icons\/kenney\/sword.svg/);
+  assert.match(tv,/data-relic-move="rattle"[\s\S]*?\/card-table\/relic-moves\/rattle\.svg/);
   assert.doesNotMatch(tv,/−3 health/);
   const otherPhone=cardTableView({...state,player:other},options);
   assert.doesNotMatch(otherPhone,/data-ct-impact=/,'a phone only carries its own impact stamp');
@@ -213,4 +213,34 @@ test('a resolved play drives distinct effects once and reconnect gaps land on th
   animateCardTableChange(stage,old,reversed,{reducedMotion:false});
   assert.ok(record.some(cue=>cue.label==='.ct-signal-dial'));
   assert.ok(record.some(cue=>cue.label.includes('[data-your-turn]')),'a two-seat Reverse visibly gives the same player a fresh turn');
+});
+
+test('Relic inspection pairs the real move and its rules with a relevant field note', () => {
+  const state = make('relicriot', 'active');
+  const table = state.cardTable;
+  const me = table.players.find(player => player.id === state.player.id);
+  const rival = table.players.find(player => player.id !== me.id);
+  me.heroId = 'brass';
+  me.hero = {id:'brass', name:'Bramble-8', title:'Brass Gardener'};
+  me.shield = 1;
+  const card = {id:'private-instance', type:'signature', label:'Hedge Hammer', description:'Deal 3 damage to one rival. If you have no shield, gain 1.', attack:3, shield:1, shieldIfEmpty:true, requiresTarget:true};
+  table.hand = [card];
+  table.legalCardIds = [card.id];
+  table.targetIds = [rival.id];
+  const selected = {cardId:card.id, targetId:rival.id};
+  const phone = () => cardTableView(state,{...options,selection:selected});
+  assert.match(phone(),/data-relic-move="brass"/);
+  assert.match(phone(),/data-relic-entry="brass" data-relic-from="move"/);
+  assert.ok(phone().includes(card.description));
+  assert.match(phone(),/Your hedge is intact/);
+  me.shield = 0;
+  rival.shield = 2;
+  assert.match(phone(),/Their protection takes the hit first/);
+  const host = cardTableView(state,{...options,host:true});
+  assert.ok(!host.includes(card.id) && !host.includes('relic-moves/brass.svg') && !host.includes('rr-tactic'));
+  table.latestEvent = {type:'played',playerId:me.id,card,targetId:rival.id};
+  const played = cardTableView(state,{...options,host:true});
+  assert.match(played,/hero-poses\/brass-cast\.svg/);
+  assert.match(played,/relic-moves\/brass\.svg/);
+  assert.ok(!played.includes(card.id));
 });

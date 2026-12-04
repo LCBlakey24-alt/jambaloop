@@ -215,3 +215,9 @@ Relic Riot’s cover shows Bramble-8 in the Moonmoss Arena, with his sprout, min
 ### Bank, Relic Riot and Colour Circuit films
 
 The three card guides use Jambaloop’s existing card vault, Moonmoss heroes and Afterglow dealer artwork. Their offline compositors animate individual cards, hands, counters and table features. Each soundtrack uses the game’s existing cast guide, music and effects. More or Less uses its original observatory art with a new elimination scene and its current recording. The native captions and illustrated playback follow the same dialogue as the TV guide. Production sources and rebuild commands are in [the illustrated film guide](../scripts/show-films/README.md).
+
+### Moonmoss move illustrations
+
+Relic Riot’s five shared moves and four signature moves use original, hand-authored SVG scenes from `public/card-table/relic-moves/`. A player sees the same print in their hand, in the private card inspector and in the Moonmoss field guide. The TV shows a print after its card is played. The guide film uses the same printed moves.
+
+The four revised hero portraits and their four casting poses are drawn by `scripts/relic-portraits.mjs`. Running `node scripts/build-card-table-art.mjs` reproduces the SVGs. The short TV spell illustrations are in `public/relic-action-motion.js`. These illustrations use the existing Moonmoss characters and palette and require no third-party art or runtime rendering library.

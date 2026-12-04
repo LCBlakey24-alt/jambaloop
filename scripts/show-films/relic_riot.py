@@ -1,7 +1,7 @@
 """The Moonmoss Arena. Nine illustrated cels timed to its recorded Max/Poppy guide.
 
 The scenery, original Bramble cover and four actors come from the playable game.
-FFmpeg's librsvg decoder unwraps the four portrait frames for this puppet stage.
+The card plates and casting poses are the same SVGs as the real phone and TV.
 A cut-out foreground, lantern spores and moving cards are composited independently.
 """
 
@@ -34,11 +34,19 @@ HERO_COLOURS = {
 }
 # The labels, attack, shield, heal and Chain values match relic-riot-game.js.
 CARDS = {
-    "rattle": ("Relic Rattle", "swords", ROSE, "Deal 3 damage"),
-    "ward": ("Pocket Ward", "shield", "#a2dbc8", "Gain 2 shield"),
-    "mend": ("Campfire Snack", "heart", "#c6e8a5", "Recover 2 health"),
-    "jab": ("Quick Jab", "swords", ROSE, "1 damage · Chain"),
-    "idea": ("Bright Idea", "spark", "#d6bcff", "Draw 1 · Chain"),
+    "rattle": ("Relic Rattle", ROSE, "Deal 3 damage"),
+    "ward": ("Pocket Ward", "#a2dbc8", "Gain 2 shield"),
+    "mend": ("Campfire Snack", "#c6e8a5", "Recover 2 health"),
+    "jab": ("Quick Jab", ROSE, "1 damage · Chain"),
+    "idea": ("Bright Idea", "#d6bcff", "Draw 1 · Chain"),
+}
+
+
+SIGNATURES = {
+    "lantern": "Lantern Lunge",
+    "brass": "Hedge Hammer",
+    "cloud": "Cloud Cushion",
+    "spore": "Parcel Pounce",
 }
 
 
@@ -231,59 +239,42 @@ def backdrop(cue, u, s):
     return pic
 
 
-@lru_cache(maxsize=4)
-def actor(hero):
-    # Strip only the circular portrait surround and cast shadow. All painted
-    # clothes, faces, limbs, props and outlines are the original character.
+def raster_svg(path, width, height):
+    png = check_output([
+        "ffmpeg", "-v", "error", "-nostdin", "-width", str(width), "-height", str(height),
+        "-i", str(path), "-frames:v", "1", "-threads", "1",
+        "-f", "image2pipe", "-c:v", "png", "pipe:1",
+    ])
+    with Image.open(BytesIO(png)) as src:
+        return src.convert("RGBA")
+
+
+@lru_cache(maxsize=8)
+def actor(hero, casting=False):
+    # Draw the stage puppet without the circular portrait mount or floor shadow.
     ET.register_namespace("", "http://www.w3.org/2000/svg")
-    svg = ET.parse(PUB / "card-table" / (hero + ".svg")).getroot()
+    portrait = f"hero-poses/{hero}-cast.svg" if casting else f"{hero}.svg"
+    svg = ET.parse(PUB / "card-table" / portrait).getroot()
     for el in list(svg):
-        if (
-            el.get("r") == "77"
-            or (el.tag.endswith("ellipse") and el.get("cy") == "143")
-            or el.get("d") == "M24 28l3-5m104 106 4 4"
-        ):
+        if el.get("r") == "77" or (el.tag.endswith("ellipse") and el.get("cy") == "143"):
             svg.remove(el)
     with NamedTemporaryFile(suffix=".svg") as source:
         source.write(ET.tostring(svg))
         source.flush()
-        png = check_output(
-            [
-                "ffmpeg",
-                "-loglevel",
-                "error",
-                "-width",
-                "640",
-                "-height",
-                "640",
-                "-i",
-                source.name,
-                "-frames:v",
-                "1",
-                "-threads",
-                "1",
-                "-f",
-                "image2pipe",
-                "-c:v",
-                "png",
-                "pipe:1",
-            ]
-        )
-    with Image.open(BytesIO(png)) as src:
-        rgba = src.convert("RGBA")
+        rgba = raster_svg(source.name, 640, 640)
     return rgba.crop(rgba.getchannel("A").getbbox())
 
 
 @lru_cache(maxsize=80)
-def sized_actor(hero, height):
-    a = actor(hero)
+def sized_actor(hero, height, casting=False):
+    a = actor(hero, casting)
     return a.resize(
         (round(a.width * height / a.height), height), Image.Resampling.LANCZOS
     )
 
 
-def puppet(im, hero, x, ground, height, s, offset=0, tilt=0):
-    cel = sized_actor(hero, height)
+def puppet(im, hero, x, ground, height, s, offset=0, tilt=0, casting=False):
+    cel = sized_actor(hero, height, casting)
     hop = round(offset + 2.5 * sin(2.2 * s + height * 0.09))
     top = ground - height - hop
     d = ImageDraw.Draw(im)
@@ -323,34 +314,6 @@ def emblem(d, kind, cx, cy, radius, colour):
         d.line(
             points([(0, -0.68), (0, 0.56)]), fill=INK, width=max(2, round(r * 0.083))
         )
-    elif kind == "swords":
-        for side in (-1, 1):
-
-            def swing(p):
-                return points([(a * side, b) for a, b in p])
-
-            d.polygon(
-                swing(
-                    [
-                        (-0.23, 0.41),
-                        (0.59, -0.76),
-                        (0.93, -0.94),
-                        (0.83, -0.53),
-                        (-0.09, 0.53),
-                    ]
-                ),
-                fill=colour,
-            )
-            d.line(
-                swing([(-0.48, 0.18), (0.15, 0.67)]),
-                fill=colour,
-                width=max(3, round(r * 0.14)),
-            )
-            d.line(
-                swing([(-0.26, 0.46), (-0.58, 0.88)]),
-                fill=colour,
-                width=max(3, round(r * 0.14)),
-            )
     elif kind == "heart":
         d.ellipse((x - 0.9 * r, y - 0.7 * r, x + 0.1 * r, y + 0.26 * r), fill=colour)
         d.ellipse((x - 0.1 * r, y - 0.7 * r, x + 0.9 * r, y + 0.26 * r), fill=colour)
@@ -359,11 +322,29 @@ def emblem(d, kind, cx, cy, radius, colour):
         star(d, x, y, r, colour)
 
 
+@lru_cache(maxsize=12)
+def move_art(kind, width):
+    # Preserve the authored 4:3 composition, including the move's follow-through.
+    plate = raster_svg(PUB / "card-table/relic-moves" / f"{kind}.svg", 640, 480)
+    return plate.resize((width, width * 3 // 4), Image.Resampling.LANCZOS)
+
+
+@lru_cache(maxsize=4)
+def signature_print(hero):
+    proof = Image.new("RGBA", (236, 208))
+    draw = ImageDraw.Draw(proof)
+    colour = HERO_COLOURS[hero]
+    draw.rounded_rectangle((1, 1, 234, 205), radius=13, fill=INK, outline=colour, width=3)
+    proof.paste(move_art(hero, 216), (10, 9))
+    text(draw, 118, 186, SIGNATURES[hero], 24, 214, PAPER, anchor="mm")
+    return proof
+
+
 @lru_cache(maxsize=40)
 def card_face(kind, height):
     base = Image.new("RGBA", (228, 316))
     d = ImageDraw.Draw(base)
-    col = CARDS[kind][2] if kind else GOLD
+    col = CARDS[kind][1] if kind else GOLD
     d.rounded_rectangle(
         (4, 4, 223, 310), radius=22, fill=INK, outline="#ad996e", width=4
     )
@@ -372,9 +353,9 @@ def card_face(kind, height):
     for x, y in [(31, 33), (197, 277)]:
         star(d, x, y, 8, col)
     if kind:
-        name, mark, colour, effect = CARDS[kind]
-        d.ellipse((45, 57, 183, 195), fill="#292434", outline="#806f80", width=2)
-        emblem(d, mark, 114, 124, 49, colour)
+        name, colour, effect = CARDS[kind]
+        d.rectangle((16, 44, 211, 191), outline=col, width=2)
+        base.paste(move_art(kind, 192), (18, 46))
         text(d, 114, 218, name, 30, 190, PAPER, anchor="mm")
         d.line((44, 241, 184, 241), fill=colour, width=2)
         text(d, 114, 263, effect, 19, 180, colour, BODY, "mm")
@@ -444,7 +425,16 @@ def cast(im, u, s):
     for i, h in enumerate(HEROES):
         arrive = go(u, 0.02 + i * 0.045, 0.30 + i * 0.045)
         x = 219 + i * 278 + 52 * (1 - arrive)
-        puppet(im, h, x, 429, 196, s + i, 28 * sin(pi * arrive))
+        turn = go(u, .36 + i * .04, .58 + i * .04)
+        if turn == 0:
+            puppet(im, h, x, 429, 196, s + i, 28 * sin(pi * arrive))
+        else:
+            # Turn each portrait into a card-catalogue proof on its own peg.
+            face = sized_actor(h, 196) if turn < .5 else signature_print(h)
+            width = max(1, round(face.width * abs(cos(pi * turn))))
+            if width != face.width:
+                face = face.resize((width, face.height), Image.Resampling.BICUBIC)
+            im.paste(face, (round(x - width / 2), 429 - face.height), face)
         label(im, x, 467, HEROES[h], 216, HERO_COLOURS[h], 26)
     d = ImageDraw.Draw(im)
     for i in range(3):
@@ -566,7 +556,7 @@ def chain(im, u, s):
             251,
             (-11 + i * 5) * (1 - show),
         )
-        label(im, x, 521, "Play " + str(i + 1), 136, CARDS[k][2], 25)
+        label(im, x, 521, "Play " + str(i + 1), 136, CARDS[k][1], 25)
         if i > 0:
             d = ImageDraw.Draw(im)
             end = x - 114
@@ -597,7 +587,7 @@ def opening_guard(im, u, s):
         size=72,
     )
     t = go(u, 0.22, 0.54)
-    puppet(im, "lantern", 738 + 55 * sin(pi * t), 458, 220, s)
+    puppet(im, "lantern", 738 + 55 * sin(pi * t), 458, 220, s, casting=.22 < u < .62)
     hit = go(u, 0.49, 0.64)
     puppet(im, "spore", 1046 + 18 * sin(pi * hit), 458, 215, s + 1, 22 * sin(pi * hit))
     d = ImageDraw.Draw(im)

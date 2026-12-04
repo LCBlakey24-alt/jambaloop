@@ -1,0 +1,28 @@
+/* A single accepted Moonmoss action. Everything below is decoration. */
+.ct-tv.ct-relic .ct-finale {position:relative;}
+.rr-action-layer {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  overflow:hidden;
+  pointer-events:none;
+}
+.rr-action-cel {position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;}
+.rr-action-cel > svg {
+  position:absolute;
+  width:clamp(40px,7.7vh,90px);
+  height:auto;
+  transform:translate(-50%,-50%);
+}
+.rr-action-wake {position:absolute;inset:0;color:#eab77b;z-index:-1;}
+.rr-action-wake > svg {
+  position:absolute;
+  width:clamp(36px,8.8vh,100px);
+  transform:translate(-100%,-50%);
+}
+.rr-action-cel[data-move="brass"] .rr-action-wake {color:#b8cd8f;}
+.rr-action-cel[data-move="cloud"] .rr-action-wake {color:#aad3eb;}
+.rr-action-cel[data-move="spore"] .rr-action-wake {color:#dda3c0;}
+@media (prefers-reduced-motion:reduce) {
+  .rr-action-layer {display:none;}
+}

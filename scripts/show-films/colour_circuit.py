@@ -1,8 +1,8 @@
 """Afterglow Table, an illustrated eight-shot Colour Circuit guide.
 
-The four print separations and dealer's hand are lifted from the editable shelf
-illustration. The examples add the number, suit and action marks that players
-see on their phones. Rebuild via JAMBALOOP_VIDEOS=colourcircuit and the usual
+The title uses the shelf poster and the rules play out on the actual table
+illustration. The original layered dealer hand and cards can move separately
+to teach the same number, suit and action marks players see on their phones. Rebuild via JAMBALOOP_VIDEOS=colourcircuit and the usual
 build-explainer-videos.py (FFmpeg with the librsvg decoder).
 """
 
@@ -15,9 +15,8 @@ from io import BytesIO
 from math import cos, pi, sin
 from pathlib import Path
 
-import numpy as np
 from filmkit import ROOT, SIZE, ease, fit_text
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 
 INK = "#102c37"
 DARK = "#0c202c"
@@ -49,10 +48,7 @@ def cel(name):
     """Export a transparent, upright cel from the layered original SVG."""
     source = printing()
     ns = "{http://www.w3.org/2000/svg}"
-    if name == "etching":
-        fragment = next(g for g in source.findall(ns + "g") if g.get("fill") == "none")
-        view, size = "-6 0 608 375", (778, 480)
-    elif name == "hand":
+    if name == "hand":
         fragment = next(g for g in source.findall(ns + "g") if g.get("stroke") == "#162e3c")
         view, size = "-29 286 341 266", (512, 399)
     else:
@@ -201,13 +197,8 @@ def card(im, x, y, height, colour, mark="", angle=0):
 def mat():
     with Image.open(ROOT / "public/live-art/colourcircuit-set.webp") as source:
         image = source.convert("RGB").resize(SIZE, Image.Resampling.LANCZOS)
-    # Enlarge the cover's copper routes into a printed set wing behind the dealer.
-    tracing = cel("etching").copy()
-    tracing.putalpha(tracing.getchannel("A").point(lambda value: round(value * 0.43)))
-    image.paste(tracing, (548, 90), tracing)
-    # Fixed paper grain doesn't shimmer between frames or waste a mobile decoder's bandwidth.
-    grain = np.random.default_rng(104).integers(-3, 4, (SIZE[1], SIZE[0], 1), dtype=np.int16)
-    image = Image.fromarray(np.uint8(np.clip(np.array(image).astype(np.int16) + grain, 0, 255)))
+    # Use the baked set directly. Its etched contours and material texture
+    # stay stable behind animated card faces and readable foreground lettering.
     shade = Image.new("RGB", SIZE, DARK)
     mask = Image.new("L", (1280, 1))
     mask.putdata([round(219 * max(0, 1 - x / 880)) for x in range(1280)])
@@ -222,11 +213,6 @@ def stage(u, tag):
         SIZE, Image.Resampling.BILINEAR, box=(drift, drift / 2, 1280 - drift, 720 - drift / 2)
     )
     d = ImageDraw.Draw(im)
-    # A lit rider travelling along the actual table ellipse connects every cut.
-    for i, name in enumerate(NAMES):
-        a = (i / 4 + u * 0.12) * 2 * pi - 0.67
-        x, y = 920 + 232 * cos(a), 375 + 168 * sin(a)
-        d.ellipse((x - 3, y - 3, x + 3, y + 3), fill=COLOURS[name])
     d.line((62, 75, 84, 53, 500, 53), fill="#66948b", width=2)
     for i, name in enumerate(NAMES):
         shape(d, 80 + i * 20, 85, 5, name)
@@ -264,6 +250,20 @@ def fan(im, u, x=925, y=327, h=350):
     place(im, cel("hand"), x - 89 + 100 * (1 - f), y + 203 + 94 * (1 - f), 226, -3 + 4 * f)
 
 
+@lru_cache(maxsize=1)
+def shelf_print():
+    with Image.open(ROOT / "public/covers/colourcircuit.webp") as source:
+        art = ImageOps.fit(source.convert("RGB"), (438, 364), Image.Resampling.LANCZOS, centering=(.5, 0))
+    print_card = Image.new("RGBA", (462, 391))
+    draw = ImageDraw.Draw(print_card)
+    draw.rounded_rectangle((6, 8, 461, 390), 20, fill=INK)
+    draw.rounded_rectangle((1, 1, 455, 381), 19, fill="#192e37", outline=FOIL, width=4)
+    mask = Image.new("L", art.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 437, 363), 12, fill=255)
+    print_card.paste(art, (9, 9), mask)
+    return print_card
+
+
 def opening(u):
     im = stage(u, "THE AFTERGLOW TABLE")
     heading(
@@ -272,7 +272,17 @@ def opening(u):
         "Private hands. Shared table.",
         (1 - step(u, 0, 0.22)) * -28,
     )
-    fan(im, u)
+    # Turn the cover out before dealing the example cards so the viewer sees
+    # one dealer at a time. The original moving hand returns for the final fan.
+    if u < .82:
+        turn = step(u, .66, .82)
+        cover = shelf_print()
+        width = max(1, round(cover.width * cos(pi * turn / 2)))
+        if width != cover.width:
+            cover = cover.resize((width, cover.height), Image.Resampling.BICUBIC)
+        place(im, cover, 928 + 12 * step(u, 0, .5), 339, 405 + 12 * step(u, 0, .63), -3 + 3 * step(u, 0, .4))
+    else:
+        fan(im, step(u, .82, 1))
     return im
 
 

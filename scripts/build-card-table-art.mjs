@@ -42,7 +42,7 @@ for (const mode of modes) {
     ], root + 'public/covers/' + mode + suffix + '.webp');
   }
   // Each crop follows a landmark in the play set, away from the TV's readout.
-  const crop = mode === 'relicriot' ? '740x740+0+35' : '740x740+700+35';
+  const crop = mode === 'relicriot' ? '740x740+0+35' : '810x810+630+0';
   convert(root + 'public/live-art/' + mode + '-set.webp', [
     '-gravity', 'NorthWest', '-crop', crop, '+repage', '-filter', 'Lanczos', '-resize', '400x400',
     '-strip', '-define', 'webp:method=6', '-quality', '76'

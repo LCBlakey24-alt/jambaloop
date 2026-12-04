@@ -1,4 +1,4 @@
-"""Afterglow Table, an illustrated eight-shot Colour Circuit guide.
+"""The Afterglow Printworks, an illustrated eight-shot Colour Circuit guide.
 
 The title uses the shelf poster and the rules play out on the actual table
 illustration. The original layered dealer hand and cards can move separately
@@ -265,7 +265,7 @@ def shelf_print():
 
 
 def opening(u):
-    im = stage(u, "THE AFTERGLOW TABLE")
+    im = stage(u, "THE AFTERGLOW PRINTWORKS")
     heading(
         im,
         [("Colour", PAPER), ("Circuit", MINT)],
@@ -559,7 +559,7 @@ def recycling(u):
             type_on(d, x + 410, y + 36, f"{count} CARDS", 35, 148, FOIL, LABEL, "rm")
         type_on(d, 925, 561, "EQUAL COUNTS SHARE A PLACE", 30, 424, FOIL, LABEL, "mm")
     else:
-        im = stage(u, "THE AFTERGLOW TABLE")
+        im = stage(u, "THE AFTERGLOW PRINTWORKS")
         heading(im, [("Let’s", PAPER), ("play.", MINT)])
         fan(im, step(u, 0.77, 1), h=310)
     return im

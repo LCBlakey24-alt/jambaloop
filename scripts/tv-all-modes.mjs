@@ -140,11 +140,20 @@ async function stageFor(mode,width,height) {
     await page.waitForFunction(()=>document.querySelector('section.game')?.dataset.phase!=='lobby',undefined,{
       timeout:15000,
     });
-    await page.waitForFunction(family=>{
-      const scene=document.querySelector('.game.host-screen.immersive > .scene-backdrop');
-      return scene && document.querySelector('link[data-live-art]')?.dataset.liveArt === family &&
-        getComputedStyle(scene).backgroundImage.includes('/live-art/');
-    }, liveArtFamily(mode), {timeout:15000});
+    // The card tables paint the set on their physical table. Other stages
+    // use the outer TV backdrop; the lobby should have loaded neither.
+    const tableSet=['relicriot','colourcircuit'].includes(mode) ? '/live-art/'+mode+'-set.webp' : null;
+    await page.waitForFunction(({family,tableSet})=>{
+      const host=document.querySelector('.game.host-screen.immersive');
+      const layer=host?.querySelector(tableSet ? '.ct-stage.ct-tv' : ':scope > .scene-backdrop');
+      return layer && document.querySelector('link[data-live-art]')?.dataset.liveArt === family &&
+        getComputedStyle(layer).backgroundImage.includes(tableSet ?? '/live-art/');
+    },{family:liveArtFamily(mode),tableSet},{timeout:15000});
+    if(tableSet){
+      const margin=page.locator('.game.host-screen.immersive > .scene-backdrop');
+      assert.equal(await margin.evaluate(el=>getComputedStyle(el).backgroundImage),'none',
+        mode+' must paint its table only once');
+    }
     if (isEstimateShow(mode)) {
       const stake=await page.locator('.question-panel .round-value').innerText();
       assert.match(stake,mode==='soclose' ? /100 points for closest.*200 for exact/ : /avoiding the furthest guess/);
@@ -189,6 +198,7 @@ async function stageFor(mode,width,height) {
     const file=`browser-screenshots/tv-${mode}-${width}x${height}.png`;
     await page.screenshot({path:file,fullPage:false});
     assert.ok(liveImages.size>0,mode+' needs a successful live-stage artwork request');
+    if(tableSet)assert.ok(liveImages.has(tableSet),mode+' must fetch the set painted on its table');
     assert.deepEqual(javascriptErrors,[],mode+' host JavaScript errors');
     report.push({mode,width,height,...metrics,warning,file});
     console.log(`${warning.length?'REVIEW':'PASS'}: TV ${mode} ${width}x${height} · ${metrics.phase}${warning.length?' · '+warning.join(', '):''}`);

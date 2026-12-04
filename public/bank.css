@@ -146,7 +146,7 @@
 .bank-phone .bank-victory-mark {font-size:40px}.bank-phone .bank-finale h1 {font-size:31px}
 .bank-phone .bank-finale-heading p:not(.bank-eyebrow) {font-size:15px;line-height:1.4}
 .bank-phone .bank-replay {display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bank-phone .bank-replay .button {font-size:14px;padding:10px 8px;justify-content:center;white-space:normal}
+#app .bank-phone .bank-replay .button {min-height:44px;font-size:14px;padding:10px 8px;justify-content:center;white-space:normal}
 .bank-phone .bank-replay [data-action="quick-replay"] {grid-column:1/-1}
 @media(hover:hover) {.bank-choice:enabled:hover,.bank-replace:enabled:hover {background:#304d66;border-color:var(--bank-gold)}.bank-save:enabled:hover,.bank-next:enabled:hover {background:#ffdb9a}}
 @media(prefers-reduced-motion:no-preference) {.bank-choice:enabled:active,.bank-save:enabled:active {transform:translateY(1px)}}

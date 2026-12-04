@@ -3,19 +3,21 @@
 import {filmPlayer} from './game-film.js';
 import {attachFilmPicture} from './film-picture.js';
 
-export function siteGuideView() {
+export function siteGuideView(game) {
+  // Game titles and rules are drawn from the same trusted launcher catalogue as the cover.
+  const title = game?.title ?? 'Jambaloop';
   return `<section class="site-guide" aria-labelledby="dialog-title">
-    <header><h2 id="dialog-title">How to play Jambaloop</h2>
-      <p>Host on the big screen. Play along on your phone.</p></header>
-    ${filmPlayer('welcome', 'Jambaloop')}
+    <header><h2 id="dialog-title">How to play ${title}</h2>
+      ${game ? '' : '<p>Host on the big screen. Play along on your phone.</p>'}</header>
+    ${filmPlayer(game?.mode ?? 'welcome', title)}
     <div class="site-guide-actions"><button class="button primary site-guide-play guide-film-toggle" type="button">Play the film</button>
       <details class="site-guide-steps"><summary>Read the steps</summary><ol>
-        <li><strong>Start on the TV.</strong> Open Jambaloop on the big screen and choose <b>Host a party</b>. A laptop connected to the TV works too.</li>
+        ${game ? game.steps.map(step => `<li>${step}</li>`).join('') : `<li><strong>Start on the TV.</strong> Open Jambaloop on the big screen and choose <b>Host a party</b>. A laptop connected to the TV works too.</li>
         <li><strong>Join on a phone.</strong> Scan the TV’s QR code or enter its six-digit room code on the Jambaloop homepage. Add your name and join.</li>
         <li><strong>Pick a game.</strong> The captain can browse the shelf from their phone. Pick a game, check its rules and choose the settings for your group.</li>
-        <li><strong>Follow your phone.</strong> It tells you when to answer, vote or take your turn. Watch the TV for reveals. At the end, keep the room open to play again.</li>
+        <li><strong>Follow your phone.</strong> It tells you when to answer, vote or take your turn. Watch the TV for reveals. At the end, keep the room open to play again.</li>`}
       </ol></details></div>
-    <footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button><a href="/support">Help and support</a><a href="/privacy">Privacy</a></footer>
+    ${game ? '' : '<footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button><a href="/support">Help and support</a><a href="/privacy">Privacy</a></footer>'}
   </section>`;
 }
 

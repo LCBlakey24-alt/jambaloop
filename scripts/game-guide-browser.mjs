@@ -87,17 +87,15 @@ try {
   await tv.emulateMedia({reducedMotion:'no-preference'});
   console.log('PASS: failed media and reduced motion both use the narrated scene guide');
 
-  // Bank has no recorded film or voice: choose its real room guide directly,
-  // show captions immediately, and keep the captain's Skip control working.
+  // The same recorded rule guide also works without motion. Phones stay silent.
   const bankRoomResponse = await api.request.post(site + '/api/rooms', {data: queuedSettings('bank', 'club')});
   assert.equal(bankRoomResponse.status(), 201);
   const bankRoom = await bankRoomResponse.json();
   const bankPlayer = await (await api.request.post(site + '/api/rooms/' + bankRoom.code + '/join', {data:{name:'Bank guide captain'}})).json();
-  const bankTvContext = await browser.newContext({viewport:{width:1280,height:720}});
+  const bankTvContext = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
   const bankPhoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const bankMediaRequests = [];
-  // Bank's guide, intro, theme and sting were recorded on 1 December 2026 (docs/ELEVENLABS_BATCH_2026-12-01.md);
-  // it still has no film or narrator clip, so those must never be requested.
+  // Reduced motion goes straight to scenes without fetching a video or a separate narrator.
   const unavailableBankMedia = /\/(?:videos\/bank\.(?:mp4|jpg|vtt)|audio\/narrator\/bank\.mp3)$/;
   for (const [context, key, hostRole] of [[bankTvContext, bankRoom.host, true], [bankPhoneContext, bankPlayer.key, false]]) {
     context.on('request', request => { if (unavailableBankMedia.test(new URL(request.url()).pathname)) bankMediaRequests.push(request.url()); });
@@ -115,10 +113,10 @@ try {
   await bankPhone.locator('[data-action="guide-skip"]').click();
   await bankTv.locator('.guide-show').waitFor({state:'detached'});
   assert.equal((await read(bankRoom.code, bankRoom.host)).briefing, undefined);
-  assert.deepEqual(bankMediaRequests, [], 'Bank must not discover unavailable assets by requesting them');
+  assert.deepEqual(bankMediaRequests, [], 'Reduced-motion Bank guide must not fetch a film or extra narrator');
   await bankTvContext.close();
   await bankPhoneContext.close();
-  console.log('PASS: Bank uses illustrated scenes and captions directly, with captain Skip and no unpublished media requests');
+  console.log('PASS: Bank uses illustrated scenes and captions directly, with captain Skip and no film downloads in reduced motion');
 
   // A restored TV has no sticky user activation. Load a fresh document and
   // call the player from its own module script so this is a real policy denial.

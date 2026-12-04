@@ -236,6 +236,20 @@ body:not(.playing) .footer { display:none !important; }
 .game-preview[data-scheme="light"] { --preview-button-ink:#fff; }
 .preview-cover { width:min(100%,42dvh,390px); aspect-ratio:1; border-radius:var(--id-radius); overflow:hidden; border:1px solid var(--mode-edge); justify-self:center; container-type:inline-size; }
 .preview-cover .tile-art { border-radius:inherit; }
+button.preview-cover { position:relative; display:block; padding:0; cursor:pointer; background:var(--id-surface); }
+.preview-film-badge {
+  position:absolute; inset:8px auto auto 8px; display:inline-flex; align-items:center; gap:.5em;
+  padding:.5em .75em; border-radius:999px; color:white; background:#0d182b;
+  border:1.5px solid color-mix(in srgb,var(--id-accent) 65%,#fff);
+  font:750 clamp(14px,5cqw,19px)/1.1 'House Sans',sans-serif;
+}
+.preview-film-badge i { width:0; height:0; border-block:.39em solid transparent; border-left:.62em solid currentColor; }
+button.preview-cover:is(:hover,:focus-visible) .preview-film-badge { background:#263a53; border-color:white; }
+@container (max-width:150px) {
+  .preview-film-badge { inset:3px auto auto 3px; padding:4px 6px; gap:4px; font-size:12px; }
+  .preview-film-badge span { display:none; }
+  .preview-film-badge::after { content:"Film"; }
+}
 .preview-cover .tile-wordmark { font-size:clamp(26px,17cqw,68px); }
 .preview-copy { display:grid; gap:clamp(8px,1.4dvh,16px); min-width:0; align-content:center; }
 .preview-heading { display:grid; gap:4px; }

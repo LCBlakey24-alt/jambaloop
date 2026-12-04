@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {launcherCopy} from '../public/home-launcher.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOTS || 'browser-screenshots';
@@ -15,6 +16,90 @@ const devices = [
   {name:'phone', viewport:{width:390,height:844}, phone:true},
   {name:'small-phone', viewport:{width:360,height:740}, phone:true, reducedMotion:'reduce'}
 ];
+
+async function checkGameFilm(phone) {
+  const mode = phone ? 'bank' : 'classic';
+  const viewport = phone ? {width:320,height:568} : {width:1280,height:720};
+  const context = await browser.newContext({viewport,isMobile:phone,hasTouch:phone,
+    userAgent:phone ? undefined : 'JambaloopTV',reducedMotion:phone ? 'reduce' : 'no-preference'});
+  try {
+    const page = await context.newPage();
+    const movies = [], rooms = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', req => {
+      const path = new URL(req.url()).pathname;
+      if (path.endsWith('.mp4')) movies.push(path);
+      if (req.method()==='POST' && path.startsWith('/api/rooms')) rooms.push(path);
+    });
+    if (phone) await page.route('**/videos/bank.mp4', route => route.abort());
+    await page.goto(site,{waitUntil:'domcontentloaded'});
+    if (phone) {
+      await page.locator('[data-action="phone-browse"]').tap();
+      const tile = page.locator('#mode-list [data-mode="bank"]');
+      while (!(await tile.isVisible())) {
+        const next = page.locator('[data-action="mode-page"][data-direction="1"]');
+        assert.ok(await next.isEnabled(),'Bank is reachable from the phone catalogue');
+        await next.tap();
+      }
+      await tile.tap();
+    } else {
+      const details = page.locator('.carousel-info [data-action="preview-mode"][data-mode="classic"]');
+      // The shelf can render under the first-visit modal while Skip intro owns the remote.
+      await details.waitFor();
+      await page.locator('.brand-intro').waitFor({state:'detached'});
+      await details.focus();
+      assert.ok(await details.evaluate(el=>el===document.activeElement),'Full details has the TV highlight');
+      await page.keyboard.press('Enter');
+    }
+    const cover = page.locator('#game-preview [data-action="preview-film"]');
+    const badge = cover.locator('.preview-film-badge');
+    await cover.waitFor();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      const entry=document.querySelector('#game-preview');
+      await Promise.allSettled(entry.getAnimations({subtree:true})
+        .filter(a=>a.effect?.getComputedTiming().iterations!==Infinity)
+        .map(a=>a.finished));
+    });
+    const box = await cover.boundingBox(), stamp = await badge.boundingBox();
+    assert.ok(box && box.width>=44 && box.height>=44 && box.y>=0 && box.y+box.height<=viewport.height+1);
+    assert.ok(stamp && stamp.width>=16 && stamp.height>=14 && stamp.y>=box.y && stamp.y+stamp.height<=box.y+box.height);
+    await page.screenshot({animations:'disabled',path:output+'/game-cover-'+mode+'.png'});
+    assert.deepEqual(movies,[],'the shelf and details do not fetch any video');
+    if(phone) await cover.tap(); else { await cover.focus(); await page.keyboard.press('Enter'); }
+    const dialog=page.locator('#dialog[open]'), player=dialog.locator('video');
+    const play=dialog.locator('.site-guide-play');
+    await play.waitFor();
+    assert.ok(await play.evaluate(el=>el===document.activeElement));
+    assert.equal(await player.getAttribute('poster'),'/videos/'+mode+'.jpg');
+    assert.equal(await player.locator('track[default]').getAttribute('src'),'/videos/'+mode+'.vtt');
+    assert.ok(await player.evaluate(el=>el.paused));
+    assert.deepEqual(movies,[],'opening a game film waits for an explicit play');
+    if(phone) {
+      await dialog.locator('.film-player.is-illustrated [data-film-still][data-scene]').waitFor();
+      await play.tap();
+      await dialog.locator('.site-guide-steps[open]').waitFor();
+      assert.deepEqual(await dialog.locator('.site-guide-steps li').allTextContents(),launcherCopy(mode).steps);
+    } else {
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(()=>document.querySelector('.site-guide video')?.currentTime>.25);
+      const decoded=await player.evaluate(async el=>{
+        const seeked=new Promise(resolve=>el.addEventListener('seeked',resolve,{once:true}));
+        el.currentTime=4; await seeked;
+        return [el.videoWidth,el.videoHeight,el.textTracks[0]?.activeCues?.length];
+      });
+      assert.deepEqual(decoded,[1280,720,1]);
+    }
+    assert.ok(movies.length && movies.every(p=>p==='/videos/'+mode+'.mp4'));
+    const handle=await player.elementHandle();
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    assert.ok(await handle.evaluate(el=>el.paused && !el.querySelector('source')));
+    assert.ok(await cover.evaluate(el=>el===document.activeElement));
+    assert.deepEqual(rooms,[]);
+    console.log('PASS game cover',mode,viewport.width+'px',phone?'reduced-motion and written fallback':'remote playback and seek');
+  } finally { await context.close(); }
+}
 
 try {
   for (const {name,viewport,phone,userAgent,reducedMotion} of devices) {
@@ -83,6 +168,8 @@ try {
   await page.goto(site + '/?guide=welcome&join=123456');
   await page.locator('#join-room-code').waitFor();
   assert.equal(await page.locator('.site-guide').count(), 0, 'QR join takes precedence over the tour');
+  await checkGameFilm(false);
+  await checkGameFilm(true);
   assert.deepEqual(errors, []);
   console.log('PASS direct guide, unavailable media fallback and QR join precedence');
 } finally { await browser.close(); }

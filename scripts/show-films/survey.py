@@ -722,11 +722,35 @@ def scale(d, y, angle, t, reveal=False):
         d.ellipse((x - rad, center - rad, x + rad, center + rad), fill=col)
 
 
+def elimination_reveal(d, u):
+    # Three enamel counters stay on the board for an all-miss round. The
+    # return stroke runs as Max explains why everybody gets another pick.
+    rim, brass, enamel = "#c3935c", "#f0c585", "#192c43"
+    title(d, "moreless", "Elimination", y=114)
+    plaque(d, (175, 205, 1105, 520), enamel, rim, 28, 3)
+    next_round = u >= .38
+    finish = u >= .78
+    heading = "At the round limit" if finish else "Everyone missed" if next_round else "A wrong or missed pick"
+    letter(d, 640, 263, heading, 42, CREAM, "sora")
+    for i, x in enumerate((424, 640, 856)):
+        progress = ease((u - .36 - i * .035) / .20)
+        y = 380 - 13 * math.sin(progress * math.pi)
+        d.ellipse((x-47, y-42, x+47, y+52), fill="#0c192c")
+        d.ellipse((x-47, y-47, x+47, y+47), fill="#20535c" if progress else "#3d4149", outline=brass, width=3)
+        letter(d, x, y, str(i + 1), 40, CREAM, "sora")
+        if 0 < progress < 1:
+            d.arc((x-57,y-57,x+57,y+57), -90, -90+360*progress, fill=JADE, width=5)
+    message = "Survivors share the win" if finish else "All stay for the next question" if next_round else "Usually ends your run"
+    letter(d, 640, 470, message, 36, JADE if next_round else CREAM, "sora", width=835)
+
+
 def moreless(d, u, t, c):
+    if c == 6:
+        elimination_reveal(d, u)
+        return
     heading = {
         0: "More or Less",
         4: "The shorter day",
-        6: "Elimination",
         7: "More or Less",
     }[c]
     title(d, "moreless", heading, y=106, size=66 if c in (0, 7) else 55, width=935)
@@ -739,10 +763,9 @@ def moreless(d, u, t, c):
     notes = {
         0: "Two choices  •  One comparison",
         4: "Earth’s solar day is shorter",
-        6: "Wrong or missed pick is out  •  All miss together? A tie.",
         7: "3, 5, 7 or 10 rounds",
     }
-    labelbar(d, "moreless", notes[c], y=630, w=950 if c == 6 else 760)
+    labelbar(d, "moreless", notes[c], y=630, w=760)
 
 
 DIRECTORS = {

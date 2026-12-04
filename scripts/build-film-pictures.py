@@ -48,6 +48,11 @@ def sources(node):
     films = json.loads((ROOT / 'scripts/show-films/audio-source.json').read_text())
     plans = {}
     for mode, source in films.items():
+        # These directors cut to a new composition on every line, even when the
+        # fallback HTML scene name is reused (attack, shield or chain, for example).
+        if mode in {'bank', 'relicriot', 'colourcircuit', 'moreless'}:
+            plans[mode] = [0.0] + [float(cue['start']) for cue in source['cues'][1:]]
+            continue
         # Include detail as well as scene: two differently labelled examples
         # within one scene name must not accidentally share an illustration.
         scenes = [line[2:] for line in guides[mode]]
@@ -90,14 +95,15 @@ def build_film(job):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--node', default='node')
-    parser.add_argument('--mode', help='Rebuild one edited film and preserve other manifest entries.')
+    parser.add_argument('--mode', action='append', help='Rebuild this film and preserve other entries. Repeat for a batch.')
     args = parser.parse_args()
     plans = sources(args.node)
     destination = ROOT / 'public/film-picture-manifest.js'
     if args.mode:
-        if args.mode not in plans:
-            parser.error(f"Unknown film: {args.mode}")
-        plans = {args.mode: plans[args.mode]}
+        for mode in args.mode:
+            if mode not in plans:
+                parser.error(f"Unknown film: {mode}")
+        plans = {mode: plans[mode] for mode in args.mode}
         manifest = json.loads(destination.read_text().split('export const filmPictures = ', 1)[1].removesuffix(';\n'))
     else:
         manifest = {}

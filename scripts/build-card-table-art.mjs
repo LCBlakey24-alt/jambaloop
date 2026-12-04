@@ -4,6 +4,7 @@ import {mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {sceneSvg} from '../public/show-scenes.js';
+import {writeRelicPortraits} from './relic-portraits.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const art = root + 'public/card-table/';
@@ -18,9 +19,8 @@ const heroes = {
   cloud: `<ellipse cx="80" cy="143" rx="48" ry="10" fill="#141823" opacity=".5"/>${path('M43 132q3-52 38-50t40 51Z','#729bbb')}${path('M44 110q33 18 75-2l3 23q-49 19-83 0Z','#dae7ed')}${circle(79,67,29,'#c28f79')}${circle(51,46,18,'#f1edf1')}${circle(68,34,24,'#faf6f0')}${circle(94,35,21,'#d7e3ed')}${circle(111,49,18,'#eff3f3')}${path('M56 49q18 14 51 0l-3 12-47 1Z','#d7e3ed')}${eyes()}${path('M56 138v9h22v-12M91 137v10h21l-3-11Z','#4b5879')}${line('M113 101 132 120','#cb9b83',9)}${line('M137 142V54q0-18-14-15t-8 17','#d6bd7f',5)}${circle(120,48,5,'#eff4cd')}${path('M34 92q-6-9-17-2 0 12 15 10M30 117q-10-11-19-1 4 12 18 11','#dae7ed')}`,
   spore: `<ellipse cx="80" cy="143" rx="48" ry="10" fill="#141823" opacity=".5"/>${path('M48 136q-7-44 31-53t39 52Z','#5e596d')}${path('M57 89 91 91 105 128 54 128Z','#b77aa2')}${path('M58 54 101 54 109 86q-27 24-57-1Z','#d2bd9c')}${eyes()}${path('M23 60Q28 11 78 12t60 48q-53 27-115 0Z','#b25f8d')}${path('M25 58q55 22 111 0l3 8q-57 26-118-1Z','#e4bdd0')}${circle(59,32,10,'#e5c3bf')}${circle(101,34,13,'#e5c3bf')}${circle(37,50,6,'#e5c3bf')}${circle(121,53,6,'#e5c3bf')}${line('M52 93 111 123','#dbca91',6)}<rect x="86" y="111" width="40" height="27" rx="6" fill="#9d8457" stroke="#d6bc83" stroke-width="2"/>${path('m88 114 18 12 18-12','#c6ad75')}${path('M51 134v12h25v-13M89 135v11h24l-2-12Z','#78b8b3')}${line('M45 104 31 121','#d2bd9c',9)}`,
 };
-const backdrops = {lantern:'#385d5a',brass:'#49644b',cloud:'#435574',spore:'#674463'};
-const portrait = id => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><defs><radialGradient id="${id}-glow"><stop stop-color="${backdrops[id]}"/><stop offset="1" stop-color="#211f31"/></radialGradient></defs><circle cx="80" cy="80" r="77" fill="url(#${id}-glow)" stroke="#ded1b5" stroke-opacity=".4" stroke-width="2"/>${heroes[id]}${line('M24 28l3-5m104 106 4 4','#e8d8b5',2)}</svg>\n`;
-for (const id of Object.keys(heroes)) writeFileSync(art+id+'.svg',portrait(id));
+// The smaller corner figures below retain the original controller illustration.
+writeRelicPortraits(art);
 const mark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 180"><rect x="10" y="10" width="120" height="160" rx="16" fill="#332839" stroke="#dabb7e" stroke-width="3"/>${path('M70 34 83 72 111 88 83 103 70 143 57 103 29 88 57 72Z','#e4c38b')}${circle(70,88,12,'#403345')}${line('M29 25h25m34 129h23','#acaa85',2)}</svg>\n`;
 writeFileSync(art+'arena-mark.svg',mark);
 const arena = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><defs><radialGradient id="glow"><stop stop-color="#554252"/><stop offset="1" stop-color="#191b29"/></radialGradient></defs><rect width="1600" height="900" fill="url(#glow)"/>${Array.from({length:14},(_,i)=>line(`M${i*130-40} 0q-50 300 0 900`,'#293631',18)).join('')}<ellipse cx="800" cy="510" rx="620" ry="272" fill="#403947" stroke="#ac9d7a" stroke-width="7"/><ellipse cx="800" cy="510" rx="565" ry="225" fill="#302d40" stroke="#d3bf8b" stroke-opacity=".4" stroke-width="2"/>${Array.from({length:15},(_,i)=>circle(50+(i*107)%1530,70+(i*177)%760,3+(i%3),'#dacb91','opacity=".5"')).join('')}${path('M0 775q120-145 265 0 165-130 334 15 153-105 318 0 159-138 353-9 191-106 330-10v130H0Z','#273c36')}</svg>\n`;

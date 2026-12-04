@@ -249,7 +249,6 @@ def move_art(kind, width):
         return ImageOps.fit(source.convert("RGB"), (width, width * 3 // 4), Image.Resampling.LANCZOS)
 
 
-
 @lru_cache(maxsize=4)
 def signature_print(hero):
     proof = Image.new("RGBA", (236, 208))
@@ -263,9 +262,14 @@ def signature_print(hero):
 
 @lru_cache(maxsize=40)
 def card_face(kind, height):
+    size = (round(height * 228 / 316), height)
+    if kind is None:
+        with Image.open(PUB / "card-table/moonmoss-deck-back.webp") as back:
+            return ImageOps.contain(back.convert("RGBA"), size, Image.Resampling.LANCZOS)
+
     base = Image.new("RGBA", (228, 316))
     d = ImageDraw.Draw(base)
-    col = CARDS[kind][1] if kind else GOLD
+    col = CARDS[kind][1]
     d.rounded_rectangle(
         (4, 4, 223, 310), radius=22, fill=INK, outline="#ad996e", width=4
     )
@@ -273,17 +277,13 @@ def card_face(kind, height):
     d.rounded_rectangle((17, 17, 210, 297), radius=13, outline="#63536a", width=2)
     for x, y in [(31, 33), (197, 277)]:
         star(d, x, y, 8, col)
-    if kind:
-        name, colour, effect = CARDS[kind]
-        d.rectangle((16, 44, 211, 191), outline=col, width=2)
-        base.paste(move_art(kind, 192), (18, 46))
-        text(d, 114, 218, name, 30, 190, PAPER, anchor="mm")
-        d.line((44, 241, 184, 241), fill=colour, width=2)
-        text(d, 114, 263, effect, 19, 180, colour, BODY, "mm")
-    else:
-        star(d, 114, 153, 70, col)
-        d.ellipse((103, 142, 125, 164), fill=PLUM)
-    return base.resize((round(height * 228 / 316), height), Image.Resampling.LANCZOS)
+    name, colour, effect = CARDS[kind]
+    d.rectangle((16, 44, 211, 191), outline=col, width=2)
+    base.paste(move_art(kind, 192), (18, 46))
+    text(d, 114, 218, name, 30, 190, PAPER, anchor="mm")
+    d.line((44, 241, 184, 241), fill=colour, width=2)
+    text(d, 114, 263, effect, 19, 180, colour, BODY, "mm")
+    return base.resize(size, Image.Resampling.LANCZOS)
 
 
 def card(im, kind, x, y, h, angle=0):
@@ -406,7 +406,7 @@ def turn(im, u, s):
             im,
             None,
             193 + i * 84 - 102 * (1 - travel),
-            364 - 48 * (1 - travel),
+            364 + 18 * (1 - travel),
             141,
             10 - i * 10,
         )

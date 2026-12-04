@@ -237,9 +237,10 @@ async function visibleWithoutScrolling(button) {
     for(let parent=el.parentElement;parent;parent=parent.parentElement)parent.scrollTop=0;
     const rect=el.getBoundingClientRect(),hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
     return {control:el.getAttribute('aria-label')||el.textContent.trim(),width:innerWidth,height:innerHeight,top:rect.top,bottom:rect.bottom,
-      within:rect.top>=0 && rect.bottom<=innerHeight+1 && rect.left>=0 && rect.right<=innerWidth+1,hit:el.contains(hit)};
+      within:rect.top>=0 && rect.bottom<=innerHeight+1 && rect.left>=0 && rect.right<=innerWidth+1,
+      touchSize:rect.width>=43.5 && rect.height>=43.5,hit:el.contains(hit)};
   });
-  assert.ok(reach.within && reach.hit,'Control visible without scrolling '+JSON.stringify(reach));
+  assert.ok(reach.within && reach.touchSize && reach.hit,'Control visible without scrolling '+JSON.stringify(reach));
 }
 
 // Replay a deal in the authoritative engine to cover the longest move copy, a full hand,
@@ -250,7 +251,9 @@ async function checkMaxHand(room) {
     seed=(seed*16807)%2147483647;
     return seed%max;
   };
-  let game=createRelicGame({gameId:'mox-layout',players:room.seats.map(({id,name})=>({id,name}))},{randomInt});
+  // 24 is the room nickname limit. Wide, unbroken names exercise both wrapping columns.
+  const players=room.seats.map(({id},i)=>({id,name:'W'.repeat(23)+(i+1)}));
+  let game=createRelicGame({gameId:'mox-layout',players},{randomInt});
   for(const move of ['signature','end','ward','idea','ward','mend','signature']){
     const table=relicView(game,game.currentPlayerId);
     const card=table.hand.find(item=>item.type===move);
@@ -278,6 +281,10 @@ async function checkMaxHand(room) {
     await phone.route(site+'/api/rooms'+room.path+'/live',route=>route.fulfill({status:409,headers:{'retry-after':'60'}}));
     await mount(phone,room,seat,projection);
     await chooseUi(phone,{cardId:signature.id,targetId:table.targetIds[0]});
+    for(const rival of table.players.filter(player=>table.targetIds.includes(player.id))){
+      const target=phone.getByRole('button',{name:new RegExp(rival.name)});
+      assert.equal(await target.getAttribute('data-target-id'),rival.id,'each full nickname identifies the correct rival');
+    }
     for(const [width,height] of [[320,568],[390,844],[568,320],[844,390]]){
       await phone.setViewportSize({width,height});
       await ready(phone);

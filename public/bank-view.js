@@ -180,7 +180,7 @@ export function bankView(state, {host, canControl, escape, icons, pending = fals
     content = `<div class="bank-finale" data-bank-final>
       <div class="bank-finale-heading"><span class="bank-victory-mark" aria-hidden="true">✦</span>
         <div><p class="bank-eyebrow">TARGET REACHED</p><h1>${!host && won ? 'You win!' : escape(winner.name) + ' wins!'}</h1>
-          <p>${bank.combined} points · ${bank.bank} banked + ${bank.run} in the winning run</p></div></div>
+          <p>${bank.combined} points · ${bank.bank} banked + ${bank.run} in the winning run</p>${predictionView(bank,escape,true)}</div></div>
       ${host ? trail : ''}
       ${host ? standings(bank,escape,true) : `<p class="bank-personal-finish">${won ? 'You reached the target first.' : `You finished with ${points(personal?.bank ?? 0)} banked.`}</p>`}
       ${canControl ? `<div class="bank-replay actions">${replayButtons(state,icons)}</div>` : '<p class="bank-wait-note">Stay here for the next game.</p>'}

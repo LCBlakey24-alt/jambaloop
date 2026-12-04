@@ -118,6 +118,9 @@ test('trail and chosen direction describe wrong, pair, Joker and winning cards w
   assert.equal(winning.latestEvent.type,'won');
   assert.equal(publicView(winning).turnTrail.at(-1).outcome,'won');
   assert.match(html(winning),/data-bank-outcome="won"/);
+  for (const onTv of [true,false]) {
+    assert.match(html(winning,onTv),/data-bank-call="won".*aria-label="5 of clubs to 6 of clubs"/,'the winning draw stays visible in the finale');
+  }
 });
 
 test('rejected actions and retries never append a Bank card or replay an outcome', () => {

@@ -99,7 +99,7 @@ async function fit(page,controls=false) {
   await page.evaluate(()=>document.fonts.ready);
   const result=await page.evaluate(controls=>{
     const root=document.scrollingElement;
-    const selector=controls?'[data-bank-actions] button, .bank-next':'.bank-stage, .bank-head, .bank-card, .bank-trail, .bank-scores, .bank-standings, .bank-progress, .bank-call';
+    const selector=controls?'[data-bank-actions] button, .bank-next, .bank-replay button':'.bank-stage, .bank-head, .bank-card, .bank-trail, .bank-scores, .bank-standings, .bank-progress, .bank-call';
     const rows=[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{
       const b=el.getBoundingClientRect();return {label:el.className,x:b.x,y:b.y,right:b.right,bottom:b.bottom,w:b.width,h:b.height,
         reachable:!controls||el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};
@@ -206,7 +206,10 @@ try {
       assert.equal(state.bank.latestEvent.type,outcome);
       assert.equal(state.bank.bank,fixture.name==='joker'?0:fixture.name==='win'?15:9);
       assert.equal(state.bank.run,fixture.name==='win'?5:0);
-      if(fixture.name==='win')assert.equal(state.phase,'finished');
+      if(fixture.name==='win'){
+        assert.equal(state.phase,'finished');
+        for(const page of [tv,phone]) assert.equal(await page.locator('.bank-finale .bank-ranks').getAttribute('aria-label'),'5 of clubs to 6 of clubs');
+      }
       for(const size of [{width:320,height:568},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,fixture.name+'-phone-'+size.width);
       }

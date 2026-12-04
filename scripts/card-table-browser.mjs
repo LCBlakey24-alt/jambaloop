@@ -197,11 +197,13 @@ async function fitPhone(page,label){
 async function checkRelicGuide(phone, room, privateState, selected) {
   const table=privateState.cardTable;
   const hero=table.players.find(player=>player.id===privateState.player.id);
-  const artwork=id=>'/card-table/relic-moves/'+id+'.svg';
+  const artwork=id=>'/card-table/relic-moves/'+id+'.webp';
   const cardArt=card=>artwork(card.type==='signature'?hero.heroId:card.type);
   for (const card of table.hand) {
     const illustration=phone.locator(`[data-card-id="${card.id}"] img.rr-card-art`);
     assert.equal(await illustration.getAttribute('src'),cardArt(card),'dealt card paints its own move');
+    const displayed = await illustration.evaluate(async image => { await image.decode(); return new URL(image.currentSrc).pathname; });
+    assert.equal(displayed,cardArt(card).replace('.webp','-small.webp'),'ordinary phone hands use the compact print');
   }
   const inverted=await phone.locator('.ct-phone button img.rr-card-art,.rr-guide-portrait img').evaluateAll(images=>
     images.filter(img=>getComputedStyle(img).filter!=='none').map(img=>img.getAttribute('src')));

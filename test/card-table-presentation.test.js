@@ -174,7 +174,7 @@ test('Moonmoss shows settled block, opening protection and health loss on the af
   const phone=cardTableView(state,options);
   for(const html of [tv,phone])assert.match(html,/data-ct-impact="ward">1 blocked · Opening ward stopped 1 · −1 health/);
   assert.match(tv,/class="ct-relic-origin">[\s\S]*?Played by/);
-  assert.match(tv,/data-relic-move="rattle"[\s\S]*?\/card-table\/relic-moves\/rattle\.svg/);
+  assert.match(tv,/data-relic-move="rattle"[\s\S]*?\/card-table\/relic-moves\/rattle\.webp/);
   assert.doesNotMatch(tv,/−3 health/);
   const otherPhone=cardTableView({...state,player:other},options);
   assert.doesNotMatch(otherPhone,/data-ct-impact=/,'a phone only carries its own impact stamp');
@@ -237,10 +237,10 @@ test('Relic inspection pairs the real move and its rules with a relevant field n
   rival.shield = 2;
   assert.match(phone(),/Their protection takes the hit first/);
   const host = cardTableView(state,{...options,host:true});
-  assert.ok(!host.includes(card.id) && !host.includes('relic-moves/brass.svg') && !host.includes('rr-tactic'));
+  assert.ok(!host.includes(card.id) && !host.includes('relic-moves/brass.webp') && !host.includes('rr-tactic'));
   table.latestEvent = {type:'played',playerId:me.id,card,targetId:rival.id};
   const played = cardTableView(state,{...options,host:true});
-  assert.match(played,/hero-poses\/brass-cast\.svg/);
-  assert.match(played,/relic-moves\/brass\.svg/);
+  assert.match(played,/hero-poses\/brass-cast\.webp/);
+  assert.match(played,/relic-moves\/brass\.webp/);
   assert.ok(!played.includes(card.id));
 });

@@ -68,8 +68,8 @@ function entryFor(id) {
 // Markup and art paths below are selected solely from the authored catalogue.
 function guidePage(id) {
   const entry = entryFor(id);
-  return `<div class="rr-guide-page${entry.hero ? ' rr-hero-page' : ''}"><figure class="rr-guide-plate"><img src="/card-table/relic-moves/${id}.svg" alt="" width="400" height="300"></figure>
-    ${entry.hero ? `<div class="rr-guide-cast"><div class="rr-guide-hero"><img src="/card-table/${id}.svg" width="48" height="48" alt=""><div><b>${entry.hero}</b><span>${entry.role}</span></div></div>
+  return `<div class="rr-guide-page${entry.hero ? ' rr-hero-page' : ''}"><figure class="rr-guide-plate"><img src="/card-table/relic-moves/${id}.webp" alt="" width="400" height="300"></figure>
+    ${entry.hero ? `<div class="rr-guide-cast"><div class="rr-guide-hero"><img src="/card-table/${id}-small.webp" width="48" height="48" alt=""><div><b>${entry.hero}</b><span>${entry.role}</span></div></div>
       <p class="rr-guide-character">${entry.character}</p></div>` : ''}
     <div class="rr-guide-copy">
       <div class="rr-guide-kind">${entry.kind}</div>

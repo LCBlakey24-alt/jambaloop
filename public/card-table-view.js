@@ -19,15 +19,17 @@ const cardMark = card => card.kind === 'number' ? card.number ?? card.value
   : ({skip:'⊘',reverse:'⇄',draw2:'+2',wild:'✦',draw4:'+4'}[card.kind]
     ?? (card.attack ? '⚔' : card.shield ? '◇' : card.heal ? '+' : card.extraPlays ? '↗' : '✦'));
 const cardColour = card => palette(card.colour)?.colour ?? (card.attack ? '#ffb5a7' : card.shield ? '#a2dbc8' : card.heal ? '#c6e8a5' : '#d6bcff');
-function movePicture(move) {
-  return `<img class="rr-card-art" src="/card-table/relic-moves/${move.id}.svg" alt="" width="320" height="240" draggable="false">`;
+function movePicture(move, inHand = false) {
+  const print = '/card-table/relic-moves/' + move.id;
+  const sizes = inHand ? '(max-width:600px) 76px, 104px' : '(max-width:950px) 110px, 180px';
+  return `<img class="rr-card-art" src="${print}.webp" srcset="${print}-small.webp 256w, ${print}.webp ${move.hero ? 640 : 528}w" sizes="${sizes}" alt="" width="320" height="240" draggable="false">`;
 }
 
 function cardFace(card, escape, small = false, heroId) {
   const move = relicMoveDetail(card.type, heroId);
   if (move) {
     return `<span class="ct-card-face rr-card" data-relic-move="${move.id}" style="--card-colour:${cardColour(card)}">
-      <span class="rr-card-window">${movePicture(move)}</span>
+      <span class="rr-card-window">${movePicture(move, small)}</span>
       <span class="ct-card-label">${escape(card.label)}</span>
       ${small ? '' : `<span class="rr-card-kind">${escape(move.kind)}</span>`}
     </span>`;
@@ -44,7 +46,7 @@ function heroArt(player, escape, casting = false) {
   const id = player.hero?.id ?? player.heroId;
   if (!heroIds.has(id)) return '';
   const path = casting ? 'hero-poses/' + id + '-cast' : id;
-  return `<img class="ct-hero-art" src="/card-table/${path}.svg" alt="${escape(player.hero?.title ?? 'Your hero')}" width="160" height="160">`;
+  return `<img class="ct-hero-art" src="/card-table/${path}.webp" srcset="/card-table/${path}-small.webp 144w, /card-table/${path}.webp ${casting ? 304 : 384}w" sizes="(max-width:950px) 48px, 70px" alt="${escape(player.hero?.title ?? 'Your hero')}" width="160" height="160">`;
 }
 
 function readMove(card, me, table, target) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {CARD_TYPES, HEROES} from '../relic-riot-game.js';
 import {bindRelicFieldGuide, relicFieldGuideView, relicMoveDetail} from '../public/relic-field-guide.js';
 
@@ -24,11 +25,29 @@ test('the guide covers every real hero trick and shared move by canonical name',
     const html = relicFieldGuideView(id);
     assert.match(html, new RegExp('<option value="' + id + '" selected>'));
     assert.match(html, new RegExp('data-relic-entry-id="' + id + '"'));
-    assert.match(html, new RegExp('src="/card-table/relic-moves/' + id + '\\.svg"'));
+    assert.match(html, new RegExp('src="/card-table/relic-moves/' + id + '\\.webp"'));
     assert.equal((html.match(/<option /g) ?? []).length, expected.size);
     assert.equal((html.match(/src="\/card-table\/relic-moves\//g) ?? []).length, 1, 'only the open page loads its illustration');
     const move = HEROES.some(hero => hero.id === id) ? relicMoveDetail('signature', id) : relicMoveDetail(id);
     assert.doesNotMatch(move.tip + move.action, /\d/, id + ' conveys the move without extra stats');
+  }
+});
+
+test('each illustrated move and portrait ships a compact print for the table', () => {
+  const heroIds = HEROES.map(hero => hero.id);
+  const moveIds = [...heroIds, ...Object.keys(CARD_TYPES).filter(type => type !== 'signature')];
+  const files = [
+    ...moveIds.map(id => 'relic-moves/' + id),
+    ...heroIds,
+    ...heroIds.map(id => 'hero-poses/' + id + '-cast'),
+  ];
+  for (const file of files) {
+    const print = suffix => readFileSync(new URL('../public/card-table/' + file + suffix + '.webp', import.meta.url));
+    const full = print('');
+    const small = print('-small');
+    assert.equal(full.toString('ascii', 8, 12), 'WEBP', file);
+    assert.equal(small.toString('ascii', 8, 12), 'WEBP', file);
+    assert.ok(small.length < full.length && small.length <= 24 * 1024, file + ' has a small controller export');
   }
 });
 

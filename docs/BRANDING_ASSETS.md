@@ -210,7 +210,7 @@ Where they play: Bank (coins on Bank, a jester on a Joker, a sad till on a lost 
 
 ### Moonmoss and Afterglow shelf illustrations
 
-Relic Riot’s cover shows Bramble-8 in the Moonmoss Arena, with his sprout, mint eye lamps, leaf chest plate and the deck’s four-point relic. Colour Circuit’s cover shows a hand dealing the coral circle, amber diamond, violet square and teal triangle at the Afterglow Table. Both are original Jambaloop vector illustrations. The editable masters are in `public/card-table/relicriot-cover.svg` and `public/card-table/colourcircuit-cover.svg`. Run `node scripts/build-card-table-art.mjs` with Inkscape and ImageMagick to export the 800px and 360px WebP covers. The launcher adds each game’s wordmark in its existing display font.
+Relic Riot’s cover shows Bramble-8 holding the deck’s four-point relic in the moonlit arena. Colour Circuit’s dealer fans a coral circle, amber diamond, teal triangle and violet square across the Afterglow table. Both original AI-assisted print illustrations were made for Jambaloop using each game’s existing cover and other Jambaloop posters as visual references. The full-resolution lossless masters live in `scripts/card-table-art/masters/`. Run `node scripts/build-card-table-art.mjs` with ImageMagick to export the 800px and 360px shelf images. The launcher adds each wordmark over the quiet lower quarter. The earlier layered drawings remain in `public/card-table/*-cover.svg` for film production.
 
 ### Bank, Relic Riot and Colour Circuit films
 

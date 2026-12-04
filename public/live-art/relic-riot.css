@@ -48,6 +48,8 @@
   .ct-relic .rr-inspector {grid-template-columns:50px minmax(0,1fr);}
 }
 
+.rr-turn-controls {display:contents;}
+
 /* With a full hand, reserve room for both illustrated rows in portrait. */
 @media (max-width:430px) and (min-height:701px) and (orientation:portrait) {
   .ct-relic .ct-hand:has(> :nth-child(5)) {grid-auto-rows:clamp(84px,11vh,103px);max-height:none;}
@@ -58,15 +60,19 @@
 /* On short controllers keep the whole hand in two rows and give the
    inspector and turn actions a stable place alongside or below it. */
 @media (max-width:430px) and (max-height:700px), (max-width:950px) and (max-height:450px) and (orientation:landscape) {
-  .ct-relic.ct-phone .ct-controller {padding:4px 8px;gap:3px;}
+  .ct-relic.ct-phone .ct-controller {padding:2px 5px;gap:3px;}
   .ct-relic .ct-phone-status {gap:8px;}
+  .ct-relic .ct-phone-status .ct-hero-art {height:35px;margin-bottom:4px;}
   .ct-relic.ct-phone .ct-phone-status .ct-eyebrow {font-size:10px;line-height:1.1;margin:0;}
   .ct-relic .ct-phone-status h1 {font-size:18px!important;line-height:1.1;margin:1px 0;}
   .ct-relic .ct-phone-status p:not(.ct-eyebrow) {font-size:11px;line-height:1.2;margin:0;}
   .ct-relic.ct-phone .ct-phone-event {font-size:12px;line-height:1.15;max-height:none;margin:0;padding:4px 6px;}
+  .ct-relic .ct-phone-event .ct-impact {
+    display:inline-block;vertical-align:baseline;margin:0 0 0 .35em;padding-block:0;font-size:11px;
+  }
   .ct-relic .ct-hand-heading {gap:6px;align-items:center;}
-  .ct-relic .ct-hand-heading h2 {margin:0;font-size:16px;line-height:1.1;}
-  .ct-relic .ct-hand-heading small {font-size:10px;line-height:1.15;}
+  .ct-relic.ct-phone .ct-hand-heading h2 {margin:0;font-size:16px;line-height:1.1;}
+  .ct-relic .ct-hand-heading small {max-width:none;font-size:10px;line-height:1.15;}
   .ct-relic .ct-hand {
     grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:51px;align-content:start;
     min-height:0;max-height:none;padding:2px;gap:3px;
@@ -89,17 +95,25 @@
 }
 @media (max-width:950px) and (max-height:450px) and (orientation:landscape) {
   .ct-relic.ct-phone .ct-controller {
-    padding-block:2px;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);
-    grid-template-areas:"hero ." "event ." "handtitle ." "hand ." "note .";
-    grid-template-rows:auto auto auto auto auto;column-gap:10px;align-content:start;
+    padding-block:2px;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);
+    grid-template-areas:"hero moves" "event moves" "handtitle moves" "hand moves";
+    grid-template-rows:auto auto auto auto;column-gap:10px;align-content:start;
   }
+  .mobile-deck body.playing .game.player-only:has(.rr-turn-controls) .game-top {margin-bottom:2px;padding-block:1px;}
   .ct-relic .ct-phone-status {grid-area:hero;}
   .ct-relic .ct-phone-event {grid-area:event;}
   .ct-relic .ct-hand-heading {grid-area:handtitle;}
   .ct-relic .ct-hand {grid-area:hand;grid-auto-rows:48px;}
-  .ct-relic .ct-card-inspector {grid-column:2;grid-row:1/-1;align-self:start;}
-  /* A short hand can leave the left column shorter than the move details. */
-  .ct-relic .ct-controller:has(.ct-phone-actions button) .ct-card-inspector {margin-block-end:48px;}
-  .ct-relic .ct-phone-actions {grid-column:2;grid-row:1/-1;align-self:end;}
-  .ct-relic .ct-controller-note {grid-area:note;}
+  .ct-relic .rr-turn-controls {display:flex;flex-direction:column;gap:3px;grid-area:moves;min-width:0;align-self:start;}
+  .ct-relic .ct-card-inspector {align-self:stretch;}
+}
+/* A player with an extra action can play a card or pass. Place these
+   alternatives together and let the selected move and rival names wrap. */
+@media (max-width:430px), (max-width:950px) and (max-height:450px) and (orientation:landscape) {
+  .rr-turn-controls:has(.ct-play-card):has(.ct-phone-actions button) {
+    display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:4px;
+  }
+  .rr-turn-controls:has(.ct-play-card):has(.ct-phone-actions button) .ct-card-inspector {display:contents;}
+  .rr-turn-controls :is(.ct-inspector-copy,.ct-targets,.ct-controller-note) {grid-column:1/-1;}
+  .rr-turn-controls .ct-phone-actions button {min-width:0;overflow-wrap:anywhere;}
 }

@@ -156,6 +156,7 @@ function phoneView(state, {escape,pending,selection}, battle) {
     <p class="ct-phone-event" role="status">${escape(publicMessage(table))}${battle && me ? impactStamp(table.latestEvent,me.id,escape) : ''}</p>
     <div class="ct-hand-heading"><h2>Your hand <span>${cardCount(hand.length)}</span></h2><small>${own ? 'Bright edges can be played' : 'Tap a card to inspect it'}</small></div>
     <div class="ct-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="ct-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}${selected?.id === card.id ? ' is-selected' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-pressed="${selected?.id === card.id}" aria-label="${escape(card.label)}${own ? legal.has(card.id) ? ', playable' : ', unavailable this turn' : ', inspect card'}"${disabled}>${cardFace(card,escape,true,heroId)}${table.drawnCardId === card.id ? '<span class="ct-drawn-tag">JUST DRAWN</span>' : ''}</button>`).join('') || `<p class="ct-empty-hand">${me?.eliminated ? 'Your hero is out. Watch the remaining battle on the TV.' : 'No cards in your hand.'}</p>`}</div>
+    ${battle ? '<div class="rr-turn-controls">' : ''}
     <div class="ct-card-inspector" data-card-inspector>
       ${selected ? `<div class="ct-inspector-copy${move ? ' rr-inspector' : ''}">${move ? `<button type="button" class="rr-inspect-art" data-action="relic-guide" data-relic-entry="${move.id}" data-relic-from="move"${disabled} aria-label="See ${escape(selected.label)} in the field guide">${movePicture(move)}<span aria-hidden="true">⤢</span></button>` : ''}
           <div><strong>${escape(selected.label)}</strong><p>${escape(selected.description)}</p>${hint ? `<small class="rr-tactic">${escape(hint)}</small>` : ''}</div>${own && !legal.has(selected.id) ? `<small>${escape(selected.unavailableReason ?? 'This card cannot be played now.')}</small>` : ''}</div>
@@ -166,6 +167,7 @@ function phoneView(state, {escape,pending,selection}, battle) {
     </div>
     <div class="ct-phone-actions">${own && table.canDraw ? `<button type="button" data-action="table-draw"${disabled}>Draw one card <span>Then play it or keep it</span></button>` : ''}${own && table.canKeep ? `<button type="button" data-action="table-keep"${disabled}>Keep card & pass</button>` : ''}${own && table.canEnd ? `<button type="button" data-action="table-end"${disabled}>End turn <span>Give up extra plays</span></button>` : ''}</div>
     <p class="ct-controller-note">${battle ? (table.stormDamage ? `Storm damage this lap · ${table.stormDamage}` : 'Storm begins at lap 9') : table.canKeep ? 'Only the card you just drew may be played this turn.' : 'No stacking · Last card announced automatically'}</p>
+    ${battle ? '</div>' : ''}
   </div>`;
 }
 

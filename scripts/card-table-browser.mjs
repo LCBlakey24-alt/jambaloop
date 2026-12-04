@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
+import {act as relicAct, createGame as createRelicGame, publicView as relicView} from '../relic-riot-game.js';
 
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const output=process.env.CARD_TABLE_SCREENSHOTS||'browser-screenshots';
@@ -44,7 +45,22 @@ async function screen(phone=false){
       // Retain the committed keyframes so the full entrance, including its first frame,
       // can be measured even when the CI browser is slower than the 300ms cue.
       if(this.matches('.ct-circuit .ct-centre-card'))window.circuitEntryFrames=args[0];
-      return animate.apply(this,args);
+      const movement=animate.apply(this,args);
+      if(this.matches('.rr-action-projectile')){
+        const arena=this.closest('.ct-arena,.ct-finale').getBoundingClientRect();
+        const sprites=[...this.querySelectorAll('svg')];
+        const originalTime=movement.currentTime;
+        const extents=[.10,.25,.5,.75,.90].flatMap(fraction=>{
+          movement.currentTime=args[1].delay+args[1].duration*fraction;
+          return sprites.map(ink=>{
+            const r=ink.getBoundingClientRect();
+            return {left:r.left-arena.left,top:r.top-arena.top,right:arena.right-r.right,bottom:arena.bottom-r.bottom};
+          });
+        });
+        movement.currentTime=originalTime??0;
+        window.lastRelicFlight={move:this.dataset.move,extents};
+      }
+      return movement;
     };
     const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(...args){window.cardTableAudio++;return play.apply(this,args);};
@@ -57,14 +73,14 @@ async function screen(phone=false){
   });
   return page;
 }
-async function mount(page,room,seat){
+async function mount(page,room,seat,expectedState){
   if(!page.url().startsWith(site))await page.goto(site,{waitUntil:'domcontentloaded'});
   await page.evaluate(({code,key,host,name})=>{
     sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host,...(name?{name}:{})}));
     sessionStorage.setItem('jambaloop-welcomed',code);
   },{code:room.code,key:seat?.key??room.host,host:!seat,name:seat?.name});
   await page.goto(site+(seat?'':'/?tv'),{waitUntil:'domcontentloaded'});
-  const state=await api(room.path,seat?.key??room.host);
+  const state=expectedState??await api(room.path,seat?.key??room.host);
   await rendered(page,state);await ready(page);
   assert.equal(await page.evaluate(()=>window.cardTableAnimations),0,'hydration never replays an old move');
   return state;
@@ -177,6 +193,106 @@ async function fitPhone(page,label){
   }
 }
 
+// Inspecting a real, private hand and its reference art must never spend a card or reveal that hand.
+async function checkRelicGuide(phone, room, privateState, selected) {
+  const table=privateState.cardTable;
+  const hero=table.players.find(player=>player.id===privateState.player.id);
+  const artwork=id=>'/card-table/relic-moves/'+id+'.svg';
+  const cardArt=card=>artwork(card.type==='signature'?hero.heroId:card.type);
+  for (const card of table.hand) {
+    const illustration=phone.locator(`[data-card-id="${card.id}"] img.rr-card-art`);
+    assert.equal(await illustration.getAttribute('src'),cardArt(card),'dealt card paints its own move');
+  }
+  const inverted=await phone.locator('.ct-phone button img.rr-card-art,.rr-guide-portrait img').evaluateAll(images=>
+    images.filter(img=>getComputedStyle(img).filter!=='none').map(img=>img.getAttribute('src')));
+  assert.deepEqual(inverted,[],'illustrations and hero portraits retain their original colours inside buttons');
+  const chosen=table.hand.find(card=>card.id===selected.cardId);
+  assert.equal(await phone.locator('.ct-card-inspector img.rr-card-art').getAttribute('src'),cardArt(chosen));
+
+  const trigger=action(phone,'relic-guide');
+  await trigger.tap();
+  const guide=phone.locator('#dialog[open] .relic-field-guide');
+  const index=guide.locator('[data-relic-guide-index]');
+  await index.focus();
+  for (const id of ['lantern','brass','cloud','spore','rattle','ward','mend','idea','jab']) {
+    await index.selectOption(id);
+    const entry=guide.locator(`[data-relic-entry-id="${id}"]`);
+    const image=entry.locator('img').first();
+    assert.equal(await image.getAttribute('src'),artwork(id),id+' has its own illustration');
+    await image.evaluate(img=>img.decode());
+    assert.ok(await index.evaluate(select=>document.activeElement===select),'browsing the book preserves keyboard focus');
+  }
+  await phone.keyboard.press('Escape');
+  await guide.waitFor({state:'detached'});
+  assert.ok(await trigger.evaluate(button=>document.activeElement===button),'the book closes back to the hero control');
+  assert.ok(await action(phone,'table-play').isEnabled(),'chosen card and rival survive a trip to the guide');
+  const publicState=await api(room.path,room.host);
+  assert.equal(publicState.cardTable.revision,table.revision,'reading the field guide is private and costs no turn');
+  assert.deepEqual(publicState.cardTable.hand,[],'the shared screen still receives no hand');
+}
+
+async function visibleWithoutScrolling(button) {
+  const reach=await button.evaluate(el=>{
+    // Check at the top of the real layout, before Playwright scrolls for a click.
+    for(let parent=el.parentElement;parent;parent=parent.parentElement)parent.scrollTop=0;
+    const rect=el.getBoundingClientRect(),hit=document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2);
+    return {control:el.getAttribute('aria-label')||el.textContent.trim(),width:innerWidth,height:innerHeight,top:rect.top,bottom:rect.bottom,
+      within:rect.top>=0 && rect.bottom<=innerHeight+1 && rect.left>=0 && rect.right<=innerWidth+1,hit:el.contains(hit)};
+  });
+  assert.ok(reach.within && reach.hit,'Control visible without scrolling '+JSON.stringify(reach));
+}
+
+// Replay a deal in the authoritative engine to cover the longest move copy, a full hand,
+// three opponents and an optional End turn together, on every run regardless of the live shuffles.
+async function checkMaxHand(room) {
+  let seed=84;
+  const randomInt=max=>{
+    seed=(seed*16807)%2147483647;
+    return seed%max;
+  };
+  let game=createRelicGame({gameId:'mox-layout',players:room.seats.map(({id,name})=>({id,name}))},{randomInt});
+  for(const move of ['signature','end','ward','idea','ward','mend','signature']){
+    const table=relicView(game,game.currentPlayerId);
+    const card=table.hand.find(item=>item.type===move);
+    const target=table.players.find(player=>player.heroId!=='spore' && table.targetIds.includes(player.id));
+    const outcome=relicAct(game,{role:'player',playerId:game.currentPlayerId},{
+      gameId:game.gameId,turnId:game.turnId,revision:game.revision,actionId:'layout-'+game.revision,
+      type:move==='end'?'end':'play',...(card?{cardId:card.id}:{}),...(card?.requiresTarget?{targetId:target.id}:{})
+    },{randomInt});
+    assert.ok(outcome.ok,outcome.error?.message);
+    game=outcome.state;
+  }
+  const table=relicView(game,game.currentPlayerId);
+  const seat=room.seats.find(player=>player.id===game.currentPlayerId);
+  const signature=table.hand.find(card=>card.type==='signature');
+  assert.equal(signature?.label,'Parcel Pounce');
+  assert.equal(table.hand.length,7);
+  assert.equal(table.targetIds.length,3);
+  assert.ok(table.canEnd);
+  // Substitute just this owner's projected room snapshot at the browser boundary.
+  // No server fixture route, private deck or live-game mutation is needed for a layout test.
+  const projection={...await api(room.path,seat.key),cardTable:table};
+  const phone=await screen(true);
+  try {
+    await phone.route(site+'/api/rooms'+room.path,route=>route.fulfill({json:projection}));
+    await phone.route(site+'/api/rooms'+room.path+'/live',route=>route.fulfill({status:409,headers:{'retry-after':'60'}}));
+    await mount(phone,room,seat,projection);
+    await chooseUi(phone,{cardId:signature.id,targetId:table.targetIds[0]});
+    for(const [width,height] of [[320,568],[390,844],[568,320],[844,390]]){
+      await phone.setViewportSize({width,height});
+      await ready(phone);
+      const controls=phone.locator('.ct-hand-card,[data-action="table-target"],[data-action="table-play"],[data-action="table-end"]');
+      assert.equal(await controls.count(),12,'seven cards, three rivals, Play and End turn');
+      try {
+        for(const control of await controls.all())await visibleWithoutScrolling(control);
+      } catch(error){
+        await shot(phone,'mox-full-hand-'+width+'-clipped');
+        throw error;
+      }
+    }
+  } finally {await phone.context().close();}
+}
+
 async function chooseUi(page,selection){
   await page.locator(`[data-action="table-select"][data-card-id="${selection.cardId}"]`).tap();
   if(selection.targetId){
@@ -272,11 +388,26 @@ try{
       state=await mount(phone,room,current.seat);await rendered(tv,state);
       const selected=choice(state,current.card);
       await chooseUi(phone,selected);
-      for(const [width,height] of [[320,568],[390,844],[844,390]]){
-        await phone.setViewportSize({width,height});await fitPhone(phone,label+'-'+width);await shot(phone,label+'-inspect-'+width);
+      if(battle && count===4){
+        await checkRelicGuide(phone,room,state,selected);
+        await checkMaxHand(room);
+      }
+      const phoneSizes=[[320,568],[390,844],[844,390]];
+      if(battle)phoneSizes.push([568,320]);
+      for(const [width,height] of phoneSizes){
+        await phone.setViewportSize({width,height});
+        if(battle)await visibleWithoutScrolling(action(phone,'table-play'));
+        await fitPhone(phone,label+'-'+width);await shot(phone,label+'-inspect-'+width);
       }
       await phone.setViewportSize({width:320,height:568});
       await tv.emulateMedia({reducedMotion:'no-preference'});
+      const waitingGuide=battle && count===2;
+      if(waitingGuide){
+        const waiting=room.seats.find(player=>player.id!==current.seat.id);
+        await mount(watcher,room,waiting);
+        await action(watcher,'relic-guide').tap();
+        await watcher.locator('.relic-field-guide').waitFor();
+      }
       const animationsBefore=await tv.evaluate(()=>window.cardTableAnimations);
       const resolved=await pendingPlay(phone,tv,room,state);
       assert.ok(await tv.evaluate(()=>window.cardTableAnimations)>animationsBefore,'an accepted card animates on TV');
@@ -303,8 +434,22 @@ try{
         });
         assert.ok(clear,'the card stays clear of the draw-count lettering throughout its entrance');
       }
+      if(battle){
+        const flight=await tv.evaluate(()=>window.lastRelicFlight);
+        assert.ok(flight && flight.extents.every(box=>Object.values(box).every(margin=>margin>=-1)),
+          'the public move stays inside the arena throughout its flight '+JSON.stringify(flight));
+      }
       await tv.emulateMedia({reducedMotion:'reduce'});
       await fitTv(tv,label+'-resolved');await shot(tv,label+'-resolved');
+      if(waitingGuide){
+        // A Chain can leave the sender with an optional extra play. They may finish it normally.
+        if(resolved.cardTable.currentPlayerId===current.seat.id){
+          const owner=await api(room.path,current.seat.key);
+          await post(room,current.seat,owner,'end');
+        }
+        await watcher.locator('#dialog[open] .relic-field-guide').waitFor({state:'hidden'});
+        await watcher.locator('.ct-phone-status[data-your-turn]').waitFor();
+      }
 
       if(!battle){
         // Draw on a real phone, then seek an actually playable drawn card using

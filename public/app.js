@@ -44,7 +44,7 @@ import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
-import { launcherTile, launcherPreview, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
+import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
@@ -972,7 +972,7 @@ function openDialog(mode, value, gameMode, quizId) {
     </div>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
   } else if (mode === 'help') {
-    content.innerHTML = siteGuideView();
+    content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
   content.querySelector('h2').id = 'dialog-title';
   const wasOpen = dialog.open;
@@ -3189,8 +3189,14 @@ document.addEventListener('click', async event => {
     openDialog('join');
     return content.querySelector('[data-action="scan-start"]')?.click();
   }
-  if (action === 'help') siteGuideTrigger = button;
-  if (['help', 'host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
+  if (action === 'help' || action === 'preview-film') {
+    const mode = action === 'preview-film' ? button.dataset.mode : undefined;
+    if (action === 'preview-film' && (!modeName(mode) || !hasFilm(mode))) return;
+    openDialog('help', undefined, mode);
+    siteGuideTrigger = button;
+    return;
+  }
+  if (['host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);
     location.replace(location.pathname);

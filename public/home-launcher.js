@@ -1,6 +1,7 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
 import { modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
+import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken, castNames } from './duo-scripts.js';
 import { duoRecordings } from './duo-recordings.js';
@@ -131,7 +132,9 @@ export function launcherPreview(id) {
   const {steps,kind}=identity(key);
   const players=playerRange(key);
   return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
-    <div class="preview-cover">${tileArt(key,true)}</div>
+    ${hasFilm(key) ? `<button type="button" class="preview-cover" data-action="preview-film" data-mode="${key}" aria-label="Watch how to play ${name}">
+      ${tileArt(key,true)}<span class="preview-film-badge" aria-hidden="true"><i></i><span>How to play</span></span></button>`
+      : `<div class="preview-cover">${tileArt(key,true)}</div>` }
     <div class="preview-copy">
       <header class="preview-heading">
         <div class="preview-overline"><span class="preview-dot"></span> ${kind} <span>·</span> ${players} PLAYERS</div>

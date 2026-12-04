@@ -232,3 +232,8 @@
   .bank-phone .bank-actions .bank-choice { font-size:17px; }
   .bank-phone .bank-actions .bank-save { font-size:15px; }
 }
+/* The handset's top bar already names the show. Preserve the last-chance
+   message, both predictions and the full progress scale on a short phone. */
+@media (orientation:portrait) and (max-width:360px) and (max-height:640px) {
+  .game.player-only[data-mode="bank"] .bank-phone .bank-head { display:none; }
+}

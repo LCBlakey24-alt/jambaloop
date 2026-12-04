@@ -38,6 +38,8 @@ test('Bank trail records only exposed cards, accepted directions and zero-point 
   assert.equal(publicView(swapped).turnTrail[1].kind,'replacement');
   assert.equal(swapped.run,0);
   assert.equal(publicView(swapped,'p1').availableActions.includes('bank'),false);
+  assert.match(html(swapped,false),/<h1>Higher or lower\?<\/h1>/,'the player cannot bank a replacement');
+  assert.doesNotMatch(html(swapped,false),/Bank or keep going\?|data-action="bank-save"/);
   const correct = move(swapped,'predict',{direction:'lower'});
   assert.deepEqual(ids(correct),['clubs-2','hearts-8','spades-5']);
   assert.equal(correct.run,1);

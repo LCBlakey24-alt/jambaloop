@@ -143,7 +143,8 @@ function instruction(bank, own, active) {
   if (bank.phase === 'opening') return {title:own ? 'Opening card' : active.name + '’s turn', detail:own ? 'Replace once, or choose Higher or Lower to play this card.' : 'Choose on your phone. The opening card earns no points.'};
   if (bank.finalBankDecision) return {title:'Last chance to bank', detail:`Bank your run to save ${bank.combined}, or keep going to ${bank.target}. Banking locks after this point.`};
   if (bank.finalStretch) return {title:'Banking is locked', detail:`${points(bank.target - bank.combined)} to win. Keep predicting Higher or Lower.`};
-  return {title:own ? 'Bank or keep going?' : active.name + '’s turn', detail:bank.run ? 'Each correct prediction adds 1 to the run. A Joker wipes the run and bank.' : 'Choose Higher or Lower. The first correct prediction earns 1 point.'};
+  if (!bank.run) return {title:own ? 'Higher or lower?' : active.name + '’s turn', detail:'Choose Higher or Lower. The first correct prediction earns 1 point.'};
+  return {title:own ? 'Bank or keep going?' : active.name + '’s turn', detail:'Each correct prediction adds 1 to the run. A Joker wipes the run and bank.'};
 }
 
 function actionButtons(bank, pending) {

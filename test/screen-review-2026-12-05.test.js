@@ -112,3 +112,11 @@ test('Punchline writing on a 720p TV: the wall of writers gets shorter so the pa
   const wall = rules.find(rule => rule.selector.endsWith('ul.face-wall'));
   assert.match(declaration(wall, 'height'), /^clamp\(64px/);
 });
+
+test('Rare Find reveal and Debate finale: TV lists use the room they have instead of a fixed cap', () => {
+  const rare = cssRules(read('public/rare-find.css')).find(rule => rule.selector.includes('[data-rare-phase="rare-reveal"] .rare-reveal-rows') && rule.selector.startsWith('.host-screen'));
+  assert.equal(declaration(rare, 'max-height'), 'none');
+  assert.match(declaration(rare, 'flex'), /^0 1/, 'it can still shrink and scroll when there is no room');
+  const debate = cssRules(read('public/game-identities.css')).find(rule => rule.selector === '.host-screen .debate-stage > ol');
+  assert.equal(declaration(debate, 'display'), 'grid', 'standings in columns on the TV');
+});

@@ -231,3 +231,7 @@
   .rare-entry-form label .rare-vault-seal { width:22px; height:22px; }
   .game.player-only[data-mode="rare"] .rare-game .rare-entry-form textarea { height:50px; min-height:50px; line-height:1.2; }
 }
+/* 5 December 2026 screen review: on a 720p TV the reveal list was capped at 38% of the height and scrolled the
+   unaccepted entries out of sight while space sat empty above the button. On the TV the list now takes the room the
+   stage has and only scrolls when that runs out. */
+.host-screen .rare-game[data-rare-phase="rare-reveal"] .rare-reveal-rows{max-height:none;flex:0 1 auto;}

@@ -65,6 +65,15 @@ export function endedEarlyView(state, { escape, modeName = mode => mode }) {
   return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} was ended early. No Game Night points were given for it.</p>`;
 }
 
+/** The lobby, for the TV and captain: seats away for a while, each with "Remove from next game". */
+export function awaySeatsView(state, { escape }) {
+  const seats = state?.phase === 'lobby' ? state.awaySeats ?? [] : [];
+  if (!seats.length) return '';
+  return `<section class="away-seats" role="region" aria-label="Phones away for a while">
+    <p><strong>Away for a while.</strong> Free a seat for the next game; they can rejoin later as a new player.</p>
+    <ul>${seats.map(seat => `<li><span>${escape(seat.name)}</span><button type="button" class="button outline small" data-action="remove-seat" data-player="${escape(seat.id)}" aria-label="Remove ${escape(seat.name)} from the next game">Remove from next game</button></li>`).join('')}</ul></section>`;
+}
+
 /** The new captain's short notice, shown once on their phone after the role has moved to them. */
 export function captainNoticeView(state, { escape }) {
   const notice = state?.captainNotice;

@@ -687,6 +687,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
     picker: phase === 'lobby' && !waiting && room.picker ? { ...room.picker } : undefined,
     // The lobby after a game was ended early: every screen says so (no points were given for it).
+    // The TV and captain only, in the lobby: seats whose phones have been away for a while and can be removed.
+    awaySeats: phase === 'lobby' && controlsRoom(room, key) ? longAwaySeats(room).map(({ id, name }) => ({ id, name })) : undefined,
     endedEarly: phase === 'lobby' && !waiting && !room.marble && room.endedEarly ? { mode: room.endedEarly.mode } : undefined,
     welcome: phase === 'lobby' && !waiting ? room.welcome : undefined,
     // The waiting room before "Start the party": join, but no carousel yet.
@@ -2137,6 +2139,42 @@ app.post('/api/rooms/:code/captain', (req, res) => {
   res.sendStatus(204);
 });
 
+// Remove from next game (owner, 5 December 2026). In the lobby the TV or the captain can free the seat of a
+// phone that has been disconnected for a while (longAwayMs), never a connected one. The seat then no longer
+// counts towards a game's player limit and is not dealt into a card game. The person can rejoin later as a new
+// player: their old key, join retry id and photo go with the seat. A second press for the same seat is ignored.
+const longAwaySeats = room => [...room.players].filter(([key]) => longAway(room, key)).map(([key, player]) => ({ key, id: player.id, name: player.name }));
+
+app.post('/api/rooms/:code/remove-seat', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the TV host or captain can remove a seat.' });
+  if (req.body?.game !== room.game || room.phase !== 'lobby') return res.status(409).json({ error: 'Seats can be removed from the lobby only.' });
+  const seat = [...room.players].find(([, player]) => player.id === req.body?.player);
+  if (!seat) return res.sendStatus(204);
+  const [seatKey, player] = seat;
+  if (!longAway(room, seatKey)) return res.status(409).json({ error: player.name + '’s phone is connected or has only just gone. Only a seat away for a while can be removed.' });
+  room.players.delete(seatKey);
+  room.lastSeen.delete(seatKey);
+  room.connectedSince?.delete(seatKey);
+  room.liveConnections.delete(seatKey);
+  room.avatars?.delete(player.id);
+  for (const [attempt, attemptKey] of room.joinAttempts ?? []) if (attemptKey === seatKey) room.joinAttempts.delete(attempt);
+  for (const [client, clientKey] of room.clients) if (clientKey === seatKey) { room.clients.delete(client); client.end(); }
+  if (Array.isArray(room.bluffQueue)) room.bluffQueue = room.bluffQueue.filter(entry => entry !== seatKey);
+  if (room.captain === seatKey) {
+    room.captain = undefined;
+    const order = [...room.players.keys()];
+    const since = entry => room.connectedSince?.get(entry) ?? Infinity;
+    const next = order.filter(entry => isConnected(room, entry)).sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0] ?? order[0];
+    if (next !== undefined) setCaptain(room, next, 'away');
+  }
+  room.remaining = room.players.size;
+  room.lobbyVersion++;
+  room.kept = undefined;
+  publish(room);
+  res.sendStatus(204);
+});
+
 // End game early (owner, 5 December 2026). The TV, or the captain while the TV is gone, ends the game in play
 // and the room goes back to the lobby's game carousel on the same game. The game never reaches its results, so
 // no Game Night points are recorded for it, and the room is reset before anything is sent: no role, hand,
@@ -2249,7 +2287,8 @@ setInterval(() => {
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
     const handedOn = passCaptainIfAway(room);
-    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '');
+    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '')
+      + (room.phase === 'lobby' ? '|away:' + longAwaySeats(room).map(seat => seat.id).join('/') : '');
     if (room.presence === presence && !handedOn) return;
     room.presence = presence;
     publish(room, room.mode !== 'bank' && !handedOn);

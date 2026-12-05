@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
+import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -1677,7 +1677,7 @@ function render(s) {
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
-    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) : ''}
+    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
@@ -3443,6 +3443,10 @@ document.addEventListener('click', async event => {
     } else if (action === 'choose-game') {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
+      await refresh();
+    } else if (action === 'remove-seat') {
+      if (state.phase !== 'lobby') return;
+      await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
       await refresh();
     } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
       endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;

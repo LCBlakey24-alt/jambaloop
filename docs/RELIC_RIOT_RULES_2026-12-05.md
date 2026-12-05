@@ -17,7 +17,7 @@ Everyone starts with **12 health**, no shield and three cards.
 
 There are **twelve characters: six Heroes and six Monsters.** Each one has their own deck of 24 cards.
 
-1. Each phone shows all twelve characters with their picture, name, play style and their three named cards. Tap one to ask for it. You can change your mind until the cards are dealt. **Surprise me** asks for any character.
+1. Each phone shows all twelve characters with their picture, name, title and play style. Tap one to ask for it: the phone then shows that character's personality, their three named cards, what they are good at and their catch. You can change your mind until the cards are dealt. **Surprise me** asks for any character. Your last character from the previous game is marked, but not kept for you.
 2. The TV shows who has asked for whom.
 3. The cards are dealt as soon as everyone has chosen. The TV, or the captain's phone, can also **deal the rest at random** at any time, so nobody has to wait for a slow phone.
 4. **Tapping first does not help.** When the cards are dealt, the players are taken in a random order. Each gets the character they asked for if it is still free. If two players asked for the same character, the draw decides who gets it, and the other gets a free character at random. The TV says who got a surprise.
@@ -26,10 +26,10 @@ There are **twelve characters: six Heroes and six Monsters.** Each one has their
 
 ## Seats and who goes first
 
-- **Free-for-all:** the seats are shuffled. In a two-player duel the second player starts with **2 shield**, because going second is a small handicap.
+- **Free-for-all:** the seats are shuffled. In a two-player duel the second player starts with **1 shield and one extra card**, because going second is a small handicap.
 - **Heroes v Monsters:** the seats alternate between the sides, so every Hero sits between Monsters and the other way round.
-  - **Even sides:** a coin toss decides which side starts. The side that goes second starts with a little shield (the table below).
-  - **Uneven sides:** the smaller side starts, and each of its characters starts with extra health (the table below).
+  - **Even sides:** a coin toss decides which side starts. The side that goes second starts with a little shield, handed out 1 at a time from its first player (the table below).
+  - **Uneven sides:** the smaller side starts. Each of its characters starts with extra health, and the side shares out a little shield, 1 at a time from its first player (the table below).
 
 ## Your turn
 
@@ -91,25 +91,25 @@ These are the only numbers that change with the size of the table. The TV shows 
 
 | Players | Battle | Storm from lap | Storm damage | First-lap floor | Who you can hit | Head start |
 | ---: | --- | ---: | --- | ---: | --- | --- |
-| 2 | Duel (either battle) | 9 | 1, then 2, 3… | — | Any rival | Second player: 2 shield |
+| 2 | Duel (either battle) | 9 | 1, then 2, 3… | — | Any rival | Second player: 1 shield and 1 extra card |
 | 3 | Free-for-all | 6 | 1, then 2, 3… | — | Any rival | None |
-| 3 | Heroes v Monsters (2 v 1) | 7 | 1, then 2, 3… | — | Anyone on the other side | Smaller side (1) starts, +13 health each |
+| 3 | Heroes v Monsters (2 v 1) | 7 | 1, then 2, 3… | — | Anyone on the other side | Smaller side (1) starts, +13 health each; 1 shield each |
 | 4 | Free-for-all | 6 | 1, then 2, 3… | — | Any rival | None |
-| 4 | Heroes v Monsters (2 v 2) | 7 | 1, then 2, 3… | — | Anyone on the other side | Second side: 2 shield each |
+| 4 | Heroes v Monsters (2 v 2) | 7 | 1, then 2, 3… | — | Anyone on the other side | Second side: 1 shield each |
 | 5 | Free-for-all | 5 | 1, then 2, 3… | 6 | Any rival | None |
 | 5 | Heroes v Monsters (3 v 2) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Smaller side (2) starts, +6 health each |
 | 6 | Free-for-all | 5 | 1, then 2, 3… | 6 | Any rival | None |
-| 6 | Heroes v Monsters (3 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 2 shield each |
+| 6 | Heroes v Monsters (3 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 1 shield each |
 | 7 | Free-for-all | 4 | 1, then 2, 3… | 6 | 2 nearest rivals each side | None |
-| 7 | Heroes v Monsters (4 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Smaller side (3) starts, +4 health each |
+| 7 | Heroes v Monsters (4 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Smaller side (3) starts, +3 health each; 2 shield for its first player, 1 for each of the rest |
 | 8 | Free-for-all | 4 | 1, then 2, 3… | 6 | 2 nearest rivals each side | None |
-| 8 | Heroes v Monsters (4 v 4) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 1 shield each |
+| 8 | Heroes v Monsters (4 v 4) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 1 shield for each of its first 3 players |
 | 9 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 9 | Heroes v Monsters (5 v 4) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (4) starts, +2 health each |
+| 9 | Heroes v Monsters (5 v 4) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (4) starts, +1 health each; 2 shield for its first player, 1 for each of the rest |
 | 10 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
 | 10 | Heroes v Monsters (5 v 5) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Second side: 1 shield each |
 | 11 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 11 | Heroes v Monsters (6 v 5) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (5) starts, +1 health each |
+| 11 | Heroes v Monsters (6 v 5) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (5) starts, +1 health each; 1 shield each |
 | 12 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
 | 12 | Heroes v Monsters (6 v 6) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | None |
 
@@ -140,7 +140,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A fearless bog explorer whose lantern packs a bright little punch.
 - **Why choose them:** The clearest attacker: point at a rival and hit hard.
 - **The catch:** Her own cards add no healing, shield or extra cards.
-- Icon cards (18): 7 Relic Rattle, 4 Quick Jab, 2 Pocket Ward, 3 Campfire Snack, 2 Bright Idea.
+- Icon cards (18): 7 Relic Rattle, 4 Quick Jab, 3 Pocket Ward, 2 Campfire Snack, 2 Bright Idea.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -154,7 +154,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A cheerful garden automaton who grows protection while causing a little chaos.
 - **Why choose them:** A steady fighter who rebuilds a little protection while attacking.
 - **The catch:** Shield never stops the storm, so hiding cannot win.
-- Icon cards (18): 6 Relic Rattle, 2 Quick Jab, 3 Pocket Ward, 2 Campfire Snack, 2 Bright Idea, 3 Shield Bash.
+- Icon cards (18): 8 Relic Rattle, 3 Quick Jab, 3 Campfire Snack, 3 Bright Idea, 1 Cheeky Swipe.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -168,7 +168,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A skyward wanderer who finds a soft landing in the middle of every scuffle.
 - **Why choose them:** Attacks while repairing a little of the damage already taken.
 - **The catch:** Healing is wasted at full health and cannot bring anyone back.
-- Icon cards (18): 6 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 3 Campfire Snack, 2 Bright Idea, 2 Cheeky Swipe.
+- Icon cards (18): 5 Relic Rattle, 6 Quick Jab, 2 Pocket Ward, 1 Campfire Snack, 4 Bright Idea.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -182,7 +182,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A speedy forest courier with one more surprise tucked inside every parcel.
 - **Why choose them:** More cards in hand means a better second and third play.
 - **The catch:** Seven cards in hand and three plays a turn are the limit.
-- Icon cards (18): 7 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 4 Bright Idea.
+- Icon cards (18): 7 Relic Rattle, 3 Quick Jab, 5 Pocket Ward, 2 Campfire Snack, 1 Cheeky Swipe.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -196,12 +196,12 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A very small wizard whose spells mostly do what they were told.
 - **Why choose them:** Borrows a rival’s shield and keeps the cards coming.
 - **The catch:** His hits are small, and the Brolly is weak against a rival with no shield.
-- Icon cards (18): 7 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 2 Bright Idea, 2 Shield Bash.
+- Icon cards (18): 9 Relic Rattle, 2 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 1 Bright Idea, 2 Shield Bash.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
 | 3 | **Wonky Wand** | Hit a rival for 2 and draw 1 card. |
-| 2 | **Borrowed Brolly** | Take all of a rival’s shield for yourself, then hit them for 1. |
+| 2 | **Borrowed Brolly** | Take all of a rival’s shield for yourself, then hit them for 1. Go again. |
 | 1 | **Vanishing Trick** | A rival loses 2 cards at random. Go again. |
 
 #### Captain Marigold — Kite Pilot
@@ -210,7 +210,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A daring pilot who never plays one card when three will do.
 - **Why choose them:** Strings small hits together in one turn.
 - **The catch:** Three plays a turn is still the limit, and each hit is small.
-- Icon cards (18): 5 Relic Rattle, 5 Quick Jab, 2 Pocket Ward, 3 Campfire Snack, 3 Bright Idea.
+- Icon cards (18): 8 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 3 Campfire Snack, 2 Bright Idea.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -226,7 +226,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A bridge troll who only wants his toll, a nap and for everyone to stop being so loud.
 - **Why choose them:** Hits hard and knocks a card out of a rival’s hand.
 - **The catch:** Slow: almost nothing in his deck lets him go again.
-- Icon cards (18): 7 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 3 Campfire Snack, 2 Bright Idea, 1 Shield Bash.
+- Icon cards (18): 6 Relic Rattle, 3 Quick Jab, 3 Pocket Ward, 3 Campfire Snack, 1 Bright Idea, 2 Shield Bash.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -240,12 +240,12 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A fizzy little slime who bounces back from absolutely everything.
 - **Why choose them:** Heals and shields at once, then sneaks a hit past a shield.
 - **The catch:** Not much damage, and healing is wasted at full health.
-- Icon cards (18): 6 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 2 Bright Idea, 3 Cheeky Swipe.
+- Icon cards (18): 7 Relic Rattle, 4 Quick Jab, 2 Pocket Ward, 2 Bright Idea, 3 Cheeky Swipe.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
-| 3 | **Bubble Up** | Heal 2 and gain 1 shield. |
-| 2 | **Sticky Splat** | Hit a rival for 2. Shield cannot stop it. Go again. |
+| 2 | **Bubble Up** | Heal 2 and gain 1 shield. |
+| 3 | **Sticky Splat** | Hit a rival for 2. Shield cannot stop it. Go again. |
 | 1 | **Fizz Pop** | You and every teammate heal 2. Go again. |
 
 #### Snaggle — Sock Goblin
@@ -254,7 +254,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A goblin with a sack of odd socks and absolutely no idea how they got there.
 - **Why choose them:** Empties a rival’s hand while filling her own.
 - **The catch:** Pinching cards does not hurt anyone by itself.
-- Icon cards (18): 7 Relic Rattle, 4 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 3 Bright Idea.
+- Icon cards (18): 8 Relic Rattle, 4 Quick Jab, 1 Pocket Ward, 2 Campfire Snack, 3 Bright Idea.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -268,7 +268,7 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A very grand moth who considers your best jumper a light lunch.
 - **Why choose them:** Every nibble hurts a rival and patches her up.
 - **The catch:** Her hits are small, and the healing is wasted at full health.
-- Icon cards (18): 6 Relic Rattle, 3 Quick Jab, 2 Pocket Ward, 2 Campfire Snack, 2 Bright Idea, 3 Cheeky Swipe.
+- Icon cards (18): 7 Relic Rattle, 1 Quick Jab, 3 Pocket Ward, 3 Campfire Snack, 3 Bright Idea, 1 Cheeky Swipe.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
@@ -282,12 +282,12 @@ Nobody is "the best". Each character has a style, a reason to choose them and a 
 - **Personality:** A golem made of friendly pebbles. Slow to anger, slower to move.
 - **Why choose them:** Builds a big shield, shares it, then hits harder for each shield he holds.
 - **The catch:** Landslide is weak without a shield, and the storm ignores shield.
-- Icon cards (18): 6 Relic Rattle, 2 Quick Jab, 4 Pocket Ward, 2 Campfire Snack, 2 Bright Idea, 2 Shield Bash.
+- Icon cards (18): 9 Relic Rattle, 2 Quick Jab, 2 Pocket Ward, 1 Campfire Snack, 2 Bright Idea, 2 Shield Bash.
 
 | Copies | Named card | What it does |
 | ---: | --- | --- |
-| 3 | **Stand Behind Me** | Give 3 shield to yourself or a teammate. |
-| 2 | **Landslide** | Hit a rival for 2, plus 1 for each shield you have. |
+| 2 | **Stand Behind Me** | Give 2 shield to yourself or a teammate. Go again. |
+| 3 | **Landslide** | Hit a rival for 2, plus 1 for each shield you have. |
 | 1 | **Skipping Stone** | Hit the nearest rival on each side of you for 1. Go again. |
 
 #### Whoops — Bedsheet Ghost

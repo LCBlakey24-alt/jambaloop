@@ -15,11 +15,16 @@ const SHIELD_LIMIT = 5;
 const HAND_LIMIT = 7;
 const PLAY_LIMIT = 3;
 const OPENING_TURN_LIMIT = 2;
-// An uneven team battle: the smaller side moves first and each of its characters starts with extra health
-// (and sometimes a little shield), by the size of that side. Measured, not guessed: see the rules document.
-const UNEVEN = Object.freeze({1:{health:13, shield:0}, 2:{health:6, shield:0}, 3:{health:4, shield:0}, 4:{health:2, shield:0}, 5:{health:1, shield:0}});
-// Going second is a small handicap, so the side (or duellist) that moves second starts with this much shield.
-const SECOND_SHIELD = Object.freeze({2:2, 4:2, 6:2, 8:1, 10:1, 12:0});
+// An uneven team battle: the smaller side moves first, each of its characters starts with extra health, and the
+// side shares out a little shield one at a time from its first seat. Measured, not guessed: see the review document.
+const UNEVEN = Object.freeze({1:{health:13, shield:1}, 2:{health:6, shield:0}, 3:{health:3, shield:4}, 4:{health:1, shield:5}, 5:{health:1, shield:5}});
+// Going second is a small handicap, so the duellist or the side that moves second starts with this much shield
+// in total, handed out one at a time from that side's first seat (see secondShields).
+const SECOND_SHIELD = Object.freeze({2:1, 4:2, 6:3, 8:3, 10:5, 12:0});
+// In a duel the second player also starts with one extra card.
+const SECOND_CARDS = 1;
+/** How a side's starting shield is shared out, seat by seat, from the side's first seat. */
+export const secondShields = (total, size) => Array.from({length:size}, (_, index) => Math.floor(total / size) + (index < total % size ? 1 : 0));
 export const RULES_VERSION = 'original-2026-12-05';
 export const MODES = Object.freeze(['ffa', 'teams']);
 export const SIDES = Object.freeze(['heroes', 'monsters']);
@@ -32,6 +37,8 @@ export const PLAYER_LIMITS = Object.freeze({min:2, max:12});
  *   seat later every lap and no seat is always the last to act before it.
  * openingFloor: nobody can be attacked below this health in lap one.
  * reach: at a big free-for-all you can only attack the two nearest rivals on each side of you.
+ * secondShield: the shield the duellist or even side that moves second starts with (shared out from its first seat);
+ *   secondCards: the extra cards the second duellist starts with. smallHealth, smallShield: the smaller side's head start.
  */
 export function tableRules(mode, count) {
   const teams = mode === 'teams';
@@ -39,7 +46,7 @@ export function tableRules(mode, count) {
   const stormStart = count <= 2 ? 9 : teams ? (count <= 4 ? 7 : count <= 8 ? 4 : 3) : count <= 4 ? 6 : count <= 6 ? 5 : count <= 8 ? 4 : 3;
   const uneven = teams && count % 2 === 1 ? UNEVEN[(count - 1) / 2] : null;
   return {stormStart, stormStep:count > 8 ? 2 : 1, creep:count > 2 ? 1 : 0, openingFloor:count <= 4 ? 0 : 6, reach:!teams && count >= 7 ? 2 : 0,
-    secondShield:count === 2 || teams && count % 2 === 0 ? SECOND_SHIELD[count] : 0, smallHealth:uneven?.health ?? 0, smallShield:uneven?.shield ?? 0};
+    secondShield:count === 2 || teams && count % 2 === 0 ? SECOND_SHIELD[count] : 0, secondCards:count === 2 ? SECOND_CARDS : 0, smallHealth:uneven?.health ?? 0, smallShield:uneven?.shield ?? 0};
 }
 
 // Shared icon cards. Every character's deck is a different mix of these plus three named cards of their own.
@@ -60,79 +67,79 @@ export const CHARACTERS = Object.freeze([
   character('lantern', 'heroes', 'Luma Reed', 'Lantern Scout', '#f8c66a', 'Direct attacks',
     'A fearless bog explorer whose lantern packs a bright little punch.',
     'The clearest attacker: point at a rival and hit hard.', 'Her own cards add no healing, shield or extra cards.',
-    {rattle:7, jab:4, ward:2, mend:3, idea:2}, [
+    {rattle:7, jab:4, ward:3, mend:2, idea:2}, [
       ['lunge', 'Lantern Lunge', 3, 'Hit a rival for 4.', {hit:4}],
       ['flash', 'Blinding Flash', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}],
       ['marsh', 'Marsh Light', 1, 'Hit a rival for 3. Shield cannot stop it.', {hit:3, pierce:true}]]),
   character('brass', 'heroes', 'Bramble-8', 'Brass Gardener', '#8edcb1', 'Attack and protect',
     'A cheerful garden automaton who grows protection while causing a little chaos.',
     'A steady fighter who rebuilds a little protection while attacking.', 'Shield never stops the storm, so hiding cannot win.',
-    {rattle:6, jab:2, ward:3, mend:2, idea:2, bash:3}, [
+    {rattle:8, jab:3, mend:3, idea:3, swipe:1}, [
       ['hammer', 'Hedge Hammer', 3, 'Hit a rival for 3. If you have no shield, gain 1.', {hit:3, shieldIfNone:1}],
       ['trellis', 'Iron Trellis', 1, 'Block the next hit on you completely.', {guard:true}],
       ['greenhouse', 'Greenhouse', 2, 'You and every teammate gain 2 shield.', {teamShield:2}]]),
   character('cloud', 'heroes', 'Nimbus Nell', 'Cloud Shepherd', '#91c9ff', 'Attack and recover',
     'A skyward wanderer who finds a soft landing in the middle of every scuffle.',
     'Attacks while repairing a little of the damage already taken.', 'Healing is wasted at full health and cannot bring anyone back.',
-    {rattle:6, jab:3, ward:2, mend:3, idea:2, swipe:2}, [
+    {rattle:5, jab:6, ward:2, mend:1, idea:4}, [
       ['cushion', 'Cloud Cushion', 3, 'Hit a rival for 3 and heal 1.', {hit:3, heal:1}],
       ['lining', 'Silver Lining', 2, 'Heal yourself or a teammate 3.', {friendHeal:3}],
       ['rain', 'Gentle Rain', 1, 'You and every teammate heal 2. Go again.', {teamHeal:2, again:true}]]),
   character('spore', 'heroes', 'Mox Cap', 'Mushroom Courier', '#ef9ed6', 'Cards and combinations',
     'A speedy forest courier with one more surprise tucked inside every parcel.',
     'More cards in hand means a better second and third play.', 'Seven cards in hand and three plays a turn are the limit.',
-    {rattle:7, jab:3, ward:2, mend:2, idea:4}, [
+    {rattle:7, jab:3, ward:5, mend:2, swipe:1}, [
       ['pounce', 'Parcel Pounce', 3, 'Hit a rival for 1, draw 2 cards, go again.', {hit:1, draw:2, again:true}],
       ['sender', 'Return to Sender', 2, 'Take the top card of your discard pile back. Go again.', {returnLast:true, again:true}],
       ['delivery', 'Special Delivery', 1, 'Draw 3 cards.', {draw:3}]]),
   character('wizard', 'heroes', 'Pip Thimble', 'Sock Wizard', '#c9a6ff', 'Tricks and theft',
     'A very small wizard whose spells mostly do what they were told.',
     'Borrows a rival’s shield and keeps the cards coming.', 'His hits are small, and the Brolly is weak against a rival with no shield.',
-    {rattle:7, jab:3, ward:2, mend:2, idea:2, bash:2}, [
+    {rattle:9, jab:2, ward:2, mend:2, idea:1, bash:2}, [
       ['wand', 'Wonky Wand', 3, 'Hit a rival for 2 and draw 1 card.', {hit:2, draw:1}],
-      ['brolly', 'Borrowed Brolly', 2, 'Take all of a rival’s shield for yourself, then hit them for 1.', {stealShield:true, hit:1}],
+      ['brolly', 'Borrowed Brolly', 2, 'Take all of a rival’s shield for yourself, then hit them for 1. Go again.', {stealShield:true, hit:1, again:true}],
       ['vanish', 'Vanishing Trick', 1, 'A rival loses 2 cards at random. Go again.', {discard:2, again:true}]]),
   character('kite', 'heroes', 'Captain Marigold', 'Kite Pilot', '#ffb37a', 'Quick combinations',
     'A daring pilot who never plays one card when three will do.',
     'Strings small hits together in one turn.', 'Three plays a turn is still the limit, and each hit is small.',
-    {rattle:5, jab:5, ward:2, mend:3, idea:3}, [
+    {rattle:8, jab:3, ward:2, mend:3, idea:2}, [
       ['loop', 'Loop the Loop', 3, 'Hit a rival for 2. Go again.', {hit:2, again:true}],
       ['dive', 'Dive Bomb', 2, 'Hit a rival for 2, plus 1 for each card you already played this turn.', {hit:2, combo:true}],
       ['tailwind', 'Tailwind', 1, 'Draw 2 cards and gain 1 shield. Go again.', {draw:2, shield:1, again:true}]]),
   character('troll', 'monsters', 'Grumble Gus', 'Bridge Troll', '#b9c27a', 'Heavy hits',
     'A bridge troll who only wants his toll, a nap and for everyone to stop being so loud.',
     'Hits hard and knocks a card out of a rival’s hand.', 'Slow: almost nothing in his deck lets him go again.',
-    {rattle:7, jab:3, ward:2, mend:3, idea:2, bash:1}, [
+    {rattle:6, jab:3, ward:3, mend:3, idea:1, bash:2}, [
       ['toll', 'Toll, Please', 3, 'Hit a rival for 3. They lose 1 card at random.', {hit:3, discard:1}],
       ['stomp', 'Bridge Stomp', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}],
       ['sulk', 'Big Sulk', 1, 'Heal 4.', {heal:4}]]),
   character('slime', 'monsters', 'Fizzwick', 'Soda Slime', '#7fe0c3', 'Bounces back',
     'A fizzy little slime who bounces back from absolutely everything.',
     'Heals and shields at once, then sneaks a hit past a shield.', 'Not much damage, and healing is wasted at full health.',
-    {rattle:6, jab:3, ward:2, mend:2, idea:2, swipe:3}, [
-      ['bubble', 'Bubble Up', 3, 'Heal 2 and gain 1 shield.', {heal:2, shield:1}],
-      ['splat', 'Sticky Splat', 2, 'Hit a rival for 2. Shield cannot stop it. Go again.', {hit:2, pierce:true, again:true}],
+    {rattle:7, jab:4, ward:2, idea:2, swipe:3}, [
+      ['bubble', 'Bubble Up', 2, 'Heal 2 and gain 1 shield.', {heal:2, shield:1}],
+      ['splat', 'Sticky Splat', 3, 'Hit a rival for 2. Shield cannot stop it. Go again.', {hit:2, pierce:true, again:true}],
       ['pop', 'Fizz Pop', 1, 'You and every teammate heal 2. Go again.', {teamHeal:2, again:true}]]),
   character('goblin', 'monsters', 'Snaggle', 'Sock Goblin', '#9ad36b', 'Pinches cards',
     'A goblin with a sack of odd socks and absolutely no idea how they got there.',
     'Empties a rival’s hand while filling her own.', 'Pinching cards does not hurt anyone by itself.',
-    {rattle:7, jab:4, ward:2, mend:2, idea:3}, [
+    {rattle:8, jab:4, ward:1, mend:2, idea:3}, [
       ['pocket', 'Pickpocket', 3, 'A rival loses 1 card at random and you draw 1. Go again.', {discard:1, draw:1, again:true}],
       ['snatch', 'Snatch and Grab', 2, 'Take all of a rival’s shield for yourself, then hit them for 2.', {stealShield:true, hit:2}],
       ['drawer', 'Sock Drawer', 1, 'Draw 3 cards.', {draw:3}]]),
   character('moth', 'monsters', 'Madame Moth', 'Jumper Nibbler', '#d9b8a3', 'Nibble and heal',
     'A very grand moth who considers your best jumper a light lunch.',
     'Every nibble hurts a rival and patches her up.', 'Her hits are small, and the healing is wasted at full health.',
-    {rattle:6, jab:3, ward:2, mend:2, idea:2, swipe:3}, [
+    {rattle:7, jab:1, ward:3, mend:3, idea:3, swipe:1}, [
       ['nibble', 'Nibble Nibble', 3, 'Hit a rival for 2 and heal 2.', {hit:2, heal:2}],
       ['lamp', 'Lamp Dance', 1, 'Block the next hit on you completely. Draw 1 card.', {guard:true, draw:1}],
       ['flutter', 'Flutter By', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}]]),
   character('golem', 'monsters', 'Boulder Bob', 'Pebble Golem', '#b7b3c9', 'Shield wall',
     'A golem made of friendly pebbles. Slow to anger, slower to move.',
     'Builds a big shield, shares it, then hits harder for each shield he holds.', 'Landslide is weak without a shield, and the storm ignores shield.',
-    {rattle:6, jab:2, ward:4, mend:2, idea:2, bash:2}, [
-      ['behind', 'Stand Behind Me', 3, 'Give 3 shield to yourself or a teammate.', {friendShield:3}],
-      ['landslide', 'Landslide', 2, 'Hit a rival for 2, plus 1 for each shield you have.', {hit:2, hitPerShield:true}],
+    {rattle:9, jab:2, ward:2, mend:1, idea:2, bash:2}, [
+      ['behind', 'Stand Behind Me', 2, 'Give 2 shield to yourself or a teammate. Go again.', {friendShield:2, again:true}],
+      ['landslide', 'Landslide', 3, 'Hit a rival for 2, plus 1 for each shield you have.', {hit:2, hitPerShield:true}],
       ['skip', 'Skipping Stone', 1, 'Hit the nearest rival on each side of you for 1. Go again.', {hitSides:1, again:true}]]),
   character('ghost', 'monsters', 'Whoops', 'Bedsheet Ghost', '#e6ecf7', 'Spooks and dodges',
     'A ghost who is far more startled than startling.',
@@ -333,10 +340,16 @@ function deal(state, randomInt) {
     const first = heroes.length === monsters.length ? [heroes, monsters][randomInt(2)] : heroes.length < monsters.length ? heroes : monsters;
     const second = first === heroes ? monsters : heroes;
     order = second.flatMap((player, index) => first[index] ? [first[index], player] : [player]);
-    if (first.length !== second.length) for (const player of first) {
-      player.maxHealth = player.health = HEALTH + state.table.smallHealth;
-      player.shield = state.table.smallShield;
-    } else for (const player of second) player.shield = state.table.secondShield;
+    if (first.length !== second.length) {
+      const shields = secondShields(state.table.smallShield, first.length);
+      first.forEach((player, index) => {
+        player.maxHealth = player.health = HEALTH + state.table.smallHealth;
+        player.shield = shields[index];
+      });
+    } else {
+      const shields = secondShields(state.table.secondShield, second.length);
+      second.forEach((player, index) => { player.shield = shields[index]; });
+    }
   } else if (order.length === 2) order[1].shield = state.table.secondShield;
   state.players = order;
   if (teamsOf(state)) {
@@ -348,6 +361,7 @@ function deal(state, randomInt) {
   state.lapLength = lapSize(state);
   state.lapTurns = 0;
   for (const player of order) drawCards(player, 3, randomInt);
+  if (order.length === 2) drawCards(order[1], state.table.secondCards, randomInt);
   state.phase = 'playing';
   state.activeIndex = 0;
   state.round = 1;

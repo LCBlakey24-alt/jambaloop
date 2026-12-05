@@ -231,6 +231,10 @@ test('the deal: three cards each, the first player draws a fourth, seats are shu
   const duel = createGame({gameId:'duel', players:roster(2), pick:false}, {randomInt:random(4)});
   assert.deepEqual(duel.players.map(player => player.shield), [0, tableRules('ffa', 2).secondShield]);
   assert.ok(tableRules('ffa', 2).secondShield > 0);
+  // Going second in a duel also means one extra card: the first player has drawn for their turn, so both hold four.
+  assert.equal(tableRules('ffa', 2).secondCards, 1);
+  assert.deepEqual(duel.players.map(player => player.hand.length), [4, 4]);
+  for (const count of [4, 8, 12]) assert.equal(tableRules('ffa', count).secondCards, 0, 'only a duel deals an extra card');
 });
 
 test('a rematch remembers who you were last time only as a highlight on your own phone', () => {

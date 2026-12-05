@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {cardView, createDeck, createGame, movesFor, publicView, tableRules, CHARACTERS, MODES} from '../relic-riot-game.js';
+import {cardView, createDeck, createGame, movesFor, publicView, secondShields, tableRules, CHARACTERS, MODES} from '../relic-riot-game.js';
 import {chooseMove} from '../scripts/relic-riot-sim.mjs';
 import {HOST, asPlayer, attempt, cardWith, cast, dealt, invariants, keyOf, move, ownCard, ownerOf, pass, play, random, refused, roster, seat, setHand, stage} from './relic-riot-helpers.js';
 
@@ -482,8 +482,11 @@ test('team battle: seats and turns alternate between the sides, and a side with 
     assert.deepEqual(state.players.map(player => player.side), Array.from({length:count}, (_, index) => state.players[index % 2].side), 'seats alternate');
     assert.notEqual(state.players[0].side, state.players[1].side);
     const second = state.players[1].side;
-    assert.deepEqual(state.players.map(player => player.shield), state.players.map(player => player.side === second ? tableRules('teams', count).secondShield : 0),
-      'the side that moves second starts with its stated shield');
+    const shareOut = secondShields(tableRules('teams', count).secondShield, count / 2);
+    let seatOnSide = 0;
+    assert.deepEqual(state.players.map(player => player.shield), state.players.map(player => player.side === second ? shareOut[seatOnSide++] : 0),
+      'the side that moves second starts with its stated shield, shared out from its first seat');
+    assert.equal(state.players.reduce((sum, player) => sum + player.shield, 0), tableRules('teams', count).secondShield);
     let next = state;
     const turns = [];
     for (let turn = 0; turn < count * 2; turn++) { turns.push(next.players[next.activeIndex]); next = pass(next); }
@@ -510,9 +513,13 @@ test('team battle: uneven sides — the smaller side moves first and each of its
     assert.equal(Math.abs(sizes.heroes - sizes.monsters), 1);
     const small = sizes.heroes < sizes.monsters ? 'heroes' : 'monsters';
     assert.equal(state.players[0].side, small, 'the smaller side has the first turn');
+    // The smaller side's shield is shared out one at a time from its first seat.
+    const shareOut = secondShields(rules.smallShield, Math.min(sizes.heroes, sizes.monsters));
+    let seatOnSide = 0;
     for (const player of state.players) {
-      assert.deepEqual([player.health, player.maxHealth, player.shield], player.side === small ? [12 + rules.smallHealth, 12 + rules.smallHealth, rules.smallShield] : [12, 12, 0]);
+      assert.deepEqual([player.health, player.maxHealth, player.shield], player.side === small ? [12 + rules.smallHealth, 12 + rules.smallHealth, shareOut[seatOnSide++]] : [12, 12, 0]);
     }
+    assert.equal(state.players.reduce((sum, player) => sum + player.shield, 0), rules.smallShield);
     assert.equal(publicView(state).players.find(player => player.side === small).maxHealth, 12 + rules.smallHealth, 'the TV can show the bigger health bar');
     let next = state;
     const sides = [];

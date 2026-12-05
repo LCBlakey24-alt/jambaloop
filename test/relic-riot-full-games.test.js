@@ -10,7 +10,7 @@ import {once} from 'node:events';
 import {get} from 'node:http';
 import {setTimeout as pause} from 'node:timers/promises';
 import {test} from 'node:test';
-import {createDeck, tableRules, CHARACTERS} from '../relic-riot-game.js';
+import {createDeck, secondShields, tableRules, CHARACTERS} from '../relic-riot-game.js';
 import {openKept, sealingKey} from '../room-handover.js';
 
 const GAMES_PER_TABLE = Math.max(1, Number(process.env.RELIC_FULL_GAMES) || 6);
@@ -187,10 +187,15 @@ async function playRoom(t, server, count, mode, GAMES, rng) {
       assert.deepEqual(sides.slice(0, paired), sides.slice(0, paired).map((_, index) => sides[index % 2]), 'the sides sit alternately');
       const small = count % 2 ? (2 * heroesCount < count ? 'heroes' : 'monsters') : null;
       if (small) assert.equal(sides[0], small, 'the smaller side has the first turn');
+      // The side that moves second shares its stated shield out one at a time from its first seat.
+      // So does the smaller side, which moves first in an uneven battle.
+      const shareOut = secondShields(small ? rules.smallShield : rules.secondShield, Math.floor(count / 2));
+      let seatOnSide = 0;
       assert.deepEqual(tv.cardTable.players.map(player => [player.health, player.shield]), tv.cardTable.players.map(player =>
-        small ? (player.side === small ? [12 + rules.smallHealth, rules.smallShield] : [12, 0]) : [12, player.side === sides[1] ? rules.secondShield : 0]));
+        small ? (player.side === small ? [12 + rules.smallHealth, shareOut[seatOnSide++]] : [12, 0]) : [12, player.side === sides[1] ? shareOut[seatOnSide++] : 0]));
     }
-    assert.deepEqual(tv.cardTable.players.map(player => player.handCount), [4, ...Array(count - 1).fill(3)]);
+    // Everyone starts with three cards and the first player has drawn one; a second duellist starts with one more.
+    assert.deepEqual(tv.cardTable.players.map(player => player.handCount), [4, ...Array(count - 1).fill(3 + rules.secondCards)]);
     arrangements.add(tv.cardTable.players.map(player => player.id + ':' + player.heroId).join());
     starters.add(tv.cardTable.currentPlayerId);
     const played = new Set();

@@ -1,3 +1,4 @@
+import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { questionLevelBadge } from './question-level.js';
 import {partyFinale} from './party-finale.js';
 import {replayButtons} from './game-night.js';
@@ -17,6 +18,7 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
   }).join('');
   const status=reveal
     ? `<p class="moreless-status" role="status">${p.style==='elimination' ? p.reprieve ? 'Everyone missed — everyone still in gets another question.' : p.sharedFinish ? 'The remaining players share the win.' : p.lastRound ? 'One player remains.' : 'Survivors continue.' : '100 points for a correct answer.'}</p>`
+    + (host ? freeMissTvNote(p.freeMisses, escape) : p.freeMiss ? freeMissPhoneNote() : '')
     : host ? `<p class="moreless-status" role="status">${p.count} of ${p.target} answers locked</p>`
     : p.watching ? '<p class="moreless-status" role="status">You are watching this round.</p>'
     : p.locked ? '<p class="moreless-status" role="status">Answer locked. Watch the TV.</p>'

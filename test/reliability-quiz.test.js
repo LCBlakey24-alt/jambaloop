@@ -200,13 +200,16 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       assert.deepEqual([back.phase, back.index, back.selection, back.answerCorrect, back.player.score], ['reveal', at.index, undefined, undefined, 0], mode);
       assert.equal((await g.answer(gone, anAnswer(at.question), at)).status, 409, mode + ': the closed question takes no late answer');
       assert.equal((await g.state()).answered, 3, mode);
+      // Away for the whole question, the first time in the game: a free miss (owner, 5 December 2026). The TV and
+      // their phone say so. test/fair-absent-free-miss.test.js covers the second miss, which counts as usual.
       if (mode === 'knockout') {
-        assert.equal(back.lostLife, true, 'an unanswered Knockout question costs a heart');
-        assert.equal(shown.knockout.survivors.find(row => row.name === 'Di').lives, 2);
+        assert.deepEqual([back.lostLife, back.freeMiss], [undefined, true], 'the first unanswered Knockout question while away is free');
+        assert.equal(shown.knockout.survivors.find(row => row.name === 'Di').lives, 3);
+        assert.deepEqual(shown.freeMisses.map(row => row.name), ['Di']);
       }
       if (mode === 'wayoff') {
-        assert.deepEqual(shown.wayOut.map(row => row.name), ['Di'], 'a silent player is the one who goes');
-        assert.equal(back.out, true);
+        assert.ok(!shown.wayOut.some(row => row.name === 'Di'), 'the absent player keeps their place this once');
+        assert.deepEqual([back.out, back.freeMiss], [false, true]);
       }
       if (!['classic', 'showdown', 'soclose', 'knockout', 'wayoff'].includes(mode)) continue;
       // The next question: they are counted again and can answer, unless the game has put them out.
@@ -214,8 +217,8 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
       const next = await g.state();
       assert.deepEqual([next.phase, next.index], ['question', at.index + 1], mode);
       const late = await g.answer(gone, anAnswer(next.question), next);
-      assert.equal(late.status, mode === 'wayoff' ? 409 : 204, mode);
-      assert.equal((await g.state(gone)).selection, mode === 'wayoff' ? undefined : anAnswer(next.question), mode);
+      assert.equal(late.status, 204, mode);
+      assert.equal((await g.state(gone)).selection, anAnswer(next.question), mode);
     }
   });
 
@@ -403,8 +406,9 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     const g = await server.room({ ...games.knockout, seconds: 0, autoReveal: true, customQuiz }, names);
     const out = g.keys[3];
     const living = g.keys.slice(0, 3);
-    // Di misses three questions in a row (their phone is in their pocket) and loses all three hearts.
-    for (let round = 0; round < 3; round++) {
+    // Di misses four questions in a row (their phone is in their pocket): the first is a free miss (owner,
+    // 5 December 2026), then all three hearts go.
+    for (let round = 0; round < 4; round++) {
       const at = await g.state();
       assert.deepEqual([at.phase, at.index, at.responseTarget], ['question', round, 4]);
       for (const key of living) assert.equal((await g.answer(key, 0, at)).status, 204);
@@ -420,6 +424,6 @@ describe('shared-question quiz games on a real server', { concurrency: true }, (
     assert.equal(next.responseTarget, 3, 'the room waits for the three still in, though all four phones are here');
     for (const key of living) assert.equal((await g.answer(key, 0, next)).status, 204);
     const closed = await until(async () => { const now = await g.state(); return now.phase === 'reveal' && now; }, 'Knockout to reveal once the three still in have answered');
-    assert.deepEqual([closed.index, closed.answered], [3, 3]);
+    assert.deepEqual([closed.index, closed.answered], [4, 3]);
   });
 });

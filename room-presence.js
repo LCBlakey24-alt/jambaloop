@@ -43,14 +43,46 @@ export function responseTarget(room, submissions = room.answers) {
 
 export function touchPlayer(room, key) {
   if (room.players.has(key) || room.waiting.has(key)) room.lastSeen.set(key, Date.now());
+  noteQuestionPresence(room, key);
 }
 
 export function trackConnection(room, key, response) {
   room.liveConnections.set(key, response);
+  noteQuestionPresence(room, key);
   response.once('close', () => {
     // A delayed close from an old transport must not clear its replacement.
     if (room.liveConnections.get(key) !== response) return;
     room.liveConnections.delete(key);
     touchPlayer(room, key);
   });
+}
+
+// ---- Fair to a sleeping phone (owner, 5 December 2026) ----
+// Who was here at any point while a question was open. A phone counts from the moment the question opens if its
+// live stream is open, and otherwise from its first request or stream during the question. The reconnect grace is
+// deliberately not counted: a phone whose stream closed just before the question, and that never came back, was
+// away for all of it. Plain data (a Set of player keys), so it travels in the TV's sealed copy mid-question.
+export function watchQuestionPresence(room) {
+  room.questionPresence = new Set([...room.players.keys()].filter(key => liveConnection(room, key)));
+}
+
+export function noteQuestionPresence(room, key) {
+  if (room.questionPresence instanceof Set && room.players.has(key)) room.questionPresence.add(key);
+}
+
+// With no record (a copy from an older server), everyone counts as present: nobody is given a free miss on a guess.
+export function presentDuringQuestion(room, key) {
+  return Boolean(liveConnection(room, key)) || !(room.questionPresence instanceof Set) || room.questionPresence.has(key);
+}
+
+// One free miss per game for a player whose phone was away for the whole question and who did not answer, in the
+// games where a miss costs a heart or a life or puts you out (Knockout, Brain Ladder, Way Off, More or Less
+// elimination). The first time it is spent and recorded against this step; after that the usual rules apply, so
+// leaving never makes anyone immune. Callers ask only for players who would otherwise lose something.
+export function spendFreeMiss(room, key, step = room.index) {
+  const player = room.players.get(key);
+  if (!player || player.freeMissUsed || presentDuringQuestion(room, key)) return false;
+  player.freeMissUsed = true;
+  player.freeMissAt = step;
+  return true;
 }

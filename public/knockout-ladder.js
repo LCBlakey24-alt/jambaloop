@@ -32,7 +32,7 @@ function hearts(row) {
     .map(i => pixelHeart(i < row.lives ? 'full' : row.lost && i === before - 1 ? 'breaking' : 'empty')).join('')}</span>`;
 }
 
-const rung = (row, index, escape) => `<li class="ko-rung" data-player="${escape(row.id)}"${row.lost ? ' data-lost' : ''}${row.outNow ? ' data-out-now' : ''}>
+const rung = (row, index, escape) => `<li class="ko-rung" data-player="${escape(row.id)}"${row.lost ? ' data-lost' : ''}${row.outNow ? ' data-out-now' : ''}${row.freeMiss ? ' data-free-miss' : ''}>
   <span class="ko-rank">${index + 1}</span><span class="ko-face">${avatarView(row, escape)}<i class="ko-x" aria-hidden="true"></i></span>
   <span class="ko-name">${escape(row.name)}</span>${hearts(row)}</li>`;
 

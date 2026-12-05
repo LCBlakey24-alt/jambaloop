@@ -122,7 +122,9 @@ test('Brain Ladder: the question closes once the only player who has not answere
   assert.equal(advancePartyWhenReady(room, publish), true);
   assert.equal(room.phase, 'brain-reveal');
   assert.ok(published > before, 'every screen is told');
-  assert.equal(room.party.lives.get('c'), 1, 'the absent player loses a life, as for any unanswered question');
+  // Away for the whole puzzle and the first time in this game: a free miss (owner, 5 December 2026).
+  assert.equal(room.party.lives.get('c'), 2, 'the absent player keeps the life the first time');
+  assert.equal(room.party.outcomes.find(row => row.id === 'p2').freeMiss, true);
   assert.equal(advancePartyWhenReady(room, publish), false, 'and it is revealed once only');
   assert.equal(room.party.outcomes.length, 3);
 });

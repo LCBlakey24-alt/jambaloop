@@ -13,7 +13,7 @@ import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
 import { captainMayMove, tvStepNote } from './public/captain-controls.js';
-import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
+import { isConnected, liveConnection, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -205,7 +205,7 @@ function clampToQuestions(room) {
 }
 
 function resetPlayer(player) {
-  Object.assign(player, { score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, comebacks: 0, fastest: undefined, slowest: undefined, pace: undefined, rightTime: undefined, rights: undefined, rounds: [] });
+  Object.assign(player, { score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, comebacks: 0, fastest: undefined, slowest: undefined, pace: undefined, rightTime: undefined, rights: undefined, rounds: [], freeMissUsed: undefined, freeMissAt: undefined });
 }
 
 // Everyone who will play the next game: current players plus anyone queued.
@@ -230,7 +230,7 @@ function resetGame(room, settings) {
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
     questions: settings.customQuiz ? prepareCustomQuiz(settings.customQuiz) : fixedQuestionModes.includes(settings.mode) ? roundQuestions(settings, room.seen) : [],
@@ -565,7 +565,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const question = room.privateQuestions ? room.privateRound?.get(key) : questions[index];
   const visible = !waiting && (phase === 'question' || phase === 'reveal');
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
-  const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, ...entry }) => phase === 'lobby' && isHost
+  const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, ...entry }) => phase === 'lobby' && isHost
     ? { ...entry, connected: counts.ids.has(entry.id) } : entry;
   const revealed = phase === 'reveal';
   const answer = answers.get(key);
@@ -609,6 +609,10 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   }) : undefined;
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
+  // A free miss shows with the results: the TV names who was away, and each of them is told on their own phone.
+  const freeMissShown = revealed && !holdOutcome && ['knockout', 'wayoff'].includes(room.mode);
+  const freeMisses = freeMissShown && isHost ? [...players.values()].filter(entry => entry.freeMissAt === index)
+    .map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined;
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
@@ -684,6 +688,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // Your own phone only: whether you lost a heart this round (and went out).
     lostLife: room.mode === 'knockout' && revealed && player?.lifeLostAt === index ? true : undefined,
     knockedOut: room.mode === 'knockout' && revealed && player?.outAt === index ? true : undefined,
+    freeMiss: freeMissShown && player?.freeMissAt === index ? true : undefined,
+    freeMisses: freeMisses?.length ? freeMisses : undefined,
     rank: player ? finalRanks?.get(player.id) : undefined, selection: answers.get(key)?.option, now: Date.now(),
     answerCorrect: revealed && answer && !holdOutcome ? Boolean(answer.won) : undefined,
     earned: revealed && !hiddenScores && !holdOutcome && answer?.won ? answer.points : undefined,
@@ -710,6 +716,7 @@ function knockoutLadder(room, revealed) {
     id: player.id, name: player.name, avatar: player.avatar, lives: player.lives ?? 0, score: player.score,
     lost: revealed && player.lifeLostAt === room.index, out: !player.lives,
     outNow: revealed && player.outAt === room.index, outAt: player.outAt,
+    freeMiss: revealed && player.freeMissAt === room.index || undefined,
   }));
   const survivors = rows.filter(row => !row.out).sort((a, b) => b.lives - a.lives || b.score - a.score);
   const out = rows.filter(row => row.out).sort((a, b) => b.outAt - a.outAt || b.score - a.score);
@@ -1302,6 +1309,8 @@ function reveal(room) {
         .sort((a, b) => gap(a[0]) - gap(b[0]) || room.answers.get(a[0]).elapsed - room.answers.get(b[0]).elapsed);
       const champion = guesses[0];
       losers = champion ? living.filter(([key, player]) => room.teams.length ? player.team !== champion[1].team : key !== champion[0]) : [];
+      // A free miss holds in the decider too: that player keeps their hearts and the decider is played again.
+      losers = losers.filter(([key]) => room.answers.has(key) || !spendFreeMiss(room, key));
       for (const [, player] of losers) player.lives = 1;
       room.deciderBoard = guesses.map(([key, player], place) => ({ id: player.id, name: player.name, avatar: player.avatar,
         guess: room.answers.get(key).option, gap: gap(key), winner: place === 0 })).reverse();
@@ -1313,6 +1322,9 @@ function reveal(room) {
       losers = losers.filter(([, player]) => player.lives > 1);
       room.knockoutNote = 'spared';
     }
+    // A phone away for the whole question, with no answer, keeps its heart the first time in a game. Checked after
+    // the rule above, so a free miss never turns a question that spares everyone into one that knocks someone out.
+    losers = losers.filter(([key]) => room.answers.has(key) || !spendFreeMiss(room, key));
     for (const [, player] of losers) {
       player.lives--;
       player.lifeLostAt = room.index;
@@ -1327,7 +1339,8 @@ function reveal(room) {
     const gap = key => Math.abs(room.answers.get(key).option - question.correct);
     const guessed = living.filter(([key]) => room.answers.has(key))
       .sort((a, b) => gap(b[0]) - gap(a[0]) || room.answers.get(b[0]).elapsed - room.answers.get(a[0]).elapsed);
-    const silent = guessed.length ? living.filter(([key]) => !room.answers.has(key)) : [];
+    // A phone away for the whole round keeps its place the first time in a game (owner, 5 December 2026).
+    const silent = guessed.length ? living.filter(([key]) => !room.answers.has(key) && !spendFreeMiss(room, key)) : [];
     // A closest guess is never the furthest: when every guess is equally far
     // nobody goes, and a big room's quota never reaches a closest guess.
     const contested = guessed.length > 1 && !silent.length;
@@ -1379,6 +1392,9 @@ function openQuestion(room, { replacement = false } = {}) {
   room.estimateGuesses = undefined;
   room.answers.clear();
   room.drafts = new Map();
+  // Who is here during this question: a phone away for all of it may be given a free miss, and team averages
+  // count only the members who were here. A replacement Board Race card keeps the same record.
+  if (!replacement || !(room.questionPresence instanceof Set)) watchQuestionPresence(room);
   room.opened = Date.now();
   room.ends = room.seconds ? room.opened + room.seconds * 1000 : 0;
   if (room.privateQuestions) {

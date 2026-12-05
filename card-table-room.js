@@ -39,7 +39,10 @@ export function startCardTable(room, publish, {trustedRandomInt = randomInt, gam
   if (!engine || room.playStyle !== 'individual' || room.players.size < 2 || room.players.size > maximumPlayers(room.mode)) {
     throw new TypeError('Choose a supported individual card table and player count.');
   }
-  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name})),
+  // A Relic Riot rematch remembers who each player was last time, only to highlight it in the new pick.
+  const last = room.mode === 'relicriot' && room.cardTable?.rulesVersion === relic.RULES_VERSION
+    ? new Map(room.cardTable.players.map(player => [player.id, player.characterId])) : new Map();
+  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name,...(last.get(id) && {lastCharacterId:last.get(id)})})),
     ...(room.mode === 'relicriot' && {mode:room.relicBattle === 'teams' ? 'teams' : 'ffa'})}, {randomInt:trustedRandomInt});
   return apply(room, {ok:true, state, duplicate:false}, publish);
 }
@@ -78,7 +81,7 @@ export function publicCardTable(room, key) {
     view.canDeal = mayDeal(room, key);
     // Who has not chosen yet and is away: the TV can see why the pick is waiting.
     view.awayIds = [...room.players].filter(([playerKey, player]) => !isConnected(room, playerKey)
-      && !view.players.find(seat => seat.id === player.id)?.heroId).map(([, player]) => player.id);
+      && !view.players.find(seat => seat.id === player.id)?.ready).map(([, player]) => player.id);
   }
   const active = view.players.find(player => player.id === view.currentPlayerId);
   const passWarning = canPass ? room.mode === 'colourcircuit'

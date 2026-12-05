@@ -76,17 +76,18 @@ export function chooseMove(state, rng, aim = state.mode === 'teams' ? 'weakest' 
 }
 
 /** Plays `games` seeded matches and returns the numbers the rules document quotes. */
-export function simulate({mode = 'ffa', count = 4, games = 1000, seed = 1, aim, characters} = {}) {
+export function simulate({mode = 'ffa', count = 4, games = 1000, seed = 1, aim, characters, table} = {}) {
   const stats = {turns:[], laps:[], firstOutWait:[], everyOutWait:[], stormFinishes:0, sharedWins:0, outBeforeFirstTurn:0,
     characters:Object.fromEntries(CHARACTERS.map(item => [item.id, {games:0, credit:0}])),
     seats:Array.from({length:count}, () => 0), sides:{heroes:0, monsters:0, draw:0}, firstSideWins:0, smallSide:{games:0, credit:0}};
   for (let game = 1; game <= games; game++) {
     const rules = random(seed * 1000003 + game * 6113 + count * 97 + (mode === 'teams' ? 7 : 0));
     const mind = random(seed * 7919 + game * 103 + count * 13);
-    let state = createGame({gameId:`sim-${game}`, mode, pick:Boolean(characters),
+    let state = createGame({gameId:`sim-${game}`, mode, pick:Boolean(characters), trialTable:table,
       players:Array.from({length:count}, (_, index) => ({id:`p${index}`, name:`Seat ${index + 1}`}))}, {randomInt:rules});
     if (characters) {
-      characters.forEach((characterId, index) => {
+      // A character ID asks for that character; null asks for a surprise. The cards are dealt after the last choice.
+      Array.from({length:count}, (_, index) => characters[index] ?? null).forEach((characterId, index) => {
         const result = act(state, {role:'player', playerId:`p${index}`}, {gameId:state.gameId, turnId:state.turnId, revision:state.revision,
           actionId:`pick-${index}`, type:'pick', characterId}, {randomInt:rules});
         assert.equal(result.ok, true, result.error?.message);

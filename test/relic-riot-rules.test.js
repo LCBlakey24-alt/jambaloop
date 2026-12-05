@@ -1,582 +1,580 @@
-// Relic Riot rule-by-rule audit (2 December 2026). Each test names the rule in
-// docs/RELIC_RIOT_RULES_2026-11-30.md that it holds the engine to. The older
-// test/relic-riot-game.test.js stays as it is; this file covers the rules it
-// did not reach and checks every move of many seeded games against a small,
-// separately written reading of the rules.
+// Relic Riot, rule by rule (docs/RELIC_RIOT_RULES_2026-12-02.md, rules version original-2026-12-02).
+// Each test names the rule it holds the engine to. Card numbers are read from the published cast,
+// so a re-tuned number changes the card's sentence and this test together, never one without the other.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {act, createDeck, createGame, publicView, HEROES, CARD_TYPES} from '../relic-riot-game.js';
+import {cardView, createDeck, createGame, movesFor, publicView, tableRules, CHARACTERS, MODES} from '../relic-riot-game.js';
+import {chooseMove} from '../scripts/relic-riot-sim.mjs';
+import {HOST, asPlayer, attempt, cardWith, cast, dealt, invariants, keyOf, move, ownCard, ownerOf, pass, play, random, refused, roster, seat, setHand, stage} from './relic-riot-helpers.js';
 
-const ordered = max => max - 1;
-let sequence = 0;
-const roster = count => Array.from({length:count}, (_, index) => ({id:`p${index + 1}`, name:`Player ${index + 1}`}));
-const fixture = (count = 2) => createGame({gameId:'relic-rules', players:roster(count)}, {randomInt:ordered});
-const command = (state, type, extra = {}) => ({gameId:state.gameId, turnId:state.turnId,
-  revision:state.revision, actionId:`rule-${++sequence}`, type, ...extra});
-function attempt(state, type, extra = {}, options = {}) {
-  return act(state, options.actor ?? {role:'player', playerId:state.currentPlayerId},
-    command(state, type, extra), {randomInt:options.randomInt ?? ordered,
-      allowDisconnectedPass:options.allowDisconnectedPass ?? false});
-}
-function move(state, type, extra = {}, options = {}) {
-  const result = attempt(state, type, extra, options);
-  assert.equal(result.ok, true, result.error?.message);
-  return result.state;
-}
-function hand(player, types) {
-  const deck = createDeck(player.heroId);
-  player.hand = types.map(type => {
-    const index = deck.findIndex(card => card.type === type);
-    assert.notEqual(index, -1, `Fixture has enough ${type} cards`);
-    return deck.splice(index, 1)[0];
-  });
-  player.deck = deck;
-  player.discard = [];
-}
-function play(state, type, targetId) {
-  const player = state.players[state.activeIndex];
-  const card = player.hand.find(item => item.type === type);
-  assert.ok(card, `Fixture has a ${type} card`);
-  return move(state, 'play', {cardId:card.id, ...(targetId ? {targetId} : {})});
-}
-function seat(state, index, round = 2) {
-  state.activeIndex = index;
-  state.currentPlayerId = state.players[index].id;
-  state.round = round;
-  return state;
-}
-function random(seed) {
-  let value = seed >>> 0 || 1;
-  return max => {
-    value ^= value << 13; value ^= value >>> 17; value ^= value << 5;
-    return (value >>> 0) % max;
+const others = id => ['troll', 'slime', 'ghost', 'kite'].filter(other => other !== id);
+/** A three-character free-for-all with `id` on turn after the opening lap, holding `keys`. */
+const trio = (id, keys, options) => stage(dealt([id, ...others(id).slice(0, 2)]), id, keys, options);
+const effectOn = (state, id) => state.log.at(-1).effects?.find(effect => effect.playerId === id && effect.hit !== undefined);
+const lastPlay = state => [...state.log].reverse().find(entry => entry.type === 'played');
+
+test('rule: a hit takes health; the card goes to its owner’s discard pile and the turn passes on', () => {
+  const state = trio('lantern', ['rattle', 'mend']);
+  const [me, rival] = [seat(state, 'lantern'), seat(state, 'troll')];
+  const next = play(state, 'rattle', rival.id);
+  assert.equal(seat(next, 'troll').health, 7);
+  assert.deepEqual(lastPlay(next).effects, [{playerId:rival.id, hit:3, damage:3, blocked:0, guarded:false, openingPrevented:0}]);
+  assert.deepEqual(seat(next, 'lantern').discard.map(keyOf), ['rattle']);
+  assert.equal(seat(next, 'lantern').hand.length, 1);
+  assert.notEqual(next.currentPlayerId, me.id);
+  assert.equal(next.turnNumber, state.turnNumber + 1);
+  assert.match(lastPlay(next).message, /^Player \d plays Relic Rattle\. Player \d loses 3 health\.$/);
+  invariants(next);
+});
+
+test('rule: shield soaks up a hit before health does, and never passes five', () => {
+  const state = trio('lantern', ['rattle', 'lunge']);
+  seat(state, 'troll').shield = 2;
+  const hit = play(state, 'rattle', seat(state, 'troll').id);
+  assert.deepEqual([seat(hit, 'troll').shield, seat(hit, 'troll').health], [0, 9]);
+  assert.deepEqual([effectOn(hit, seat(state, 'troll').id).blocked, effectOn(hit, seat(state, 'troll').id).damage], [2, 1]);
+  const warder = ownerOf('ward');
+  const full = trio(warder, ['ward', 'rattle']);
+  seat(full, warder).shield = 4;
+  const warded = play(full, 'ward');
+  assert.equal(seat(warded, warder).shield, 5);
+  assert.equal(lastPlay(warded).effects[0].shieldGained, 1, 'only the shield actually gained is reported');
+  const capped = trio(warder, ['ward', 'rattle']);
+  seat(capped, warder).shield = 5;
+  assert.deepEqual(lastPlay(play(capped, 'ward')).effects, [], 'a wasted card is still played, with nothing to report');
+});
+
+test('rule: healing never passes the character’s starting health and cannot bring anyone back', () => {
+  const healer = ownerOf('mend');
+  for (const [health, healed] of [[9, 2], [11, 1], [12, 0]]) {
+    const state = trio(healer, ['mend', 'rattle']);
+    seat(state, healer).health = health;
+    const next = play(state, 'mend');
+    assert.equal(seat(next, healer).health, health + healed);
+    assert.deepEqual(lastPlay(next).effects, healed ? [{playerId:seat(state, healer).id, healed}] : []);
+  }
+});
+
+test('rule: Go again gives one more play, three cards a turn is the limit, and you may stop early after the first', () => {
+  const loop = ownCard('kite', 'loop');
+  assert.equal(loop.again, true);
+  const state = trio('kite', ['loop', 'loop', 'loop', 'rattle', 'rattle']);
+  const rival = seat(state, 'troll').id;
+  assert.equal(refused(state, 'end'), 'PLAY_REQUIRED');
+  const one = play(state, 'loop', rival);
+  assert.deepEqual([one.currentPlayerId, one.cardsPlayed, one.playsRemaining, one.turnId], [state.currentPlayerId, 1, 1, state.turnId]);
+  assert.equal(publicView(one, state.currentPlayerId).canEnd, true);
+  const two = play(one, 'loop', rival);
+  assert.deepEqual([two.cardsPlayed, two.playsRemaining], [2, 1]);
+  const three = play(two, 'loop', rival);
+  assert.notEqual(three.currentPlayerId, state.currentPlayerId, 'the third card ends the turn even though it says Go again');
+  assert.equal(seat(three, 'troll').health, 10 - 3 * loop.hit);
+  assert.equal(seat(three, 'kite').hand.length, 2);
+  const stopped = move(one, 'end');
+  assert.notEqual(stopped.currentPlayerId, state.currentPlayerId);
+  assert.deepEqual([stopped.log.at(-1).type, stopped.log.at(-1).reason], ['ended', 'chain-ended']);
+  const plain = play(trio('kite', ['rattle', 'loop']), 'rattle', rival);
+  assert.notEqual(plain.currentPlayerId, state.currentPlayerId, 'a card without Go again ends the turn');
+  const last = play(trio('kite', ['loop']), 'loop', rival);
+  assert.notEqual(last.currentPlayerId, state.currentPlayerId, 'a turn ends when the hand is empty');
+});
+
+test('rule: each turn starts by drawing one card; a hand stops at seven; an empty draw pile is the shuffled discard pile', () => {
+  const state = trio('spore', ['rattle']);
+  const next = seat(state, state.players[(state.activeIndex + 1) % 3].characterId);
+  const before = next.hand.length;
+  const after = play(state, 'rattle', next.id);
+  assert.equal(after.players[after.activeIndex].hand.length, before + 1);
+  const drawer = cardWith('draw');
+  const spare = CHARACTERS.find(item => item.id === drawer.characterId).own.filter(card => card.key !== drawer.key).flatMap(card => Array(card.copies).fill(card.key));
+  const full = trio(drawer.characterId, [drawer.key, 'rattle', 'rattle', 'rattle', ...spare]);
+  assert.equal(seat(full, drawer.characterId).hand.length, 7);
+  const filled = play(full, drawer.key, drawer.card.hit ? seat(full, others(drawer.characterId)[0]).id : undefined);
+  assert.equal(seat(filled, drawer.characterId).hand.length, 7, 'drawing stops at seven');
+  const recycle = trio('spore', ['delivery', 'rattle']);
+  const me = seat(recycle, 'spore');
+  me.discard = me.deck.splice(0);
+  const recycled = play(recycle, 'delivery');
+  assert.equal(seat(recycled, 'spore').hand.length, 1 + ownCard('spore', 'delivery').draw);
+  assert.deepEqual(seat(recycled, 'spore').discard.map(keyOf), ['delivery'], 'the card being played is not shuffled back into its own draw');
+  invariants(recycled);
+  const nothing = trio('spore', ['delivery']);
+  seat(nothing, 'spore').deck = [];
+  const dry = play(nothing, 'delivery');
+  assert.deepEqual([seat(dry, 'spore').hand.length, dry.phase], [0, 'playing'], 'with nothing left to draw the card simply draws nothing');
+});
+
+test('rule: a guard blocks the next hit completely, once, and does not stack', () => {
+  const {characterId, key, card} = cardWith('guard');
+  const state = trio(characterId, [key, 'rattle']);
+  const me = seat(state, characterId);
+  me.shield = 2;
+  let next = play(state, key);
+  assert.equal(seat(next, characterId).guard, true);
+  assert.equal(publicView(next).players.find(player => player.id === me.id).guard, true, 'everyone can see the guard');
+  if (card.again) next = move(next, 'end');
+  const attacker = next.players[next.activeIndex];
+  setHand(attacker, ['rattle', 'rattle']);
+  Object.assign(next, {round:2, lapTurns:0});
+  next = play(next, 'rattle', me.id);
+  assert.deepEqual([seat(next, characterId).guard, seat(next, characterId).health, seat(next, characterId).shield], [false, 10, 2], 'no health and no shield is lost');
+  assert.deepEqual(effectOn(next, me.id), {playerId:me.id, hit:3, damage:0, blocked:0, guarded:true, openingPrevented:0});
+  assert.match(lastPlay(next).message, /guard blocks it completely/);
+  const second = next.players[next.activeIndex];
+  setHand(second, ['rattle']);
+  next = play(next, 'rattle', me.id);
+  assert.deepEqual([seat(next, characterId).health, seat(next, characterId).shield], [9, 0], 'the next hit lands as usual');
+  const twice = trio(characterId, [key, 'rattle']);
+  seat(twice, characterId).guard = true;
+  assert.equal(lastPlay(play(twice, key)).effects.some(effect => effect.guardGained), false, 'a second guard adds nothing');
+});
+
+test('rule: a hit that shield cannot stop goes straight to health and leaves the shield where it was', () => {
+  const {characterId, key, card} = cardWith('pierce');
+  const state = trio(characterId, [key, 'rattle']);
+  const rival = seat(state, others(characterId)[0]);
+  rival.shield = 3;
+  const next = play(state, key, rival.id);
+  assert.deepEqual([seat(next, rival.characterId).shield, seat(next, rival.characterId).health], [3, 10 - card.hit]);
+});
+
+test('rule: “the nearest rival on each side” hits the living neighbours only, once each', () => {
+  const {characterId, key, card} = cardWith('hitSides');
+  const five = stage(dealt([characterId, ...others(characterId), 'wizard'].slice(0, 5)), characterId, [key, 'rattle']);
+  const index = five.activeIndex;
+  const at = offset => five.players[(index + offset + 5) % 5];
+  let next = play(five, key);
+  const healthOf = (state, player) => state.players.find(item => item.id === player.id).health;
+  assert.deepEqual([1, 2, 3, 4].map(offset => healthOf(next, at(offset))), [10 - card.hitSides, 10, 10, 10 - card.hitSides]);
+  assert.equal(publicView(five, at(0).id).targetIds.length, 4, 'a card that names one rival may still choose anyone at a small table');
+  const gap = structuredClone(five);
+  Object.assign(gap.players[(index + 1) % 5], {health:0, eliminated:true, rank:5});
+  next = play(gap, key);
+  assert.deepEqual([2, 3, 4].map(offset => healthOf(next, at(offset))), [10 - card.hitSides, 10, 10 - card.hitSides], 'a knocked-out neighbour is skipped');
+  const duel = stage(dealt([characterId, others(characterId)[0]]), characterId, [key, 'rattle']);
+  next = play(duel, key);
+  assert.equal(seat(next, others(characterId)[0]).health, 10 - card.hitSides, 'with one rival left it is hit once, not twice');
+  assert.equal(lastPlay(next).effects.length, 1);
+});
+
+test('rule: Hedge Hammer grows one shield only when Bramble-8 has none', () => {
+  const state = trio('brass', ['hammer', 'rattle']);
+  const rival = seat(state, 'troll').id;
+  assert.equal(seat(play(state, 'hammer', rival), 'brass').shield, 1);
+  seat(state, 'brass').shield = 2;
+  const next = play(state, 'hammer', rival);
+  assert.deepEqual([seat(next, 'brass').shield, seat(next, 'troll').health], [2, 7]);
+});
+
+test('rule: a card that makes a rival lose cards moves them to that rival’s own discard pile at random', () => {
+  const {characterId, key, card} = cardWith('discard');
+  const state = trio(characterId, [key, 'rattle']);
+  const rival = seat(state, others(characterId)[0]);
+  setHand(rival, ['rattle', 'jab', 'mend']);
+  const next = play(state, key, rival.id);
+  const after = seat(next, rival.characterId);
+  assert.equal(after.hand.length, 3 - card.discard + (next.currentPlayerId === rival.id ? 1 : 0));
+  assert.ok(after.discard.length >= card.discard);
+  invariants(next);
+  const empty = trio(characterId, [key, 'rattle']);
+  seat(empty, rival.characterId).hand = [];
+  seat(empty, rival.characterId).deck = createDeck(rival.characterId);
+  assert.equal(lastPlay(play(empty, key, rival.id)).effects.some(effect => effect.discarded), false, 'an empty hand loses nothing');
+});
+
+test('rule: taking a rival’s shield gives it to you up to five; breaking a shield just removes it; then the hit lands', () => {
+  const steal = cardWith('stealShield');
+  let state = trio(steal.characterId, [steal.key, 'rattle']);
+  let rival = seat(state, others(steal.characterId)[0]);
+  rival.shield = 3;
+  seat(state, steal.characterId).shield = 4;
+  let next = play(state, steal.key, rival.id);
+  assert.deepEqual([seat(next, rival.characterId).shield, seat(next, steal.characterId).shield, seat(next, rival.characterId).health], [0, 5, 10 - steal.card.hit]);
+  const breaker = cardWith('breakShield');
+  state = trio(breaker.characterId, [breaker.key, 'rattle']);
+  rival = seat(state, others(breaker.characterId)[0]);
+  rival.shield = 4;
+  next = play(state, breaker.key, rival.id);
+  assert.deepEqual([seat(next, rival.characterId).shield, seat(next, breaker.characterId).shield, seat(next, rival.characterId).health], [0, 0, 10 - breaker.card.hit]);
+  assert.equal(lastPlay(next).effects[0].shieldLost, 4);
+});
+
+test('rule: Dive Bomb adds one for each card already played this turn; Landslide adds one for each shield held', () => {
+  const combo = cardWith('combo');
+  assert.equal(combo.characterId, 'kite');
+  const loop = ownCard('kite', 'loop');
+  const state = trio('kite', ['loop', 'loop', combo.key]);
+  const rival = seat(state, 'troll').id;
+  assert.equal(seat(play(state, combo.key, rival), 'troll').health, 10 - combo.card.hit, 'played first it has no bonus');
+  const third = play(play(play(state, 'loop', rival), 'loop', rival), combo.key, rival);
+  assert.equal(seat(third, 'troll').health, Math.max(0, 10 - 2 * loop.hit - (combo.card.hit + 2)));
+  const wall = cardWith('hitPerShield');
+  const built = trio(wall.characterId, [wall.key, 'rattle']);
+  seat(built, wall.characterId).shield = 3;
+  const landed = play(built, wall.key, seat(built, others(wall.characterId)[0]).id);
+  assert.equal(seat(landed, others(wall.characterId)[0]).health, 10 - (wall.card.hit + 3));
+  assert.equal(seat(landed, wall.characterId).shield, 3, 'the shield is counted, not spent');
+});
+
+test('rule: Return to Sender takes back the top card of your own discard pile', () => {
+  const {characterId, key} = cardWith('returnLast');
+  const state = trio(characterId, [key, 'rattle']);
+  const me = seat(state, characterId);
+  me.discard.push(me.deck.pop());
+  const wanted = me.discard.at(-1);
+  const next = play(state, key);
+  assert.ok(seat(next, characterId).hand.includes(wanted));
+  assert.equal(next.currentPlayerId, me.id, 'and goes again');
+  const none = play(trio(characterId, [key, 'rattle']), key);
+  assert.equal(seat(none, characterId).hand.length, 1, 'with an empty discard pile nothing comes back');
+  invariants(next);
+});
+
+test('rule: in a free-for-all a “yourself or a teammate” card helps only yourself, and “every teammate” means you', () => {
+  for (const field of ['friendHeal', 'friendShield', 'teamHeal', 'teamShield']) {
+    const {characterId, key, card} = cardWith(field);
+    const state = trio(characterId, [key, 'rattle'], {health:6});
+    const me = seat(state, characterId), rival = seat(state, others(characterId)[0]);
+    if (field.startsWith('friend')) assert.equal(refused(state, 'play', {cardId:me.hand[0], targetId:rival.id}), 'INVALID_TARGET');
+    else assert.equal(refused(state, 'play', {cardId:me.hand[0], targetId:me.id}), 'INVALID_TARGET', 'a team card takes no target');
+    const next = play(state, key, field.startsWith('friend') ? me.id : undefined);
+    const gain = field.endsWith('Heal') ? seat(next, characterId).health - 6 : seat(next, characterId).shield;
+    assert.equal(gain, card[field], `${card.label} helps its owner`);
+    assert.deepEqual(next.players.filter(player => player.id !== me.id).map(player => [player.health, player.shield]), [[6, 0], [6, 0]], 'no rival is helped');
+    assert.deepEqual(publicView(state, me.id).friendIds, [me.id]);
+  }
+});
+
+test('team battle: allies cannot be attacked; named cards can heal or shield an ally; team cards reach every ally still standing', () => {
+  const four = (id, keys) => {
+    const item = CHARACTERS.find(entry => entry.id === id);
+    const ally = CHARACTERS.find(entry => entry.side === item.side && entry.id !== id).id;
+    const foes = CHARACTERS.filter(entry => entry.side !== item.side).slice(0, 2).map(entry => entry.id);
+    return {ally, foes, state:stage(dealt([id, foes[0], ally, foes[1]], {mode:'teams'}), id, keys, {health:6})};
   };
-}
-const byHero = (state, heroId) => state.players.findIndex(player => player.heroId === heroId);
-
-test('rule: every hero owns the 24-card deck in the rules table, 7/3/3/3/4/4', () => {
-  const expected = {rattle:7, ward:3, mend:3, idea:3, jab:4, signature:4};
-  for (const hero of HEROES) {
-    const deck = createDeck(hero.id);
-    const counts = Object.fromEntries(Object.keys(expected).map(type => [type, deck.filter(card => card.type === type).length]));
-    assert.deepEqual(counts, expected);
-    assert.equal(deck.length, 24);
-    assert.ok(deck.every(card => card.heroId === hero.id));
+  {
+    const healer = CHARACTERS.find(item => item.side === 'heroes' && item.mix.mend > 0).id;
+    const {ally, foes, state} = four(healer, ['rattle', 'mend']);
+    const me = seat(state, healer);
+    assert.deepEqual(publicView(state, me.id).targetIds.sort(), foes.map(id => seat(state, id).id).sort(), 'only the other side can be chosen');
+    assert.deepEqual(publicView(state, me.id).friendIds.sort(), [me.id, seat(state, ally).id].sort());
+    assert.equal(refused(state, 'play', {cardId:me.hand[0], targetId:seat(state, ally).id}), 'INVALID_TARGET');
+    assert.equal(refused(state, 'play', {cardId:me.hand[1], targetId:seat(state, ally).id}), 'INVALID_TARGET', 'an ordinary heal card is for yourself only');
   }
-  assert.deepEqual(Object.fromEntries(Object.entries(CARD_TYPES).map(([type, card]) => [type, card.count])), expected);
-});
-
-test('rule: each card and hero trick has exactly the effect the rules table gives it', () => {
-  const state = fixture(4);
-  const effects = heroIndex => {
-    hand(state.players[heroIndex], ['rattle', 'ward', 'mend', 'idea', 'jab', 'signature']);
-    const view = publicView(state, state.players[heroIndex].id);
-    return Object.fromEntries(view.hand.map(card => [card.type,
-      {label:card.label, attack:card.attack, shield:card.shield, heal:card.heal, draw:card.draw,
-        chain:card.extraPlays, target:card.requiresTarget, ifEmpty:card.shieldIfEmpty}]));
-  };
-  const common = {
-    rattle:{label:'Relic Rattle', attack:3, shield:0, heal:0, draw:0, chain:0, target:true, ifEmpty:false},
-    ward:{label:'Pocket Ward', attack:0, shield:2, heal:0, draw:0, chain:0, target:false, ifEmpty:false},
-    mend:{label:'Campfire Snack', attack:0, shield:0, heal:2, draw:0, chain:0, target:false, ifEmpty:false},
-    idea:{label:'Bright Idea', attack:0, shield:0, heal:0, draw:1, chain:1, target:false, ifEmpty:false},
-    jab:{label:'Quick Jab', attack:1, shield:0, heal:0, draw:0, chain:1, target:true, ifEmpty:false},
-  };
-  const tricks = {
-    lantern:{label:'Lantern Lunge', attack:4, shield:0, heal:0, draw:0, chain:0, target:true, ifEmpty:false},
-    brass:{label:'Hedge Hammer', attack:3, shield:1, heal:0, draw:0, chain:0, target:true, ifEmpty:true},
-    cloud:{label:'Cloud Cushion', attack:3, shield:0, heal:1, draw:0, chain:0, target:true, ifEmpty:false},
-    spore:{label:'Parcel Pounce', attack:1, shield:0, heal:0, draw:2, chain:1, target:true, ifEmpty:false},
-  };
-  for (const hero of HEROES) {
-    assert.deepEqual(effects(byHero(state, hero.id)), {...common, signature:tricks[hero.id]}, hero.name);
+  for (const field of ['friendHeal', 'friendShield']) {
+    const {characterId, key, card} = cardWith(field);
+    const {ally, foes, state} = four(characterId, [key, 'rattle']);
+    assert.equal(refused(state, 'play', {cardId:seat(state, characterId).hand[0], targetId:seat(state, foes[0]).id}), 'INVALID_TARGET');
+    const next = play(state, key, seat(state, ally).id);
+    const helped = seat(next, ally);
+    assert.equal(field === 'friendHeal' ? helped.health - 6 : helped.shield, card[field]);
+    assert.deepEqual([seat(next, characterId).health, seat(next, characterId).shield], [6, 0], 'the ally is helped instead of the owner');
+    const self = play(state, key);
+    assert.equal(field === 'friendHeal' ? seat(self, characterId).health - 6 : seat(self, characterId).shield, card[field], 'with nobody named it helps its owner');
   }
-  assert.deepEqual(HEROES.map(hero => [hero.name, hero.title]), [['Luma Reed', 'Lantern Scout'],
-    ['Bramble-8', 'Brass Gardener'], ['Nimbus Nell', 'Cloud Shepherd'], ['Mox Cap', 'Mushroom Courier']]);
-});
-
-test('rule: everyone starts on 12 health with three cards; only the starting player has drawn a fourth', () => {
-  for (const count of [2, 3, 4]) for (let seed = 1; seed <= 12; seed++) {
-    const state = createGame({gameId:'opening', players:roster(count)}, {randomInt:random(seed * 13 + count)});
-    assert.deepEqual(state.players.map(player => player.hand.length), [4, ...Array(count - 1).fill(3)]);
-    assert.deepEqual(state.players.map(player => player.deck.length), [20, ...Array(count - 1).fill(21)]);
-    assert.ok(state.players.every(player => player.health === 12 && player.discard.length === 0));
-    assert.equal(state.currentPlayerId, state.players[0].id);
-    assert.equal(new Set(state.players.map(player => player.heroId)).size, count);
-    assert.deepEqual(state.players.map(player => player.shield), count === 2 ? [0, 1] : Array(count).fill(0));
-    assert.deepEqual([state.round, state.turnNumber, state.cardsPlayed, state.playsRemaining], [1, 1, 0, 1]);
+  for (const field of ['teamHeal', 'teamShield']) {
+    const {characterId, key, card} = cardWith(field);
+    const {ally, foes, state} = four(characterId, [key, 'rattle']);
+    const next = play(state, key);
+    for (const id of [characterId, ally]) assert.equal(field === 'teamHeal' ? seat(next, id).health - 6 : seat(next, id).shield, card[field]);
+    for (const id of foes) assert.deepEqual([seat(next, id).health, seat(next, id).shield], [6, 0]);
+    const alone = structuredClone(state);
+    Object.assign(seat(alone, ally), {health:0, eliminated:true, rank:2});
+    assert.equal(seat(play(alone, key), ally).health, 0, 'a knocked-out ally stays out');
+  }
+  {
+    const sides = cardWith('hitSides');
+    const {ally, foes, state} = four(sides.characterId, [sides.key, 'rattle']);
+    const next = play(state, sides.key);
+    assert.equal(seat(next, ally).health, 6, 'allies are never caught by a both-sides hit');
+    for (const id of foes) assert.equal(seat(next, id).health, 6 - sides.card.hitSides);
   }
 });
 
-test('rule: seats, heroes and each deck are shuffled separately, so join order decides nothing', () => {
-  const firstSeat = new Map(), heroOfP1 = new Map(), decks = new Set();
-  for (let seed = 1; seed <= 400; seed++) {
-    const state = createGame({gameId:'shuffle', players:roster(4)}, {randomInt:random(seed * 7919)});
-    firstSeat.set(state.players[0].id, (firstSeat.get(state.players[0].id) ?? 0) + 1);
-    const hero = state.players.find(player => player.id === 'p1').heroId;
-    heroOfP1.set(hero, (heroOfP1.get(hero) ?? 0) + 1);
-    decks.add(state.players[0].deck.map(card => card.id).join());
+test('rule: in the opening lap one rival’s turn can take at most 2 health from you, chains included', () => {
+  const loop = ownCard('kite', 'loop');
+  const state = trio('kite', ['loop', 'loop', 'rattle'], {round:1, health:12});
+  const [a, b] = others('kite').slice(0, 2).map(id => seat(state, id).id);
+  let next = play(state, 'loop', a);
+  assert.equal(seat(next, 'troll').health, 12 - Math.min(2, loop.hit));
+  next = play(next, 'loop', a);
+  assert.equal(seat(next, 'troll').health, 10);
+  next = play(next, 'rattle', a);
+  assert.equal(seat(next, 'troll').health, 10, 'a third hit in the same turn takes nothing more');
+  assert.deepEqual([effectOn(next, a).damage, effectOn(next, a).openingPrevented], [0, 3]);
+  assert.match(lastPlay(next).message, /protected in the first lap/);
+  const split = play(play(state, 'loop', a), 'rattle', b);
+  assert.deepEqual([seat(split, 'troll').health, seat(split, 'slime').health], [12 - Math.min(2, loop.hit), 10], 'the limit is per rival, so another rival can still lose 2');
+  const big = play(trio('kite', ['rattle', 'loop'], {round:1, health:12}), 'rattle', a);
+  assert.deepEqual([seat(big, 'troll').health, effectOn(big, a).openingPrevented], [10, 1]);
+  assert.equal(publicView(state).openingProtection, true);
+  const shielded = trio('kite', ['rattle', 'loop'], {round:1, health:12});
+  seat(shielded, 'troll').shield = 2;
+  const after = play(shielded, 'rattle', a);
+  assert.deepEqual([seat(after, 'troll').shield, seat(after, 'troll').health], [0, 11], 'shield is spent first, then the limit applies to health');
+  const later = play(trio('kite', ['rattle', 'loop'], {round:2, health:12}), 'rattle', a);
+  assert.equal(seat(later, 'troll').health, 9, 'after the opening lap a hit lands in full');
+  assert.equal(publicView(later).openingProtection, false);
+});
+
+test('rule: at tables of five or more nobody can be attacked below 6 health in the opening lap', () => {
+  assert.deepEqual([2, 3, 4, 5, 8, 12].map(count => tableRules('ffa', count).openingFloor), [0, 0, 0, 6, 6, 6]);
+  assert.deepEqual([4, 5, 12].map(count => tableRules('teams', count).openingFloor), [0, 6, 6]);
+  const state = stage(dealt(cast(6)), 'lantern', ['rattle', 'jab'], {round:1, health:7});
+  const rival = publicView(state, seat(state, 'lantern').id).targetIds[0];
+  const next = play(state, 'rattle', rival);
+  assert.equal(next.players.find(player => player.id === rival).health, 6);
+  const floor = stage(dealt(cast(6)), 'lantern', ['rattle', 'jab'], {round:1, health:6});
+  const held = play(floor, 'rattle', rival);
+  assert.equal(held.players.find(player => player.id === rival).health, 6);
+  let lap = dealt(cast(12));
+  const mind = random(3);
+  while (lap.round === 1) {
+    const {cardId, targetId} = chooseMove(lap, mind);
+    lap = move(lap, 'play', {cardId, ...(targetId ? {targetId} : {})});
   }
-  for (const counts of [firstSeat, heroOfP1]) {
-    assert.equal(counts.size, 4);
-    for (const value of counts.values()) assert.ok(value > 60 && value < 140, `roughly even, saw ${value} of 400`);
-  }
-  assert.ok(decks.size > 390, 'deck order is not fixed');
+  assert.ok(lap.players.every(player => player.health >= 6 && player.turnsTaken >= 1), 'everyone had a first turn and kept at least half their health');
 });
 
-test('rule: the turn draw is skipped when the hand already holds seven cards', () => {
-  let state = fixture(3);
-  hand(state.players[1], ['rattle', 'rattle', 'rattle', 'ward', 'mend', 'idea', 'jab']);
-  const deckBefore = state.players[1].deck.map(card => card.id);
-  state = play(state, 'rattle', 'p3');
-  assert.equal(state.currentPlayerId, 'p2');
-  assert.equal(state.players[1].hand.length, 7);
-  assert.deepEqual(state.players[1].deck.map(card => card.id), deckBefore);
-  assert.equal(publicView(state, 'p2').legalCardIds.length, 7);
+test('rule: at a free-for-all of seven or more you can only attack the two nearest rivals on each side', () => {
+  assert.deepEqual([2, 6, 7, 12].map(count => tableRules('ffa', count).reach), [0, 0, 2, 2]);
+  assert.deepEqual([8, 12].map(count => tableRules('teams', count).reach), [0, 0], 'a team battle has no reach limit');
+  const state = stage(dealt(cast(9)), 'lantern', ['rattle', 'jab']);
+  const index = state.activeIndex;
+  const at = offset => state.players[(index + offset + 9) % 9];
+  assert.deepEqual(publicView(state, at(0).id).targetIds.sort(), [1, 2, -1, -2].map(offset => at(offset).id).sort());
+  assert.equal(publicView(state).reach, 2);
+  assert.equal(refused(state, 'play', {cardId:at(0).hand[0], targetId:at(4).id}), 'INVALID_TARGET');
+  assert.equal(play(state, 'rattle', at(2).id).players.find(player => player.id === at(2).id).health, 7);
+  const thinned = structuredClone(state);
+  for (const offset of [1, 2]) Object.assign(thinned.players[(index + offset) % 9], {health:0, eliminated:true, rank:9});
+  assert.deepEqual(publicView(thinned, at(0).id).targetIds.sort(), [3, 4, -1, -2].map(offset => at(offset).id).sort(), 'reach skips the knocked-out and finds the next two standing');
+  const six = stage(dealt(cast(6)), 'lantern', ['rattle']);
+  assert.equal(publicView(six, seat(six, 'lantern').id).targetIds.length, 5, 'at six or fewer anyone can be chosen');
 });
 
-test('rule: an empty draw pile is refilled from that hero’s own discards at the turn draw; the hand stays put', () => {
-  let state = fixture(2);
-  const next = state.players[1], deck = createDeck(next.heroId);
-  next.hand = deck.slice(0, 3);
-  next.deck = [];
-  next.discard = deck.slice(3);
-  const held = next.hand.map(card => card.id);
-  state = play(state, 'rattle', 'p2');
-  const after = state.players[1];
-  assert.deepEqual(after.hand.slice(0, 3).map(card => card.id), held);
-  assert.equal(after.hand.length, 4);
-  assert.equal(after.discard.length, 0);
-  assert.equal(after.deck.length, 20);
-  assert.deepEqual([...after.hand, ...after.deck].map(card => card.id).sort(), deck.map(card => card.id).sort());
-  assert.equal(state.players[0].deck.length + state.players[0].hand.length + state.players[0].discard.length, 24);
+test('rule: laps are counted in turns; after lap one a lap is one turn longer than the characters standing, so the storm creeps round the table', () => {
+  assert.deepEqual([2, 3, 4, 12].map(count => tableRules('ffa', count).creep), [0, 1, 1, 1]);
+  let state = dealt(cast(4));
+  const rounds = [];
+  for (let turn = 0; turn < 14; turn++) { rounds.push(state.round); state = pass(state); }
+  assert.deepEqual(rounds, [1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3], 'four turns, then five at a time');
+  assert.equal(publicView(state).lapTurnsLeft, 5);
+  let duel = dealt(cast(2));
+  const duelRounds = [];
+  for (let turn = 0; turn < 6; turn++) { duelRounds.push(duel.round); duel = pass(duel); }
+  assert.deepEqual(duelRounds, [1, 1, 2, 2, 3, 3], 'a duel simply alternates');
+  const order = [];
+  let round = dealt(cast(5));
+  for (let turn = 0; turn < 10; turn++) { order.push(round.activeIndex); round = pass(round); }
+  assert.deepEqual(order, [0, 1, 2, 3, 4, 0, 1, 2, 3, 4], 'seats always play in order');
 });
 
-test('rule: shield stays until an attack uses it; it does not expire with turns or laps', () => {
-  let state = fixture(3);
-  state.round = 2;
-  state.players[0].shield = 3;
-  for (let turn = 0; turn < 9; turn++) {
-    hand(state.players[state.activeIndex], ['mend']);
-    state = play(state, 'mend');
-  }
-  assert.equal(state.round, 5);
-  assert.equal(state.players[0].shield, 3);
-  seat(state, 1, 5);
-  hand(state.players[1], ['jab', 'rattle']);
-  state = play(state, 'jab', 'p1');
-  assert.deepEqual([state.players[0].shield, state.players[0].health], [2, 12]);
-  state = play(state, 'rattle', 'p1');
-  assert.deepEqual([state.players[0].shield, state.players[0].health], [0, 11]);
-});
-
-test('rule: the opening-lap limit is counted separately for each target of one Chain', () => {
-  let state = fixture(3);
-  hand(state.players[0], ['jab', 'jab', 'signature']);
-  state = play(state, 'jab', 'p2');
-  state = play(state, 'jab', 'p3');
-  assert.deepEqual(state.players.map(player => player.health), [12, 11, 11]);
-  state = play(state, 'signature', 'p2'); // Lantern Lunge 4: only one more health is allowed this turn.
-  assert.deepEqual(state.players.map(player => player.health), [12, 10, 11]);
-  assert.equal(state.log.at(-1).effects[0].openingPrevented, 3);
-  assert.equal(state.currentPlayerId, 'p2');
-  // A new attacker gets a fresh allowance against the same target.
-  hand(state.players[1], ['rattle']);
-  state = play(state, 'rattle', 'p3');
-  assert.equal(state.players[2].health, 9);
-  // The last seat of the lap is still protected from the seat before it.
-  hand(state.players[2], ['signature']);
-  state = play(state, 'signature', 'p1');
-  assert.deepEqual([state.players[0].health, state.round], [10, 2]);
-});
-
-test('rule: in the opening lap shield still blocks first, then at most two health is lost', () => {
-  let state = fixture(2);
-  assert.equal(state.players[1].shield, 1);
-  hand(state.players[0], ['signature']);
-  state = play(state, 'signature', 'p2'); // 4 damage: 1 blocked, 3 left, capped at 2.
-  assert.deepEqual([state.players[1].shield, state.players[1].health], [0, 10]);
-  assert.deepEqual(state.log.at(-1).effects[0], {playerId:'p2', damage:2, blocked:1, openingPrevented:1});
-  let big = fixture(3);
-  big.players[1].shield = 5;
-  hand(big.players[0], ['rattle']);
-  big = play(big, 'rattle', 'p2');
-  assert.deepEqual([big.players[1].shield, big.players[1].health], [2, 12]);
-});
-
-test('rule: no attack can knock anyone out before their first turn, however the first lap is played', () => {
-  for (const count of [2, 3, 4]) {
-    let state = fixture(count);
-    for (let index = 0; index < count - 1; index++) {
-      hand(state.players[index], ['jab', 'jab', 'signature', 'rattle']);
-      const last = `p${count}`;
-      state = play(state, 'jab', last);
-      state = play(state, 'jab', last);
-      state = play(state, 'signature', last);
-    }
-    const victim = state.players[count - 1];
-    assert.equal(state.currentPlayerId, victim.id);
-    assert.equal(victim.eliminated, false);
-    // The duel's starting shield blocks the first jab; the limit still allows two health after it.
-    assert.equal(victim.health, 12 - 2 * (count - 1));
-    assert.equal(victim.shield, 0);
-    assert.equal(state.round, 1);
-  }
-});
-
-test('rule: a Chain card lets you play again, an ordinary card ends the turn, and three is the most', () => {
-  let state = fixture(2);
-  state.round = 2;
-  hand(state.players[0], ['jab', 'ward', 'rattle']);
-  state = play(state, 'jab', 'p2');
-  assert.deepEqual([state.currentPlayerId, state.cardsPlayed, state.playsRemaining], ['p1', 1, 1]);
-  state = play(state, 'ward');
-  assert.equal(state.currentPlayerId, 'p2', 'an ordinary card finishes the turn even inside a Chain');
-  assert.equal(state.players[0].hand.length, 1);
-  hand(state.players[1], ['jab', 'idea', 'jab', 'rattle', 'rattle']);
-  const turnId = state.turnId, revisionAtThird = state.revision + 2;
-  state = play(state, 'jab', 'p1');
-  state = play(state, 'idea');
-  assert.deepEqual([state.cardsPlayed, state.playsRemaining], [2, 1]);
-  const third = state;
-  state = play(state, 'jab', 'p1'); // The third card has Chain, but the turn is over.
-  assert.equal(state.currentPlayerId, 'p1');
-  const fourth = state.players[1].hand.find(card => card.type === 'rattle');
-  const before = structuredClone(state);
-  assert.equal(attempt(state, 'play', {cardId:fourth.id, targetId:'p1'}, {actor:{role:'player', playerId:'p2'}}).error.code, 'NOT_YOUR_TURN');
-  const stale = act(state, {role:'player', playerId:'p2'}, {gameId:state.gameId, turnId, revision:revisionAtThird + 1,
-    actionId:'fourth-card', type:'play', cardId:fourth.id, targetId:'p1'}, {randomInt:ordered});
-  assert.equal(stale.error.code, 'STALE_ACTION');
-  assert.deepEqual(state, before);
-  assert.equal(third.revision, revisionAtThird);
-});
-
-test('rule: a Chain that empties the hand simply ends the turn instead of waiting for a card that is not there', () => {
-  let state = fixture(2);
-  state.round = 2;
-  hand(state.players[0], ['jab']);
-  state = play(state, 'jab', 'p2');
-  assert.equal(state.currentPlayerId, 'p2');
-  assert.equal(state.players[0].hand.length, 0);
-  assert.equal(state.players[0].turnsTaken, 1);
-});
-
-test('rule: a knock-out does not cancel the attacker’s own shield, healing or draw', () => {
-  // Nimbus Nell still recovers 1.
-  let state = seat(fixture(3), byHero(fixture(3), 'cloud'));
-  let me = state.players[state.activeIndex];
-  me.health = 9;
-  hand(me, ['signature']);
-  state.players[0].health = 2;
-  state = play(state, 'signature', 'p1');
-  assert.equal(state.players[0].eliminated, true);
-  assert.equal(state.players.find(player => player.heroId === 'cloud').health, 10);
-  // Bramble-8 still gains its 1 shield, even when that blow wins the match.
-  state = seat(fixture(2), 1);
-  state.players[1].shield = 0;
-  hand(state.players[1], ['signature']);
-  state.players[0].health = 3;
-  state = play(state, 'signature', 'p1');
-  assert.equal(state.phase, 'finished');
-  assert.equal(state.players[1].shield, 1);
-  // Mox Cap still draws 2 and, while the match continues, keeps the Chain.
-  state = seat(fixture(4), 3);
-  hand(state.players[3], ['signature', 'rattle']);
-  state.players[0].health = 1;
-  state = play(state, 'signature', 'p1');
-  assert.equal(state.players[0].eliminated, true);
-  assert.equal(state.phase, 'playing');
-  assert.deepEqual([state.currentPlayerId, state.players[3].hand.length, state.playsRemaining], ['p4', 3, 1]);
-  assert.deepEqual(state.log.at(-1).eliminatedIds, ['p1']);
-});
-
-test('rule: a hero knocked out mid-Chain is out at once and cannot be chosen by the next card', () => {
-  let state = seat(fixture(3), 0);
-  hand(state.players[0], ['jab', 'jab', 'rattle']);
-  state.players[1].health = 1;
-  state.players[1].shield = 0;
-  state = play(state, 'jab', 'p2');
-  assert.deepEqual([state.players[1].eliminated, state.players[1].health, state.players[1].rank], [true, 0, 3]);
-  assert.equal(state.currentPlayerId, 'p1');
-  assert.deepEqual(publicView(state, 'p1').targetIds, ['p3']);
-  const card = state.players[0].hand[0];
-  assert.equal(attempt(state, 'play', {cardId:card.id, targetId:'p2'}).error.code, 'INVALID_TARGET');
-  state = play(state, 'jab', 'p3');
-  state = play(state, 'rattle', 'p3');
-  assert.equal(state.currentPlayerId, 'p3', 'the knocked-out seat is skipped');
-  assert.equal(state.players[1].turnsTaken, 0);
-});
-
-test('rule: a knocked-out hero keeps a private hand, sees it on their own phone and can no longer act', () => {
-  let state = seat(fixture(3), 0);
-  state.players[1].health = 1;
-  state = play(state, 'rattle', 'p2');
-  const held = state.players[1].hand.map(card => card.id);
-  assert.equal(held.length, 3);
-  for (const viewer of [null, 'p1', 'p3']) {
-    const json = JSON.stringify(publicView(state, viewer));
-    for (const id of held) assert.ok(!json.includes(`"${id}"`));
-  }
-  const own = publicView(state, 'p2');
-  assert.deepEqual(own.hand.map(card => card.id), held);
-  assert.deepEqual([own.legalCardIds, own.targetIds, own.canEnd], [[], [], false]);
-  assert.equal(own.players[1].handCount, 3);
-  const before = structuredClone(state);
-  assert.equal(attempt(state, 'play', {cardId:held[0], targetId:'p1'}, {actor:{role:'player', playerId:'p2'}}).error.code, 'NOT_YOUR_TURN');
-  assert.deepEqual(state, before);
-});
-
-test('rule: the storm deals 1 at lap 9 and one more every lap, to every remaining hero, through any shield', () => {
-  for (let lap = 2; lap <= 20; lap++) {
-    let state = seat(fixture(3), 2, lap - 1);
-    for (const player of state.players) { player.health = 12; player.shield = 5; }
-    hand(state.players[2], ['mend']);
-    const willDraw = state.players[0].deck[0].id;
-    state = play(state, 'mend');
-    const expected = Math.max(0, lap - 8);
-    assert.equal(state.round, lap);
-    assert.deepEqual(state.players.map(player => player.health), Array(3).fill(12 - expected), `lap ${lap}`);
-    assert.deepEqual(state.players.map(player => player.shield), expected === 12 ? [0, 0, 0] : [5, 5, 5]);
+test('rule: the storm starts on its lap, hits everyone standing harder each lap, and ignores shield and guard', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 12].map(count => tableRules('ffa', count).stormStart), [9, 6, 6, 5, 5, 4, 4, 3, 3]);
+  assert.deepEqual([2, 4, 6, 8, 9, 12].map(count => tableRules('teams', count).stormStart), [9, 7, 4, 4, 3, 3]);
+  assert.deepEqual([2, 8, 9, 12].map(count => tableRules('ffa', count).stormStep), [1, 1, 2, 2]);
+  for (const [count, mode] of [[3, 'ffa'], [12, 'ffa'], [4, 'teams'], [12, 'teams']]) {
+    const rules = tableRules(mode, count);
+    let state = dealt(cast(count), {mode});
+    while (state.round < rules.stormStart - 1) state = pass(state);
+    for (const player of state.players) Object.assign(player, {health:12, shield:3, guard:true});
     const view = publicView(state);
-    assert.deepEqual([view.stormStartsRound, view.stormDamage], [9, expected]);
-    if (lap < 20) {
-      assert.equal(view.nextStormDamage, Math.max(0, lap - 7));
-      assert.equal(state.phase, 'playing');
-      assert.ok(state.players[0].hand.some(card => card.id === willDraw), 'the storm lands, then the next player draws');
-      assert.equal(state.log.some(event => event.type === 'storm'), expected > 0);
-    } else {
-      assert.equal(state.phase, 'finished', 'a full-health table cannot survive lap 20');
-      assert.deepEqual(state.winnerIds, ['p1', 'p2', 'p3']);
+    assert.deepEqual([view.stormStartsRound, view.stormDamage, view.nextStormDamage], [rules.stormStart, 0, rules.stormStep]);
+    while (state.round < rules.stormStart) state = pass(state);
+    const first = state.log.find(entry => entry.type === 'storm');
+    assert.equal(first.damage, rules.stormStep);
+    assert.match(first.message, /Shield cannot stop it\.$/);
+    assert.deepEqual(state.players.map(player => [player.health, player.shield, player.guard]), Array(count).fill([12 - rules.stormStep, 3, true]));
+    while (state.round < rules.stormStart + 1) state = pass(state);
+    assert.deepEqual(state.players.map(player => player.health), Array(count).fill(12 - 3 * rules.stormStep), 'the second storm hits twice as hard');
+    assert.equal(publicView(state).stormDamage, 2 * rules.stormStep);
+  }
+});
+
+test('rule: if the storm knocks out everyone left, whoever went in with the most health wins; equal health shares the win', () => {
+  const ready = healths => {
+    let state = dealt(cast(3));
+    while (state.round < 5) state = pass(state);
+    state = structuredClone(state);
+    state.lapTurns = state.lapLength - 1;
+    state.players.forEach((player, index) => Object.assign(player, healths[index] ? {health:healths[index]} : {health:0, eliminated:true, rank:3, eliminatedRound:2}));
+    if (state.players[state.activeIndex].eliminated) {
+      state.activeIndex = state.players.findIndex(player => !player.eliminated);
+      state.currentPlayerId = state.players[state.activeIndex].id;
     }
+    return state;
+  };
+  const single = pass(ready([1, 1, 0]));
+  assert.deepEqual([single.phase, single.finishReason, single.winnerIds.length], ['finished', 'storm-draw', 2]);
+  assert.match(single.latestEvent.message, /share the win after the final storm/);
+  assert.deepEqual(publicView(single).results.map(row => row.rank), [1, 1, 3]);
+  let four = dealt(cast(4));
+  while (four.round < 6) four = pass(four);
+  four = structuredClone(four);
+  four.round = 7;
+  four.lapTurns = four.lapLength - 1;
+  four.players.forEach((player, index) => { player.health = [3, 2, 3, 1][index]; });
+  const end = pass(four);
+  assert.equal(end.phase, 'finished', 'a storm of 3 clears the table');
+  assert.equal(end.finishReason, 'storm-draw');
+  assert.deepEqual(end.winnerIds.sort(), [four.players[0].id, four.players[2].id].sort(), 'the two who went in with most health share it');
+  assert.deepEqual(publicView(end).results.map(row => row.rank), [1, 1, 3, 3]);
+  four.players[0].health = 4;
+  const sole = pass(four);
+  assert.deepEqual([sole.phase, sole.finishReason, sole.winnerIds], ['finished', 'last-standing', [four.players[0].id]], 'the one survivor of a storm wins outright');
+  four.players[0].health = 3;
+  four.players[2].health = 2;
+  const one = pass(four);
+  assert.deepEqual([one.finishReason, one.winnerIds], ['storm-last', [four.players[0].id]]);
+  assert.deepEqual(publicView(one).results.map(row => row.rank), [1, 2, 2, 2]);
+});
+
+test('rule: a knockout is immediate, the knocked-out are skipped, and places follow the order people fell', () => {
+  let state = stage(dealt(['lantern', 'troll', 'slime', 'ghost']), 'lantern', ['lunge', 'rattle']);
+  const victim = state.players[(state.activeIndex + 1) % 4];
+  victim.health = 3;
+  state = play(state, 'lunge', victim.id);
+  const fallen = state.players.find(player => player.id === victim.id);
+  assert.deepEqual([fallen.eliminated, fallen.health, fallen.rank, fallen.eliminatedRound], [true, 0, 4, 2]);
+  assert.deepEqual(lastPlay(state).eliminatedIds, [victim.id]);
+  assert.match(lastPlay(state).message, /is knocked out!$/);
+  assert.notEqual(state.currentPlayerId, victim.id, 'their turn is skipped');
+  assert.equal(publicView(state, victim.id).legalCardIds.length, 0);
+  assert.equal(publicView(state, victim.id).hand.length, fallen.hand.length, 'they can still look at their cards');
+  for (let turn = 0; turn < 6; turn++) { assert.notEqual(state.currentPlayerId, victim.id); state = pass(state); }
+  // Two neighbours fall to one both-sides hit and share a place.
+  const sides = cardWith('hitSides');
+  let both = stage(dealt([sides.characterId, ...others(sides.characterId), 'wizard'].slice(0, 4)), sides.characterId, [sides.key, 'rattle']);
+  const index = both.activeIndex;
+  for (const offset of [1, 3]) both.players[(index + offset) % 4].health = 1;
+  both = play(both, sides.key);
+  assert.deepEqual([1, 3].map(offset => both.players[(index + offset) % 4].rank), [3, 3], 'they share third place');
+  assert.equal(both.phase, 'playing');
+  const last = both.players[(index + 2) % 4];
+  let end = stage(both, sides.characterId, ['rattle']);
+  end.players.find(player => player.id === last.id).health = 2;
+  end = play(end, 'rattle', last.id);
+  assert.deepEqual([end.phase, end.finishReason, end.winnerIds], ['finished', 'last-standing', [both.players[index].id]]);
+  assert.deepEqual(publicView(end).results.map(row => row.rank), [1, 2, 3, 3]);
+  assert.equal(refused(end, 'play', {cardId:'x', turnId:end.turnId}, {actor:asPlayer(end.winnerIds[0])}), 'GAME_FINISHED');
+  assert.equal(refused(end, 'pass', {}, {actor:HOST, allowDisconnectedPass:true}), 'GAME_FINISHED');
+});
+
+test('team battle: seats and turns alternate between the sides, and a side with fewer characters left has each of them act more often', () => {
+  for (const count of [4, 6, 8, 12]) for (let seed = 1; seed <= 6; seed++) {
+    const state = createGame({gameId:'teams', players:roster(count), mode:'teams', pick:false}, {randomInt:random(seed)});
+    assert.deepEqual(state.players.map(player => player.side), Array.from({length:count}, (_, index) => state.players[index % 2].side), 'seats alternate');
+    assert.notEqual(state.players[0].side, state.players[1].side);
+    const second = state.players[1].side;
+    assert.deepEqual(state.players.map(player => player.shield), state.players.map(player => player.side === second ? tableRules('teams', count).secondShield : 0),
+      'the side that moves second starts with its stated shield');
+    let next = state;
+    const turns = [];
+    for (let turn = 0; turn < count * 2; turn++) { turns.push(next.players[next.activeIndex]); next = pass(next); }
+    assert.deepEqual(turns.map(player => player.side), turns.map((_, index) => turns[index % 2].side), 'turns alternate');
+    assert.deepEqual(turns.slice(0, count).map(player => player.id), state.players.map(player => player.id), 'the first lap goes round the table');
+    assert.equal(next.round, 2, 'lap one is a turn for everyone; lap two is one turn longer');
   }
+  let state = stage(dealt(['lantern', 'troll', 'brass', 'slime'], {mode:'teams'}), 'lantern', ['rattle']);
+  Object.assign(seat(state, 'brass'), {health:0, eliminated:true, rank:2});
+  const sequence = [];
+  for (let turn = 0; turn < 8; turn++) { sequence.push(state.players[state.activeIndex].characterId); state = pass(state); }
+  assert.equal(sequence.filter(id => id === 'lantern').length, 4, 'the last Hero takes every Heroes turn');
+  assert.deepEqual([sequence.filter(id => id === 'troll').length, sequence.filter(id => id === 'slime').length], [2, 2]);
+  assert.equal(sequence.includes('brass'), false);
 });
 
-test('rule: passing a knocked-out starting seat still begins the next lap and its storm', () => {
-  let state = seat(fixture(3), 2, 8);
-  state.players[0].health = 0;
-  state.players[0].eliminated = true;
-  state.players[0].rank = 3;
-  hand(state.players[2], ['mend']);
-  state = play(state, 'mend');
-  assert.equal(state.round, 9);
-  assert.equal(state.currentPlayerId, 'p2');
-  assert.deepEqual(state.players.map(player => player.health), [0, 11, 11]);
-  const storm = state.log.find(event => event.type === 'storm');
-  assert.deepEqual(storm.effects.map(effect => effect.playerId), ['p2', 'p3']);
-});
-
-test('rule: places use competition ranking, with the same place for heroes who fall to one storm', () => {
-  // 1, 2, 3, 3: two heroes fall together in a storm, then a card decides the last two.
-  let state = seat(fixture(4), 3, 8);
-  state.players.forEach((player, index) => { player.health = index < 2 ? 1 : 6; });
-  hand(state.players[3], ['mend']);
-  state = play(state, 'mend');
-  assert.deepEqual(state.players.map(player => player.rank), [3, 3, null, null]);
-  state.players[3].health = 1;
-  hand(state.players[2], ['rattle']);
-  state = play(state, 'rattle', 'p4');
-  assert.equal(state.finishReason, 'last-standing');
-  assert.deepEqual(publicView(state).results.map(row => [row.id, row.rank]), [['p3', 1], ['p4', 2], ['p1', 3], ['p2', 3]]);
-  // 1, 1, 3, 4: two card knock-outs, then the final pair fall to the same storm.
-  state = seat(fixture(4), 0, 8);
-  state.players[1].health = 1;
-  hand(state.players[0], ['rattle']);
-  state = play(state, 'rattle', 'p2');
-  state.players[3].health = 1;
-  hand(state.players[2], ['rattle']);
-  state = play(state, 'rattle', 'p4');
-  assert.equal(state.currentPlayerId, 'p1');
-  seat(state, 2, 8);
-  state.players[0].health = 1;
-  state.players[2].health = 1;
-  hand(state.players[2], ['ward']);
-  state = play(state, 'ward');
-  assert.equal(state.finishReason, 'storm-draw');
-  assert.deepEqual(state.winnerIds, ['p1', 'p3']);
-  assert.deepEqual(publicView(state).results.map(row => [row.id, row.rank]), [['p1', 1], ['p3', 1], ['p4', 3], ['p2', 4]]);
-  // 1, 2, 2: the storm leaves exactly one hero, who wins outright.
-  state = seat(fixture(3), 2, 8);
-  state.players.forEach((player, index) => { player.health = index === 0 ? 5 : 1; });
-  hand(state.players[2], ['ward']);
-  state = play(state, 'ward');
-  assert.deepEqual([state.phase, state.finishReason], ['finished', 'last-standing']);
-  assert.deepEqual(state.winnerIds, ['p1']);
-  assert.deepEqual(publicView(state).results.map(row => row.rank), [1, 2, 2]);
-});
-
-test('rule: the winning card ends the match at once; nothing more can be played, ended or passed', () => {
-  let state = seat(fixture(2), 0);
-  hand(state.players[0], ['jab', 'rattle']);
-  state.players[1].health = 1;
-  state.players[1].shield = 0;
-  state = play(state, 'jab', 'p2');
-  assert.deepEqual([state.phase, state.finishReason, state.winnerIds], ['finished', 'last-standing', ['p1']]);
-  assert.equal(state.playsRemaining, 0);
-  const before = structuredClone(state);
-  const left = state.players[0].hand[0];
-  assert.equal(attempt(state, 'play', {cardId:left.id, targetId:'p2'}, {actor:{role:'player', playerId:'p1'}}).error.code, 'GAME_FINISHED');
-  assert.equal(attempt(state, 'end', {}, {actor:{role:'player', playerId:'p1'}}).error.code, 'GAME_FINISHED');
-  assert.equal(attempt(state, 'pass', {}, {actor:{role:'host'}, allowDisconnectedPass:true}).error.code, 'GAME_FINISHED');
-  assert.deepEqual(state, before);
-});
-
-test('rule: a TV pass in the middle of a Chain gives up the rest, keeps hand and resources and moves the lap on', () => {
-  let state = seat(fixture(2), 1, 8);
-  state.players[1].shield = 2;
-  state.players[1].health = 7;
-  hand(state.players[1], ['jab', 'rattle', 'ward']);
-  state = play(state, 'jab', 'p1');
-  const held = state.players[1].hand.map(card => card.id);
-  state = move(state, 'pass', {}, {actor:{role:'host'}, allowDisconnectedPass:true});
-  assert.deepEqual(state.players[1].hand.map(card => card.id), held);
-  assert.deepEqual([state.round, state.currentPlayerId], [9, 'p1']);
-  assert.deepEqual([state.players[1].health, state.players[1].shield], [6, 2], 'only the lap 9 storm touched the passed hero');
-  assert.ok(state.log.some(event => event.type === 'passed' && event.reason === 'disconnected'));
-});
-
-test('rule: illegal requests of every kind are refused without changing anything', () => {
-  let state = seat(fixture(3), 0);
-  hand(state.players[0], ['rattle', 'ward', 'jab']);
-  const [rattle, ward] = state.players[0].hand;
-  const before = structuredClone(state);
-  const me = {role:'player', playerId:'p1'};
-  const cases = [
-    ['NOT_YOUR_TURN', {role:'player', playerId:'p2'}, {type:'play', cardId:state.players[1].hand[0].id, targetId:'p1'}],
-    ['NOT_YOUR_TURN', {role:'host'}, {type:'play', cardId:rattle.id, targetId:'p2'}],
-    ['FORBIDDEN', {role:'player', playerId:'p9'}, {type:'play', cardId:rattle.id, targetId:'p2'}],
-    ['CARD_UNAVAILABLE', me, {type:'play', cardId:state.players[1].hand[0].id, targetId:'p2'}],
-    ['CARD_UNAVAILABLE', me, {type:'play', cardId:state.players[0].deck[0].id, targetId:'p2'}],
-    ['CARD_UNAVAILABLE', me, {type:'play'}],
-    ['INVALID_TARGET', me, {type:'play', cardId:rattle.id, targetId:'p1'}],
-    ['INVALID_TARGET', me, {type:'play', cardId:rattle.id}],
-    ['INVALID_TARGET', me, {type:'play', cardId:rattle.id, targetId:{id:'p2'}}],
-    ['INVALID_TARGET', me, {type:'play', cardId:ward.id, targetId:'p2'}],
-    ['PLAY_REQUIRED', me, {type:'end'}],
-    ['FORBIDDEN', me, {type:'pass'}],
-    ['PLAYER_CONNECTED', {role:'host'}, {type:'pass'}],
-    ['INVALID_ACTION', me, {type:'draw'}],
-  ];
-  for (const [code, actor, extra] of cases) {
-    const result = act(state, actor, command(state, extra.type, extra), {randomInt:ordered});
-    assert.equal(result.ok, false);
-    assert.equal(result.error.code, code, JSON.stringify(extra));
-    assert.equal(result.state, state);
-    assert.deepEqual(state, before);
-  }
-});
-
-// A second, deliberately plain reading of the rules. It predicts what each
-// accepted move must do from the state before it, and every move of many
-// seeded games is compared with it.
-function predict(before, body) {
-  const expected = structuredClone(before.players.map(({id, health, shield, hand, eliminated}) =>
-    ({id, health, shield, cards:hand.length, eliminated})));
-  const me = expected[before.activeIndex];
-  let played = before.cardsPlayed, plays = before.playsRemaining, turnOver = body.type !== 'play';
-  if (body.type === 'play') {
-    const card = before.players[before.activeIndex].hand.find(item => item.id === body.cardId);
-    const hero = HEROES.find(item => item.id === card.heroId);
-    const rule = {
-      rattle:{attack:3}, ward:{shield:2}, mend:{heal:2}, idea:{draw:1, chain:true}, jab:{attack:1, chain:true},
-      signature:{lantern:{attack:4}, brass:{attack:3, emptyShield:1}, cloud:{attack:3, heal:1},
-        spore:{attack:1, draw:2, chain:true}}[hero.id],
-    }[card.type];
-    me.cards--;
-    played++;
-    if (rule.attack) {
-      const target = expected.find(player => player.id === body.targetId);
-      let damage = rule.attack;
-      const blocked = Math.min(target.shield, damage);
-      target.shield -= blocked;
-      damage -= blocked;
-      if (before.round === 1) {
-        const already = before.turnDamage.find(item => item.playerId === target.id)?.damage ?? 0;
-        damage = Math.min(damage, Math.max(0, 2 - already));
-      }
-      target.health = Math.max(0, target.health - damage);
-      if (target.health === 0) { target.eliminated = true; target.shield = 0; }
+test('team battle: uneven sides — the smaller side moves first and each of its characters starts with the stated extra health', () => {
+  for (const count of [3, 5, 7, 9, 11]) for (let seed = 1; seed <= 5; seed++) {
+    const rules = tableRules('teams', count);
+    assert.ok(rules.smallHealth > 0);
+    const state = createGame({gameId:'uneven', players:roster(count), mode:'teams', pick:false}, {randomInt:random(seed)});
+    const sizes = {heroes:state.players.filter(player => player.side === 'heroes').length};
+    sizes.monsters = count - sizes.heroes;
+    assert.equal(Math.abs(sizes.heroes - sizes.monsters), 1);
+    const small = sizes.heroes < sizes.monsters ? 'heroes' : 'monsters';
+    assert.equal(state.players[0].side, small, 'the smaller side has the first turn');
+    for (const player of state.players) {
+      assert.deepEqual([player.health, player.maxHealth, player.shield], player.side === small ? [12 + rules.smallHealth, 12 + rules.smallHealth, rules.smallShield] : [12, 12, 0]);
     }
-    if (rule.shield) me.shield = Math.min(5, me.shield + rule.shield);
-    if (rule.emptyShield && me.shield === 0) me.shield = 1;
-    if (rule.heal) me.health = Math.min(12, me.health + rule.heal);
-    if (rule.draw) me.cards = Math.min(7, me.cards + rule.draw);
-    plays = rule.chain ? plays : plays - 1;
-    turnOver = played >= 3 || plays < 1 || me.cards === 0;
+    assert.equal(publicView(state).players.find(player => player.side === small).maxHealth, 12 + rules.smallHealth, 'the TV can show the bigger health bar');
+    let next = state;
+    const sides = [];
+    for (let turn = 0; turn < count + 3; turn++) { sides.push(next.players[next.activeIndex].side); next = pass(next); }
+    assert.deepEqual(sides, sides.map((_, index) => index % 2 ? (small === 'heroes' ? 'monsters' : 'heroes') : small), 'the sides still alternate strictly');
+    invariants(next);
   }
-  const alive = () => expected.filter(player => !player.eliminated);
-  let round = before.round, activeIndex = before.activeIndex, phase = 'playing', winners = [];
-  if (alive().length === 1) { phase = 'finished'; winners = [alive()[0].id]; }
-  else if (turnOver) {
-    for (;;) {
-      activeIndex = (activeIndex + 1) % expected.length;
-      if (activeIndex === 0) {
-        round++;
-        const storm = Math.max(0, round - 8);
-        if (storm) {
-          const standing = alive();
-          for (const player of standing) {
-            player.health = Math.max(0, player.health - storm);
-            if (player.health === 0) { player.eliminated = true; player.shield = 0; }
-          }
-          if (!alive().length) { phase = 'finished'; winners = standing.map(player => player.id); break; }
-          if (alive().length === 1) { phase = 'finished'; winners = [alive()[0].id]; break; }
-        }
-      }
-      if (!expected[activeIndex].eliminated) {
-        expected[activeIndex].cards = Math.min(7, expected[activeIndex].cards + 1);
-        break;
-      }
-    }
-  }
-  return {players:expected, round, phase, winners,
-    currentPlayerId:phase === 'finished' ? null : expected[activeIndex].id,
-    cardsPlayed:phase === 'playing' && !turnOver ? played : 0};
-}
+  assert.deepEqual([4, 12].map(count => [tableRules('teams', count).smallHealth, tableRules('ffa', count + 1).smallHealth]), [[0, 0], [0, 0]]);
+});
 
-test('every move of 600 seeded games matches an independent reading of the rules, at 2, 3 and 4 players', () => {
-  const lengths = {2:[], 3:[], 4:[]};
-  for (const count of [2, 3, 4]) for (let seed = 1; seed <= 200; seed++) {
-    const rng = random(seed * 2654435761 + count);
-    let state = createGame({gameId:`audit-${count}-${seed}`, players:roster(count)}, {randomInt:rng});
+test('team battle: the side with a character still standing wins together; a storm that clears both sides goes to the healthier side or is drawn', () => {
+  let state = stage(dealt(['lantern', 'troll', 'brass', 'slime'], {mode:'teams'}), 'lantern', ['lunge', 'rattle']);
+  Object.assign(seat(state, 'slime'), {health:0, eliminated:true, rank:2});
+  seat(state, 'troll').health = 4;
+  Object.assign(seat(state, 'brass'), {health:0, eliminated:true, rank:2});
+  const won = play(state, 'lunge', seat(state, 'troll').id);
+  assert.deepEqual([won.phase, won.finishReason, won.winningSide], ['finished', 'last-side', 'heroes']);
+  assert.deepEqual(won.winnerIds.sort(), [seat(state, 'lantern').id, seat(state, 'brass').id].sort(), 'a knocked-out teammate still wins with their side');
+  assert.equal(won.latestEvent.message, 'The Heroes win Relic Riot!');
+  const view = publicView(won);
+  assert.deepEqual(view.results.map(row => [row.side, row.rank]), [['heroes', 1], ['heroes', 1], ['monsters', 2], ['monsters', 2]]);
+  assert.equal(view.winningSide, 'heroes');
+  const stormy = healths => {
+    let table = dealt(['lantern', 'troll', 'brass', 'slime'], {mode:'teams'});
+    while (table.round < 8) table = pass(table);
+    table = structuredClone(table);
+    table.lapTurns = table.lapLength - 1;
+    for (const [id, health] of Object.entries(healths)) seat(table, id).health = health;
+    return pass(table);
+  };
+  const healthier = stormy({lantern:2, brass:1, troll:1, slime:1});
+  assert.deepEqual([healthier.phase, healthier.finishReason, healthier.winningSide], ['finished', 'storm-last', 'heroes']);
+  const level = stormy({lantern:2, brass:1, troll:1, slime:2});
+  assert.deepEqual([level.phase, level.finishReason, level.winningSide, level.winnerIds.length], ['finished', 'storm-draw', null, 4]);
+  assert.match(level.latestEvent.message, /It is a draw\.$/);
+  assert.deepEqual(publicView(level).results.map(row => row.rank), [1, 1, 1, 1]);
+});
+
+test('whole seeded games at every table from 2 to 12, both modes: every card accounted for, limits kept, nobody out before a first turn, and a finish', () => {
+  for (const mode of MODES) for (let count = 2; count <= 12; count++) for (let seed = 1; seed <= 4; seed++) {
+    const rules = random(seed * 977 + count * 31 + (mode === 'teams' ? 5 : 0)), mind = random(seed + count);
+    let state = createGame({gameId:`whole-${count}`, players:roster(count), mode, pick:false}, {randomInt:rules});
     let actions = 0;
     while (state.phase === 'playing') {
-      assert.ok(++actions <= 400, 'a game always ends');
-      const view = publicView(state, state.currentPlayerId);
-      // Mostly play; sometimes decline a Chain; sometimes the TV passes the turn.
-      const roll = rng(20);
-      let type = 'play', extra = {}, options = {randomInt:rng};
-      if (roll === 0) { type = 'pass'; options = {randomInt:rng, actor:{role:'host'}, allowDisconnectedPass:true}; }
-      else if (roll <= 3 && view.canEnd) type = 'end';
-      else {
-        const card = view.hand[rng(view.hand.length)];
-        extra = {cardId:card.id, ...(card.requiresTarget ? {targetId:view.targetIds[rng(view.targetIds.length)]} : {})};
-      }
-      const expected = predict(state, {type, ...extra});
-      const next = move(state, type, extra, options);
-      assert.deepEqual(next.players.map(({id, health, shield, hand, eliminated}) => ({id, health, shield, cards:hand.length, eliminated})),
-        expected.players, `${count} seats, seed ${seed}, action ${actions} (${type})`);
-      assert.equal(next.round, expected.round);
-      assert.equal(next.phase, expected.phase);
-      if (expected.phase === 'finished') assert.deepEqual([...next.winnerIds].sort(), [...expected.winners].sort());
-      else {
-        assert.equal(next.currentPlayerId, expected.currentPlayerId);
-        assert.equal(next.cardsPlayed, expected.cardsPlayed);
-        const active = publicView(next, next.currentPlayerId);
-        assert.equal(active.legalCardIds.length, active.hand.length, 'the active hero always has a card to play');
-        assert.ok(active.hand.length >= 1 && active.targetIds.length >= 1);
-      }
-      for (const player of next.players) {
-        assert.deepEqual([...player.hand, ...player.deck, ...player.discard].map(card => card.id).sort(),
-          createDeck(player.heroId).map(card => card.id).sort(), 'no card is ever lost or copied');
-      }
-      state = next;
+      assert.ok(++actions < 1500, 'the game ends');
+      const active = state.players[state.activeIndex];
+      const view = publicView(state, active.id);
+      const moves = movesFor(state);
+      assert.deepEqual(view.targetIds, moves.targetIds);
+      assert.ok(view.targetIds.every(id => !state.players.find(player => player.id === id).eliminated && id !== active.id));
+      if (mode === 'teams') assert.ok(view.targetIds.every(id => state.players.find(player => player.id === id).side !== active.side));
+      const {cardId, targetId} = chooseMove(state, mind);
+      state = move(state, 'play', {cardId, ...(targetId ? {targetId} : {})}, {randomInt:rules});
+      invariants(state);
+      for (const player of state.players) if (player.eliminated) assert.ok(player.turnsTaken > 0, 'nobody is knocked out before their first turn');
     }
-    assert.ok(state.round <= 20);
-    const ranks = publicView(state).results.map(row => row.rank);
-    // Competition ranking: each place is one more than the number of heroes placed above it.
-    ranks.forEach((rank, index) => assert.equal(rank, ranks.filter(other => other < rank).length + 1, `ranks ${ranks} at ${index}`));
-    assert.equal(ranks.filter(rank => rank === 1).length, state.winnerIds.length);
-    lengths[count].push(state.turnNumber);
+    assert.equal(state.phase, 'finished');
+    assert.ok(state.winnerIds.length >= 1);
+    const results = publicView(state).results;
+    assert.equal(results.length, count);
+    assert.ok(results.every(row => Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= count));
+    assert.deepEqual(results.filter(row => row.rank === 1).map(row => row.id).sort(), [...state.winnerIds].sort());
+    if (mode === 'teams' && state.winningSide) assert.ok(results.every(row => (row.rank === 1) === (row.side === state.winningSide)));
   }
-  for (const count of [2, 3, 4]) assert.equal(lengths[count].length, 200);
+});
+
+test('the rules document lists every character, deck and card exactly as the engine plays them', () => {
+  const doc = readFileSync(new URL('../docs/RELIC_RIOT_RULES_2026-12-02.md', import.meta.url), 'utf8');
+  assert.match(doc, /Rules version:\*\* `original-2026-12-02`/);
+  const shared = {rattle:'Relic Rattle', jab:'Quick Jab', ward:'Pocket Ward', mend:'Campfire Snack', idea:'Bright Idea', bash:'Shield Bash', swipe:'Cheeky Swipe'};
+  for (const item of CHARACTERS) {
+    assert.ok(doc.includes(`### ${item.name} — ${item.title}`), `${item.name} has a section`);
+    for (const line of [item.style, item.description, item.reason, item.limit]) assert.ok(doc.includes(line), `${item.name}: “${line}”`);
+    for (const card of item.own) assert.ok(doc.includes(`| ${card.copies} | **${card.label}** | ${card.text} |`), `${card.label} is listed with its copies and sentence`);
+    const mix = Object.entries(shared).filter(([key]) => item.mix[key]).map(([key, label]) => `${item.mix[key]} ${label}`).join(', ');
+    assert.ok(doc.includes(`Icon cards (18): ${mix}.`), `${item.name}’s icon cards: ${mix}`);
+  }
+  for (const id of createDeck('lantern').filter(id => !cardView(id).power)) assert.ok(doc.includes(cardView(id).description), `icon card sentence: ${cardView(id).description}`);
 });

@@ -5,12 +5,15 @@
 //   - a 1280x720 TV and a 1920x1080 TV;
 //   - phone A at 320x568 and turned to 568x320: the seat with the special job where a game has one
 //     (bluffer, vampire, driver, artist, clue-giver, guesser, the player whose turn it is);
-//   - phone B at 320x568 and turned to 844x390: an ordinary seat.
-// The 720p TV is captured a second time after a remote key press, when its controls and the focus ring show.
+//   - phone B at 320x568 and turned to 844x390: an ordinary seat;
+//   - phone C at 390x844: the captain's seat where it is free, otherwise the next free seat.
+// The 720p TV is captured a second time after a remote key press, when its controls and the focus ring show;
+// on a finale that capture also checks the host bar does not cover the winner (inspectCovered).
 //
 // Each capture runs the shared checks in screen-checks.mjs: sideways scrolling, controls or headings off the
 // screen, cut-off text, overlapping TV controls, text too small to read, phone buttons too short for a thumb,
-// and a TV control that takes focus without showing it.
+// a TV control that takes focus without showing it, and content scrolled out of sight inside a panel. Findings
+// listed in screen-allowances.mjs (each with its reason) are counted but do not fail the run.
 //
 // Screenshots and manifest.json go to browser-screenshots/party-phases/ for review by eye. Nothing secret is
 // forced onto the TV: the script only does what players and the host can do.
@@ -19,6 +22,9 @@
 //   node scripts/screen-phases-party-browser.mjs bluff bank     play only these
 //   --sheets   also build one contact sheet per game and screen size
 //   --jobs=3   games played at once (default 3)
+//   --players=12  seat this many players (checked: relicriot at 12; the Bloodmoon driver plays 6)
+//   --no-motion / --motion-only   skip, or run only, the title-card pass with motion allowed
+//   --verbose  print each room's code and host key, to open a room by hand afterwards
 import assert from 'node:assert/strict';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';

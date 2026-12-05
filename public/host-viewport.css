@@ -375,3 +375,21 @@
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame { overflow: hidden; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame canvas { max-height: 36dvh; }
 }
+
+/* 5 December 2026 screen review: question-game finales at 720p. The left column (headline, winner, tie note,
+   buttons, question review) was 13px to 47px taller than the panel, and in Board Race 267px: its team cards sat
+   above the buttons, so Replay and Choose another game were off the bottom and a remote press scrolled the
+   winner away. Board Race's team cards now follow the buttons like every other game's team scores (the heading
+   already names the winning team, so its banner gives way to them), and on a short TV the headline and the tie
+   note are a little smaller. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .game.host-screen[data-phase="finished"] .results > .board-teams { order: 2; }
+  .game.host-screen[data-phase="finished"] .results:has(> .board-teams) > .results-winner-banner { display: none; }
+  /* Power-ups left unused once the race is over no longer matter; the phones' results still list them. */
+  .game.host-screen[data-phase="finished"] .results > .board-teams .team-powers { display: none; }
+}
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 800px) {
+  body.playing .game.host-screen[data-phase="finished"] .results > h1 { font-size: clamp(2rem, 6dvh, 3.4rem); margin-block: 0 .2em; }
+  body.playing .game.host-screen[data-phase="finished"] .results > p.status { font-size: clamp(16px, 2.3dvh, 20px); margin-block: .3em; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .review-details { margin-block: .4em 0; }
+}

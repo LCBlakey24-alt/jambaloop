@@ -121,6 +121,25 @@ test('Rare Find reveal and Debate finale: TV lists use the room they have instea
   assert.equal(declaration(debate, 'display'), 'grid', 'standings in columns on the TV');
 });
 
+test('Question games: readable TV reveals, thumb-sized source links and finales that fit a 720p TV', () => {
+  const soClose = cssRules(read('public/so-close.css')).filter(rule => /min-width:\s*900px/.test(rule.media) && (rule.selector.startsWith('.game.host-screen') || rule.selector.startsWith('body.playing .game.host-screen')));
+  for (const part of ['so-close-reveal-head .eyebrow', 'so-close-static-guesses', '.so-close-broadcast) .question-source', 'so-close-reveal-actions .button']) {
+    const rule = soClose.find(item => item.selector.includes(part));
+    assert.match(declaration(rule, 'font-size'), /^clamp\(16px/, part + ' keeps the 16px TV floor');
+  }
+  const source = cssRules(read('public/game-journey.css')).find(rule => rule.selector === '.game.player-only .question-source');
+  assert.equal(declaration(source, 'min-height'), '44px');
+  const finale = cssRules(read('public/host-viewport.css'));
+  assert.ok(finale.some(rule => rule.selector.endsWith('.results > .board-teams') && declaration(rule, 'order') === '2'), 'Board Race team cards follow the buttons');
+  assert.ok(finale.some(rule => rule.selector.includes(':has(> .board-teams) > .results-winner-banner') && declaration(rule, 'display') === 'none'));
+  const short = finale.find(rule => /max-height:\s*800px/.test(rule.media) && rule.selector.endsWith('.results > h1'));
+  assert.match(declaration(short, 'font-size'), /6dvh/);
+  const board = cssRules(read('public/game-show-batch-2.css'));
+  assert.ok(board.some(rule => rule.selector.endsWith('.question-panel > .roll-recap') && declaration(rule, 'position') === 'absolute'), 'the roll card shares the turn line');
+  assert.ok(board.some(rule => rule.selector === '.game.player-only .board-teams.many-teams .power-chip' && declaration(rule, 'font-size') === '11px'));
+  assert.match(read('public/live-art/controller.css'), /\.race-driver-view\) \.race-power small \{ font-size: 11px;/);
+});
+
 test('Bloodmoon village: the ring stays inside the map and the fire count is one compact line', () => {
   const tv = cssRules(read('public/bloodmoon.css')).filter(rule => /min-width:\s*761px/.test(rule.media) && rule.selector.includes('[data-mode="bloodmoon"] .blood-village'));
   const rings = tv.filter(rule => rule.selector.endsWith(' ul') && declaration(rule, 'inset'));

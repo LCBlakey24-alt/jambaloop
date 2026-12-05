@@ -120,3 +120,12 @@ test('Rare Find reveal and Debate finale: TV lists use the room they have instea
   const debate = cssRules(read('public/game-identities.css')).find(rule => rule.selector === '.host-screen .debate-stage > ol');
   assert.equal(declaration(debate, 'display'), 'grid', 'standings in columns on the TV');
 });
+
+test('Bloodmoon village: the ring stays inside the map and the fire count is one compact line', () => {
+  const tv = cssRules(read('public/bloodmoon.css')).filter(rule => /min-width:\s*761px/.test(rule.media) && rule.selector.includes('[data-mode="bloodmoon"] .blood-village'));
+  const rings = tv.filter(rule => rule.selector.endsWith(' ul') && declaration(rule, 'inset'));
+  assert.ok(rings.length >= 2, 'small and medium rings are inset from the frame');
+  assert.ok(rings.every(rule => !/\[data-long-names\]\) ul$/.test(rule.selector) || /:not\(\[data-long-names\]\)/.test(rule.selector)), 'the large named grid keeps its own layout');
+  const fire = tv.find(rule => /\.blood-green:not\(:has\(\.blood-news, \.blood-talk\)\)$/.test(rule.selector));
+  assert.equal(declaration(fire, 'display'), 'flex', 'the count sits beside the fire, not under it');
+});

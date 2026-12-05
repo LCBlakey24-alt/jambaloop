@@ -5268,11 +5268,6 @@
   "loudness": -15.3,
   "seconds": 3.45
  },
- "duo/relicriot.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.5,
-  "seconds": 19.67
- },
  "duo/skip-4.mp3": {
   "tempo": 1.08,
   "loudness": -15.6,
@@ -17062,5 +17057,10 @@
   "tempo": 1.08,
   "loudness": -15.4,
   "seconds": 2.77
+ },
+ "duo/relicriot.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 23.07
  }
 }

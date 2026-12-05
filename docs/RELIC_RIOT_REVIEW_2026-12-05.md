@@ -1,6 +1,6 @@
 # Relic Riot review — 5 December 2026
 
-**Status:** built and tested on the review branch `work/relic-riot-2`. **Not merged, not deployed, not playtested by a real group.** The rules this review measures are [RELIC_RIOT_RULES_2026-12-05.md](RELIC_RIOT_RULES_2026-12-05.md) (rules version `original-2026-12-05`). It follows the owner's 1 December direction in [the character and art plan](RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md).
+**Status:** built and tested; in review as [PR #212](https://github.com/LCBlakey24-alt/jambaloop/pull/212). **Not merged, not deployed, not playtested by a real group.** The rules this review measures are [RELIC_RIOT_RULES_2026-12-05.md](RELIC_RIOT_RULES_2026-12-05.md) (rules version `original-2026-12-05`). It follows the owner's 1 December direction in [the character and art plan](RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md).
 
 Relic Riot is original. No decks, card names, card counts, effects, characters, wording or art were taken from any commercial card game, and no commercial rulebook was opened.
 
@@ -11,7 +11,7 @@ Statuses, kept apart:
 | Rules written | Done, in the rules document above |
 | Engine and privacy tests | Done and passing (see "What was verified") |
 | UI checked in real browsers | Done: Chromium, TV and phone sizes, every phase listed below |
-| Reviewed PR | **None.** The branch was not pushed and no PR was opened |
+| Reviewed PR | [#212](https://github.com/LCBlakey24-alt/jambaloop/pull/212), open |
 | Deployed | **No** |
 | Real-group playtest | **No** |
 

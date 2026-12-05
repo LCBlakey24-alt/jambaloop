@@ -64,6 +64,8 @@ import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from 
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
+import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
+import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes, defaultPlayStyle} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
@@ -231,6 +233,32 @@ const carouselScreen = matchMedia('(min-width: 1000px) and (min-height: 600px)')
 let homeTab = 'games';
 let tvFocus = false;
 let partyReply = '';
+// An unsent reply survives a reload (owner, 5 December 2026). The phone keeps its half-typed reply in this tab's
+// sessionStorage, keyed by room, round and prompt, and nowhere else: it is never sent until the player sends it.
+// It is cleared when sent and whenever the round or prompt is no longer the one it was typed for. Storage can be
+// blocked or full: every access is guarded, and without it the reply simply lives in memory as before.
+const replyDraftStore = 'jambaloop-reply-draft';
+function keepReplyDraft(s, text) {
+  const key = session && !session.host ? replyDraftKey(session.code, s) : undefined;
+  if (!key) return;
+  if (!text) { dropReplyDraft(); return; }
+  try { sessionStorage.setItem(replyDraftStore, JSON.stringify({ key, text })); } catch { /* Blocked or full: memory only. */ }
+}
+function dropReplyDraft() {
+  try { sessionStorage.removeItem(replyDraftStore); } catch { /* Nothing was kept. */ }
+}
+// Called with every room update on a phone: bring back a reply typed before a reload, or drop one that no
+// longer belongs to this round and prompt (or has been sent).
+function syncReplyDraft(s) {
+  if (!session || session.host) return;
+  const key = replyDraftKey(session.code, s);
+  if (!key || s.party.wrote || s.party.answered) { dropReplyDraft(); return; }
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(replyDraftStore) ?? 'null'); } catch { return; }
+  if (!saved) return;
+  if (saved.key !== key || typeof saved.text !== 'string') { dropReplyDraft(); return; }
+  if (!partyReply) partyReply = saved.text.slice(0, 100);
+}
 let joinAvatar;
 // The running QR scan, if any.
 let stopScan;
@@ -1146,7 +1174,7 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'bluff-form') {
     event.preventDefault();
-    await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'));
+    if (await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'))) dropReplyDraft();
     return;
   }
   if (form.id === 'captain-form') {
@@ -1426,6 +1454,7 @@ function render(s) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
     body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
+      + typingProgress(s, host)
       + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
@@ -1494,7 +1523,7 @@ function render(s) {
       ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (host && s.privateQuestions) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
@@ -1528,11 +1557,12 @@ function render(s) {
         : '<span class="player-timer" aria-label="Time remaining"><span class="player-timer-label">TIME LEFT</span><span class="timer" id="timer"></span></span>'
       : '';
     const knockoutNote = s.knockoutNote === 'spared' ? 'That would have knocked everyone out, so nobody is out.' : s.knockoutNote === 'noguess' ? 'Nobody guessed. The decider is played again.' : '';
-    const lifeInfo = knockout ? `${s.decider ? '<p class="knockout-decider" role="status"><strong>THE DECIDER</strong> Closest guess wins the game</p>' : ''}${knockoutNote ? `<p class="knockout-decider is-note" role="status">${knockoutNote}</p>` : ''}${host && s.deciderBoard?.length ? `<ol class="decider-board" aria-label="The finalists' guesses, furthest first">${s.deciderBoard.map((row, place) => `<li style="--place:${place}"${row.winner ? ' data-winner' : ''}>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>${formatNumber(row.guess)}</b><small>${row.gap === 0 ? 'exactly right' : 'off by ' + formatNumber(row.gap)}${row.winner ? ' · WINNER' : ''}</small></li>`).join('')}</ol>` : ''}<p class="life-info">${host ? s.remaining + ' still in' : phoneHearts(s) + (s.knockedOut ? 'Knocked out!' : eliminated ? 'Out of lives · Spectating' : lifeLabel(s.player.lives) + ' left')}</p>` : '';
+    const lifeInfo = knockout ? `${s.decider ? '<p class="knockout-decider" role="status"><strong>THE DECIDER</strong> Closest guess wins the game</p>' : ''}${knockoutNote ? `<p class="knockout-decider is-note" role="status">${knockoutNote}</p>` : ''}${revealed ? host ? freeMissTvNote(s.freeMisses?.map(row => row.name), escape) : s.freeMiss ? freeMissPhoneNote() : '' : ''}${host && s.deciderBoard?.length ? `<ol class="decider-board" aria-label="The finalists' guesses, furthest first">${s.deciderBoard.map((row, place) => `<li style="--place:${place}"${row.winner ? ' data-winner' : ''}>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>${formatNumber(row.guess)}</b><small>${row.gap === 0 ? 'exactly right' : 'off by ' + formatNumber(row.gap)}${row.winner ? ' · WINNER' : ''}</small></li>`).join('')}</ol>` : ''}<p class="life-info">${host ? s.remaining + ' still in' : phoneHearts(s) + (s.knockedOut ? 'Knocked out!' : eliminated ? 'Out of lives · Spectating' : lifeLabel(s.player.lives) + ' left')}</p>` : '';
     const openEstimate = isEstimateShow(s.mode) && !revealed && !locked && !sending && !eliminated;
     const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? 'Answer locked in. Waiting for the reveal…' : sending ? 'Sending your answer…' : s.ends ? 'Tap your answer before time runs out.' : 'Choose an answer to lock it in.';
     const revealStatus = won ? (question.type === 'estimate' ? 'Closest guess!' : 'Correct!')
         + (showLiveScores && s.earned ? ` +${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : '')
+      : s.freeMiss ? 'Away — free miss used. Nothing lost this time.'
       : knockout ? eliminated ? 'You’re out of lives.' : 'You lost a life.'
       : locked ? question.type === 'estimate' ? 'Another guess was closer.' : 'Incorrect.' : 'Question closed.';
     const response = host && !revealed
@@ -1987,6 +2017,7 @@ function receive(next, current) {
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
+  syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
   const browsed = Boolean(state?.picker && next.picker && state.picker.mode !== next.picker.mode);
@@ -2023,7 +2054,8 @@ function receive(next, current) {
   if(next.mode==='sketch'&&raceStable.party){
     raceStable.party={...raceStable.party,strokes:undefined};
   }
-  const nextSignature = JSON.stringify({ ...raceStable, raceSignature, lobbyStatus,
+  // A phone that may be typing a reply is not redrawn when someone else replies (typing-progress.js).
+  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host), raceSignature, lobbyStatus,
     prediction: next.phase === 'ready' && current.host ? undefined : next.prediction });
   if (signature !== nextSignature) {
     signature = nextSignature;
@@ -2056,6 +2088,7 @@ function receive(next, current) {
     responseProgress.value = next.answered;
   }
   updatePresence(next);
+  updateTypingProgress(app, next, current.host);
   if(next.mode==='sketch')paintSketchBoard(next.party);
   updateTimer();
 }
@@ -2586,7 +2619,7 @@ function setEditorNumber(editor, value) {
 }
 
 document.addEventListener('input', event => {
-  if (event.target.matches('#bluff-form textarea')) partyReply = event.target.value;
+  if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {
     renderCategories();
     return;
@@ -2838,6 +2871,7 @@ async function sendParty(data, button) {
   try {
     await api('/' + activeSession.code + '/party', { ...data, index, game }, activeSession.key);
     if (session === activeSession) await refresh();
+    return true;
   } catch (error) {
     if (session === activeSession) {
       // The room may rerender when refreshed, so show the original server

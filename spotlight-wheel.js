@@ -2,6 +2,7 @@ import {randomInt} from 'node:crypto';
 import {makeQuestions, verifiedSourceFor} from './questions.js';
 import {questionHistoryId} from './public/question-history.js';
 import {wheelCategories} from './public/game-config.js';
+import {isConnected} from './room-presence.js';
 
 // Spotlight Wheel is an original Jambaloop contestant-and-helper game.
 // The host is the broadcaster, not a contestant or expert.
@@ -22,10 +23,24 @@ export function startSpotlightGame(room,publish) {
   return startSpotlightRound(room,publish);
 }
 
-export function startSpotlightRound(room,publish) {
-  const contestantKey=room.spotlightOrder?.[room.index % room.spotlightOrder.length];
+// A contestant whose phone is away (past the reconnect grace) has their turn skipped by itself, with no score
+// change and no press from the TV (owner, 5 December 2026). Their later turns in the order stay theirs, so a
+// player who comes back rejoins the rotation. Nobody is skipped while no one else is here either: then the turn
+// waits, as it always did, rather than the whole game running out on an empty room.
+const awayFromTurn=(room,key)=>!isConnected(room,key) && [...room.players.keys()].some(other=>other!==key&&isConnected(room,other));
+
+export function startSpotlightRound(room,publish,skipped=[]) {
+  let contestantKey=room.spotlightOrder?.[room.index % room.spotlightOrder.length];
+  while (contestantKey && room.players.has(contestantKey) && awayFromTurn(room,contestantKey)) {
+    const away=room.players.get(contestantKey);
+    skipped=[...skipped,{id:away.id,name:away.name}].slice(-6);
+    if (room.index+1>=room.count) { contestantKey=undefined; break; }
+    room.index++;
+    contestantKey=room.spotlightOrder[room.index % room.spotlightOrder.length];
+  }
   if (!contestantKey || !room.players.has(contestantKey)) {
     room.phase='finished';
+    room.party={...(room.party??{type:'spotlight'}),skipped:skipped.length?skipped:undefined};
     publish(room);
     return;
   }
@@ -34,6 +49,7 @@ export function startSpotlightRound(room,publish) {
     contestantKey,expertKey:null,category:null,question:null,
     advice:null,choice:null,points:0,expertPoints:0,
     playedCount:room.index+1,
+    skipped:skipped.length?skipped:undefined,
   };
   room.phase='spotlight-ready';
   publish(room);
@@ -41,7 +57,10 @@ export function startSpotlightRound(room,publish) {
 
 function beginSpotlightQuestion(room,publish) {
   const p=room.party;
-  const candidates=[...room.players.keys()].filter(key=>key!==p.contestantKey);
+  // Experts come from the players who are here; only if nobody else is does the draw fall back to everyone.
+  const others=[...room.players.keys()].filter(key=>key!==p.contestantKey);
+  const here=others.filter(key=>isConnected(room,key));
+  const candidates=here.length?here:others;
   const fewest=Math.min(...candidates.map(key=>room.spotlightExpertTurns.get(key)||0));
   const fair=candidates.filter(key=>(room.spotlightExpertTurns.get(key)||0)===fewest);
   p.expertKey=pick(fair);
@@ -94,6 +113,24 @@ export function advanceSpotlight(room,publish) {
     room.index++;
     return startSpotlightRound(room,publish);
   }
+}
+
+/** Called when presence changes: a contestant who has gone (past the grace) mid-turn has the turn skipped. */
+export function spotlightWhenReady(room,publish) {
+  const p=room.party;
+  if (p?.type!=='spotlight' || !['spotlight-ready','spotlight-expert','spotlight-answer'].includes(room.phase)) return false;
+  if (!awayFromTurn(room,p.contestantKey)) return false;
+  const away=room.players.get(p.contestantKey);
+  const skipped=[{id:away.id,name:away.name}];
+  if (room.index+1>=room.count) {
+    room.phase='finished';
+    room.party={...p,skipped};
+    publish(room);
+    return true;
+  }
+  room.index++;
+  startSpotlightRound(room,publish,skipped);
+  return true;
 }
 
 export function submitSpotlight(room,key,data,publish) {
@@ -150,6 +187,8 @@ export function publicSpotlight(room,key) {
     expertTurn:key===p.expertKey,
     expertSubmitted:p.advice!==null,
     contestantSubmitted:p.choice!==null,
+    // Turns skipped by themselves because that contestant's phone was away: names only, never a score.
+    skipped:p.skipped,
     advice:adviceVisible?p.advice:undefined,
     choice:answerVisible?p.choice:undefined,
     points:reveal?p.points:undefined,

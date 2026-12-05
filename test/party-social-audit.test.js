@@ -105,6 +105,11 @@ test('Shade keeps a clue-giver’s turn for later when they are briefly away, an
     for (let step = 0; step < 4; step++) advanceParty(gone, publish);
     if (gone.phase === 'shade-clue') givers.push(gone.party.giver);
   }
+  // The last press held the match for the absent clue-giver (5 December 2026, as in Hot Potato and Spot the
+  // Bluff); a deliberate second press three seconds later ends it.
+  assert.equal(gone.phase, 'shade-reveal');
+  gone.party.shortSince -= 3000;
+  advanceParty(gone, publish);
   assert.equal(gone.phase, 'finished');
   assert.equal(givers.length, 3, 'the three players who are here each gave clues');
   assert.ok(!givers.includes(away));

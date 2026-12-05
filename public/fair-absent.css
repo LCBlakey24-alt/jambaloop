@@ -1,0 +1,33 @@
+/* Fair to absent players (owner, 5 December 2026): the "Away — free miss used" line and the Spotlight Wheel note
+   for a skipped turn. Quiet, informative, and the same on every theme: an amber edge, never an alarm. */
+.free-miss-note,
+.away-skip-note {
+  margin: .4rem 0;
+  padding: .5rem .8rem;
+  border: 2px solid #ffb648;
+  border-radius: 8px;
+  background: color-mix(in srgb, #ffb648 14%, var(--panel, #1c1a1e));
+  color: var(--ink, #faf5f2);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.free-miss-note strong,
+.away-skip-note strong {
+  display: inline-block;
+  margin-right: .5em;
+  color: #ffcf85;
+  letter-spacing: .06em;
+}
+.ko-rung[data-free-miss] .ko-name::after {
+  content: " · away";
+  color: #ffcf85;
+  font-weight: 600;
+}
+/* Typing while others reply: the count under a phone's text box, updated in place (typing-progress.js). */
+.party-live-count {
+  margin: .5rem 0 0;
+  color: var(--muted, #bcb0b7);
+  font-size: .9rem;
+  text-align: center;
+}

@@ -8,7 +8,8 @@ const noop=()=>{};
 const setup=(style='points')=>({
  mode:'moreless', moreLessStyle:style, phase:'lobby',index:0,count:3,game:7,seen:new Set(),
  players:new Map(['a','b','c'].map(key=>[key,{score:0,wins:0}])),
- lastSeen:new Map(['a','b','c'].map(key=>[key,Date.now()])),liveConnections:new Map(),
+ // Every phone's live stream is open: a missed vote here is a miss, not a phone away (free miss, 5 December 2026).
+ lastSeen:new Map(['a','b','c'].map(key=>[key,Date.now()])),liveConnections:new Map(['a','b','c'].map(key=>[key,{destroyed:false,writableEnded:false}])),
 });
 const correct=question => question.options.findIndex(option => question.direction==='less'
  ? option.value===Math.min(...question.options.map(o=>o.value))

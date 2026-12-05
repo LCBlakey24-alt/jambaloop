@@ -2138,11 +2138,6 @@
   "loudness": -15.5,
   "seconds": 55.69
  },
- "duo/guide-relicriot.mp3": {
-  "tempo": 1.08,
-  "loudness": -15.4,
-  "seconds": 63.32
- },
  "duo/react-bank-banked-1.mp3": {
   "tempo": 1.08,
   "loudness": -15.5,
@@ -17062,5 +17057,10 @@
   "tempo": 1.08,
   "loudness": -15.4,
   "seconds": 23.07
+ },
+ "duo/guide-relicriot.mp3": {
+  "tempo": 1.08,
+  "loudness": -15.4,
+  "seconds": 61.83
  }
 }

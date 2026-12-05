@@ -10,7 +10,10 @@
 // --stability=auto records a take with any Poppy line at 1 (her accent holds) and the rest at 0.5.
 // A dry run lists the local character budget without contacting ElevenLabs.
 // Takes that already exist are skipped (unless --redo), and nothing starts if
-// the month's remaining characters can't cover the batch. The API key comes
+// the month's remaining characters can't cover the batch. eleven_v3 dialogue has
+// billed about 0.44 credits per script character on this account; pass
+// --credits-per-character=<rate> (at most 1) to budget at a measured rate
+// instead of one credit per character. Re-read the balance afterwards: it lags. The API key comes
 // from XI_API_KEY or a network proxy that adds it. The free plan refuses cloud
 // machines; a paid plan also carries the commercial licence.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,7 +33,7 @@ const redo = args.includes('--redo');
 const stabilityFlags = args.filter(arg => arg.startsWith('--stability='));
 const valueOf = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const unknownOption = args.find(arg => arg.startsWith('--') && arg !== '--dry-run' && arg !== '--redo' && !stabilityFlags.includes(arg)
-  && !['staged', 'pools', 'max'].some(name => arg.startsWith(`--${name}=`)));
+  && !['staged', 'pools', 'max', 'credits-per-character'].some(name => arg.startsWith(`--${name}=`)));
 if (unknownOption) throw new Error('Unknown recording option: ' + unknownOption);
 const level = stabilityFlags[0]?.slice('--stability='.length) ?? '0.5';
 if (stabilityFlags.length > 1 || !['0', '0.5', '1', 'auto'].includes(level)) throw new Error('Stability must be 0, 0.5, 1 or auto.');
@@ -39,6 +42,8 @@ const group = valueOf('staged');
 if (group !== undefined && !['family', 'afterHours'].includes(group)) throw new Error('--staged must be family or afterHours.');
 const poolFilter = valueOf('pools')?.split(',').filter(Boolean) ?? [];
 const cap = Number(valueOf('max') ?? Infinity);
+const rate = Number(valueOf('credits-per-character') ?? 1);
+if (!(rate > 0 && rate <= 1)) throw new Error('--credits-per-character must be more than 0 and at most 1.');
 const scripts = { ...duoIntros, welcome: welcomeScript, 'welcome-back': welcomeBack,
   ...Object.fromEntries(skipQuips.map((lines, index) => [`skip-${index + 1}`, lines])),
   ...reactionTakes,
@@ -76,7 +81,9 @@ if (group) {
 const keys = group ? [...stagedJobs.keys()] : wanted.length ? [...new Set(wanted)] : Object.keys(scripts);
 const jobs = group ? keys : keys.filter(key => redo || !recordings[key] || !existsSync(new URL(key + '.mp3', folder)));
 const needed = jobs.reduce((sum, key) => sum + characters(scripts[key]), 0);
+const estimate = Math.ceil(needed * rate);
 console.log(`${jobs.length} ${jobs.length === 1 ? 'take' : 'takes'}, ${needed} script characters, stability ${level}.`);
+if (rate !== 1) console.log(`Budgeted at ${rate} credits a character: about ${estimate} credits.`);
 if (dry || jobs.length === 0) process.exit(0);
 mkdirSync(folder, { recursive: true });
 const check = await fetch(api + '/user/subscription', { headers });
@@ -87,7 +94,7 @@ if (!Number.isFinite(plan.character_limit) || !Number.isFinite(plan.character_co
 }
 const left = plan.character_limit - plan.character_count;
 console.log(`${jobs.length} takes to record, ${needed} characters; ${left} of ${plan.character_limit} left this month (${plan.tier}).`);
-if (needed > left) throw new Error('Not enough characters left this month. Nothing was recorded.');
+if (estimate > left) throw new Error('Not enough characters left this month. Nothing was recorded.');
 
 const save = () => writeFileSync(new URL('../public/duo-recordings.js', import.meta.url), `// Caption timings for pre-recorded cast performances in public/audio/duo/<key>.mp3.
 // Each line has a [start, end] pair in seconds on the finished recording.

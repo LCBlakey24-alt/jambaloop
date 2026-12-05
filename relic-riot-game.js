@@ -1,7 +1,10 @@
 /**
- * Relic Riot's original, authoritative card-battle rules.
+ * Relic Riot's original, authoritative card-battle rules (rules version original-2026-12-02).
+ * Twelve original characters in two factions, each with their own 24-card deck; a free-for-all
+ * and a Heroes v Monsters team battle for 2–12 players; a short pick phase before the cards are dealt.
  * Private engine state must never be sent to a browser; use publicView().
  * The room adapter authenticates actors and supplies node:crypto.randomInt.
+ * Rules: docs/RELIC_RIOT_RULES_2026-12-02.md. Every name, card and effect here is original Jambaloop work.
  */
 
 const TOKEN = /^[A-Za-z0-9._:-]{1,96}$/;
@@ -11,64 +14,160 @@ const HEALTH = 12;
 const SHIELD_LIMIT = 5;
 const HAND_LIMIT = 7;
 const PLAY_LIMIT = 3;
-const STORM_START = 9;
-const copy = value => structuredClone(value);
+const OPENING_TURN_LIMIT = 2;
+// Extra starting health for each character on the smaller side of an uneven team battle, by the size of that side.
+const UNEVEN_HEALTH = Object.freeze({1:13, 2:6, 3:4, 4:2, 5:1});
+export const RULES_VERSION = 'original-2026-12-02';
+export const MODES = Object.freeze(['ffa', 'teams']);
+export const SIDES = Object.freeze(['heroes', 'monsters']);
+export const PLAYER_LIMITS = Object.freeze({min:2, max:12});
 
-export const HEROES = Object.freeze([
-  Object.freeze({id:'lantern', name:'Luma Reed', title:'Lantern Scout', colour:'#f8c66a', symbol:'lantern',
-    description:'A fearless bog explorer whose lantern packs a bright little punch.',
-    signature:'Lantern Lunge', signatureDescription:'Deal 4 damage to one rival.', attack:4, shield:0, heal:0, draw:0}),
-  Object.freeze({id:'brass', name:'Bramble-8', title:'Brass Gardener', colour:'#8edcb1', symbol:'sprout',
-    description:'A cheerful garden automaton who grows protection while causing a little chaos.',
-    signature:'Hedge Hammer', signatureDescription:'Deal 3 damage to one rival. If you have no shield, gain 1.', attack:3, shield:1, shieldIfEmpty:true, heal:0, draw:0}),
-  Object.freeze({id:'cloud', name:'Nimbus Nell', title:'Cloud Shepherd', colour:'#91c9ff', symbol:'cloud',
-    description:'A skyward wanderer who finds a soft landing in the middle of every scuffle.',
-    signature:'Cloud Cushion', signatureDescription:'Deal 3 damage to one rival and recover 1 health.', attack:3, shield:0, heal:1, draw:0}),
-  Object.freeze({id:'spore', name:'Mox Cap', title:'Mushroom Courier', colour:'#ef9ed6', symbol:'mushroom',
-    description:'A speedy forest courier with one more surprise tucked inside every parcel.',
-    signature:'Parcel Pounce', signatureDescription:'Deal 1 damage to one rival, draw 2 cards, then you may play another. At most 3 cards this turn.', attack:1, shield:0, heal:0, draw:2, extraPlays:1}),
-]);
+/**
+ * The few numbers that change with the size of the table. Each is one line in the rules and on the TV.
+ * stormStart: the lap the gathering storm begins. openingFloor: nobody can be attacked below this in lap one.
+ * reach: at a big free-for-all you can only attack the nearest rivals on each side of you.
+ */
+export function tableRules(mode, count) {
+  const teams = mode === 'teams';
+  const stormStart = teams ? (count <= 4 ? 7 : count <= 8 ? 4 : 3)
+    : count <= 2 ? 9 : count <= 4 ? 7 : count <= 6 ? 6 : count <= 8 ? 5 : 4;
+  return {stormStart, stormStep:teams && count > 8 ? 2 : 1, openingFloor:count <= 4 ? 0 : 6, reach:!teams && count >= 7 ? 2 : 0};
+}
 
-export const CARD_TYPES = Object.freeze({
-  rattle:Object.freeze({label:'Relic Rattle', description:'Deal 3 damage to one rival.', icon:'swords', count:7, attack:3}),
-  ward:Object.freeze({label:'Pocket Ward', description:'Gain 2 shield, up to 5. Shield stays until it blocks damage.', icon:'shield', count:3, shield:2}),
-  mend:Object.freeze({label:'Campfire Snack', description:'Recover 2 health, up to 12.', icon:'heart', count:3, heal:2}),
-  idea:Object.freeze({label:'Bright Idea', description:'Draw 1 card, then you may play another. At most 3 cards this turn.', icon:'sparkles', count:3, draw:1, extraPlays:1}),
-  jab:Object.freeze({label:'Quick Jab', description:'Deal 1 damage to one rival, then you may play another. At most 3 cards this turn.', icon:'zap', count:4, attack:1, extraPlays:1}),
-  signature:Object.freeze({label:'Hero trick', description:'Your hero’s own trick.', icon:'star', count:4}),
+// Shared icon cards. Every character's deck is a different mix of these plus three named cards of their own.
+const SHARED = Object.freeze({
+  rattle:{label:'Relic Rattle', hit:3},
+  jab:{label:'Quick Jab', hit:1, again:true},
+  ward:{label:'Pocket Ward', shield:2},
+  mend:{label:'Campfire Snack', heal:2},
+  idea:{label:'Bright Idea', draw:1, again:true},
+  bash:{label:'Shield Bash', hit:2, shield:1},
+  swipe:{label:'Cheeky Swipe', hit:2, heal:1},
 });
 
-const heroFor = id => HEROES.find(hero => hero.id === id);
+const character = (id, side, name, title, colour, style, description, mix, own) => Object.freeze({id, side, name, title, colour, style, description,
+  mix:Object.freeze(mix), own:Object.freeze(own.map(([key, label, copies, text, effect]) => Object.freeze({key, label, copies, text, ...effect})))});
 
-function publicHero(id) {
-  const hero = heroFor(id);
-  return {id:hero.id, name:hero.name, title:hero.title, colour:hero.colour, symbol:hero.symbol,
-    description:hero.description, signature:hero.signature, signatureDescription:hero.signatureDescription};
+export const CHARACTERS = Object.freeze([
+  character('lantern', 'heroes', 'Luma Reed', 'Lantern Scout', '#f8c66a', 'Big hitter',
+    'A fearless bog explorer whose lantern packs a bright little punch.',
+    {rattle:7, jab:4, ward:2, mend:3, idea:2}, [
+      ['lunge', 'Lantern Lunge', 3, 'Hit a rival for 4.', {hit:4}],
+      ['flash', 'Blinding Flash', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}],
+      ['marsh', 'Marsh Light', 1, 'Hit a rival for 3. Shield cannot stop it.', {hit:3, pierce:true}]]),
+  character('brass', 'heroes', 'Bramble-8', 'Brass Gardener', '#8edcb1', 'Hard to hurt',
+    'A cheerful garden automaton who grows protection while causing a little chaos.',
+    {rattle:6, jab:2, ward:3, mend:2, idea:2, bash:3}, [
+      ['hammer', 'Hedge Hammer', 3, 'Hit a rival for 3. If you have no shield, gain 1.', {hit:3, shieldIfNone:1}],
+      ['trellis', 'Iron Trellis', 1, 'Block the next hit on you completely.', {guard:true}],
+      ['greenhouse', 'Greenhouse', 2, 'You and every teammate gain 2 shield.', {teamShield:2}]]),
+  character('cloud', 'heroes', 'Nimbus Nell', 'Cloud Shepherd', '#91c9ff', 'Healer',
+    'A skyward wanderer who finds a soft landing in the middle of every scuffle.',
+    {rattle:6, jab:3, ward:2, mend:3, idea:2, swipe:2}, [
+      ['cushion', 'Cloud Cushion', 3, 'Hit a rival for 3 and heal 1.', {hit:3, heal:1}],
+      ['lining', 'Silver Lining', 2, 'Heal yourself or a teammate 3.', {friendHeal:3}],
+      ['rain', 'Gentle Rain', 1, 'You and every teammate heal 2. Go again.', {teamHeal:2, again:true}]]),
+  character('spore', 'heroes', 'Mox Cap', 'Mushroom Courier', '#ef9ed6', 'Card collector',
+    'A speedy forest courier with one more surprise tucked inside every parcel.',
+    {rattle:7, jab:3, ward:2, mend:2, idea:4}, [
+      ['pounce', 'Parcel Pounce', 3, 'Hit a rival for 1, draw 2 cards, go again.', {hit:1, draw:2, again:true}],
+      ['sender', 'Return to Sender', 2, 'Take the top card of your discard pile back. Go again.', {returnLast:true, again:true}],
+      ['delivery', 'Special Delivery', 1, 'Draw 3 cards.', {draw:3}]]),
+  character('wizard', 'heroes', 'Pip Thimble', 'Sock Wizard', '#c9a6ff', 'Trickster',
+    'A very small wizard whose spells mostly do what they were told.',
+    {rattle:7, jab:3, ward:2, mend:2, idea:2, bash:2}, [
+      ['wand', 'Wonky Wand', 3, 'Hit a rival for 2 and draw 1 card.', {hit:2, draw:1}],
+      ['brolly', 'Borrowed Brolly', 2, 'Take all of a rival’s shield for yourself, then hit them for 1.', {stealShield:true, hit:1}],
+      ['vanish', 'Vanishing Trick', 1, 'A rival loses 2 cards at random. Go again.', {discard:2, again:true}]]),
+  character('kite', 'heroes', 'Captain Marigold', 'Kite Pilot', '#ffb37a', 'Combo player',
+    'A daring pilot who never plays one card when three will do.',
+    {rattle:5, jab:5, ward:2, mend:3, idea:3}, [
+      ['loop', 'Loop the Loop', 3, 'Hit a rival for 2. Go again.', {hit:2, again:true}],
+      ['dive', 'Dive Bomb', 2, 'Hit a rival for 2, plus 1 for each card you already played this turn.', {hit:2, combo:true}],
+      ['tailwind', 'Tailwind', 1, 'Draw 2 cards and gain 1 shield. Go again.', {draw:2, shield:1, again:true}]]),
+  character('troll', 'monsters', 'Grumble Gus', 'Bridge Troll', '#b9c27a', 'Big hitter',
+    'A bridge troll who only wants his toll, a nap and for everyone to stop being so loud.',
+    {rattle:7, jab:3, ward:2, mend:3, idea:2, bash:1}, [
+      ['toll', 'Toll, Please', 3, 'Hit a rival for 3. They lose 1 card at random.', {hit:3, discard:1}],
+      ['stomp', 'Bridge Stomp', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}],
+      ['sulk', 'Big Sulk', 1, 'Heal 4.', {heal:4}]]),
+  character('slime', 'monsters', 'Fizzwick', 'Soda Slime', '#7fe0c3', 'Healer',
+    'A fizzy little slime who bounces back from absolutely everything.',
+    {rattle:6, jab:3, ward:2, mend:2, idea:2, swipe:3}, [
+      ['bubble', 'Bubble Up', 3, 'Heal 2 and gain 1 shield.', {heal:2, shield:1}],
+      ['splat', 'Sticky Splat', 2, 'Hit a rival for 2. Shield cannot stop it. Go again.', {hit:2, pierce:true, again:true}],
+      ['pop', 'Fizz Pop', 1, 'You and every teammate heal 2. Go again.', {teamHeal:2, again:true}]]),
+  character('goblin', 'monsters', 'Snaggle', 'Sock Goblin', '#9ad36b', 'Trickster',
+    'A goblin with a sack of odd socks and absolutely no idea how they got there.',
+    {rattle:7, jab:4, ward:2, mend:2, idea:3}, [
+      ['pocket', 'Pickpocket', 3, 'A rival loses 1 card at random and you draw 1. Go again.', {discard:1, draw:1, again:true}],
+      ['snatch', 'Snatch and Grab', 2, 'Take all of a rival’s shield for yourself, then hit them for 2.', {stealShield:true, hit:2}],
+      ['drawer', 'Sock Drawer', 1, 'Draw 3 cards.', {draw:3}]]),
+  character('moth', 'monsters', 'Madame Moth', 'Jumper Nibbler', '#d9b8a3', 'Life nibbler',
+    'A very grand moth who considers your best jumper a light lunch.',
+    {rattle:6, jab:3, ward:2, mend:2, idea:2, swipe:3}, [
+      ['nibble', 'Nibble Nibble', 3, 'Hit a rival for 2 and heal 2.', {hit:2, heal:2}],
+      ['lamp', 'Lamp Dance', 1, 'Block the next hit on you completely. Draw 1 card.', {guard:true, draw:1}],
+      ['flutter', 'Flutter By', 2, 'Hit the nearest rival on each side of you for 2.', {hitSides:2}]]),
+  character('golem', 'monsters', 'Boulder Bob', 'Pebble Golem', '#b7b3c9', 'Hard to hurt',
+    'A golem made of friendly pebbles. Slow to anger, slower to move.',
+    {rattle:6, jab:2, ward:4, mend:2, idea:2, bash:2}, [
+      ['behind', 'Stand Behind Me', 3, 'Give 3 shield to yourself or a teammate.', {friendShield:3}],
+      ['landslide', 'Landslide', 2, 'Hit a rival for 2, plus 1 for each shield you have.', {hit:2, hitPerShield:true}],
+      ['skip', 'Skipping Stone', 1, 'Hit the nearest rival on each side of you for 1. Go again.', {hitSides:1, again:true}]]),
+  character('ghost', 'monsters', 'Whoops', 'Bedsheet Ghost', '#e6ecf7', 'Trickster',
+    'A ghost who is far more startled than startling.',
+    {rattle:6, jab:4, ward:2, mend:2, idea:2, swipe:2}, [
+      ['boo', 'Boo!', 3, 'Hit a rival for 2. They lose 1 card at random.', {hit:2, discard:1}],
+      ['walls', 'Walk Through Walls', 1, 'Block the next hit on you completely. Go again.', {guard:true, again:true}],
+      ['chains', 'Rattle the Chains', 2, 'Break all of a rival’s shield, then hit them for 3.', {breakShield:true, hit:3}]]),
+]);
+/** Kept for older callers: the four original heroes are the first four characters. */
+export const HEROES = CHARACTERS;
+
+const characterFor = id => CHARACTERS.find(item => item.id === id);
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+function iconText(card) {
+  return [card.hit && `Hit a rival for ${card.hit}.`, card.shield && `Gain ${card.shield} shield.`, card.heal && `Heal ${card.heal}.`,
+    card.draw && `Draw ${plural(card.draw, 'card')}.`, card.again && 'Go again.'].filter(Boolean).join(' ');
 }
-
-function cardView(card) {
-  const base = CARD_TYPES[card.type];
-  const hero = heroFor(card.heroId);
-  const effect = card.type === 'signature' ? hero : base;
-  return {id:card.id, type:card.type,
-    label:card.type === 'signature' ? hero.signature : base.label,
-    description:card.type === 'signature' ? hero.signatureDescription : base.description,
-    icon:base.icon, attack:effect.attack ?? 0, shield:effect.shield ?? 0, heal:effect.heal ?? 0,
-    draw:effect.draw ?? 0, extraPlays:effect.extraPlays ?? 0, shieldIfEmpty:effect.shieldIfEmpty === true,
-    requiresTarget:(effect.attack ?? 0) > 0};
+const CARDS = new Map();
+for (const item of CHARACTERS) {
+  for (const [key, copies] of Object.entries(item.mix)) for (let copy = 1; copy <= copies; copy++) {
+    const id = `${item.id}-${key}-${copy}`;
+    CARDS.set(id, Object.freeze({...SHARED[key], id, key, characterId:item.id, power:false, text:iconText(SHARED[key])}));
+  }
+  for (const {copies, ...own} of item.own) for (let copy = 1; copy <= copies; copy++) {
+    const id = `${item.id}-${own.key}-${copy}`;
+    CARDS.set(id, Object.freeze({...own, id, characterId:item.id, power:true}));
+  }
 }
+const needsRival = card => Boolean(card.hit || card.stealShield || card.breakShield || card.discard);
+const takesFriend = card => Boolean(card.friendHeal || card.friendShield);
 
-/** Every hero has 24 unique cards: 20 common cards and four original hero tricks. */
-export function createDeck(heroId) {
-  if (!heroFor(heroId)) throw new TypeError('Choose one of Relic Riot’s four heroes.');
-  return Object.entries(CARD_TYPES).flatMap(([type, card]) => Array.from({length:card.count}, (_, index) => ({
-    id:`${heroId}-${type}-${index + 1}`, type, heroId,
-  })));
+/** Every character owns 24 cards: icon cards from the shared set plus three named cards of their own. */
+export function createDeck(characterId) {
+  if (!characterFor(characterId)) throw new TypeError('Choose one of Relic Riot’s characters.');
+  return [...CARDS.values()].filter(card => card.characterId === characterId).map(card => card.id);
+}
+/** The public face of one card. */
+export function cardView(id) {
+  const card = CARDS.get(id);
+  return {id:card.id, key:card.key, label:card.label, description:card.text, power:card.power,
+    icons:{hit:card.hit ?? 0, sides:card.hitSides ?? 0, shield:(card.shield ?? 0) + (card.friendShield ?? 0) + (card.teamShield ?? 0),
+      heal:(card.heal ?? 0) + (card.friendHeal ?? 0) + (card.teamHeal ?? 0), draw:card.draw ?? 0, again:card.again === true},
+    attack:card.hit ?? card.hitSides ?? 0, shield:card.shield ?? 0, heal:card.heal ?? 0, draw:card.draw ?? 0,
+    extraPlays:card.again ? 1 : 0, requiresTarget:needsRival(card), friendly:takesFriend(card)};
+}
+function publicCharacter(id) {
+  const item = characterFor(id);
+  return item ? {id:item.id, side:item.side, name:item.name, title:item.title, colour:item.colour, style:item.style, description:item.description,
+    cards:item.own.map(card => ({label:card.label, description:card.text}))} : null;
 }
 
 function shuffle(items, randomInt) {
   if (typeof randomInt !== 'function') throw new TypeError('Supply a trusted randomInt(maxExclusive) function.');
-  const result = copy(items);
+  const result = [...items];
   for (let index = result.length - 1; index > 0; index--) {
     const other = randomInt(index + 1);
     if (!Number.isInteger(other) || other < 0 || other > index) throw new RangeError('randomInt returned an invalid index.');
@@ -92,11 +191,9 @@ function drawCards(player, count, randomInt) {
 }
 
 function addEvent(state, event) {
-  const entry = {...event, id:`${state.gameId}:event:${++state.eventNumber}`, round:state.round,
-    turnNumber:state.turnNumber};
+  const entry = {...event, id:`${state.gameId}:event:${++state.eventNumber}`, round:state.round, turnNumber:state.turnNumber};
   state.latestEvent = entry;
-  state.log.push(entry);
-  if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
+  state.log = [...state.log.slice(-(LOG_LIMIT - 1)), entry];
 }
 
 function beginTurn(state, randomInt) {
@@ -110,9 +207,41 @@ function beginTurn(state, randomInt) {
   drawCards(player, 1, randomInt);
 }
 
-export function createGame({gameId, players} = {}, {randomInt} = {}) {
+const teamsOf = state => state.mode === 'teams';
+const living = state => state.players.filter(player => !player.eliminated);
+const rivals = (state, player) => teamsOf(state) ? player.side !== null && state.players.filter(other => !other.eliminated && other.side !== player.side)
+  : state.players.filter(other => !other.eliminated && other.id !== player.id);
+const friends = (state, player) => teamsOf(state) ? state.players.filter(other => !other.eliminated && other.side === player.side) : [player];
+/** The nearest living rival in each direction round the table (one rival if both directions meet). */
+function sideRivals(state, player, reach = 1) {
+  const start = state.players.indexOf(player), count = state.players.length, found = [];
+  const foes = new Set(rivals(state, player));
+  for (const step of [1, -1]) {
+    let seen = 0;
+    for (let distance = 1; distance < count && seen < reach; distance++) {
+      const other = state.players[((start + step * distance) % count + count) % count];
+      if (!foes.has(other)) continue;
+      seen++;
+      if (!found.includes(other)) found.push(other);
+    }
+  }
+  return found;
+}
+/** Who the active player may attack: every living rival, or only the nearest ones at a big free-for-all. */
+function targetsFor(state, player) {
+  const reach = state.table.reach;
+  return reach ? sideRivals(state, player, reach) : rivals(state, player);
+}
+
+/**
+ * A game opens in its pick phase unless `pick:false` deals random characters at once.
+ * `mode` is 'ffa' (last character standing) or 'teams' (Heroes v Monsters).
+ */
+export function createGame({gameId, players, mode = 'ffa', pick = true} = {}, {randomInt} = {}) {
   if (typeof gameId !== 'string' || !TOKEN.test(gameId)) throw new TypeError('Supply a fresh, non-secret game ID.');
-  if (!Array.isArray(players) || players.length < 2 || players.length > 4) throw new TypeError('Relic Riot supports 2–4 players.');
+  if (!MODES.includes(mode)) throw new TypeError('Choose free-for-all or Heroes v Monsters.');
+  if (!Array.isArray(players) || players.length < PLAYER_LIMITS.min || players.length > PLAYER_LIMITS.max) throw new TypeError('Relic Riot supports 2–12 players.');
+  if (typeof randomInt !== 'function') throw new TypeError('Supply a trusted randomInt(maxExclusive) function.');
   const seen = new Set();
   const roster = players.map(player => {
     if (!player || typeof player.id !== 'string' || !TOKEN.test(player.id) || seen.has(player.id)
@@ -120,96 +249,272 @@ export function createGame({gameId, players} = {}, {randomInt} = {}) {
       throw new TypeError('Players need unique public IDs and names of 1–60 characters.');
     }
     seen.add(player.id);
-    return {id:player.id, name:player.name.trim()};
+    return {id:player.id, name:player.name.trim(), characterId:null, heroId:null, side:null, health:HEALTH, maxHealth:HEALTH, shield:0, guard:false,
+      hand:[], deck:[], discard:[], eliminated:false, eliminatedRound:null, rank:null, turnsTaken:0};
   });
-  const heroIds = shuffle(HEROES.map(hero => hero.id), randomInt);
-  const assigned = shuffle(roster, randomInt).map((player, index) => ({
-    ...player, heroId:heroIds[index], health:HEALTH, maxHealth:HEALTH, shield:0,
-    hand:[], deck:shuffle(createDeck(heroIds[index]), randomInt), discard:[],
-    eliminated:false, eliminatedRound:null, rank:null, turnsTaken:0,
-  }));
-  // A visible duel-only starting buffer offsets having the second turn.
-  if (assigned.length === 2) assigned[1].shield = 1;
-  for (const player of assigned) drawCards(player, 3, randomInt);
   const state = {
-    schemaVersion:1, rulesVersion:'original-2026-11-30', gameId, phase:'playing', revision:0,
-    players:assigned, activeIndex:0, currentPlayerId:assigned[0].id, turnNumber:0, turnId:'', round:1,
-    cardsPlayed:0, playsRemaining:1, turnDamage:[], winnerIds:[], finishReason:null,
+    schemaVersion:2, rulesVersion:RULES_VERSION, gameId, mode, phase:'picking', revision:0, table:tableRules(mode, roster.length),
+    players:roster, activeIndex:0, currentPlayerId:null, turnNumber:0, turnId:`${gameId}:pick`, round:1,
+    cardsPlayed:0, playsRemaining:0, turnDamage:[], lapTurns:0, lapLength:0, sideSeats:null,
+    winnerIds:[], winningSide:null, finishReason:null,
     receipts:[], log:[], latestEvent:null, eventNumber:0,
   };
-  beginTurn(state, randomInt);
-  addEvent(state, {type:'started', playerId:state.currentPlayerId,
-    message:`${assigned[0].name} begins. Opening-lap damage is limited to 2 per rival each turn.`});
+  if (!pick) deal(state, randomInt);
   return state;
 }
 
-const living = state => state.players.filter(player => !player.eliminated);
+const sideLimit = state => Math.ceil(state.players.length / 2);
+const sideCount = (state, side, except) => state.players.filter(player => player !== except && player.characterId && characterFor(player.characterId).side === side).length;
+/** In a team battle a faction is full once it holds half the table (rounded up), so the sides differ by one at most. */
+function availableTo(state, player, item) {
+  if (state.players.some(other => other !== player && other.characterId === item.id)) return false;
+  return !teamsOf(state) || sideCount(state, item.side, player) < sideLimit(state);
+}
+
+function deal(state, randomInt) {
+  // Anyone who has not chosen gets a free character at random; a team battle fills the smaller side first.
+  for (const player of shuffle(state.players.filter(item => !item.characterId), randomInt)) {
+    let free = CHARACTERS.filter(item => availableTo(state, player, item));
+    if (teamsOf(state)) {
+      const [heroes, monsters] = SIDES.map(side => sideCount(state, side));
+      const smaller = heroes === monsters ? SIDES[randomInt(2)] : heroes < monsters ? 'heroes' : 'monsters';
+      free = free.filter(item => item.side === smaller);
+    }
+    player.characterId = free[randomInt(free.length)].id;
+  }
+  for (const player of state.players) {
+    player.heroId = player.characterId;
+    player.side = characterFor(player.characterId).side;
+    player.deck = shuffle(createDeck(player.characterId), randomInt);
+  }
+  let order = shuffle(state.players, randomInt);
+  if (teamsOf(state)) {
+    // Seats alternate between the sides. The larger side (or a coin toss) takes the first seat.
+    const [heroes, monsters] = SIDES.map(side => order.filter(player => player.side === side));
+    // An uneven battle: the smaller side takes the first turn and starts with extra health.
+    const first = heroes.length === monsters.length ? [heroes, monsters][randomInt(2)] : heroes.length < monsters.length ? heroes : monsters;
+    const second = first === heroes ? monsters : heroes;
+    order = second.flatMap((player, index) => first[index] ? [first[index], player] : [player]);
+    if (first.length !== second.length) for (const player of first) {
+      player.maxHealth = player.health = HEALTH + UNEVEN_HEALTH[first.length];
+    }
+  }
+  state.players = order;
+  if (teamsOf(state)) {
+    // Start each side's rotation so that its first seat acts first.
+    const firstOf = side => order.findIndex(player => player.side === side);
+    state.sideSeats = {heroes:firstOf('heroes') - 1 + order.length, monsters:firstOf('monsters') - 1 + order.length};
+    state.lapLength = 2 * Math.max(sideCount(state, 'heroes'), sideCount(state, 'monsters'));
+  }
+  // A visible duel-only starting buffer offsets having the second turn.
+  if (order.length === 2) order[1].shield = 2;
+  for (const player of order) drawCards(player, 3, randomInt);
+  state.phase = 'playing';
+  state.activeIndex = 0;
+  state.round = 1;
+  beginTurn(state, randomInt);
+  addEvent(state, {type:'started', playerId:state.currentPlayerId, message:`The cards are dealt. ${order[0].name} begins.`});
+}
 
 function eliminate(state, candidates) {
   const knockedOut = candidates.filter(player => !player.eliminated && player.health <= 0);
   if (!knockedOut.length) return [];
   const rank = living(state).length - knockedOut.length + 1;
-  for (const player of knockedOut) {
-    player.health = 0;
-    player.shield = 0;
-    player.eliminated = true;
-    player.eliminatedRound = state.round;
-    player.rank = rank;
-  }
+  for (const player of knockedOut) Object.assign(player, {health:0, shield:0, guard:false, eliminated:true, eliminatedRound:state.round, rank});
   return knockedOut.map(player => player.id);
 }
 
-function finish(state, winnerIds, reason) {
+function finish(state, winnerIds, reason, winningSide = null) {
   state.phase = 'finished';
   state.winnerIds = [...winnerIds];
+  state.winningSide = winningSide;
   state.finishReason = reason;
   state.playsRemaining = 0;
-  for (const player of state.players) if (winnerIds.includes(player.id)) player.rank = 1;
+  for (const player of state.players) {
+    if (winnerIds.includes(player.id)) player.rank = 1;
+    else if (teamsOf(state)) player.rank = 2;
+  }
   const names = state.players.filter(player => winnerIds.includes(player.id)).map(player => player.name);
-  addEvent(state, {type:'finished', winnerIds:[...winnerIds], reason,
-    message:winnerIds.length === 1 ? `${names[0]} wins Relic Riot!`
-      : `${names.join(' and ')} share the win after the final storm.`});
+  addEvent(state, {type:'finished', winnerIds:[...winnerIds], winningSide, reason,
+    message:winningSide ? `The ${winningSide === 'heroes' ? 'Heroes' : 'Monsters'} win Relic Riot!`
+      : winnerIds.length === 1 ? `${names[0]} wins Relic Riot!`
+        : teamsOf(state) ? 'Both sides fall to the storm together. It is a draw.' : `${names.join(' and ')} share the win after the final storm.`});
 }
 
-function finishIfOneRemains(state) {
-  const survivors = living(state);
-  if (survivors.length !== 1) return false;
-  finish(state, [survivors[0].id], 'last-standing');
+/** Ends the match when one character (or one side) is left. */
+function finishIfDecided(state) {
+  const alive = living(state);
+  if (teamsOf(state)) {
+    const sides = SIDES.filter(side => alive.some(player => player.side === side));
+    if (sides.length !== 1) return false;
+    finish(state, state.players.filter(player => player.side === sides[0]).map(player => player.id), 'last-side', sides[0]);
+    return true;
+  }
+  if (alive.length !== 1) return false;
+  finish(state, [alive[0].id], 'last-standing');
   return true;
 }
 
 function storm(state) {
-  if (state.round < STORM_START) return;
-  const damage = state.round - STORM_START + 1;
-  const survivors = living(state);
-  const effects = survivors.map(player => {
+  if (state.round < state.table.stormStart) return;
+  const damage = (state.round - state.table.stormStart + 1) * state.table.stormStep;
+  const standing = living(state);
+  const before = new Map(standing.map(player => [player.id, player.health]));
+  const effects = standing.map(player => {
     const lost = Math.min(damage, player.health);
     player.health -= lost;
     return {playerId:player.id, damage:lost};
   });
-  const eliminatedIds = eliminate(state, survivors);
+  const eliminatedIds = eliminate(state, standing);
   addEvent(state, {type:'storm', damage, effects, eliminatedIds,
-    message:`The round ${state.round} storm deals ${damage} damage to every remaining hero. Shield cannot stop it.`});
-  if (!living(state).length) finish(state, survivors.map(player => player.id), 'storm-draw');
-  else finishIfOneRemains(state);
+    message:`The lap ${state.round} storm hits every character still standing for ${damage}. Shield cannot stop it.`});
+  if (living(state).length) return void finishIfDecided(state);
+  // Everyone left fell together: whoever went into the storm with the most health wins. Equal health shares it.
+  if (teamsOf(state)) {
+    const [heroes, monsters] = SIDES.map(side => standing.filter(player => player.side === side).reduce((sum, player) => sum + before.get(player.id), 0));
+    if (heroes === monsters) return finish(state, state.players.map(player => player.id), 'storm-draw');
+    const side = heroes > monsters ? 'heroes' : 'monsters';
+    return finish(state, state.players.filter(player => player.side === side).map(player => player.id), 'storm-last', side);
+  }
+  const most = Math.max(...before.values());
+  const winners = standing.filter(player => before.get(player.id) === most);
+  for (const player of standing) player.rank = winners.length + 1;
+  finish(state, winners.map(player => player.id), winners.length > 1 ? 'storm-draw' : 'storm-last');
 }
 
 function endTurn(state, randomInt) {
+  const count = state.players.length;
   state.players[state.activeIndex].turnsTaken++;
-  if (finishIfOneRemains(state)) return;
-  for (let steps = 0; steps < state.players.length; steps++) {
-    state.activeIndex = (state.activeIndex + 1) % state.players.length;
+  if (finishIfDecided(state)) return;
+  if (teamsOf(state)) {
+    // The sides take turns alternately. Each side works round its own characters still standing, so a side
+    // with fewer characters left has each of them act more often. A lap is a fixed number of turns.
+    const side = state.players[state.activeIndex].side;
+    state.sideSeats = {...state.sideSeats, [side]:state.activeIndex};
+    if (++state.lapTurns >= state.lapLength) {
+      state.lapTurns = 0;
+      state.round++;
+      storm(state);
+      if (state.phase === 'finished') return;
+    }
+    const other = side === 'heroes' ? 'monsters' : 'heroes';
+    for (let step = 1; step <= count; step++) {
+      const index = (state.sideSeats[other] + step) % count;
+      if (state.players[index].side !== other || state.players[index].eliminated) continue;
+      state.activeIndex = index;
+      return beginTurn(state, randomInt);
+    }
+    throw new Error('No active character remained.');
+  }
+  for (let steps = 0; steps < count; steps++) {
+    state.activeIndex = (state.activeIndex + 1) % count;
     if (state.activeIndex === 0) {
       state.round++;
       storm(state);
       if (state.phase === 'finished') return;
     }
-    if (!state.players[state.activeIndex].eliminated) {
-      beginTurn(state, randomInt);
-      return;
+    if (!state.players[state.activeIndex].eliminated) return beginTurn(state, randomInt);
+  }
+  throw new Error('No active character remained.');
+}
+
+/** One hit on one character: guard, then shield, then the first-lap limits, then health. */
+function strike(state, target, amount, pierce) {
+  if (target.guard) {
+    target.guard = false;
+    return {playerId:target.id, hit:amount, damage:0, blocked:0, guarded:true, openingPrevented:0};
+  }
+  const blocked = pierce ? 0 : Math.min(target.shield, amount);
+  target.shield -= blocked;
+  const record = state.turnDamage.find(item => item.playerId === target.id);
+  const allowance = state.round === 1
+    ? Math.max(0, Math.min(OPENING_TURN_LIMIT - (record?.damage ?? 0), target.health - state.table.openingFloor)) : HEALTH;
+  const through = Math.min(amount - blocked, allowance);
+  const damage = Math.min(target.health, through);
+  target.health -= damage;
+  if (record) record.damage += damage;
+  else state.turnDamage.push({playerId:target.id, damage});
+  return {playerId:target.id, hit:amount, damage, blocked, guarded:false, openingPrevented:amount - blocked - through};
+}
+
+function narrate(state, player, card, effects, eliminatedIds) {
+  const name = id => state.players.find(item => item.id === id).name;
+  const parts = [`${player.name} plays ${card.label}.`];
+  for (const effect of effects) {
+    const who = effect.playerId === player.id ? player.name : name(effect.playerId);
+    if (effect.hit !== undefined) {
+      parts.push(effect.guarded ? `${who}’s guard blocks it completely.`
+        : effect.damage === 0 && effect.blocked > 0 ? `${who}’s shield blocks all ${effect.blocked}.`
+          : effect.damage === 0 ? `${who} is protected in the first lap.`
+            : `${who} loses ${effect.damage} health${effect.blocked ? ` (shield blocked ${effect.blocked})` : ''}${effect.openingPrevented ? ' (first-lap limit)' : ''}.`);
+    }
+    if (effect.shieldLost) parts.push(`${who} loses ${effect.shieldLost} shield.`);
+    if (effect.discarded) parts.push(`${who} loses ${plural(effect.discarded, 'card')}.`);
+    const gains = [effect.shieldGained && `gains ${effect.shieldGained} shield`, effect.healed && `heals ${effect.healed}`,
+      effect.guardGained && 'will block the next hit', effect.returned && 'takes a card back', effect.drawn && `draws ${plural(effect.drawn, 'card')}`].filter(Boolean);
+    if (gains.length) parts.push(`${who} ${gains.join(', ')}.`);
+  }
+  for (const id of eliminatedIds) parts.push(`${name(id)} is knocked out!`);
+  return parts.join(' ');
+}
+
+function resolve(state, player, card, command, randomInt) {
+  const effects = [];
+  const mine = () => {
+    let entry = effects.find(effect => effect.playerId === player.id && effect.hit === undefined);
+    if (!entry) effects.push(entry = {playerId:player.id});
+    return entry;
+  };
+  const gain = (who, field, amount, limit, label) => {
+    const added = Math.max(0, Math.min(amount, limit - who[field]));
+    who[field] += added;
+    if (!added) return;
+    let entry = who === player ? mine() : effects.find(effect => effect.playerId === who.id && effect.hit === undefined);
+    if (!entry) effects.push(entry = {playerId:who.id});
+    entry[label] = (entry[label] ?? 0) + added;
+  };
+  const struck = [];
+  if (needsRival(card)) {
+    const target = state.players.find(item => item.id === command.targetId);
+    if (card.breakShield && target.shield) { effects.push({playerId:target.id, shieldLost:target.shield}); target.shield = 0; }
+    if (card.stealShield && target.shield) {
+      effects.push({playerId:target.id, shieldLost:target.shield});
+      const taken = target.shield;
+      target.shield = 0;
+      gain(player, 'shield', taken, SHIELD_LIMIT, 'shieldGained');
+    }
+    if (card.hit) {
+      const amount = card.hit + (card.combo ? state.cardsPlayed - 1 : 0) + (card.hitPerShield ? player.shield : 0);
+      effects.push(strike(state, target, amount, card.pierce));
+      struck.push(target);
+    }
+    if (card.discard && target.hand.length) {
+      let lost = 0;
+      for (; lost < card.discard && target.hand.length; lost++) target.discard.push(target.hand.splice(randomInt(target.hand.length), 1)[0]);
+      effects.push({playerId:target.id, discarded:lost});
     }
   }
-  throw new Error('No active hero remained.');
+  if (card.hitSides) for (const target of sideRivals(state, player)) { effects.push(strike(state, target, card.hitSides, false)); struck.push(target); }
+  const eliminatedIds = eliminate(state, struck);
+  if (card.shield) gain(player, 'shield', card.shield, SHIELD_LIMIT, 'shieldGained');
+  if (card.shieldIfNone && player.shield === 0) gain(player, 'shield', card.shieldIfNone, SHIELD_LIMIT, 'shieldGained');
+  if (card.heal) gain(player, 'health', card.heal, player.maxHealth, 'healed');
+  if (takesFriend(card)) {
+    const friend = state.players.find(item => item.id === (command.targetId ?? player.id));
+    if (card.friendHeal) gain(friend, 'health', card.friendHeal, friend.maxHealth, 'healed');
+    if (card.friendShield) gain(friend, 'shield', card.friendShield, SHIELD_LIMIT, 'shieldGained');
+  }
+  for (const friend of card.teamHeal || card.teamShield ? friends(state, player) : []) {
+    if (card.teamHeal) gain(friend, 'health', card.teamHeal, friend.maxHealth, 'healed');
+    if (card.teamShield) gain(friend, 'shield', card.teamShield, SHIELD_LIMIT, 'shieldGained');
+  }
+  if (card.guard && !player.guard) { player.guard = true; mine().guardGained = true; }
+  if (card.returnLast && player.discard.length && player.hand.length < HAND_LIMIT) { player.hand.push(player.discard.pop()); mine().returned = 1; }
+  // The card being resolved is not in the discard pile yet, so it cannot draw itself.
+  const drawn = drawCards(player, card.draw ?? 0, randomInt);
+  if (drawn) mine().drawn = drawn;
+  player.discard.push(card.id);
+  return {effects, eliminatedIds};
 }
 
 function reject(state, code, message) {
@@ -217,7 +522,9 @@ function reject(state, code, message) {
 }
 
 const fingerprint = command => JSON.stringify([command.gameId, command.turnId, command.revision,
-  command.type, command.cardId ?? null, command.targetId ?? null]);
+  command.type, command.cardId ?? null, command.targetId ?? null, command.characterId ?? null]);
+const cloneState = state => ({...state, players:state.players.map(player => ({...player, hand:[...player.hand], deck:[...player.deck], discard:[...player.discard]})),
+  turnDamage:state.turnDamage.map(item => ({...item})), winnerIds:[...state.winnerIds], receipts:[...state.receipts]});
 
 /** Mutations are immutable and authenticated by the adapter, never a body-supplied actor. */
 export function act(state, trustedActor, command, {randomInt, allowDisconnectedPass = false} = {}) {
@@ -232,116 +539,134 @@ export function act(state, trustedActor, command, {randomInt, allowDisconnectedP
   const signature = fingerprint(command);
   const previous = state.receipts.find(receipt => receipt.key === receiptKey);
   if (previous) return previous.signature === signature
-    ? {ok:true, state, duplicate:true, event:copy(previous.event)}
+    ? {ok:true, state, duplicate:true, event:structuredClone(previous.event)}
     : reject(state, 'ACTION_ID_REUSED', 'This action ID was already used for a different request.');
-  if (command.gameId !== state.gameId || command.turnId !== state.turnId || command.revision !== state.revision) {
+  const picking = ['pick', 'deal'].includes(command.type);
+  // Two phones may choose at the same moment, so a pick is checked against the game and phase, not the revision.
+  if (command.gameId !== state.gameId || command.turnId !== state.turnId || command.type !== 'pick' && command.revision !== state.revision) {
     return reject(state, 'STALE_ACTION', 'This game or turn has moved on. Refresh your controller.');
   }
-  if (state.phase !== 'playing') return reject(state, 'GAME_FINISHED', 'This Relic Riot game has finished.');
-  if (!['play', 'end', 'pass'].includes(command.type)) return reject(state, 'INVALID_ACTION', 'Choose a card or finish your chain.');
+  if (state.phase === 'finished') return reject(state, 'GAME_FINISHED', 'This Relic Riot game has finished.');
+  if (!['play', 'end', 'pass', 'pick', 'deal'].includes(command.type) || picking !== (state.phase === 'picking')) {
+    return reject(state, 'INVALID_ACTION', state.phase === 'picking' ? 'Choose your character first.' : 'Choose a card or finish your turn.');
+  }
+  const next = cloneState(state);
+  const done = () => {
+    next.revision++;
+    next.receipts.push({key:receiptKey, signature, event:next.latestEvent});
+    if (next.receipts.length > RECEIPT_LIMIT) next.receipts.splice(0, next.receipts.length - RECEIPT_LIMIT);
+    return {ok:true, state:next, duplicate:false, event:structuredClone(next.latestEvent)};
+  };
+  if (picking) {
+    try {
+      if (command.type === 'deal') {
+        if (trustedActor.role !== 'host') return reject(state, 'FORBIDDEN', 'Only the TV host or captain can deal the characters.');
+        deal(next, randomInt);
+        return done();
+      }
+      if (trustedActor.role !== 'player') return reject(state, 'FORBIDDEN', 'Choose a character on your own phone.');
+      const chooser = next.players.find(player => player.id === trustedActor.playerId);
+      const item = characterFor(command.characterId);
+      if (!item) return reject(state, 'INVALID_CHARACTER', 'Choose one of the characters on your phone.');
+      if (next.players.some(other => other !== chooser && other.characterId === item.id)) return reject(state, 'CHARACTER_TAKEN', `${item.name} has just been taken. Choose another.`);
+      if (!availableTo(next, chooser, item)) return reject(state, 'SIDE_FULL', `The ${item.side === 'heroes' ? 'Heroes' : 'Monsters'} are full. Choose from the other side.`);
+      chooser.characterId = item.id;
+      addEvent(next, {type:'picked', playerId:chooser.id, characterId:item.id, message:`${chooser.name} chooses ${item.name}.`});
+      // The cards are dealt as soon as the last player has chosen.
+      if (next.players.every(player => player.characterId)) deal(next, randomInt);
+      return done();
+    } catch {
+      return reject(state, 'DECK_UNAVAILABLE', 'The cards could not be dealt. Try again when the host is ready.');
+    }
+  }
   if (command.type === 'pass') {
     if (trustedActor.role !== 'host') return reject(state, 'FORBIDDEN', 'Only the TV host can pass a disconnected turn.');
     if (!allowDisconnectedPass) return reject(state, 'PLAYER_CONNECTED', 'Wait for the active phone to reconnect before passing.');
   } else if (trustedActor.role !== 'player' || trustedActor.playerId !== state.currentPlayerId) {
     return reject(state, 'NOT_YOUR_TURN', 'Wait for your turn.');
   }
-  const player = state.players[state.activeIndex];
-  if (command.type === 'end' && state.cardsPlayed < 1) return reject(state, 'PLAY_REQUIRED', 'Play one card before finishing your chain.');
+  const current = next.players[next.activeIndex];
+  if (command.type === 'end' && state.cardsPlayed < 1) return reject(state, 'PLAY_REQUIRED', 'Play one card before finishing your turn.');
   let card;
-  let effect;
   if (command.type === 'play') {
-    card = player.hand.find(item => item.id === command.cardId);
+    card = current.hand.includes(command.cardId) ? CARDS.get(command.cardId) : undefined;
     if (!card) return reject(state, 'CARD_UNAVAILABLE', 'Choose a card from your own hand.');
     if (state.cardsPlayed >= PLAY_LIMIT || state.playsRemaining < 1) return reject(state, 'PLAY_LIMIT', 'Your three-card limit has been reached.');
-    effect = cardView(card);
-    if (effect.requiresTarget) {
-      if (!state.players.some(target => target.id === command.targetId && target.id !== player.id && !target.eliminated)) {
-        return reject(state, 'INVALID_TARGET', 'Choose a rival who is still playing.');
-      }
-    } else if (command.targetId != null) return reject(state, 'INVALID_TARGET', 'This card helps your own hero; it does not need a target.');
+    if (needsRival(card)) {
+      if (!targetsFor(next, current).some(target => target.id === command.targetId)) return reject(state, 'INVALID_TARGET', 'Choose a rival you can reach who is still playing.');
+    } else if (takesFriend(card)) {
+      if (command.targetId != null && !friends(next, current).some(friend => friend.id === command.targetId)) return reject(state, 'INVALID_TARGET', 'Choose yourself or a teammate who is still playing.');
+    } else if (command.targetId != null) return reject(state, 'INVALID_TARGET', 'This card does not need a target.');
   }
-  const next = copy(state);
-  const current = next.players[next.activeIndex];
   try {
     if (command.type === 'pass' || command.type === 'end') {
       addEvent(next, {type:command.type === 'pass' ? 'passed' : 'ended', playerId:current.id,
         reason:command.type === 'pass' ? 'disconnected' : 'chain-ended',
-        message:command.type === 'pass' ? `${current.name}’s disconnected turn was passed by the TV host.`
-          : `${current.name} finishes their chain.`});
+        message:command.type === 'pass' ? `${current.name}’s disconnected turn was passed by the TV host.` : `${current.name} ends their turn.`});
       endTurn(next, randomInt);
     } else {
-      current.hand.splice(current.hand.findIndex(item => item.id === card.id), 1);
+      current.hand.splice(current.hand.indexOf(card.id), 1);
       next.cardsPlayed++;
-      next.playsRemaining = Math.min(PLAY_LIMIT - next.cardsPlayed,
-        next.playsRemaining - 1 + effect.extraPlays);
-      const effects = [];
-      let eliminatedIds = [];
-      if (effect.attack) {
-        const target = next.players.find(item => item.id === command.targetId);
-        const blocked = Math.min(target.shield, effect.attack);
-        target.shield -= blocked;
-        const damageRecord = next.turnDamage.find(item => item.playerId === target.id);
-        const openingAllowance = next.round === 1 ? Math.max(0, 2 - (damageRecord?.damage ?? 0)) : HEALTH;
-        const allowedDamage = Math.min(effect.attack - blocked, openingAllowance);
-        const damage = Math.min(target.health, allowedDamage);
-        target.health -= damage;
-        if (damageRecord) damageRecord.damage += damage;
-        else next.turnDamage.push({playerId:target.id, damage});
-        effects.push({playerId:target.id, damage, blocked, openingPrevented:effect.attack - blocked - allowedDamage});
-        eliminatedIds = eliminate(next, [target]);
-      }
-      const shieldGained = effect.shieldIfEmpty && current.shield > 0 ? 0 : Math.min(effect.shield, SHIELD_LIMIT - current.shield);
-      const healed = Math.min(effect.heal, HEALTH - current.health);
-      current.shield += shieldGained;
-      current.health += healed;
-      // The card being resolved is not in the discard pile yet, so it cannot draw itself.
-      const drawn = drawCards(current, effect.draw, randomInt);
-      if (shieldGained || healed || drawn) effects.push({playerId:current.id, shieldGained, healed, drawn});
-      current.discard.push(copy(card));
-      addEvent(next, {type:'played', playerId:current.id, card:effect, targetId:command.targetId ?? null,
-        effects, eliminatedIds, message:`${current.name} plays ${effect.label}${command.targetId
-          ? ' against ' + next.players.find(item => item.id === command.targetId).name : ''}.`});
-      if (!finishIfOneRemains(next) && (next.playsRemaining < 1 || next.cardsPlayed >= PLAY_LIMIT || !current.hand.length)) {
-        endTurn(next, randomInt);
-      }
+      next.playsRemaining = Math.min(PLAY_LIMIT - next.cardsPlayed, next.playsRemaining - 1 + (card.again ? 1 : 0));
+      const {effects, eliminatedIds} = resolve(next, current, card, command, randomInt);
+      addEvent(next, {type:'played', playerId:current.id, card:cardView(card.id), targetId:command.targetId ?? null,
+        effects, eliminatedIds, message:narrate(next, current, card, effects, eliminatedIds)});
+      if (!finishIfDecided(next) && (next.playsRemaining < 1 || next.cardsPlayed >= PLAY_LIMIT || !current.hand.length)) endTurn(next, randomInt);
     }
   } catch {
     return reject(state, 'DECK_UNAVAILABLE', 'The next draw could not be prepared. Try again when the host is ready.');
   }
-  next.revision++;
-  next.receipts.push({key:receiptKey, signature, event:copy(next.latestEvent)});
-  if (next.receipts.length > RECEIPT_LIMIT) next.receipts.splice(0, next.receipts.length - RECEIPT_LIMIT);
-  return {ok:true, state:next, duplicate:false, event:copy(next.latestEvent)};
+  return done();
+}
+
+/** For simulations and tests: the active character's cards with who each may be aimed at. Never sent to a browser. */
+export function movesFor(state) {
+  if (state.phase !== 'playing') return {hand:[], targetIds:[], sideIds:[], friendIds:[]};
+  const player = state.players[state.activeIndex];
+  return {hand:player.hand.map(id => CARDS.get(id)), targetIds:targetsFor(state, player).map(item => item.id),
+    sideIds:sideRivals(state, player).map(item => item.id), friendIds:friends(state, player).map(item => item.id)};
 }
 
 /** A detached whitelist projection; no opponent hand, draw order, or action receipt is exposed. */
 export function publicView(state, viewerId = null) {
   const owner = state.players.find(player => player.id === viewerId);
+  const picking = state.phase === 'picking';
   const active = state.phase === 'playing' && owner?.id === state.currentPlayerId && !owner.eliminated;
   const players = state.players.map(player => ({
-    id:player.id, name:player.name, heroId:player.heroId, hero:publicHero(player.heroId),
-    health:player.health, maxHealth:HEALTH, shield:player.shield, handCount:player.hand.length,
+    id:player.id, name:player.name, heroId:player.characterId, hero:publicCharacter(player.characterId),
+    side:player.characterId ? characterFor(player.characterId).side : null,
+    health:player.health, maxHealth:player.maxHealth, shield:player.shield, guard:player.guard, handCount:player.hand.length,
     deckCount:player.deck.length, discardCount:player.discard.length,
     eliminated:player.eliminated, eliminatedRound:player.eliminatedRound, rank:player.rank,
   }));
+  const reachable = active ? targetsFor(state, owner).map(player => player.id) : [];
+  const stormStart = state.table.stormStart;
   return {
     schemaVersion:state.schemaVersion, rulesVersion:state.rulesVersion,
     gameId:state.gameId, turnId:state.turnId, revision:state.revision, turnNumber:state.turnNumber,
-    phase:state.phase, currentPlayerId:state.currentPlayerId, round:state.round,
-    players, hand:owner ? owner.hand.map(cardView) : [],
-    legalCardIds:active ? owner.hand.map(card => card.id) : [],
-    targetIds:active ? players.filter(player => !player.eliminated && player.id !== viewerId).map(player => player.id) : [],
+    battle:state.mode, phase:state.phase, currentPlayerId:state.currentPlayerId, round:state.round,
+    players, hand:owner && !picking ? owner.hand.map(cardView) : [],
+    legalCardIds:active ? [...owner.hand] : [],
+    targetIds:reachable,
+    friendIds:active ? friends(state, owner).map(player => player.id) : [],
     canEnd:Boolean(active && state.cardsPlayed > 0),
+    firstTurn:Boolean(active && owner.turnsTaken === 0),
     cardsPlayed:state.cardsPlayed, playsRemaining:state.playsRemaining,
     maxPlays:PLAY_LIMIT, maxHealth:HEALTH, maxShield:SHIELD_LIMIT, handLimit:HAND_LIMIT,
     openingProtection:state.phase === 'playing' && state.round === 1,
-    openingDamageLimit:2, stormStartsRound:STORM_START,
-    stormDamage:Math.max(0, state.round - STORM_START + 1),
-    nextStormDamage:Math.max(0, state.round - STORM_START + 2),
-    winnerIds:[...state.winnerIds], finishReason:state.finishReason,
+    openingDamageLimit:OPENING_TURN_LIMIT, openingFloor:state.table.openingFloor, reach:state.table.reach,
+    stormStartsRound:stormStart,
+    stormDamage:picking ? 0 : Math.max(0, state.round - stormStart + 1) * state.table.stormStep,
+    nextStormDamage:picking ? 0 : Math.max(0, state.round - stormStart + 2) * state.table.stormStep,
+    characters:picking ? CHARACTERS.map(item => {
+      const taken = state.players.find(player => player.characterId === item.id);
+      return {...publicCharacter(item.id), takenBy:taken?.id ?? null, available:Boolean(owner) && !taken && availableTo(state, owner, item)};
+    }) : [],
+    pickedId:picking ? owner?.characterId ?? null : null,
+    winnerIds:[...state.winnerIds], winningSide:state.winningSide, finishReason:state.finishReason,
     results:state.phase === 'finished' ? players.map(player => ({id:player.id, name:player.name,
       rank:player.rank, health:player.health, shield:player.shield, eliminated:player.eliminated,
-      heroId:player.heroId, handCount:player.handCount})).sort((a, b) => a.rank - b.rank) : [],
-    latestEvent:copy(state.latestEvent), log:copy(state.log),
+      heroId:player.heroId, side:player.side, handCount:player.handCount})).sort((a, b) => a.rank - b.rank) : [],
+    latestEvent:structuredClone(state.latestEvent), log:structuredClone(state.log),
   };
 }

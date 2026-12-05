@@ -70,6 +70,8 @@ export const modes = [
 export const defaultTheme = 'club';
 export const bankTargets = Object.freeze([20, 30, 40]);
 export const bankJokerCounts = Object.freeze([1, 2]);
+// Relic Riot: everyone for themselves, or Heroes v Monsters.
+export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
 
@@ -194,7 +196,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 4 : mode === 'colourcircuit' ? 8
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8
   : ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

@@ -1,5 +1,6 @@
 import {face} from './player-face.js';
 import {replayButtons} from './game-night.js';
+import {relicRiotView, animateRelicChange} from './relic-riot-view.js';
 
 export const circuitColours = Object.freeze([
   {id:'coral',name:'Coral',shape:'●',colour:'#ff998e'},
@@ -127,7 +128,9 @@ function phoneView(state, {escape,pending,selection}, battle) {
 export function cardTableView(state, {host,canControl,escape,icons,pending=false,selection} = {}) {
   const table = state.cardTable;
   if (!table) return '';
-  const battle = state.mode === 'relicriot';
+  // Relic Riot has its own screens (public/relic-riot-view.js); the rest of this file is Colour Circuit's table.
+  if (state.mode === 'relicriot') return relicRiotView(state, {host,canControl,escape,icons,pending,selection});
+  const battle = false;
   const finished = table.phase === 'finished';
   const options = {host,canControl,escape,icons,pending,selection};
   const reconnect = host && !finished && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
@@ -139,6 +142,7 @@ export function cardTableView(state, {host,canControl,escape,icons,pending=false
 
 export function animateCardTableChange(stage, previous, next, {reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false} = {}) {
   if (!stage || !previous || !next || previous.gameId !== next.gameId || next.revision <= previous.revision) return false;
+  if (stage.classList?.contains('rr-stage')) return animateRelicChange(stage, previous, next, reducedMotion);
   const moved = previous.topCard?.id !== next.topCard?.id || lastPlayedCard(previous)?.id !== lastPlayedCard(next)?.id;
   if (reducedMotion) return moved;
   if (moved) stage.querySelector('.ct-centre-card')?.animate?.([{transform:'translateY(-14px) rotate(-7deg)',opacity:.35},{transform:'translateY(0) rotate(0)',opacity:1}],{duration:320,easing:'ease-out'});

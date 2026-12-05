@@ -9,7 +9,10 @@ const engineFor = mode => mode === 'colourcircuit' ? circuit : mode === 'relicri
 const activeKey = room => [...room.players].find(([, player]) => player.id === room.cardTable?.currentPlayerId)?.[0];
 const live = room => cardTableModes.includes(room.mode) && Boolean(room.cardTable);
 const statusFor = code => ['FORBIDDEN', 'NOT_YOUR_TURN'].includes(code) ? 403
-  : ['INVALID_ACTION', 'INVALID_COLOUR', 'INVALID_COLOR', 'INVALID_TARGET', 'INVALID_CARD'].includes(code) ? 400 : 409;
+  : ['INVALID_ACTION', 'INVALID_COLOUR', 'INVALID_COLOR', 'INVALID_TARGET', 'INVALID_CARD', 'INVALID_CHARACTER'].includes(code) ? 400 : 409;
+const picking = room => room.mode === 'relicriot' && room.cardTable?.phase === 'picking';
+// Relic Riot opens with a pick phase. The TV host or the captain may deal the characters nobody has chosen yet.
+const mayDeal = (room, key) => picking(room) && (key === room.host || key === room.captain && room.players.has(key));
 
 function apply(room, result, publish) {
   if (!result.ok) return [statusFor(result.error.code), result.error.message];
@@ -36,17 +39,21 @@ export function startCardTable(room, publish, {trustedRandomInt = randomInt, gam
   if (!engine || room.playStyle !== 'individual' || room.players.size < 2 || room.players.size > maximumPlayers(room.mode)) {
     throw new TypeError('Choose a supported individual card table and player count.');
   }
-  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name}))}, {randomInt:trustedRandomInt});
+  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name})),
+    ...(room.mode === 'relicriot' && {mode:room.relicBattle === 'teams' ? 'teams' : 'ffa'})}, {randomInt:trustedRandomInt});
   return apply(room, {ok:true, state, duplicate:false}, publish);
 }
 
 export function submitCardTable(room, key, body, publish, {trustedRandomInt = randomInt} = {}) {
-  if (!room.players.has(key)) return [403, 'Join this game as a player to use a card.'];
+  const dealing = body?.type === 'deal' && room.mode === 'relicriot';
+  if (dealing ? key !== room.host && !room.players.has(key) : !room.players.has(key)) return [403, 'Join this game as a player to use a card.'];
   if (!live(room) || body?.game !== room.game) return [409, 'This card game has moved on.'];
-  const allowed = room.mode === 'colourcircuit' ? ['play','draw','keep'] : ['play','end'];
+  const allowed = room.mode === 'colourcircuit' ? ['play','draw','keep'] : ['play','end','pick','deal'];
   if (!allowed.includes(body?.type)) return [400, 'Choose one of the actions on your controller.'];
+  if (dealing && !mayDeal(room, key)) return room.cardTable.phase === 'picking'
+    ? [403, 'Only the TV host or captain can deal the characters.'] : [409, 'The characters have already been dealt.'];
   return apply(room, engineFor(room.mode).act(room.cardTable,
-    {role:'player', playerId:room.players.get(key).id}, body, {randomInt:trustedRandomInt}), publish);
+    dealing ? {role:'host'} : {role:'player', playerId:room.players.get(key).id}, body, {randomInt:trustedRandomInt}), publish);
 }
 
 export function passCardTable(room, key, body, publish, {trustedRandomInt = randomInt} = {}) {
@@ -65,12 +72,18 @@ export function publicCardTable(room, key) {
   // These avatar paths are the existing authenticated room photos. The engine
   // receives public IDs and names only and never needs session credentials.
   view.players = view.players.map(player => ({...player, ...(roster.get(player.id)?.avatar && {avatar:roster.get(player.id).avatar})}));
-  const activeConnected = isConnected(room, activeKey(room));
+  const activeConnected = view.phase !== 'playing' || isConnected(room, activeKey(room));
   const canPass = key === room.host && !activeConnected && view.phase === 'playing';
+  if (view.phase === 'picking') {
+    view.canDeal = mayDeal(room, key);
+    // Who has not chosen yet and is away: the TV can see why the pick is waiting.
+    view.awayIds = [...room.players].filter(([playerKey, player]) => !isConnected(room, playerKey)
+      && !view.players.find(seat => seat.id === player.id)?.heroId).map(([, player]) => player.id);
+  }
   const active = view.players.find(player => player.id === view.currentPlayerId);
   const passWarning = canPass ? room.mode === 'colourcircuit'
     ? `${active?.name ?? 'The player'} will keep any card already drawn this turn, or draw one card, then miss the rest of this turn.`
-    : `${active?.name ?? 'The player'} will give up the remaining plays this turn. The arena storm still advances normally.` : undefined;
+    : `${active?.name ?? 'The player'} will give up the rest of this turn. The storm still moves on as normal.` : undefined;
   return {...view, mode:room.mode, activeConnected, canPass, passWarning};
 }
 

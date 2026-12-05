@@ -1,5 +1,7 @@
 # Relic Riot — characters, cards and animated presentation
 
+> **Update, 5 December 2026:** much of the character part of this plan is now built on a review branch (not merged or deployed). There are twelve characters, six Heroes and six Monsters. Each has their own 24-card deck and three named cards. A pick phase on the phones replaces the random hero deal. Play is for 2 to 12 players, as a free-for-all or Heroes v Monsters. The current rules are [RELIC_RIOT_RULES_2026-12-05.md](RELIC_RIOT_RULES_2026-12-05.md), and [RELIC_RIOT_REVIEW_2026-12-05.md](RELIC_RIOT_REVIEW_2026-12-05.md) covers what changed, the balance measurements and what still needs a real group. The animated character states (talk, attack, hit, knocked out) and the new card art described below are **still proposals**: every character has a still, original SVG portrait.
+
 **Owner direction:** 1 December 2026. **Status:** design roadmap for improving the existing Relic Riot game. The hero picker, additional personal cards and character-state artwork described below are proposals; this document does not implement them or add another game tile.
 
 The owner wants an approachable fantasy card battle with characters worth choosing, individual abilities, attractive playing cards and a clear phone controller. Characters should visibly talk, attack, react to a hit and become knocked out. Build on Relic Riot's original characters and working room flow, with the TV staging the action and each phone holding its owner's cards.

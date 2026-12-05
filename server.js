@@ -43,7 +43,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();
@@ -154,6 +154,8 @@ function readSettings(body = {}) {
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
+  const relicBattle = body?.relicBattle ?? 'ffa';
+  if (mode === 'relicriot' && !relicBattles.includes(relicBattle)) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
@@ -190,7 +192,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -610,7 +612,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
-    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount,
+    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
     bank: waiting ? undefined : publicBank(room, key),
     cardTable: waiting ? undefined : publicCardTable(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,

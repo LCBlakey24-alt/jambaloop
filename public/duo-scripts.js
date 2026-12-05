@@ -34,11 +34,13 @@ export const presenters = ['max', 'poppy'];
 export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, similarity_boost: .8, style: .45, use_speaker_boost: true } };
 
 export const duoIntros = {
+  // Rules original-2026-12-05. The recorded take says older, untrue words, so it does not play until it is
+  // re-recorded (public/outdated-recordings.js); the device voice reads these lines meanwhile.
   relicriot: [
-    ['max', '[excited] Welcome to Relic Riot. Meet your hero, and keep your hand on your phone.'],
-    ['poppy', '[playfully] Attack, protect or heal. Chain cards let you play again, up to three cards in a turn.'],
-    ['max', '[dramatic] The last hero standing wins. A growing storm keeps long battles moving.'],
-    ['poppy', '[mischievously] Ready for a little trouble?'],
+    ['max', '[excited] Welcome to Relic Riot. Pick a hero or a monster, and keep your cards on your phone.'],
+    ['poppy', '[playfully] Hit, shield, heal or draw. A go again card lets you play another, up to three in a turn.'],
+    ['max', '[dramatic] Battle everyone, or Heroes against Monsters. The last one standing wins, and a storm keeps it moving.'],
+    ['poppy', '[mischievously] Two to twelve players. Ready for a little trouble?'],
   ],
   colourcircuit: [
     ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],

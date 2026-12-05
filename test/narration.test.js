@@ -3,7 +3,7 @@ import test from 'node:test';
 import { modes } from '../public/game-config.js';
 import { narration, narratorAsset, recordedIntros } from '../public/narration-scripts.js';
 import { duoIntros, spoken, hosts } from '../public/duo-scripts.js';
-import { duoRecordings } from '../public/duo-recordings.js';
+import { playableTake as duoRecording } from '../public/outdated-recordings.js';
 import { existsSync } from 'node:fs';
 import { launcherPreview } from '../public/home-launcher.js';
 
@@ -18,7 +18,7 @@ test('every game mode offers an original spoken introduction and a preview Liste
     assert.match(html,/data-narrator-label>Listen to intro</);
     assert.match(html,/Read spoken introduction/);
     // The transcript always matches what is spoken: the two-host exchange once recorded.
-    if (duoRecordings[id]) for (const [, text] of duoIntros[id]) assert.ok(html.includes(spoken(text)),name+' transcript line missing');
+    if (duoRecording(id)) for (const [, text] of duoIntros[id]) assert.ok(html.includes(spoken(text)),name+' transcript line missing');
     else assert.ok(html.includes(narration[id]),name+' transcript missing');
     assert.match(html,new RegExp('data-action="party" data-mode="'+id+'"'),'Hosting a party on this game must remain one tap away');
   }
@@ -29,7 +29,7 @@ test('only committed recordings are advertised as recorded and credited', () => 
   for (const [id] of modes) {
     const html=launcherPreview(id);
     assert.equal(narratorAsset(id), recordedIntros.has(id) ? '/audio/narrator/'+id+'.mp3' : null);
-    if (duoRecordings[id]) {
+    if (duoRecording(id)) {
       assert.ok(existsSync(new URL('../public/audio/duo/'+id+'.mp3', import.meta.url)));
       const credited = html.match(/data-narrator-status role="status">([^<]+)/)?.[1] ?? '';
       for (const [speaker] of duoIntros[id]) assert.ok(credited.includes(hosts[speaker].name), 'Missing preview credit for ' + speaker + ' in ' + id);

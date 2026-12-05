@@ -57,6 +57,7 @@ import { shadeLens } from './shade-view.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
+import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
@@ -631,6 +632,9 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
+      <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
+    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
     <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
@@ -707,6 +711,8 @@ function openDialog(mode, value, gameMode, quizId) {
       const cardTable = cardTableModes.includes(game);
       form.querySelector('#bank-setup').hidden = !bank;
       form.querySelector('#bank-setup').disabled = !bank;
+      form.querySelector('#relic-setup').hidden = game !== 'relicriot';
+      form.querySelector('#relic-setup').disabled = game !== 'relicriot';
       if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
@@ -835,7 +841,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
       form.querySelector('#scoring-note').textContent = cardTable
-        ? game === 'relicriot' ? '2–4 players, private hands and original heroes. Attack, protect, heal and chain up to three cards. No quiz questions or turn timer. The arena storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
@@ -1167,6 +1173,7 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
+      ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value} : {}),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
@@ -2055,9 +2062,14 @@ function receive(next, current) {
 const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
-function sayReaction(prefix, variants, options) {
+function sayReaction(prefix, variants, options = {}) {
   if (!soundEnabled || narrationPlaying() || !variants?.length) return;
-  const turn = reactionTurn[prefix] = ((reactionTurn[prefix] ?? -1) + 1) % variants.length;
+  // `allowed` skips a variant whose words would be untrue at this moment; the rotation moves on to the next.
+  const allowed = options.allowed ?? variants.map(() => true);
+  if (!allowed.some(Boolean)) return;
+  let turn = reactionTurn[prefix] ?? -1;
+  do turn = (turn + 1) % variants.length; while (!allowed[turn]);
+  reactionTurn[prefix] = turn;
   const take = variants[turn];
   playScript(`${prefix}-${turn + 1}`, Array.isArray(take[0]) ? take : [take], options);
 }
@@ -2111,7 +2123,8 @@ function showCommentary(before, next) {
     return lines?.length && setTimeout(() => {
       if (session !== current || !session?.host || reconnecting || document.hidden
         || commentaryMomentKey(state) !== momentKey) return;
-      sayReaction(prefix, lines);
+      // Relic Riot's older calls say "hero": only the ones still true for this table may play.
+      sayReaction(prefix, lines, {allowed:relicAllowedVariants(prefix, lines.length, state.cardTable)});
     }, delay);
   }
   if (next.mode === 'board' && next.game === before.game) {
@@ -2726,6 +2739,7 @@ function selectTableCard(button) {
   const table = state.cardTable;
   const previous = tableSelectionFor(state) ?? {};
   const action = button.dataset.action;
+  if (action === 'table-back') { tableSelection = undefined; return render(state); }
   if (action === 'table-select' && !table.hand?.some(card => card.id === button.dataset.cardId)) return;
   tableSelection = {session,gameId:table.gameId,turnId:table.turnId,revision:table.revision,
     ...(action === 'table-select' ? {cardId:button.dataset.cardId} : previous),
@@ -2738,7 +2752,7 @@ function selectTableCard(button) {
 async function sendCardTable(button) {
   const stage = button.closest('.ct-stage');
   if (!session || !state?.cardTable || !stage || button.disabled || tableActionIsPending(state)) return;
-  const type = {'table-play':'play','table-draw':'draw','table-keep':'keep','table-end':'end','table-pass':'pass'}[button.dataset.action];
+  const type = {'table-play':'play','table-draw':'draw','table-keep':'keep','table-end':'end','table-pass':'pass','table-pick':'pick','table-deal':'deal'}[button.dataset.action];
   if (!type) return;
   const selection = tableSelectionFor(state);
   if (type === 'play' && !selection?.cardId) return;
@@ -2749,6 +2763,7 @@ async function sendCardTable(button) {
     turnId:stage.dataset.cardTurnId,revision:Number(stage.dataset.cardRevision),
     actionId:globalThis.crypto?.randomUUID?.() ?? 'table-' + Date.now().toString(36) + '-' + (++bankActionNumber),
     type,...(passing ? {confirm:true} : {}),
+    ...(type === 'pick' ? {characterId:button.dataset.characterId || null} : {}),
     ...(type === 'play' ? {cardId:selection.cardId,...(selection.targetId && {targetId:selection.targetId}),...(selection.colour && {colour:selection.colour})} : {}),
   };
   const submission = {session:activeSession,...command};
@@ -2897,8 +2912,8 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
-  if (['table-select','table-target','table-colour'].includes(action)) return selectTableCard(button);
-  if (['table-play','table-draw','table-keep','table-end','table-pass'].includes(action)) return sendCardTable(button);
+  if (['table-select','table-target','table-colour','table-back'].includes(action)) return selectTableCard(button);
+  if (['table-play','table-draw','table-keep','table-end','table-pass','table-pick','table-deal'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){

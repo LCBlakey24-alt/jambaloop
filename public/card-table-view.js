@@ -1,7 +1,7 @@
 import {face} from './player-face.js';
 import {replayButtons} from './game-night.js';
-import {lastRelicPlay, relicImpact} from './card-table-moments.js';
-export {animateCardTableChange} from './card-table-moments.js';
+import {lastRelicPlay, relicImpact, animateCardTableChange as animateTableChange} from './card-table-moments.js';
+import {relicRiotView, animateRelicChange} from './relic-riot-view.js';
 
 export const circuitColours = Object.freeze([
   {id:'coral',name:'Coral',shape:'●',colour:'#ff998e'},
@@ -151,7 +151,9 @@ export function cardTableRoundLabel({ mode, cardTable }) {
 export function cardTableView(state, {host,canControl,escape,icons,pending=false,selection} = {}) {
   const table = state.cardTable;
   if (!table) return '';
-  const battle = state.mode === 'relicriot';
+  // Relic Riot has its own screens (public/relic-riot-view.js); the rest of this file is Colour Circuit's table.
+  if (state.mode === 'relicriot') return relicRiotView(state, {host,canControl,escape,icons,pending,selection});
+  const battle = false;
   const finished = table.phase === 'finished';
   const options = {host,canControl,escape,icons,pending,selection};
   const reconnect = host && !finished && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
@@ -159,4 +161,14 @@ export function cardTableView(state, {host,canControl,escape,icons,pending=false
     ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">${battle ? 'Relic Riot' : 'Colour Circuit'}<i aria-hidden="true" class="${battle ? '' : 'ct-pips'}">${battle ? '✧' : circuitPips}</i></span><span>${escape(cardTableRoundLabel(state).toUpperCase())}</span></header>` : ''}
     ${finished ? finishView(state,options,battle) : host ? `<div class="ct-arena" data-seat-count="${table.players.length}">${seats(table,escape,battle)}${tableCentre(table,escape,battle)}</div><footer class="ct-table-footer"><p class="ct-public-event" role="status">${escape(publicMessage(table))}</p><p class="ct-rule-note">${battle ? table.stormDamage ? `STORM · ${table.stormDamage} damage this lap` : 'Protection ◇ absorbs attacks · Storm starts at lap 9' : 'Private hands on phones · Match colour, number or symbol'}</p></footer>${reconnect}` : phoneView(state,options,battle)}
   </section>`;
+}
+
+// Relic Riot's own screens (rr-stage) bring their own cues; every other table keeps the shared ones.
+export function animateCardTableChange(stage, previous, next, options = {}) {
+  if (stage?.classList?.contains('rr-stage')) {
+    if (!previous || !next || previous.gameId !== next.gameId || next.revision !== previous.revision + 1) return false;
+    const reducedMotion = options.reducedMotion ?? globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    return animateRelicChange(stage, previous, next, reducedMotion);
+  }
+  return animateTableChange(stage, previous, next, options);
 }

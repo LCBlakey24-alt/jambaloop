@@ -4,16 +4,16 @@ import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken, castNames } from './duo-scripts.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 import { identityOf, identityVariables } from './game-identities.js';
 
 export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
   relicriot: {lines:['RELIC','RIOT'],strap:'SMALL HANDS. BIG TROUBLE.',kind:'CARD BATTLE',steps:[
-    'Meet your original hero. Everyone starts with 12 health and a private hand on their phone.',
-    'Draw, inspect a card and choose a rival if needed. Attack, protect, heal or chain up to three cards in one turn.',
-    'The last hero standing wins. From lap nine, a growing arena storm brings long battles to a close.',
+    'Pick one of twelve characters, six heroes and six monsters, each with their own deck. 2 to 12 players: everyone for themselves, or Heroes v Monsters.',
+    'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
+    'Last one standing, or the last side, wins. A storm hits everyone near the end so long battles finish.',
   ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',
@@ -151,12 +151,12 @@ export function launcherPreview(id) {
               aria-pressed="false" aria-label="Listen to ${name} introduction">
             <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
           </button>
-          <span class="narrator-mode" data-narrator-status role="status">${duoRecordings[key]?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
+          <span class="narrator-mode" data-narrator-status role="status">${playableTake(key)?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
         </div>
         <details class="narrator-script">
           <summary>Read spoken introduction</summary>
-          ${duoRecordings[key] ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
-          ${narratorAsset(key) || duoRecordings[key] ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
+          ${playableTake(key) ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
+          ${narratorAsset(key) || playableTake(key) ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
         </details>
       </div>
       <div class="preview-actions">

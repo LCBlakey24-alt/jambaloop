@@ -99,6 +99,11 @@ async function startTable(server, mode, players = 3) {
   for (const key of keys) ids.set((await server.ok(path, key)).player.id, key);
   const lobby = await server.ok(path, host);
   await server.ok(path + '/advance', keys[0], { game: lobby.game, phase: 'lobby', index: 0, lobbyVersion: lobby.lobbyVersion });
+  if (mode === 'relicriot') {
+    // Relic Riot opens with its character pick (covered in card-table-http.test.js); here the TV deals at once.
+    const pick = (await server.ok(path, host)).cardTable;
+    await server.ok(path + '/card-table', host, { game: lobby.game, gameId: pick.gameId, turnId: pick.turnId, revision: pick.revision, actionId: 'reliability-deal', type: 'deal' });
+  }
   const room = { mode, code, path, host, keys, ids, captain: keys[0], server };
   room.view = (key = host) => room.server.ok(path, key);
   room.activeKey = async () => ids.get(tableOf(await room.view()).currentPlayerId);
@@ -295,10 +300,8 @@ for (const mode of tables) {
     }
     assertPrivate(room, await room.view());
     // A late joiner waits for the next game and is shown none of this one.
-    if (mode === 'relicriot') await server.ok(room.path + '/join', undefined, { name: 'Fourth' }, 201);
     const late = await server.call(room.path + '/join', undefined, { name: 'Late Lee' });
-    if (mode === 'relicriot') assert.equal(late.status, 409, 'a full Relic Riot table takes nobody else');
-    else {
+    {
       assert.equal(late.status, 201);
       const waiting = await server.ok(room.path, late.body.key);
       assert.equal(waiting.phase, 'waiting');

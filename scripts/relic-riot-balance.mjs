@@ -1,85 +1,78 @@
-/** Reproducible engineering probes, not predictions of human win rates. */
-import assert from 'node:assert/strict';
-import {act, createGame, publicView, HEROES} from '../relic-riot-game.js';
+/**
+ * Relic Riot balance tables from seeded simulated games (rules original-2026-12-05).
+ * Engineering evidence about the rules with one simple scripted player (scripts/relic-riot-sim.mjs),
+ * not a prediction of how real people will play.
+ *
+ *   node scripts/relic-riot-balance.mjs [scale] [--json]
+ *
+ * `scale` multiplies the default number of games (1 = 24,000 duels, 8,000 at four players, 4,000 at eight
+ * and twelve, in each battle). Characters are dealt at random, as the TV's "deal everyone at random" does.
+ */
+import {CHARACTERS} from '../relic-riot-game.js';
+import {simulate, SECONDS_PER_TURN} from './relic-riot-sim.mjs';
 
-const samples = Number(process.argv[2] ?? 400);
-if (!Number.isInteger(samples) || samples < 1 || samples > 10000) throw new Error('Choose 1–10000 matches per seat-count and policy.');
-const random = seed => {
-  let value = seed >>> 0 || 1;
-  return max => {
-    value ^= value << 13; value ^= value >>> 17; value ^= value << 5;
-    return (value >>> 0) % max;
-  };
-};
-const percentile = (values, fraction) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) * fraction)];
-const policies = ['random', 'tactical', 'defensive'];
-const report = [];
-for (const count of [2, 3, 4]) for (const [policyIndex, policy] of policies.entries()) {
-  const metrics = {seats:count, policy, matches:samples, ties:0, stormFinishes:0, firstTurnKnockouts:0,
-    heroes:Object.fromEntries(HEROES.map(hero => [hero.id, {starts:0, winCredit:0}])),
-    openingSeats:Array.from({length:count}, () => 0), turns:[], rounds:[], actions:[], eliminationWaitTurns:[]};
-  for (let sample = 1; sample <= samples; sample++) {
-    const rulesRandom = random(count * 1000003 + sample * 6113 + policyIndex * 7919);
-    const decisionRandom = random(count * 7919 + sample * 103 + policyIndex * 541);
-    let state = createGame({gameId:`probe-${count}-${policyIndex}-${sample}`,
-      players:Array.from({length:count}, (_, index) => ({id:`p${index}`, name:`Seat ${index + 1}`}))}, {randomInt:rulesRandom});
-    let actionCount = 0;
-    const knockedOutAt = new Map();
-    for (const player of state.players) metrics.heroes[player.heroId].starts++;
-    while (state.phase === 'playing' && actionCount < 240) {
-      const view = publicView(state, state.currentPlayerId);
-      const actor = view.players.find(player => player.id === state.currentPlayerId);
-      const targets = view.players.filter(player => view.targetIds.includes(player.id));
-      const choices = view.hand.flatMap(card => (card.requiresTarget ? targets : [null]).map(target => {
-        const attack = target ? Math.min(target.health, Math.max(0, card.attack - target.shield),
-          view.openingProtection ? Math.max(0, 2 - (state.turnDamage.find(item => item.playerId === target.id)?.damage ?? 0)) : 12) : 0;
-        const healed = Math.min(card.heal, 12 - actor.health);
-        const shield = card.shieldIfEmpty && actor.shield > 0 ? 0 : Math.min(card.shield, 5 - actor.shield);
-        const score = policy === 'defensive'
-          ? healed * 2 + shield * 1.5 + attack * 0.75 + card.draw * 0.7 + (view.cardsPlayed < 2 ? card.extraPlays * 1.2 : 0)
-          : attack + healed + shield * 0.75 + card.draw * 0.65 + (view.cardsPlayed < 2 ? card.extraPlays * 1.2 : 0)
-            + (target && attack >= target.health ? 4 : 0);
-        return {card, target, score};
-      }));
-      const best = policy === 'random' ? choices : choices.filter(choice => choice.score === Math.max(...choices.map(item => item.score)));
-      const selected = best[decisionRandom(best.length)];
-      const outcome = act(state, {role:'player', playerId:state.currentPlayerId}, {
-        gameId:state.gameId, turnId:state.turnId, revision:state.revision, actionId:`action-${actionCount}`,
-        type:'play', cardId:selected.card.id, ...(selected.target ? {targetId:selected.target.id} : {}),
-      }, {randomInt:rulesRandom});
-      assert.equal(outcome.ok, true, outcome.error?.message);
-      state = outcome.state;
-      actionCount++;
-      for (const player of state.players) if (player.eliminated && !knockedOutAt.has(player.id)) {
-        knockedOutAt.set(player.id, state.turnNumber);
-        if (player.turnsTaken === 0) metrics.firstTurnKnockouts++;
-      }
-    }
-    assert.equal(state.phase, 'finished', `Game did not finish: ${state.gameId}`);
-    assert.ok(state.round <= 20);
-    metrics.ties += Number(state.winnerIds.length > 1);
-    metrics.stormFinishes += Number(state.log.at(-2)?.type === 'storm');
-    metrics.turns.push(state.turnNumber);
-    metrics.rounds.push(state.round);
-    metrics.actions.push(actionCount);
-    for (const turn of knockedOutAt.values()) metrics.eliminationWaitTurns.push(state.turnNumber - turn);
-    for (const winner of state.winnerIds) {
-      const index = state.players.findIndex(player => player.id === winner);
-      metrics.heroes[state.players[index].heroId].winCredit += 1 / state.winnerIds.length;
-      metrics.openingSeats[index] += 1 / state.winnerIds.length;
-    }
+export const TABLES = Object.freeze([[2, 24000], [4, 8000], [8, 4000], [12, 4000]]);
+/** Uneven Heroes v Monsters battles (one side has one more character), where the smaller side gets a head start. */
+export const UNEVEN_TABLES = Object.freeze([[3, 4000], [5, 4000], [7, 4000], [9, 4000], [11, 4000]]);
+const points = (rate, even) => (rate - even) * 100;
+const signed = value => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(1);
+
+/** Every table at every size in both battles. Returns plain numbers; `print` turns them into tables. */
+export function balance({scale = 1, seed = 20261205, tables = TABLES, uneven = UNEVEN_TABLES} = {}) {
+  const rows = [];
+  const games = count => Math.max(1, Math.round(count * scale));
+  for (const mode of ['ffa', 'teams']) for (const [count, number] of tables) {
+    if (mode === 'teams' && count === 2) continue; // A one-against-one team battle is the same duel.
+    rows.push(simulate({mode, count, games:games(number), seed}));
   }
-  const summary = {
-    seats:count, policy, matches:samples, ties:metrics.ties, stormFinishes:metrics.stormFinishes,
-    knockoutsBeforeOwnFirstTurn:metrics.firstTurnKnockouts,
-    turns:{median:percentile(metrics.turns, 0.5), p90:percentile(metrics.turns, 0.9), max:Math.max(...metrics.turns)},
-    rounds:{median:percentile(metrics.rounds, 0.5), max:Math.max(...metrics.rounds)},
-    actions:{median:percentile(metrics.actions, 0.5), max:Math.max(...metrics.actions)},
-    eliminationWaitTurns:{median:percentile(metrics.eliminationWaitTurns, 0.5), p90:percentile(metrics.eliminationWaitTurns, 0.9), max:Math.max(...metrics.eliminationWaitTurns)},
-    heroWinCredit: Object.fromEntries(Object.entries(metrics.heroes).map(([id, stats]) => [id,
-      {appearances:stats.starts, shareOfOwnMatches:Number((stats.winCredit / stats.starts).toFixed(4))}])),
-    openingSeatWinCredit:metrics.openingSeats.map(value => Number((value / samples).toFixed(4))),
-  };
-  report.push(summary);
+  for (const [count, number] of uneven) rows.push(simulate({mode:'teams', count, games:games(number), seed}));
+  return rows;
 }
-console.log(JSON.stringify({note:'Seeded software-policy probes. Shared wins split one win credit. Not human-balance evidence.', report}, null, 2));
+
+/** Points from even for whoever starts: the first seat of a duel or free-for-all, the side that moves first
+ * in an even team battle, and the smaller side (which moves first) in an uneven one. */
+export function starter(row) {
+  if (row.mode !== 'teams') return points(row.seats[0], row.even);
+  return points(row.count % 2 ? row.smallSide : row.firstSide, 0.5);
+}
+
+/** The largest distance from even, in percentage points, of characters, seats and (team battles) sides. */
+export function spread(row) {
+  const characters = Object.values(row.characters).filter(entry => entry.games).map(entry => Math.abs(points(entry.rate, row.even)));
+  return {characters:Math.max(...characters), seats:Math.max(...row.seats.map(rate => Math.abs(points(rate, row.even)))),
+    sides:row.mode === 'teams' ? Math.abs(points(row.sides.heroes, 0.5)) : null};
+}
+
+function print(rows) {
+  const name = row => `${row.count === 2 ? 'Duel' : row.mode === 'teams' ? `Heroes v Monsters ${Math.ceil(row.count / 2)} v ${Math.floor(row.count / 2)}` : `Free-for-all ${row.count}`}`;
+  const lines = ['# Relic Riot simulated balance', '',
+    `Seeded games with one scripted player; characters dealt at random. Minutes assume ${SECONDS_PER_TURN} seconds a turn.`, '',
+    '## Length and waiting', '',
+    '| Table | Games | Turns (median / 90th) | Minutes (median / 90th) | Laps (median) | First player out waits, turns (median / 90th) | Storm decides |',
+    '| --- | ---: | --- | --- | ---: | --- | ---: |'];
+  for (const row of rows) lines.push(`| ${name(row)} | ${row.games} | ${row.turns.median} / ${row.turns.p90} | ${row.minutes.median.toFixed(1)} / ${row.minutes.p90.toFixed(1)} | ${row.laps.median} | ${row.firstOutWait.median} / ${row.firstOutWait.p90} | ${Math.round(row.stormFinishes * 100)}% |`);
+  lines.push('', '## Win rate by character (points from even)', '',
+    `| Character | Side | ${rows.map(name).join(' | ')} |`, `| --- | --- | ${rows.map(() => '---:').join(' | ')} |`);
+  for (const item of CHARACTERS) lines.push(`| ${item.name} | ${item.side === 'heroes' ? 'Hero' : 'Monster'} | ${rows.map(row => signed(points(row.characters[item.id].rate, row.even))).join(' | ')} |`);
+  lines.push(`| **Even is** | | ${rows.map(row => (row.even * 100).toFixed(1) + '%').join(' | ')} |`);
+  lines.push('', '## Heroes v Monsters and seats', '',
+    '| Table | Heroes win (team battle) / hero average (free-for-all) | Who starts, points from even | Seats, points from even (seat 1 plays first) |', '| --- | ---: | ---: | --- |');
+  for (const row of rows) {
+    const heroes = row.mode === 'teams' ? `${(row.sides.heroes * 100).toFixed(1)}%`
+      : signed(CHARACTERS.filter(item => item.side === 'heroes').reduce((sum, item) => sum + points(row.characters[item.id].rate, row.even), 0) / 6) + ' pts';
+    lines.push(`| ${name(row)} | ${heroes} | ${signed(starter(row))} (${row.mode !== 'teams' ? 'first seat' : row.count % 2 ? 'smaller side' : 'first side'}) | ${row.seats.map(rate => signed(points(rate, row.even))).join(' ')} |`);
+  }
+  lines.push('', '## Largest distance from even (points)', '', '| Table | Characters | Seats | Heroes v Monsters | Who starts |', '| --- | ---: | ---: | ---: | ---: |');
+  for (const row of rows) {
+    const worst = spread(row);
+    lines.push(`| ${name(row)} | ${worst.characters.toFixed(1)} | ${worst.seats.toFixed(1)} | ${worst.sides === null ? '—' : worst.sides.toFixed(1)} | ${Math.abs(starter(row)).toFixed(1)} |`);
+  }
+  return lines.join('\n');
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const scale = Number(process.argv.find(arg => /^\d+(\.\d+)?$/.test(arg)) ?? 1);
+  if (!(scale > 0 && scale <= 10)) throw new Error('Choose a scale between 0 and 10.');
+  const rows = balance({scale});
+  console.log(process.argv.includes('--json') ? JSON.stringify(rows, null, 2) : print(rows));
+}

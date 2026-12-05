@@ -187,7 +187,7 @@ test('After Hours rooms pick adult lines once recorded; Family rooms never do', 
   // The TV routes every momentFor call through the selection and checks that
   // its original public moment and TV session still apply when the delay ends.
   const app = readFileSync(new URL('public/app.js', root), 'utf8');
-  assert.match(app, /const \[prefix, lines\] = hostPoolFor\(next, game, kind\);\n\s+const current = session, momentKey = commentaryMomentKey\(next\);\n\s+return lines\?\.length && setTimeout\(\(\) => \{\n\s+if \(session !== current \|\| !session\?\.host \|\| reconnecting \|\| document\.hidden\n\s+\|\| commentaryMomentKey\(state\) !== momentKey\) return;\n\s+sayReaction\(prefix, lines\);\n\s+\}, delay\);/);
+  assert.match(app, /const \[prefix, lines\] = hostPoolFor\(next, game, kind\);\n\s+const current = session, momentKey = commentaryMomentKey\(next\);\n\s+return lines\?\.length && setTimeout\(\(\) => \{\n\s+if \(session !== current \|\| !session\?\.host \|\| reconnecting \|\| document\.hidden\n\s+\|\| commentaryMomentKey\(state\) !== momentKey\) return;\n(?:\s+\/\/[^\n]*\n)?\s+sayReaction\(prefix, lines, \{allowed:relicAllowedVariants\(prefix, lines\.length, state\.cardTable\)\}\);\n\s+\}, delay\);/);
   assert.doesNotMatch(app, /say\(game, momentCalls\[game\], kind, delay\)/);
 });
 

@@ -5,15 +5,18 @@ import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
 import { filmModeIds, hasFilm, musicFor, titleStingFor } from '../public/game-media.js';
 import {duoRecordings} from '../public/duo-recordings.js';
+import {outdatedFilms} from '../public/outdated-recordings.js';
 import {filmPlayer} from '../public/game-film.js';
 
 test('every setup has written rules and only published films advertise playable media', () => {
-  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), filmModeIds.filter(mode => mode !== 'marble'));
+  assert.deepEqual(modes.filter(([mode]) => hasFilm(mode)).map(([mode]) => mode), filmModeIds.filter(mode => mode !== 'marble' && !outdatedFilms.has(mode)));
   for (const [mode] of modes) {
     const html = explainer(mode, true);
     assert.doesNotMatch(html, /undefined|autoplay/i, mode);
     assert.match(html, /How to play/);
     assert.match(html, /<ol>/);
+    // A film whose words are no longer true stays on disk, but How to play shows the illustrated guide instead.
+    if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide/); continue; }
     assert.ok(hasFilm(mode), mode + ' has a released how-to film');
     assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {

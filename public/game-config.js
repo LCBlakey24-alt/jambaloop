@@ -63,13 +63,15 @@ export const modes = [
   ['gridgambit', 'Grid Gambit', 'Take turns choosing from six topics. Risk a harder square for up to 600 points before the board runs out.', 'grid-3x3', '#ffcd72'],
   ['debate','Floor Time','Two speakers, two sides. Win the audience over in sixty seconds.', 'mic', '#ffa889'],
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
-  ['relicriot', 'Relic Riot', 'Attack, protect and combine cards in a playful fantasy battle. Be the last hero standing.', 'swords', '#eecb85'],
+  ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
 ];
 
 export const defaultTheme = 'club';
 export const bankTargets = Object.freeze([20, 30, 40]);
 export const bankJokerCounts = Object.freeze([1, 2]);
+// Relic Riot: everyone for themselves, or Heroes v Monsters.
+export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
 
@@ -194,7 +196,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 4 : mode === 'colourcircuit' ? 8
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8
   : ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

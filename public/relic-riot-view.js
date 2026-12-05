@@ -1,0 +1,248 @@
+// Relic Riot's own TV and phone screens: the pick phase, the arena for 2–12 characters, big-icon cards,
+// one-tap targets and the result. Everything shown comes from the server's whitelist view (relic-riot-game.js).
+import {replayButtons} from './game-night.js';
+
+const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const ordinal = rank => rank + (rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
+const known = new Set(['lantern', 'brass', 'cloud', 'spore', 'wizard', 'kite', 'troll', 'slime', 'goblin', 'moth', 'golem', 'ghost']);
+const colourOf = hero => /^#[0-9a-f]{6}$/i.test(hero?.colour ?? '') ? hero.colour : '#eecb85';
+const portrait = (hero, escape, size = 64) => hero && known.has(hero.id)
+  ? `<img class="rr-portrait" src="/card-table/${hero.id}.svg" alt="${escape(hero.name)}" width="${size}" height="${size}" style="--rr-size:${size}px;--rr-colour:${colourOf(hero)}">`
+  : `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
+
+/** The five icons, with numbers. A card with none of them shows a star: read its one line. */
+export function iconChips(card) {
+  const icons = card?.icons ?? {};
+  const chip = (kind, glyph, amount, label) => `<span class="rr-icon rr-icon-${kind}" role="img" aria-label="${label}"><i aria-hidden="true">${glyph}</i>${amount ? `<b>${amount}</b>` : ''}</span>`;
+  const chips = [icons.hit && chip('hit', '⚔', icons.hit, `Hit ${icons.hit}`), icons.sides && chip('hit', '⚔⚔', icons.sides, `Hit each side ${icons.sides}`),
+    icons.shield && chip('shield', '◇', icons.shield, `Shield ${icons.shield}`), icons.heal && chip('heal', '♥', icons.heal, `Heal ${icons.heal}`),
+    icons.draw && chip('draw', '▤', icons.draw, `Draw ${icons.draw}`), icons.again && chip('again', '↻', 0, 'Go again')].filter(Boolean);
+  return chips.join('') || chip('power', '✦', 0, 'Special card');
+}
+const cardFace = (card, escape, big = false) => `<span class="rr-card${card.power ? ' rr-card-power' : ''}${big ? ' rr-card-big' : ''}">
+  <span class="rr-card-name">${escape(card.label)}</span><span class="rr-card-icons">${iconChips(card)}</span>${big ? `<span class="rr-card-text">${escape(card.description)}</span>` : ''}</span>`;
+
+function lastPlayed(table) {
+  for (let index = (table.log?.length ?? 0) - 1; index >= 0; index--) if (table.log[index].type === 'played') return table.log[index];
+}
+const message = table => table.latestEvent?.message ?? 'The arena is ready.';
+/** What the latest play or storm did to one seat, as short badges. */
+function deltas(table, id) {
+  const event = table.latestEvent;
+  if (!event || !['played', 'storm'].includes(event.type)) return '';
+  const parts = [];
+  for (const effect of (event.effects ?? []).filter(item => item.playerId === id)) {
+    if (effect.guarded) parts.push('<b class="rr-delta rr-delta-block">BLOCKED</b>');
+    if (effect.blocked) parts.push(`<b class="rr-delta rr-delta-block">◇ −${effect.blocked}</b>`);
+    if (effect.openingPrevented) parts.push(`<b class="rr-delta rr-delta-block">SAFE ${effect.openingPrevented}</b>`);
+    if (effect.damage) parts.push(`<b class="rr-delta rr-delta-hit">♥ −${effect.damage}</b>`);
+    if (effect.shieldLost) parts.push(`<b class="rr-delta rr-delta-block">◇ −${effect.shieldLost}</b>`);
+    if (effect.discarded) parts.push(`<b class="rr-delta rr-delta-hit">▤ −${effect.discarded}</b>`);
+    if (effect.healed) parts.push(`<b class="rr-delta rr-delta-good">♥ +${effect.healed}</b>`);
+    if (effect.shieldGained) parts.push(`<b class="rr-delta rr-delta-good">◇ +${effect.shieldGained}</b>`);
+    if (effect.guardGained) parts.push('<b class="rr-delta rr-delta-good">GUARD UP</b>');
+  }
+  return parts.join('');
+}
+/** What the latest play or storm did to the phone's own character, in plain words. Settled results only. */
+export function ownImpact(event, id) {
+  if (!event || !['played', 'storm'].includes(event.type)) return null;
+  const parts = [];
+  let kind = '';
+  for (const effect of (event.effects ?? []).filter(item => item.playerId === id)) {
+    if (effect.guarded) { parts.push('Your guard blocked the whole hit'); kind ||= 'block'; }
+    if (effect.blocked) { parts.push(`Your shield blocked ${effect.blocked}`); kind ||= 'block'; }
+    if (effect.openingPrevented) { parts.push(`First-lap protection stopped ${effect.openingPrevented}`); kind ||= 'block'; }
+    if (effect.damage) { parts.push(`You lost ${effect.damage} health`); kind = 'hit'; }
+    if (effect.shieldLost) { parts.push(`You lost ${effect.shieldLost} shield`); kind ||= 'hit'; }
+    if (effect.discarded) { parts.push(`You lost ${plural(effect.discarded, 'card')}`); kind ||= 'hit'; }
+    if (event.playerId !== id) {
+      if (effect.healed) { parts.push(`You healed ${effect.healed}`); kind ||= 'good'; }
+      if (effect.shieldGained) { parts.push(`You gained ${effect.shieldGained} shield`); kind ||= 'good'; }
+    }
+  }
+  return parts.length ? {kind, text:parts.join(' · ')} : null;
+}
+const stormLine = table => table.stormDamage ? `STORM · ${table.stormDamage} damage to everyone each lap, and rising`
+  : `Storm begins at lap ${table.stormStartsRound}`;
+
+function seat(table, player, escape) {
+  const active = player.id === table.currentPlayerId && table.phase === 'playing';
+  const change = deltas(table, player.id);
+  const teams = table.battle === 'teams';
+  return `<article class="rr-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}${change ? ' is-changed' : ''}${teams ? ' rr-side-' + player.side : ''}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''} style="--rr-colour:${colourOf(player.hero)}">
+    ${portrait(player.hero, escape, 72)}
+    <div class="rr-seat-name"><h2 title="${escape(player.name)}">${escape(player.name)}</h2><p>${escape(player.hero?.name ?? '')}</p></div>
+    <div class="rr-seat-stats"><span class="rr-health" aria-label="${player.health} health">♥ <b>${player.health}</b></span><span class="rr-shield" aria-label="${player.shield} shield">◇ <b>${player.shield}</b></span>${player.guard ? '<span class="rr-guard" aria-label="Will block the next hit">GUARD</span>' : ''}<span class="rr-cards" aria-label="${plural(player.handCount, 'card')}">▤ ${player.handCount}</span></div>
+    <div class="rr-health-track" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, player.health / (player.maxHealth || 12) * 100))}%"></i></div>
+    <span class="rr-seat-tag">${player.eliminated ? 'Knocked out' : active ? 'PLAYING NOW' : teams ? sideName(player.side) : escape(player.hero?.title ?? '')}</span>
+    ${change ? `<span class="rr-deltas">${change}</span>` : ''}
+  </article>`;
+}
+
+function tvArena(table, escape) {
+  const count = table.players.length, top = Math.ceil(count / 2);
+  const active = table.players.find(player => player.id === table.currentPlayerId);
+  const played = lastPlayed(table);
+  const earlier = (table.log ?? []).filter(event => event.id !== table.latestEvent?.id && ['played', 'storm', 'passed', 'ended'].includes(event.type)).slice(-2);
+  const rule = table.openingProtection ? `First lap: no one can lose more than ${table.openingDamageLimit} health on one rival’s turn${table.openingFloor ? ` or drop below ${table.openingFloor}` : ''}.`
+    : table.reach ? `Big table: you can hit the ${table.reach} nearest rivals on each side.` : 'Shield ◇ soaks up hits. The storm ignores it.';
+  return `<div class="rr-arena" data-seat-count="${count}" style="--rr-cols:${Math.max(top, count - top)}">
+    <div class="rr-row">${table.players.slice(0, top).map(player => seat(table, player, escape)).join('')}</div>
+    <div class="rr-centre">
+      <div class="rr-turn"><span class="ct-eyebrow">${table.battle === 'teams' ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
+        <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
+        <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
+      <div class="rr-last-card">${played ? cardFace(played.card, escape, true) : '<img src="/card-table/arena-mark.svg" width="120" height="154" alt="The Moonmoss Arena">'}</div>
+      <div class="rr-story"><p class="rr-story-now" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(rule)}</p></div>
+    </div>
+    <div class="rr-row">${table.players.slice(top).reverse().map(player => seat(table, player, escape)).join('')}</div>
+  </div>`;
+}
+
+// A tile shows who has asked for the character. Wishes may clash and the deal settles them, so a tile never locks.
+function pickTile(table, item, escape, {phone, pending, mine}) {
+  const wanters = (item.wantedBy ?? []).map(id => table.players.find(player => player.id === id)).filter(Boolean);
+  const own = Boolean(mine) && table.pickedId === item.id;
+  const others = wanters.filter(player => player.id !== mine).map(player => player.name);
+  const last = phone && table.lastCharacterId === item.id;
+  const label = own ? (others.length ? `YOU + ${others.join(', ')}` : 'YOUR PICK') : others.join(' + ') || (last ? 'LAST TIME' : '');
+  const clash = wanters.length > 1;
+  const classes = `rr-pick${own ? ' is-mine' : ''}${wanters.length ? ' is-taken' : ''}${clash ? ' is-clash' : ''}${last ? ' is-last' : ''}`;
+  const body = `${portrait(item, escape, phone ? 44 : 84)}<span class="rr-pick-copy"><strong>${escape(item.name)}</strong><small>${escape(item.title)} · ${escape(item.style)}</small></span>
+    <span class="rr-pick-owner">${escape(label)}</span>`;
+  return phone ? `<button type="button" class="${classes}" data-action="table-pick" data-character-id="${escape(item.id)}" style="--rr-colour:${colourOf(item)}" aria-pressed="${own}"${pending ? ' disabled' : ''}>${body}</button>`
+    : `<article class="${classes}" style="--rr-colour:${colourOf(item)}">${body}</article>`;
+}
+
+function pickView(state, {host, escape, pending}) {
+  const table = state.cardTable, mine = state.player?.id;
+  const chosen = table.players.filter(player => player.ready).length;
+  const waiting = table.players.filter(player => !player.ready);
+  const teams = table.battle === 'teams';
+  const half = Math.ceil(table.players.length / 2);
+  const sideOf = id => table.characters.find(item => item.id === id)?.side;
+  const group = side => {
+    const asked = table.players.filter(player => sideOf(player.wantId) === side).length;
+    return `<section class="rr-pick-side rr-side-${side}"><h2>${sideName(side)}${teams ? ` <small>${asked} asked · ${half} places</small>` : ''}</h2>
+      <div class="rr-pick-grid">${table.characters.filter(item => item.side === side).map(item => pickTile(table, item, escape, {phone:!host, pending, mine})).join('')}</div></section>`;
+  };
+  const own = table.characters.find(item => item.id === table.pickedId);
+  const surprised = !host && Boolean(table.pickReady) && !own;
+  const deal = table.canDeal ? `<button type="button" class="rr-deal" data-action="table-deal"${pending ? ' disabled' : ''}>${chosen ? 'Deal the rest at random' : 'Deal everyone at random'}</button>` : '';
+  const surprise = host ? '' : `<button type="button" class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="${surprised}"${pending ? ' disabled' : ''}>${surprised ? '✓ Surprise me' : 'Surprise me'}</button>`;
+  const status = `${chosen} of ${table.players.length} have chosen${waiting.length && waiting.length <= 4 ? ` · waiting for ${waiting.map(player => player.name).join(', ')}` : ''}`;
+  const heading = host ? 'Choose your character on your phone' : own ? `You asked for ${escape(own.name)}` : surprised ? 'You asked for a surprise' : 'Choose your character';
+  const rule = teams ? 'A hero puts you on the Heroes side, a monster on the Monsters side. The sides stay level.'
+    : 'Everyone has their own deck. If two people ask for the same character, the draw decides.';
+  return `<div class="rr-picking">
+    <div class="rr-pick-heading"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
+      <p>${rule}</p></div>
+    ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
+    <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
+    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
+  </div>`;
+}
+
+function finaleView(state, {host, canControl, escape, icons}) {
+  const table = state.cardTable;
+  const me = state.player?.id;
+  const winners = table.players.filter(player => table.winnerIds?.includes(player.id));
+  const ownWin = winners.some(player => player.id === me);
+  const teams = table.battle === 'teams';
+  const title = table.winningSide ? `The ${sideName(table.winningSide)} win!`
+    : teams ? 'A draw!' : winners.length > 1 ? 'A shared victory!' : !host && ownWin ? 'You win!' : `${winners[0]?.name ?? 'The arena'} wins!`;
+  const reason = table.finishReason === 'storm-draw' ? 'The storm took the last characters together, level on health.'
+    : table.finishReason === 'storm-last' ? 'The storm took everyone left. The most health going into it wins.'
+      : teams ? `The last side standing.${!host && me ? ownWin ? ' That is your side!' : ' Better luck in the rematch.' : ''}` : 'The last character standing.';
+  const row = result => {
+    const player = table.players.find(item => item.id === result.id) ?? result;
+    return `<li class="${result.rank === 1 ? 'is-winner' : ''}${result.id === me ? ' is-me' : ''}" style="--rr-colour:${colourOf(player.hero)}"><b>${teams ? '' : result.rank}</b>${portrait(player.hero, escape, 40)}<span>${escape(result.name)}<small>${escape(player.hero?.name ?? '')}</small></span><strong>${result.eliminated ? 'Out' : `${result.health} ♥`}</strong></li>`;
+  };
+  const results = table.results ?? [];
+  const lists = teams ? ['heroes', 'monsters'].map(side => `<section class="rr-result-side rr-side-${side}${table.winningSide === side ? ' is-winner' : ''}"><h2>${sideName(side)}${table.winningSide === side ? ' · WINNERS' : ''}</h2><ol>${results.filter(result => result.side === side).map(row).join('')}</ol></section>`).join('')
+    : `<ol class="rr-result-list" aria-label="Final places">${results.map(row).join('')}</ol>`;
+  return `<div class="rr-finale"><div class="rr-finale-title"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'THE ARENA CHAMPION'}</p><h1>${escape(title)}</h1><p>${escape(reason)}</p>${!teams && winners.length > 1 ? `<p>${escape(winners.map(player => player.name).join(' · '))}</p>` : ''}</div>
+    <div class="rr-results${teams ? ' rr-results-teams' : ''}" data-count="${results.length}">${lists}</div>
+    ${canControl ? `<div class="ct-replay actions">${replayButtons(state, icons)}</div>` : '<p class="ct-wait">Stay here for the next game.</p>'}
+  </div>`;
+}
+
+function personButton(player, escape, {action, attribute, pressed, disabled, tag}) {
+  return `<button type="button" class="rr-person" data-action="${action}" ${attribute}="${escape(player.id)}" aria-pressed="${pressed}" style="--rr-colour:${colourOf(player.hero)}"${disabled}>
+    ${portrait(player.hero, escape, 36)}<span><strong>${escape(player.name)}</strong><small>${tag ? tag + ' · ' : ''}♥ ${player.health} · ◇ ${player.shield}${player.guard ? ' · GUARD' : ''}</small></span></button>`;
+}
+
+function phoneView(state, {escape, pending, selection}) {
+  const table = state.cardTable;
+  const me = table.players.find(player => player.id === state.player?.id);
+  const active = table.players.find(player => player.id === table.currentPlayerId);
+  const own = Boolean(me) && active?.id === me.id && !me.eliminated;
+  const hand = table.hand ?? [];
+  const legal = new Set(table.legalCardIds ?? []);
+  const selected = hand.find(card => card.id === selection?.cardId);
+  const disabled = pending ? ' disabled' : '';
+  const standing = table.players.filter(player => !player.eliminated);
+  if (me?.eliminated) {
+    return `<div class="rr-phone rr-out"><div class="rr-me" style="--rr-colour:${colourOf(me.hero)}">${portrait(me.hero, escape, 56)}<div><p class="ct-eyebrow">KNOCKED OUT</p><h1>${escape(me.hero?.name ?? 'Your character')} is out</h1>
+      <p>${table.battle === 'teams' ? `Your side fights on. ${plural(standing.filter(player => player.side === me.side).length, 'teammate')} still standing.` : `You finished ${ordinal(me.rank ?? standing.length + 1)}. ${plural(standing.length, 'character')} still standing.`}</p></div></div>
+      <p class="rr-event" role="status">${escape(message(table))}</p>
+      <h2 class="rr-subhead">Still in the arena</h2>
+      <ul class="rr-standing">${standing.map(player => `<li class="${player.id === active?.id ? 'is-active' : ''}${table.battle === 'teams' ? ' rr-side-' + player.side : ''}" style="--rr-colour:${colourOf(player.hero)}">${portrait(player.hero, escape, 32)}<span>${escape(player.name)}${player.id === active?.id ? ' <em>playing</em>' : ''}</span><b>♥ ${player.health}</b><b>◇ ${player.shield}</b></li>`).join('')}</ul>
+      <p class="rr-note">Watch the battle on the TV. Everyone is back in for the rematch.</p></div>`;
+  }
+  const targets = table.players.filter(player => (table.targetIds ?? []).includes(player.id));
+  const target = targets.find(player => player.id === selection?.targetId);
+  const friends = table.players.filter(player => (table.friendIds ?? []).includes(player.id));
+  const friend = friends.find(player => player.id === selection?.targetId) ?? me;
+  const canPlay = own && selected && legal.has(selected.id) && (!selected.requiresTarget || target) && !pending;
+  const turnsAway = !own && me && table.battle !== 'teams' ? (() => {
+    const order = table.players, from = order.findIndex(player => player.id === active?.id), to = order.findIndex(player => player.id === me.id);
+    let count = 0;
+    for (let index = from; index !== to; index = (index + 1) % order.length) if (!order[index].eliminated) count++;
+    return count;
+  })() : 0;
+  const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING FOR YOUR TURN'}</p>
+    <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : `${escape(active?.name ?? 'The next player')} is playing`}</h1>
+    <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div></div>`;
+  const hint = own && table.firstTurn && !selected ? '<p class="rr-hint">Tap a card to read it, then play it. <b>↻</b> means go again: up to 3 cards a turn.</p>' : '';
+  let body;
+  if (selected) {
+    const mayPlay = own && legal.has(selected.id);
+    body = `<div class="rr-chosen">${cardFace(selected, escape, true)}
+      ${mayPlay && selected.requiresTarget ? `<h2 class="rr-subhead">Who do you hit?</h2><div class="rr-people rr-rivals" role="group" aria-label="Choose a rival" data-count="${targets.length}">${targets.map(player => personButton(player, escape, {action:'table-target', attribute:'data-target-id', pressed:target?.id === player.id, disabled, tag:''})).join('')}</div>` : ''}
+      ${mayPlay && selected.friendly && friends.length > 1 ? `<h2 class="rr-subhead">Who is it for?</h2><div class="rr-people rr-friends" role="group" aria-label="Choose yourself or a teammate">${friends.map(player => personButton(player, escape, {action:'table-target', attribute:'data-target-id', pressed:friend?.id === player.id, disabled, tag:player.id === me?.id ? 'YOU' : 'TEAMMATE'})).join('')}</div>` : ''}
+      <div class="rr-chosen-actions">${own ? `<button type="button" class="rr-play" data-action="table-play"${canPlay ? '' : ' disabled'}>${pending ? 'Sending…' : selected.requiresTarget && !target ? 'Choose a rival above' : `Play ${escape(selected.label)}`}</button>` : ''}
+        <button type="button" class="rr-back" data-action="table-back"${disabled}>${own ? 'Back to my cards' : 'Close'}</button></div></div>`;
+  } else {
+    body = `<div class="rr-hand-heading"><h2>Your cards <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
+      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape)}</button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
+  }
+  const impact = me && ownImpact(table.latestEvent, me.id);
+  const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
+  return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
+    <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
+    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p></div>`;
+}
+
+export function relicRiotView(state, options = {}) {
+  const table = state.cardTable;
+  const {host, escape, pending = false} = options;
+  const finished = table.phase === 'finished', picking = table.phase === 'picking';
+  const reconnect = host && table.phase === 'playing' && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
+  return `<section class="game-panel ct-stage rr-stage ${host ? 'ct-tv rr-tv' : 'ct-phone'} ct-relic" data-card-game="${state.game}" data-card-game-id="${escape(table.gameId)}" data-card-turn-id="${escape(table.turnId)}" data-card-revision="${table.revision}" data-card-phase="${escape(table.phase)}" data-seat-count="${table.players.length}" aria-label="Relic Riot card battle">
+    ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">Relic Riot<i aria-hidden="true">✧</i></span><span>${finished ? 'FINAL RESULT' : picking ? 'PICK YOUR CHARACTER' : `LAP ${table.round}`}</span></header>` : ''}
+    ${finished ? finaleView(state, options) : picking ? pickView(state, options) : host ? tvArena(table, escape) + reconnect : phoneView(state, options)}
+  </section>`;
+}
+
+/** Movement follows accepted server revisions only: transform and opacity, and none at all with reduced motion. */
+export function animateRelicChange(stage, previous, next, reducedMotion) {
+  const moved = lastPlayed(previous)?.id !== lastPlayed(next)?.id;
+  if (reducedMotion) return moved;
+  if (moved) stage.querySelector('.rr-last-card')?.animate?.([{transform:'translateY(-14px) rotate(-5deg)', opacity:.35}, {transform:'none', opacity:1}], {duration:320, easing:'ease-out'});
+  for (const badge of stage.querySelectorAll('.rr-deltas')) badge.animate?.([{transform:'translateY(8px) scale(.8)', opacity:0}, {transform:'none', opacity:1}], {duration:380, easing:'ease-out'});
+  if (previous.currentPlayerId !== next.currentPlayerId) stage.querySelector('.rr-seat.is-active')?.animate?.([{transform:'scale(.96)'}, {transform:'scale(1)'}], {duration:260, easing:'ease-out'});
+  return moved;
+}

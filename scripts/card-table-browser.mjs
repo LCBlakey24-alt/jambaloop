@@ -248,7 +248,9 @@ async function finishRoom(room){
 }
 
 try{
-  for(const [mode,count] of [['relicriot',2],['relicriot',4],['colourcircuit',2],['colourcircuit',8]]){
+  // Relic Riot has its own screens (a pick phase, then the rr- arena) and its own repeatable check,
+  // scripts/relic-riot-browser.mjs, which plays 2, 6 and 12 players in both battles from the pick to the rematch.
+  for(const [mode,count] of [['colourcircuit',2],['colourcircuit',8]]){
     const room=await makeRoom(mode,count),battle=mode==='relicriot',label=mode+'-'+count;
     const tv=await screen(),phone=await screen(true),watcher=await screen(true);
     try{

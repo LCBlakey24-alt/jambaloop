@@ -2,7 +2,8 @@
 // otherwise speechSynthesis reads the exact transcript locally (no AI calls or charges).
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-scripts.js';
-import { duoRecordings, duoTake } from './duo-recordings.js';
+import { duoTake } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';
 
 let currentMode = null;
@@ -112,7 +113,8 @@ function hostVoice(host) {
 function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recordedOnly = false } = {}) {
   const live = () => token === generation && currentMode === mode;
   const done = () => { if (!live()) return; hideCaption(); finished(mode, token); onDone?.(); };
-  const timings = duoRecordings[mode];
+  // An outdated take (its words are no longer true) is treated as unrecorded: the device voice reads the script.
+  const timings = playableTake(mode);
   // Recorded: one take of the whole exchange; captions follow its line timings.
   if (timings && timings.length === lines.length) {
     const audio = new Audio(duoTake(mode));
@@ -298,7 +300,7 @@ export function toggleNarration(mode) {
   const token = generation;
   currentMode = mode;
   // The double act leads unless only the single announcer has been recorded.
-  if (duoIntros[mode] && (duoRecordings[mode] || !narratorAsset(mode))) { playDuo(mode, token); return; }
+  if (duoIntros[mode] && (playableTake(mode) || !narratorAsset(mode))) { playDuo(mode, token); return; }
   const asset = narratorAsset(mode);
   if (!asset) {
     browserSpeech(mode, token);

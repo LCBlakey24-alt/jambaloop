@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { outdatedFilms, recordedWords } from '../public/outdated-recordings.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
@@ -144,7 +145,8 @@ test('the Showdown film and its short intro teach the same round point and tie r
 test('the films and reduced-motion guides share the same spoken rules and caption clock', () => {
   const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
   // Fork has a separate, fully narrated character film with its own timed cues.
-  assert.deepEqual(Object.keys(films).filter(hasFilm).sort(), filmModeIds.filter(id => !['tracks','marble'].includes(id)).sort());
+  // A film whose words are no longer true (public/outdated-recordings.js) is not offered.
+  assert.deepEqual(Object.keys(films).filter(hasFilm).sort(), filmModeIds.filter(id => !['tracks','marble'].includes(id) && !outdatedFilms.has(id)).sort());
   // Compare released films against the current recordings and scripts.
   for (const [mode, film] of Object.entries(films).filter(([mode]) => hasFilm(mode))) {
     const key = 'guide-' + mode;
@@ -194,7 +196,8 @@ test('new card films and the revised More or Less film caption each recorded lin
     });
     const timings = duoRecordings['guide-' + mode];
     let index = 0;
-    for (const [line, [host, script]] of gameGuides[mode].entries()) {
+    // An outdated film still captions exactly what was recorded, kept beside the withdrawn take.
+    for (const [line, [host, script]] of (recordedWords['guide-' + mode] ?? gameGuides[mode]).entries()) {
       const [start, end] = timings[line];
       let cursor = start;
       const words = [];

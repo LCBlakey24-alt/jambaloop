@@ -284,3 +284,15 @@
 .host-screen .turn-copy:has(.many-teams) h1 { font-size: clamp(1.4rem, 4.4vh, 2.6rem); margin-bottom: .2em; }
 .board-teams.many-teams .board-team small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board-teams.many-teams .board-team > span:not(.team-mark):not(.team-powers):not(.team-bonus) { min-width: 0; }
+/* 5 December 2026 screen review: on a phone the four-team Board Race cards shrank their route line to 10px and the
+   power chips to 8px. Both keep the 11px phone floor. */
+.game.player-only .board-teams.many-teams .board-team small { font-size: max(11px, .78em); }
+.game.player-only .board-teams.many-teams .power-chip { font-size: 11px; }
+/* 5 December 2026 screen review: a Board Race question on a 720p TV stacked the turn line, the roll card and the
+   points above a three-line question, so Pause timer and Reveal answer were cut off at the bottom and the answer
+   count sat over the answers (57px to 61px too tall; 13px to 17px at 1080p). The roll card now sits at the right
+   of the turn line (and on a short TV every question game's answer tiles are a little shorter: tv-immersive.css). */
+@media (min-width: 761px) and (min-height: 560px) {
+  body.playing .immersive[data-mode="board"] .question-panel > .roll-recap { position: absolute; top: clamp(12px, 4.8dvh, 52px); right: clamp(16px, 2.9vw, 56px); margin: 0; z-index: 1; }
+}
+

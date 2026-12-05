@@ -17,6 +17,7 @@ const boccia = 'https://www.paralympic.org/boccia';
 const boccia2024 = 'https://www.paralympic.org/paris-2024/feature/paris-2024-introduction-boccia';
 const goalball = 'https://www.paralympics.org.uk/sports/goalball';
 const rowing = 'https://www.britishrowing.org/go-rowing/types-of-rowing/sliding-seat-rowing/';
+const usRowing = 'https://usrowing.org/learn-about-rowing/disciplines';
 const fencing = 'https://www.britishfencing.com/explore-fencing-glossary-of-fencing-terms/';
 const curling = 'https://worldcurling.org/about/curling/';
 const usaCurling = 'https://www.usacurling.org/intro-to-curling';
@@ -100,8 +101,8 @@ const sports = [
     'ParalympicsGB requires crowd silence during play so players can hear the ball.', 'Spectator behaviour during live goalball play'),
   truth('boccia-hands-only', 2, 'At Paris 2024, every boccia athlete had to release the ball using a hand.', false, boccia2024,
     'BC1 athletes could play with their feet; BC3 athletes could use ramps.', 'Paris 2024 boccia', edition),
-  truth('rowing-sculling-oars', 3, 'In sculling, each rower uses two oars.', true, rowing,
-    'British Rowing distinguishes two-oar sculling from one-oar sweep rowing.', 'Sculling technique'),
+  truth('rowing-sculling-oars', 3, 'In sculling, each rower uses two oars.', true, usRowing,
+    'USRowing: athletes with two oars, one in each hand, are scullers; sweep rowers have one.', 'Sculling technique'),
   truth('curling-both-score', 4, 'In standard curling, both teams can score points in the same end.', false, curling,
     'World Curling specifies that at most one team scores in an end.', 'Standard curling scoring'),
   truth('boccia-six-balls', 3, 'At Paris 2024, each boccia side had six coloured balls to play in an end.', true, boccia2024,
@@ -113,7 +114,7 @@ const sports = [
   truth('fencing-epee-double', 4, 'In épée fencing, two opponents can register hits on each other simultaneously.', true, fencing,
     'British Fencing describes simultaneous scoring contacts as épée double hits.', 'Épée double-hit principle, not the final tied deciding hit'),
   truth('darts-fallen-score', 4, 'Under the 2027 PDC UK Open qualifier rules, a dart falling out before retrieval still counts if its score was called.', false, darts,
-    'The PDC excludes darts that fall out before retrieval, despite earlier calls.', '2027 UK Open Amateur Qualifier Series, rule 6; published rules checked 1 December 2026', edition),
+    'The PDC excludes darts that fall out before retrieval, despite earlier calls.', '2027 UK Open Amateur Qualifier Series, rule 10.6; published rules re-read 5 December 2026', edition),
   truth('squash-service-foot', 4, 'The 2025 squash singles rules allow a serve with both feet completely outside the service box.', false, squashRules,
     'Rule 5.7.2 requires one foot inside the box without touching its boundary.', 'WSF Singles Rules 2025 v1.1, rule 5.7.2', edition),
   truth('curling-biter-score', 4, 'A curling stone merely touching the edge of the house can be eligible to score.', true, curling,

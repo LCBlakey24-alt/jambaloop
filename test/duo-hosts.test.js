@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { outdatedFilms, recordedWords } from '../public/outdated-recordings.js';
+import { outdatedFilms, withdrawnFilmCaptions } from '../public/outdated-recordings.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
@@ -194,10 +194,11 @@ test('new card films and the revised More or Less film caption each recorded lin
       const text = match[2].replaceAll('&lt;', '<').replaceAll('&amp;', '&');
       return {start, end, speaker, text:text.startsWith(speaker + ': ') ? text.slice(speaker.length + 2) : text};
     });
-    const timings = duoRecordings['guide-' + mode];
+    // A withdrawn film still captions exactly what its own (earlier) soundtrack says, on that soundtrack's clock.
+    const withdrawn = withdrawnFilmCaptions[mode];
+    const timings = withdrawn?.timings ?? duoRecordings['guide-' + mode];
     let index = 0;
-    // An outdated film still captions exactly what was recorded, kept beside the withdrawn take.
-    for (const [line, [host, script]] of (recordedWords['guide-' + mode] ?? gameGuides[mode]).entries()) {
+    for (const [line, [host, script]] of (withdrawn?.words ?? gameGuides[mode]).entries()) {
       const [start, end] = timings[line];
       let cursor = start;
       const words = [];

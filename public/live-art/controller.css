@@ -346,7 +346,7 @@
   .race-phone:has(.race-driver-view) .race-pass { margin: 6px 0 0; min-height: 40px; padding-block: 5px; }
   .race-phone:has(.race-driver-view) > .race-powers { grid-area: powers; margin: 2px 0; gap: 4px; }
   .race-phone:has(.race-driver-view) .race-power { min-height: 44px; padding: 4px; }
-  .race-phone:has(.race-driver-view) .race-power small { font-size: 10px; line-height: 1.15; }
+  .race-phone:has(.race-driver-view) .race-power small { font-size: 11px; line-height: 1.15; } /* 11px phone floor (5 December 2026 screen review) */
   .race-phone:has(.race-driver-view) > .race-power-alert { grid-area: alert; margin: 0; }
   .race-phone:has(.race-driver-view) > .race-power-alert:empty { display: none; }
   .race-phone:has(.race-driver-view) > .race-phone-foot { grid-area: foot; margin: 0; padding: 3px 6px; }

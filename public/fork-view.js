@@ -32,7 +32,7 @@ function trackBoard(state, escape, host) {
         ${!card && current && host?'<em>Choosing now</em>':''}</li>`;
     }).join('');
     return `<article class="fork-track" style="--fork-team:${team.color}"${party.hit===index?' data-hit':''}${party.saved===index?' data-saved':''}>
-      <header><strong>TRACK ${trackLetters[index]}</strong><span>TEAM ${escape(team.name)}</span>
+      <header><strong>TRACK ${trackLetters[index]}</strong><span>Team ${escape(team.name)}</span><small class="fork-track-tally">${tally(state,team)}</small>
         ${party.hit===index?'<b class="fork-hit">TROLLEY HIT THIS TRACK</b>':''}${party.saved===index?'<b class="fork-saved">TRACK SPARED</b>':''}</header>
       <ol class="fork-slots">${slots}</ol>
       <p class="fork-track-sentence">If the trolley takes Track ${trackLetters[index]}, it will hit ${text[0]}, ${text[1]}, and ${text[2]}.</p>
@@ -40,9 +40,15 @@ function trackBoard(state, escape, host) {
   }).join('')}</div></div>`;
 }
 
+// Players on the team, or (after the lever) what each of them earned this round.
+const tally=(state,team)=>state.phase==='party-reveal'
+  ? team.roundPoints+' '+(team.roundPoints===1?'POINT':'POINTS')+' THIS ROUND'
+  : team.size+' '+(team.size===1?'PLAYER':'PLAYERS');
+
+// Phones keep this strip; on the TV each track's header carries the same tally (fork-game.css).
 function scores(state, escape) {
   return `<div class="fork-score-strip" aria-label="Team points">${state.teams.map(team=>
-    `<div style="--fork-team:${team.color}"><span>TEAM ${escape(team.name)}</span><strong>${state.phase==='party-reveal'?team.roundPoints+' POINT THIS ROUND':team.size+' '+(team.size===1?'PLAYER':'PLAYERS')}</strong></div>`).join('')}</div>`;
+    `<div style="--fork-team:${team.color}"><span>TEAM ${escape(team.name)}</span><strong>${tally(state,team)}</strong></div>`).join('')}</div>`;
 }
 
 export function forkView(state, {host,canControl=host,escape,icons,replayButtons}) {

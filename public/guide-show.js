@@ -37,7 +37,7 @@ const scenes = {
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),
   relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern.svg" alt="Luma Reed, a hero"><img src="/card-table/troll.svg" alt="Grumble Gus, a monster"></span>' + chip('♥ HEALTH · ◇ SHIELD')), phone('<span class="guide-button">⚔ HIT</span><span class="guide-button">CHOOSE RIVAL</span>')),
   cardchain: () => solo(`<span class="guide-bank-totals">${chip('1 →')}${chip('2 →')}${chip('3')}</span>${chip('THREE CARDS MAX', 'is-big')}`),
-  storm: () => solo(`<span class="guide-bank-totals">${chip('LAP 9 · −1')}${chip('LAP 10 · −2')}${chip('LAP 11 · −3')}</span>${chip('EVERY HERO · TOGETHER', 'is-big')}`),
+  storm: () => solo(`<span class="guide-bank-totals">${chip('LATER LAPS · −1')}${chip('THEN −2')}${chip('THEN −3')}</span>${chip('EVERYONE STANDING · TOGETHER', 'is-big')}`),
   banksetup: () => solo(`<span class="guide-bank-table">${bankCard('spades-1', 'ACE · 1')}${bankCard('hearts-13', 'KING · 13')}</span><span class="guide-bank-totals">${chip('20')}${chip('30')}${chip('40')}</span>`),
   bankstarter: () => pair(tv(`<span class="guide-bank-table">${bankCard('clubs-7', 'STARTER · 0')}${bankCard('back', 'REPLACE ONCE')}</span>`), phone('<span class="guide-button">HIGHER ↑</span><span class="guide-button">LOWER ↓</span><span class="guide-button">REPLACE ONCE</span>')),
   bankpredict: () => pair(tv(`<span class="guide-bank-table">${bankCard('clubs-7', '7')}${bankCard('hearts-10', '10 · +1')}</span>`), phone('<span class="guide-button">HIGHER ↑</span><span class="guide-button">LOWER ↓</span><span class="guide-tap"></span>')),

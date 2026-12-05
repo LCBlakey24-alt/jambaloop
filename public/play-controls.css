@@ -4,7 +4,8 @@
 .phase-timer-bar > strong { white-space:nowrap; }
 /* Keep the new clock strip legible across each game's artwork and text theme. */
 .host-screen > .phase-timer-bar { background:#141620; color:#fff; border-radius:8px; }
-.host-screen > .phase-timer-bar > .timer { color:inherit; }
+/* The countdown grows with the screen: at 1080p it stayed 16px beside a 24px label. */
+.host-screen > .phase-timer-bar > .timer { color:inherit; font-size:clamp(16px,2.4dvh,30px); }
 /* The fixed TV age badge keeps its corner; the live clock uses the space beside it. */
 .host-screen:has(> .tv-after-hours-badge) > .phase-timer-bar { padding-inline-end:clamp(216px,30dvh,520px); }
 .setup-dialog .answer-timer-toggle.is-off { grid-column:1 / -1; }

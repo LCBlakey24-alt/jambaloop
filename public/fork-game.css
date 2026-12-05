@@ -69,7 +69,7 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-phone .fork-rail-icon {display:none;}
 .fork-phone .fork-track-sentence {font-size:10px;line-height:1.4;overflow:visible;}
 .fork-phone .fork-track footer {font-size:9px;}
-.fork-phone .fork-vote-status {font-size:10px;}
+.fork-phone .fork-vote-status {font-size:11px;}
 .fork-locked {color:var(--muted);font-weight:750;font-size:13px;text-align:center;}
 .fork-hand {min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:4px;overflow:hidden;}
 .fork-hand h2 {font-size:clamp(16px,4vw,22px);margin:0;}
@@ -152,7 +152,7 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-phone .fork-slot.fork-tile { min-height:52px; padding:6px; border-width:2px; border-radius:10px; box-shadow:none; }
 .fork-phone .fork-slot.fork-tile strong { font-size:clamp(11px,3.3vw,14px); }
 .fork-phone .fork-slot.fork-tile.empty strong { font-size:18px; }
-.fork-phone .fork-track header .fork-hit, .fork-phone .fork-track header .fork-saved { margin-left:0; font-size:9px; }
+.fork-phone .fork-track header .fork-hit, .fork-phone .fork-track header .fork-saved { margin-left:0; font-size:11px; }
 
 @media (prefers-reduced-motion:no-preference) {
   /* A new card flips down onto its slot; Track B lands a beat after Track A. */
@@ -203,6 +203,13 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-after-dark { padding:.1em .5em; border-radius:6px; background:#7a1626; color:#ffe1e4; letter-spacing:.08em; }
 .after-dark-row small { color:#ffb4b4; }
 
+/* 2 December 2026. Results: the last round's tracks, scene and driver are over, so the standings take the space.
+   The collapsed junction left the tram sitting on top of the first team's name, and on a phone the result sat
+   below the old tracks. */
+.fork-game[data-fork-phase="finished"] :is(.fork-junction, .fork-intro p, .fork-judge-label) { display:none; }
+/* Choosing a card is the phone's one job while the tracks are being built: the hand comes before the board. */
+.fork-phone[data-fork-phase="party-build"] :is(.fork-score-strip, .fork-junction, .fork-vote-status) { order:2; }
+.fork-phone[data-fork-phase="party-build"] .fork-hand { order:1; }
 /* Signal plates from the Junction Box, with the crew and ticket colours from
    the guide. The three different stencils also work in monochrome. */
 .fork-game [data-station="0"] { --station-mark:url('/icons/shield-check.svg'); }
@@ -289,3 +296,31 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-driver-routes li + li { border-top:1px solid #5a6457; }
 .fork-driver-routes li small { display:block; margin-bottom:2px; color:#ead198; font-size:.92em; }
 .fork-driver-routes li .fork-stage-mark { float:right; width:13px; height:13px; color:#dab775; }
+
+/* ---- 5 December 2026 screen review ----------------------------------------------------------------------
+   TV: the team strip repeated what each track's header already said ("TEAM Ruby" twice). Each header now
+   carries its team's tally, and the strip's row goes to the two tracks, so the cards are larger. */
+.fork-track-tally { font:850 clamp(11px,1.5dvh,15px)/1.1 'House Sans',sans-serif; letter-spacing:.06em; color:#d6e5fa; }
+.fork-phone .fork-track-tally { display:none; }
+@media (min-width:900px) {
+  body.playing .fork-game.fork-host { grid-template-rows:auto minmax(0,1fr) auto auto; }
+  .fork-host .fork-score-strip { display:none; }
+  .fork-host .fork-track header .fork-track-tally { margin-left:auto; font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-track header :is(.fork-hit,.fork-saved) { margin-left:0; font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-intro .eyebrow { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-judge-label { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-slot.fork-tile small { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host :is(.fork-vote-status,.fork-controls small,.fork-locked,.fork-outcome p) { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-outcome h2 { font-size:clamp(20px,3dvh,34px); }
+}
+/* Phones: the placement steps read at 11px or more, and the hand's own heading sits under the screen's title
+   instead of competing with it. */
+.game.player-only[data-mode="tracks"] .fork-route-stops li { font-size:clamp(11px,3.2vw,15px); }
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand h2 { font-size:clamp(16px,4.6vw,20px); }
+/* Turned on its side, the three cards sit in a row on the first screen. */
+@media (orientation:landscape) and (max-height:480px) {
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand > p { display:none; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-intro h1 { font-size:20px; margin:0; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-route-stops li { min-height:30px; }
+}

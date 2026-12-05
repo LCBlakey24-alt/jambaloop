@@ -163,3 +163,11 @@
 html.mobile-deck #dialog.night-recap-dialog[open] { width:calc(100% - 14px); max-height:calc(var(--phone-height,100dvh) - 10px); }
 html.mobile-deck #dialog.night-recap-dialog #dialog-content { max-height:calc(var(--phone-height,100dvh) - 12px); }
 html.mobile-deck #dialog-content .playlist-buttons .button { min-height:44px; min-width:44px; }
+
+/* 5 December 2026: on a phone every Game Night control is a thumb target. The playlist presets, "Add", "Add
+   current game", the two drop-downs, "Save playlist" and the dialog's close button were 37px to 42px tall. */
+@media (max-width:760px), (pointer:coarse) {
+  #dialog-content :is(.playlist-presets, .playlist-add, #night-form) :is(.button, select),
+  .night-panel .actions .button { min-height:44px; }
+  #dialog > .dialog-inner > .icon-button[data-action="close"] { min-width:44px; min-height:44px; }
+}

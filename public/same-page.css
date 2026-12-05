@@ -103,3 +103,9 @@
   letter-spacing:-.04em;color:#f7ffff;text-shadow:0 2px 8px #030f2380;
   background:linear-gradient(135deg,#156c76,#312c69);border:1px solid #83efd6aa;}
 .lobby-samepage-art b {color:#83efd6;}
+
+/* 2 December 2026, 720p TVs: the final board showed two players of four. The sparkle gives way on a short screen. */
+@media (min-width:900px) and (max-height:800px) {
+  .host-screen .samepage-finale .samepage-victory-mark {display:none;}
+  .host-screen .samepage-finale {gap:6px;}
+}

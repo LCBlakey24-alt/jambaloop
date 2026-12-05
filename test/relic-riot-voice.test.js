@@ -1,15 +1,15 @@
-// Relic Riot's recorded voice and film against rules original-2026-12-05: a recording whose words are no longer
-// true never plays (the device voice reads the current script, or the illustrated guide replaces the film), and a
-// recorded host call that says "hero" plays only when it is about heroes.
+// Relic Riot's recorded voice and film against rules original-2026-12-05: the introduction and guide were
+// re-recorded against the current scripts and play again, the film cut to the earlier recording stays withdrawn
+// (the illustrated guide replaces it), and a recorded host call that says "hero" plays only when it is about heroes.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {duoIntros, momentCalls, spoken} from '../public/duo-scripts.js';
 import {gameGuides} from '../public/guide-scripts.js';
 import {narration} from '../public/narration-scripts.js';
 import {duoRecordings} from '../public/duo-recordings.js';
 import {filmModeIds, hasFilm} from '../public/game-media.js';
-import {outdatedFilms, outdatedTakes, playableTake, recordedWords} from '../public/outdated-recordings.js';
+import {outdatedFilms, outdatedTakes, playableTake, withdrawnFilmCaptions} from '../public/outdated-recordings.js';
 import {relicAllowedVariants, relicTakeAllowed} from '../public/relic-riot-voice.js';
 import {explainer} from '../public/learning.js';
 import {launcherPreview} from '../public/home-launcher.js';
@@ -18,17 +18,32 @@ import {momentFor} from '../public/moment-calls.js';
 const UNTRUE = /two to four|2[–-]4 players|\bchain\b|lap nine|one protection|last hero standing|final heroes|meet your hero/i;
 const words = lines => lines.map(([, text]) => spoken(text)).join(' ');
 
-test('the recorded Relic Riot introduction, guide and film said things that are no longer true, so none of them plays', () => {
-  for (const key of ['relicriot', 'guide-relicriot']) {
-    assert.ok(duoRecordings[key], `${key} is still recorded (the file stays on disk)`);
-    assert.ok(outdatedTakes.has(key));
-    assert.equal(playableTake(key), undefined, `${key} is treated as unrecorded`);
-    assert.match(words(recordedWords[key]), UNTRUE, `${key}: the recording really is out of date`);
-    assert.equal(recordedWords[key].length, duoRecordings[key].length, `${key}: the kept words still caption the take line for line`);
+test('the re-recorded Relic Riot introduction and guide play, mastered, with one caption timing per script line', () => {
+  const mastered = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url), 'utf8'));
+  for (const [key, lines] of [['relicriot', duoIntros.relicriot], ['guide-relicriot', gameGuides.relicriot]]) {
+    assert.equal(outdatedTakes.has(key), false, `${key} is no longer muted`);
+    assert.deepEqual(playableTake(key), duoRecordings[key], `${key} plays its recording`);
+    assert.ok(existsSync(new URL(`../public/audio/duo/${key}.mp3`, import.meta.url)), `${key}.mp3 exists`);
+    assert.equal(duoRecordings[key].length, lines.length, `${key}: one caption timing for each line of the current script`);
+    duoRecordings[key].forEach(([start, end], index) => {
+      assert.ok(end > start, `${key} line ${index + 1} has a duration`);
+      if (index) assert.ok(start >= duoRecordings[key][index - 1][1] - 0.001, `${key} line ${index + 1} follows the line before`);
+    });
+    const ledger = mastered[`duo/${key}.mp3`];
+    assert.ok(ledger, `${key} is mastered`);
+    assert.ok(duoRecordings[key].at(-1)[1] <= ledger.seconds + 0.01, `${key}: the captions end inside the mastered take`);
   }
+});
+
+test('the film cut to the earlier recording stays withdrawn, and its captions still match what it says', () => {
   assert.ok(filmModeIds.includes('relicriot') && outdatedFilms.has('relicriot'));
   assert.equal(hasFilm('relicriot'), false, 'the film is not offered');
   assert.equal(hasFilm('colourcircuit'), true, 'other films are untouched');
+  const film = withdrawnFilmCaptions.relicriot;
+  assert.match(words(film.words), UNTRUE, 'the film really is out of date');
+  assert.equal(film.words.length, film.timings.length);
+  assert.notDeepEqual(film.timings, duoRecordings['guide-relicriot'], 'the film keeps the earlier recording’s clock, not the new take’s');
+  assert.deepEqual(film.words.map(([, , scene]) => scene), gameGuides.relicriot.map(([, , scene]) => scene), 'the same scenes as the current guide');
   assert.ok(playableTake('bank') && playableTake('guide-colourcircuit'), 'other recordings are untouched');
 });
 
@@ -38,17 +53,17 @@ test('what is read aloud and shown instead tells the current rules', () => {
     assert.match(text, /twelve/i, 'the player count is the real one');
   }
   assert.match(words(gameGuides.relicriot), /heroes against monsters/i);
-  assert.equal(gameGuides.relicriot.length, recordedWords['guide-relicriot'].length, 'the same scenes, so a re-recording drops straight in');
+  assert.equal(gameGuides.relicriot.length, withdrawnFilmCaptions.relicriot.words.length, 'the same scenes as the withdrawn film');
   const learn = explainer('relicriot', true);
   assert.doesNotMatch(learn, /videos\/relicriot\.mp4/, 'no outdated film in How to play');
-  assert.match(learn, /Illustrated TV guide · captions and optional device voice/);
+  assert.match(learn, /Illustrated TV guide · captions and recorded hosts/);
   const preview = launcherPreview('relicriot');
-  assert.match(preview, /Device read-aloud/);
+  assert.match(preview, /Recorded: Max and Poppy/);
   assert.doesNotMatch(preview, /preview-film/);
-  assert.ok(preview.includes(narration.relicriot), 'the transcript matches what the device reads');
+  for (const [, text] of duoIntros.relicriot) assert.ok(preview.includes(spoken(text)), 'the transcript is exactly what the recording says');
 });
 
-test('the device voice, never the outdated take, reads the Relic Riot introduction', async () => {
+test('the recorded take, not the device voice, plays the Relic Riot introduction', async () => {
   const spokenLines = [], takes = [];
   globalThis.document = {hidden:false, addEventListener() {}, querySelector() { return null; },
     createElement: () => ({dataset:{}, isConnected:false, setAttribute() {}, append() {}, remove() {}}), body:{append(node) { node.isConnected = true; }}};
@@ -59,11 +74,11 @@ test('the device voice, never the outdated take, reads the Relic Riot introducti
   const {playScript, stopNarration} = await import('../public/narrator.js');
   try {
     playScript('relicriot', duoIntros.relicriot);
-    assert.deepEqual(takes, [], 'the outdated recording is never loaded');
-    assert.equal(spokenLines[0], spoken(duoIntros.relicriot[0][1]));
+    assert.deepEqual(takes, ['/audio/duo/relicriot.mp3'], 'the re-recorded introduction is loaded');
+    assert.deepEqual(spokenLines, [], 'the device voice stays quiet while the recording plays');
     stopNarration();
     playScript('bank', duoIntros.bank);
-    assert.deepEqual(takes, ['/audio/duo/bank.mp3'], 'a current recording still plays');
+    assert.deepEqual(takes.at(-1), '/audio/duo/bank.mp3', 'other recordings still play');
   } finally {
     stopNarration();
     for (const name of ['Audio', 'SpeechSynthesisUtterance', 'speechSynthesis', 'document', 'window']) delete globalThis[name];

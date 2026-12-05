@@ -231,6 +231,20 @@ test('rule: Return to Sender takes back the top card of your own discard pile', 
   invariants(next);
 });
 
+test('regression: a card brought back by Return to Sender can be played again the same turn, and the log keeps both plays apart', () => {
+  const {characterId, key} = cardWith('returnLast');
+  const state = trio(characterId, ['jab', key]);
+  const [first, second] = others(characterId).slice(0, 2).map(id => seat(state, id).id);
+  const jab = seat(state, characterId).hand.find(id => keyOf(id) === 'jab');
+  let next = play(state, 'jab', first);
+  next = play(next, key);
+  assert.ok(seat(next, characterId).hand.includes(jab), 'the same Quick Jab is back in hand');
+  next = move(next, 'play', {cardId:jab, targetId:second});
+  const plays = next.log.filter(entry => entry.type === 'played' && entry.card.id === jab && entry.turnNumber === state.turnNumber);
+  assert.deepEqual(plays.map(entry => entry.targetId), [first, second], 'two separate entries, oldest first');
+  invariants(next);
+});
+
 test('rule: in a free-for-all a “yourself or a teammate” card helps only yourself, and “every teammate” means you', () => {
   for (const field of ['friendHeal', 'friendShield', 'teamHeal', 'teamShield']) {
     const {characterId, key, card} = cardWith(field);

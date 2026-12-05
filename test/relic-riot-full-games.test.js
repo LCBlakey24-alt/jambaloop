@@ -330,7 +330,8 @@ async function playRoom(t, server, count, mode, GAMES, rng) {
       await api(path + '/card-table', activeSeat.key, body);
       const after = await api(path, host);
       assert.equal(after.cardTable.revision, table.revision + 1, 'one accepted move, one revision');
-      const event = after.cardTable.log.find(entry => entry.turnNumber === table.turnNumber
+      // The newest match: Return to Sender can bring a card back to be played twice in one turn, at different rivals.
+      const event = after.cardTable.log.findLast(entry => entry.turnNumber === table.turnNumber
         && (body.type === 'end' ? entry.type === 'ended' : entry.type === 'played' && entry.card.id === body.cardId));
       assert.ok(event, 'the TV log tells what was played');
       assert.equal(event.playerId, activeSeat.id);

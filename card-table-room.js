@@ -12,7 +12,12 @@ const statusFor = code => ['FORBIDDEN', 'NOT_YOUR_TURN'].includes(code) ? 403
   : ['INVALID_ACTION', 'INVALID_COLOUR', 'INVALID_COLOR', 'INVALID_TARGET', 'INVALID_CARD', 'INVALID_CHARACTER'].includes(code) ? 400 : 409;
 const picking = room => room.mode === 'relicriot' && room.cardTable?.phase === 'picking';
 // Relic Riot opens with a pick phase. The TV host or the captain may deal the characters nobody has chosen yet.
-const mayDeal = (room, key) => picking(room) && (key === room.host || key === room.captain && room.players.has(key));
+const dealer = (room, key) => key === room.host || key === room.captain && room.players.has(key);
+const mayDeal = (room, key) => picking(room) && dealer(room, key);
+
+// Who played which Relic Riot character, as plain data; undefined before the characters are dealt.
+const characters = table => table?.rulesVersion === relic.RULES_VERSION && table.phase !== 'picking'
+  ? Object.fromEntries(table.players.map(player => [player.id, player.characterId])) : undefined;
 
 function apply(room, result, publish) {
   if (!result.ok) return [statusFor(result.error.code), result.error.message];
@@ -29,6 +34,8 @@ function apply(room, result, publish) {
     for (const player of room.players.values()) player.score = ranks.has(player.id) ? room.players.size + 1 - ranks.get(player.id) : 0;
     room.ceremony = {starts:Date.now(), skipped:false};
     room.awards = [];
+    // The lobby clears the table, so the rematch highlight is kept beside it.
+    if (room.mode === 'relicriot') room.relicLast = characters(table);
   }
   publish(room);
   return [204];
@@ -40,9 +47,9 @@ export function startCardTable(room, publish, {trustedRandomInt = randomInt, gam
     throw new TypeError('Choose a supported individual card table and player count.');
   }
   // A Relic Riot rematch remembers who each player was last time, only to highlight it in the new pick.
-  const last = room.mode === 'relicriot' && room.cardTable?.rulesVersion === relic.RULES_VERSION
-    ? new Map(room.cardTable.players.map(player => [player.id, player.characterId])) : new Map();
-  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name,...(last.get(id) && {lastCharacterId:last.get(id)})})),
+  const last = room.mode === 'relicriot' ? characters(room.cardTable) ?? room.relicLast ?? {} : {};
+  const state = engine.createGame({gameId, players:[...room.players.values()].map(({id,name}) => ({id,name,
+    ...(typeof last[id] === 'string' && {lastCharacterId:last[id]})})),
     ...(room.mode === 'relicriot' && {mode:room.relicBattle === 'teams' ? 'teams' : 'ffa'})}, {randomInt:trustedRandomInt});
   return apply(room, {ok:true, state, duplicate:false}, publish);
 }
@@ -53,8 +60,8 @@ export function submitCardTable(room, key, body, publish, {trustedRandomInt = ra
   if (!live(room) || body?.game !== room.game) return [409, 'This card game has moved on.'];
   const allowed = room.mode === 'colourcircuit' ? ['play','draw','keep'] : ['play','end','pick','deal'];
   if (!allowed.includes(body?.type)) return [400, 'Choose one of the actions on your controller.'];
-  if (dealing && !mayDeal(room, key)) return room.cardTable.phase === 'picking'
-    ? [403, 'Only the TV host or captain can deal the characters.'] : [409, 'The characters have already been dealt.'];
+  // The engine answers a retried deal quietly and refuses a second one; here we only decide who may ask.
+  if (dealing && !dealer(room, key)) return [403, 'Only the TV host or captain can deal the characters.'];
   return apply(room, engineFor(room.mode).act(room.cardTable,
     dealing ? {role:'host'} : {role:'player', playerId:room.players.get(key).id}, body, {randomInt:trustedRandomInt}), publish);
 }

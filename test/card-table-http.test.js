@@ -56,13 +56,17 @@ function binding(server, original) {
   return {...original, server, api:server.api, state, advance};
 }
 
-async function startRoom(g) {await g.advance(g.keys[0] ?? g.host, await g.state());}
-
 let sequence = 0;
 function command(state, type, extra = {}) {
   const table = state.cardTable;
   return {game:state.game, gameId:table.gameId, turnId:table.turnId, revision:table.revision,
     actionId:`http-card-${++sequence}`, type, ...extra};
+}
+
+// Relic Riot opens with its pick phase. Unless a test is about choosing, the TV deals straight away.
+async function startRoom(g, {deal = true} = {}) {
+  await g.advance(g.keys[0] ?? g.host, await g.state());
+  if (g.mode === 'relicriot' && deal) await g.api(g.path + '/card-table', g.host, command(await g.state(), 'deal'));
 }
 
 async function ownStates(g) {return Promise.all(g.keys.map(key => g.state(key)));}
@@ -144,9 +148,9 @@ async function preparedRoom(t, mode, mutate, names = ['Alex','Sam','Robin']) {
   return binding(server, original);
 }
 
-test('card-table setup enforces 2–4 / 2–8 individual players and rejects quiz/After Hours fields', async t => {
+test('card-table setup enforces 2–12 / 2–8 individual players and rejects quiz/After Hours fields', async t => {
   const server = await startServer(t);
-  for (const [mode, limit] of [['relicriot',4], ['colourcircuit',8]]) {
+  for (const [mode, limit] of [['relicriot',12], ['colourcircuit',8]]) {
     for (const invalid of [{format:'estimate'}, {playStyle:'teams'}, {category:'science'}, {privateQuestions:true},
       {customQuiz:{}}, {afterDark:true}, {questionDifficulty:'easy'}, {count:5}]) {
       await server.api('', undefined, {...setup(mode), ...invalid}, 400);
@@ -165,6 +169,16 @@ test('card-table setup enforces 2–4 / 2–8 individual players and rejects qui
     assert.equal(table.cardTable.players.length, limit);
     assertPrivate(table, [g.host, ...g.keys]);
   }
+  // Relic Riot's battle is a room setting: free-for-all unless the host chooses Heroes v Monsters.
+  await server.api('', undefined, {...setup('relicriot'), relicBattle:'royale'}, 400);
+  assert.equal((await (await makeRoom(server, 'relicriot', ['Alex'])).state()).relicBattle, 'ffa');
+  const teams = await makeRoom(server, 'relicriot', ['Alex', 'Sam', 'Robin', 'Jo'], {relicBattle:'teams'});
+  assert.equal((await teams.state()).relicBattle, 'teams');
+  await startRoom(teams);
+  const battle = (await teams.state()).cardTable;
+  assert.equal(battle.battle, 'teams');
+  assert.deepEqual(battle.players.map(player => player.side), [0, 1, 2, 3].map(index => battle.players[index % 2].side), 'the sides sit alternately');
+  assert.equal((await (await makeRoom(server, 'colourcircuit', ['Alex'])).state()).relicBattle, undefined);
 });
 
 for (const mode of ['colourcircuit', 'relicriot']) {
@@ -209,7 +223,7 @@ for (const mode of ['colourcircuit', 'relicriot']) {
       for (const line of streams[streamIndex].lines.filter(line => !line.$keep)) {
         assertPrivate(line, allKeys, ownerId);
         if (streamIndex === allKeys.length - 1) assert.equal(line.cardTable, undefined);
-        if (line.cardTable?.revision === 0) {
+        if (line.cardTable?.revision === initial.cardTable.revision) {
           for (const state of states) if (state.player.id !== ownerId) {
             for (const hidden of state.cardTable.hand) assert.ok(!JSON.stringify(line).includes(`"${hidden.id}"`), 'another initial hand never appears in this viewer’s stream');
           }
@@ -233,7 +247,7 @@ for (const mode of ['colourcircuit', 'relicriot']) {
     const privateBefore = openKept(sealKey, stored.room, stored.faces).room.cardTable;
     assert.ok(privateBefore.receipts.length > 0);
     assert.ok(!stored.room.includes(privateBefore.gameId));
-    for (const player of privateBefore.players) for (const card of player.hand) assert.ok(!stored.room.includes(card.id));
+    for (const player of privateBefore.players) for (const card of player.hand) assert.ok(!stored.room.includes(card.id ?? card));
     await source.stop();
     const server = await startServer(t);
     await server.api('/restore', key, {room:stored.room, faces:stored.faces}, 403);
@@ -302,8 +316,19 @@ for (const mode of ['colourcircuit', 'relicriot']) {
     assert.equal(replay.cardTable.players.length, 3);
     assert.notEqual(replay.cardTable.gameId, initialGameId);
     assert.equal(replay.cardTable.revision, 0);
-    assert.equal(replay.cardTable.turnNumber, 1);
+    assert.equal(replay.cardTable.turnNumber, mode === 'relicriot' ? 0 : 1);
     await g.api(g.path + '/card-table', lastKey, lastBody, 409);
+    if (mode === 'relicriot') {
+      // A rematch opens a fresh pick: last time's character is only a highlight on that player's own phone.
+      assert.equal(replay.cardTable.phase, 'picking');
+      const was = new Map(host.cardTable.players.map(player => [player.id, player.heroId]));
+      for (const [id, key] of keysById) {
+        const own = (await g.state(key)).cardTable;
+        assert.deepEqual([own.lastCharacterId, own.pickedId, own.hand], [was.get(id), null, []]);
+      }
+      assert.equal(replay.cardTable.lastCharacterId, null);
+      assert.equal(replay.cardTable.players.length, 3);
+    }
   });
 }
 
@@ -339,9 +364,9 @@ test('Colour Circuit turn-limit ties remain shared in phone results and the full
 test('Relic Riot simultaneous storm knockout preserves a shared win through server scoring', async t => {
   const g = await preparedRoom(t, 'relicriot', room => {
     const table = room.cardTable;
-    table.round = 19;
-    table.activeIndex = table.players.length - 1;
-    table.currentPlayerId = table.players[table.activeIndex].id;
+    // Three characters at equal health, one turn from a storm strong enough to clear the table.
+    table.round = 16;
+    table.lapTurns = table.lapLength - 1;
     table.cardsPlayed = 1;
     table.playsRemaining = 1;
     for (const player of table.players) {player.health = 12; player.shield = 5;}
@@ -355,4 +380,63 @@ test('Relic Riot simultaneous storm knockout preserves a shared win through serv
   assert.equal(end.night.results[0].winners.length, 3);
   assert.ok(end.night.standings.every(row => row.stars === 3 && row.wins === 1));
   assert.ok((await ownStates(g)).every(state => state.rank === 1));
+});
+
+test('Relic Riot pick phase over HTTP: wishes from each phone, nothing private in any view or stream, and a sealed handover mid-pick', async t => {
+  const source = await startServer(t);
+  const g = await makeRoom(source, 'relicriot', ['Alex', 'Sam', 'Robin', 'Jo'], {relicBattle:'teams'});
+  await startRoom(g, {deal:false});
+  const tv = await g.state();
+  assert.equal(tv.phase, 'card-table');
+  assert.deepEqual([tv.cardTable.phase, tv.cardTable.canDeal, tv.cardTable.characters.length], ['picking', true, 12]);
+  const streams = await Promise.all([g.host, ...g.keys].map(key => openLive(t, source, g.code, key)));
+  const own = await ownStates(g);
+  assert.deepEqual(own.map(state => state.cardTable.canDeal), [true, false, false, false], 'only the captain’s phone may deal');
+  await g.api(g.path + '/card-table', g.keys[0], command(own[0], 'pick', {characterId:'lantern'}));
+  await g.api(g.path + '/card-table', g.keys[1], command(own[1], 'pick', {characterId:'lantern'}));
+  await g.api(g.path + '/card-table', g.keys[2], command(own[2], 'pick', {characterId:null}));
+  await g.api(g.path + '/card-table', g.keys[1], command(own[1], 'pick', {characterId:'dragon'}), 400);
+  await g.api(g.path + '/card-table', g.host, command(own[0], 'pick', {characterId:'moth'}), 403);
+  await g.api(g.path + '/card-table', g.keys[3], command(await g.state(), 'deal'), 403);
+  await g.api(g.path + '/card-table', g.keys[3], command(await g.state(), 'play', {cardId:'lantern-rattle-1'}), 400);
+  await g.api(g.path + '/card-table-pass', g.host, {...command(await g.state(), 'pass'), confirm:true}, 400);
+  await g.advance(g.host, await g.state(), 409);
+  const chosen = await g.state();
+  assert.deepEqual([...chosen.cardTable.characters.find(item => item.id === 'lantern').wantedBy].sort(), [own[0].player.id, own[1].player.id].sort());
+  assert.deepEqual(chosen.cardTable.players.map(player => player.ready).filter(Boolean).length, 3);
+  // A reload mid-pick shows the same wish again.
+  assert.equal((await g.state(g.keys[0])).cardTable.pickedId, 'lantern');
+  // The TV keeps a sealed copy mid-pick; a new server takes it back with every wish intact.
+  const stored = await g.api(g.path + '/keep', g.host);
+  const kept = openKept(sealKey, stored.room, stored.faces).room.cardTable;
+  assert.deepEqual([kept.phase, kept.players.filter(player => player.ready).length, kept.players.every(player => !player.hand.length && !player.deck.length)], ['picking', 3, true]);
+  await until(() => streams.every(stream => stream.lines.some(line => line.cardTable?.revision === chosen.cardTable.revision)), 'pick snapshots did not arrive');
+  for (const stream of streams) for (const line of stream.lines.filter(line => !line.$keep)) {
+    assertPrivate(line, [g.host, ...g.keys]);
+    assert.doesNotMatch(JSON.stringify(line), /-rattle-|-jab-|"deck"|"receipts"/, 'no card exists yet, and none is sent');
+  }
+  await source.stop();
+  const server = await startServer(t);
+  await server.api('/restore', g.host, {room:stored.room, faces:stored.faces}, 201);
+  const resumed = binding(server, g);
+  const after = await resumed.state(g.keys[1]);
+  assert.deepEqual([after.cardTable.phase, after.cardTable.pickedId, after.cardTable.pickReady], ['picking', 'lantern', true]);
+  const tvAfter = (await resumed.state()).cardTable;
+  assert.deepEqual([tvAfter.characters, tvAfter.players, tvAfter.revision], [chosen.cardTable.characters, chosen.cardTable.players, chosen.cardTable.revision], 'the TV shows the same pick screen after the handover');
+  // The last phone chooses: the cards are dealt at once and the clash is settled by the draw.
+  await resumed.api(g.path + '/card-table', g.keys[3], command(await resumed.state(g.keys[3]), 'pick', {characterId:'troll'}));
+  const dealt = await ownStates(resumed);
+  assert.ok(dealt.every(state => state.cardTable.phase === 'playing'));
+  const heroes = dealt[0].cardTable.players.map(player => player.heroId);
+  assert.equal(new Set(heroes).size, 4);
+  assert.equal(heroes.filter(id => id === 'lantern').length, 1, 'one of the two who wanted Luma Reed has her');
+  assert.equal(dealt[0].cardTable.players.find(player => player.id === dealt[3].player.id).heroId, 'troll');
+  assert.equal(dealt[0].cardTable.players.filter(player => player.side === 'heroes').length, 2);
+  for (const [index, state] of dealt.entries()) {
+    assertPrivate(state, [g.host, ...g.keys], state.player.id);
+    assert.ok(state.cardTable.hand.length >= 3);
+    const mine = dealt[0].cardTable.players.find(player => player.id === state.player.id).heroId;
+    assert.ok(state.cardTable.hand.every(card => card.id.startsWith(mine + '-')), `phone ${index + 1} holds only its own character’s cards`);
+  }
+  await resumed.api(g.path + '/card-table', g.keys[0], command(dealt[0], 'pick', {characterId:'ghost'}), 400);
 });

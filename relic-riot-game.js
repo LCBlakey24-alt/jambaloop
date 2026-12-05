@@ -17,10 +17,18 @@ const PLAY_LIMIT = 3;
 const OPENING_TURN_LIMIT = 2;
 // An uneven team battle: the smaller side moves first, each of its characters starts with extra health, and the
 // side shares out a little shield one at a time from its first seat. Measured, not guessed: see the review document.
-const UNEVEN = Object.freeze({1:{health:13, shield:1}, 2:{health:6, shield:0}, 3:{health:3, shield:4}, 4:{health:1, shield:5}, 5:{health:1, shield:5}});
+const UNEVEN = Object.freeze({1:{health:13, shield:1}, 2:{health:6, shield:2}, 3:{health:4, shield:2}, 4:{health:1, shield:11}, 5:{health:1, shield:7}});
 // Going second is a small handicap, so the duellist or the side that moves second starts with this much shield
 // in total, handed out one at a time from that side's first seat (see secondShields).
-const SECOND_SHIELD = Object.freeze({2:1, 4:2, 6:3, 8:3, 10:5, 12:0});
+const SECOND_SHIELD = Object.freeze({2:1, 4:2, 6:3, 8:3, 10:4, 12:0});
+// The storm at each table size: [first lap, first damage and each rise, laps between rises]. It starts later and
+// grows more slowly than before, so players rather than the storm settle more games (owner's decision, 5 December
+// 2026). In a team battle of 8 to 10 a longer game tips towards the Heroes, so there it starts early but weak.
+// Measured, not guessed: see the review document.
+const STORM = Object.freeze({
+  ffa:Object.freeze({2:[9, 1, 1], 3:[6, 1, 1], 4:[6, 1, 1], 5:[6, 1, 3], 6:[6, 1, 3], 7:[6, 1, 3], 8:[6, 1, 3], 9:[5, 1, 3], 10:[5, 1, 3], 11:[4, 1, 3], 12:[3, 1, 3]}),
+  teams:Object.freeze({2:[9, 1, 1], 3:[8, 1, 1], 4:[7, 1, 1], 5:[5, 1, 3], 6:[4, 1, 3], 7:[4, 1, 3], 8:[2, 1, 3], 9:[2, 1, 3], 10:[2, 1, 2], 11:[3, 2, 2], 12:[3, 2, 2]}),
+});
 // In a duel the second player also starts with one extra card.
 const SECOND_CARDS = 1;
 /** How a side's starting shield is shared out, seat by seat, from the side's first seat. */
@@ -32,7 +40,8 @@ export const PLAYER_LIMITS = Object.freeze({min:2, max:12});
 
 /**
  * The few numbers that change with the size of the table. Each is one line in the rules and on the TV.
- * stormStart: the lap the gathering storm begins; stormStep: how much harder it hits each lap.
+ * stormStart: the lap the gathering storm begins; stormStep: its first damage, and how much harder it gets each
+ *   time it rises; stormEvery: how many laps pass between rises.
  * creep: after lap one a lap lasts one turn more than the characters still standing, so the storm lands one
  *   seat later every lap and no seat is always the last to act before it.
  * openingFloor: nobody can be attacked below this health in lap one.
@@ -43,9 +52,10 @@ export const PLAYER_LIMITS = Object.freeze({min:2, max:12});
 export function tableRules(mode, count) {
   const teams = mode === 'teams';
   // A one-against-one team battle is simply a duel.
-  const stormStart = count <= 2 ? 9 : teams ? (count <= 4 ? 7 : count <= 8 ? 4 : 3) : count <= 4 ? 6 : count <= 6 ? 5 : count <= 8 ? 4 : 3;
+  const size = Math.min(PLAYER_LIMITS.max, Math.max(PLAYER_LIMITS.min, count));
+  const [stormStart, stormStep, stormEvery] = STORM[teams ? 'teams' : 'ffa'][size];
   const uneven = teams && count % 2 === 1 ? UNEVEN[(count - 1) / 2] : null;
-  return {stormStart, stormStep:count > 8 ? 2 : 1, creep:count > 2 ? 1 : 0, openingFloor:count <= 4 ? 0 : 6, reach:!teams && count >= 7 ? 2 : 0,
+  return {stormStart, stormStep, stormEvery, creep:count > 2 ? 1 : 0, openingFloor:count <= 4 ? 0 : 6, reach:!teams && count >= 7 ? 2 : 0,
     secondShield:count === 2 || teams && count % 2 === 0 ? SECOND_SHIELD[count] : 0, secondCards:count === 2 ? SECOND_CARDS : 0, smallHealth:uneven?.health ?? 0, smallShield:uneven?.shield ?? 0};
 }
 
@@ -418,9 +428,16 @@ function finishIfDecided(state) {
   return true;
 }
 
+/** The storm's damage at the end of a lap: nothing before stormStart, then stormStep, rising by stormStep every stormEvery laps. */
+export const stormDamageAt = (table, round) => round < table.stormStart ? 0
+  : (Math.floor((round - table.stormStart) / (table.stormEvery ?? 1)) + 1) * table.stormStep;
+/** The next lap whose storm hits harder than this lap's (the first storm's lap, before the storm begins). */
+export const stormRisesAt = (table, round) => round < table.stormStart ? table.stormStart
+  : table.stormStart + (Math.floor((round - table.stormStart) / (table.stormEvery ?? 1)) + 1) * (table.stormEvery ?? 1);
+
 function storm(state) {
   if (state.round < state.table.stormStart) return;
-  const damage = (state.round - state.table.stormStart + 1) * state.table.stormStep;
+  const damage = stormDamageAt(state.table, state.round);
   const standing = living(state);
   const before = new Map(standing.map(player => [player.id, player.health]));
   const effects = standing.map(player => {
@@ -717,10 +734,11 @@ export function publicView(state, viewerId = null) {
     maxPlays:PLAY_LIMIT, maxHealth:HEALTH, maxShield:SHIELD_LIMIT, handLimit:HAND_LIMIT,
     openingProtection:state.phase === 'playing' && state.round === 1,
     openingDamageLimit:OPENING_TURN_LIMIT, openingFloor:state.table.openingFloor, reach:state.table.reach,
-    stormStartsRound:stormStart,
+    stormStartsRound:stormStart, stormStep:state.table.stormStep, stormEvery:state.table.stormEvery ?? 1,
+    stormRisesRound:picking ? stormStart : stormRisesAt(state.table, state.round),
     lapTurnsLeft:state.phase === 'playing' ? state.lapLength - state.lapTurns : 0,
-    stormDamage:picking ? 0 : Math.max(0, state.round - stormStart + 1) * state.table.stormStep,
-    nextStormDamage:picking ? 0 : Math.max(0, state.round - stormStart + 2) * state.table.stormStep,
+    stormDamage:picking ? 0 : stormDamageAt(state.table, state.round),
+    nextStormDamage:picking ? 0 : stormDamageAt(state.table, state.round + 1),
     characters:picking ? CHARACTERS.map(item => ({...publicCharacter(item.id),
       wantedBy:state.players.filter(player => player.wantId === item.id).map(player => player.id)})) : [],
     pickedId:picking ? owner?.wantId ?? null : null,

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {cardView, createDeck, createGame, movesFor, publicView, secondShields, tableRules, CHARACTERS, MODES} from '../relic-riot-game.js';
+import {cardView, createDeck, createGame, movesFor, publicView, secondShields, stormDamageAt, stormRisesAt, tableRules, CHARACTERS, MODES} from '../relic-riot-game.js';
 import {chooseMove} from '../scripts/relic-riot-sim.mjs';
 import {HOST, asPlayer, attempt, cardWith, cast, dealt, invariants, keyOf, move, ownCard, ownerOf, pass, play, random, refused, roster, seat, setHand, stage} from './relic-riot-helpers.js';
 
@@ -385,25 +385,86 @@ test('rule: laps are counted in turns; after lap one a lap is one turn longer th
   assert.deepEqual(order, [0, 1, 2, 3, 4, 0, 1, 2, 3, 4], 'seats always play in order');
 });
 
-test('rule: the storm starts on its lap, hits everyone standing harder each lap, and ignores shield and guard', () => {
-  assert.deepEqual([2, 3, 4, 5, 6, 7, 8, 9, 12].map(count => tableRules('ffa', count).stormStart), [9, 6, 6, 5, 5, 4, 4, 3, 3]);
-  assert.deepEqual([2, 4, 6, 8, 9, 12].map(count => tableRules('teams', count).stormStart), [9, 7, 4, 4, 3, 3]);
-  assert.deepEqual([2, 8, 9, 12].map(count => tableRules('ffa', count).stormStep), [1, 1, 2, 2]);
-  for (const [count, mode] of [[3, 'ffa'], [12, 'ffa'], [4, 'teams'], [12, 'teams']]) {
+/** [first lap, first damage and each rise, laps between rises] for 2–12 players (owner's decision, 5 December 2026). */
+const STORM_TABLE = {
+  ffa:[[9, 1, 1], [6, 1, 1], [6, 1, 1], [6, 1, 3], [6, 1, 3], [6, 1, 3], [6, 1, 3], [5, 1, 3], [5, 1, 3], [4, 1, 3], [3, 1, 3]],
+  teams:[[9, 1, 1], [8, 1, 1], [7, 1, 1], [5, 1, 3], [4, 1, 3], [4, 1, 3], [2, 1, 3], [2, 1, 3], [2, 1, 2], [3, 2, 2], [3, 2, 2]],
+};
+const SIZES = Array.from({length:11}, (_, index) => index + 2);
+/** The storm before 5 December: lap 9 in a duel, then earlier at bigger tables, rising every lap (by 2 above 8). */
+const EARLIER = {ffa:[9, 6, 6, 5, 5, 4, 4, 3, 3, 3, 3], teams:[9, 7, 7, 4, 4, 4, 4, 3, 3, 3, 3]};
+const nineLaps = rules => Array.from({length:9}, (_, lap) => stormDamageAt(rules, rules.stormStart + lap)).reduce((sum, damage) => sum + damage, 0);
+
+test('rule: the storm starts later or grows more slowly at every table size, from one table of numbers', () => {
+  for (const mode of MODES) assert.deepEqual(SIZES.map(count => {
+    const rules = tableRules(mode, count);
+    return [rules.stormStart, rules.stormStep, rules.stormEvery];
+  }), STORM_TABLE[mode], mode);
+  for (const mode of MODES) SIZES.forEach((count, index) => {
+    const rules = tableRules(mode, count);
+    const earlier = {stormStart:EARLIER[mode][index], stormStep:count > 8 ? 2 : 1, stormEvery:1};
+    // A team battle of 8 to 10 cannot wait (a long game tips towards the Heroes), so there it starts early but weak.
+    if (!(mode === 'teams' && count >= 8 && count <= 10)) assert.ok(rules.stormStart >= earlier.stormStart, `${mode} ${count} starts no earlier`);
+    assert.ok(nineLaps(rules) <= nineLaps(earlier), `${mode} ${count}: its first nine storms add up to no more than before`);
+    for (let lap = 1; lap <= 12; lap++) assert.ok(stormDamageAt(rules, lap) <= Math.max(stormDamageAt(earlier, lap), rules.stormStep), `${mode} ${count} lap ${lap} hits no harder`);
+  });
+});
+
+test('rule: storm damage follows its schedule, and the next rise is always the next lap that hits harder', () => {
+  const slow = {stormStart:6, stormStep:1, stormEvery:3};
+  assert.deepEqual([1, 5, 6, 7, 8, 9, 11, 12, 15].map(round => stormDamageAt(slow, round)), [0, 0, 1, 1, 1, 2, 2, 3, 4]);
+  assert.deepEqual([1, 5, 6, 8, 9, 12].map(round => stormRisesAt(slow, round)), [6, 6, 9, 9, 12, 15]);
+  const big = {stormStart:3, stormStep:2, stormEvery:2};
+  assert.deepEqual([2, 3, 4, 5, 6, 7].map(round => stormDamageAt(big, round)), [0, 2, 2, 4, 4, 6]);
+  assert.deepEqual([8, 9, 10, 11].map(round => stormDamageAt({stormStart:9, stormStep:1}, round)), [0, 1, 2, 3],
+    'a table saved without stormEvery (a game sealed before the change) still rises every lap');
+  for (const mode of MODES) for (const count of SIZES) {
+    const rules = tableRules(mode, count);
+    for (let round = 1; round < rules.stormStart + 12; round++) {
+      const rise = stormRisesAt(rules, round);
+      assert.ok(rise > round || round < rules.stormStart, `${mode} ${count} lap ${round}`);
+      assert.ok(stormDamageAt(rules, rise) > stormDamageAt(rules, round), `${mode} ${count}: lap ${rise} hits harder than lap ${round}`);
+      for (let between = round + 1; between < rise; between++) assert.equal(stormDamageAt(rules, between), stormDamageAt(rules, round));
+    }
+  }
+});
+
+test('rule: the storm starts on its lap, hits everyone standing on schedule, and ignores shield and guard', () => {
+  for (const [count, mode] of [[3, 'ffa'], [8, 'ffa'], [12, 'ffa'], [4, 'teams'], [10, 'teams'], [12, 'teams']]) {
     const rules = tableRules(mode, count);
     let state = dealt(cast(count), {mode});
     while (state.round < rules.stormStart - 1) state = pass(state);
-    for (const player of state.players) Object.assign(player, {health:12, shield:3, guard:true});
+    for (const player of state.players) Object.assign(player, {health:12, maxHealth:12, shield:3, guard:true});
     const view = publicView(state);
-    assert.deepEqual([view.stormStartsRound, view.stormDamage, view.nextStormDamage], [rules.stormStart, 0, rules.stormStep]);
+    assert.deepEqual([view.stormStartsRound, view.stormStep, view.stormEvery, view.stormDamage, view.nextStormDamage, view.stormRisesRound],
+      [rules.stormStart, rules.stormStep, rules.stormEvery, 0, rules.stormStep, rules.stormStart]);
     while (state.round < rules.stormStart) state = pass(state);
     const first = state.log.find(entry => entry.type === 'storm');
     assert.equal(first.damage, rules.stormStep);
     assert.match(first.message, /Shield cannot stop it\.$/);
     assert.deepEqual(state.players.map(player => [player.health, player.shield, player.guard]), Array(count).fill([12 - rules.stormStep, 3, true]));
-    while (state.round < rules.stormStart + 1) state = pass(state);
-    assert.deepEqual(state.players.map(player => player.health), Array(count).fill(12 - 3 * rules.stormStep), 'the second storm hits twice as hard');
-    assert.equal(publicView(state).stormDamage, 2 * rules.stormStep);
+    assert.equal(publicView(state).stormRisesRound, rules.stormStart + rules.stormEvery);
+    // Keep everyone standing, then check each later storm against the schedule.
+    for (let lap = rules.stormStart + 1; lap <= rules.stormStart + rules.stormEvery; lap++) {
+      for (const player of state.players) player.health = 12;
+      while (state.round < lap) state = pass(state);
+      assert.deepEqual(state.players.map(player => player.health), Array(count).fill(12 - stormDamageAt(rules, lap)), `${mode} ${count} lap ${lap}`);
+      assert.equal(publicView(state).stormDamage, stormDamageAt(rules, lap));
+    }
+    assert.equal(publicView(state).stormDamage, 2 * rules.stormStep, `${mode} ${count}: it rises after ${rules.stormEvery} lap(s)`);
+  }
+});
+
+test('the rules document lists when the storm begins and how it grows at every table, as the engine plays it', () => {
+  const doc = readFileSync(new URL('../docs/RELIC_RIOT_RULES_2026-12-05.md', import.meta.url), 'utf8');
+  const growth = rules => rules.stormEvery === 1 ? `${rules.stormStep}, then ${2 * rules.stormStep}, ${3 * rules.stormStep}…`
+    : `${rules.stormStep}, rising by ${rules.stormStep} every ${rules.stormEvery} laps`;
+  for (const mode of MODES) for (const count of SIZES) {
+    if (mode === 'teams' && count === 2) continue;
+    const rules = tableRules(mode, count);
+    const battle = count === 2 ? 'Duel (either battle)' : mode === 'ffa' ? 'Free-for-all' : `Heroes v Monsters (${Math.ceil(count / 2)} v ${Math.floor(count / 2)})`;
+    const row = `| ${count} | ${battle} | ${rules.stormStart} | ${growth(rules)} |`;
+    assert.ok(doc.split('\n').some(line => line.startsWith(row)), `the table row starts “${row}”`);
   }
 });
 

@@ -29,7 +29,7 @@ There are **twelve characters: six Heroes and six Monsters.** Each one has their
 - **Free-for-all:** the seats are shuffled. In a two-player duel the second player starts with **1 shield and one extra card**, because going second is a small handicap.
 - **Heroes v Monsters:** the seats alternate between the sides, so every Hero sits between Monsters and the other way round.
   - **Even sides:** a coin toss decides which side starts. The side that goes second starts with a little shield, handed out 1 at a time from its first player (the table below).
-  - **Uneven sides:** the smaller side starts. Each of its characters starts with extra health, and the side shares out a little shield, 1 at a time from its first player (the table below).
+  - **Uneven sides:** the smaller side starts. Each of its characters starts with extra health, and the side shares out some shield, 1 at a time from its first player (the table below).
 
 ## Your turn
 
@@ -66,7 +66,11 @@ In the first lap nobody can lose more than **2 health from one rival's turn**, h
 ## Laps and the storm
 
 - **A lap** is one turn for each character standing. In Heroes v Monsters the sides take turns one after another, so a lap is two turns for each character on the bigger side. After the first lap, each lap is one turn longer than that (except in a duel), so the storm lands after a different player each time.
-- **The storm:** from a certain lap (the table below), the end of every lap brings a storm that hits **every character still standing** at once. **Shield cannot stop it.** It gets stronger every lap, so every game ends.
+- **The storm:** from a certain lap (the table below), a storm hits **every character still standing** at once as each lap begins, so the "lap 6 storm" lands the moment lap 5 ends. **Shield cannot stop it.** It starts small and slowly gets stronger, so every game ends.
+  - At 2–4 players (and 2 v 1) it hits for 1, then 1 more every lap.
+  - At 5 or more players it hits for 1 and rises by 1 only every few laps (every 3 laps at most tables, every 2 laps in a 5 v 5 battle), so the players, not the storm, settle more games. In a 6 v 5 or 6 v 6 battle it hits for 2 and rises by 2 every 2 laps.
+  - In a team battle of 8 to 10 the storm begins early (lap 2) but weak: a longer team battle tips towards the Heroes, so the storm cannot wait there.
+  - The TV and the phones always say when the storm begins and when it next gets stronger.
 - In Heroes v Monsters each side takes turns round its own characters still standing. A side with fewer characters left gets to act with each of them more often.
 
 ## Winning, draws and places
@@ -93,25 +97,25 @@ These are the only numbers that change with the size of the table. The TV shows 
 | ---: | --- | ---: | --- | ---: | --- | --- |
 | 2 | Duel (either battle) | 9 | 1, then 2, 3… | — | Any rival | Second player: 1 shield and 1 extra card |
 | 3 | Free-for-all | 6 | 1, then 2, 3… | — | Any rival | None |
-| 3 | Heroes v Monsters (2 v 1) | 7 | 1, then 2, 3… | — | Anyone on the other side | Smaller side (1) starts, +13 health each; 1 shield each |
+| 3 | Heroes v Monsters (2 v 1) | 8 | 1, then 2, 3… | — | Anyone on the other side | Smaller side (1) starts, +13 health each; 1 shield each |
 | 4 | Free-for-all | 6 | 1, then 2, 3… | — | Any rival | None |
 | 4 | Heroes v Monsters (2 v 2) | 7 | 1, then 2, 3… | — | Anyone on the other side | Second side: 1 shield each |
-| 5 | Free-for-all | 5 | 1, then 2, 3… | 6 | Any rival | None |
-| 5 | Heroes v Monsters (3 v 2) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Smaller side (2) starts, +6 health each |
-| 6 | Free-for-all | 5 | 1, then 2, 3… | 6 | Any rival | None |
-| 6 | Heroes v Monsters (3 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 1 shield each |
-| 7 | Free-for-all | 4 | 1, then 2, 3… | 6 | 2 nearest rivals each side | None |
-| 7 | Heroes v Monsters (4 v 3) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Smaller side (3) starts, +3 health each; 2 shield for its first player, 1 for each of the rest |
-| 8 | Free-for-all | 4 | 1, then 2, 3… | 6 | 2 nearest rivals each side | None |
-| 8 | Heroes v Monsters (4 v 4) | 4 | 1, then 2, 3… | 6 | Anyone on the other side | Second side: 1 shield for each of its first 3 players |
-| 9 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 9 | Heroes v Monsters (5 v 4) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (4) starts, +1 health each; 2 shield for its first player, 1 for each of the rest |
-| 10 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 10 | Heroes v Monsters (5 v 5) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Second side: 1 shield each |
-| 11 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 11 | Heroes v Monsters (6 v 5) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | Smaller side (5) starts, +1 health each; 1 shield each |
-| 12 | Free-for-all | 3 | 2, then 4, 6… | 6 | 2 nearest rivals each side | None |
-| 12 | Heroes v Monsters (6 v 6) | 3 | 2, then 4, 6… | 6 | Anyone on the other side | None |
+| 5 | Free-for-all | 6 | 1, rising by 1 every 3 laps | 6 | Any rival | None |
+| 5 | Heroes v Monsters (3 v 2) | 5 | 1, rising by 1 every 3 laps | 6 | Anyone on the other side | Smaller side (2) starts, +6 health each; 1 shield each |
+| 6 | Free-for-all | 6 | 1, rising by 1 every 3 laps | 6 | Any rival | None |
+| 6 | Heroes v Monsters (3 v 3) | 4 | 1, rising by 1 every 3 laps | 6 | Anyone on the other side | Second side: 1 shield each |
+| 7 | Free-for-all | 6 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 7 | Heroes v Monsters (4 v 3) | 4 | 1, rising by 1 every 3 laps | 6 | Anyone on the other side | Smaller side (3) starts, +4 health each; 1 shield for each of its first 2 players |
+| 8 | Free-for-all | 6 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 8 | Heroes v Monsters (4 v 4) | 2 | 1, rising by 1 every 3 laps | 6 | Anyone on the other side | Second side: 1 shield for each of its first 3 players |
+| 9 | Free-for-all | 5 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 9 | Heroes v Monsters (5 v 4) | 2 | 1, rising by 1 every 3 laps | 6 | Anyone on the other side | Smaller side (4) starts, +1 health each; 3 shield for each of its first 3 players, 2 for the last |
+| 10 | Free-for-all | 5 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 10 | Heroes v Monsters (5 v 5) | 2 | 1, rising by 1 every 2 laps | 6 | Anyone on the other side | Second side: 1 shield for each of its first 4 players |
+| 11 | Free-for-all | 4 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 11 | Heroes v Monsters (6 v 5) | 3 | 2, rising by 2 every 2 laps | 6 | Anyone on the other side | Smaller side (5) starts, +1 health each; 2 shield for each of its first 2 players, 1 for each of the rest |
+| 12 | Free-for-all | 3 | 1, rising by 1 every 3 laps | 6 | 2 nearest rivals each side | None |
+| 12 | Heroes v Monsters (6 v 6) | 3 | 2, rising by 2 every 2 laps | 6 | Anyone on the other side | None |
 
 ## The twelve characters
 

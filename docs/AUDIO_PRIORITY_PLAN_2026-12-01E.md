@@ -98,3 +98,22 @@ The existing API recorder saves the MP3 and caption timings before promoting a s
 7. Listen to the actual takes before calling their delivery reviewed. Report whether checks were automated, listened to locally, or played on a real TV. Do not claim listening from metadata alone.
 
 The final release report must distinguish **script prepared**, **audio generated**, **mastered and wired**, **tested**, **merged**, and **deployed**. At the time of this document, only the preparation stage is complete.
+
+## Relic Riot re-recording — 5 December 2026
+
+The owner decided on 5 December to re-record the two Relic Riot recordings that the first review muted because they described an older game, using the remaining included allowance (no purchase, no subscription change). The how-to-play film stays withdrawn. Ledger:
+
+| Step | Value |
+| --- | --- |
+| Pre-run balance (`GET /v1/user/subscription`, 5 December) | 577 credits |
+| Duo introduction `relicriot` | 371 characters, 163 credits; saved `public/audio/duo/relicriot.mp3` |
+| Guide narration `guide-relicriot` | 898 characters, 395 credits; saved `public/audio/duo/guide-relicriot.mp3` |
+| Post-run balance (checked again after both takes) | **19 credits** (558 used); the allowance resets at 2026-12-26 08:47 UTC |
+
+- Route: `scripts/generate-duo-voices.mjs` (`eleven_v3` text-to-dialogue with timestamps). The script now takes `--credits-per-character=<rate>` so its pre-run estimate can use the measured rate (about 0.44 credits a character for these takes) and still refuses anything over the remaining allowance.
+- Voices: Max `nrD2uNU2IUYtedZegcGx`, Poppy `V0cljQmo7wpx8LTdbqfJ`, the established ids in `public/duo-scripts.js`; Poppy's takes at stability 1 as before.
+- Scripts: `public/duo-scripts.js` and `public/guide-scripts.js`, already true to rules `original-2026-12-05`, so unchanged. Each take was generated once; nothing was regenerated.
+- Mastered with `node scripts/master-audio.mjs` (tempo 1.08, −15 LUFS); entries added to `public/audio/mastered.json`, caption timings adjusted in `public/duo-recordings.js` (one timing per script line).
+- Wired: `outdatedTakes` in `public/outdated-recordings.js` is now empty, so both play again; the film stays in `outdatedFilms`. Covered by `test/relic-riot-voice.test.js`, `test/duo-hosts.test.js` and the full suite.
+- **Not recorded:** side-neutral Relic Riot host calls (19 credits is not enough for a useful one).
+- Status: script prepared, audio generated, mastered and wired, automated tests pass. **Not listened to by a person, not merged, not deployed.**

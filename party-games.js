@@ -2,7 +2,7 @@ import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
-import { connectedPlayers, holdWhileShortHanded, isConnected, responseTarget } from './room-presence.js';
+import { connectedPlayers, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
 import {v2Bluff} from './creative-expansion-v2.js';
@@ -21,7 +21,7 @@ import { startSocialRound, advanceSocial, submitSocial, publicSocial, advanceSoc
 import {startForkRound, advanceFork, submitFork, publicFork, advanceForkWhenReady} from './fork-game.js';
 import {startSamePageRound, advanceSamePage, submitSamePage, publicSamePage, advanceSamePageWhenReady} from './same-page.js';
 import {startSpotlightGame,advanceSpotlight,submitSpotlight,publicSpotlight} from './spotlight-wheel.js';
-import {startBrainGame,advanceBrain,submitBrain,publicBrain} from './brain-ladder.js';
+import {startBrainGame,advanceBrain,advanceBrainWhenReady,submitBrain,publicBrain} from './brain-ladder.js';
 import {startTopAnswersRound,advanceTopAnswers,advanceTopAnswersWhenReady,submitTopAnswers,publicTopAnswers} from './top-answers.js';
 import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} from './rare-find.js';
 import {startShade,advanceShade,advanceShadeWhenReady,submitShade,publicShade} from './shade-game.js';
@@ -329,7 +329,11 @@ export function advanceParty(room, publish) {
     room.ends=0;stopDeadline(room);publish(room);return;
   }
   if (room.mode === 'gridgambit') return advanceGridGambit(room, publish);
-  if (room.mode === 'potato' && room.phase === 'potato-break' && connectedPlayers(room).length >= 2) {
+  if (room.mode === 'potato' && room.phase === 'potato-break') {
+    // A potato never starts with one player. The first press waits for a second phone; if nobody comes back,
+    // a deliberate second press ends the match on the catches so far, so the room is never stuck at the break.
+    if (holdWhileShortHanded(room, room.party, 2)) return;
+    if (connectedPlayers(room).length < 2) { room.phase = 'finished'; publish(room); return; }
     room.index++;
     return startPotato(room, publish);
   }
@@ -506,7 +510,7 @@ export function publicParty(room, key) {
     escaped: revealed ? party.escaped : undefined,
     correctVotes: revealed ? party.correctVotes : undefined,
     ownEarned: revealed ? party.earned.get(key)??0 : undefined,
-    shortHanded: party.shortSince !== undefined ? connectedPlayers(room).length : undefined,
+    shortHanded: shortHandedCount(room, party, 3),
   };
 }
 
@@ -522,6 +526,7 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'sketch') return sketchReady(room, publish);
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
   if (room.mode === 'topanswers') return advanceTopAnswersWhenReady(room,publish);
+  if (room.mode === 'brain') return advanceBrainWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);
   if (!['party-write', 'party-vote'].includes(room.phase)) return false;

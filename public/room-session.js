@@ -143,3 +143,23 @@ export function rememberPlayer(session) {
 export function forgetPlayer(code) {
   write(recentRooms().filter(item => item.code !== code));
 }
+
+// A join can reach the room while its reply is lost on the way back (a phone between Wi-Fi and mobile data).
+// Each join carries a random id, the same one while this page keeps trying the same name in the same room,
+// so the room sees a second try as the same join and gives back the seat it already made, instead of
+// "That nickname is taken" and an empty seat nobody can use. Held in memory only.
+let joinAttempt;
+export function joinAttemptId(code, name) {
+  const who = String(name).normalize('NFC').trim();
+  if (joinAttempt?.code !== code || joinAttempt.name !== who) {
+    let id;
+    try {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    } catch {
+      // Without a random source the join is sent with no id, exactly as before.
+    }
+    joinAttempt = { code, name: who, id };
+  }
+  return joinAttempt.id;
+}

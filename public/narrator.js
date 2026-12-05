@@ -97,6 +97,8 @@ function showCaption(host, text) {
 function hideCaption() { caption?.remove(); duckMusic(false); }
 
 const lowerVoices = new Set(['max', 'baz', 'clive', 'vince', 'vesper']);
+// How long a recorded take may make no progress before it is treated as lost.
+const TAKE_STALL_MS = 8000;
 
 function hostVoice(host) {
   const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices().filter(voice => /^en-GB/i.test(voice.lang)) : [];
@@ -137,8 +139,21 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recorde
       if (recordedOnly) done();
       else speakLines(mode, token, lines, { onLine, onDone });
     };
-    audio.ontimeupdate = follow;
-    audio.onplaying = follow;
+    // A take that stops arriving (a poor connection) fires neither ended nor error. Without this watch the
+    // hosts would stay "talking" for good: no later line could start and the music would stay turned down.
+    // A take that never began is handed to the device voice, like a refused one; one cut off part-way ends.
+    let heard = Date.now();
+    const progress = () => { heard = Date.now(); follow(); };
+    const watch = setInterval(() => {
+      if (!live() || currentAudio !== audio) { clearInterval(watch); return; }
+      if (Date.now() - heard < TAKE_STALL_MS) return;
+      clearInterval(watch);
+      if (shown < 0) fallback();
+      else { audio.onended = null; audio.onerror = null; audio.pause(); done(); }
+    }, 1000);
+    watch.unref?.();
+    audio.ontimeupdate = progress;
+    audio.onplaying = progress;
     audio.onended = done;
     audio.onerror = fallback;
     presentation(mode, true, 'Playing ' + castNames(lines));
@@ -171,10 +186,16 @@ function speakLines(mode, token, lines, { onLine, onDone }) {
     utterance.volume = 0.86;
     // No voice on this device: the caption still stays up for reading time.
     const readingTime = 700 + text.length * 50;
-    utterance.onend = () => setTimeout(next, 160);
-    utterance.onerror = () => setTimeout(next, readingTime);
+    // Each line moves on exactly once. Some TV browsers accept speech and then report neither its end nor
+    // an error, so a generous guard moves on for them; a voice that does report is never hurried.
+    let moved = false;
+    const move = delay => { if (moved) return; moved = true; clearTimeout(guard); setTimeout(next, delay); };
+    const guard = setTimeout(() => move(0), readingTime * 2.5 + 5000);
+    guard.unref?.();
+    utterance.onend = () => move(160);
+    utterance.onerror = () => move(readingTime);
     currentSpeech = utterance;
-    try { speechSynthesis.speak(utterance); } catch { setTimeout(next, readingTime); }
+    try { speechSynthesis.speak(utterance); } catch { move(readingTime); }
   };
   presentation(mode, true, castNames(lines) + ', read aloud by this device');
   next();

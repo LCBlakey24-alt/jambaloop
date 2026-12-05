@@ -20,6 +20,14 @@ export function holdWhileShortHanded(room, party, needed, now = Date.now()) {
   return now - party.shortSince < SHORT_HANDED_CONFIRM_MS;
 }
 
+// What the hold tells the screens: how many are connected, and only while that is still too few. Once the
+// phones are back the notice goes, rather than saying "only 3 players are connected" to a full room.
+export function shortHandedCount(room, party, needed) {
+  if (party?.shortSince === undefined) return undefined;
+  const count = connectedPlayers(room).length;
+  return count < needed ? count : undefined;
+}
+
 export function connectedPlayers(room) {
   const now = Date.now();
   return [...room.players.keys()].filter(key => isConnected(room, key, now));

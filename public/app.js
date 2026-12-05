@@ -39,7 +39,7 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
@@ -194,7 +194,10 @@ let soundEnabled = false;
 let draftKey;
 let draft;
 let practice;
-let previewTheme = localStorage.getItem('quiz-club-theme') ?? defaultTheme;
+// Browser storage is a convenience only. With cookies and site data blocked, reading it throws.
+const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
+const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
+let previewTheme = stored('quiz-club-theme') ?? defaultTheme;
 let boardDisplay;
 let boardModule;
 let renderedPhase;
@@ -218,8 +221,6 @@ let homeSelected;
 let carouselIndex = 0;
 let lastLobbyMode;
 let carouselTimer;
-const stored = key => { try { return localStorage.getItem(key); } catch { return null; } };
-const store = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
 let homeView = stored('jambaloop-home-view') === 'grid' ? 'grid' : 'carousel';
 let carouselVoice = false;
 const carouselScreen = matchMedia('(min-width: 1000px) and (min-height: 600px)');
@@ -243,7 +244,7 @@ function setTheme(id) {
 
 function previewStyle(id) {
   previewTheme = id;
-  localStorage.setItem('quiz-club-theme', id);
+  store('quiz-club-theme', id);
   setTheme(id);
 }
 
@@ -1202,7 +1203,7 @@ document.addEventListener('submit', async event => {
       }
       // The home screen's Join card has no photo picker: a photo chosen earlier in the join pop-up stays there.
       const avatar = form.id === 'join-form' ? joinAvatar : undefined;
-      const player = await api('/' + code + '/join', { name, avatar, seenQuestions: readQuestionHistory(), returning: isReturning() });
+      const player = await api('/' + code + '/join', { name, avatar, attempt: joinAttemptId(code, name), seenQuestions: readQuestionHistory(), returning: isReturning() });
       pendingJoin = { name, avatar };
       startSession({ code, key: player.key, host: false });
     }
@@ -2423,13 +2424,23 @@ async function refresh() {
   const current = session;
   pending = true;
   lastPoll = Date.now();
+  let next;
   try {
-    receive(await api('/' + current.code), current);
+    next = await api('/' + current.code);
   } catch (error) {
     connectionError(error, current);
+    return;
   } finally {
     pending = false;
   }
+  try { receive(next, current); } catch (error) { showUpdateFault(error); }
+}
+
+// An update this screen could not draw is not a lost connection: the room strip must not say "Reconnecting"
+// and the live stream must not be dropped for it. Report it, and draw the next update from scratch.
+function showUpdateFault(error) {
+  signature = undefined;
+  console.error('Jambaloop could not draw a room update:', error);
 }
 
 async function connect() {
@@ -2458,7 +2469,7 @@ async function connect() {
     await readRoomStream(response, () => current === session && stream === controller, message => {
       if (message.$keep) keeper.hold(current.code, message.$keep);
       else receive(message, current);
-    }, () => { streamReady = true; lastUpdate = Date.now(); });
+    }, () => { streamReady = true; lastUpdate = Date.now(); }, showUpdateFault);
   } catch {
     if (current === session) {
       setConnectionStatus(true);

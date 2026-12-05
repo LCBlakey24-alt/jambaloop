@@ -20,7 +20,7 @@ import { partyModes, socialModes } from './public/game-config.js';
 import { startSocialRound, advanceSocial, submitSocial, publicSocial, advanceSocialWhenReady } from './social-games.js';
 import {startForkRound, advanceFork, submitFork, publicFork, advanceForkWhenReady} from './fork-game.js';
 import {startSamePageRound, advanceSamePage, submitSamePage, publicSamePage, advanceSamePageWhenReady} from './same-page.js';
-import {startSpotlightGame,advanceSpotlight,submitSpotlight,publicSpotlight} from './spotlight-wheel.js';
+import {startSpotlightGame,advanceSpotlight,submitSpotlight,publicSpotlight,spotlightWhenReady} from './spotlight-wheel.js';
 import {startBrainGame,advanceBrain,advanceBrainWhenReady,submitBrain,publicBrain} from './brain-ladder.js';
 import {startTopAnswersRound,advanceTopAnswers,advanceTopAnswersWhenReady,submitTopAnswers,publicTopAnswers} from './top-answers.js';
 import {startRareRound,advanceRare,advanceRareWhenReady,submitRare,publicRare} from './rare-find.js';
@@ -527,6 +527,7 @@ export function advancePartyWhenReady(room, publish) {
   if (room.mode === 'rare') return advanceRareWhenReady(room,publish);
   if (room.mode === 'topanswers') return advanceTopAnswersWhenReady(room,publish);
   if (room.mode === 'brain') return advanceBrainWhenReady(room,publish);
+  if (room.mode === 'spotlight') return spotlightWhenReady(room,publish);
   if (room.mode === 'samepage') return advanceSamePageWhenReady(room, publish);
   if (room.mode === 'tracks') return advanceForkWhenReady(room,publish);
   if (!['party-write', 'party-vote'].includes(room.phase)) return false;

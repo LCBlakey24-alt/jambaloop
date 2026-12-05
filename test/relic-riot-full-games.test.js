@@ -1,21 +1,23 @@
-// Whole Relic Riot games through the real server (2 December 2026).
+// Whole Relic Riot games through the real server, from the character pick to the result and the rematch.
 // Scripted players choose legal moves at random from a fixed seed, and on every
 // step the test checks who may act, what each screen is allowed to see, and
 // that a range of wrong requests is refused without changing anything.
-// RELIC_FULL_GAMES=<n> plays n games at each of 2, 3 and 4 players (default 6).
+// Tables: free-for-all at 2, 3, 4, 8 and 12 players; Heroes v Monsters at 4, 5 and 12.
+// RELIC_FULL_GAMES=<n> plays n games at each small table (default 6) and a third as many at the big ones.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {get} from 'node:http';
 import {setTimeout as pause} from 'node:timers/promises';
 import {test} from 'node:test';
-import {createDeck, HEROES} from '../relic-riot-game.js';
+import {createDeck, tableRules, CHARACTERS} from '../relic-riot-game.js';
 import {openKept, sealingKey} from '../room-handover.js';
 
-const GAMES = Math.max(1, Number(process.env.RELIC_FULL_GAMES) || 6);
+const GAMES_PER_TABLE = Math.max(1, Number(process.env.RELIC_FULL_GAMES) || 6);
 const secret = 'relic-riot-full-games-test-only-sealing-key';
 const sealKey = sealingKey(secret);
-const cardIdPattern = /"((?:lantern|brass|cloud|spore)-(?:rattle|ward|mend|idea|jab|signature)-\d+)"/g;
+const characterIds = CHARACTERS.map(item => item.id);
+const cardIdPattern = new RegExp(`"((?:${characterIds.join('|')})-[a-z]+-\\d+)"`, 'g');
 const cardIdsIn = value => [...JSON.stringify(value ?? null).matchAll(cardIdPattern)].map(match => match[1]);
 
 function random(seed) {
@@ -89,8 +91,8 @@ function assertScreen(state, {heroId, played, keys, label}) {
   for (const key of keys) assert.ok(!text.includes(key), `${label}: a session key never appears in a snapshot`);
   const table = state.cardTable;
   assert.ok(table, `${label}: the table is on screen`);
-  for (const field of ['deck', 'discard', 'receipts', 'activeIndex', 'turnDamage', 'eventNumber']) assert.equal(table[field], undefined, `${label}: ${field}`);
-  for (const player of table.players) for (const field of ['hand', 'deck', 'discard', 'turnsTaken']) assert.equal(player[field], undefined, `${label}: player ${field}`);
+  for (const field of ['deck', 'discard', 'receipts', 'activeIndex', 'turnDamage', 'eventNumber', 'table', 'sideSeats', 'lapLength']) assert.equal(table[field], undefined, `${label}: ${field}`);
+  for (const player of table.players) for (const field of ['hand', 'deck', 'discard', 'turnsTaken', 'lastCharacterId']) assert.equal(player[field], undefined, `${label}: player ${field}`);
   const {hand, legalCardIds, log, latestEvent, ...rest} = table;
   assert.deepEqual(cardIdsIn({...state, cardTable:rest}), [], `${label}: no card identity outside the hand and the public log`);
   if (!heroId) assert.deepEqual(hand, [], `${label}: this screen has no hand`);
@@ -107,10 +109,11 @@ function assertScreen(state, {heroId, played, keys, label}) {
 const probesRun = new Map();
 const note = name => probesRun.set(name, (probesRun.get(name) ?? 0) + 1);
 
-async function playRoom(t, server, count, rng) {
+async function playRoom(t, server, count, mode, GAMES, rng) {
   const api = server.api;
-  const names = ['Alex', 'Sam', 'Robin', 'Jo'].slice(0, count);
-  const {code, host} = await api('', undefined, {mode:'relicriot', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'}, 201);
+  const teams = mode === 'teams', rules = tableRules(mode, count);
+  const names = ['Alex', 'Sam', 'Robin', 'Jo', 'Kit', 'Lee', 'Max', 'Nell', 'Oz', 'Pat', 'Quinn', 'Rae'].slice(0, count);
+  const {code, host} = await api('', undefined, {mode:'relicriot', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', relicBattle:mode}, 201);
   const path = '/' + code;
   const seats = [];
   for (const name of names) {
@@ -131,10 +134,62 @@ async function playRoom(t, server, count, rng) {
     let tv = await api(path, host);
     assert.equal(tv.phase, 'card-table');
     const gameId = tv.cardTable.gameId;
+
+    // The pick. Each phone makes a wish (clashes and surprises included); sometimes the last one leaves it to the deal.
+    assert.deepEqual([tv.cardTable.phase, tv.cardTable.battle, tv.cardTable.characters.length, tv.cardTable.canDeal], ['picking', mode, 12, true]);
+    assertScreen(tv, {heroId:null, played:new Set(), keys, label:'TV pick'});
+    const wishes = new Map();
+    const pickBody = (state, type, extra = {}) => ({game:state.game, gameId, turnId:state.cardTable.turnId, revision:state.cardTable.revision,
+      actionId:`pick-${code}-${++actionNumber}`, type, ...extra});
+    const leaveOne = rng(3) === 0;
+    for (const [index, seat] of seats.entries()) {
+      const own = await api(path, seat.key);
+      assertScreen(own, {heroId:null, played:new Set(), keys, label:seat.name + ' pick'});
+      assert.deepEqual([own.cardTable.phase, own.cardTable.hand, own.cardTable.canDeal], ['picking', [], index === 0]);
+      if (index === count - 1) {
+        // Wrong requests while choosing.
+        await api(path + '/card-table', seat.key, pickBody(own, 'pick', {characterId:'dragon'}), 400); note('pick: no such character');
+        await api(path + '/card-table', host, pickBody(own, 'pick', {characterId:'moth'}), 403); note('pick: the TV chooses a character');
+        await api(path + '/card-table', seat.key, pickBody(own, 'deal'), 403); note('pick: a player who is not the captain deals');
+        await api(path + '/card-table', seat.key, pickBody(own, 'play', {cardId:'moth-rattle-1'}), 400); note('pick: a card played before the deal');
+        await api(path + '/card-table-pass', host, {...pickBody(await api(path, host), 'pass'), confirm:true}, 400); note('pick: a pass before the deal');
+        assert.equal((await api(path, host)).cardTable.phase, 'picking');
+        if (leaveOne) break;
+      }
+      const wish = rng(4) === 0 ? null : characterIds[rng(12)];
+      const body = pickBody(own, 'pick', {characterId:wish});
+      await api(path + '/card-table', seat.key, body);
+      if (rng(3) === 0) { await api(path + '/card-table', seat.key, body); note('pick: double tap'); }
+      wishes.set(seat.id, wish);
+      const shown = await api(path, seat.key);
+      if (shown.cardTable.phase === 'picking') assert.deepEqual([shown.cardTable.pickedId, shown.cardTable.pickReady], [wish, true], 'a reload shows the wish again');
+    }
+    tv = await api(path, host);
+    if (leaveOne) {
+      assert.equal(tv.cardTable.phase, 'picking', 'the game waits for the last phone');
+      await api(path + '/card-table', rng(2) ? host : seats[0].key, pickBody(tv, 'deal'));
+      note('pick: dealt by the TV or captain');
+      tv = await api(path, host);
+    }
+    assert.equal(tv.cardTable.phase, 'playing', 'the cards are dealt');
     const heroOf = new Map(tv.cardTable.players.map(player => [player.id, player.heroId]));
-    assert.equal(new Set(heroOf.values()).size, count, 'every player has a different hero');
-    assert.deepEqual(tv.cardTable.players.map(player => player.health), Array(count).fill(12));
-    assert.deepEqual(tv.cardTable.players.map(player => player.shield), count === 2 ? [0, 1] : Array(count).fill(0));
+    assert.equal(new Set(heroOf.values()).size, count, 'every player has a different character');
+    const sides = tv.cardTable.players.map(player => player.side);
+    const heroesCount = sides.filter(side => side === 'heroes').length;
+    if (!teams) {
+      // An uncontested wish is always granted in a free-for-all.
+      for (const [id, wish] of wishes) if (wish && [...wishes.values()].filter(other => other === wish).length === 1) assert.equal(heroOf.get(id), wish);
+      assert.deepEqual(tv.cardTable.players.map(player => player.health), Array(count).fill(12));
+      assert.deepEqual(tv.cardTable.players.map(player => player.shield), count === 2 ? [0, rules.secondShield] : Array(count).fill(0));
+    } else {
+      assert.ok(Math.abs(2 * heroesCount - count) <= 1, 'the sides differ by one at most');
+      const paired = 2 * Math.min(heroesCount, count - heroesCount);
+      assert.deepEqual(sides.slice(0, paired), sides.slice(0, paired).map((_, index) => sides[index % 2]), 'the sides sit alternately');
+      const small = count % 2 ? (2 * heroesCount < count ? 'heroes' : 'monsters') : null;
+      if (small) assert.equal(sides[0], small, 'the smaller side has the first turn');
+      assert.deepEqual(tv.cardTable.players.map(player => [player.health, player.shield]), tv.cardTable.players.map(player =>
+        small ? (player.side === small ? [12 + rules.smallHealth, rules.smallShield] : [12, 0]) : [12, player.side === sides[1] ? rules.secondShield : 0]));
+    }
     assert.deepEqual(tv.cardTable.players.map(player => player.handCount), [4, ...Array(count - 1).fill(3)]);
     arrangements.add(tv.cardTable.players.map(player => player.id + ':' + player.heroId).join());
     starters.add(tv.cardTable.currentPlayerId);
@@ -142,11 +197,11 @@ async function playRoom(t, server, count, rng) {
     let steps = 0, lastTurn = 0, lastRound = 1, chain = {turnId:'', cards:0, playerId:''};
 
     while (tv.phase !== 'finished') {
-      assert.ok(++steps <= 300, 'a game never stalls');
+      assert.ok(++steps <= 600, 'a game never stalls');
       const table = tv.cardTable;
       assert.equal(table.phase, 'playing');
-      assert.ok(table.turnNumber >= lastTurn && table.round >= lastRound && table.round <= 20);
-      assert.ok(table.turnNumber <= 20 * count, 'no more turns than twenty laps allow');
+      assert.ok(table.turnNumber >= lastTurn && table.round >= lastRound && table.round <= 22);
+      assert.ok(table.turnNumber <= 30 * count, 'no more turns than the storm allows');
       lastTurn = table.turnNumber; lastRound = table.round;
       const activeSeat = byId.get(table.currentPlayerId);
       assert.ok(activeSeat, 'exactly one seated player is active');
@@ -169,6 +224,9 @@ async function playRoom(t, server, count, rng) {
           assert.equal(mine.legalCardIds.length, mine.hand.length);
           assert.ok(mine.hand.length >= 1 && mine.targetIds.length >= 1, 'the active player always has a move');
           assert.ok(mine.targetIds.every(id => id !== seat.id && !table.players.find(player => player.id === id).eliminated));
+          if (teams) assert.ok(mine.targetIds.every(id => table.players.find(player => player.id === id).side !== table.players.find(player => player.id === seat.id).side), 'only the other side can be attacked');
+          if (rules.reach) assert.ok(mine.targetIds.length <= 2 * rules.reach, 'a big free-for-all reaches two rivals each way');
+          assert.ok(mine.friendIds.includes(seat.id));
           assert.equal(mine.canEnd, mine.cardsPlayed > 0);
         } else assert.deepEqual([mine.legalCardIds, mine.targetIds, mine.canEnd], [[], [], false]);
       }
@@ -179,10 +237,9 @@ async function playRoom(t, server, count, rng) {
         const stored = await api(path + '/keep', host);
         const hidden = openKept(sealKey, stored.room, stored.faces).room.cardTable;
         for (const player of hidden.players) {
-          assert.deepEqual(views.get(player.id).cardTable.hand.map(card => card.id), player.hand.map(card => card.id));
-          assert.deepEqual([...player.hand, ...player.deck, ...player.discard].map(card => card.id).sort(),
-            createDeck(player.heroId).map(card => card.id).sort());
-          const secretIds = new Set([...player.deck.map(card => card.id), ...player.hand.map(card => card.id)]);
+          assert.deepEqual(views.get(player.id).cardTable.hand.map(card => card.id), player.hand);
+          assert.deepEqual([...player.hand, ...player.deck, ...player.discard].sort(), createDeck(player.characterId).sort());
+          const secretIds = new Set([...player.deck, ...player.hand]);
           for (const [viewerId, view] of [...views, ['tv', tv]]) {
             if (viewerId === player.id) continue;
             const {log, latestEvent, ...rest} = view.cardTable;
@@ -206,7 +263,10 @@ async function playRoom(t, server, count, rng) {
       const out = table.players.find(player => player.eliminated);
       const otherSeat = seats.find(seat => seat !== activeSeat && !table.players.find(player => player.id === seat.id).eliminated);
       const otherHand = views.get(otherSeat.id).cardTable.hand;
-      const notHeld = createDeck(heroOf.get(activeSeat.id)).find(card => !mine.hand.some(held => held.id === card.id));
+      const notHeld = {id:createDeck(heroOf.get(activeSeat.id)).find(id => !mine.hand.some(held => held.id === id))};
+      const me = table.players.find(player => player.id === activeSeat.id);
+      const ally = teams && table.players.find(player => player.id !== me.id && player.side === me.side && !player.eliminated);
+      const beyond = table.players.find(player => player.id !== me.id && !player.eliminated && !mine.targetIds.includes(player.id) && (!teams || player.side !== me.side));
       const anyTarget = mine.targetIds[0];
       const probes = [
         ['TV plays a card', () => refuse('TV plays a card', '/card-table', host, envelope('play', {cardId:mine.hand[0].id, targetId:anyTarget}), 403)],
@@ -232,6 +292,8 @@ async function playRoom(t, server, count, rng) {
       if (attack) probes.push(
         ['attack yourself', () => refuse('attack yourself', '/card-table', activeSeat.key, envelope('play', {cardId:attack.id, targetId:activeSeat.id}), 400)],
         ['attack with no rival chosen', () => refuse('attack with no rival chosen', '/card-table', activeSeat.key, envelope('play', {cardId:attack.id}), 400)]);
+      if (attack && ally) probes.push(['attack a teammate', () => refuse('attack a teammate', '/card-table', activeSeat.key, envelope('play', {cardId:attack.id, targetId:ally.id}), 400)]);
+      if (attack && beyond) probes.push(['attack a rival out of reach', () => refuse('attack a rival out of reach', '/card-table', activeSeat.key, envelope('play', {cardId:attack.id, targetId:beyond.id}), 400)]);
       if (attack && out) probes.push(['attack a knocked-out hero', () => refuse('attack a knocked-out hero', '/card-table', activeSeat.key,
         envelope('play', {cardId:attack.id, targetId:out.id}), 400)]);
       if (selfCard) probes.push(['aim a self card at a rival', () => refuse('aim a self card at a rival', '/card-table', activeSeat.key,
@@ -260,7 +322,9 @@ async function playRoom(t, server, count, rng) {
       if (mine.canEnd && rng(5) === 0) body = envelope('end');
       else {
         const card = mine.hand[rng(mine.hand.length)];
-        body = envelope('play', {cardId:card.id, ...(card.requiresTarget ? {targetId:mine.targetIds[rng(mine.targetIds.length)]} : {})});
+        // A helping card may name a teammate (or its owner), or nobody at all.
+        const friend = card.friendly && rng(3) ? mine.friendIds[rng(mine.friendIds.length)] : undefined;
+        body = envelope('play', {cardId:card.id, ...(card.requiresTarget ? {targetId:mine.targetIds[rng(mine.targetIds.length)]} : friend ? {targetId:friend} : {})});
         played.add(card.id);
       }
       await api(path + '/card-table', activeSeat.key, body);
@@ -295,9 +359,12 @@ async function playRoom(t, server, count, rng) {
     assertScreen(tv, {heroId:null, played, keys, label:'TV result'});
     assert.ok(end.winnerIds.length >= 1);
     assert.equal(end.results.length, count);
-    assert.ok(['last-standing', 'storm-draw'].includes(end.finishReason));
+    assert.ok((teams ? ['last-side', 'storm-last', 'storm-draw'] : ['last-standing', 'storm-last', 'storm-draw']).includes(end.finishReason));
     const ranks = end.results.map(row => row.rank);
-    ranks.forEach(rank => assert.equal(rank, ranks.filter(other => other < rank).length + 1));
+    if (teams) {
+      assert.ok(end.results.every(row => row.rank === (end.winningSide === null || row.side === end.winningSide ? 1 : 2)), 'a side wins or loses together');
+      assert.equal(end.winningSide === null, end.finishReason === 'storm-draw');
+    } else ranks.forEach(rank => assert.equal(rank, ranks.filter(other => other < rank).length + 1));
     assert.deepEqual(end.results.filter(row => row.rank === 1).map(row => row.id).sort(), [...end.winnerIds].sort());
     assert.equal(tv.night.results.length, game, 'each finished game is recorded once');
     assert.deepEqual(new Set(tv.night.results.at(-1).winners), new Set(end.winnerIds));
@@ -312,7 +379,7 @@ async function playRoom(t, server, count, rng) {
     }
     note('card after the final whistle');
     assert.equal((await api(path, host)).night.results.length, game);
-    lengths.push({turns:end.turnNumber, laps:end.round, moves:end.revision, storm:end.log.some(entry => entry.type === 'storm'), shared:end.winnerIds.length > 1});
+    lengths.push({turns:end.turnNumber, laps:end.round, moves:end.revision, storm:end.log.some(entry => entry.type === 'storm'), shared:teams ? end.winningSide === null : end.winnerIds.length > 1});
 
     // Rematch: a new shuffle, order and heroes.
     await api(path + '/rematch', seats[1].key, {game:tv.game, sameGame:true}, 403);
@@ -328,6 +395,7 @@ async function playRoom(t, server, count, rng) {
   for (let index = 0; index < streams.length; index++) {
     const lines = streams[index].lines.filter(line => !line.$keep && line.cardTable);
     assert.ok(lines.length > GAMES * 10, 'the stream carried the games');
+    assert.ok(lines.some(line => line.cardTable.phase === 'picking'), 'the stream carried the pick as well');
     for (const line of lines) {
       const table = line.cardTable;
       const heroId = index === 0 ? null : table.players.find(player => player.id === seats[index - 1].id).heroId;
@@ -351,16 +419,19 @@ async function playRoom(t, server, count, rng) {
 }
 
 const summary = [];
-for (const count of [2, 3, 4]) {
-  test(`${GAMES} complete ${count}-player Relic Riot games through the real server: legal play only, private hands, clean refusals`, async t => {
+const tables = [[2, 'ffa'], [3, 'ffa'], [4, 'ffa'], [8, 'ffa'], [12, 'ffa'], [4, 'teams'], [5, 'teams'], [12, 'teams']];
+for (const [count, mode] of tables) {
+  const games = count <= 5 ? GAMES_PER_TABLE : Math.max(1, Math.ceil(GAMES_PER_TABLE / 3));
+  const title = mode === 'teams' ? 'Heroes v Monsters' : 'free-for-all';
+  test(`${games} complete ${count}-player ${title} Relic Riot games through the real server: the pick, legal play only, private hands, clean refusals`, {timeout:600_000}, async t => {
     const server = await startServer(t);
-    const result = await playRoom(t, server, count, random(20261202 + count));
+    const result = await playRoom(t, server, count, mode, games, random(20261202 + count + (mode === 'teams' ? 100 : 0)));
     assert.equal(server.log.errors, '', 'the server logged no error');
     const sorted = key => result.lengths.map(row => row[key]).sort((a, b) => a - b);
     const turns = sorted('turns'), laps = sorted('laps');
-    const line = `${count} players: ${GAMES} games, turns ${turns[0]}–${turns.at(-1)} (median ${turns[turns.length >> 1]}), laps ${laps[0]}–${laps.at(-1)}, `
+    const line = `${count} players, ${title}: ${games} games, turns ${turns[0]}–${turns.at(-1)} (median ${turns[turns.length >> 1]}), laps ${laps[0]}–${laps.at(-1)}, `
       + `storm reached in ${result.lengths.filter(row => row.storm).length}, shared wins ${result.lengths.filter(row => row.shared).length}, `
-      + `${result.arrangements} seat/hero arrangements, ${server.requests()} requests`;
+      + `${result.arrangements} seat/character arrangements, ${server.requests()} requests`;
     summary.push(line);
     t.diagnostic(line);
   });
@@ -371,9 +442,12 @@ test('the wrong-request checks above were all exercised', () => {
     'stale revision', 'earlier game', 'player passes', 'TV passes a connected turn', 'TV pass without confirming', 'Next pressed on the TV',
     'made-up action', 'attack yourself', 'attack with no rival chosen', 'attack a knocked-out hero', 'aim a self card at a rival',
     'end before playing', 'knocked-out hero plays', 'fourth card, fresh screen', 'fourth card, old turn', 'double tap',
-    'same move, new request ID', 'request ID reused for another card', 'card after the final whistle'];
+    'same move, new request ID', 'request ID reused for another card', 'card after the final whistle',
+    'attack a teammate', 'attack a rival out of reach', 'pick: no such character', 'pick: the TV chooses a character',
+    'pick: a player who is not the captain deals', 'pick: a card played before the deal', 'pick: a pass before the deal', 'pick: double tap',
+    'pick: dealt by the TV or captain'];
   const missing = expected.filter(name => !probesRun.has(name));
   // The rarer situations need a few games to arise; a one-game smoke run is not held to them.
-  if (GAMES >= 6) assert.deepEqual(missing, []);
-  assert.ok(HEROES.length === 4 && summary.length === 3);
+  if (GAMES_PER_TABLE >= 6) assert.deepEqual(missing, []);
+  assert.ok(CHARACTERS.length === 12 && summary.length === tables.length);
 });

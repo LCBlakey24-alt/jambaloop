@@ -12,4 +12,8 @@
 .away-seats li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .away-seats li span{overflow-wrap:anywhere;min-width:0}
 .captain-notice{border-color:#9febbe;background:color-mix(in srgb,#9febbe 12%,var(--panel))}
+/* On the immersive TV the room tools float over the game, just below the controls bar, instead of pushing a
+   full-screen stage (Bank, the card tables) down off the screen. */
+body.playing .game.host-screen.immersive > .room-tools{position:fixed;z-index:59;top:calc(var(--tv-chrome-space,96px) + clamp(14px,2vh,24px));left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 24px));max-height:calc(100vh - var(--tv-chrome-space,96px) - 48px);overflow:auto;box-shadow:0 18px 50px #000a}
+.room-tools .end-game-confirm{margin:10px 0 0}
 @media (max-width:400px){.captain-cover,.end-game-confirm,.room-tools,.captain-notice,.away-seats{padding:12px}}

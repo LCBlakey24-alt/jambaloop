@@ -1,10 +1,15 @@
-// Fact-check completed on 2 December 2026: every row re-checked on 1 and
-// 2 December, the random sample, and every correction and removal. See
-// docs/QUESTION_FACT_CHECK_2026-12-02.md for the method, the limits and the
-// verdict. This is a record of checks; it changes no question.
+// Sample fact-check, 1-5 December 2026: every row re-checked, the seeded random
+// sample, and every correction and removal. Entries without `checkedOn` were read
+// on 1-2 December; entries with `checkedOn: '2026-12-05'` were read or re-read on
+// 5 December. See docs/QUESTION_FACT_CHECK_SAMPLE_2026-12-05.md for the method,
+// the limits and the verdict. This was a sample, not a full library review, so
+// public/content-date.js is unchanged.
 //
 // method: 'fetched'    - an official, primary or publisher page was opened and
 //                        states the fact
+//         'searched'   - an official, primary or publisher page (not Wikipedia)
+//                        states the fact in its indexed text, read through web
+//                        search because the page itself could not be opened
 //         'reference'  - only a Wikipedia article was opened; a fair secondary
 //                        check, not independent verification
 //         'definition' - true by definition, arithmetic, spelling or the

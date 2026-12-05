@@ -16,7 +16,7 @@
 //              has recorded checking, or it has no source and was added or
 //              changed after the library review
 //
-// A row re-read on 1-2 December against Wikipedia only, or from knowledge only,
+// A row re-read on 1-5 December against Wikipedia only, or from knowledge only,
 // keeps its class; the summary counts those reads separately. --before shows
 // the ledger as it stood before that fact-check.
 //
@@ -243,11 +243,14 @@ export function buildLedger({baseline = readBaseline(), withFactCheck = true} = 
       klass = 'official'; why = `time-sensitive-${recheck.method}`;
       checkDate = recheck.asOf; source = [recheck.source]; status = 'rechecked';
     }
-    // The 1-2 December fact-check: an official page read, or a definition worked through by hand.
-    // A Wikipedia-only or knowledge-only read is recorded but does not change the class.
-    if (checked && (checked.method === 'fetched' || checked.method === 'definition')) {
+    // The 1-5 December fact-check: an official page read (opened, or read through its
+    // indexed text by search), or a definition worked through by hand. A
+    // Wikipedia-only or knowledge-only read is recorded but does not change the class.
+    const officialRead = checked && (checked.method === 'fetched' || checked.method === 'definition'
+      || (checked.method === 'searched' && checked.sources.some(url => !isWikipedia(url))));
+    if (officialRead) {
       klass = 'official'; why = `fact-check-${checked.method}`;
-      checkDate = factCheckDecember2.checkedOn; status = 'rechecked';
+      checkDate = checked.checkedOn ?? factCheckDecember2.checkedOn; status = 'rechecked';
       if (checked.sources.length) source = checked.sources;
     }
     return {
@@ -297,7 +300,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const [reason, total] of Object.entries(summary.byReason).sort()) console.log(`  ${reason}: ${total}`);
     console.log('\nBy game:');
     for (const [name, total] of Object.entries(summary.byGame)) console.log(`  ${name}: ${total}`);
-    if (Object.keys(summary.readToday).length) console.log('\nRe-checked on 1-2 December 2026, by method:', JSON.stringify(summary.readToday));
+    if (Object.keys(summary.readToday).length) console.log('\nRe-checked on 1-5 December 2026, by method:', JSON.stringify(summary.readToday));
     console.log('\nBy bank (rows / official / library / weak):');
     for (const [bank, totals] of Object.entries(summary.byBank)) {
       console.log(`  ${bank.padEnd(40)} ${String(totals.rows).padStart(5)} ${String(totals.official).padStart(5)} ${String(totals.library).padStart(5)} ${String(totals.weak).padStart(5)}`);

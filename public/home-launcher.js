@@ -4,7 +4,7 @@ import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken, castNames } from './duo-scripts.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 import { identityOf, identityVariables } from './game-identities.js';
 
 export const LAUNCHER_PAGE_SIZE = 8;
@@ -151,12 +151,12 @@ export function launcherPreview(id) {
               aria-pressed="false" aria-label="Listen to ${name} introduction">
             <span data-narrator-symbol aria-hidden="true">▶</span><span data-narrator-label>Listen to intro</span>
           </button>
-          <span class="narrator-mode" data-narrator-status role="status">${duoRecordings[key]?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
+          <span class="narrator-mode" data-narrator-status role="status">${playableTake(key)?'Recorded: '+castNames(duoIntros[key]):narratorAsset(key)?'Recorded announcer':'Device read-aloud'}</span>
         </div>
         <details class="narrator-script">
           <summary>Read spoken introduction</summary>
-          ${duoRecordings[key] ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
-          ${narratorAsset(key) || duoRecordings[key] ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
+          ${playableTake(key) ? duoIntros[key].map(([host,text])=>`<p><b>${hosts[host].name}:</b> ${spoken(text)}</p>`).join('') : `<p>${narration[key]}</p>`}
+          ${narratorAsset(key) || playableTake(key) ? '<a class="narrator-credit" href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer">Voice generated with ElevenLabs</a>' : ''}
         </details>
       </div>
       <div class="preview-actions">

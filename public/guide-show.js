@@ -7,7 +7,7 @@ import { modes } from './game-config.js';
 import { identityVariables } from './game-identities.js';
 import { tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 
 const nameOf = mode => modes.find(([id]) => id === mode)?.[1] ?? '';
 const many = (count, draw) => Array.from({ length: count }, (_, n) => draw(n)).join('');
@@ -114,7 +114,7 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
   overlay.setAttribute('style', identityVariables(mode));
   overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
   const recordingKey = mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode;
-  const voiceNote = duoRecordings[recordingKey] ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
+  const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
   overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile">${tileArt(mode)}</span>
       <span><small>HOW TO PLAY</small><strong>${nameOf(mode)}</strong>${voiceNote}</span>
       <span class="guide-steps" aria-hidden="true">${script.map(() => '<i></i>').join('')}</span>

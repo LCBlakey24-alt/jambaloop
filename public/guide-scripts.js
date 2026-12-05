@@ -8,16 +8,18 @@
 // scripts/generate-duo-voices.mjs. Games with their own host get a handover
 // from Max and Poppy first. All original; no real people or shows.
 export const gameGuides = {
+  // Rules original-2026-12-05. The recorded guide and film say older, untrue words, so they do not play until
+  // they are re-recorded (public/outdated-recordings.js); the device voice reads these lines meanwhile.
   relicriot: [
-    ['max', 'Welcome to Relic Riot. A small hand, a curious hero, and a little trouble in the Moonmoss Arena.', 'title'],
-    ['poppy', 'Two to four players. Your hero starts with twelve health. Your hand stays private on your phone.', 'cardhand'],
-    ['max', 'Seats and heroes are shuffled. In a two-player duel, the second player begins with one protection.', 'relicbattle'],
-    ['max', 'Draw one each turn. Tap a card to read it, then choose a rival if it attacks. Press Play when you are ready.', 'relicbattle'],
-    ['poppy', 'Attack, add protection, or heal. Health stops at twelve and protection at five. Protection absorbs attacks first.', 'relicbattle'],
-    ['max', 'Chain cards give another play. You can play at most three cards in a turn, or finish early after your first.', 'cardchain'],
-    ['poppy', 'On the first lap, a rival can lose only two health in one turn. Everybody gets a chance to play.', 'relicbattle'],
-    ['max', 'From lap nine, the storm hits every survivor together. It grows by one damage each lap and ignores protection.', 'storm'],
-    ['poppy', 'The last hero standing wins. If the final heroes fall together, they share the victory. Let the riot begin!', 'go'],
+    ['max', 'Welcome to Relic Riot. Six heroes and six monsters, each with their own deck, in the Moonmoss Arena.', 'title'],
+    ['poppy', 'Two to twelve players. Pick your character on your phone. Tapping first never helps: a fair draw settles a clash.', 'cardhand'],
+    ['max', 'Battle everyone, or play Heroes against Monsters. The sides stay level, and you can never hit a teammate.', 'relicbattle'],
+    ['max', 'You draw one card each turn. Tap a card to read it, tap a rival if it hits, then press Play.', 'relicbattle'],
+    ['poppy', 'Hit, shield, heal or draw. Shield soaks up hits first. You can hold five shield and seven cards.', 'relicbattle'],
+    ['max', 'A go again card gives you another play. Three cards a turn at most, or end your turn after your first.', 'cardchain'],
+    ['poppy', 'In the first lap nobody loses more than two health on one rival’s turn, so everybody gets to play.', 'relicbattle'],
+    ['max', 'Later, a storm hits everyone still standing at the end of each lap. It grows, and shield cannot stop it.', 'storm'],
+    ['poppy', 'The last character standing wins, or in a team battle the last side. Let the riot begin!', 'go'],
   ],
   colourcircuit: [
     ['max', 'Welcome to Colour Circuit. Keep your hand on your phone, and follow the shared table on the TV.', 'title'],

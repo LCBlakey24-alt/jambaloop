@@ -2,7 +2,7 @@ import { filmPlayer, hasFilm } from './game-film.js';
 import { fixedQuestionModes, formatTypes, isEstimateShow, modes } from './game-config.js';
 import { answerGuide, helpTypes, specialAnswer } from './answer-controls.js';
 import { launcherCopy } from './home-launcher.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 
 const summaries = {
   relicriot: 'Relic Riot is a private-hand card battle for 2–4 players. Seats and distinct heroes are shuffled. You receive 12 health and three cards, then draw one at the start of your turn. In a two-player duel, the second player starts with one protection. Inspect any card on your phone; attacking cards need a living rival. An ordinary card ends your turn. Chain effects allow more plays, up to three cards total; after playing, you may give up unused extra plays. Health cannot exceed 12 and protection cannot exceed 5. Protection absorbs attacks first. During the opening lap a target can lose at most two health in one turn, so every hero gets a turn before elimination is possible. Empty decks recycle their own used cards. Hands hold at most seven. From lap nine the storm hits all survivors together, bypassing protection: one damage, then one more each lap. The last hero standing wins; if the final heroes fall together they share the win. Only the TV can explicitly pass a disconnected player’s turn.',
@@ -40,7 +40,7 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">Illustrated TV guide · captions and ${duoRecordings['guide-' + mode] ? 'recorded hosts' : 'optional device voice'}.</p>`}
+    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">Illustrated TV guide · captions and ${playableTake('guide-' + mode) ? 'recorded hosts' : 'optional device voice'}.</p>`}
     ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
     <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }

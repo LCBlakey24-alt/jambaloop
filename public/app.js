@@ -57,6 +57,7 @@ import { shadeLens } from './shade-view.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
+import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
@@ -2061,9 +2062,14 @@ function receive(next, current) {
 const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
-function sayReaction(prefix, variants, options) {
+function sayReaction(prefix, variants, options = {}) {
   if (!soundEnabled || narrationPlaying() || !variants?.length) return;
-  const turn = reactionTurn[prefix] = ((reactionTurn[prefix] ?? -1) + 1) % variants.length;
+  // `allowed` skips a variant whose words would be untrue at this moment; the rotation moves on to the next.
+  const allowed = options.allowed ?? variants.map(() => true);
+  if (!allowed.some(Boolean)) return;
+  let turn = reactionTurn[prefix] ?? -1;
+  do turn = (turn + 1) % variants.length; while (!allowed[turn]);
+  reactionTurn[prefix] = turn;
   const take = variants[turn];
   playScript(`${prefix}-${turn + 1}`, Array.isArray(take[0]) ? take : [take], options);
 }
@@ -2117,7 +2123,8 @@ function showCommentary(before, next) {
     return lines?.length && setTimeout(() => {
       if (session !== current || !session?.host || reconnecting || document.hidden
         || commentaryMomentKey(state) !== momentKey) return;
-      sayReaction(prefix, lines);
+      // Relic Riot's older calls say "hero": only the ones still true for this table may play.
+      sayReaction(prefix, lines, {allowed:relicAllowedVariants(prefix, lines.length, state.cardTable)});
     }, delay);
   }
   if (next.mode === 'board' && next.game === before.game) {

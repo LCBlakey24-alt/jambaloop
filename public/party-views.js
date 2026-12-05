@@ -114,16 +114,21 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
     if (host) return `<section class="game-panel party-panel potato-panel potato-circle-stage">
       <div class="eyebrow">HOT POTATO · ${heat}</div>
       ${potatoCircleView(party, escape, avatarView)}${rescue}</section>`;
-    return `<section class="game-panel party-panel potato-panel"${party.holding ? ' data-holding' : ''}>
+    return `<section class="game-panel party-panel potato-panel potato-handset"${party.holding ? ' data-holding' : ''}>
       <div class="eyebrow">HOT POTATO · ${heat}${party.match ? ` · ${ownCatches} ${ownCatches === 1 ? 'CATCH' : 'CATCHES'}` : ''}</div>
-      <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
-      <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
-      <div class="party-holder">${avatarView(party.holder, escape)}<p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p></div>
+      <div class="potato-service">
+        <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
+        <div class="potato-ticket">
+          ${party.holding ? '' : avatarView(party.holder, escape)}
+          <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
+          <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p>
+        </div>
+      </div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}
       ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
-        <button class="button outline" data-action="potato-skip">Skip question</button><p>A skip or wrong answer gives you a new question. You keep the potato until you get one right.</p></div>`
-        : `<p>Only the current holder receives a question. ${party.practice?'Take your time; the host or captain ends practice.':'The timer keeps ticking when the potato moves.'}</p>`}
+        <button class="button outline" data-action="potato-skip">Skip question</button><p>Answer correctly to pass. Skip or miss and you keep it.</p></div>`
+        : `<p>Watch the TV. Your question appears here when the potato reaches you.</p>`}
     </section>`;
   }
 

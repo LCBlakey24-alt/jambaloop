@@ -9,6 +9,31 @@ const browser=await chromium.launch({headless:true,
   args:['--no-sandbox','--disable-dev-shm-usage']});
 await mkdir('browser-screenshots',{recursive:true});
 
+async function checkChoiceContrast(page,screen) {
+  const ratios=await page.locator('.spotlight-options > .spotlight-choice').evaluateAll(items=>{
+    const luminance=rgb=>{
+      const [r,g,b]=rgb.match(/[0-9.]+/g).map(Number).map(n=>{
+        const channel=n/255;
+        return channel<=.04045?channel/12.92:((channel+.055)/1.055)**2.4;
+      });
+      return .2126*r+.7152*g+.0722*b;
+    };
+    const contrast=(ink,paper)=>{
+      const a=luminance(ink),b=luminance(paper);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    };
+    return items.map(el=>{
+      const letter=getComputedStyle(el.querySelector('.spotlight-choice-letter'));
+      return {
+        text:contrast(getComputedStyle(el.children[1]).color,getComputedStyle(el).backgroundColor),
+        letter:contrast(letter.color,letter.backgroundColor),
+      };
+    });
+  });
+  assert.equal(ratios.length,4);
+  for(const {text,letter} of ratios)assert.ok(text>=4.5&&letter>=4.5,screen+' answer contrast '+JSON.stringify(ratios));
+}
+
 const sizes=[[1280,720],[1920,1080],[1024,768]];
 try{
   // Validate that a real player can discover and configure the new game.
@@ -68,12 +93,20 @@ try{
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
     await host.locator('.roster-panel').waitFor({timeout:15000});
     assert.match(await host.locator('.studio-publisher').textContent(),/ROOKIE QUEST GAMES/,'TV lobby credits the publishing label');
+    // API-joined phones have no live stream until their browser opens below. Refresh their
+    // presence after loading the TV, as a real connected phone does during the lobby.
+    await Promise.all(keys.map(snap));
     const start=await ctx.request.post(site+'/api/rooms/'+code+'/advance',{
       headers:{'x-game-key':hostKey},data:{phase:'lobby',game:1,index:0},
     });
     assert.equal(start.status(),204,await start.text());
     await host.locator('.spotlight-game[data-spotlight-phase="spotlight-ready"]').waitFor({timeout:15000});
     assert.equal(await host.locator('.studio-publisher').count(),0,'Publisher credit should not cover an active TV game');
+    assert.equal(await host.locator('.spotlight-person[data-desk="contestant"][data-on-air] .player-avatar').count(),1);
+    assert.equal(await host.locator('.spotlight-person[data-desk="expert"] .spotlight-unassigned').count(),1);
+    const artResponse=await ctx.request.get(site+'/live-art/spotlight-presenter.webp');
+    assert.equal(artResponse.status(),200);
+    assert.match(artResponse.headers()['content-type'],/image\/webp/);
     await host.screenshot({path:'browser-screenshots/spotlight-ready-'+width+'x'+height+'.png'});
     await host.locator('.spotlight-game [data-action="advance"]').click();
     await host.locator('.spotlight-game[data-spotlight-phase="spotlight-expert"]').waitFor({timeout:15000});
@@ -86,12 +119,39 @@ try{
     const expert=await phoneFor(expertKey);
     const contestant=await phoneFor(contestantKey);
     await expert.page.locator('button[data-action="spotlight-advice"]').first().waitFor({timeout:15000});
+    await checkChoiceContrast(expert.page,'Expert phone');
+    await checkChoiceContrast(host,'Host TV');
     assert.equal(await contestant.page.locator('button[data-action="spotlight-answer"]').count(),0);
+    assert.equal(await expert.page.locator('.spotlight-wheel-wrap').count(),0,'Only the TV renders the working wheel');
+    assert.match(await expert.page.locator('[data-desk="expert"][data-on-air] small').innerText(),/you/i);
+    assert.equal(await expert.page.locator('.spotlight-role-note[data-your-cue]').count(),1);
+    assert.equal(await contestant.page.locator('.spotlight-role-note[data-your-cue]').count(),0);
+    assert.equal(await contestant.page.locator('.spotlight-playbill li').count(),game.party.question.options.length,
+      'Waiting phones get a legible list of options without false tap targets');
+    if(width===1280) {
+      for(const [w,h] of [[320,568],[390,844],[667,375]]) {
+        await expert.page.setViewportSize({width:w,height:h});
+        for(const choice of await expert.page.locator('button[data-action="spotlight-advice"]').all()) {
+          await choice.scrollIntoViewIfNeeded();
+          const fit=await choice.evaluate(el=>{
+            const rect=el.getBoundingClientRect();
+            const center=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+            return rect.height>=44 && rect.left>=0 && rect.right<=innerWidth+1 && el.contains(center);
+          });
+          assert.ok(fit,'Each expert answer has a reachable 44px touch target at '+w+'x'+h);
+        }
+      }
+      await expert.page.setViewportSize({width:390,height:844});
+    }
     assert.equal((await snap(hostKey)).party.advice,undefined);
     assert.equal((await snap(contestantKey)).party.advice,undefined);
     await expert.page.locator('button[data-action="spotlight-advice"]').first().click();
     await contestant.page.locator('button[data-action="spotlight-answer"]').first().waitFor({timeout:15000});
     assert.ok((await contestant.page.locator('.spotlight-expert-tip').innerText()).includes('Expert advice'));
+    assert.equal(await host.locator('.spotlight-expert-tip').count(),0);
+    assert.equal(await expert.page.locator('.spotlight-expert-tip').count(),0);
+    assert.match(await contestant.page.locator('[data-desk="contestant"][data-on-air] small').innerText(),/you/i);
+    assert.equal(await contestant.page.locator('.spotlight-role-note[data-your-cue]').count(),1);
     assert.equal((await snap(hostKey)).party.advice,undefined,'Expert hint must stay private from TV');
     // Portrait phones must always be able to scroll an answer button into view, even for long prompts.
     await contestant.page.locator('button[data-action="spotlight-answer"]').first().scrollIntoViewIfNeeded({timeout:15000});

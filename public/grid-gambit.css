@@ -34,24 +34,69 @@
 .gg-stage .face {--avatar-size:1.8em;width:var(--avatar-size);height:var(--avatar-size);flex:0 0 var(--avatar-size);
   display:inline-flex;align-items:center;justify-content:center;border:1px solid #c9c8a8;color:#ffefca;background-color:#234f40}
 .gg-board-intro,.gg-board-intro > div,.gg-turn-note,.gg-disconnected {display:flex;align-items:center;gap:.65em}
-.gg-board-intro {justify-content:space-between}
+.gg-board-intro,.gg-turn-call {
+  position:relative;isolation:isolate;overflow:hidden;
+  background:#173e32;border:1px solid #8c8d5a;border-inline-start:4px solid var(--gg-gold);border-radius:5px;
+}
+/* Portrait cropped from the unlettered, green-ink presenter plate in the Grid Gambit film. */
+.gg-board-intro::before,.gg-turn-call::before {
+  content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:var(--gg-portrait);
+  background:linear-gradient(90deg,#173e32,transparent 25%),
+    url('/live-art/gridgambit-presenter.webp') right 34%/100% auto no-repeat;
+}
+.gg-board-intro {
+  --gg-portrait:clamp(86px,10vw,142px);
+  justify-content:space-between;min-height:clamp(48px,8dvh,90px);
+  padding:5px calc(var(--gg-portrait) + 12px) 5px clamp(10px,1.2vw,20px);
+}
+.gg-turn-call {
+  --gg-portrait:clamp(100px,32vw,150px);
+  display:grid;align-content:center;gap:4px;min-height:clamp(74px,11dvh,106px);
+  padding:8px calc(var(--gg-portrait) + 4px) 8px 12px;
+}
 .gg-board-intro > div {min-width:0}
 .gg-board-intro h1 {font-size:clamp(22px,2.4vw,42px)}
 .gg-board-intro > span,.gg-instruction,.gg-follow p,.gg-turn-note {color:var(--gg-mint);line-height:1.35}
 .gg-board-intro > span {font-size:clamp(13px,1.25vw,21px);text-align:right;max-width:38ch}
 .gg-board {width:100%;margin:0;border:0;table-layout:fixed;border-collapse:separate;border-spacing:clamp(3px,.5vw,8px) clamp(2px,.55vh,8px);color:var(--gg-paper)}
 .gg-board th,.gg-board td {padding:0;border:0;text-align:center;vertical-align:middle}
-.gg-board thead th:not(.gg-axis) {padding:.36em .25em .5em;font:750 clamp(15px,1.54vw,28px)/1.12 var(--gg-type);overflow-wrap:anywhere}
+.gg-board thead th:not(.gg-axis) {
+  padding:4px 2px .42em;border-bottom:2px solid #929159;
+  color:var(--gg-paper);font:750 clamp(15px,1.54vw,28px)/1.12 var(--gg-type);overflow-wrap:anywhere;
+}
+.gg-column-label {display:grid;justify-items:center;align-content:center;gap:4px}
+.gg-topic-mark {
+  display:block;flex:none;width:1.3em;height:1.3em;background:currentColor;
+  -webkit-mask:var(--gg-topic-icon) center/contain no-repeat;mask:var(--gg-topic-icon) center/contain no-repeat;
+}
+.gg-column-label .gg-topic-mark {color:var(--gg-gold)}
+.gg-level-heading {display:flex;align-items:center;gap:.45em}
+.gg-level-heading .gg-topic-mark {color:var(--gg-gold);width:1em;height:1em}
 .gg-board .gg-axis {width:4.3%;font-size:clamp(12px,.98vw,19px);color:var(--gg-mint)}
 .gg-board tbody .gg-axis {font-size:clamp(14px,1.3vw,23px)}
-.gg-board .gg-square {position:relative;display:grid;place-items:center;min-height:clamp(32px,6.5dvh,92px);
-  border:1px solid #60886f;border-bottom:3px solid #40694f;border-radius:6px;color:var(--gg-gold);
-  background:linear-gradient(145deg,#2c5c44,#204b39);font:700 clamp(20px,2.45vw,43px)/1 var(--gg-number);font-variant-numeric:tabular-nums}
-.gg-square::before,.gg-square::after {content:"";position:absolute;width:6px;height:6px;opacity:.58}
-.gg-square::before {top:4px;left:4px;border-top:1px solid var(--gg-gold);border-left:1px solid var(--gg-gold)}
-.gg-square::after {right:4px;bottom:4px;border-right:1px solid var(--gg-gold);border-bottom:1px solid var(--gg-gold)}
-.gg-board [data-gg-used] .gg-square {border:1px dashed #5c7865;color:#9cb39d;background:repeating-linear-gradient(135deg,transparent 0 6px,#65866c22 6px 7px);font-size:clamp(16px,1.55vw,26px)}
-.gg-board [data-gg-used] .gg-square::before,.gg-board [data-gg-used] .gg-square::after {display:none}
+.gg-square,.gg-stage .gg-value {
+  --gg-leaf:#cee2ba; --gg-shadow:#a0ba90;
+  position:relative;border:1px solid #f3e8b7;border-bottom:3px solid #7d8d62;border-radius:4px;color:#17342a;
+  background:linear-gradient(var(--gg-leaf) 0 48%,var(--gg-shadow) 48% 51%,var(--gg-leaf) 51%);
+  box-shadow:inset 0 -2px 0 #304d361e;
+}
+.gg-board tbody tr:nth-child(n+3) .gg-square,.gg-stage .gg-value:nth-child(n+3) {--gg-leaf:#e8dfa8;--gg-shadow:#c3ba8b}
+.gg-board tbody tr:nth-child(n+5) .gg-square,.gg-stage .gg-value:nth-child(n+5) {--gg-leaf:#f5ce79;--gg-shadow:#d3ac66}
+.gg-board .gg-square {
+  display:grid;place-items:center;min-height:clamp(32px,6.5dvh,92px);
+  font:700 clamp(20px,2.45vw,43px)/1 var(--gg-number);font-variant-numeric:tabular-nums;
+}
+.gg-square::before,.gg-square::after,.gg-value::before,.gg-value::after {
+  content:"";position:absolute;top:calc(50% - 4px);width:4px;height:8px;
+  border-radius:2px;background:#365441;box-shadow:inset 0 1px #152e24;
+}
+.gg-square::before,.gg-value::before {left:-1px}.gg-square::after,.gg-value::after {right:-1px}
+.gg-board [data-gg-used] .gg-square {
+  border:1px dashed #668774;box-shadow:none;color:#a8beae;
+  background:repeating-linear-gradient(135deg,#152e27 0 6px,#233c31 6px 7px);font-size:clamp(16px,1.55vw,26px);
+}
+.gg-board [data-gg-used] .gg-square::before,.gg-board [data-gg-used] .gg-square::after,
+.gg-value[data-gg-used]::before,.gg-value[data-gg-used]::after {display:none}
 .gg-standings {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:7px;min-width:0;padding:0;list-style:none}
 .gg-standings li {display:flex;align-items:center;gap:.42em;min-width:0;padding:.35em .6em;border:1px solid #537b63;
   border-radius:6px;background:#12372f;color:var(--gg-paper);font-size:clamp(13px,1.2vw,19px)}
@@ -110,7 +155,17 @@
 .gg-stage .gg-choice {flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:9px 12px}
 .gg-choice strong {font:750 clamp(17px,4.3vw,24px)/1.12 var(--gg-type)}
 .gg-choice small {font-size:clamp(11px,2.75vw,14px);color:var(--gg-mint)}
-.gg-choice.gg-value strong {font:700 clamp(20px,5.4vw,30px)/1 var(--gg-number);color:var(--gg-gold)}
+.gg-stage .gg-topic {
+  display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;gap:2px 7px;
+  border:1px solid #b1bc8a;border-bottom:3px solid #87926e;border-radius:5px;
+  background:#e2e9cc;color:#183b2d;
+}
+.gg-topic .gg-topic-mark {grid-row:span 2;align-self:center;width:clamp(18px,5vw,24px);height:clamp(18px,5vw,24px)}
+.gg-topic small,.gg-value small {color:#34513b}
+.gg-stage .gg-value {align-items:center}
+.gg-choice.gg-value strong {font:700 clamp(20px,5.4vw,30px)/1 var(--gg-number);color:inherit}
+.gg-stage .gg-topic:enabled:hover,.gg-stage .gg-value:enabled:hover {background-color:#fff1c8;color:#183b2d}
+.gg-stage .gg-topic:disabled,.gg-stage .gg-value:disabled {color:#b0c1b2}
 .gg-stage .gg-choice:disabled {cursor:default;border-style:dashed;border-color:#677668;background:#1b3028}
 .gg-choice:disabled strong,.gg-choice:disabled small {color:#b0c1b2}
 .gg-phone .gg-questionset {gap:11px}
@@ -128,7 +183,7 @@
 .gg-reveal-phone {padding:12px;border-left:3px solid var(--gg-gold);background:#244d3c}
 .gg-reveal-phone p {margin-top:5px;font:700 clamp(18px,4.8vw,25px)/1.18 var(--gg-type);overflow-wrap:anywhere}
 @media(hover:hover) {
- .gg-stage button:is(.gg-choice,.gg-answer,.gg-back):enabled:hover {background:#305d45;border-color:var(--gg-gold)}
+ .gg-stage button:is(.gg-answer,.gg-back):enabled:hover {background:#305d45;border-color:var(--gg-gold)}
  .gg-stage .gg-next:enabled:hover {background:#ffdc98}
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -149,9 +204,23 @@
  .gg-phone .gg-body {padding:6px 12px}.gg-phone .gg-head {min-height:28px;padding-block:3px}
  .gg-phone .gg-picks {grid-template-columns:repeat(3,minmax(0,1fr))}
  .gg-phone .gg-follow {padding:4px}.gg-phone .gg-player-seal {display:none}
+ .gg-turn-call {--gg-portrait:80px;min-height:43px;gap:2px;padding-block:3px}
  .gg-phone .gg-questionset,.gg-menu section:not([hidden]) {gap:5px}
  .gg-phone h1,.gg-phone .gg-questionset h1 {font-size:19px}
  .gg-phone .gg-controls {padding-bottom:5px}
+}
+/* The playable cabinet has one set of squares. Keep the printed set outside the board and its topics. */
+.gg-stage[data-gg-phase="grid-pick"] .gg-body {
+  background:radial-gradient(ellipse at 95% 0%,#254d38 0,transparent 55%),
+    repeating-linear-gradient(130deg,#142f27 0 3px,#163329 3px 4px);
+}
+@media (forced-colors: none) {
+  .gg-board {padding:4px clamp(3px,.6vw,12px) 6px;background:#14382b;border:1px solid #a49b67;
+    border-radius:8px;box-shadow:inset 0 0 0 2px #234332,inset 0 0 0 3px #637755;}
+}
+@media (forced-colors: active) {
+  .gg-topic-mark {background:ButtonText;forced-color-adjust:none}
+  .gg-square,.gg-stage .gg-value {border:1px solid CanvasText}
 }
 /* The filmed set also frames the live question, with a solid ink field under type. */
 .gg-tv:is([data-gg-phase="grid-question"],[data-gg-phase="grid-reveal"],[data-gg-phase="finished"]) .gg-body,
@@ -178,87 +247,3 @@
 html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon {
   background:var(--gg-deep,#102c26) url('/scenes/gridgambit-mark.svg') center / 79% auto no-repeat!important;
 }
-
-/* ── Design pass, 1 December 2026 ──────────────────────────────────────────────────────────────────
- * The board is the game, so on the TV it takes every spare row of the stage; topics are paper tabs and
- * each level down is a deeper green with a brighter gold edge. Phones give the turn one screen of large
- * tiles instead of a small block floating in an empty panel. */
-.gg-tv[data-gg-phase="grid-pick"] .gg-body {justify-content:flex-start}
-.gg-tv .gg-board {flex:1 1 auto;min-height:0}
-.gg-tv .gg-board thead th:not(.gg-axis) {padding:.42em .3em .46em;border-radius:7px 7px 2px 2px;border-bottom:3px solid var(--gg-gold);
-  background:#f7edcf;color:#173727;font-size:clamp(15px,1.6vw,30px);box-shadow:2px 2px 0 #070d0c40}
-.gg-tv .gg-board tbody td {position:relative;height:clamp(24px,6.4dvh,60px)}
-.gg-tv .gg-board .gg-square {position:absolute;inset:0;min-height:0;font-size:clamp(20px,min(3vw,5.2dvh),58px);
-  border-color:color-mix(in srgb,var(--gg-gold) calc(var(--gg-risk,0)*72%),#60886f);
-  background:linear-gradient(145deg,color-mix(in srgb,#17392c calc(var(--gg-risk,0)*100%),#33684d),color-mix(in srgb,#102c22 calc(var(--gg-risk,0)*100%),#245240))}
-.gg-board tbody tr:nth-child(2) {--gg-risk:.2}
-.gg-board tbody tr:nth-child(3) {--gg-risk:.4}
-.gg-board tbody tr:nth-child(4) {--gg-risk:.6}
-.gg-board tbody tr:nth-child(5) {--gg-risk:.8}
-.gg-board tbody tr:nth-child(6) {--gg-risk:1}
-.gg-tv .gg-board [data-gg-used] .gg-square {background:repeating-linear-gradient(135deg,transparent 0 6px,#65866c22 6px 7px);border-color:#5c7865}
-.gg-tv .gg-board-intro h1 {font-size:clamp(24px,3vw,56px)}
-.gg-tv .gg-board-intro > span {font-size:clamp(14px,1.5vw,27px);padding:.3em .8em;border:1px solid var(--gg-edge);border-radius:99px;background:#12392fd9;color:var(--gg-paper);max-width:none}
-/* The question, once a tile is chosen, is read from the sofa. */
-.gg-tv .gg-ticket {font-size:clamp(16px,1.7vw,31px)}
-.gg-tv .gg-questionset h1 {font-size:clamp(28px,3.8vw,70px);max-width:30ch}
-.gg-tv .gg-answer {font-size:clamp(20px,2.1vw,38px);min-height:clamp(54px,10vh,118px);border-width:2px}
-.gg-tv .gg-turn-note {font-size:clamp(15px,1.5vw,27px)}
-.gg-tv .gg-verdict b {font-size:clamp(34px,5vw,88px)}
-.gg-tv .gg-verdict strong {font-size:clamp(20px,2.6vw,46px)}
-.gg-tv .gg-final h1 {font-size:clamp(34px,4.6vw,84px)}
-.gg-tv .gg-finish-head p {font-size:clamp(17px,1.9vw,34px)}
-.gg-tv .gg-final .gg-standings li {font-size:clamp(16px,1.6vw,29px);padding:.5em .8em}
-.gg-final .gg-standings li[value="1"] {background:var(--gg-gold);border-color:#ffe2a8;color:#173026}
-.gg-final .gg-standings li[value="1"] :is(strong,.gg-place) {color:#173026}
-
-/* Phone: the turn fills the panel. */
-.gg-phone:is([data-gg-phase="grid-pick"],[data-gg-phase="grid-question"]) .gg-body {justify-content:flex-start}
-.gg-menu {display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.gg-menu section:not([hidden]) {display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.gg-menu .gg-back {align-self:flex-start}
-.gg-phone .gg-picks {flex:1 1 auto;grid-auto-rows:minmax(48px,1fr);max-height:470px}
-.gg-phone .gg-choice {padding:10px 13px;border-width:2px;border-bottom-width:4px;border-radius:10px;overflow-wrap:break-word}
-.gg-phone .gg-choice strong {font-size:clamp(15px,4.5vw,25px)}
-.gg-phone .gg-choice small {font-size:clamp(11px,3vw,14px)}
-.gg-pips {display:flex;gap:4px;margin-top:5px}
-.gg-pips i {width:10px;height:10px;border-radius:2px;background:var(--gg-gold)}
-.gg-pips i[data-used] {background:none;box-shadow:inset 0 0 0 1px #9cb39d}
-.gg-phone .gg-choice.gg-value {align-items:center;text-align:center;border-color:color-mix(in srgb,var(--gg-gold) calc(var(--gg-risk,0)*72%),#638b70);
-  background:color-mix(in srgb,#17392c calc(var(--gg-risk,0)*100%),#2a5a43)}
-.gg-phone .gg-choice.gg-value strong {font-size:clamp(24px,7.4vw,40px)}
-.gg-value:nth-child(2) {--gg-risk:.2}
-.gg-value:nth-child(3) {--gg-risk:.4}
-.gg-value:nth-child(4) {--gg-risk:.6}
-.gg-value:nth-child(5) {--gg-risk:.8}
-.gg-value:nth-child(6) {--gg-risk:1}
-.gg-phone .gg-follow {flex:1 1 auto;align-content:center}
-.gg-phone .gg-follow p {font-size:clamp(15px,4vw,18px)}
-.gg-phone[data-gg-phase="grid-question"] .gg-questionset {flex:1 1 auto;grid-template-rows:auto minmax(0,1fr);min-height:0}
-.gg-phone[data-gg-phase="grid-question"] .gg-answers {grid-auto-rows:minmax(48px,1fr);max-height:430px}
-.gg-phone .gg-answer {border-width:2px;border-bottom-width:4px;border-radius:10px;padding:8px 11px}
-@media(max-height:480px) and (min-aspect-ratio:1/1) {
- /* A phone on its side has no height to give away: rows keep their natural size. */
- .gg-menu section:not([hidden]) {display:grid;flex:none}
- .gg-phone .gg-picks {flex:none;grid-auto-rows:auto;max-height:none}
- .gg-phone .gg-choice {padding:4px 9px;border-bottom-width:2px}
- .gg-phone .gg-choice.gg-value strong {font-size:22px}
- .gg-pips {display:none}
- .gg-phone[data-gg-phase="grid-question"] .gg-answers {grid-auto-rows:auto}
-}
-.gg-verdict b {display:inline-flex;align-items:baseline;gap:.14em;white-space:nowrap}
-.gg-phone .gg-answer {overflow-wrap:break-word}
-@media(min-height:701px) {.gg-phone .gg-answer {font-size:clamp(16px,4.5vw,22px)}}
-/* A short, narrow phone reads four full-width answers better than two columns of broken words. */
-@media(max-height:700px) and (max-width:479px) {
- .gg-phone .gg-answers {grid-template-columns:1fr}
- .gg-phone[data-gg-phase="grid-question"] .gg-answers {grid-auto-rows:auto}
- .gg-phone .gg-answer {padding:5px 9px;border-bottom-width:3px;line-height:1.12}
-}
-@media(max-width:360px) {.gg-phone .gg-choice {padding:8px 9px}.gg-phone .gg-choice strong {font-size:clamp(14px,4.4vw,25px)}}
-/* Phone result: the points and the right answer are the screen. */
-.gg-phone[data-gg-phase="grid-reveal"] .gg-verdict {flex-wrap:wrap;gap:4px 12px}
-.gg-phone[data-gg-phase="grid-reveal"] .gg-verdict b {font-size:clamp(40px,13vw,64px)}
-.gg-phone[data-gg-phase="grid-reveal"] .gg-verdict strong {font-size:clamp(19px,5.4vw,26px);flex:1 1 100%}
-.gg-phone .gg-reveal-phone {padding:14px;border-left-width:5px;border-radius:0 10px 10px 0}
-.gg-phone .gg-reveal-phone p {font-size:clamp(20px,5.6vw,28px)}

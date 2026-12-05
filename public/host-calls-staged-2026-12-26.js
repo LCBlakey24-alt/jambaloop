@@ -297,9 +297,10 @@ export const stagedFamily = {
       streak: [['poppy', '[excited] Four correct! Bank or carry on?'], ['max', '[tense] A big run. Do you dare?']],
       stretch: [['max', '[tense] The final stretch! Nearly there.'], ['poppy', '[excited] So close to the target now!']],
     },
+    // Relic Riot has heroes and monsters (rules original-2026-12-05), so no call names everyone a hero.
     relic: {
-      start: [['max', '[excited] Heroes, enter the arena!'], ['poppy', '[cheerfully] Cards dealt. Let the riot begin!']],
-      down: [['poppy', '[gasps] A hero falls!'], ['max', '[sympathetic] Out of the arena. Brave fight.']],
+      start: [['max', '[excited] Heroes and monsters, enter the arena!'], ['poppy', '[cheerfully] Cards dealt. Let the riot begin!']],
+      down: [['poppy', '[gasps] Someone falls!'], ['max', '[sympathetic] Out of the arena. Brave fight.']],
       storm: [['poppy', '[dramatic] The storm is here!'], ['max', "[tense] Storm's rising! Everyone takes damage."]],
     },
     circuit: {

@@ -4,17 +4,22 @@ Each film follows one example round using the art direction, lettering and voice
 
 ## Rebuild
 
-Install Python 3, NumPy, Pillow with WebP and WOFF2 support, Node and FFmpeg with libx264. All art, voices, typefaces and music needed for a build are in the repository. Playback needs none of the build tools.
+Install Python 3, NumPy, Pillow with WebP and WOFF2 support, Node and FFmpeg with libx264. The three card compositors also use FFmpeg’s librsvg decoder for the original illustrations. All art, voices, typefaces and music needed for a build are in the repository. Playback needs none of the build tools.
 
 ```sh
-JAMBALOOP_VIDEOS=rare,moreless python scripts/build-explainer-videos.py
+node scripts/show-films/sync-recorded-guide.mjs bank relicriot colourcircuit moreless
+JAMBALOOP_VIDEOS=bank,relicriot,colourcircuit,moreless python scripts/build-explainer-videos.py
+python scripts/build-film-pictures.py --mode bank
 ```
+
+The first command synchronises the selected guides with the current cast recordings and generates the English captions. Run the last command for each edited film to refresh its illustrated fallback.
 
 Omit the environment variable to rebuild the whole collection. The default is two render workers. Set `--jobs 1` on a smaller machine. The separate Fork compositor still builds its approved cut.
 
 | Source | Role |
 | --- | --- |
 | `trivia.py`, `party.py`, `action.py`, `mystery.py`, `survey.py` | Shot direction, illustrated characters, props and worked examples |
+| `bank.py`, `relic_riot.py`, `colour_circuit.py` | Card-table films using the games’ original decks, set illustrations and colour/symbol pairings |
 | `art/` | Original 2D production artwork |
 | `audio-source.json` | Cue times, dialogue and paths to recorded cast performances |
 | `soundtrack.py` | Show music, dialogue ducking and action-specific sound effects |

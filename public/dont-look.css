@@ -108,3 +108,66 @@
 @keyframes look-reel { from { transform:translateY(0); filter:blur(3px); } 70% { filter:blur(1px); } to { transform:translateY(calc(var(--stops) * var(--size) * -1)); filter:none; } }
 @keyframes look-named { from { opacity:0; transform:translateY(10px); } }
 @keyframes look-land { 40% { scale:1.08; box-shadow:0 0 40px #fff; } }
+
+/* A test card doubles as the portrait for a player without a selfie. Room
+   photos replace the initial span with an img, so actual faces keep the frame. */
+.game.host-screen[data-mode="dontlook"] :is(.look-team li,.look-picker-reel i) > .avatar-initial {
+  color:#fff4cf; font-family:'Show DontLook','House Sans',sans-serif; font-style:normal;
+  text-shadow:0 .045em #181123;
+  background:
+    radial-gradient(circle closest-side,#32182c 0 55%,#ffd885 56% 59%,#36182f 60% 65%,transparent 66%) center / 90% 78% no-repeat,
+    linear-gradient(transparent 83%,#32162ad9 100%),
+    repeating-linear-gradient(0deg,transparent 0 4px,#2b19311c 4px 5px),
+    linear-gradient(90deg,#f7bb65 0 16%,#f68096 16% 33%,#46bcab 33% 50%,#eda6ba 50% 67%,#e8cd85 67% 84%,#38a8a4 84%);
+  box-shadow:inset 0 0 0 2px #2d192a,inset 0 0 0 5px #ffe0ae8c;
+}
+.game.host-screen[data-mode="dontlook"] .look-picker-window {
+  border-color:#70e0c9; border-radius:18% / 15%;
+  box-shadow:0 0 0 3px #301529,0 0 0 6px #fa8bb0;
+}
+.game.host-screen[data-mode="dontlook"] .look-team li { border:2px solid #3a1d31; border-radius:12% / 10%; }
+.game.host-screen[data-mode="dontlook"] .look-team li > .avatar-initial {
+  background:
+    radial-gradient(circle closest-side,#32182c 0 51%,var(--team) 52% 55%,#3f2438 56% 61%,transparent 62%),
+    repeating-linear-gradient(0deg,transparent 0 5px,#23152223 5px 6px),
+    linear-gradient(90deg,#d3aa68,#ee91a0 28%,#539a93 54%,#d69bae 76%,#dab86d) center bottom 8% / 100% 7% no-repeat,
+    repeating-linear-gradient(110deg,#ffffff0a 0 13%,transparent 13% 26%),
+    linear-gradient(130deg,color-mix(in srgb,var(--team) 46%,#583247),#52243f 85%);
+}
+.game.host-screen[data-mode="dontlook"] .look-team li > span:last-child {
+  padding:.18em .3em; border-top:1px solid #f8bb9e; color:#fff5da; background:#32162a;
+}
+.game.host-screen[data-mode="dontlook"] .look-team li.is-guesser { outline:3px solid var(--team); outline-offset:-3px; }
+
+/* The turned-away host comes from the same printed illustration as the film.
+   The picture and the score panel never receive the word. */
+.game.player-only[data-mode="dontlook"] .look-game .look-blind {
+  grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); align-items:stretch; justify-items:stretch;
+  gap:0; overflow:hidden; padding:0; background:#37162d; color:#fff3cd;
+  border:3px solid #edc27c; border-radius:20px 8px; box-shadow:0 4px #32152a;
+}
+.look-guesser-art { display:block; width:100%; height:100%; min-height:0; object-fit:cover; object-position:62% center; }
+.look-blind-score { display:grid; place-content:center; justify-items:center; gap:.25em; padding:6px; border-left:2px solid #ef9ca4; }
+.look-blind-score b { font:400 clamp(2.75rem,14vw,4.6rem)/.95 var(--id-display,'House Sans'),sans-serif; }
+.look-blind-score small { text-align:center; }
+.game.player-only[data-mode="dontlook"] .look-game .look-phone-word {
+  padding:clamp(8px,1.5dvh,16px) 14px; border:3px solid #75ddc6; border-radius:15px 8px;
+  box-shadow:inset 0 0 0 2px #342032,0 3px #351729;
+}
+.look-phone-word strong { display:block; color:#321829; font:400 clamp(1.4rem,6vw,2.25rem)/1.1 var(--id-display,'House Sans'),sans-serif; overflow-wrap:anywhere; }
+.game.player-only[data-mode="dontlook"] .look-buttons .look-button[data-result] {
+  position:relative; display:flex; align-items:center; justify-content:center; gap:.5em; padding-inline:.5em;
+  border:2px solid #40192e; border-radius:14px 7px;
+}
+.game.player-only[data-mode="dontlook"] .look-buttons .is-correct { background:#65e0c0; color:#16302d; box-shadow:0 4px #24514c; }
+.game.player-only[data-mode="dontlook"] .look-buttons .is-pass { background:#fff3d3; color:#3a1c30; box-shadow:0 4px #865973; }
+.look-key-icon { display:grid; place-items:center; width:1.35em; height:1.35em; flex:none; border-radius:50%; border:2px solid currentColor; }
+.look-buttons .look-key-icon img { display:block; width:72%; height:72%; filter:brightness(0); }
+@media (max-height:610px) {
+  .look-blind-score b { font-size:2.75rem; }
+  .look-guesser-art { max-height:116px; }
+}
+@media (orientation:landscape) and (max-height:525px) {
+  .game.player-only[data-mode="dontlook"] .look-buttons:has([data-result]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .game.player-only[data-mode="dontlook"] .look-buttons .look-button[data-result] { min-height:60px; font-size:1.35rem; }
+}

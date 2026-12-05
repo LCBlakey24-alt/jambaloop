@@ -65,6 +65,20 @@ try {
     const hasSeen = id => JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').includes(id);
     if (everyone[0].party.holding) {
       await phone.waitForFunction(hasSeen, historyId);
+      await phone.setViewportSize({width:320,height:568});
+      const controls = phone.locator('.potato-question :is(.potato-choice,[data-action="potato-skip"])');
+      await controls.first().waitFor();
+      const fit = await controls.evaluateAll(buttons => ({
+        targets:buttons.map(b => b.getBoundingClientRect().height),
+        last:buttons.at(-1).getBoundingClientRect().bottom,
+        // Very long questions can use the normal reader's scroll area.
+        short:document.querySelector('.potato-question h2').getBoundingClientRect().height < 72
+          && buttons.slice(0,4).every(b => b.getBoundingClientRect().height <= 54)
+      }));
+      assert.equal(fit.targets.length,5);
+      assert.ok(fit.targets.every(height => height >= 44),'All four answers and Skip have a 44px touch target');
+      if (fit.short) assert.ok(fit.last <= 568,'Ordinary questions keep Skip within the short phone');
+      await phone.setViewportSize({width:390,height:844});
     } else assert.equal(await phone.evaluate(hasSeen,historyId),false);
     assert.equal(await tv.evaluate(hasSeen,historyId), false);
     // Skip no questions and let each starter take the catch, producing a three-way tie.

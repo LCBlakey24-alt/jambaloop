@@ -4,6 +4,10 @@
 
 The creator asked for approachable fantasy battling and familiar colour/number matching within **Rookie Quest presents Jambaloop**, with everyone around the shared TV table and each hand private on its owner's phone. The earlier difficulty, Marble Race discovery and transition work preceded this implementation. See [the candidate's release and QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md) for integration checks and subsequent publication evidence.
 
+## Creator follow-up — 1 December 2026
+
+Relic Riot and Colour Circuit are present on verified live build `38001651819e` (PR #202); the release-candidate wording above is the dated 30 November record. The creator now wants to develop Relic Riot's character identities, special cards, reasons to choose each hero, phone health/hand presentation, and consistent talking/attack/hit/knocked-out artwork. The [detailed character and artwork roadmap](RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md) audits what is already implemented and separates the next visual/controller improvements from experimental card-balance changes. It proposes extending the existing four heroes rather than starting a second fantasy card game. This documentation does not change the released rules, create a hero picker, or deliver new character illustrations.
+
 ## Inspiration and originality
 
 The U.S. Copyright Office distinguishes a game's underlying idea and method of play from protectable expression such as its written rules and artwork. UK government guidance likewise distinguishes ideas from their expression, and identifies separate protection for branding and product appearance. This supports using familiar card-game principles; it is not legal clearance for an exact commercial copy with renamed cards.

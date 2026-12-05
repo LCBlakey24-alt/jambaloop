@@ -182,9 +182,9 @@ test('the new Floor Time scenes are arguable, displayable, adult-only and append
   const scenes = pack.adultDebateDepth2;
   assert.equal(scenes.length, 52);
   assert.ok(adult.afterHoursDebates.length >= 150, 'After Hours has ' + adult.afterHoursDebates.length);
-  assert.deepEqual(adult.afterHoursDebates.slice(-scenes.length), [...scenes]);
+  assert.deepEqual(adult.afterHoursDebates.slice(104, 156), [...scenes]);
   const depthEnd = adult.afterHoursDebates.indexOf(adultDebateDepth.at(-1));
-  assert.equal(depthEnd + 1, adult.afterHoursDebates.length - scenes.length, 'follows the previous adult batch directly');
+  assert.equal(depthEnd + 1, 104, 'still follows the previous adult batch directly');
   const all = [...debateScenarios, ...adult.afterHoursDebates];
   const premises = all.map(s => normal(s.premise));
   const sideSets = all.map(s => s.choices.map(normal).sort().join('|'));
@@ -214,7 +214,7 @@ test('After Hours Floor Time visits every matchup, new ones included, before rec
   const scenes = adult.afterHoursDebates;
   const newIds = new Set(pack.adultDebateDepth2.map(s => s.id));
   const capacity = pairs(scenes);
-  assert.equal(capacity, 496);
+  assert.equal(capacity, 540);
   const historyIds = scenes.flatMap(s => s.choices.flatMap((_, left) => s.choices.slice(left + 1)
     .map((__, offset) => questionHistoryId('debate:pair:' + s.id + ':' + left + '-' + (left + 1 + offset)))));
   assert.equal(new Set(historyIds).size, capacity, 'every matchup has its own opaque history ID');

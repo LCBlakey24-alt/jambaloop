@@ -59,7 +59,7 @@ Every game has its own 45-second looping theme (`public/audio/music/game-<mode>.
 
 Each game has a recorded, captioned guide (`public/audio/duo/guide-<mode>.mp3`, scripts in `public/guide-scripts.js`, animated scenes in `public/guide-show.js`), recorded on 27 November 2026 with the same ElevenLabs voices as the rest of the show. Max and Poppy hand over to Baz and Clive (Knockout), Vince (Quiz Race) and Count Vesper (Bloodmoon). Every rule in the scripts was checked against the game code, and every recording's transcript was checked against its script. Nobody has listened to them or watched them on a real TV yet.
 
-Grid Gambit’s original green-and-amber scoreboard film was drawn and animated in `scripts/show-films/grid_gambit.py`. Max and Poppy’s cast introduction and eight-line guide use their existing licensed ElevenLabs voices. The captions follow the recorded performances. The example Maths & Numbers tile comes from the game’s Level 1 multiple-choice pool. The instrumental and title sting use the same original five-note mallet motif. The score, synthesis and rebuild are in `scripts/show-films/grid_gambit_theme.py`.
+Grid Gambit’s film opens inside its illustrated brass board cabinet. The presenter, contestants, dial and buzzer reuse inked Jambaloop studio artwork from the Classic Quiz film, colour-graded for Grid Gambit. The hands, score graphics, example phone and local character animation are composited in `scripts/show-films/grid_gambit.py` using the same Young Serif lettering as the playable game. Max and Poppy’s cast introduction and eight-line guide use their existing licensed ElevenLabs voices. The captions follow the recorded performances. The example Maths & Numbers tile comes from the game’s Level 1 multiple-choice pool. The instrumental and title sting use the same original five-note mallet motif. The score, synthesis and rebuild are in `scripts/show-films/grid_gambit_theme.py`.
 
 ## Shade (added 27 November 2026)
 
@@ -103,6 +103,33 @@ The square Marble Race cover, panoramic room backdrop and quiet contour-map pane
 The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours, type and a dedicated compact illustration. A player joining a room never needs to download the full TV set.
 
 The game-to-stylesheet mapping is in `public/live-art.js`. Each game declares its main WebP as `--live-set` in its family stylesheet. Existing interface colours and layouts remain available while artwork loads.
+
+### Characters reused during play
+
+These four game-only WebPs use artwork from the original Jambaloop films. They total 137,558 bytes across the four games.
+
+| Game | Live illustration in `public/live-art/` | Original artwork |
+| --- | --- | --- |
+| Grid Gambit | `gridgambit-presenter.webp` | `scripts/show-films/art/classic-1.webp`, with the Grid Gambit film’s green and brass colour treatment |
+| Don’t Look! | `look-guesser.webp` | `scripts/show-films/art/dontlook-set-0.webp`, cropped around the turned-away contestant |
+| Catch Up | `relay-handoff.webp` | `scripts/show-films/art/action-catchup-second.webp`, cropped around the baton exchange |
+| Fork in the Tracks | `tracks-conductor.webp` | `scripts/fork-film/art/cab-conductor.webp`, cropped for the Driver’s cab |
+
+The Hot Potato kitchen uses its existing mascot. Spin the Wheel shares its wheel geometry between the TV, the captain’s phone and the waiting phones. [See the six games in play](previews/game-art-2026-12-03/tv-and-phone-artwork.pdf).
+
+### Contestant desks and ballots
+
+The following artwork comes from Jambaloop's original guide films. These small WebPs are loaded during the relevant game. The labels, answers, votes, scores and role instructions are live HTML.
+
+| Game | New images in `public/live-art/` | Source in `scripts/show-films/art/` |
+| --- | --- | --- |
+| Brain Ladder | `brain-engineer.webp` | `brain-set-1.webp`, the engineer at the puzzle workbench |
+| Floor Time | `debate-mint-speaker.webp`, `debate-peach-speaker.webp`, `debate-audience.webp` | `debate-party.webp`, the two speakers and the voting audience |
+| Rare Find | `rare-vault-seal.webp` | `rare-set.webp`, the brass star above the cabinet |
+| Spotlight Wheel | `spotlight-presenter.webp` | `spotlight-set-1.webp`, the presenter at the microphone |
+| Top Answers | `topanswers-ballot.webp` | `ballot-hand.webp`, the hand casting a vote |
+
+[Compare the five TV sets and phone controllers](previews/show-desks-2026-12-03/contestant-desks.pdf).
 
 ### Phone controller illustrations
 
@@ -180,3 +207,11 @@ The owner approved spending the remaining Creator-plan credits on more voiced ma
 | `sting-colourcircuit.mp3` | 3.5 s | Bright neon card table sting, a rising synth arpeggio, an electric zap and a glowing chord, instrumental |
 
 Where they play: Bank (coins on Bank, a jester on a Joker, a sad till on a lost run), Relic Riot (hit, shield, heal, storm, a hero falling), Colour Circuit (a card played, Turnaround, Surge, a last-card alert), Shade (a guess placed, the reveal), Don't Look! (each correct word, time up), Grid Gambit (a tile opening), Bloodmoon (nightfall, dawn, a banishment), Way Off (a player going out), Catch Up (caught), Floor Time (the verdict), Sketch Sprint (each correct guess) and Spot the Bluff (the unmasking). The three `sting-*` files are the title stings for Bank, Relic Riot and Colour Circuit. `public/moment-calls.js` (`gameSfxFor`) decides each one from what the TV already shows.
+
+### Moonmoss and Afterglow shelf illustrations
+
+Relic Riot’s cover shows Bramble-8 in the Moonmoss Arena, with his sprout, mint eye lamps, leaf chest plate and the deck’s four-point relic. Colour Circuit’s cover shows a hand dealing the coral circle, amber diamond, violet square and teal triangle at the Afterglow Table. Both are original Jambaloop vector illustrations. The editable masters are in `public/card-table/relicriot-cover.svg` and `public/card-table/colourcircuit-cover.svg`. Run `node scripts/build-card-table-art.mjs` with Inkscape and ImageMagick to export the 800px and 360px WebP covers. The launcher adds each game’s wordmark in its existing display font.
+
+### Bank, Relic Riot and Colour Circuit films
+
+The three card guides use Jambaloop’s existing card vault, Moonmoss heroes and Afterglow dealer artwork. Their offline compositors animate individual cards, hands, counters and table features. Each soundtrack uses the game’s existing cast guide, music and effects. More or Less uses its original observatory art with a new elimination scene and its current recording. The native captions and illustrated playback follow the same dialogue as the TV guide. Production sources and rebuild commands are in [the illustrated film guide](../scripts/show-films/README.md).

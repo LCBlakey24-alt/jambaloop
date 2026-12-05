@@ -19,8 +19,9 @@ function choiceBoard(party,phase,{host,escape}) {
     const correct=showAnswer&&party.question.correct===i;
     const chosen=party.ownAnswer===i;
     const css='brain-answer'+(correct?' is-correct':'')+(chosen?' is-chosen':'');
+    const label=showAnswer && (correct?'Correct':chosen&&!host?'Your pick':'');
     const inside='<strong>'+('ABCD'[i])+'</strong><span>'+escape(answer)+'</span>'+
-      (showAnswer&&correct?'<small>CORRECT</small>':'');
+      (label?'<small>'+label+'</small>':'');
     return canAnswer?'<button type="button" class="'+css+'" data-action="brain-answer" data-option="'+i+'">'+inside+'</button>'
       :'<div class="'+css+'">'+inside+'</div>';
   }).join('')+'</div>';
@@ -58,10 +59,10 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   const winner=leaders[0]?.score??0;
   const winners=leaders.filter(p=>p.score===winner);
   const finalHeadline=winners.length===1?escape(winners[0].name)+' tops the ladder!':'A shared top step!';
-  const panel='<aside class="brain-rail"><div class="brain-rail-title"><span>THE LADDER</span><strong>'+total+' LEVELS</strong></div>'+
+  const panel=host?'<aside class="brain-rail"><div class="brain-rail-title"><span>THE LADDER</span><strong>'+total+' LEVELS</strong></div>'+
     ladderRail(total,index,finished)+
     '<div class="brain-remaining"><strong>'+party.remaining+'</strong><span>STILL CLIMBING</span></div>'+
-    '<div class="brain-players">'+leaders.slice(0,4).map((p,i)=>'<div><b>'+(i+1)+'</b><span>'+face(p)+escape(p.name)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>';
+    '<div class="brain-players">'+leaders.slice(0,4).map((p,i)=>'<div><b>'+(i+1)+'</b><span>'+face(p)+escape(p.name)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>':'';
   let body='';
   let next='';
   if(finished) {
@@ -83,8 +84,11 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
       '<span>'+party.outcomes.filter(result=>result.correct).length+' correct answers · '+
       party.outcomes.filter(result=>result.eliminated).length+' eliminated this step</span></div>':ownVerdict(party,state.player)):'';
     const micro=host?(reveal?'ANSWER REVEALED':'YOUR NEXT CHALLENGE'):(reveal?'ANSWER REVEALED':livesLabel(party.ownLives));
-    body='<div class="brain-puzzle"><div class="brain-micro">'+micro+
-      '<span>+'+pointValue+' PTS</span></div><h1>'+escape(question.prompt)+'</h1>'+
+    const prompt=reveal&&!host?
+      '<details class="brain-review"><summary>Review the puzzle</summary><p>'+escape(question.prompt)+'</p></details>':
+      '<h1>'+escape(question.prompt)+'</h1>';
+    body='<div class="brain-puzzle"><div class="brain-readout"><div class="brain-micro">'+micro+
+      '<span>+'+pointValue+' PTS</span></div>'+prompt+'</div>'+
       choiceBoard(party,phase,{host,escape})+
       (reveal?correctText+outcomes:response)+'</div>';
     if(canControl)next='<button class="button '+(reveal?'primary':'outline')+' brain-next" data-action="advance">'+
@@ -94,7 +98,7 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   return '<section class="game-panel brain-game" data-brain-phase="'+phase+'">'+
     '<header class="brain-head"><span class="brain-brand">BRAIN<span>LADDER</span></span>'+
     '<span class="brain-round">LEVEL '+Math.min(index+1,total)+' / '+total+'</span>'+
-    '<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':'THINK CAREFULLY')+'</span></header>'+
+    '<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':host?'THINK CAREFULLY':party.remaining+' still climbing')+'</span></header>'+
     '<div class="brain-stage">'+panel+'<div class="brain-focus">'+body+'</div></div>'+
     (next?'<div class="brain-footer">'+next+'</div>':'')+'</section>';
 }

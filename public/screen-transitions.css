@@ -4,9 +4,6 @@
 #app [data-screen-motion] { animation:none; }
 
 @media (prefers-reduced-motion:no-preference) {
-  /* The TV settles in each game's own direction (screen-transitions.js sets
-     --screen-x/y/scale/rotate from phase-motion.js). Phones set none of them
-     and keep the calm six-pixel default. */
   #app [data-screen-motion][data-screen-enter="content"] {
     animation:screen-content-in .26s cubic-bezier(.2,.7,.2,1);
   }
@@ -16,29 +13,14 @@
   #app [data-screen-motion][data-screen-enter="card"] {
     animation:screen-card-in .24s cubic-bezier(.2,.7,.2,1);
   }
-  /* Each kind of moment arrives its own way: an answer pops, scores rise,
-     final results rise and grow. */
-  #app [data-screen-motion][data-screen-enter="reveal"] {
-    animation:screen-reveal-in .3s cubic-bezier(.2,1.3,.4,1);
-  }
-  #app [data-screen-motion][data-screen-enter="scores"] {
-    animation:screen-scores-in .32s cubic-bezier(.16,1,.3,1);
-  }
-  #app [data-screen-motion][data-screen-enter="results"] {
-    animation:screen-results-in .34s cubic-bezier(.16,1,.3,1);
-  }
-  /* A prompt's choices follow it in, one after another. Position only. */
-  #app [data-screen-motion][data-screen-enter="option"] {
-    animation:screen-option-in .22s cubic-bezier(.2,.7,.2,1) backwards;
-  }
   #app [data-screen-motion][data-screen-enter] {
-    animation-delay:calc(var(--screen-elapsed,0ms) + var(--screen-order,0) * 40ms);
+    animation-delay:var(--screen-elapsed,0ms);
   }
   /* A short settle leaves the layout itself in its final position.
      Controls are already visible, enabled and clickable on the first frame. */
   @keyframes screen-content-in {
-    from {opacity:.82;translate:var(--screen-x,0px) var(--screen-y,6px);scale:var(--screen-scale,1);rotate:var(--screen-rotate,0deg)}
-    to {opacity:1;translate:0 0;scale:1;rotate:0deg}
+    from {opacity:.82;translate:0 6px}
+    to {opacity:1;translate:0 0}
   }
   @keyframes screen-navigation-in {
     from {opacity:.86;translate:0 8px}
@@ -48,25 +30,6 @@
     from {opacity:.82;translate:0 5px;scale:.98}
     to {opacity:1;translate:0 0;scale:1}
   }
-  @keyframes screen-reveal-in {
-    from {opacity:.84;scale:.972}
-    to {opacity:1;scale:1}
-  }
-  @keyframes screen-scores-in {
-    from {opacity:.82;translate:0 12px}
-    to {opacity:1;translate:0 0}
-  }
-  @keyframes screen-results-in {
-    from {opacity:.82;translate:0 14px;scale:.985}
-    to {opacity:1;translate:0 0;scale:1}
-  }
-  @keyframes screen-option-in {
-    from {translate:0 var(--screen-option-y,5px)}
-    to {translate:0 0}
-  }
-  .game.host-screen [data-screen-enter="option"] {--screen-option-y:10px}
-  /* Phones: the lighter half of the same language. */
-  .game.player-only [data-screen-enter="reveal"] {animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 }
 
 @media (prefers-reduced-motion:reduce) {

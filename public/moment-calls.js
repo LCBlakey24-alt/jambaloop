@@ -24,6 +24,21 @@ const teamLead = state => {
   return teams[0].score > teams[1].score ? teams[0].id : null;
 };
 
+// A delayed line belongs to this public moment, not the next snapshot's
+// presence or answer counts. Capture the value before scheduling so even an
+// in-place update cannot carry a line into another room, audience or timeline.
+export function commentaryMomentKey(state) {
+  if (!state) return undefined;
+  return JSON.stringify([
+    state.code, state.mode, state.game, state.index, state.phase,
+    state.clockVersion, state.pausedAt ?? 0, state.afterDark === true,
+    state.questionVersion, state.question?.id, state.party?.question?.id,
+    state.party?.step, state.party?.turn, state.party?.show?.stage,
+    state.bank?.gameId, state.bank?.revision,
+    state.cardTable?.gameId, state.cardTable?.revision,
+  ]);
+}
+
 export function momentFor(before, next) {
   if (!before || !next || before.game !== next.game) return undefined;
   const entered = phase => next.phase === phase && before.phase !== phase;
@@ -221,11 +236,14 @@ export function momentFor(before, next) {
       const table = next.mode === 'relicriot' ? 'relic' : 'circuit';
       const was = before.cardTable, now = next.cardTable;
       if (!now) return undefined;
-      if (before.phase === 'lobby' && next.phase === 'card-table') return [table, 'start', 2600];
+      // Relic Riot opens with its pick: the cards are in hand, and the start call true, only once they are dealt.
+      if (before.phase === 'lobby' && next.phase === 'card-table' && table === 'circuit') return [table, 'start', 2600];
       if (!was || was.gameId !== now.gameId || !(now.revision > was.revision) || now.phase === 'finished') return undefined;
       const event = now.latestEvent ?? {};
       if (table === 'relic') {
-        if (event.type === 'storm' && event.damage === 1) return ['relic', 'storm', 600];
+        if (was.phase === 'picking' && now.phase === 'playing') return ['relic', 'start', 1200];
+        // The first storm, whatever its strength (it opens at 2 damage at the biggest tables).
+        if (event.type === 'storm' && event.round === now.stormStartsRound) return ['relic', 'storm', 600];
         return event.eliminatedIds?.length ? ['relic', 'down', 600] : undefined;
       }
       if (event.type !== 'played') return undefined;

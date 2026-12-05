@@ -125,9 +125,16 @@ test('the card games are called once per accepted card action, never from a hand
 
   const table = (mode, event, phase = 'playing') => call(state(mode, 'card-table', { cardTable: { gameId: 't', revision: 1, phase: 'playing' } }),
     state(mode, 'card-table', { cardTable: { gameId: 't', revision: 2, phase, latestEvent: event } }));
-  assert.equal(call(state('relicriot', 'lobby'), state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 0 } })), 'relic/start');
-  assert.equal(table('relicriot', { type: 'storm', damage: 1 }), 'relic/storm');
-  assert.equal(table('relicriot', { type: 'storm', damage: 2 }), undefined, 'the storm is announced once');
+  // Relic Riot opens with its pick: the start call comes with the deal, when the cards really are in hand.
+  assert.equal(call(state('relicriot', 'lobby'), state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 0, phase: 'picking' } })), undefined);
+  assert.equal(call(state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 4, phase: 'picking' } }),
+    state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 5, phase: 'playing' } })), 'relic/start');
+  assert.equal(call(state('colourcircuit', 'lobby'), state('colourcircuit', 'card-table', { cardTable: { gameId: 't', revision: 0 } })), 'circuit/start');
+  const storm = (round, stormStartsRound = 9) => call(state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 1, phase: 'playing' } }),
+    state('relicriot', 'card-table', { cardTable: { gameId: 't', revision: 2, phase: 'playing', stormStartsRound, latestEvent: { type: 'storm', round, damage: 1 } } }));
+  assert.equal(storm(9), 'relic/storm');
+  assert.equal(storm(10), undefined, 'the storm is announced once');
+  assert.equal(storm(3, 3), 'relic/storm', 'a big table’s first storm is announced too');
   assert.equal(table('relicriot', { type: 'played', eliminatedIds: ['p2'] }), 'relic/down');
   assert.equal(table('relicriot', { type: 'played', eliminatedIds: ['p2'] }, 'finished'), undefined, 'the finale takes the last knockout');
   assert.equal(table('colourcircuit', { type: 'played', lastCard: true, card: { kind: 'number' } }), 'circuit/lastcard');

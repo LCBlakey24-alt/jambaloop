@@ -108,11 +108,16 @@ try {
   }
   assert.ok(before, 'An ordinary run was not reached within the shuffled-match bound');
   const active = phones.find(phone => phone.id === before.bank.currentPlayerId);
-  await tv.waitForFunction(revision => {
-    const held = JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null');
-    return held?.revision >= revision && held.room;
-  }, before.revision, {timeout:15000});
-  const held = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('jambaloop-room-keep')));
+  // A keep has its own revision after private-only changes. Decode this test
+  // fixture outside the browser and wait for the actual Bank turn and draw.
+  const held = await waitUntil(async () => {
+    const copy = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null'));
+    if (!copy?.room) return undefined;
+    const saved = openKept(sealingKey(testSeal), copy.room, copy.faces).room;
+    return saved.revision >= before.revision && saved.bank.gameId === before.bank.gameId &&
+      saved.bank.turnId === before.bank.turnId && saved.bank.revision === before.bank.revision &&
+      saved.bank.run === before.bank.run ? copy : undefined;
+  }, Boolean, 'The TV did not keep the actual earned Bank run', 15000);
   // Test-process inspection under its own test-only sealing key proves the
   // private draw survived. The browser never receives this decrypted object.
   const privateBefore = openKept(sealingKey(testSeal), held.room, held.faces).room.bank;

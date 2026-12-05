@@ -4,6 +4,7 @@ import {readFileSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {filmModeIds} from '../public/game-media.js';
 import {filmPictures} from '../public/film-picture-manifest.js';
+import {duoRecordings} from '../public/duo-recordings.js';
 import {blankPicture, createPictureCheck, pictureAt, captionText} from '../public/film-picture.js';
 import {filmPlayer} from '../public/game-film.js';
 
@@ -19,12 +20,20 @@ function jpegSize(bytes) {
 }
 
 test('every published film has a modest timeline of reproducible original stills', () => {
-  // More or Less's old master/stills remain archived, but its revised rules
-  // retire it from the published film list until a matching take is available.
-  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome', 'moreless'].sort());
+  assert.deepEqual(Object.keys(filmPictures).sort(), [...filmModeIds, 'welcome'].sort());
+  const welcomeShots = JSON.parse(readFileSync(new URL('../scripts/welcome-film/shots.json', import.meta.url)));
+  assert.deepEqual(filmPictures.welcome.frames.map(([start]) => start), welcomeShots.map(([start]) => start));
+  // Each of these directors cuts on the recorded line, including adjacent
+  // lines that reuse the same HTML guide scene for different card examples.
+  for (const mode of ['bank','relicriot','colourcircuit','moreless']) {
+    assert.deepEqual(filmPictures[mode].frames.map(([start]) => start),
+      duoRecordings['guide-' + mode].map(([start]) => start), mode + ' illustrated cuts');
+  }
   const files = new Set();
   for (const [mode, entry] of Object.entries(filmPictures)) {
-    assert.ok(entry.duration > 0 && entry.frames.length >= 5 && entry.frames.length <= 10, mode);
+    // The longer site tour covers room setup, player controls and continuation in 13 chapters.
+    const maxFrames = mode === 'welcome' ? 13 : 10;
+    assert.ok(entry.duration > 0 && entry.frames.length >= 5 && entry.frames.length <= maxFrames, mode);
     assert.equal(entry.frames[0][0], 0, mode);
     const movie = readFileSync(new URL(`../public/videos/${mode}.mp4`, import.meta.url));
     assert.equal(createHash('sha256').update(movie).digest('hex'), entry.sha256, mode + ' stills need rebuilding after the film changes');
@@ -96,5 +105,5 @@ test('film markup keeps native playback and captions without preloading illustra
   assert.match(html, /data-film-controls hidden/);
   assert.doesNotMatch(html, /src="\/videos\/stills\//);
   assert.doesNotMatch(html, /<audio|autoplay/);
-  assert.equal(filmPlayer('bank','Bank'), '');
+  assert.equal(filmPlayer('missing-game','Unknown'), '');
 });

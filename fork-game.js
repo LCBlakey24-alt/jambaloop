@@ -11,10 +11,11 @@ import {forkGoodV5,forkBadV5} from './creative-expansion-v5.js';
 import {forkGoodV6,forkBadV6} from './creative-expansion-v6.js';
 import {familyReplayForkGood, familyReplayForkBad} from './family-replay-expansion.js';
 import {forkDepthFamilyGood, forkDepthFamilyBad} from './fork-depth-2026-11-30.js';
+import {familyPartyDepthForkGood, familyPartyDepthForkBad} from './family-party-depth-2026-12-01.js';
 import {afterDarkGood, afterDarkBad, afterDarkScenes, afterDarkStages} from './fork-after-dark.js';
 
-const familyGood = Object.freeze([...forkGoodCards, ...v2ForkGood, ...forkGoodV4, ...forkGoodV5, ...forkGoodV6, ...familyReplayForkGood, ...forkDepthFamilyGood]);
-const familyBad = Object.freeze([...forkBadCards, ...v2ForkBad, ...forkBadV4, ...forkBadV5, ...forkBadV6, ...familyReplayForkBad, ...forkDepthFamilyBad]);
+const familyGood = Object.freeze([...forkGoodCards, ...v2ForkGood, ...forkGoodV4, ...forkGoodV5, ...forkGoodV6, ...familyReplayForkGood, ...forkDepthFamilyGood, ...familyPartyDepthForkGood]);
+const familyBad = Object.freeze([...forkBadCards, ...v2ForkBad, ...forkBadV4, ...forkBadV5, ...forkBadV6, ...familyReplayForkBad, ...forkDepthFamilyBad, ...familyPartyDepthForkBad]);
 export {familyGood as familyForkGoodCards, familyBad as familyForkBadCards};
 
 // The adults-only After Dark deck replaces the family deck when the host has switched it on.

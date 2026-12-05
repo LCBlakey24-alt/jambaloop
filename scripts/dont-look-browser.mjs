@@ -78,6 +78,19 @@ try {
   await describer.page.screenshot({ path: 'browser-screenshots/dont-look-phone-describer.png' });
   await guesser.page.screenshot({ path: 'browser-screenshots/dont-look-phone-guesser.png' });
   await describer.page.waitForFunction(() => [...document.querySelectorAll('.look-button')].every(button => button.getBoundingClientRect().height >= 60), null, { timeout: 4000 }).catch(() => assert.fail('thumb-sized buttons'));
+  assert.equal(await guesser.page.locator('.look-guesser-art').evaluate(img => img.complete && img.naturalWidth > 0), true);
+  for (const viewport of [{ width:320, height:568 }, { width:844, height:390 }]) {
+    await describer.page.setViewportSize(viewport);
+    await describer.page.waitForFunction(() => {
+      const keys = [...document.querySelectorAll('[data-action="look-mark"]')];
+      return keys.length === 2 && keys.every(key => {
+        const r = key.getBoundingClientRect();
+        return r.bottom <= innerHeight && r.top >= 0 && r.height >= 60 &&
+          key.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+      });
+    }, null, {timeout:5000});
+  }
+  await describer.page.setViewportSize({width:390,height:844});
 
   // Correct, then Pass: the count moves and the word changes each time.
   await describer.page.locator('[data-action="look-mark"][data-result="correct"]').click();

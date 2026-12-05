@@ -5,7 +5,7 @@
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
 import { playerRange } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 
 export const CAROUSEL_REACH = 3;
 
@@ -33,7 +33,7 @@ function card([id, name], offset) {
 // Three short steps for the box under the shelf (owner, 29 November 2026): every game's box is the same size
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
-  relicriot: ['Your hero has a private hand of cards.', 'Attack, protect, heal and build short combos.', 'Be the last hero standing.'],
+  relicriot: ['Pick a hero or a monster. Each has their own deck.', 'Hit, shield, heal, draw and go again.', 'Last one standing, or last side, wins.'],
   colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
@@ -90,7 +90,7 @@ export function carouselInfo([id, name, description], voiceOn) {
       <button type="button" class="button outline carousel-voice" data-action="carousel-voice" aria-pressed="${voiceOn}">
         <span aria-hidden="true">${voiceOn ? '🔊' : '🔈'}</span> Voice guide ${voiceOn ? 'on' : 'off'}</button>
     </div>
-    <small class="carousel-voice-note">${duoRecordings[id] ? 'Hosted by Max and Poppy' : narratorAsset(id) ? 'Recorded announcer' : 'Read aloud by this device'} · ← → or swipe to browse · Enter to play</small>
+    <small class="carousel-voice-note">${playableTake(id) ? 'Hosted by Max and Poppy' : narratorAsset(id) ? 'Recorded announcer' : 'Read aloud by this device'} · ← → or swipe to browse · Enter to play</small>
   </div>`;
 }
 

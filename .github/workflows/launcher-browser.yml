@@ -15,6 +15,10 @@ on:
       - 'public/game-film.js'
       - 'public/film-picture*'
       - 'scripts/film-picture-browser.mjs'
+      - 'public/site-guide.js'
+      - 'scripts/site-guide-browser.mjs'
+      - 'public/live-control-state.js'
+      - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
       - 'public/learning.js'
       - 'public/guide-scripts.js'
@@ -43,6 +47,7 @@ on:
       - 'public/mobile-deck.js'
       - 'public/install-app.js'
       - 'public/brand-intro*'
+      - 'public/opening-entry.js'
       - 'scripts/entry-polish-browser.mjs'
       - 'public/play-controls*'
       - 'settings-options.js'
@@ -83,15 +88,19 @@ on:
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
       - 'scripts/launcher-browser.mjs'
+      - 'scripts/show-title-layout-browser.mjs'
+      - 'public/show-sting.*'
       - 'public/showdown*.js'
       - 'scripts/showdown-rivalry-browser.mjs'
       - 'scripts/keep-test-seats.mjs'
       - 'scripts/board-team-browser.mjs'
       - 'scripts/stale-game-inputs-browser.mjs'
       - 'scripts/fork-browser.mjs'
+      - 'scripts/party-reconnect-browser.mjs'
       - 'scripts/same-page-browser.mjs'
       - 'scripts/tv-all-modes.mjs'
       - 'scripts/spotlight-browser.mjs'
+      - 'scripts/wheel-controller-browser.mjs'
       - 'scripts/brain-ladder-browser.mjs'
       - 'scripts/grid-gambit-browser.mjs'
       - 'scripts/top-answers-browser.mjs'
@@ -228,8 +237,10 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           test -n "$CHROME_BIN"
           node scripts/launcher-browser.mjs
+          node scripts/show-title-layout-browser.mjs
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
+          node scripts/site-guide-browser.mjs
       - name: Check every game at both TV sizes on a fresh room server
         env:
           SITE: http://127.0.0.1:32001
@@ -264,9 +275,9 @@ jobs:
           - group: Cards
             suites: card-table bank bank-presentation
           - group: Party
-            suites: fork same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

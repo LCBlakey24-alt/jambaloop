@@ -38,6 +38,8 @@ test('Bank trail records only exposed cards, accepted directions and zero-point 
   assert.equal(publicView(swapped).turnTrail[1].kind,'replacement');
   assert.equal(swapped.run,0);
   assert.equal(publicView(swapped,'p1').availableActions.includes('bank'),false);
+  assert.match(html(swapped,false),/<h1>Higher or lower\?<\/h1>/,'the player cannot bank a replacement');
+  assert.doesNotMatch(html(swapped,false),/Bank or keep going\?|data-action="bank-save"/);
   const correct = move(swapped,'predict',{direction:'lower'});
   assert.deepEqual(ids(correct),['clubs-2','hearts-8','spades-5']);
   assert.equal(correct.run,1);
@@ -101,6 +103,10 @@ test('trail and chosen direction describe wrong, pair, Joker and winning cards w
     assert.equal(state.run,0);
     assert.equal(publicView(state).turnTrail.at(-1).outcome,outcome);
     assert.deepEqual(ids(state),['clubs-2','hearts-8',last]);
+    for (const onTv of [true,false]) {
+      const label=publicView(state).currentCard.label;
+      assert.ok(html(state,onTv).includes('aria-label="8 of hearts to '+label+'"'),'comparison shows only the two exposed cards');
+    }
     assert.match(html(state),new RegExp('data-bank-call="'+outcome+'"'));
     assert.match(html(state),new RegExp('data-bank-outcome="'+(outcome==='joker'?'joker':'lost')+'"'));
   }
@@ -112,6 +118,9 @@ test('trail and chosen direction describe wrong, pair, Joker and winning cards w
   assert.equal(winning.latestEvent.type,'won');
   assert.equal(publicView(winning).turnTrail.at(-1).outcome,'won');
   assert.match(html(winning),/data-bank-outcome="won"/);
+  for (const onTv of [true,false]) {
+    assert.match(html(winning,onTv),/data-bank-call="won".*aria-label="5 of clubs to 6 of clubs"/,'the winning draw stays visible in the finale');
+  }
 });
 
 test('rejected actions and retries never append a Bank card or replay an outcome', () => {
@@ -158,6 +167,7 @@ test('Bank presentation is once per accepted revision, quiet on hydration and re
   assert.equal(bankPresentationChange(null,after),null);
   assert.equal(bankPresentationChange(before,{...after,gameId:'another-match'}),null);
   assert.equal(bankPresentationChange(after,before),null);
+  assert.equal(bankPresentationChange(before,{...after,revision:after.revision+1}),null,'a reconnect settles missed revisions silently');
   assert.equal(bankPresentationChange(after,{...after,activeConnected:false,canPass:true}),null);
   assert.deepEqual(bankPresentationChange(before,after),{kind:'correct',cardChanged:true});
   const effects = [];
@@ -173,4 +183,32 @@ test('Bank presentation is once per accepted revision, quiet on hydration and re
   const markup = html(state,false);
   assert.match(markup,/data-bank-direction="higher"/);
   assert.doesNotMatch(markup,/<button[^>]*disabled/,'motion has no effect on action availability');
+});
+
+
+test('Bank score motion distinguishes securing a run, losing a run and wiping both balances', () => {
+  const meterEffects = (before,after) => {
+    const fills=[];
+    const stage={querySelectorAll(selector){
+      return [{animate(frames){
+        if(selector.startsWith('[data-bank-fill=')) fills.push([selector,...frames.map(frame=>frame.transform)]);
+      }}];
+    }};
+    animateBankChange(stage,publicView(before),publicView(after),{reducedMotion:false});
+    return fills;
+  };
+  for (const [card,wipe] of [['spades-3',false],['joker-1',true]]) {
+    const {state:opening,deckFactory}=fixture(['clubs-2','hearts-8',card]);
+    opening.players[0].bank=4;
+    const scoring=move(opening,'predict',{direction:'higher'});
+    assert.deepEqual(meterEffects(opening,scoring),[['[data-bank-fill="combined"]','scaleX(0.2)','scaleX(0.25)']]);
+    const banked=move(scoring,'bank');
+    assert.deepEqual(meterEffects(scoring,banked),[['[data-bank-fill="bank"]','scaleX(0.2)','scaleX(0.25)']]);
+    const failed=move(scoring,'predict',{direction:'higher'});
+    const expected=[['[data-bank-fill="combined"]','scaleX(0.25)',wipe?'scaleX(0)':'scaleX(0.2)']];
+    if(wipe) expected.push(['[data-bank-fill="bank"]','scaleX(0.2)','scaleX(0)']);
+    assert.deepEqual(meterEffects(scoring,failed),expected);
+    const nextTurn=move(failed,'advance',{},host,{deckFactory});
+    assert.deepEqual(meterEffects(failed,nextTurn),[],'a fresh turn never transfers the previous player’s money');
+  }
 });

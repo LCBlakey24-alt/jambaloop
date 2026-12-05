@@ -391,7 +391,7 @@
   },
   "bluff": {
     "stem": "public/audio/duo/guide-bluff.mp3",
-    "duration": 50.0,
+    "duration": 50,
     "cues": [
       {
         "start": 0,
@@ -599,12 +599,12 @@
       },
       {
         "start": 21.89,
-        "end": 27.0,
+        "end": 27,
         "speaker": "Vince",
         "text": "The faster you answer, the bigger the boost. A wrong answer slams the brakes on."
       },
       {
-        "start": 27.0,
+        "start": 27,
         "end": 34.86,
         "speaker": "Vince",
         "text": "Tap Boost before your next question. Get it right and that answer is worth double speed. Get it wrong and the boost is gone."
@@ -685,7 +685,7 @@
   },
   "samepage": {
     "stem": "public/audio/duo/guide-samepage.mp3",
-    "duration": 42.0,
+    "duration": 42,
     "cues": [
       {
         "start": 0,
@@ -739,7 +739,7 @@
   },
   "spotlight": {
     "stem": "public/audio/duo/guide-spotlight.mp3",
-    "duration": 41.0,
+    "duration": 41,
     "cues": [
       {
         "start": 0,
@@ -913,53 +913,53 @@
   },
   "moreless": {
     "stem": "public/audio/duo/guide-moreless.mp3",
-    "duration": 40.208,
+    "duration": 49.084,
     "cues": [
       {
         "start": 0,
-        "end": 5.61,
+        "end": 5.28,
         "speaker": "Max",
         "text": "This is More or Less. Two answers, and a much smaller gap than you might think."
       },
       {
-        "start": 5.61,
-        "end": 10.01,
+        "start": 5.28,
+        "end": 10.48,
         "speaker": "Max",
         "text": "Which planet has the shorter solar day: Earth or Mars?"
       },
       {
-        "start": 10.01,
-        "end": 14.31,
+        "start": 10.48,
+        "end": 15.96,
         "speaker": "Max",
         "text": "Watch the wording. Longer and shorter can change everything."
       },
       {
-        "start": 14.31,
-        "end": 17.41,
+        "start": 15.96,
+        "end": 19.92,
         "speaker": "Max",
         "text": "Make your pick on your phone. Earth? Lock it in."
       },
       {
-        "start": 17.41,
-        "end": 23.99,
+        "start": 19.92,
+        "end": 28.08,
         "speaker": "Max",
         "text": "The TV reveals both measurements. Earth, twenty-four hours. Mars, about twenty-four point seven."
       },
       {
-        "start": 23.99,
-        "end": 27.89,
+        "start": 28.08,
+        "end": 32.08,
         "speaker": "Max",
         "text": "In points play, every correct pick earns a hundred."
       },
       {
-        "start": 27.89,
-        "end": 34.63,
+        "start": 32.08,
+        "end": 42.4,
         "speaker": "Max",
-        "text": "In elimination, miss or pick wrong and you're out. If everyone left misses together, they share the win."
+        "text": "Miss or pick wrong and you're out. If everyone left misses, they stay in for the next question. At the round limit, survivors share the win."
       },
       {
-        "start": 34.63,
-        "end": 39.02,
+        "start": 42.4,
+        "end": 49.04,
         "speaker": "Max",
         "text": "Set three, five, seven or ten rounds, and trust that second look."
       }
@@ -1478,6 +1478,186 @@
         "end": 43.44,
         "speaker": "Max",
         "text": "Pick your spot. Let’s play Grid Gambit!"
+      }
+    ]
+  },
+  "bank": {
+    "stem": "public/audio/duo/guide-bank.mp3",
+    "duration": 66.325,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.81,
+        "speaker": "Poppy",
+        "text": "This is Bank. A card game of Higher or Lower, and knowing when to stop."
+      },
+      {
+        "start": 4.81,
+        "end": 10.59,
+        "speaker": "Max",
+        "text": "Choose a target of twenty, thirty or forty. Ace is one, and King is thirteen."
+      },
+      {
+        "start": 10.59,
+        "end": 18.59,
+        "speaker": "Poppy",
+        "text": "Keep the first card by calling Higher or Lower, or replace it once. Starters earn zero. The replacement is final."
+      },
+      {
+        "start": 18.59,
+        "end": 24.44,
+        "speaker": "Max",
+        "text": "On your phone, choose Higher or Lower. Each correct call earns one unbanked point."
+      },
+      {
+        "start": 24.44,
+        "end": 29.19,
+        "speaker": "Poppy",
+        "text": "After your first correct call, Bank the whole run and pass, or keep going."
+      },
+      {
+        "start": 29.19,
+        "end": 36.37,
+        "speaker": "Max",
+        "text": "A wrong call or an equal pair ends your turn. The run disappears, and your saved bank stays."
+      },
+      {
+        "start": 36.37,
+        "end": 44.3,
+        "speaker": "Poppy",
+        "text": "A Joker wipes run and bank. You may replace an opening Joker first; keeping it or drawing a replacement Joker wipes both."
+      },
+      {
+        "start": 44.3,
+        "end": 53.78,
+        "speaker": "Max",
+        "text": "Your last Bank chance is five short of the target: fifteen, twenty-five or thirty-five. Past that, you must push on."
+      },
+      {
+        "start": 53.78,
+        "end": 60.22,
+        "speaker": "Poppy",
+        "text": "Reach your chosen target with bank plus run and you win immediately. No final Bank press needed."
+      },
+      {
+        "start": 60.22,
+        "end": 66.3,
+        "speaker": "Max",
+        "text": "The cards reshuffle for every new turn. Keep your nerve. Let us play Bank!"
+      }
+    ]
+  },
+  "relicriot": {
+    "stem": "public/audio/duo/guide-relicriot.mp3",
+    "duration": 63.321,
+    "cues": [
+      {
+        "start": 0,
+        "end": 7.19,
+        "speaker": "Max",
+        "text": "Welcome to Relic Riot. A small hand, a curious hero, and a little trouble in the Moonmoss Arena."
+      },
+      {
+        "start": 7.19,
+        "end": 12.96,
+        "speaker": "Poppy",
+        "text": "Two to four players. Your hero starts with twelve health. Your hand stays private on your phone."
+      },
+      {
+        "start": 12.96,
+        "end": 18.81,
+        "speaker": "Max",
+        "text": "Seats and heroes are shuffled. In a two-player duel, the second player begins with one protection."
+      },
+      {
+        "start": 18.81,
+        "end": 26.67,
+        "speaker": "Max",
+        "text": "Draw one each turn. Tap a card to read it, then choose a rival if it attacks. Press Play when you are ready."
+      },
+      {
+        "start": 26.67,
+        "end": 34.96,
+        "speaker": "Poppy",
+        "text": "Attack, add protection, or heal. Health stops at twelve and protection at five. Protection absorbs attacks first."
+      },
+      {
+        "start": 34.96,
+        "end": 41.93,
+        "speaker": "Max",
+        "text": "Chain cards give another play. You can play at most three cards in a turn, or finish early after your first."
+      },
+      {
+        "start": 41.93,
+        "end": 48,
+        "speaker": "Poppy",
+        "text": "On the first lap, a rival can lose only two health in one turn. Everybody gets a chance to play."
+      },
+      {
+        "start": 48,
+        "end": 56.07,
+        "speaker": "Max",
+        "text": "From lap nine, the storm hits every survivor together. It grows by one damage each lap and ignores protection."
+      },
+      {
+        "start": 56.07,
+        "end": 63.26,
+        "speaker": "Poppy",
+        "text": "The last hero standing wins. If the final heroes fall together, they share the victory. Let the riot begin!"
+      }
+    ]
+  },
+  "colourcircuit": {
+    "stem": "public/audio/duo/guide-colourcircuit.mp3",
+    "duration": 61.44,
+    "cues": [
+      {
+        "start": 0,
+        "end": 4.81,
+        "speaker": "Max",
+        "text": "Welcome to Colour Circuit. Keep your hand on your phone, and follow the shared table on the TV."
+      },
+      {
+        "start": 4.81,
+        "end": 12.44,
+        "speaker": "Poppy",
+        "text": "Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape."
+      },
+      {
+        "start": 12.44,
+        "end": 20.3,
+        "speaker": "Max",
+        "text": "Tap to inspect, then Play. Or draw one card. You may play that exact card immediately, or keep it and pass."
+      },
+      {
+        "start": 20.3,
+        "end": 27.7,
+        "speaker": "Poppy",
+        "text": "Jump skips the next player. Turnaround reverses direction; with two players, it also skips your rival."
+      },
+      {
+        "start": 27.7,
+        "end": 35.48,
+        "speaker": "Max",
+        "text": "Charge plus two and Surge plus four make the next player draw and miss a turn. The penalties do not stack."
+      },
+      {
+        "start": 35.48,
+        "end": 43.41,
+        "speaker": "Poppy",
+        "text": "Prism and Surge choose a colour. Surge is allowed only with no card of the active colour. We check that privately."
+      },
+      {
+        "start": 43.41,
+        "end": 51.11,
+        "speaker": "Max",
+        "text": "Your last card is announced automatically. Empty your hand to win; a final draw penalty still resolves."
+      },
+      {
+        "start": 51.11,
+        "end": 61.41,
+        "speaker": "Poppy",
+        "text": "Used cards reshuffle. If nobody can draw, or four hundred turns pass, fewest cards wins. Equal counts share places. Let us play!"
       }
     ]
   }

@@ -1,0 +1,15 @@
+[
+  [0.0, "opening", "Welcome to Jambaloop"],
+  [5.85, "host", "Host on the big screen"],
+  [11.7, "controller", "Use your phone"],
+  [16.3, "join", "Join the room"],
+  [22.89, "picker", "Choose a game"],
+  [32.67, "settings", "Set the rules"],
+  [37.75, "play", "Lock an answer"],
+  [44.27, "reveal", "See the answer"],
+  [50.15, "winner", "Read the results"],
+  [54.84, "montage", "Explore the games"],
+  [62.46, "instructions", "Learn each show"],
+  [67.35, "again", "Keep the room"],
+  [71.35, "curtain", "Over to the captain"]
+]

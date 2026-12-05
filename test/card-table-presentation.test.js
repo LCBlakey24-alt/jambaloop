@@ -10,7 +10,8 @@ const randomInt = max => max - 1;
 const roster = Array.from({length:4},(_,index)=>({id:'p'+index,name:['Ada','Bo','Cy','Di'][index]}));
 const make = (mode,viewer) => {
   const engine=mode==='relicriot'?relic:circuit;
-  const game=engine.createGame({gameId:'view-'+mode,players:roster},{randomInt});
+  // Relic Riot opens with a pick; these screens are about the dealt game, so its characters are dealt at random.
+  const game=engine.createGame({gameId:'view-'+mode,players:roster,...(mode==='relicriot'&&{pick:false})},{randomInt});
   const id=viewer==='active'?game.currentPlayerId:viewer==='other'?game.players.find(player=>player.id!==game.currentPlayerId).id:undefined;
   return {mode,phase:'card-table',game:1,playerCount:4,playStyle:'individual',player:id?{id}:undefined,
     cardTable:engine.publicView(game,id)};
@@ -37,7 +38,8 @@ for (const mode of ['relicriot','colourcircuit']) {
     // Even if mistakenly handed an owner projection, the TV renderer must not
     // expose that hand in hidden DOM or show play controls.
     const tv=cardTableView(own,{...options,host:true});
-    assert.equal((tv.match(/class="ct-seat(?: |")/g)||[]).length,4);
+    const seatClass=mode==='relicriot'?'rr-seat':'ct-seat';
+    assert.equal((tv.match(new RegExp(`class="${seatClass}(?: |")`,'g'))||[]).length,4);
     assert.doesNotMatch(tv,/data-card-id=|data-action="table-(?:select|play|draw|keep|target|colour)"|Your private cards/);
     for(const card of own.cardTable.hand)assert.ok(!tv.includes(card.id),'unplayed card IDs stay off the TV');
   });
@@ -49,7 +51,9 @@ for (const mode of ['relicriot','colourcircuit']) {
     assert.match(html,/WAITING FOR YOUR TURN/);
     assert.match(html,new RegExp(escape(card.description).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
     assert.doesNotMatch(html,/data-action="table-(?:play|draw|keep|end|target|colour)"/);
-    assert.equal((html.match(/data-action="table-select"/g)||[]).length,state.cardTable.hand.length);
+    // Relic Riot shows the card being read on its own, with one way back to the whole hand.
+    if(mode==='relicriot')assert.equal((html.match(/data-action="table-back"/g)||[]).length,1);
+    else assert.equal((html.match(/data-action="table-select"/g)||[]).length,state.cardTable.hand.length);
   });
 }
 
@@ -135,7 +139,7 @@ test('the last Relic card stays visible after a storm or a passed extra play',()
     state.cardTable.log=[played,event];
     state.cardTable.revision=before.revision+1;
     const html=cardTableView(state,{...options,host:true});
-    assert.match(html,/<div class="ct-centre-card">[\s\S]*?Moonlight Strike/);
+    assert.match(html,/<div class="rr-last-card">[\s\S]*?Moonlight Strike/);
     assert.ok(html.includes(escape(event.message)),'the public event still reports the latest event');
     assert.doesNotMatch(html,/alt="The Moonmoss Arena"/,'the played card does not revert to the opening emblem');
     let animations=0;
@@ -167,19 +171,20 @@ test('hydration, stale revisions and reduced motion never replay card movement',
 test('Moonmoss shows settled block, opening protection and health loss on the affected seat and phone',()=>{
   const state=make('relicriot','active');
   const target=state.player.id, other=state.cardTable.players.find(p=>p.id!==target);
-  const played={id:'turn-effect',type:'played',playerId:other.id,card:{id:'published-card',type:'rattle',label:'Relic Rattle',attack:3},
-    effects:[{playerId:target,damage:1,blocked:1,openingPrevented:1}],message:'A card was played.'};
-  state.cardTable.latestEvent=played;
+  const played={id:'turn-effect',type:'played',playerId:other.id,card:{id:'published-card',key:'rattle',label:'Relic Rattle',icons:{hit:3}},
+    effects:[{playerId:target,hit:3,damage:1,blocked:1,openingPrevented:1}],message:'A card was played.'};
+  state.cardTable.latestEvent=played;state.cardTable.log=[played];
   const tv=cardTableView(state,{...options,host:true});
   const phone=cardTableView(state,options);
-  for(const html of [tv,phone])assert.match(html,/data-ct-impact="ward">1 blocked · Opening ward stopped 1 · −1 health/);
-  assert.match(tv,/class="ct-relic-origin">[\s\S]*?Played by/);
-  assert.match(tv,/\/icons\/kenney\/sword.svg/);
-  assert.doesNotMatch(tv,/−3 health/);
-  const otherPhone=cardTableView({...state,player:other},options);
-  assert.doesNotMatch(otherPhone,/data-ct-impact=/,'a phone only carries its own impact stamp');
-  state.cardTable.latestEvent={type:'played',card:{type:'mend',heal:2},effects:[{playerId:target,healed:0}]};
-  assert.doesNotMatch(cardTableView(state,options),/data-ct-impact=/,'a capped heal cannot claim to restore health');
+  const seatHtml=tv.match(new RegExp(`<article class="rr-seat[^"]*" data-seat-id="${target}"[\\s\\S]*?</article>`))[0];
+  assert.match(seatHtml,/◇ −1/);assert.match(seatHtml,/♥ −1/);assert.match(seatHtml,/SAFE 1/);
+  assert.doesNotMatch(tv,/−3/,'the TV never shows the printed number as health lost');
+  assert.match(phone,/data-rr-impact="hit"[^>]*>Your shield blocked 1 · First-lap protection stopped 1 · You lost 1 health/);
+  assert.match(tv,/<div class="rr-last-card">[\s\S]*?Relic Rattle/);
+  const otherPhone=cardTableView({...state,player:{id:other.id},cardTable:{...state.cardTable,hand:[]}},options);
+  assert.doesNotMatch(otherPhone,/data-rr-impact=/,'a phone only carries its own impact strip');
+  state.cardTable.latestEvent={type:'played',card:{key:'mend',label:'Campfire Snack',icons:{heal:2}},effects:[{playerId:target,healed:0}]};
+  assert.doesNotMatch(cardTableView(state,options),/data-rr-impact=/,'a capped heal cannot claim to restore health');
 });
 
 test('both Circuit screens identify the live colour and route even after a neutral Prism',()=>{

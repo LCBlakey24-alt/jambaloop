@@ -276,6 +276,16 @@ for (const mode of cardTableModes) {
       assert.doesNotMatch(cardPhone(captain), advanceButton);
       assert.equal((await g.press(g.captain, captain)).status,409);
       assert.equal((await g.press(g.host, await g.state())).status,409);
+      if (captain.cardTable.phase === 'picking') {
+        // Relic Riot opens with its pick: only the captain's phone may deal, and dealing is not an advance bypass.
+        assert.match(cardPhone(captain), /data-action="table-deal"/);
+        for (const key of g.others) assert.doesNotMatch(cardPhone(await g.state(key)), /data-action="table-deal"/);
+        const table = captain.cardTable;
+        assert.equal((await g.call(g.path + '/card-table', g.captain, {game:captain.game, gameId:table.gameId, turnId:table.turnId,
+          revision:table.revision, actionId:'captain-deal', type:'deal'})).status, 204);
+        captain = await g.state(g.captain);
+        assert.equal(captain.cardTable.phase, 'playing');
+      }
       let actions = 0;
       while (captain.phase !== 'finished') {
         const seats = await Promise.all(g.keys.map(key => g.state(key)));

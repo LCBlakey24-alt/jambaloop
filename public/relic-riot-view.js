@@ -35,6 +35,7 @@ function deltas(table, id) {
   for (const effect of (event.effects ?? []).filter(item => item.playerId === id)) {
     if (effect.guarded) parts.push('<b class="rr-delta rr-delta-block">BLOCKED</b>');
     if (effect.blocked) parts.push(`<b class="rr-delta rr-delta-block">◇ −${effect.blocked}</b>`);
+    if (effect.openingPrevented) parts.push(`<b class="rr-delta rr-delta-block">SAFE ${effect.openingPrevented}</b>`);
     if (effect.damage) parts.push(`<b class="rr-delta rr-delta-hit">♥ −${effect.damage}</b>`);
     if (effect.shieldLost) parts.push(`<b class="rr-delta rr-delta-block">◇ −${effect.shieldLost}</b>`);
     if (effect.discarded) parts.push(`<b class="rr-delta rr-delta-hit">▤ −${effect.discarded}</b>`);
@@ -43,6 +44,25 @@ function deltas(table, id) {
     if (effect.guardGained) parts.push('<b class="rr-delta rr-delta-good">GUARD UP</b>');
   }
   return parts.join('');
+}
+/** What the latest play or storm did to the phone's own character, in plain words. Settled results only. */
+export function ownImpact(event, id) {
+  if (!event || !['played', 'storm'].includes(event.type)) return null;
+  const parts = [];
+  let kind = '';
+  for (const effect of (event.effects ?? []).filter(item => item.playerId === id)) {
+    if (effect.guarded) { parts.push('Your guard blocked the whole hit'); kind ||= 'block'; }
+    if (effect.blocked) { parts.push(`Your shield blocked ${effect.blocked}`); kind ||= 'block'; }
+    if (effect.openingPrevented) { parts.push(`First-lap protection stopped ${effect.openingPrevented}`); kind ||= 'block'; }
+    if (effect.damage) { parts.push(`You lost ${effect.damage} health`); kind = 'hit'; }
+    if (effect.shieldLost) { parts.push(`You lost ${effect.shieldLost} shield`); kind ||= 'hit'; }
+    if (effect.discarded) { parts.push(`You lost ${plural(effect.discarded, 'card')}`); kind ||= 'hit'; }
+    if (event.playerId !== id) {
+      if (effect.healed) { parts.push(`You healed ${effect.healed}`); kind ||= 'good'; }
+      if (effect.shieldGained) { parts.push(`You gained ${effect.shieldGained} shield`); kind ||= 'good'; }
+    }
+  }
+  return parts.length ? {kind, text:parts.join(' · ')} : null;
 }
 const stormLine = table => table.stormDamage ? `STORM · ${table.stormDamage} damage to everyone each lap, and rising`
   : `Storm begins at lap ${table.stormStartsRound}`;
@@ -171,7 +191,7 @@ function phoneView(state, {escape, pending, selection}) {
     for (let index = from; index !== to; index = (index + 1) % order.length) if (!order[index].eliminated) count++;
     return count;
   })() : 0;
-  const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING'}</p>
+  const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING FOR YOUR TURN'}</p>
     <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : `${escape(active?.name ?? 'The next player')} is playing`}</h1>
     <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div></div>`;
   const hint = own && table.firstTurn && !selected ? '<p class="rr-hint">Tap a card to read it, then play it. <b>↻</b> means go again: up to 3 cards a turn.</p>' : '';
@@ -187,7 +207,9 @@ function phoneView(state, {escape, pending, selection}) {
     body = `<div class="rr-hand-heading"><h2>Your cards <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
       <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape)}</button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
   }
-  return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${body}
+  const impact = me && ownImpact(table.latestEvent, me.id);
+  const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
+  return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
     <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
     <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn` : stormLine(table))}</p></div>`;
 }
@@ -198,7 +220,7 @@ export function relicRiotView(state, options = {}) {
   const finished = table.phase === 'finished', picking = table.phase === 'picking';
   const reconnect = host && table.phase === 'playing' && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
   return `<section class="game-panel ct-stage rr-stage ${host ? 'ct-tv rr-tv' : 'ct-phone'} ct-relic" data-card-game="${state.game}" data-card-game-id="${escape(table.gameId)}" data-card-turn-id="${escape(table.turnId)}" data-card-revision="${table.revision}" data-card-phase="${escape(table.phase)}" data-seat-count="${table.players.length}" aria-label="Relic Riot card battle">
-    <header class="ct-stage-heading"><span class="ct-wordmark">Relic Riot<i aria-hidden="true">✧</i></span><span>${finished ? 'FINAL RESULT' : picking ? 'PICK YOUR CHARACTER' : `LAP ${table.round}`}</span></header>
+    ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">Relic Riot<i aria-hidden="true">✧</i></span><span>${finished ? 'FINAL RESULT' : picking ? 'PICK YOUR CHARACTER' : `LAP ${table.round}`}</span></header>` : ''}
     ${finished ? finaleView(state, options) : picking ? pickView(state, options) : host ? tvArena(table, escape) + reconnect : phoneView(state, options)}
   </section>`;
 }

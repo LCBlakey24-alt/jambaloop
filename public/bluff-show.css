@@ -183,8 +183,9 @@
   .host-screen .bluff-show-titles strong {font-size:clamp(16px,2.7dvh,30px);line-height:1.15;overflow-wrap:anywhere;}
   .host-screen .bluff-show-titles small {font-size:clamp(13px,1.9dvh,20px);}
 }
-/* On a 720p TV the winner's headline keeps to two lines, so the titles and replay buttons fit above the game-night strip. */
-@media (min-width:1000px) and (min-height:560px) and (max-height:820px) {
+/* On a 720p TV the winner's headline keeps to two lines, so the titles and replay buttons fit above the game-night strip.
+   (5 December 2026: at 1080p too, where a shared win with long names put the buttons 26px past the panel.) */
+@media (min-width:1000px) and (min-height:560px) {
   .game.host-screen[data-phase="finished"] .results .bluff-show-finale h1 {font-size:clamp(26px,4.6vh,60px);}
 }
 /* 5 December 2026. The standings span twelve grid rows beside the winner, and the row gaps between the empty
@@ -194,4 +195,8 @@
   .game.host-screen[data-phase="finished"] .results.bluff-game { row-gap:0; }
   .game.host-screen[data-phase="finished"] .results.bluff-game > header,
   .game.host-screen[data-phase="finished"] .results.bluff-game .bluff-show-finale > :not(.ranking) { margin-block-end:clamp(6px,1.4dvh,16px); }
+}
+/* A shared win with long names wraps both titles to three lines: on a short TV their names are a little smaller. */
+@media (min-width:1000px) and (min-height:560px) and (max-height:820px) {
+  .game.host-screen[data-phase="finished"] .bluff-show-titles strong { font-size:clamp(16px,2.3dvh,30px); }
 }

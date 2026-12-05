@@ -61,7 +61,7 @@ html #app .game.player-only[data-mode="punchline"] :is(.party-vote-button, .punc
    "Open voting" against the bottom edge and the panel's own bottom off the screen (30px). The wall of who has
    written gets shorter there; every face and name stays. */
 @media (min-width: 900px) and (max-height: 800px) {
-  body.playing .host-screen:is([data-mode="punchline"], [data-mode="cards"])[data-phase="party-write"] .answer-wall ul.face-wall { height: clamp(64px, 11dvh, 130px); }
+  body.playing .host-screen:is([data-mode="punchline"], [data-mode="cards"])[data-phase="party-write"] .answer-wall ul.face-wall { height: clamp(56px, 9.5dvh, 130px); }
   body.playing .host-screen:is([data-mode="punchline"], [data-mode="cards"])[data-phase="party-write"] .answer-wall { margin-block: clamp(4px, 1vh, 10px); }
   /* The initial sits above the name strip rather than behind it. */
   body.playing .host-screen:is([data-mode="punchline"], [data-mode="cards"])[data-phase="party-write"] .answer-wall ul.face-wall > li > .avatar-initial:not([data-room-avatar]) {

@@ -235,3 +235,11 @@
   body.playing .immersive .so-close-broadcast .ruler-label-space { height: calc(var(--ruler-lanes, 3) * 24px + 6px); margin-top: 6px; }
   body.playing .immersive .so-close-broadcast .ruler-label { top: calc(var(--lane) * 24px); }
 }
+/* 5 December 2026 screen review: on a 720p TV a three-line question pushed the question panel 8px to 25px past the
+   screen (Knockout, Wheel, Dice), cutting the host's buttons and putting the timer over the answers. On a short
+   TV the question and the answer tiles are a little smaller; 1080p is unchanged. */
+@media (min-width: 761px) and (min-height: 560px) and (max-height: 800px) {
+  body.playing .immersive .question-panel h2 { font-size: clamp(28px, 5.6dvh, 86px); margin-block: clamp(8px, 1.8dvh, 34px); }
+  body.playing .immersive .question-panel .answer,
+  body.playing .immersive[data-mode] .question-panel .answers:not(.binary-answers) .answer { min-height: clamp(60px, 11dvh, 170px); }
+}

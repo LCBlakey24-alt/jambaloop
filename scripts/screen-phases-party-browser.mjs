@@ -414,7 +414,8 @@ async function capture(page, name, kind, phase) {
 // halfway through its own animation (fully shown), measured against the edges of the screen and photographed.
 const pills = new Set();
 const insideScreen = () => (root, step) => {
-  const target = step ? root.querySelector(`.sting-card[data-step="${step}"]`) : root.querySelector('.phase-round');
+  // The opening title is one card (main since 3 December); older builds stepped through three.
+  const target = step ? root.querySelector(`.sting-card[data-step="${step}"]`) ?? (step === 1 ? root.querySelector('.sting-card') : null) : root.querySelector('.phase-round');
   if (!target) return { missing: true };
   // The backdrop and bars are held at their own halfway point, the chosen card at its halfway point (fully
   // shown), and the other cards at their start (not yet shown).
@@ -435,9 +436,9 @@ const insideScreen = () => (root, step) => {
   return { out, text: target.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) };
 };
 async function checkIntro(page, name) {
-  const sting = await page.waitForSelector('.show-sting[data-layout]', { timeout: 6000 }).catch(() => null);
+  const sting = await page.waitForSelector('.show-sting', { timeout: 6000 }).catch(() => null);
   if (!sting) return record(name, 'error', 'no title cards appeared when the game started');
-  const layout = await sting.getAttribute('data-layout').catch(() => 'gone');
+  const layout = await sting.evaluate(node => node.dataset.layout || node.dataset.kind || 'title').catch(() => 'gone');
   for (const step of [1, 2, 3]) {
     const report = await page.evaluate(([measure, step]) => { const root = document.querySelector('.show-sting'); return root ? new Function('return ' + measure)()(root, step) : { missing: true }; }, [insideScreen().toString(), step]);
     // The cards step aside the moment the game moves on; a card that had already gone is not a layout problem.

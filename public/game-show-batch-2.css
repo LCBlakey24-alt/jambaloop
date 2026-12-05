@@ -291,10 +291,8 @@
 /* 5 December 2026 screen review: a Board Race question on a 720p TV stacked the turn line, the roll card and the
    points above a three-line question, so Pause timer and Reveal answer were cut off at the bottom and the answer
    count sat over the answers (57px to 61px too tall; 13px to 17px at 1080p). The roll card now sits at the right
-   of the turn line, and on a short TV the answer cards are a little shorter. */
+   of the turn line (and on a short TV every question game's answer tiles are a little shorter: tv-immersive.css). */
 @media (min-width: 761px) and (min-height: 560px) {
   body.playing .immersive[data-mode="board"] .question-panel > .roll-recap { position: absolute; top: clamp(12px, 4.8dvh, 52px); right: clamp(16px, 2.9vw, 56px); margin: 0; z-index: 1; }
 }
-@media (min-width: 761px) and (min-height: 560px) and (max-height: 800px) {
-  body.playing .immersive[data-mode="board"] .question-panel .answer { min-height: clamp(60px, 11dvh, 170px); }
-}
+

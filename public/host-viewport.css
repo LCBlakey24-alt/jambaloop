@@ -387,6 +387,9 @@
   .game.host-screen[data-phase="finished"] .results:has(> .board-teams) > .results-winner-banner { display: none; }
   /* Power-ups left unused once the race is over no longer matter; the phones' results still list them. */
   .game.host-screen[data-phase="finished"] .results > .board-teams .team-powers { display: none; }
+  /* Board Race: individual scores follow the team's, so the note on breaking level individual scores gives way to
+     the team cards (it stays on the phones). */
+  body.playing .game.host-screen[data-phase="finished"] .results:has(> .board-teams) > p.status { display: none; }
 }
 @media (min-width: 1000px) and (min-height: 560px) and (max-height: 800px) {
   body.playing .game.host-screen[data-phase="finished"] .results > h1 { font-size: clamp(2rem, 6dvh, 3.4rem); margin-block: 0 .2em; }

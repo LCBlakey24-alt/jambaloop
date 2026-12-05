@@ -101,6 +101,9 @@ test('on a finale the TV host bar makes room instead of covering the winner', ()
   assert.ok(cssRules(read('public/tv-immersive.css')).some(rule => /\[data-phase="finished"\] > \.game-top > \.screen-identity/.test(rule.selector) && declaration(rule, 'display') === 'none'));
   // Spot the Bluff: no row gaps between the empty rows the standings span, so the final panel fits the TV.
   assert.ok(cssRules(read('public/bluff-show.css')).some(rule => rule.selector.includes('.results.bluff-game') && declaration(rule, 'row-gap') === '0'));
+  // A shared win: the two-line headline holds at 1080p as well, so the buttons stay inside the panel.
+  const headline = cssRules(read('public/bluff-show.css')).find(rule => rule.selector.endsWith('.bluff-show-finale h1') && /clamp\(26px/.test(declaration(rule, 'font-size') ?? ''));
+  assert.doesNotMatch(headline.media, /max-height/);
   // The slide is motion: it only runs when motion is allowed.
   const slide = cssRules(read('public/tv-immersive.css')).filter(rule => /\[data-phase="finished"\]/.test(rule.selector) && declaration(rule, 'transition'));
   assert.ok(slide.length && slide.every(rule => /prefers-reduced-motion:\s*no-preference/.test(rule.media)));
@@ -110,7 +113,7 @@ test('on a finale the TV host bar makes room instead of covering the winner', ()
 test('Punchline writing on a 720p TV: the wall of writers gets shorter so the panel fits', () => {
   const rules = cssRules(read('public/punchline-show.css')).filter(rule => /max-height:\s*800px/.test(rule.media) && /party-write/.test(rule.selector));
   const wall = rules.find(rule => rule.selector.endsWith('ul.face-wall'));
-  assert.match(declaration(wall, 'height'), /^clamp\(64px/);
+  assert.match(declaration(wall, 'height'), /^clamp\(56px/);
 });
 
 test('Rare Find reveal and Debate finale: TV lists use the room they have instead of a fixed cap', () => {
@@ -138,6 +141,11 @@ test('Question games: readable TV reveals, thumb-sized source links and finales 
   assert.ok(board.some(rule => rule.selector.endsWith('.question-panel > .roll-recap') && declaration(rule, 'position') === 'absolute'), 'the roll card shares the turn line');
   assert.ok(board.some(rule => rule.selector === '.game.player-only .board-teams.many-teams .power-chip' && declaration(rule, 'font-size') === '11px'));
   assert.match(read('public/live-art/controller.css'), /\.race-driver-view\) \.race-power small \{ font-size: 11px;/);
+  // A three-line question on a 720p TV: smaller question and answer tiles there only.
+  const shortTv = cssRules(read('public/tv-immersive.css')).filter(rule => /max-height:\s*800px/.test(rule.media));
+  assert.ok(shortTv.some(rule => rule.selector.endsWith('.question-panel h2') && /5\.6dvh/.test(declaration(rule, 'font-size'))));
+  assert.ok(shortTv.some(rule => rule.selector.includes('.question-panel .answer') && /11dvh/.test(declaration(rule, 'min-height'))));
+  assert.ok(finale.some(rule => rule.selector.includes(':has(> .board-teams) > p.status') && declaration(rule, 'display') === 'none'));
 });
 
 test('Bloodmoon village: the ring stays inside the map and the fire count is one compact line', () => {

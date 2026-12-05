@@ -48,10 +48,15 @@ function magnifier(party, { escape }) {
   const c0 = Math.min(Math.max(centre[0] - ZOOM, 0), SHADE_COLUMNS - (ZOOM * 2 + 1));
   const r0 = Math.min(Math.max(centre[1] - ZOOM, 0), SHADE_ROWS - (ZOOM * 2 + 1));
   const size = ZOOM * 2 + 1;
+  // A 320px phone has room for 5 finger-sized squares across, not 7: there it shows the 5x5 patch around the
+  // tap (always inside the 7x7 one) and hides the rest (shade.css, 5 December 2026).
+  const c1 = Math.min(Math.max(centre[0] - ZOOM + 1, 0), SHADE_COLUMNS - (size - 2));
+  const r1 = Math.min(Math.max(centre[1] - ZOOM + 1, 0), SHADE_ROWS - (size - 2));
+  const outer = (value, start) => value < start || value > start + size - 3;
   return `<div class="shade-zoom" style="--cols:${size}">${range(size).map(dr => range(size).map(dc => {
       const c = c0 + dc; const r = r0 + dr;
       const taken = mine.some(square => same(square, [c, r]));
-      return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${same(picked, [c, r]) ? 'is-picked' : ''}${taken ? ' is-mine' : ''}" ${taken ? 'disabled' : ''} style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
+      return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${same(picked, [c, r]) ? 'is-picked' : ''}${taken ? ' is-mine' : ''}${outer(c, c1) || outer(r, r1) ? ' is-outer' : ''}" ${taken ? 'disabled' : ''} style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
     }).join('')).join('')}</div>
     <div class="shade-actions"><button type="button" class="button outline" data-action="shade-back">‹ Whole board</button>
       <button type="button" class="button primary" data-action="shade-place" ${picked ? '' : 'disabled'}>${picked ? `Place guess on ${shadeName(...picked)}` : 'Tap a square'}</button></div>`;

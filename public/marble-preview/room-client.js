@@ -24,6 +24,8 @@ let pollTimer;
 let epoch = 0;
 let pending = new Set();
 let goHome = false;
+// End a heat mid-race: the first tap arms the button for this heat, the second ends it (no pop-up, no paging).
+let endArmed;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let scene;
 let sceneKey = '';
@@ -325,7 +327,9 @@ function render(next) {
   $('rematch').disabled = pending.has('rematch');
   $('exit').disabled = pending.has('exit');
   $('rematch').hidden = !next.canControl || !finished;
-  $('exit').hidden = !next.canControl || racing;
+  if (endArmed !== undefined && (endArmed !== next.heat || !racing)) endArmed = undefined;
+  $('exit').hidden = !next.canControl || racing && !next.canEndEarly;
+  text($('exit'), racing ? endArmed === next.heat ? 'Tap again to end the race' : 'End race early' : 'Back to games night');
   // Two polls (or an action and its follow-up poll) can carry the same physics
   // sample. Keep the phone controls live without restarting the GPU interpolation.
   const newFrame = reset || next.elapsed !== previousElapsed || next.racers.some((row, index) => {
@@ -463,7 +467,16 @@ function bindPager(back, forward, change) {
 }
 bindPager('rank-prev', 'rank-next', step => { rankPage += step; render(current); });
 bindPager('previous-picks', 'next-picks', step => { pickPage += step; showPicks(current); });
-for (const name of ['start','rematch','exit']) $(name).onclick = () => action(name);
+for (const name of ['start','rematch']) $(name).onclick = () => action(name);
+$('exit').onclick = () => {
+  if (current?.phase === 'racing' && endArmed !== current.heat) { endArmed = current.heat; render(current); return; }
+  endArmed = undefined;
+  if (current?.phase === 'racing') return perform('exit', async () => {
+    await request('/' + session.code + '/end-game', {game:ordinary?.game ?? current.game, confirm:true});
+    return normalLobby();
+  });
+  action('exit');
+};
 for (const name of ['boost','jump']) $(name).onclick = () => {
   const driver = current?.racers.find(r => r.id === current.own);
   if (driver) action(name, {remaining: name === 'boost' ? driver.boostsLeft : driver.jumpsLeft});

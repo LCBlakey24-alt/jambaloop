@@ -347,7 +347,7 @@ app.use('/api/rooms/:code', (req, res, next) => {
     touchPlayer(room, key);
     if (passCaptainIfAway(room)) publish(room);
   }
-  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve'].includes(req.path)) {
+  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve','/end-game'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
   }
   next();
@@ -516,6 +516,7 @@ app.post('/api/rooms/:code/marble/enter', (req,res) => {
     resetGame(room, room.settings);
   }
   room.marble = newMarbleRoom((room.lastMarbleHeat ?? 0) + 1);
+  room.endedEarly = undefined;
   room.lobbyVersion++;
   publish(room);
   return sendMarble(room,key,res);
@@ -685,6 +686,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     out: room.mode === 'wayoff' && player && held(player).lives !== undefined ? held(player).lives === 0 : undefined,
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
     picker: phase === 'lobby' && !waiting && room.picker ? { ...room.picker } : undefined,
+    // The lobby after a game was ended early: every screen says so (no points were given for it).
+    endedEarly: phase === 'lobby' && !waiting && !room.marble && room.endedEarly ? { mode: room.endedEarly.mode } : undefined,
     welcome: phase === 'lobby' && !waiting ? room.welcome : undefined,
     // The waiting room before "Start the party": join, but no carousel yet.
     gathering: phase === 'lobby' && !waiting && room.picker && room.gathering ? true : undefined,
@@ -1515,6 +1518,7 @@ function startRace(room) {
 }
 
 function startGame(room) {
+  room.endedEarly = undefined;
   // The first quiz is selected only after everyone has joined and supplied
   // their previous question history, not when the TV room is first created.
   if (fixedQuestionModes.includes(room.mode) && !room.customQuiz && !room.privateQuestions) {
@@ -2129,6 +2133,39 @@ app.post('/api/rooms/:code/captain', (req, res) => {
   if (!next) return res.status(400).json({ error: 'Choose a player in the room.' });
   if (room.captain === next[0]) return res.sendStatus(204);
   setCaptain(room, next[0], 'tv');
+  publish(room);
+  res.sendStatus(204);
+});
+
+// End game early (owner, 5 December 2026). The TV, or the captain while the TV is gone, ends the game in play
+// and the room goes back to the lobby's game carousel on the same game. The game never reaches its results, so
+// no Game Night points are recorded for it, and the room is reset before anything is sent: no role, hand,
+// answer or ballot is ever revealed. It works the same for every mode, Marble Race included. A second press
+// (the game number has already moved on) is ignored, like a double Next.
+app.post('/api/rooms/:code/end-game', (req, res) => {
+  const { room, key } = res.locals;
+  if (key !== room.host && !captainCovers(room, key)) return res.status(403).json({ error: 'Only the TV host can end the game early.' });
+  if (req.body?.game !== room.game) return res.sendStatus(204);
+  if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm that the game should end now, with no points.' });
+  if (room.marble) {
+    room.lastMarbleHeat = room.marble.heat;
+    delete room.marble;
+    room.lobbyVersion++;
+    room.endedEarly = { game: room.game, mode: 'marble' };
+    publish(room);
+    return res.sendStatus(204);
+  }
+  if (room.phase === 'lobby') return res.status(409).json({ error: 'No game is in play.' });
+  if (room.phase === 'finished') return res.status(409).json({ error: 'This game has already finished.' });
+  const mode = room.mode;
+  stopDeadline(room);
+  for (const timer of [room.timer, room.autoTimer, room.forkTimer]) clearTimeout(timer);
+  room.timer = room.autoTimer = room.forkTimer = undefined;
+  clearEstimateTimers(room);
+  room.endedEarly = { game: room.game, mode };
+  room.game++;
+  resetGame(room, room.settings);
+  room.picker = { mode, version: 0 };
   publish(room);
   res.sendStatus(204);
 });

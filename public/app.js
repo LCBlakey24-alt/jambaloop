@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {captainCoverView, captainNoticeView, roomToolsView} from './captain-cover-view.js';
+import {captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -152,6 +152,9 @@ let coverConfirm;
 // The TV's room tools panel (captain and end game) is open; the new-captain notice this phone has dismissed.
 let roomToolsOpen = false;
 let captainNoticeSeen;
+// End game early: the first tap asks again on the same panel, for this game only.
+let endConfirm;
+const endConfirming = s => endConfirm?.session === session && endConfirm.game === s.game;
 const captainNoticeKey = s => s.code + '/' + s.captainNotice?.version;
 const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
   && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
@@ -1673,9 +1676,10 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape }) : ''}
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
+    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) : ''}
     ${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}
-    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -3439,6 +3443,17 @@ document.addEventListener('click', async event => {
     } else if (action === 'choose-game') {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
+      await refresh();
+    } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
+      endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;
+      render(state);
+      app.querySelector(endConfirm ? '[data-action="end-game-cancel"]' : '[data-action="end-game-ask"]')?.focus({ preventScroll: true });
+    } else if (action === 'end-game-confirm') {
+      if (!endConfirming(state)) return;
+      const game = state.game;
+      endConfirm = undefined;
+      roomToolsOpen = false;
+      await api('/' + current.code + '/end-game', { game, confirm: true });
       await refresh();
     } else if (action === 'room-tools') {
       roomToolsOpen = !roomToolsOpen;

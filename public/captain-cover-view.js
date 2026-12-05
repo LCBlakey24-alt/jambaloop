@@ -36,6 +36,35 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
 
 const lowerFirst = text => String(text).charAt(0).toLowerCase() + String(text).slice(1);
 
+const inPlay = state => Boolean(state) && !['lobby', 'finished', 'waiting'].includes(state.phase);
+
+/**
+ * End game early: the TV's control (in its room tools), or the captain's while the TV is gone. The first tap
+ * asks once more on the same panel; only the second sends the request (owner, 5 December 2026).
+ */
+export function endGameView(state, { escape, confirming = false, marble = false } = {}) {
+  if (!marble && !inPlay(state)) return '';
+  if (!confirming) return `<div class="end-game-row"><button type="button" class="button outline small end-game-open" data-action="end-game-ask">End game early</button></div>`;
+  return `<div class="end-game-confirm" role="alertdialog" aria-label="End the game early">
+    <p><strong>End this game now?</strong> Everyone goes back to the lobby. No Game Night points are given for it, and nothing secret is shown.</p>
+    <div class="end-game-actions"><button type="button" class="button primary" data-action="end-game-confirm">End the game</button>
+    <button type="button" class="button outline" data-action="end-game-cancel">Keep playing</button></div></div>`;
+}
+
+/** The captain's phone while the TV is gone: the end-game control, on its own panel when there is no step to cover. */
+export function captainEndGameView(state, { escape, confirming = false } = {}) {
+  if (!state?.tvGone || !inPlay(state)) return '';
+  return `<section class="captain-cover captain-end-game" role="region" aria-label="End the game early">
+    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> You can end this game for the room.</p>'}
+    ${endGameView(state, { escape, confirming })}</section>`;
+}
+
+/** The lobby after a game was ended early. */
+export function endedEarlyView(state, { escape, modeName = mode => mode }) {
+  if (!state?.endedEarly) return '';
+  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} was ended early. No Game Night points were given for it.</p>`;
+}
+
 /** The new captain's short notice, shown once on their phone after the role has moved to them. */
 export function captainNoticeView(state, { escape }) {
   const notice = state?.captainNotice;

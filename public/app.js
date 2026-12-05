@@ -40,7 +40,7 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
@@ -2023,6 +2023,11 @@ function receive(next, current) {
   if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
+  // The room is back after a "not found": the saved seat is an ordinary recent room again.
+  if (!current.host && next.player && current.missingSince !== undefined) {
+    delete current.missingSince;
+    rememberPlayer({ ...current, missingSince: undefined });
+  }
   if (!current.host && next.player && (current.name !== next.player.name || current.mode !== next.mode)) {
     Object.assign(current, { name: next.player.name, mode: next.mode });
     rememberPlayer(current);
@@ -2436,7 +2441,8 @@ function connectionError(error, current) {
     return;
   }
   if ([403, 404].includes(error.status)) {
-    if (!current.host) forgetPlayer(current.code);
+    // Room not found: keep the saved seat for the TV's 20-minute restore window. A refused key is forgotten.
+    if (!current.host) error.status === 404 ? keepPlayerAfterMissing(current.code) : forgetPlayer(current.code);
     leave();
     openDialog(current.host ? 'host' : 'join', current.code);
     content.querySelector('.error').textContent = error.message;

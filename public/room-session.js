@@ -144,6 +144,20 @@ export function forgetPlayer(code) {
   write(recentRooms().filter(item => item.code !== code));
 }
 
+// A phone told "room not found" keeps its saved seat for 20 minutes (owner, 5 December 2026), the same time a
+// TV's sealed copy can bring the room back after a restart (KEEP_MAX_AGE_MS in room-handover.js). Scanning the
+// code again or "Resume a recent room" then returns to the same seat once the TV has restored the room, instead
+// of finding the nickname taken. The 20 minutes count from the first "not found"; a later one does not extend it.
+export const missingRoomSeatMs = 20 * 60 * 1000;
+export function keepPlayerAfterMissing(code, now = Date.now()) {
+  const records = recentRooms();
+  const record = records.find(item => item.code === code);
+  if (!record) return;
+  record.missingSince ??= now;
+  record.expires = Math.min(record.expires, record.missingSince + missingRoomSeatMs);
+  write(records);
+}
+
 // A join can reach the room while its reply is lost on the way back (a phone between Wi-Fi and mobile data).
 // Each join carries a random id, the same one while this page keeps trying the same name in the same room,
 // so the room sees a second try as the same join and gives back the seat it already made, instead of

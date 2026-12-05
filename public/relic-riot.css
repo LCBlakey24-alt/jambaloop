@@ -91,6 +91,7 @@
 .ct-phone .rr-pick-copy strong {font-size:15px}.ct-phone .rr-pick-copy small {font-size:11.5px}
 .ct-phone .rr-pick.is-mine {border-color:var(--rr-colour);background:#3a3044;box-shadow:0 0 0 2px var(--rr-colour)}
 .ct-phone .rr-pick:disabled {opacity:.45;cursor:default}
+@media (max-width:380px){.ct-phone .rr-pick {grid-template-areas:"art owner" "copy copy";gap:5px 6px}.ct-phone .rr-pick .rr-portrait {width:36px;height:36px}.ct-phone .rr-pick-copy strong {overflow-wrap:break-word}}
 .rr-pick-own {display:flex;gap:10px;padding:10px;border-radius:14px;background:var(--rr-panel);border:2px solid var(--rr-colour);font-size:14px;line-height:1.3}
 .rr-pick-own ul {display:grid;gap:3px;margin:6px 0!important}.rr-pick-own small {color:#cfc6b6}
 .rr-phone {flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;padding:10px;overflow:auto}
@@ -114,7 +115,8 @@
 .rr-people {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .rr-people[data-count="1"] {grid-template-columns:1fr}
 .rr-person {display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 8px;border-radius:12px;border:2px solid var(--rr-line);background:var(--rr-panel);color:inherit;text-align:left;min-width:0}
-.rr-person span {display:grid;min-width:0}.rr-person strong {font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr-person small {font-size:12px;color:#d8cfbf;white-space:nowrap}
+.rr-person span {display:grid;min-width:0}.rr-person strong {font-size:15px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr-person small {font-size:12px;color:#d8cfbf;white-space:normal;line-height:1.2}
+@media (max-width:360px){.rr-person {gap:6px;padding:6px}.rr-person .rr-portrait {width:28px;height:28px;flex:none}}
 .rr-person[aria-pressed="true"] {border-color:var(--rr-hit);background:#4a2c33;box-shadow:0 0 0 2px var(--rr-hit)}
 .rr-friends .rr-person {border-color:#9fe3b455}.rr-friends .rr-person[aria-pressed="true"] {border-color:var(--rr-good);background:#27402f;box-shadow:0 0 0 2px var(--rr-good)}
 .rr-chosen-actions {display:grid;gap:7px}
@@ -152,6 +154,7 @@
 .rr-tv .rr-finale>.rr-results {grid-column:1/-1;grid-row:2}
 .rr-tv .rr-finale>.ct-replay,.rr-tv .rr-finale>.ct-wait {grid-column:2;grid-row:1;align-self:end;justify-content:flex-end;max-width:52vw}
 .rr-tv .rr-result-side.is-winner {padding:4px 6px}
+.rr-tv .rr-results:is([data-count="5"],[data-count="6"]) .rr-result-list {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(3,auto)}
 /* A big table's six rows a column, plus the replay buttons, fit a 720p TV. */
 .rr-tv .rr-results:is([data-count="7"],[data-count="8"],[data-count="9"],[data-count="10"],[data-count="11"],[data-count="12"]) li {padding:clamp(2px,.45vh,6px) 12px;font-size:clamp(13px,2.05vh,24px)}
 .rr-tv .rr-results:is([data-count="7"],[data-count="8"],[data-count="9"],[data-count="10"],[data-count="11"],[data-count="12"]) li .rr-portrait {width:clamp(24px,4vh,44px);height:clamp(24px,4vh,44px)}

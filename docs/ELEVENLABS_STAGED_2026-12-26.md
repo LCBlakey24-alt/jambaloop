@@ -1,5 +1,7 @@
 # Staged ElevenLabs batch for 26 December 2026 (NOT RECORDED)
 
+**Later creator instruction, 1 December 2026:** the owner has explicitly asked to add more audio now and use the remaining included credit efficiently. This supersedes the earlier reserve-only instruction below; it does not authorise buying extra credits or changing the plan. [The current priority/access record](AUDIO_PRIORITY_PLAN_2026-12-01E.md) prepares complete small After Hours host-call pools. The older 577-credit figure is historical until a fresh allowance check succeeds. No lines are promoted merely because they are approved: an actual MP3, exact captions, mastering and passing integration checks are still required. The rest of this document describes the larger, still-unrecorded reset batch.
+
 **Status: NOT RECORDED.** Everything here is script data, written and reviewed on 1 December 2026 on the local branch `work/voice-b`. There is no audio for any of it. Nothing at runtime loads `public/host-calls-staged-2026-12-26.js`, and `test/voice-batch-b.test.js` fails if a staged line reaches a live pool without its mp3 and caption timings.
 
 **Why it waits:** the Creator allowance (127,048 credits a month) resets on **26 December 2026 at 08:47 UTC**. After [batch B](ELEVENLABS_BATCH_2026-12-01B.md) about 577 credits are left, kept for retakes after the owner listens.

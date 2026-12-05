@@ -1,11 +1,18 @@
 // The television presents the shared board. Each phone's topic menu is local:
 // only committing a tile or an answer sends a request to the room.
+import { categories } from './game-config.js';
 import { face } from './player-face.js';
 import { replayButtons } from './game-night.js';
 
 let lastMenu;
 const score = number => (number ?? 0).toLocaleString('en-GB');
 const letters = ['A', 'B', 'C', 'D'];
+const topicIcons = new Map(categories.map(([id, , , icon]) => [id, icon]));
+
+function topicMark(category) {
+  const icon = topicIcons.get(category) ?? 'layout-grid';
+  return `<i class="gg-topic-mark" aria-hidden="true" style="--gg-topic-icon:url('/icons/${icon}.svg')"></i>`;
+}
 
 function currentMenu(state) {
   const key = [state.code, state.game, state.party.turn, state.player?.id].join('/');
@@ -26,7 +33,7 @@ function header(state, host) {
 
 function board(party, escape) {
   return `<table class="gg-board" data-gg-board aria-label="Grid Gambit board, six topics and six point values">
-    <thead><tr><th scope="col" class="gg-axis">Level</th>${party.board.map(column => `<th scope="col">${escape(column.name)}</th>`).join('')}</tr></thead>
+    <thead><tr><th scope="col" class="gg-axis">Level</th>${party.board.map(column => `<th scope="col"><span class="gg-column-label">${topicMark(column.category)}<span>${escape(column.name)}</span></span></th>`).join('')}</tr></thead>
     <tbody>${party.board[0].tiles.map((first, index) => `<tr><th scope="row" class="gg-axis"><span class="sr-only">Level </span>${first.level}</th>${party.board.map(column => {
       const tile = column.tiles[index];
       return `<td data-gg-tile="${escape(tile.id)}"${tile.used ? ' data-gg-used' : ''}>
@@ -50,16 +57,16 @@ function phoneBoard(state, escape, pending) {
   if (!selected) menu.topic = null;
   return `<div class="gg-menu" data-gg-menu data-gg-menu-key="${escape(menu.key)}">
     <section data-gg-topics${selected ? ' hidden' : ''}>
-      <h1>Your move</h1><p class="gg-instruction">Choose a topic.</p>
+      <div class="gg-turn-call"><h1>Your move</h1><p class="gg-instruction">Choose a topic.</p></div>
       <div class="gg-picks">${party.board.map((column,index) => {
         const left = column.tiles.filter(tile=>!tile.used).length;
         return `<button type="button" class="gg-choice gg-topic" data-action="grid-topic" data-gg-topic="${index}"${!left || pending ? ' disabled' : ''}>
-          <strong>${escape(column.name)}</strong><small>${left ? left+' left' : 'Cleared'}</small></button>`;
+          ${topicMark(column.category)}<strong>${escape(column.name)}</strong><small>${left ? left+' left' : 'Cleared'}</small></button>`;
       }).join('')}</div>
     </section>
     ${party.board.map((column,index) => `<section data-gg-levels="${index}"${!selected || index !== columnIndex ? ' hidden' : ''}>
       <button type="button" class="gg-back" data-action="grid-topics-back" data-gg-topics-back>‹ Topics</button>
-      <h1 tabindex="-1">${escape(column.name)}</h1><p class="gg-instruction">Choose a value. Higher levels are harder.</p>
+      <h1 class="gg-level-heading" tabindex="-1">${topicMark(column.category)}${escape(column.name)}</h1><p class="gg-instruction">Choose a value. Higher levels are harder.</p>
       <div class="gg-picks">${column.tiles.map(tile=>`<button type="button" class="gg-choice gg-value" data-action="grid-pick" data-gg-tile="${escape(tile.id)}" ${tile.used ? 'data-gg-used disabled' : pending ? 'disabled' : ''}>
         <small>Level ${tile.level}</small><strong>${tile.used ? 'Used' : score(tile.points)}</strong></button>`).join('')}</div>
     </section>`).join('')}
@@ -90,7 +97,7 @@ export function handleGridGambitTopic(button) {
 function ticket(selected, escape) {
   if (!selected) return '';
   return `<div class="gg-ticket" aria-label="${escape(selected.name)}, level ${selected.level}, ${selected.points} points">
-    <span>${escape(selected.name)}</span><small>Level ${selected.level}</small><strong>${score(selected.points)} <i>pts</i></strong></div>`;
+    ${topicMark(selected.category)}<span>${escape(selected.name)}</span><small>Level ${selected.level}</small><strong>${score(selected.points)} <i>pts</i></strong></div>`;
 }
 
 function choices(party, active, reveal, escape, pending) {

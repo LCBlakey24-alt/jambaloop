@@ -1,48 +1,37 @@
-# Jambaloop party welcome film
+# Jambaloop games night guide
 
-The completed **59-second welcome** matches the newer illustrated game films and reuses the existing Max/Poppy recording, Jambaloop logo, show artwork, typefaces, lobby music and sound effects. No new voice-generation request is needed.
+The 79-second animated guide follows one group from hosting on a TV to keeping the same phones connected for another game. The opening uses the official transparent Jambaloop wordmark, the Fire TV ribbons and the illustrated covers from the game shelf. The quiz, racing, drawing, bluffing and Hot Potato sequences reuse the original game-film animation.
 
-## Finished assets
+| Time | What the viewer sees |
+| --- | --- |
+| 0:00 | Max and Poppy introduce the guide |
+| 0:06 | A host opens the site on a TV or connects a laptop and selects **Host a party** |
+| 0:12 | Each phone opens its browser, enters a name and joins using the QR or six-digit room code |
+| 0:23 | The captain swipes through the game covers as the TV selection follows |
+| 0:33 | Classic Quiz settings, a private phone answer, the shared reveal and the final standings |
+| 0:55 | Five animated game examples and the per-game instructions |
+| 1:07 | Replay, choose a different game or load the next entry in a playlist |
+| 1:11 | The hosts hand the room back to the captain |
 
-- `public/videos/welcome.mp4` — 1280 × 720, 24 fps, H.264/AAC, stereo 48 kHz, fast-start MP4 with an embedded English caption track.
-- `public/videos/welcome.jpg` — poster image.
-- `public/videos/welcome.vtt` — native English captions with speaker names.
+The film ships at `public/videos/welcome.mp4` with its poster, speaker-labelled WebVTT and an embedded English subtitle track. The illustrated viewing option uses one still for each of the thirteen story beats. The live lobby overlays its own room QR and code at 16.30–22.89 seconds. The standalone export shows an illustrated scanning target. [Playback and room integration](../../docs/WELCOME_FILM_INTEGRATION.md)
 
-The film covers the hosts, TV/phone controls, joining, captain game selection, a quiz example, an animated game showcase and the handover to the captain. The voice take ends at about 57.6 seconds; a short closing hold completes the 59-second cut.
+## Reproduce the cut
 
-The video has not yet been connected to the party welcome. Follow [`docs/WELCOME_FILM_INTEGRATION.md`](../../docs/WELCOME_FILM_INTEGRATION.md) for the existing playback hook, live QR/code placement, audio cleanup, captions and fallbacks. Welcome is an introduction, not an additional game in the catalogue.
-
-## Rebuild from the repository root
-
-Use Python 3.11 or newer and FFmpeg/ffprobe on PATH. The supplied movie was rendered with Python 3.12.14, Pillow 13.0.0, NumPy 2.3.5 and FFmpeg 7.1.5.
+Use Node 22 or later, Python 3.11 or later, FFmpeg and ffprobe. The picture and sound sources are checked into the repository. Install the Python dependencies once, then run from the repository root.
 
 ```sh
 python3 -m pip install -r scripts/welcome-film/requirements.txt
-python3 scripts/build-welcome-film.py
-```
-
-The builder writes the finished assets above. Audio masters, diagnostics and render previews stay in the ignored `.tmp/welcome-film/` directory. It rebuilds only the welcome; it does not regenerate the existing game films or call a paid service.
-
-```sh
-# Inspect selected frames without encoding the full film.
-python3 scripts/build-welcome-film.py --frames 4.6 9.7 18.5 27.5 36.3 44 54 58.5
-
-# Render a visual overview of every scene.
-python3 scripts/welcome-film/scenes.py --contact-sheet
-
-# Check the finished MP4 without rebuilding it.
+python3 scripts/build-welcome-film.py --preset fast --crf 21 --threads 2
+python3 scripts/build-film-pictures.py --mode welcome
 python3 scripts/build-welcome-film.py --verify-only
 ```
 
-`scenes.py` contains the welcome's shot direction and animation and imports the existing game-film rendering modules. `audio.py` mixes the recorded hosts, music and sound effects. The builder derives `cues.json` and captions from the existing `welcomeScript` and recording timings.
+`timeline.mjs` selects the recorded Max and Poppy lines from the welcome and Classic Quiz guides and supplies the caption timings. `audio.py` combines those takes with the existing music and effects. `shots.json` gives the boundaries for both the animated scenes and the illustrated player, including the four-second music-only playlist example. `scenes.py` renders the typography, original show art, TV and phone controls.
 
-## Delivered-cut validation
+To inspect the actual delivered pictures, extract a contact sheet from the encoded master.
 
-- 59.000 seconds; 1,416 decoded frames at 24 fps.
-- H.264, 1280 × 720, YUV420P; stereo 48 kHz AAC.
-- 13 caption cues, with the final spoken cue ending at 57.56 seconds.
-- Measured encoded loudness: −16.03 LUFS; true peak: −3.91 dBTP.
-- Full media decoding, caption-text comparison and fast-start container checks passed.
-- Final-film frames were inspected for clear text and matching TV/phone selections.
+```sh
+python3 scripts/welcome-film/scenes.py --contact-sheet --movie public/videos/welcome.mp4
+```
 
-Native captions-on browser playback and physical Fire TV controls still need verification during application integration. The standalone source package's review page passed JavaScript syntax checking, but Chromium was unavailable in the rendering environment.
+The shared builder checks frame count, frame rate, colour format, audio/video synchronisation, embedded captions, full-stream decoding, fast-start metadata and integrated loudness. It also compares every delivered spoken cue with the original recorded performance. Intermediate PCM audio, measurements and sample frames are written to `.tmp/welcome-film/`. [Decoded storyboard](../../docs/previews/games-night-guide/welcome-storyboard.webp)

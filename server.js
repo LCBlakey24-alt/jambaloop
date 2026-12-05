@@ -422,7 +422,7 @@ function clearReportedGame(room, removePlayerId) {
       if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
     }
   }
-  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState']
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState', 'keepRevision']
     .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
   const game = room.game + 1;
   const revision = room.revision;
@@ -1058,6 +1058,9 @@ app.post('/api/rooms/:code/card-table-pass', (req, res) => {
 // Private night feedback does not change a public score/progress count or
 // trigger an observable room-wide notification.
 function notifyPlayers(room, recipients) {
+  // Private choices must reach the next sealed copy even though the neutral
+  // state and its revision stay unchanged. The copy has its own ordered revision.
+  room.kept = undefined;
   for (const [client, key] of room.clients) {
     if (recipients.includes(key)) sendState(room, key, client);
   }
@@ -2148,26 +2151,31 @@ setInterval(() => {
 
 // ---- Keeping rooms across a restart (room-handover.js) ----
 
-// The sealed copy for this room's current revision, made at most once per change.
+// The sealed copy is cached by the public revision, or invalidated by private
+// feedback. Its separate monotonic revision lets the TV reject an older poll
+// without exposing a private action through the public state revision.
 function currentKeep(room, final = false) {
   const race = room.marble;
   const cached = room.kept;
   const now = Date.now();
-  if (cached?.revision === room.revision) {
+  if (cached?.stateRevision === room.revision) {
     const approachingExpiry = now - cached.sealedAt >= KEEP_MAX_AGE_MS / 2;
     const racing = race?.phase === 'racing';
     const racedSinceCopy = racing && performance.now() - race.started - cached.raceElapsed >= 4000;
     if (approachingExpiry || racedSinceCopy || cached.racePhase !== race?.phase || (final && racing)) room.revision++;
   }
-  if (room.kept?.revision === room.revision && room.keptFaces) return room.kept;
+  if (room.kept?.stateRevision === room.revision && room.keptFaces) return room.kept;
   if (race) checkpointMarble(race);
+  // Retained inside the seal across restarts. Older copies had only the public
+  // room revision, so it is also the lower bound for the first new copy.
+  room.keepRevision = Math.max(room.keepRevision ?? 0, room.revision) + 1;
   const sealed = keepRoom(sealKey, room, { now, previousFaces: room.keptFaces?.digest });
   if (sealed.faces || !room.keptFaces) room.keptFaces = { digest: sealed.digest, sealed: sealed.faces };
   if (sealed.skipped.length && !room.keepWarned) {
     room.keepWarned = true;
     console.warn('Room copy left out:', sealed.skipped.slice(0, 5).join(', '));
   }
-  room.kept = { revision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
+  room.kept = { revision: room.keepRevision, stateRevision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
   return room.kept;
 }
 

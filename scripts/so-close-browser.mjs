@@ -83,6 +83,15 @@ try{
     if(question.unit&&question.unit!=='year')assert.ok(text.includes(question.unit),'Wheel shows the unit');
     assert.equal(await page.locator('.question-panel .round-status').count(),0,'Open estimate uses its own wheel instructions');
     await noSideScroll(page,'phone '+i+' question');
+    // The largest supported guess must stay readable on the dial after rotating.
+    const dialInput=page.locator('.so-close-editor [data-number]');
+    await dialInput.fill('999999999999');
+    await page.waitForFunction(()=>{
+      const row=document.querySelector('.ruler-number.current');
+      return row?.textContent.replaceAll(',','')==='999999999999' && row.scrollWidth<=row.clientWidth+1;
+    });
+    await dialInput.fill('0');
+
     // A zero-scroll document can still crop its submit button below the stage.
     // Check the real hit target without allowing Playwright to scroll it into view.
     await page.waitForFunction(()=>{

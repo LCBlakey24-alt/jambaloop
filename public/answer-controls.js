@@ -38,8 +38,17 @@ export function guessRows(value, step = 1, floor = 0, reach = 2) {
 }
 export function numberWheelRows(question, value) {
   const reach = 4;
-  return guessRows(value, estimatePrecision(), estimateFloor(question), reach).map((number, i) =>
-    `<span class="so-close-number ruler-number${i === reach ? ' current' : ''}">${number === null ? '&nbsp;' : formatNumber(number, i === reach ? question.unit : '')}</span>`).join('');
+  return guessRows(value, estimatePrecision(), estimateFloor(question), reach).map((number, i) => {
+    const current = i === reach;
+    const unit = current ? question.unit : '';
+    const withUnit = number === null ? '' : formatNumber(number, unit);
+    // The labelled input always gives the full unit. Keep every digit on the dial
+    // when a phrase such as “dot positions” would crowd out the selected number.
+    const label = withUnit.length > 12 && unit && unit !== 'year' ? formatNumber(number) : withUnit;
+    const width = label.length > 9 ? ` style="--ruler-chars:${label.length}"` : '';
+    const text = label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    return `<span class="so-close-number ruler-number${width ? ' is-wide' : ''}${current ? ' current' : ''}"${width}>${text || '&nbsp;'}</span>`;
+  }).join('');
 }
 /** A ruler that scrolls under the thumb, with the number beside it. */
 export const rulerWheel = (question, value) => `<div class="ruler-wheel" data-ruler>

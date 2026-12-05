@@ -87,7 +87,7 @@ async function checkPages(page,label,snapshot) {
   for (let i=0;i<3;i++) {
     const pageRows=await list.evaluateAll(rows=>rows.map(row=>({
       id:Number(row.dataset.marbleId),rank:row.firstElementChild.textContent,owner:row.querySelector('b').textContent,
-      result:row.querySelector('small').textContent,
+      result:row.querySelector('small').textContent, winner:row.classList.contains('heat-winner'),
     })));
     observed.push(...pageRows);
     if (await next.isDisabled()) break;
@@ -100,6 +100,7 @@ async function checkPages(page,label,snapshot) {
     id:row.id,
     rank:starting?'':String(row.finished ? rows.filter(r=>r.finished && r.finish<row.finish).length+1 : index+1),
     owner:snapshot.picks.find(p=>p.id===row.id).player,
+    winner:Boolean(row.finished && row.finish === rows[0].finish),
     result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':Math.floor(row.progress*100)+'%',
   }));
   assert.deepEqual(observed,expected,label+' every racer, position and result across all pages');

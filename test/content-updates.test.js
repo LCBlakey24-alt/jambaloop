@@ -6,8 +6,10 @@ import {asksFacts,factsCheckedOn} from '../public/content-date.js';
 
 test('update labels distinguish factual-bank changes, creative editions and the whole-bank review',()=>{
   assert.equal(contentUpdatedLabel({mode:'classic'}),'Question bank updated 30 November 2026');
-  assert.equal(contentUpdatedLabel({mode:'debate'}),'Debates updated 30 November 2026');
-  assert.equal(contentUpdatedLabel({mode:'debate',afterDark:true}),'Debates updated 30 November 2026');
+  assert.equal(contentUpdatedLabel({mode:'debate'}),'Debates updated 1 December 2026');
+  assert.equal(contentUpdatedLabel({mode:'debate',afterDark:true}),'Debates updated 1 December 2026');
+  assert.equal(contentUpdatedLabel({mode:'tracks'}),'Cards updated 1 December 2026');
+  assert.equal(contentUpdatedLabel({mode:'tracks',afterDark:true}),'Cards updated 1 December 2026');
   assert.equal(contentUpdatedLabel({mode:'brain'}),'Puzzles updated 30 November 2026');
   assert.equal(asksFacts('debate'),false);
   assert.equal(factsCheckedOn,'2026-11-27','a partial content release cannot advance the whole-bank review');

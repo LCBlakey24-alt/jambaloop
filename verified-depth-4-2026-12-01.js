@@ -3,6 +3,8 @@
 // 1 December 2026). Each record names the page(s) checked, a short evidence
 // note and its factual scope. These per-record review dates do not claim a new
 // review of the whole library.
+import {depthFourPrimaryReviews} from './verified-depth-4-primary-2026-12-01.js';
+
 const reviewed = (id, type, difficulty, prompt, answer, source, evidence, factualScope, extra = {}) =>
   Object.freeze({id, type, difficulty, prompt, answer, source, evidence, factualScope,
     verifiedOn: '2026-12-01', reviewedOn: '2026-12-01', status: 'verified', mayChange: false, ...extra});
@@ -605,12 +607,13 @@ const depthFourRecords = {
   ],
 };
 
-// Provenance is stated honestly (integration review, 1 December 2026): many official sites refused automated
-// connections during this batch, so 162 records cite only Wikipedia. Wikipedia is a fair secondary source but
-// not independent verification, so those records are labelled 'sourced' with no verifiedOn date, and flagged
-// as the first to re-check against an official source. Records that also cite an official page stay 'verified'.
+// The follow-up review opens primary sources for the 94 records that remained
+// Wikipedia-only after PR #200. Apply that evidence, scope and wording before
+// assigning provenance. Keep the fallback honest for any future unreviewed row.
 const wikipediaOnly = record => [record.source].flat().every(url => url.startsWith('https://en.wikipedia.org/'));
 export const reviewedDepthFour = Object.fromEntries(Object.entries(depthFourRecords).map(([topic, rows]) => [topic,
-  rows.map(row => wikipediaOnly(row)
+  rows.map(row => depthFourPrimaryReviews[row.id]
+    ? Object.freeze({...row, ...depthFourPrimaryReviews[row.id]}) : row)
+    .map(row => wikipediaOnly(row)
     ? Object.freeze({...row, status: 'sourced', verifiedOn: undefined, sourceNote: 'Wikipedia only: re-check against an official source'})
     : row)]));

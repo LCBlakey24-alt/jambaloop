@@ -1,31 +1,78 @@
-/* Original Jambaloop publisher ident, using the existing owned logo assets. */
+/* Two offset prints curl into the colours of Jambaloop's controller. The set
+   is still at rest; nothing animates behind the shelf once the title ends. */
 dialog.brand-intro[open] {
-  position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none;
-  margin: 0; padding: 28px; border: 0; border-radius: 0; overflow: hidden;
-  display: grid; place-items: center; isolation: isolate;
-  color: #fff; background: radial-gradient(ellipse at 50% 44%, #153641 0, #10182f 44%, #070b18 80%);
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; height: 100dvh; max-height: none;
+  box-sizing: border-box; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden;
+  display: grid; place-items: center; isolation: isolate; color: #fff;
+  background: radial-gradient(ellipse at 18% 87%, #15414b 0%, transparent 51%),
+    radial-gradient(ellipse at 84% 12%, #332345 0%, transparent 47%), #101529;
   animation: none; transform: none; box-shadow: none;
 }
-.brand-intro::backdrop {background: #070b18; backdrop-filter: none;}
-.brand-intro-content {display: grid; justify-items: center; align-content: center; gap: 28px; width: min(76vw, 740px); position: relative; z-index: 1;}
-.brand-intro-publisher {font: 800 clamp(15px, 2.2vw, 26px)/1.3 'House Sans',sans-serif; text-transform: uppercase; letter-spacing: .22em; text-align: center; color: #9ff2d9;}
-.brand-intro-publisher span {display: block; font-size: .46em; letter-spacing: .35em; color: #c9d5e9; margin-top: 10px;}
-.brand-intro-wordmark {display: block; width: 100%; height: auto; max-height: 150px; object-fit: contain;}
-.brand-intro-tagline {font: 600 clamp(14px, 1.5vw, 20px)/1.4 'House Sans',sans-serif; color: #d1dcec; letter-spacing: .06em; text-align: center;}
-.brand-intro-orbit {position: absolute; width: min(88vw, 880px); aspect-ratio: 1; border: 1px solid #64d4bf29; border-radius: 50%; box-shadow: 0 0 0 54px #9b87df05, 0 0 0 108px #64d4bf04; pointer-events: none;}
-.brand-intro-skip {position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); min-height: 46px; padding: 0 18px; border: 1px solid #91b1ba75; border-radius: 24px; color: #e8f4f7; background: #142335; font: 700 14px/1 'House Sans',sans-serif; touch-action: manipulation;}
-.brand-intro-skip:focus-visible {outline: 3px solid #9ff2d9; outline-offset: 4px;}
-@media (prefers-reduced-motion: no-preference) {
-  .brand-intro-content {animation: brand-arrive .65s cubic-bezier(.2,.7,.2,1) both;}
-  .brand-intro-wordmark {animation: brand-wordmark .65s .3s cubic-bezier(.2,.7,.2,1) both;}
-  .brand-intro-tagline {animation: brand-wordmark .55s .5s ease-out both;}
-  .brand-intro-orbit {animation: brand-orbit 2.25s ease-out both;}
-  @keyframes brand-arrive {from {opacity: .1; translate: 0 8px;} to {opacity: 1; translate: 0 0;}}
-  @keyframes brand-wordmark {from {opacity: 0; translate: 0 7px;} to {opacity: 1; translate: 0 0;}}
-  @keyframes brand-orbit {from {scale: .82; opacity: .1;} to {scale: 1.03; opacity: 1;}}
+.brand-intro::backdrop {background: transparent; backdrop-filter: none;}
+.brand-intro-plates {position: absolute; pointer-events: none;}
+.brand-intro-corner {
+  position: absolute; width: clamp(220px, 32vw, 720px); height: auto; overflow: visible; pointer-events: none;
+  color: #a0c0d3;
 }
-@media (max-height: 440px) {
-  .brand-intro-content {gap: 8px; width: min(60vw, 520px);}
-  .brand-intro-publisher {font-size: 15px;}
-  .brand-intro-wordmark {max-height: 75px;}
+.brand-intro-mint {
+  left: 0; bottom: 0; transform: scaleY(-1); --ribbon-a: #13ceb9; --ribbon-a-edge: #157477; --ribbon-a-line: #b4fff0;
+  --ribbon-b: #8661e9; --ribbon-b-edge: #533f93; --ribbon-b-line: #d1bdfc; --ribbon-star: #ffd88e;
+}
+.brand-intro-gold {
+  right: 0; top: 0; transform: scaleX(-1); --ribbon-a: #ffb649; --ribbon-a-edge: #a7593e;
+  --ribbon-a-line: #fff0bd; --ribbon-b: #e95c77; --ribbon-b-edge: #9b3d5d; --ribbon-b-line: #ffd2d8;
+  --ribbon-star: #a0f4e6;
+}
+.brand-intro-content {
+  position: relative; width: min(66vw, 1100px); display: grid; justify-items: center;
+  gap: clamp(16px, 2.5vh, 32px); text-align: center;
+}
+.brand-intro-wordmark {display: block; width: 100%; height: auto; object-fit: contain;}
+.brand-intro-publisher {
+  display: flex; align-items: center; gap: 1em; margin: 0; color: #d3d8e5;
+  font: 700 clamp(11px, 1vw, 18px)/1.4 'House Sans', sans-serif;
+  letter-spacing: .18em; text-transform: uppercase;
+}
+.brand-intro-publisher::before, .brand-intro-publisher::after {
+  content: ''; width: 1.8em; height: 1px; background: currentColor; opacity: .5;
+}
+.brand-intro-skip {
+  position: absolute; z-index: 1; right: max(22px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 17px; border: 1px solid #64738c;
+  border-radius: 24px; color: #fff; background: #141c33; font: 700 14px/1 'House Sans',sans-serif;
+  cursor: pointer; touch-action: manipulation;
+}
+.brand-intro-skip:hover {background: #203148;}
+.brand-intro-skip:focus-visible {outline: 3px solid #a4f9ec; outline-offset: 3px;}
+@media (orientation: landscape) {
+  /* The Fire TV focus ring extends 8px outside the button. Keep the whole
+     control inside the same 5% TV-safe inset as the rest of the app. */
+  html.tv-screen .brand-intro-skip {
+    right: max(calc(5vw + 8px), env(safe-area-inset-right));
+    bottom: max(calc(5vh + 8px), env(safe-area-inset-bottom));
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .brand-intro-corner {width: min(72vw, 42vh);}
+  .brand-intro-content {width: 86vw; gap: 18px;}
+}
+@media (max-height: 440px) and (min-aspect-ratio: 1/1) {
+  .brand-intro-corner {width: min(29vw, 50vh);}
+  .brand-intro-content {width: min(58vw, 94vh); gap: 10px;}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-intro-mint {animation: opening-mint .8s cubic-bezier(.17,.85,.22,1) both;}
+  .brand-intro-gold {animation: opening-gold .82s .06s cubic-bezier(.17,.85,.22,1) both;}
+  .brand-intro-wordmark {animation: opening-title .74s .18s cubic-bezier(.18,.78,.18,1) both;}
+  .brand-intro-publisher {animation: opening-credit .44s .74s ease-out both;}
+  dialog.brand-intro[open] {animation: opening-signoff .21s 2.04s ease-in forwards;}
+  @keyframes opening-mint {from {transform: translate(-48%,39%) scaleY(-1) rotate(-9deg);} to {transform: scaleY(-1);}}
+  @keyframes opening-gold {from {transform: translate(48%,-39%) scaleX(-1) rotate(-9deg);} to {transform: scaleX(-1);}}
+  @keyframes opening-title {
+    from {opacity: 0; transform: translateY(6px) scale(.94); clip-path: inset(0 94% 0 0);}
+    32% {opacity: 1;}
+    to {opacity: 1; transform: none; clip-path: inset(0);}
+  }
+  @keyframes opening-credit {from {opacity: 0; transform: translateY(5px);} to {opacity: 1; transform: none;}}
+  @keyframes opening-signoff {from {opacity: 1;} to {opacity: 0;}}
 }

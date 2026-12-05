@@ -98,11 +98,6 @@ button.brain-answer:hover,button.brain-answer:focus-visible{background:#325874;b
 .lobby-brain-art b{color:#93f1ff;}
 .player-only .brain-game{overflow:auto;gap:10px;padding:12px;}
 .player-only .brain-stage{display:flex;flex-direction:column;gap:10px;overflow:visible;}
-.player-only .brain-rail{padding:7px;gap:5px;}
-.player-only .brain-steps{display:none;}
-.player-only .brain-players{display:none;}
-.player-only .brain-rail-title{font-size:11px;}
-.player-only .brain-remaining strong{font-size:23px;}
 .player-only .brain-focus{width:100%;}
 .player-only .brain-puzzle h1{font-size:clamp(21px,6vw,30px);}
 .player-only .brain-answers{grid-template-columns:1fr;gap:8px;}
@@ -134,3 +129,96 @@ button.brain-answer:hover,button.brain-answer:focus-visible{background:#325874;b
 }
 @keyframes brain-flash{from{transform:scale(.98);box-shadow:0 0 0 8px #86e7fa3d;}to{transform:none;box-shadow:none;}}
 @keyframes brain-current{from{background:#bdeff57d;}to{background:#86e7fa24;}}
+
+/* The lab's brass ruler, blueprint monitor and enamel circuit keys echo its film. */
+.brain-game .brain-readout {
+  border:1px solid #3c8196;border-inline-start:4px solid #74e7e9;border-radius:3px 12px 3px 3px;
+  padding:clamp(13px,2dvh,23px) clamp(14px,1.7vw,28px);
+  background:linear-gradient(90deg,#082134 10%,#082134e8 65%,#082134a8),
+    repeating-linear-gradient(90deg,transparent 0 23px,#487589 23px 24px),
+    repeating-linear-gradient(0deg,#142f41 0 23px,#487589 23px 24px);
+}
+.brain-game .brain-readout .brain-micro {margin-bottom:clamp(8px,1.3dvh,15px)}
+body.playing .game[data-mode="brain"] .brain-readout h1 {
+  margin:0;font-family:var(--id-question),'House Sans',sans-serif!important;font-weight:700!important;
+  font-size:clamp(24px,3.2vw,54px);letter-spacing:-.018em;line-height:1.17;text-transform:none;text-wrap:pretty;
+}
+.brain-game .brain-rail-title,.game.player-only[data-mode="brain"] .brain-head {
+  position:relative;isolation:isolate;overflow:hidden;
+  color:#c8f7ec;border:1px solid #397f8a;border-inline-start:3px solid #b6ea62;border-radius:3px;
+  background:#082338;
+}
+.brain-game .brain-rail-title::before,.game.player-only[data-mode="brain"] .brain-head::before {
+  content:"";pointer-events:none;position:absolute;z-index:-1;inset:0 0 0 auto;width:var(--brain-portrait);
+  background:linear-gradient(90deg,#082338,transparent 27%),url('/live-art/brain-engineer.webp') 65% 37% / cover;
+}
+.brain-game .brain-rail-title {
+  --brain-portrait:clamp(85px,9vw,155px);
+  min-height:clamp(66px,11dvh,125px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;
+  padding:6px calc(var(--brain-portrait) + 3px) 6px 10px;
+}
+.brain-game .brain-rail-title > span {font:var(--id-weight) clamp(12px,1.2vw,20px)/1.2 var(--id-display),sans-serif;letter-spacing:.025em}
+.brain-game .brain-rail-title > strong {color:#b8deeb;font-size:clamp(10px,1.05vw,16px)}
+/* Each answer keeps its shared A–D colour on the same physical key on both screens. */
+html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answers > .brain-answer {
+  --brain-key:clamp(43px,4.4vw,72px);
+  position:relative;isolation:isolate;gap:clamp(9px,1.2vw,19px);padding:5px clamp(10px,1.4vw,22px) 5px 4px;
+  border:1px solid #58a1aa!important;border-radius:3px 12px 3px 3px!important;
+  color:#eef9fb!important;background:linear-gradient(90deg,#071b28 0 calc(var(--brain-key) + 8px),#274a5d calc(var(--brain-key) + 8px),#183b50 calc(var(--brain-key) + 10px),#102d41 100%)!important;
+}
+html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answer > strong {
+  min-width:var(--brain-key);width:var(--brain-key);height:100%;min-height:34px;align-self:stretch;flex:none;
+  background:var(--solid)!important;color:var(--solid-ink)!important;
+  border:1px solid #bad4d77a!important;border-radius:3px 8px 3px 3px!important;
+  font:var(--id-weight) clamp(16px,1.8vw,30px)/1 var(--id-display),sans-serif;
+  box-shadow:inset 0 2px #ffffff3d,inset 0 -3px #08223845;
+}
+html body.playing .game[data-mode="brain"] .brain-answer > span {font-family:'House Sans',sans-serif;line-height:1.15}
+html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answer:not(.is-chosen,.is-correct) {
+  box-shadow:inset 0 -3px #071923,0 2px 0 #081622!important;
+}
+html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answer.is-correct {border-color:#bcff76!important}
+body .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answers .brain-answer.is-chosen:not(.is-correct) {opacity:1!important;filter:none}
+.game.host-screen[data-mode="brain"] .brain-puzzle {gap:clamp(9px,2dvh,23px)}
+.game.player-only[data-mode="brain"] .brain-head {
+  --brain-portrait:clamp(78px,26vw,112px);min-height:clamp(53px,8.5dvh,75px);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 8px;
+  padding:5px calc(var(--brain-portrait) + 3px) 5px 9px;
+}
+.game.player-only[data-mode="brain"] .brain-brand {grid-column:1/-1;font-size:clamp(15px,4.8vw,21px)}
+.game.player-only[data-mode="brain"] .brain-round,.game.player-only[data-mode="brain"] .brain-live {
+  margin:0;padding:0;border:none;background:none;font:750 12px/1.15 'House Sans',sans-serif;letter-spacing:0;text-transform:none;
+}
+.game.player-only[data-mode="brain"] .brain-live {color:#bce780}
+.game.player-only[data-mode="brain"] .brain-focus {justify-content:center;flex:1}
+.game.player-only[data-mode="brain"] .brain-readout {padding:clamp(10px,1.7dvh,15px);min-width:0}
+body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:clamp(19px,5.5vw,27px);line-height:1.18}
+.game.player-only[data-mode="brain"] .brain-game .brain-answer {--brain-key:40px;min-height:clamp(47px,7.5dvh,70px);font-size:clamp(17px,4.5vw,22px)}
+.game.player-only[data-mode="brain"] .brain-puzzle {gap:clamp(7px,1.4dvh,13px)}
+.brain-game .brain-review summary {min-height:44px;align-content:center;cursor:pointer;font:700 16px/1.3 'House Sans',sans-serif;color:#e0f8fa}
+.brain-game .brain-review summary:focus-visible {outline:3px solid #bfed70;outline-offset:2px}
+.brain-game .brain-review p {margin:0 0 5px;font:650 16px/1.3 'House Sans',sans-serif;overflow-wrap:anywhere}
+.game.player-only[data-mode="brain"] .brain-status {font-size:clamp(12px,3.2vw,15px);line-height:1.25}
+@media(max-height:680px) {
+  .game.player-only[data-mode="brain"] .brain-game .brain-answers {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer {--brain-key:30px;min-height:46px;gap:7px;padding-right:6px;font-size:16px}
+  .game.player-only[data-mode="brain"] .brain-explanation,.game.player-only[data-mode="brain"] .brain-verdict {padding:6px 8px}
+  /* The handset's recap keeps the actual pick and solution together; the TV shows every option. */
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answer:not(.is-chosen,.is-correct) {display:none}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answers:not(:has(.is-chosen:not(.is-correct))) {grid-template-columns:1fr}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-head {min-height:32px}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-brand {display:none}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-readout {padding:6px 9px}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-micro {margin-bottom:4px}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answer small {white-space:normal;font-size:10px}
+}
+@media(max-height:480px) and (min-aspect-ratio:1/1) {
+  .game.player-only[data-mode="brain"] .brain-head {--brain-portrait:68px;min-height:32px;display:flex;gap:10px}
+  .game.player-only[data-mode="brain"] .brain-head .brain-brand {font-size:15px}
+  .game.player-only[data-mode="brain"] .brain-readout {padding:7px 10px}
+  .game.player-only[data-mode="brain"] .brain-readout .brain-micro {margin-bottom:4px}
+  body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:18px}
+  .game.player-only[data-mode="brain"] .brain-puzzle {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:5px 10px}
+  .game.player-only[data-mode="brain"] .brain-status {grid-column:1/-1}
+  .game.player-only[data-mode="brain"] .brain-game {gap:5px;padding-block:6px}
+}

@@ -14,7 +14,8 @@ export function seatPositions(count, radiusX = 43, radiusY = 39) {
 
 /** Where the potato rests: in front of the holder, towards the middle. */
 export function potatoSpot(seat) {
-  return { x: 50 + (seat.x - 50) * .62, y: 50 + (seat.y - 50) * .58 };
+  // At the ends of the table the prop sits beside the plate, clear of its name.
+  return { x: 50 + (seat.x - 50) * .62 + (50 - seat.y) * .18, y: 50 + (seat.y - 50) * .58 };
 }
 
 const percent = value => value.toFixed(2) + '%';
@@ -28,15 +29,15 @@ export function potatoCircleView(party, escape, avatarView) {
   const positions = seatPositions(seats.length);
   const holderIndex = Math.max(0, seats.findIndex(seat => seat.id === party.holder.id));
   const spot = potatoSpot(positions[holderIndex]);
-  // Big rooms get smaller seats so faces never overlap round the ring.
-  const size = seats.length <= 6 ? 'large' : seats.length <= 12 ? 'medium' : 'small';
+  const crowded = seats.length > 20;
+  const size = crowded ? 'crowd' : seats.length <= 6 ? 'large' : seats.length <= 12 ? 'medium' : 'small';
   return `<div class="potato-ring" data-seats="${size}" style="--seat-count:${seats.length}">
     ${seats.map((seat, index) => `<div class="potato-seat${seat.id === party.holder.id ? ' is-holder' : ''}${seat.connected === false ? ' is-away' : ''}" style="--x:${percent(positions[index].x)};--y:${percent(positions[index].y)}">
-      ${avatarView(seat, escape)}<span class="potato-seat-name">${escape(seat.name)}</span></div>`).join('')}
+      ${!crowded || seat.id === party.holder.id ? avatarView(seat, escape) : ''}<span class="potato-seat-name">${escape(seat.name)}</span></div>`).join('')}
     <div class="potato-centre">
-      <div class="potato-stage-clock"><span class="timer potato-timer" id="timer"></span></div>
+      ${party.practice ? '' : '<div class="potato-stage-clock" aria-label="Time remaining"><span class="timer potato-timer" id="timer"></span></div>'}
       <h1>${escape(party.holder.name)} has the potato</h1>
-      <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p>
+      <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}${crowded ? ` · ${seats.length} players` : ''}</p>
     </div>
     <div class="hot-potato" data-potato-holder="${escape(party.holder.id)}" style="--x:${percent(spot.x)};--y:${percent(spot.y)}"><div class="hot-potato-pulse">${potatoArt}</div></div>
   </div>`;

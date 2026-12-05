@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { advanceLook, expireLook, lookRounds, publicLook, startLook, submitLook, LOOK_MAX_TURNS } from '../dont-look.js';
 import { lookDecks } from '../dont-look-words.js';
+import { dontLookView } from '../public/dont-look-view.js';
 
 function table(size) {
   const room = { mode: 'dontlook', game: 1, phase: 'lobby', seen: new Set(), players: new Map(), lastSeen: new Map(), liveConnections: new Map(), waiting: new Map(), host: 'host', pausedAt: 0, ends: 0, index: 0 };
@@ -20,6 +21,27 @@ test('the decks: plenty of distinct, short, family words', () => {
   assert.ok(Object.keys(lookDecks).length >= 8 && words.length >= 240);
   assert.equal(new Set(words.map(word => word.toLowerCase())).size, words.length, 'no word appears twice');
   for (const word of words) assert.ok(word.length >= 3 && word.length <= 32, word);
+});
+
+test('the guessing phone follows the three rounds with a word-free illustration', () => {
+  const { room, turn, go, stop } = table(2);
+  const directions = { speak: /Listen to the clues/, act: /guess what they mime/, both: /Face your team and call out/ };
+  const seen = new Set();
+  try {
+    while (room.phase !== 'finished') {
+      if (room.phase === 'look-turn') {
+        const party = publicLook(room, turn().guesser);
+        const view = dontLookView({ phase: room.phase, party }, { host:false, canControl:false, escape:String });
+        assert.match(view, directions[party.round.id]);
+        assert.match(view, /src="\/live-art\/look-guesser.webp" alt=""/);
+        assert.equal(party.card, undefined);
+        assert.doesNotMatch(view, /look-phone-word|data-action="look-mark"/);
+        seen.add(party.round.id);
+      }
+      go();
+    }
+    assert.equal(seen.size, 3);
+  } finally { stop(); }
 });
 
 test('four or more play as two even teams with equal turns; two or three play as one group', () => {

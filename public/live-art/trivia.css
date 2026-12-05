@@ -88,7 +88,23 @@
   .game.host-screen[data-mode="classic"] .round-kicker {
     background: linear-gradient(90deg, #f7d18a95, #caa46d55 54%, transparent 84%) left bottom / 100% 1px no-repeat;
   }
-  .game.host-screen[data-mode="wheel"] .wheel-hub {
+  /* The carnival disc uses the four enamel inks on its cover. Keep the same
+     authored categories and slice angles when the Christmas wedge is added. */
+  .game:is(.host-screen,.player-only)[data-mode="wheel"] .wheel-disk {
+    --wheel-sector-0: #f7c454;
+    --wheel-sector-1: #772452;
+    --wheel-sector-2: #a92650;
+    --wheel-sector-3: #54316d;
+    border-color: #bd8751;
+    background:
+      radial-gradient(circle, transparent 46%, #41153829 75%, #ffe5ae26 86%, transparent 92%),
+      repeating-conic-gradient(from var(--wheel-start), #3e163d 0 .75deg, transparent .8deg var(--wheel-slice)),
+      conic-gradient(from var(--wheel-start), var(--wheel-colors));
+    box-shadow: inset 0 0 0 2px #ffe0a6, 0 0 0 2px #411831, 0 0 0 5px #e2b36a, 0 6px 0 6px #632744;
+  }
+  .game.host-screen[data-mode="wheel"] .wheel-label { color: #fff3d4; }
+  .game.host-screen[data-mode="wheel"] .wheel-label:nth-of-type(4n + 1) { color: #331b30; }
+  .game:is(.host-screen,.player-only)[data-mode="wheel"] .wheel-hub {
     background: radial-gradient(circle at 37% 27%, #ffe5a0, #db9c48 60%, #902b58 66%, #422042 76%);
     color: #38183c;
   }

@@ -26,8 +26,9 @@ export function debateView(state,{host,canControl,escape,icons}){
    const own=!host&&speaker&&p.mySide===i;
    const label=own?'Your side':escape(p.speakers[i]);
    const count=result?p.counts[i]:0;
-   const body=`<small>${label}</small><strong>${escape(choices[i])}</strong>${result?`<b>${count} ${count===1?'vote':'votes'}</b>`:''}`;
-   return canVote?`<button class="debate-side" data-side="${i}" data-action="debate-vote" data-option="${i}">${body}</button>`
+   const turn=host&&pitch?(i===side?'Has the floor':side===0?'Up next':'Pitch complete'):'';
+   const body=`<small>${turn?`<span class="debate-mic-light">${turn}</span>`:''}${label}</small><strong>${escape(choices[i])}</strong>${result?`<b>${count} ${count===1?'vote':'votes'}</b>`:''}`;
+   return canVote?`<button type="button" class="debate-side" data-side="${i}" data-action="debate-vote" data-option="${i}">${body}<i class="debate-ballot-punch" aria-hidden="true"></i></button>`
      :`<div class="debate-side" data-side="${i}" ${pitch&&side===i?'data-speaking="true"':''}>${body}</div>`;
  }).join('');
 
@@ -45,7 +46,12 @@ export function debateView(state,{host,canControl,escape,icons}){
  }
  const nextLabel=phase==='debate-first'?'Next speaker':phase==='debate-second'?'Open ballot':voting?'Close ballot':state.index+1<state.total?'Next debate':'Final standings';
  const instruction=`<p class="debate-cue"><span role="status">${cue}</span>${pitch?' <span class="timer" id="timer" role="timer" aria-label="Time remaining"></span>':''}</p>`;
- return `<section class="game-panel debate-stage"><small>${host?'FLOOR TIME · ':''}DEBATE ${state.index+1} OF ${state.total}</small>
+ const round=`DEBATE ${state.index+1} OF ${state.total}`;
+ const role=speaker?(p.mySide===0?'First speaker':'Second speaker'):'Audience';
+ const seat=speaker?(p.mySide===0?'mint':'peach'):'audience';
+ const desk=host?`<small>FLOOR TIME · ${round}</small>`:
+   `<header class="debate-desk"><small>${round}</small><h2>${role}</h2></header>`;
+ return `<section class="game-panel debate-stage" ${host?'':`data-desk="${seat}"`}${voting&&p.locked&&!host?' data-ballot-locked':''}>${desk}
    <h1>${escape(premise)}</h1>${canVote?instruction:''}
    ${cards?`<div class="debate-sides">${cards}</div>`:''}${canVote?'':instruction}
    ${host?`<button class="button primary" data-action="advance">${nextLabel}</button>`:''}</section>`;

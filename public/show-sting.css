@@ -18,6 +18,47 @@
 .sting-title > span:last-child { color:var(--id-accent); }
 .show-sting:is([data-mode="punchline"],[data-mode="cards"],[data-mode="sketch"]) .sting-title { text-shadow:0 .05em 0 #0002; }
 .sting-strap { margin-top:1.2vh; font:800 clamp(14px,2.4vh,30px)/1 var(--head); letter-spacing:.22em; text-transform:uppercase; color:var(--id-ink); opacity:.9; }
+/* The opening uses the illustrated cover everyone just chose. The brief
+   final-round band keeps its centred type and needs no second picture. */
+.sting-billing { display:grid; justify-items:center; gap:1.2vh; min-width:0; }
+.show-sting[data-kind="title"] .sting-card {
+  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  width:min(88vw, 155vh); max-height:80vh; gap:0;
+  overflow:hidden; border:2px solid var(--id-accent);
+  border-radius:var(--id-radius); color:var(--id-ink); background:var(--id-surface);
+}
+.show-sting[data-kind="title"] .sting-billing {
+  box-sizing:border-box; justify-self:stretch; align-self:center;
+  justify-items:start; text-align:start; padding:clamp(18px,3.2vw,56px);
+  container-type:inline-size;
+}
+.show-sting[data-kind="title"] .sting-title {
+  font-size:clamp(32px,min(10vh,6vw),140px);
+  font-size:clamp(32px,min(11vh,15cqw),140px); line-height:1; text-shadow:none;
+}
+.show-sting[data-kind="title"][data-mode="showdown"] .sting-title {
+  font-size:clamp(28px,min(9vh,5vw),112px);
+  font-size:clamp(28px,min(10vh,12cqw),112px);
+}
+.show-sting[data-kind="title"] .sting-kicker {
+  padding:0; color:var(--id-muted); font-size:clamp(12px,1.8vh,24px);
+}
+.show-sting[data-kind="title"] .sting-strap { letter-spacing:.12em; line-height:1.25; }
+.sting-illustration {
+  display:block; justify-self:stretch; width:100%; aspect-ratio:1;
+  max-height:65vh; background:var(--id-bg2) var(--id-cover-small) center / cover no-repeat;
+  border-inline-start:2px solid var(--id-accent);
+}
+@media (min-width:1600px) {
+  .sting-illustration { background-image:var(--id-cover); }
+}
+@media (max-aspect-ratio:3/4) {
+  .show-sting[data-kind="title"] .sting-card { grid-template-columns:1fr; width:min(85vw,52vh); }
+  .sting-illustration { grid-area:1 / 1; max-height:32vh; }
+  .show-sting[data-kind="title"] .sting-billing { padding:clamp(14px,2vh,28px); }
+  .show-sting[data-kind="title"] .sting-title { display:block; font-size:clamp(26px,8vw,60px); font-size:clamp(26px,10cqw,60px); }
+  .show-sting[data-kind="title"] .sting-title span + span::before { content:" "; }
+}
 @keyframes sting-bar { 0% { transform:translateX(-110%) skewX(-18deg); } 22%, 70% { transform:translateX(0) skewX(-18deg); } 100% { transform:translateX(110%) skewX(-18deg); } }
 @keyframes sting-card { 0%, 14% { transform:scale(.6); opacity:0; } 28% { transform:scale(1.04); opacity:1; } 34%, 68% { transform:scale(1); opacity:1; } 82%, 100% { transform:scale(1.08); opacity:0; } }
 @keyframes sting-out { 0%, 99% { opacity:1; } 100% { opacity:0; } }

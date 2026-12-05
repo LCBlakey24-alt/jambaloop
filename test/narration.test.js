@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { modes } from '../public/game-config.js';
 import { narration, narratorAsset, recordedIntros } from '../public/narration-scripts.js';
-import { duoIntros, spoken } from '../public/duo-scripts.js';
+import { duoIntros, spoken, hosts } from '../public/duo-scripts.js';
 import { duoRecordings } from '../public/duo-recordings.js';
 import { existsSync } from 'node:fs';
 import { launcherPreview } from '../public/home-launcher.js';
@@ -31,7 +31,8 @@ test('only committed recordings are advertised as recorded and credited', () => 
     assert.equal(narratorAsset(id), recordedIntros.has(id) ? '/audio/narrator/'+id+'.mp3' : null);
     if (duoRecordings[id]) {
       assert.ok(existsSync(new URL('../public/audio/duo/'+id+'.mp3', import.meta.url)));
-      assert.match(html,/Recorded: Max and Poppy/);
+      const credited = html.match(/data-narrator-status role="status">([^<]+)/)?.[1] ?? '';
+      for (const [speaker] of duoIntros[id]) assert.ok(credited.includes(hosts[speaker].name), 'Missing preview credit for ' + speaker + ' in ' + id);
       assert.match(html,/Voice generated with ElevenLabs/);
     } else if (recordedIntros.has(id)) {
       assert.match(html,/Voice generated with ElevenLabs/);

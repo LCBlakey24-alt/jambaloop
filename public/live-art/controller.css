@@ -1,7 +1,7 @@
 .game.player-only[data-mode="gridgambit"] { --hand-scene: url('/live-art/phone/gridgambit.webp'); --hand-mark: 40% 100%; --hand-radius: 10px 3px 10px 3px; }
 .game.player-only[data-mode="bank"] { --hand-scene: url('/live-art/phone/bank.webp'); --hand-mark: 60% 100%; --hand-radius: 12px 5px 12px 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 9px); }
-.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:50% 80%; --hand-radius:16px; }
-.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:50% 80%; --hand-radius:12px; }
+.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:80% 100%; --hand-radius:16px; }
+.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 100%; --hand-radius:12px; }
 
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */
@@ -100,10 +100,13 @@
   }
 
   html body.playing .game.player-only[data-mode] > .game-panel {
-    background: linear-gradient(to bottom, var(--id-surface2) 0%,
-        var(--id-surface) 43%, color-mix(in srgb, var(--id-surface) 82%, transparent) 70%,
-        color-mix(in srgb, var(--id-surface) 65%, transparent)),
-      var(--hand-scene) right bottom / auto min(100%, 67vw) no-repeat, var(--id-surface) !important;
+    /* Fade the full-width print into the set. Action surfaces can be much taller
+       than their source illustration, especially while a player is waiting. */
+    background: linear-gradient(to bottom, var(--id-surface2),
+        var(--id-surface) max(45%, calc(100% - 50vw)),
+        color-mix(in srgb, var(--id-surface) 76%, transparent) 90%,
+        color-mix(in srgb, var(--id-surface) 58%, transparent)),
+      var(--hand-scene) center bottom / 100% auto no-repeat, var(--id-surface) !important;
   }
 
   html body.playing .game.player-only[data-mode] .game-top {
@@ -145,6 +148,51 @@
     .race-answer:not(.race-symbol-tile), .race-power, .board-path-option) {
     border-radius: var(--hand-radius);
   }
+
+  /* Use the deck's inks on the inspector and action keys. The artwork on each
+     card still carries its own suit, shape and playable state. */
+  .game.player-only .ct-phone :is(.ct-phone-actions, .ct-targets) button {
+    border-color: color-mix(in srgb, var(--id-accent) 52%, var(--id-surface2));
+    background: var(--id-surface2);
+    color: var(--id-ink);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only .ct-phone .ct-targets button[aria-pressed="true"] {
+    background: var(--id-accent);
+    color: var(--id-bg2);
+  }
+  .game.player-only .ct-phone .ct-hand-card.is-selected {
+    border-color: var(--id-accent);
+    box-shadow: 0 0 0 1px var(--id-accent);
+  }
+  .game.player-only .ct-phone .ct-phone-actions span { color: var(--id-muted); }
+
+  /* The measuring instrument belongs to the active show. So Close uses its
+     drafting-table inks; Way Off takes the same controls into its olive set. */
+  .game.player-only .so-close-editor .so-close-wheel {
+    border-color: color-mix(in srgb, var(--id-accent) 55%, var(--id-surface));
+    background: var(--id-surface2);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only .so-close-editor .so-close-wheel > button {
+    border-color: color-mix(in srgb, var(--id-accent) 65%, var(--id-surface));
+    background: var(--id-surface);
+    color: var(--id-ink);
+    border-radius: var(--hand-radius);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    --ruler-ink: var(--id-ink);
+    background: var(--id-bg2);
+  }
+  .game.player-only [data-editor="estimate"] .ruler-rows { container-type: inline-size; }
+  .game.player-only [data-editor="estimate"] .ruler-number.is-wide {
+    padding-inline-start: 4px;
+    font-family: var(--body), sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-size: clamp(12px, calc((100cqw - 6px) / var(--ruler-chars) / .63), 20px);
+  }
+  .game.player-only .so-close-precision > span { color: var(--id-muted); }
 
   /* Decorative edge only. The game's coloured face, selected rings, ballot
      totals, swatches, drawing tools and Symbol Dash shapes remain legible. */
@@ -317,6 +365,17 @@
   .game.player-only[data-mode="quizrace"] .race-phone > [data-action="clock"] { margin-block: 2px; min-height: 44px; }
 }
 
+/* Leave room for the full 12-digit estimate when the phone rotates.
+   Arrow buttons keep a 48px column and the scale still has a separate tick rail. */
+@media (orientation: landscape) and (max-height: 540px) {
+  html.mobile-deck .game.player-only .so-close-editor .so-close-wheel {
+    grid-template-columns: minmax(0, 1fr) 48px;
+  }
+  .game.player-only [data-editor="estimate"] .ruler-wheel {
+    grid-template-columns: minmax(26px, 16%) minmax(0, 1fr);
+  }
+}
+
 @media (orientation: landscape) and (max-height: 540px) and (forced-colors: none) {
   html body.playing .game.player-only[data-mode] > .game-panel {
     background-size: 100% 100%, cover !important;
@@ -428,4 +487,41 @@
   .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options button { grid-area: redraw; align-self: end; }
   .party-panel:has(.play-card):has(> .actions [data-action="advance"]) > .party-hand-options small { grid-area: hint; }
 
+}
+
+/* A pocket version of the carnival wheel. Its enamel wedges and stopping angle
+   come from the same draw as the TV. The big screen carries the category names. */
+#app .game.player-only[data-mode="wheel"] > .wheel-turn {
+  display:grid !important; grid-template-columns:minmax(0,1fr); align-content:center;
+  justify-items:center; gap:clamp(18px,4.5dvh,44px); text-align:center;
+}
+.game.player-only[data-mode="wheel"] .wheel-handset {
+  --cabinet-ink:#421734; --brass:#f5c16b;
+  position:relative; isolation:isolate; width:min(53vw,27dvh,218px);
+  aspect-ratio:1; flex:none; margin:8px auto 12px; filter:none;
+}
+/* A cut-paper stand sits behind the rotating enamel face. */
+.wheel-handset::before, .wheel-handset::after { content:""; position:absolute; pointer-events:none; z-index:-1; }
+.wheel-handset::before {
+  inset:65% 17% -6%; clip-path:polygon(23% 0,77% 0,100% 94%,100% 100%,0 100%,0 94%);
+  background:linear-gradient(106deg,#6f2346 0 24%,var(--brass) 25% 27%,#7f354f 28% 44%,#5e2143 45% 72%,var(--brass) 73% 75%,#491c38 76%);
+}
+.wheel-handset::after {
+  inset:auto 15% -8%; height:4%; border-radius:4px; border:1px solid var(--cabinet-ink); background:var(--brass);
+}
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-disk::after {
+  inset:6%; border:3px dotted #ffedb2; opacity:.98;
+  box-shadow:inset 0 0 0 1px #54203f, 0 0 0 1px #54203f;
+}
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-hub { width:23%; font-size:14cqw; }
+.game.player-only[data-mode="wheel"] .wheel-handset .wheel-pointer {
+  width:14%; height:17%; top:-5%; background:linear-gradient(100deg,#fff1bf 0 47%,#d99348 49%); }
+.game.player-only[data-mode="wheel"] .wheel-turn .turn-copy { max-width:30em; min-width:0; }
+#app .game.player-only[data-mode="wheel"] .wheel-turn [data-action="roll"] {
+  min-height:46px; padding-inline:1.25em; border:2px solid #543048; border-radius:18px 5px;
+  background:#ffda84; color:#3d1635; box-shadow:inset 0 0 0 2px #ffeaba,0 3px 0 #754659;
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #app .game.player-only[data-mode="wheel"] > .wheel-turn { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); align-items:center; gap:12px; }
+  .game.player-only[data-mode="wheel"] .wheel-handset { width:min(25vw,34dvh,160px); }
 }

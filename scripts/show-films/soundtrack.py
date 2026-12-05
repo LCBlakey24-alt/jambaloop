@@ -7,6 +7,9 @@ ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "public/audio"
 # Scene numbers follow each game's dialogue. Offsets are fractions of that shot.
 CUES = {
+    "bank": [(2, .58, "card-slide"), (3, .52, "card-place-1"), (4, .53, "bank-coins"), (5, .63, "bank-bust"), (6, .40, "bank-joker"), (8, .66, "bell"), (9, .33, "card-slide")],
+    "relicriot": [(3, .70, "card-place-1"), (4, .34, "relic-shield"), (5, .44, "card-slide"), (7, .51, "relic-storm"), (8, .69, "cheer")],
+    "colourcircuit": [(2, .27, "circuit-play"), (3, .56, "circuit-turn"), (5, .69, "circuit-surge"), (6, .44, "circuit-last")],
     "gridgambit": [(1, .62, "ui-tap"), (3, .57, "lockin"), (4, .48, "correct"), (6, .71, "bell")],
     "classic": [(2, 0.57, "lockin"), (5, 0.61, "reveal")],
     "wheel": [(1, 0.13, "wheel"), (2, 0.61, "bell"), (3, 0.64, "lockin")],

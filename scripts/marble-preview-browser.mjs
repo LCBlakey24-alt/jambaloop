@@ -132,11 +132,12 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     await page.clock.resume();
     const results = await page.locator('#grid li:visible').evaluateAll(rows => rows.map(row => ({
       name: row.querySelector('strong').textContent.trim(), rank: Number(row.querySelector('b').textContent),
-      time: row.querySelector('small').textContent.trim(),
+      time: row.querySelector('small').textContent.trim(), winner:row.classList.contains('heat-winner'),
     })));
     assert.deepEqual(results.map(r => r.name).sort(), entrants);
     for (const [index, row] of results.entries()) {
       assert.ok(/^\d+\.\d\d s$/.test(row.time), `Missing finish time for ${row.name}: ${row.time}`);
+      assert.equal(row.winner,row.rank === 1,'Only first-place finishers receive the winner treatment');
       if (index) assert.ok(parseFloat(results[index - 1].time) <= parseFloat(row.time), 'Finish times out of order');
     }
     assert.equal(results[0].rank, 1);

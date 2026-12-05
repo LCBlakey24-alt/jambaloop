@@ -1,56 +1,37 @@
-# Jambaloop welcome film — Claude integration handoff
+# The Jambaloop opening and games-night guide
 
-The completed film and rebuild source are uploaded alongside the newer game-film work. Playback integration is a separate change: preserve the existing gameplay and phone fixes, including the active Claude continuation. This upload does not enable the video in the live application.
+The opening is a short reveal of the official Jambaloop logo. The guide is a separate film with Max and Poppy that teaches a group how to host, join and play. Both use the same branding as the shelf.
 
-## Deliverables and source
-
-The uploaded export is **59 seconds, 1280 × 720, 24 fps, H.264 video with stereo AAC**, using the existing 57.600-second Max/Poppy recording and a short closing hold. The film uses the same Python/Pillow/FFmpeg illustrated-animation approach as the newer game films.
-
-| Copy into the application repository | Purpose |
+| Where to watch | What happens |
 | --- | --- |
-| `public/videos/welcome.mp4` | Finished welcome film |
-| `public/videos/welcome.jpg` | Lightweight poster |
-| `public/videos/welcome.vtt` | Native English captions with speaker names |
-| `scripts/build-welcome-film.py` | Dedicated offline builder |
-| `scripts/welcome-film/scenes.py` | Welcome scene direction and rendering |
-| `scripts/welcome-film/audio.py` | Existing dialogue, music and effect mix |
-| `scripts/welcome-film/cues.json` | Spoken text, timing and scene cues |
+| Fresh home visit | The logo opens onto the game shelf. Select **Skip intro** to go straight there. QR invites and room restores go straight to the player’s destination. |
+| `/?intro=1` | Replays the opening on a home visit. |
+| **How to play** on the homepage, or `/?guide=welcome` | Opens the guide before a room is created. Play the film, use still pictures with captions, or read the steps. |
+| **Host a party → Start the party** | The TV gives a new group the welcome tour. A returning group can choose whether to watch. The captain’s phone can skip or browse the games. |
+| `/videos/welcome.mp4` | The standalone 720p film. The English captions are also available at `/videos/welcome.vtt`. |
 
-Keep the builder's referenced artwork and shared `scripts/show-films/filmkit.py`, fonts, branding and audio available at their existing paths. Reuse assets already present on the illustrated-film branch rather than replacing that branch's files. The builder writes its verification report to the ignored `.tmp/welcome-film/welcome-build.json`. The standalone downloadable source package also contains a local review page. **Welcome is not a game mode:** do not add it to the game catalogue or game-count checks.
+## What the guide demonstrates
 
-## Exact playback hook
+The film follows one Classic Quiz example from the shelf to the next game. Settings and speed scoring belong to that example. It also shows how to find the individual rules for other games. The poster, opening titles and closing shot use the official dark-background logo in `public/branding/`.
 
-The existing flow is **Host a party → waiting room → Everyone’s in · Start the party → welcome → game choice**. In `public/app.js`, `party-start` posts `/api/rooms/:code/welcome` with `action: "party"`. The host's `receive()` observes the room's welcome state and calls `showWelcome(to)`.
-
-Extend **`showWelcome("playing")`** to open the new film. Use the existing `/welcome` protocol: completion calls `welcomeAction("end")`; Skip calls `welcomeAction("skip")`, retaining the current short skip quip. Keep the `asking` welcome-back choice, `tour`, replay, host/captain permissions and server timeout. Do not attach the film to room creation or the per-game `showGuide()` hook.
-
-Stop the old narration before film playback: its voices are already in the MP4. Mute/restore background music using the existing film-player pattern. Closing, skipping, leaving or changing the room must pause and release the old video and clear its completion handlers, so it cannot finish a newer welcome. Phones remain controllers; the film plays on the TV/host only.
-
-The existing carousel is already available on phones while the welcome plays. Captain browsing changes `picker.version` and dismisses the welcome. Preserve this optional-intro behavior; do not silently introduce a new lock on game choice.
-
-## Live joining overlay
-
-Show real room information **only while `16.3 <= video.currentTime < 22.89` seconds**. At the film's 1280 × 720 size, the reserved areas are:
-
-| Live element | Rectangle: x, y, width, height |
+| Time | Chapter |
 | --- | --- |
-| Actual room QR image | `842, 224, 244, 244` |
-| Actual room code | `804, 492, 320, 66` |
+| 0:00 | Welcome, the TV host and phone controllers |
+| 0:16 | Join by QR or room code |
+| 0:23 | The captain chooses a game |
+| 0:33 | Select the rules and lock an answer |
+| 0:44 | Correct-answer reveal and final rankings |
+| 0:55 | Different games and their own introductions |
+| 1:07 | Continue in the same room |
 
-Scale those rectangles with the displayed video, accounting for any letterboxing. Take the code and QR from the current host room state, as the existing `welcomeOverlay()` does. Update visibility on playback and seeking; clear it when the film closes. The export contains illustrative scan-frame/logo art and “ON YOUR TV”, **not a working QR or sample room code**. The standalone review page has an optional, clearly labelled placeholder that is off by default. Do not burn a real code, fake QR, or clickable-looking playback controls into the movie.
+## Playback in a room
 
-## Content and accessible fallback
+The server owns the welcome state. The host presents the shared tour, and players keep their ordinary phone controls. Skipping, choosing a game or reaching the end gives the TV back to the room. The server has a 100-second backstop for a stalled welcome.
 
-- “Quick AND correct scores best” accompanies the **quiz example**. Do not present it as a scoring rule for every game; speed bonuses depend on the quiz settings.
-- “No app to download” describes joining on a **phone browser**. It does not claim that the optional Fire TV app does not exist.
-- Keep the captions faithful to the existing recording. Changing spoken wording requires a deliberate new recording; do not silently rewrite the transcript.
-- For reduced motion or failed/stalled media, keep the existing `welcome-show.js` scenes and `playWelcome()` narration/captions as the fallback. Close the film and stop its audio before starting that fallback.
-- For blocked autoplay, offer a visible Play control reachable with the TV remote. Retain captions, Skip, and the server's existing timeout so the room can continue.
+Only the in-room host can display its real join information over the film. The joining chapter reserves the rectangle at x 842, y 224, width 244, height 244 for the QR and x 804, y 492, width 320, height 66 for the code on the 1280 × 720 picture. It runs from 16.30 seconds up to 22.89 seconds. The same film can be shared publicly because the recording contains no working room code. On a TV with reduced motion or a failed video decoder, the shorter narrated scene sequence remains available.
 
-## Review and acceptance
+## Source and review
 
-**Local QA:** Frames extracted from the final MP4 confirm matching TV/phone game selections and quiz content, with instructional labels moved clear of the bottom caption area. The review page's JavaScript syntax passed. Native browser playback was not exercised here because the Chromium binary was unavailable. Application integration, captions-on browser playback and physical TV testing are still needed.
-
-Run `python3 scripts/build-welcome-film.py` from the repository root to rebuild this film only. Run `python3 scripts/build-welcome-film.py --verify-only` to verify the finished MP4. The running app serves the asset at `/videos/welcome.mp4`; connecting it to the party welcome remains the integration task below.
-
-After integration, check one real room through Start, natural completion, captain Skip, replay, returning-player choice and browsing during the welcome. Check that the live QR/code appears in the joining interval after seeking, captions match, audio does not overlap, and reduced-motion/media-failure paths still reach game choice. Confirm remote Play/Skip and the phone controls remain usable. Rendering or opening this package alone is not evidence of live integration or deployment.
+- The [offline film builder and audio edit list](../scripts/welcome-film/README.md) reproduce the picture, dialogue, poster and timed captions.
+- [The browser opening](../public/brand-intro.js) uses the existing official wordmark with original illustrated ribbons. It closes automatically and runs once per tab session.
+- The [opening preview](previews/opening-2026-12-03/jambaloop-opening.mp4) is a browser capture of the title handing over to the shelf.

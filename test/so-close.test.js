@@ -244,6 +244,9 @@ test('the ruler wheel: a ruler, the numbers beside it, and extra rows to scroll 
   const rows = numberWheelRows({ type: 'estimate', unit: 'metres' }, 50).match(/<span class="so-close-number[^>]*>[^<]*<\/span>/g);
   assert.equal(rows.length, 9, 'four spare rows above and below the centre');
   assert.match(rows[4], /current">50 metres</, 'the centre row carries the unit');
+  const longUnit = {type:'estimate',unit:'dot positions'};
+  assert.match(numberWheelRows(longUnit, 0), /current">0<\/span>/, 'a long unit leaves the full number on the dial');
+  assert.match(numberWheelRows(longUnit, 999_999_999_999), /current" style="--ruler-chars:15">999,999,999,999<\/span>/);
   assert.match(rows[0], />54</, 'larger numbers sit above');
   assert.match(numberWheelRows({ type: 'estimate' }, 0), /&nbsp;/, 'nothing below the floor');
   const css = readFileSync(new URL('../public/so-close.css', import.meta.url), 'utf8');

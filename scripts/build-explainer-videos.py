@@ -25,6 +25,9 @@ from soundtrack import mix
 from marble_source import load_source as load_marble_source
 
 STUDIOS = {
+    "bank": "bank",
+    "relic_riot": "relicriot",
+    "colour_circuit": "colourcircuit",
     "grid_gambit": "gridgambit",
     "trivia": "classic wheel board dice knockout",
     "party": "punchline cards bluff samepage debate",

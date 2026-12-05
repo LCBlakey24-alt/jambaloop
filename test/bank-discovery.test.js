@@ -70,7 +70,7 @@ test('Bank starts one untimed individual card game with explicit target and Joke
   assert.equal(asksFacts('bank'), false);
 });
 
-test('Bank teaches its exact card rules and has an honest illustrated guide without missing media', () => {
+test('Bank teaches its exact card rules and publishes its captioned film', () => {
   const html = explainer('bank', true);
   assert.match(html, /card game with no questions/);
   assert.match(html, /Starter and replacement earn zero/);
@@ -78,19 +78,19 @@ test('Bank teaches its exact card rules and has an honest illustrated guide with
   assert.match(html, /Joker wipes both/);
   assert.match(html, /15, 25 or 35.*20, 30 or 40/);
   assert.match(html, /wins immediately/);
-  assert.doesNotMatch(html, /<video|\/videos\/bank|Narrated film/);
-  assert.equal(hasFilm('bank'), false);
-  assert.equal(filmPlayer('bank', 'Bank'), '');
+  assert.match(html, /\/videos\/bank\.mp4/);
+  assert.equal(hasFilm('bank'), true);
+  assert.match(filmPlayer('bank', 'Bank'), /bank\.vtt/);
   const fallback = {close() {}};
   let calls = 0;
-  assert.equal(openFilmGuide(null, 'bank', 'Bank', {onFallback() {calls++; return fallback;}}), fallback);
+  assert.equal(openFilmGuide(null, 'missing-game', 'Unknown', {onFallback() {calls++; return fallback;}}), fallback);
   assert.equal(calls, 1, 'unpublished media goes directly to the illustrated guide without touching the DOM');
   assert.equal(narratorAsset('bank'), null);
   // Recorded on 1 December 2026: one caption timing per scripted line.
   assert.equal(duoRecordings.bank?.length, duoIntros.bank.length);
   assert.equal(duoRecordings['guide-bank']?.length, gameGuides.bank.length);
   assert.ok(existsSync(new URL('public/audio/duo/bank.mp3', root)) && existsSync(new URL('public/audio/duo/guide-bank.mp3', root)));
-  assert.match(html, /Illustrated TV guide · captions and recorded hosts/);
+  assert.match(html, /Narrated film · English captions available/);
   assert.equal(narration.bank, duoIntros.bank.map(([, text]) => spoken(text)).join(' '), 'readable intro matches device speech exactly');
   for (const [, , scene] of gameGuides.bank) assert.ok(guideScenes.includes(scene), scene);
   // Bank's own late-night theme and title sting (ElevenLabs Music and Sound Effects, 1 December 2026).

@@ -13,6 +13,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jambaloop">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" as="image" href="/branding/jambaloop-logo-white.webp">
+<link rel="modulepreload" href="/brand-intro.js">
+<link rel="modulepreload" href="/device.js">
+<link rel="modulepreload" href="/room-session.js">
+<script type="module" blocking="render" src="/opening-entry.js"></script>
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/studio.css">
@@ -69,7 +74,6 @@
 <link rel="stylesheet" href="/relic-riot.css">
 <link rel="stylesheet" href="/punchline-show.css">
 <link rel="stylesheet" href="/screen-transitions.css">
-<link rel="stylesheet" href="/phase-motion.css">
 <link rel="stylesheet" href="/play-controls.css">
 <link rel="stylesheet" href="/room-safety.css">
 <link rel="stylesheet" href="/visual-polish.css">
@@ -84,7 +88,7 @@
 <body>
 <header class="header"><div class="wrap nav">
 <a href="/" class="brand site-brand" aria-label="Jambaloop home"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="1561" height="324"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="1561" height="324"></a>
-<nav aria-label="Main navigation"><button class="text-button nav-modes" data-action="home-tab" data-tab="games">Games</button><button class="text-button nav-categories" data-action="home-tab" data-tab="topics">Topics</button><button class="text-button nav-library" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help">How to play</button><button class="button outline small" data-action="join"><img src="/icons/smartphone.svg" alt=""> Join game</button></nav>
+<nav aria-label="Main navigation"><button class="text-button nav-modes" data-action="home-tab" data-tab="games">Games</button><button class="text-button nav-categories" data-action="home-tab" data-tab="topics">Topics</button><button class="text-button nav-library" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="button outline small" data-action="join"><img src="/icons/smartphone.svg" alt=""> Join game</button></nav>
 </div></header>
 <div class="sr-only" id="phase-announcement" role="status"></div>
 <main id="app">
@@ -153,7 +157,7 @@
   </div>
 </div>
 </main>
-<footer class="wrap footer"><span class="brand site-brand" role="img" aria-label="Jambaloop"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="1561" height="324" loading="lazy"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="1561" height="324" loading="lazy"></span><div class="publisher-footer"><span>Jambaloop</span><small>A Rookie Quest Games production</small></div><div class="footer-links"><button class="text-button" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help">How to play</button><button class="text-button" data-action="device">On a TV?</button><a class="text-button" href="/support">Support</a><a class="text-button" href="/privacy">Privacy</a></div></footer>
+<footer class="wrap footer"><span class="brand site-brand" role="img" aria-label="Jambaloop"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="1561" height="324" loading="lazy"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="1561" height="324" loading="lazy"></span><div class="publisher-footer"><span>Jambaloop</span><small>A Rookie Quest Games production</small></div><div class="footer-links"><button class="text-button" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="text-button" data-action="device">On a TV?</button><a class="text-button" href="/support">Support</a><a class="text-button" href="/privacy">Privacy</a></div></footer>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><button class="icon-button" data-action="close" aria-label="Close"><img src="/icons/x.svg" alt=""></button><div id="dialog-content"></div></div></dialog>
 </body>
 </html>

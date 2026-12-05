@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {filmModeIds} from '../public/game-media.js';
 import {filmPictures} from '../public/film-picture-manifest.js';
 import {duoRecordings} from '../public/duo-recordings.js';
+import {withdrawnFilmCaptions} from '../public/outdated-recordings.js';
 import {blankPicture, createPictureCheck, pictureAt, captionText} from '../public/film-picture.js';
 import {filmPlayer} from '../public/game-film.js';
 
@@ -24,10 +25,11 @@ test('every published film has a modest timeline of reproducible original stills
   const welcomeShots = JSON.parse(readFileSync(new URL('../scripts/welcome-film/shots.json', import.meta.url)));
   assert.deepEqual(filmPictures.welcome.frames.map(([start]) => start), welcomeShots.map(([start]) => start));
   // Each of these directors cuts on the recorded line, including adjacent
-  // lines that reuse the same HTML guide scene for different card examples.
+  // lines that reuse the same HTML guide scene for different card examples. A withdrawn film (Relic Riot since
+  // 5 December 2026) keeps the cuts of the recording it was made from, not the re-recorded guide narration.
   for (const mode of ['bank','relicriot','colourcircuit','moreless']) {
     assert.deepEqual(filmPictures[mode].frames.map(([start]) => start),
-      duoRecordings['guide-' + mode].map(([start]) => start), mode + ' illustrated cuts');
+      (withdrawnFilmCaptions[mode]?.timings ?? duoRecordings['guide-' + mode]).map(([start]) => start), mode + ' illustrated cuts');
   }
   const files = new Set();
   for (const [mode, entry] of Object.entries(filmPictures)) {

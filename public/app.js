@@ -241,10 +241,8 @@ const replyDraftStore = 'jambaloop-reply-draft';
 function keepReplyDraft(s, text) {
   const key = session && !session.host ? replyDraftKey(session.code, s) : undefined;
   if (!key) return;
-  try {
-    if (text) sessionStorage.setItem(replyDraftStore, JSON.stringify({ key, text }));
-    else sessionStorage.removeItem(replyDraftStore);
-  } catch { /* Storage blocked or full: the reply stays in memory only. */ }
+  if (!text) { dropReplyDraft(); return; }
+  try { sessionStorage.setItem(replyDraftStore, JSON.stringify({ key, text })); } catch { /* Blocked or full: memory only. */ }
 }
 function dropReplyDraft() {
   try { sessionStorage.removeItem(replyDraftStore); } catch { /* Nothing was kept. */ }

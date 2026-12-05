@@ -106,3 +106,9 @@ test('on a finale the TV host bar makes room instead of covering the winner', ()
   assert.ok(slide.length && slide.every(rule => /prefers-reduced-motion:\s*no-preference/.test(rule.media)));
   assert.match(read('public/app.js'), /setProperty\('--tv-chrome-space', bar\.offsetHeight \+ 'px'\)/);
 });
+
+test('Punchline writing on a 720p TV: the wall of writers gets shorter so the panel fits', () => {
+  const rules = cssRules(read('public/punchline-show.css')).filter(rule => /max-height:\s*800px/.test(rule.media) && /party-write/.test(rule.selector));
+  const wall = rules.find(rule => rule.selector.endsWith('ul.face-wall'));
+  assert.match(declaration(wall, 'height'), /^clamp\(64px/);
+});

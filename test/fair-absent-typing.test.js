@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { typingModes, typingProgress, typingScreen, withoutReplyCounts } from '../public/typing-progress.js';
+import { replyDraftKey, typingModes, typingProgress, typingScreen, withoutReplyCounts } from '../public/typing-progress.js';
 
 const writing = (mode, submissions, extra = {}) => ({ mode, phase: mode === 'rare' ? 'rare-write' : 'party-write', whoIsIn: Array.from({ length: submissions }, (_, i) => 'p' + i),
   party: { prompt: 'Name a fruit', wrote: false, submissions, responseTarget: 4 + (extra.target ?? 0) }, ...extra.state });
@@ -35,4 +35,23 @@ test('the count line reads plainly and the app draws it on the phone', () => {
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /withoutReplyCounts\(raceStable, current\.host\)/, 'the redraw check leaves the counts out');
   assert.match(app, /updateTypingProgress\(app, next, current\.host\)/, 'and updates the line in place');
+});
+
+test('an unsent reply is kept per room, round and prompt, without the prompt text, and only on this phone', () => {
+  const key = replyDraftKey('ABCD', { ...writing('bluff', 0), game: 2, index: 1 });
+  assert.match(key, /^ABCD\|2\|1\|[0-9a-z]+$/);
+  assert.ok(!key.includes('fruit'), 'the prompt is named by a tag, not its text');
+  assert.equal(replyDraftKey('ABCD', { ...writing('bluff', 3), game: 2, index: 1 }), key, 'others replying keeps the same key');
+  assert.notEqual(replyDraftKey('ABCD', { ...writing('bluff', 0), game: 2, index: 2 }), key, 'a new round');
+  assert.notEqual(replyDraftKey('ABCD', { ...writing('bluff', 0, { state: { party: { prompt: 'Name a dog' } } }), game: 2, index: 1 }), key, 'a new prompt');
+  assert.notEqual(replyDraftKey('WXYZ', { ...writing('bluff', 0), game: 2, index: 1 }), key, 'another room');
+  assert.equal(replyDraftKey('ABCD', { ...writing('bluff', 0), phase: 'party-vote' }), undefined, 'no text box, nothing kept');
+  assert.equal(replyDraftKey(undefined, writing('bluff', 0)), undefined);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /sessionStorage/, 'kept in this tab only, never sent');
+  // Every storage access is guarded: storage can be blocked or full.
+  const lines = app.split('\n');
+  const uses = lines.flatMap((line, at) => /sessionStorage\.\w+\(replyDraftStore/.test(line) ? [at] : []);
+  assert.ok(uses.length >= 3);
+  for (const at of uses) assert.ok(lines.slice(Math.max(0, at - 2), at + 1).some(line => /try\s*\{/.test(line)), lines[at].trim());
 });

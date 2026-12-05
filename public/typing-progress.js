@@ -38,3 +38,17 @@ export function updateTypingProgress(root, state, host) {
   const text = progressText(state.party);
   if (line.textContent !== text) line.textContent = text;
 }
+
+// A short, stable tag for a prompt, so the saved draft names its prompt without keeping the prompt's text.
+function promptTag(text) {
+  let hash = 5381;
+  for (const char of String(text)) hash = (hash * 33 + char.codePointAt(0)) >>> 0;
+  return hash.toString(36);
+}
+
+/** Which round and prompt a half-typed reply belongs to: room, game, round and prompt. Undefined when no box. */
+export function replyDraftKey(code, state) {
+  if (!code || !typingScreen(state, false)) return undefined;
+  // The bluffer has no prompt, only the hint; either names this round's question.
+  return [code, state.game, state.index, promptTag(state.party.prompt ?? state.party.hint ?? '')].join('|');
+}

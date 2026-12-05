@@ -65,7 +65,7 @@ import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic 
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
-import { typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
+import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes, defaultPlayStyle} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
@@ -233,6 +233,34 @@ const carouselScreen = matchMedia('(min-width: 1000px) and (min-height: 600px)')
 let homeTab = 'games';
 let tvFocus = false;
 let partyReply = '';
+// An unsent reply survives a reload (owner, 5 December 2026). The phone keeps its half-typed reply in this tab's
+// sessionStorage, keyed by room, round and prompt, and nowhere else: it is never sent until the player sends it.
+// It is cleared when sent and whenever the round or prompt is no longer the one it was typed for. Storage can be
+// blocked or full: every access is guarded, and without it the reply simply lives in memory as before.
+const replyDraftStore = 'jambaloop-reply-draft';
+function keepReplyDraft(s, text) {
+  const key = session && !session.host ? replyDraftKey(session.code, s) : undefined;
+  if (!key) return;
+  try {
+    if (text) sessionStorage.setItem(replyDraftStore, JSON.stringify({ key, text }));
+    else sessionStorage.removeItem(replyDraftStore);
+  } catch { /* Storage blocked or full: the reply stays in memory only. */ }
+}
+function dropReplyDraft() {
+  try { sessionStorage.removeItem(replyDraftStore); } catch { /* Nothing was kept. */ }
+}
+// Called with every room update on a phone: bring back a reply typed before a reload, or drop one that no
+// longer belongs to this round and prompt (or has been sent).
+function syncReplyDraft(s) {
+  if (!session || session.host) return;
+  const key = replyDraftKey(session.code, s);
+  if (!key || s.party.wrote || s.party.answered) { dropReplyDraft(); return; }
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(replyDraftStore) ?? 'null'); } catch { return; }
+  if (!saved) return;
+  if (saved.key !== key || typeof saved.text !== 'string') { dropReplyDraft(); return; }
+  if (!partyReply) partyReply = saved.text.slice(0, 100);
+}
 let joinAvatar;
 // The running QR scan, if any.
 let stopScan;
@@ -1148,7 +1176,7 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'bluff-form') {
     event.preventDefault();
-    await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'));
+    if (await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'))) dropReplyDraft();
     return;
   }
   if (form.id === 'captain-form') {
@@ -1991,6 +2019,7 @@ function receive(next, current) {
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
+  syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
   const browsed = Boolean(state?.picker && next.picker && state.picker.mode !== next.picker.mode);
@@ -2592,7 +2621,7 @@ function setEditorNumber(editor, value) {
 }
 
 document.addEventListener('input', event => {
-  if (event.target.matches('#bluff-form textarea')) partyReply = event.target.value;
+  if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {
     renderCategories();
     return;
@@ -2844,6 +2873,7 @@ async function sendParty(data, button) {
   try {
     await api('/' + activeSession.code + '/party', { ...data, index, game }, activeSession.key);
     if (session === activeSession) await refresh();
+    return true;
   } catch (error) {
     if (session === activeSession) {
       // The room may rerender when refreshed, so show the original server

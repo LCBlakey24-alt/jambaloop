@@ -15,7 +15,13 @@ export function isConnected(room, key, now = Date.now()) {
 // ends the match, so the room is never stuck. Returns true while the game should hold.
 export const SHORT_HANDED_CONFIRM_MS = 3000;
 export function holdWhileShortHanded(room, party, needed, now = Date.now()) {
-  if (connectedPlayers(room).length >= needed) { party.shortSince = undefined; return false; }
+  return holdUnlessReady(party, connectedPlayers(room).length >= needed, now);
+}
+
+// The same hold for a game whose own test of "enough here" is not a head count (Shade: the next clue-giver and
+// one guesser). `ready` is that test, made by the caller.
+export function holdUnlessReady(party, ready, now = Date.now()) {
+  if (ready) { party.shortSince = undefined; return false; }
   if (party.shortSince === undefined) { party.shortSince = now; return true; }
   return now - party.shortSince < SHORT_HANDED_CONFIRM_MS;
 }

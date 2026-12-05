@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {captainCoverView} from './captain-cover-view.js';
+import {captainCoverView, captainNoticeView, roomToolsView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -149,6 +149,10 @@ let tableNotice;
 let tableSelection;
 // The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
 let coverConfirm;
+// The TV's room tools panel (captain and end game) is open; the new-captain notice this phone has dismissed.
+let roomToolsOpen = false;
+let captainNoticeSeen;
+const captainNoticeKey = s => s.code + '/' + s.captainNotice?.version;
 const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
   && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
   && tableSending.turnId === s.cardTable?.turnId && tableSending.revision === s.cardTable?.revision);
@@ -1658,6 +1662,7 @@ function render(s) {
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
+    ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
     ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
@@ -1668,6 +1673,8 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape }) : ''}
+    ${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
@@ -3433,6 +3440,13 @@ document.addEventListener('click', async event => {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
       await refresh();
+    } else if (action === 'room-tools') {
+      roomToolsOpen = !roomToolsOpen;
+      render(state);
+      app.querySelector(roomToolsOpen ? '.room-tools select, .room-tools button' : '[data-action="room-tools"]')?.focus({ preventScroll: true });
+    } else if (action === 'captain-notice-ok') {
+      captainNoticeSeen = captainNoticeKey(state);
+      render(state);
     } else if (action === 'cover-ask' || action === 'cover-cancel') {
       coverConfirm = action === 'cover-ask' && state.captainCover?.confirm ? { session: current, token: coverToken(state) } : undefined;
       render(state);

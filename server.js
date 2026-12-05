@@ -345,6 +345,7 @@ app.use('/api/rooms/:code', (req, res, next) => {
     expireParty(room, publish);
     if (room.phase === 'question' && clockExpired(room)) reveal(room);
     touchPlayer(room, key);
+    if (passCaptainIfAway(room)) publish(room);
   }
   if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
@@ -556,6 +557,29 @@ function teamHere(room, team) {
 }
 const coversAbsentTeam = (room, key, team) => Boolean(team) && captainCovers(room, key) && !teamHere(room, team);
 
+// The captain's role changes hands: by the TV, or because the captain has been away for a while. The new
+// captain's phone shows a short notice once (`captainNotice` in their view only).
+function setCaptain(room, key, reason) {
+  room.captain = key;
+  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason };
+}
+
+/**
+ * A captain whose phone has been disconnected for longer than longAwayMs (2 minutes) hands the role to the
+ * phone that has been connected longest (owner, 5 December 2026). Worked out when presence is checked and on
+ * each request rather than on a timer of its own. Returns true when the role moved.
+ */
+function passCaptainIfAway(room, now = Date.now()) {
+  if (room.captain === undefined || !room.players.has(room.captain) || !longAway(room, room.captain, now)) return false;
+  const order = [...room.players.keys()];
+  const since = key => room.connectedSince?.get(key) ?? Infinity;
+  const next = order.filter(key => key !== room.captain && isConnected(room, key, now))
+    .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
+  if (next === undefined) return false;
+  setCaptain(room, next, 'away');
+  return true;
+}
+
 const debateNext = room => room.phase === 'debate-first' ? 'Next speaker' : room.phase === 'debate-second' ? 'Open ballot'
   : room.phase === 'debate-vote' ? 'Close ballot' : room.index + 1 < room.count ? 'Next debate' : 'Final standings';
 
@@ -741,6 +765,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
+  // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
+  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) state.captainNotice = { ...room.captainChange };
   // The captain's phone only: the TV has been gone longer than the reconnect grace, and the step it covers.
   if (key === room.captain && !waiting && tvGone(room)) {
     state.tvGone = true;
@@ -2093,13 +2119,16 @@ app.post('/api/rooms/:code/after-hours', (req, res) => {
   res.sendStatus(204);
 });
 
+// The TV can move the captain's role at any time, not only in the lobby (owner, 5 December 2026). The request
+// names the game it was made in, so a choice made on an old screen is not applied to a later game.
 app.post('/api/rooms/:code/captain', (req, res) => {
   const { room, key } = res.locals;
   if (key !== room.host) return res.status(403).json({ error: 'Only the TV host can transfer the captain role.' });
-  if (room.phase !== 'lobby' || req.body?.game !== room.game) return res.status(409).json({ error: 'Change captains from the lobby.' });
+  if (req.body?.game !== room.game) return res.status(409).json({ error: 'The game has changed. Choose the captain again.' });
   const next = [...room.players].find(([, player]) => player.id === req.body?.player);
   if (!next) return res.status(400).json({ error: 'Choose a player in the room.' });
-  room.captain = next[0];
+  if (room.captain === next[0]) return res.sendStatus(204);
+  setCaptain(room, next[0], 'tv');
   publish(room);
   res.sendStatus(204);
 });
@@ -2182,10 +2211,11 @@ setInterval(() => {
     if (!room.clients.size && Date.now() - room.updated > 60000) return;
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
+    const handedOn = passCaptainIfAway(room);
     const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '');
-    if (room.presence === presence) return;
+    if (room.presence === presence && !handedOn) return;
     room.presence = presence;
-    publish(room, room.mode !== 'bank');
+    publish(room, room.mode !== 'bank' && !handedOn);
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
   });

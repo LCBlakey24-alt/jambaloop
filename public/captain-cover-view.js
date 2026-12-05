@@ -35,3 +35,23 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
 }
 
 const lowerFirst = text => String(text).charAt(0).toLowerCase() + String(text).slice(1);
+
+/** The new captain's short notice, shown once on their phone after the role has moved to them. */
+export function captainNoticeView(state, { escape }) {
+  const notice = state?.captainNotice;
+  if (!notice) return '';
+  const why = notice.reason === 'away' ? 'The last captain’s phone has been away for a while, so the role has passed to you.'
+    : 'The TV has made you the captain.';
+  return `<section class="captain-notice" role="status" data-captain-notice="${escape(String(notice.version))}">
+    <p><strong>You are the captain now.</strong> ${why} You start games and move them on from this phone.</p>
+    <button type="button" class="button outline small" data-action="captain-notice-ok">OK</button></section>`;
+}
+
+/** The TV's room tools during a game: move the captain's role at any time, and end the game early. */
+export function roomToolsView(state, { escape, extra = '' }) {
+  const players = state?.roster ?? state?.players ?? [];
+  const captain = players.length > 1 ? `<form id="captain-form" class="captain-form"><label>Captain<select name="player">${players.map(player =>
+    `<option value="${escape(player.id)}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
+    <button class="button outline small" type="submit">Make captain</button></form>` : '';
+  return `<section class="room-tools" role="region" aria-label="Room tools">${captain}${extra}</section>`;
+}

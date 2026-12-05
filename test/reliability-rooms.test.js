@@ -272,9 +272,10 @@ test('the captain going away never blocks the TV, and the role stays with them u
   assert.equal(back.phase, 'reveal');
   assert.equal((await advance(server, room, morgan)).status, 204);
   assert.equal((await view(server, room)).index, 1);
-  // The TV can only hand the role on from a lobby.
+  // Since 5 December 2026 the TV can hand the role on at any time, not only from a lobby (stuck-rooms-captain.test.js).
   const joId = (await view(server, room, jo)).player.id;
-  assert.equal((await server.call(room.path + '/captain', room.host, { player: joId, game: state.game })).status, 409);
+  assert.equal((await server.call(room.path + '/captain', room.host, { player: joId, game: state.game })).status, 204);
+  assert.equal((await view(server, room, jo)).isCaptain, true);
 });
 
 test('a second TV page, a TV refresh and a TV that closes for good', async t => {

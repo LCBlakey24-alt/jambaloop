@@ -127,7 +127,8 @@ export async function inspectCovered(page) {
       .filter(element => {
         const r = element.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) return false;
-        return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 4 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 4;
+        // Under the bar, or pushed up past it (a panel that scrolled to show the focused button).
+        return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 4 && r.top < b.bottom - 4;
       })
       .filter((element, index, all) => !all.some(other => other !== element && other.contains(element)))
       .map(element => (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 40))

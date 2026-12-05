@@ -307,6 +307,19 @@ const games = {
       return c.party(seat, { action: 'answer', step: s.party.step, option: c.memo[leg] % 4 });
     },
   },
+  // The wheel picks a contestant and an expert each turn; the expert advises, then the contestant answers.
+  spotlight: {
+    players: 4, special: p => p.party.contestantTurn, ordinary: p => !p.party.contestantTurn && !p.party.expertTurn,
+    async act(c) {
+      const { s, ps } = c;
+      if (s.phase === 'spotlight-expert') {
+        const expert = ps.findIndex(p => p.party.expertTurn);
+        return c.party(expert, { action: 'advice', option: longestIndex(ps[expert].party.question.options) });
+      }
+      if (s.phase === 'spotlight-answer') return c.party(ps.findIndex(p => p.party.contestantTurn), { action: 'answer', option: s.index % 2 });
+      return c.advance();
+    },
+  },
   bank: {
     players: 3, settings: { bankTarget: 20, bankJokerCount: 2 }, special: p => p.bank.availableActions.length > 0, maxShots: 30,
     stage: s => s.bank ? s.bank.phase + '-' + (s.bank.latestEvent?.type ?? '') + (s.bank.finalStretch ? '-final' : '') : '',
@@ -342,7 +355,7 @@ function cardTable() {
 // The job a phone has right now, read from its own private state.
 function seatFlags(p) {
   const party = p.party ?? {}, you = party.you ?? {}, out = [];
-  for (const flag of ['bluffing', 'judge', 'drawing', 'giving', 'guessing', 'canStart', 'canMark', 'holding', 'isActive', 'canAnswer', 'watching',
+  for (const flag of ['bluffing', 'judge', 'drawing', 'giving', 'guessing', 'canStart', 'canMark', 'holding', 'isActive', 'canAnswer', 'watching', 'contestantTurn', 'expertTurn',
     'wrote', 'voted', 'answered', 'locked', 'pollLocked', 'predictionLocked', 'guessed']) if (party[flag] === true) out.push(flag);
   if (party.mySide >= 0) out.push('speaker');
   if (party.left === 0) out.push('placed');
@@ -489,6 +502,10 @@ async function play(name, { motion = false } = {}) {
   const tvs = motion ? motionTvs : [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]];
   const phones = motion ? [] : [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320], iA], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390], iB]];
   if (!motion) for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false), undefined, index]);
+  // Phone C, a 390x844 phone: the captain's seat when it is free (the captain's finale has the Game Night
+  // controls), otherwise any seat without a phone yet.
+  const free = keys.map((_, index) => index).filter(index => !phones.some(phone => phone[3] === index));
+  if (!motion && free.length) phones.push(['c', await open(keys[free[0]], { width: 390, height: 844 }, false), undefined, free[0], { width: 390, height: 844 }]);
   await pause(1200);
 
   const c = { name, mode, code, host, keys, iA, iB, memo: {}, step: 0, began: Date.now(),
@@ -537,7 +554,8 @@ async function play(name, { motion = false } = {}) {
       const files = [];
       // A phone is captured upright, then turned on its side, then turned back.
       const shootPhone = async ([seat, page, landscape], label) => {
-        await capture(page, `${label}-phone-${seat}-320x568`, 'phone', s.phase); files.push(`${label}-phone-${seat}-320x568`);
+        const size = phones.find(phone => phone[1] === page)?.[4] ?? { width: 320, height: 568 }, upright = `${size.width}x${size.height}`;
+        await capture(page, `${label}-phone-${seat}-${upright}`, 'phone', s.phase); files.push(`${label}-phone-${seat}-${upright}`);
         if (!landscape) return;
         const [width, height] = landscape;
         await page.setViewportSize({ width, height });

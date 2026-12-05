@@ -187,3 +187,11 @@
 @media (min-width:1000px) and (min-height:560px) and (max-height:820px) {
   .game.host-screen[data-phase="finished"] .results .bluff-show-finale h1 {font-size:clamp(26px,4.6vh,60px);}
 }
+/* 5 December 2026. The standings span twelve grid rows beside the winner, and the row gaps between the empty
+   ones made the final panel 54px taller than the TV: the panel then scrolled and lost its headline when the
+   host controls came down. The left column is spaced with margins instead. */
+@media (min-width:1000px) and (min-height:560px) {
+  .game.host-screen[data-phase="finished"] .results.bluff-game { row-gap:0; }
+  .game.host-screen[data-phase="finished"] .results.bluff-game > header,
+  .game.host-screen[data-phase="finished"] .results.bluff-game .bluff-show-finale > :not(.ranking) { margin-block-end:clamp(6px,1.4dvh,16px); }
+}

@@ -26,6 +26,9 @@
   }
   /* 5 December 2026. On a finale the bar covered the winner's name. There the controls push the results down
      while they are shown, rather than sitting on top of them (--tv-chrome-space is the bar's height, app.js). */
+  /* The finale names the game and says "final results" itself, so its bar is the one row of controls. */
+  body.playing .game.host-screen.immersive[data-phase="finished"] > .game-top > .screen-identity { display:none; }
+  body.playing .game.host-screen.immersive[data-phase="finished"] > .game-top { width:auto; max-width:calc(100% - 24px); grid-template-columns:auto; }
   body.tv-chrome-visible.playing .game.host-screen.immersive[data-phase="finished"],
   body.playing .game.host-screen.immersive[data-phase="finished"]:has(> .game-top:focus-within) {
     padding-top:calc(var(--tv-chrome-space,96px) + clamp(12px,1.8vh,24px));

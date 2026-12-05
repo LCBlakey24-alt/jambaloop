@@ -296,3 +296,31 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-driver-routes li + li { border-top:1px solid #5a6457; }
 .fork-driver-routes li small { display:block; margin-bottom:2px; color:#ead198; font-size:.92em; }
 .fork-driver-routes li .fork-stage-mark { float:right; width:13px; height:13px; color:#dab775; }
+
+/* ---- 5 December 2026 screen review ----------------------------------------------------------------------
+   TV: the team strip repeated what each track's header already said ("TEAM Ruby" twice). Each header now
+   carries its team's tally, and the strip's row goes to the two tracks, so the cards are larger. */
+.fork-track-tally { font:850 clamp(11px,1.5dvh,15px)/1.1 'House Sans',sans-serif; letter-spacing:.06em; color:#d6e5fa; }
+.fork-phone .fork-track-tally { display:none; }
+@media (min-width:900px) {
+  body.playing .fork-game.fork-host { grid-template-rows:auto minmax(0,1fr) auto auto; }
+  .fork-host .fork-score-strip { display:none; }
+  .fork-host .fork-track header .fork-track-tally { margin-left:auto; font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-track header :is(.fork-hit,.fork-saved) { margin-left:0; font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-intro .eyebrow { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-judge-label { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-slot.fork-tile small { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host :is(.fork-vote-status,.fork-controls small,.fork-locked,.fork-outcome p) { font-size:clamp(16px,2.2dvh,24px); }
+  .fork-host .fork-outcome h2 { font-size:clamp(20px,3dvh,34px); }
+}
+/* Phones: the placement steps read at 11px or more, and the hand's own heading sits under the screen's title
+   instead of competing with it. */
+.game.player-only[data-mode="tracks"] .fork-route-stops li { font-size:clamp(11px,3.2vw,15px); }
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand h2 { font-size:clamp(16px,4.6vw,20px); }
+/* Turned on its side, the three cards sit in a row on the first screen. */
+@media (orientation:landscape) and (max-height:480px) {
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand > p { display:none; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-intro h1 { font-size:20px; margin:0; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-route-stops li { min-height:30px; }
+}

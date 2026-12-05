@@ -58,6 +58,41 @@ test('Shade magnifier: on a 320px phone a 5x5 patch around the tap, inside the 7
   assert.ok(narrow.some(rule => rule.selector === '.shade-zoom' && /repeat\(5/.test(declaration(rule, 'grid-template-columns'))));
 });
 
+test('Spotlight Wheel: faces on the wheel, a wheel sized to the stage, readable desks on a phone', async () => {
+  const { spotlightView } = await import('../public/spotlight-view.js');
+  const roster = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Jo', 'Al'].map((name, index) => ({ id: 'p' + index, name }));
+  const html = spotlightView({ phase: 'spotlight-expert', index: 0, total: 4, party: { type: 'spotlight', roster, contestant: roster[0], expert: roster[1], topic: 'History',
+    question: { prompt: 'Q?', options: ['a', 'b', 'c', 'd'], difficulty: 2 } } }, { host: true, canControl: true, escape: text => String(text), icons: () => '' });
+  const seats = [...html.matchAll(/<span class="spotlight-wheel-seat"[^>]*>/g)].map(([tag]) => tag);
+  assert.equal(seats.length, 4, 'one face per player');
+  assert.match(seats[0], /data-role="contestant"/);
+  assert.match(seats[1], /data-role="expert"/);
+  assert.match(seats[0], /title="Bartholomew Featherstone"/, 'the full name is kept on the seat');
+  assert.doesNotMatch(html, /spotlight-wheel-label/, 'no names cut short on the wheel');
+  const css = cssRules(read('public/spotlight-wheel.css'));
+  const wheel = css.find(rule => rule.selector.endsWith('[data-mode="spotlight"] .spotlight-wheel-wrap') && /min-width:\s*900px/.test(rule.media));
+  assert.match(declaration(wheel, 'width'), /100cqh/, 'the TV wheel is sized to the height left beside it');
+  assert.ok(css.some(rule => rule.selector.endsWith('.spotlight-wheel-side') && declaration(rule, 'container-type') === 'size'));
+  const desks = css.find(rule => rule.selector === '.game.player-only[data-mode="spotlight"] .spotlight-cast');
+  assert.equal(declaration(desks, 'grid-template-columns'), 'minmax(0,1fr)', 'phone desks are full-width rows');
+});
+
+test('Fork in the Tracks: the TV tally sits in each track header and counts properly', async () => {
+  const { forkView } = await import('../public/fork-view.js');
+  const team = (name, roundPoints, size) => ({ id: name, name, color: '#fff', roundPoints, size });
+  const state = { phase: 'party-reveal', index: 0, total: 5, code: 'X', game: 1, teams: [team('Ruby', 0, 2), team('Sapphire', 1, 1)],
+    party: { type: 'fork', scene: 'S', step: 2, hit: 0, saved: 1, placements: [['a', 'b', 'c'], ['d', 'e', 'f']], driver: { name: 'Ada' }, submissions: 0, responseTarget: 0 } };
+  const html = forkView(state, { host: true, escape: text => String(text), icons: () => '', replayButtons: () => '' });
+  assert.match(html, /<span>Team Ruby<\/span><small class="fork-track-tally">0 POINTS THIS ROUND<\/small>/);
+  assert.match(html, /<small class="fork-track-tally">1 POINT THIS ROUND<\/small>/);
+  assert.doesNotMatch(html, /0 POINT THIS/);
+  const css = cssRules(read('public/fork-game.css'));
+  assert.ok(css.some(rule => rule.selector === '.fork-host .fork-score-strip' && declaration(rule, 'display') === 'none' && /min-width:\s*900px/.test(rule.media)));
+  assert.ok(css.some(rule => rule.selector === 'body.playing .fork-game.fork-host' && declaration(rule, 'grid-template-rows') === 'auto minmax(0,1fr) auto auto'), 'the strip’s row is given to the tracks');
+  const stops = css.find(rule => rule.selector.endsWith('.fork-route-stops li') && rule.selector.includes('player-only'));
+  assert.match(declaration(stops, 'font-size'), /^clamp\(11px/);
+});
+
 test('on a finale the TV host bar makes room instead of covering the winner', () => {
   const rules = cssRules(read('public/tv-immersive.css')).filter(rule => /\[data-phase="finished"\]/.test(rule.selector) && declaration(rule, 'padding-top'));
   assert.ok(rules.some(rule => /tv-chrome-visible/.test(rule.selector) && /--tv-chrome-space/.test(declaration(rule, 'padding-top'))), 'shown controls push the finale down by their own height');

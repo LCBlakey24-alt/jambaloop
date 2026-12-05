@@ -332,7 +332,17 @@ const games = {
       return c.post('/bank', c.keys[seat], { game: s.game, gameId: bank.gameId, turnId: bank.turnId, revision: bank.revision, actionId: 'screens-' + c.step, ...move });
     },
   },
-  relicriot: cardTable(),
+  // Relic Riot opens with everyone choosing a character on their phone; phone A chooses first and alone.
+  relicriot: { ...cardTable(), maxShots: 18, async act(c) {
+    const { s, ps } = c;
+    if (s.cardTable?.phase !== 'picking') return cardTable().act(c);
+    const todo = ps.map((_, i) => i).filter(i => !ps[i].cardTable.pickReady);
+    for (const i of todo.includes(c.iA) ? [c.iA] : todo) {
+      const table = ps[i].cardTable;
+      await c.post('/card-table', c.keys[i], { game: s.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision, actionId: 'screens-pick-' + i,
+        type: 'pick', characterId: i % 5 === 4 ? null : table.characters[i % table.characters.length].id });
+    }
+  } },
   colourcircuit: cardTable(),
 };
 

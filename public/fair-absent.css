@@ -31,3 +31,7 @@
   font-size: .9rem;
   text-align: center;
 }
+/* On a short phone the answer box and its buttons come first: the count is a nicety, so it gives way. */
+@media (max-height: 640px) {
+  .party-live-count { display: none; }
+}

@@ -133,6 +133,13 @@ test('on a real server: a contestant who has gone is never asked to play or advi
       if (at.phase === 'finished') break;
       assert.equal(at.phase, 'spotlight-ready');
       if (at.party.skipped?.some(row => row.id === cyId)) skippedSeen = true;
+      // Cy's phone comes back as soon as the TV has been told their turn was skipped, so their next turn in the
+      // order (one lap later) is always after their return, whatever the shuffled order.
+      if (skippedSeen && !cyBack) {
+        streams.push(g.live(cy)); await streams.at(-1).ready;
+        await until(async () => (await g.state()).connected === 4, 'Cy to count as back', 15000);
+        cyBack = true;
+      }
       if (at.party.contestant.id === cyId) {
         assert.ok(cyBack, 'Cy only takes the stage once their phone is back');
         cyPlayed = true;
@@ -141,13 +148,6 @@ test('on a real server: a contestant who has gone is never asked to play or advi
       const asking = await g.state();
       if (!cyBack) assert.notEqual(asking.party.expert.id, cyId, 'Cy is never drawn as the expert while away');
       for (let i = 0; i < 3; i++) assert.equal((await g.press()).status, 204);
-      // After the first lap Cy's phone comes back.
-      if (turn === 2 && !cyBack) {
-        streams.push(g.live(cy)); await streams.at(-1).ready;
-        // Wait until the room itself counts Cy as back, so a busy test machine cannot race the next turn.
-        await until(async () => (await g.state()).connected === 4, 'Cy to count as back', 15000);
-        cyBack = true;
-      }
     }
     assert.ok(skippedSeen, 'the TV was told Cy\'s turn was skipped');
     assert.ok(cyPlayed, 'Cy rejoined the rotation');

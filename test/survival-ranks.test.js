@@ -51,7 +51,10 @@ async function roomFor(t) {
     const s=await state();
     const answer=answers.get(s.question.prompt);
     assert.ok(Number.isSafeInteger(answer));
+    // A null is a phone that is awake (it fetches the round) but does not guess. A phone away for the whole round
+    // would have one free miss instead (owner, 5 December 2026; test/fair-absent-free-miss.test.js).
     for(const [index,offset] of offsets.entries())if(offset!==null)await call(base+'/answer',players[index].key,{game:s.game,index:s.index,option:answer+offset},204);
+      else await state(players[index].key);
     await advance();
     const reveal=await state();
     await call(base+'/estimate-reveal-skip',host,{game:reveal.game,index:reveal.index},204);

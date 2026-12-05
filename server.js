@@ -1265,12 +1265,20 @@ function reveal(room) {
     room.fifty = new Map();
     room.skipped = undefined;
   }
+  // Each team's average is over the members who were here during the question or answered (owner, 5 December
+  // 2026): a member whose phone is away no longer pulls their team down. A team with nobody here scores 0.
+  // Knockout teams keep the whole team: hearts decide that game, and a knocked-out member cannot answer at all.
+  const present = room.teams.map(() => 0);
+  for (const [key, player] of room.players) {
+    if (room.teams[player.team] && (room.mode === 'knockout' || room.answers.has(key) || presentDuringQuestion(room, key))) present[player.team]++;
+  }
+  for (const team of room.teams) team.roundPresent = present[team.id];
   if (rivalry) {
-    room.showdownRound = scoreShowdownRound(room.teams, tallies, room.index, finalTurn(room));
+    room.showdownRound = scoreShowdownRound(room.teams, tallies, room.index, finalTurn(room), present);
   } else if (room.teams.length) {
     const precision = room.mode === 'board' ? 100 : 1;
     for (const team of room.teams) {
-      team.roundPoints = Math.round(precision * tallies[team.id] / team.size) / precision;
+      team.roundPoints = present[team.id] ? Math.round(precision * tallies[team.id] / present[team.id]) / precision : 0;
       team.score = Math.round(precision * (team.score + team.roundPoints)) / precision;
       if (room.mode === 'board') { team.correct = (team.rights ?? 0) / team.size; team.pace = team.rights ? team.time / team.rights : Infinity; }
       else if (team.rights) team.pace = Math.round(team.time / team.rights);

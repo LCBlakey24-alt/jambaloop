@@ -2,13 +2,16 @@
 // has no captain fields and completes under its original scoring rules.
 export const showdownCaptains = ['Max', 'Poppy', 'Baz', 'Clive'];
 
-export function scoreShowdownRound(teams, tallies, index, final) {
+// `present` is how many of each team's members were here for the question or answered (5 December 2026); without
+// it the whole team counts, as before. A team with nobody here has nothing to divide: its average is 0.
+export function scoreShowdownRound(teams, tallies, index, final, present) {
   // Compare exact per-member averages. Rounding before comparison can give
   // two differently-sized teams a false tie or reward a larger roster.
-  const ordered = [...teams].sort((a, b) => tallies[b.id] * a.size - tallies[a.id] * b.size);
+  const size = team => (present ? present[team.id] : team.size) || 1;
+  const ordered = [...teams].sort((a, b) => tallies[b.id] * size(a) - tallies[a.id] * size(b));
   const [first, second] = ordered;
-  const top = tallies[first.id] * second.size;
-  const next = tallies[second.id] * first.size;
+  const top = tallies[first.id] * size(second);
+  const next = tallies[second.id] * size(first);
   for (const team of teams) team.roundPoints = 0;
   if (top === next) return {index, margin: top === 0 ? 'empty' : 'tie'};
   const rivals = teams.filter(team => team !== first);

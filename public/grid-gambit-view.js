@@ -54,8 +54,7 @@ function phoneBoard(state, escape, pending) {
       <div class="gg-picks">${party.board.map((column,index) => {
         const left = column.tiles.filter(tile=>!tile.used).length;
         return `<button type="button" class="gg-choice gg-topic" data-action="grid-topic" data-gg-topic="${index}"${!left || pending ? ' disabled' : ''}>
-          <strong>${escape(column.name)}</strong><small>${left ? left+' left' : 'Cleared'}</small>
-          <span class="gg-pips" aria-hidden="true">${column.tiles.map(tile => `<i${tile.used ? ' data-used' : ''}></i>`).join('')}</span></button>`;
+          <strong>${escape(column.name)}</strong><small>${left ? left+' left' : 'Cleared'}</small></button>`;
       }).join('')}</div>
     </section>
     ${party.board.map((column,index) => `<section data-gg-levels="${index}"${!selected || index !== columnIndex ? ' hidden' : ''}>

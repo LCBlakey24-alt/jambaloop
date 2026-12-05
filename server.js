@@ -12,8 +12,8 @@ import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
-import { captainMayMove, tvStepNote } from './public/captain-controls.js';
-import { isConnected, liveConnection, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, watchQuestionPresence } from './room-presence.js';
+import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
+import { captainCovers, isConnected, liveConnection, longAway, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, trackConnection, tvGone, watchQuestionPresence } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -276,6 +276,7 @@ app.post('/api/rooms', async (req, res) => {
   do { code = String(randomInt(100000, 1000000)); } while (rooms.has(code));
   const host = token();
   const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], entries: [], pace: 'game', played: 0, version: 0, completed: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
+  room.lastSeen.set(host, Date.now());
   acceptAdultConfirmation(room, req.body, settings.afterDark);
   resetGame(room, settings);
   if (req.body?.marblePreview === true) room.marble = newMarbleRoom();
@@ -347,8 +348,9 @@ app.use('/api/rooms/:code', (req, res, next) => {
     touchPlayer(room, key);
     // Catch Up: a player asleep when the sides were picked joins one as soon as their phone is back.
     if (room.mode === 'catchup') seatCatchUpArrival(room, key, publish);
+    if (passCaptainIfAway(room)) publish(room);
   }
-  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve'].includes(req.path)) {
+  if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve','/end-game'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
   }
   next();
@@ -517,6 +519,7 @@ app.post('/api/rooms/:code/marble/enter', (req,res) => {
     resetGame(room, room.settings);
   }
   room.marble = newMarbleRoom((room.lastMarbleHeat ?? 0) + 1);
+  room.endedEarly = undefined;
   room.lobbyVersion++;
   publish(room);
   return sendMarble(room,key,res);
@@ -549,6 +552,68 @@ const tvAway = room => !liveConnection(room, room.host);
 
 function controlsRoom(room, key) {
   return key === room.host || (room.captain !== undefined && key === room.captain);
+}
+
+// Board Race: a team whose every phone has gone cannot roll. While the TV is gone too, the captain rolls (and
+// chooses the lane) for them (owner, 5 December 2026). A team with one member here still rolls for itself.
+function teamHere(room, team) {
+  return [...room.players].some(([playerKey, player]) => player.team === team.id && isConnected(room, playerKey));
+}
+const coversAbsentTeam = (room, key, team) => Boolean(team) && captainCovers(room, key) && !teamHere(room, team);
+
+// The captain's role changes hands: by the TV, or because the captain has been away for a while. The new
+// captain's phone shows a short notice once (`captainNotice` in their view only).
+function setCaptain(room, key, reason) {
+  room.captain = key;
+  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason };
+}
+
+/**
+ * A captain whose phone has been disconnected for longer than longAwayMs (2 minutes) hands the role to the
+ * phone that has been connected longest (owner, 5 December 2026). Worked out when presence is checked and on
+ * each request rather than on a timer of its own. Returns true when the role moved.
+ */
+function passCaptainIfAway(room, now = Date.now()) {
+  if (room.captain === undefined || !room.players.has(room.captain) || !longAway(room, room.captain, now)) return false;
+  const order = [...room.players.keys()];
+  const since = key => room.connectedSince?.get(key) ?? Infinity;
+  const next = order.filter(key => key !== room.captain && isConnected(room, key, now))
+    .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
+  if (next === undefined) return false;
+  setCaptain(room, next, 'away');
+  return true;
+}
+
+const debateNext = room => room.phase === 'debate-first' ? 'Next speaker' : room.phase === 'debate-second' ? 'Open ballot'
+  : room.phase === 'debate-vote' ? 'Close ballot' : room.index + 1 < room.count ? 'Next debate' : 'Final standings';
+
+/**
+ * The one step the captain's phone covers for a TV that has gone (owner, 5 December 2026), or undefined.
+ * Built from the same public views the TV is sent, so the phone is offered exactly what the TV would be;
+ * every request it leads to goes through the same legality, retry and freshness checks as the TV's.
+ */
+function captainCover(room, key, state) {
+  if (!captainCovers(room, key) || state.phase === 'waiting' || state.pausedAt && room.mode !== 'debate') return undefined;
+  const name = list => list?.find(player => player.id === (state.bank ?? state.cardTable)?.currentPlayerId)?.name ?? 'The player';
+  if (state.bank?.canPass) return { kind: 'bank-pass', label: 'End ' + name(state.bank.players) + '’s turn', warning: state.bank.passWarning, confirm: true };
+  if (state.cardTable?.canPass) return { kind: 'card-pass', label: 'Pass ' + name(state.cardTable.players) + '’s turn', warning: state.cardTable.passWarning, confirm: true };
+  if (room.mode === 'board' && room.phase === 'ready') {
+    const team = room.teams[room.index % room.teams.length];
+    if (!coversAbsentTeam(room, key, team)) return undefined;
+    const who = (room.playStyle === 'individual' ? '' : 'Team ') + team.name;
+    if (boardRequiresChoice(room.boardLength, team.position, team.pathChoice))
+      return { kind: 'board-path', label: 'Choose a lane for ' + who, options: boardPathChoices.map(option => ({ value: option.id, label: option.name })) };
+    return { kind: 'board-roll', label: 'Roll for ' + who };
+  }
+  if (room.mode === 'gridgambit' && state.party?.canSkip) return { kind: 'grid-skip', label: 'Skip ' + state.party.active.name + '’s turn' };
+  if (room.mode === 'potato' && state.party?.canRescue) return { kind: 'potato-rescue', label: 'Move the potato on from ' + state.party.holder.name };
+  if (room.mode === 'tracks' && room.phase === 'party-build') return { kind: 'advance', label: 'Close the card vote' };
+  // The lever itself is the driver's own screen, shown to the captain by the Fork view (canJudge).
+  if (room.mode === 'tracks' && room.phase === 'party-judge' && state.party?.canJudge && !state.party.judge)
+    return { kind: 'fork-verdict', label: 'Pull the lever for ' + state.party.driver.name };
+  if (room.mode === 'debate' && tvStepWhenGone(room.mode, room.phase))
+    return room.pausedAt ? { kind: 'resume', label: 'Resume the timer' } : { kind: 'advance', label: debateNext(room) };
+  return undefined;
 }
 
 function publicNightState(room) {
@@ -616,7 +681,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const freeMissShown = revealed && !holdOutcome && ['knockout', 'wayoff'].includes(room.mode);
   const freeMisses = freeMissShown && isHost ? [...players.values()].filter(entry => entry.freeMissAt === index)
     .map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined;
-  return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
+  const state = { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
@@ -628,6 +693,10 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     out: room.mode === 'wayoff' && player && held(player).lives !== undefined ? held(player).lives === 0 : undefined,
     liveGuesses: isHost && phase === 'question' && !room.privateQuestions && room.questions[index]?.type === 'estimate' ? liveGuesses(room) : undefined,
     picker: phase === 'lobby' && !waiting && room.picker ? { ...room.picker } : undefined,
+    // The lobby after a game was ended early: every screen says so (no points were given for it).
+    // The TV and captain only, in the lobby: seats whose phones have been away for a while and can be removed.
+    awaySeats: phase === 'lobby' && controlsRoom(room, key) ? longAwaySeats(room).map(({ id, name }) => ({ id, name })) : undefined,
+    endedEarly: phase === 'lobby' && !waiting && !room.marble && room.endedEarly ? { mode: room.endedEarly.mode } : undefined,
     welcome: phase === 'lobby' && !waiting ? room.welcome : undefined,
     // The waiting room before "Start the party": join, but no carousel yet.
     gathering: phase === 'lobby' && !waiting && room.picker && room.gathering ? true : undefined,
@@ -710,6 +779,14 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
+  // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
+  if (key === room.captain && !waiting && room.captainChange?.id === player?.id) state.captainNotice = { ...room.captainChange };
+  // The captain's phone only: the TV has been gone longer than the reconnect grace, and the step it covers.
+  if (key === room.captain && !waiting && tvGone(room)) {
+    state.tvGone = true;
+    state.captainCover = captainCover(room, key, state);
+  }
+  return state;
 }
 
 // Knockout's survivor ladder for the TV: lives, never answers. Who lost a heart
@@ -1035,7 +1112,8 @@ app.get('/api/rooms/:code/avatar/:id', (req, res) => {
 // someone still online or within the existing reconnect grace.
 app.post('/api/rooms/:code/potato-rescue', (req, res) => {
   const {room,key}=res.locals;
-  if(key!==room.host)return res.status(403).json({error:'Only the TV host can reassign a disconnected potato.'});
+  // The captain covers the rescue only while the TV is gone (owner, 5 December 2026).
+  if(key!==room.host && !captainCovers(room,key))return res.status(403).json({error:'Only the TV host can reassign a disconnected potato.'});
   if(room.mode!=='potato'||room.phase!=='party-potato'||req.body?.game!==room.game||req.body?.step!==room.party?.step)
     return res.status(409).json({error:'This Hot Potato turn has moved on.'});
   const [status,message]=rescuePotato(room,publish);
@@ -1469,6 +1547,7 @@ function startRace(room) {
 }
 
 function startGame(room) {
+  room.endedEarly = undefined;
   // The first quiz is selected only after everyone has joined and supplied
   // their previous question history, not when the TV room is first created.
   if (fixedQuestionModes.includes(room.mode) && !room.customQuiz && !room.privateQuestions) {
@@ -1522,7 +1601,7 @@ app.post('/api/rooms/:code/board-path', (req, res) => {
   const {room,key} = res.locals;
   if (room.mode !== 'board') return res.status(400).json({error:'Path choices are for Board Race.'});
   const team = room.teams[room.index % room.teams.length];
-  if (!team || !(key === room.host || room.players.get(key)?.team === team.id)) {
+  if (!team || !(key === room.host || room.players.get(key)?.team === team.id || coversAbsentTeam(room, key, team))) {
     return res.status(403).json({error:'Only the active team or TV host can choose the path.'});
   }
   if (room.phase !== 'ready' || req.body?.game !== room.game || req.body?.index !== room.index) {
@@ -1590,7 +1669,7 @@ app.post('/api/rooms/:code/board-power', (req, res) => {
 app.post('/api/rooms/:code/roll', (req, res) => {
   const { room, key } = res.locals;
   const activeTeam = room.mode === 'board' ? room.teams[room.index % room.teams.length] : undefined;
-  const allowed = room.mode === 'board' ? key === room.host || (activeTeam && room.players.get(key)?.team === activeTeam.id)
+  const allowed = room.mode === 'board' ? key === room.host || (activeTeam && (room.players.get(key)?.team === activeTeam.id || coversAbsentTeam(room, key, activeTeam)))
     : controlsRoom(room, key);
   if (!allowed) {
     return res.status(403).json({ error: 'Wait for your team’s turn to roll.' });
@@ -1649,7 +1728,7 @@ app.post('/api/rooms/:code/pause', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can pause the timer.' });
   const { phase, game, index, paused, clockVersion } = req.body ?? {};
-  if(key!==room.host && !captainMayMove(room.mode,room.phase,tvAway(room)))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
+  if(key!==room.host && !captainMayMove(room.mode,room.phase,tvAway(room),tvGone(room)))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
   if (typeof paused !== 'boolean') return res.status(400).json({ error: 'Choose pause or resume.' });
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     if (game !== room.game || phase !== room.phase || index !== room.index || clockVersion !== room.clockVersion) return res.status(409).json({error:'The race has changed.'});
@@ -1698,7 +1777,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
-  if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room)))
+  if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room), tvGone(room)))
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
   if (room.phase === 'lobby') {
@@ -1908,10 +1987,16 @@ app.post('/api/rooms/:code/playlist', (req, res) => {
   res.sendStatus(204);
 });
 
+// A request naming a game this room has already moved past (stuck rooms, 5 December 2026).
+const staleGame = (room, game) => Number.isSafeInteger(game) && game < room.game;
+
 app.post('/api/rooms/:code/playlist/next', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can load the next game.' });
   const { game, version } = req.body ?? {};
+  // A double press (or the TV and captain together): the first loaded the next game, so this one names a game
+  // that has gone. Ignored like a double Next (owner, 5 December 2026), rather than shown as an error.
+  if (staleGame(room, game)) return res.sendStatus(204);
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
@@ -2073,13 +2158,85 @@ app.post('/api/rooms/:code/after-hours', (req, res) => {
   res.sendStatus(204);
 });
 
+// The TV can move the captain's role at any time, not only in the lobby (owner, 5 December 2026). The request
+// names the game it was made in, so a choice made on an old screen is not applied to a later game.
 app.post('/api/rooms/:code/captain', (req, res) => {
   const { room, key } = res.locals;
   if (key !== room.host) return res.status(403).json({ error: 'Only the TV host can transfer the captain role.' });
-  if (room.phase !== 'lobby' || req.body?.game !== room.game) return res.status(409).json({ error: 'Change captains from the lobby.' });
+  if (req.body?.game !== room.game) return res.status(409).json({ error: 'The game has changed. Choose the captain again.' });
   const next = [...room.players].find(([, player]) => player.id === req.body?.player);
   if (!next) return res.status(400).json({ error: 'Choose a player in the room.' });
-  room.captain = next[0];
+  if (room.captain === next[0]) return res.sendStatus(204);
+  setCaptain(room, next[0], 'tv');
+  publish(room);
+  res.sendStatus(204);
+});
+
+// Remove from next game (owner, 5 December 2026). In the lobby the TV or the captain can free the seat of a
+// phone that has been disconnected for a while (longAwayMs), never a connected one. The seat then no longer
+// counts towards a game's player limit and is not dealt into a card game. The person can rejoin later as a new
+// player: their old key, join retry id and photo go with the seat. A second press for the same seat is ignored.
+const longAwaySeats = room => [...room.players].filter(([key]) => longAway(room, key)).map(([key, player]) => ({ key, id: player.id, name: player.name }));
+
+app.post('/api/rooms/:code/remove-seat', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the TV host or captain can remove a seat.' });
+  if (req.body?.game !== room.game || room.phase !== 'lobby') return res.status(409).json({ error: 'Seats can be removed from the lobby only.' });
+  const seat = [...room.players].find(([, player]) => player.id === req.body?.player);
+  if (!seat) return res.sendStatus(204);
+  const [seatKey, player] = seat;
+  if (!longAway(room, seatKey)) return res.status(409).json({ error: player.name + '’s phone is connected or has only just gone. Only a seat away for a while can be removed.' });
+  room.players.delete(seatKey);
+  room.lastSeen.delete(seatKey);
+  room.connectedSince?.delete(seatKey);
+  room.liveConnections.delete(seatKey);
+  room.avatars?.delete(player.id);
+  for (const [attempt, attemptKey] of room.joinAttempts ?? []) if (attemptKey === seatKey) room.joinAttempts.delete(attempt);
+  for (const [client, clientKey] of room.clients) if (clientKey === seatKey) { room.clients.delete(client); client.end(); }
+  if (Array.isArray(room.bluffQueue)) room.bluffQueue = room.bluffQueue.filter(entry => entry !== seatKey);
+  if (room.captain === seatKey) {
+    room.captain = undefined;
+    const order = [...room.players.keys()];
+    const since = entry => room.connectedSince?.get(entry) ?? Infinity;
+    const next = order.filter(entry => isConnected(room, entry)).sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0] ?? order[0];
+    if (next !== undefined) setCaptain(room, next, 'away');
+  }
+  room.remaining = room.players.size;
+  room.lobbyVersion++;
+  room.kept = undefined;
+  publish(room);
+  res.sendStatus(204);
+});
+
+// End game early (owner, 5 December 2026). The TV, or the captain while the TV is gone, ends the game in play
+// and the room goes back to the lobby's game carousel on the same game. The game never reaches its results, so
+// no Game Night points are recorded for it, and the room is reset before anything is sent: no role, hand,
+// answer or ballot is ever revealed. It works the same for every mode, Marble Race included. A second press
+// (the game number has already moved on) is ignored, like a double Next.
+app.post('/api/rooms/:code/end-game', (req, res) => {
+  const { room, key } = res.locals;
+  if (key !== room.host && !captainCovers(room, key)) return res.status(403).json({ error: 'Only the TV host can end the game early.' });
+  if (req.body?.game !== room.game) return res.sendStatus(204);
+  if (req.body?.confirm !== true) return res.status(400).json({ error: 'Confirm that the game should end now, with no points.' });
+  if (room.marble) {
+    room.lastMarbleHeat = room.marble.heat;
+    delete room.marble;
+    room.lobbyVersion++;
+    room.endedEarly = { game: room.game, mode: 'marble' };
+    publish(room);
+    return res.sendStatus(204);
+  }
+  if (room.phase === 'lobby') return res.status(409).json({ error: 'No game is in play.' });
+  if (room.phase === 'finished') return res.status(409).json({ error: 'This game has already finished.' });
+  const mode = room.mode;
+  stopDeadline(room);
+  for (const timer of [room.timer, room.autoTimer, room.forkTimer]) clearTimeout(timer);
+  room.timer = room.autoTimer = room.forkTimer = undefined;
+  clearEstimateTimers(room);
+  room.endedEarly = { game: room.game, mode };
+  room.game++;
+  resetGame(room, room.settings);
+  room.picker = { mode, version: 0 };
   publish(room);
   res.sendStatus(204);
 });
@@ -2087,6 +2244,8 @@ app.post('/api/rooms/:code/captain', (req, res) => {
 app.post('/api/rooms/:code/rematch', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can set up a rematch.' });
+  // A double press on Play again or Choose another game: the first already started the new one. Ignored.
+  if (staleGame(room, req.body?.game)) return res.sendStatus(204);
   if (room.phase !== 'finished' || req.body?.game !== room.game) {
     return res.status(409).json({ error: 'This game is no longer ready for a rematch.' });
   }
@@ -2162,10 +2321,12 @@ setInterval(() => {
     if (!room.clients.size && Date.now() - room.updated > 60000) return;
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
-    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '');
-    if (room.presence === presence) return;
+    const handedOn = passCaptainIfAway(room);
+    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '')
+      + (room.phase === 'lobby' ? '|away:' + longAwaySeats(room).map(seat => seat.id).join('/') : '');
+    if (room.presence === presence && !handedOn) return;
     room.presence = presence;
-    publish(room, room.mode !== 'bank');
+    publish(room, room.mode !== 'bank' && !handedOn);
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
   });
@@ -2227,7 +2388,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clients = new Map();
   room.liveConnections = new Map();
   if (!(room.lastSeen instanceof Map)) room.lastSeen = new Map();
-  for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
+  // The TV too: it brought the room back, and is given the same time to open its live stream again.
+  for (const key of [room.host, ...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
   // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few

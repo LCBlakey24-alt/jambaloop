@@ -2,7 +2,7 @@ import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
-import { connectedPlayers, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
+import { captainCovers, connectedPlayers, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
 import {v2Bluff} from './creative-expansion-v2.js';
@@ -466,7 +466,7 @@ export function publicParty(room, key) {
       holding: key === party.holder,
       step: party.step, passes: party.passes, rescues: party.rescues??0, last: party.last,
       holderConnected: key===room.host ? isConnected(room,party.holder) : undefined,
-      canRescue: key===room.host && room.phase==='party-potato' && !room.pausedAt && !clockExpired(room) && !isConnected(room,party.holder)
+      canRescue: (key===room.host || captainCovers(room,key)) && room.phase==='party-potato' && !room.pausedAt && !clockExpired(room) && !isConnected(room,party.holder)
         && connectedPlayers(room).some(other=>other!==party.holder),
       question: room.phase === 'party-potato' && key === party.holder ? question : undefined,
     };

@@ -18,7 +18,8 @@ function fixture(prefix = ['clubs-2', 'hearts-4', 'spades-6']) {
       ['private-player-two', {id:'p2', name:'Sam', score:0}],
     ]), waiting:new Map([['private-waiting', {id:'p3', name:'Next game'}]]),
     lastSeen:new Map([['private-player-one', Date.now()], ['private-player-two', Date.now()]]),
-    liveConnections:new Map(), publications:0};
+    // The TV is connected: only it may pass (the captain covers only a TV that has gone, stuck-rooms-cover.test.js).
+    liveConnections:new Map([['private-tv-key', {destroyed:false, writableEnded:false}]]), publications:0};
   const publish = r => { r.publications++; };
   const deckFactory = ordered(prefix);
   // Seats are shuffled in play; these scenarios pin Alex to the opening seat.

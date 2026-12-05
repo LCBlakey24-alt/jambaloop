@@ -3,7 +3,7 @@ import {randomInt, randomUUID} from 'node:crypto';
 import * as circuit from './colour-circuit-game.js';
 import * as relic from './relic-riot-game.js';
 import {cardTableModes, maximumPlayers} from './public/game-config.js';
-import {isConnected} from './room-presence.js';
+import {captainCovers, isConnected} from './room-presence.js';
 
 const engineFor = mode => mode === 'colourcircuit' ? circuit : mode === 'relicriot' ? relic : undefined;
 const activeKey = room => [...room.players].find(([, player]) => player.id === room.cardTable?.currentPlayerId)?.[0];
@@ -66,8 +66,11 @@ export function submitCardTable(room, key, body, publish, {trustedRandomInt = ra
     dealing ? {role:'host'} : {role:'player', playerId:room.players.get(key).id}, body, {randomInt:trustedRandomInt}), publish);
 }
 
+// As Bank: the captain makes the TV's pass only while the TV is gone (owner, 5 December 2026).
+const mayPass = (room, key) => key === room.host || captainCovers(room, key);
+
 export function passCardTable(room, key, body, publish, {trustedRandomInt = randomInt} = {}) {
-  if (key !== room.host) return [403, 'Only the TV host can pass a disconnected turn.'];
+  if (!mayPass(room, key)) return [403, 'Only the TV host can pass a disconnected turn.'];
   if (!live(room) || body?.game !== room.game) return [409, 'This card game has moved on.'];
   if (body?.confirm !== true) return [400, 'Confirm the disconnected turn before passing.'];
   return apply(room, engineFor(room.mode).act(room.cardTable, {role:'host'}, {...body,type:'pass'}, {
@@ -83,7 +86,7 @@ export function publicCardTable(room, key) {
   // receives public IDs and names only and never needs session credentials.
   view.players = view.players.map(player => ({...player, ...(roster.get(player.id)?.avatar && {avatar:roster.get(player.id).avatar})}));
   const activeConnected = view.phase !== 'playing' || isConnected(room, activeKey(room));
-  const canPass = key === room.host && !activeConnected && view.phase === 'playing';
+  const canPass = mayPass(room, key) && !activeConnected && view.phase === 'playing';
   if (view.phase === 'picking') {
     view.canDeal = mayDeal(room, key);
     // Who has not chosen yet and is away: the TV can see why the pick is waiting.

@@ -48,11 +48,34 @@ export function responseTarget(room, submissions = room.answers) {
 }
 
 export function touchPlayer(room, key) {
-  if (room.players.has(key) || room.waiting.has(key)) room.lastSeen.set(key, Date.now());
+  // The TV is touched too, so the room knows how long it has been away (tvGone below).
+  if (room.players.has(key) || room.waiting.has(key) || (key !== undefined && key === room.host)) room.lastSeen.set(key, Date.now());
   noteQuestionPresence(room, key);
 }
 
+// Stuck rooms (owner, 5 December 2026). The TV counts as gone once its live stream has been closed for longer
+// than the same reconnect grace a phone gets. Only then may the captain cover the steps that are normally the
+// TV's alone (captain-cover.js); a TV that comes back is in charge again at once.
+export function tvGone(room, now = Date.now()) {
+  return !liveConnection(room, room.host) && (room.lastSeen?.get(room.host) ?? 0) + reconnectWindow <= now;
+}
+
+/** The captain's own key, only while the TV is gone: the key that may cover a TV step. */
+export function captainCovers(room, key, now = Date.now()) {
+  return key !== undefined && key === room.captain && room.players.has(key) && tvGone(room, now);
+}
+
+// "Away for a while": a phone that has been disconnected this long loses the captain's role to the phone that
+// has been connected longest, and its seat can be removed in the lobby. LONG_AWAY_MS is for tests only.
+export const longAwayMs = /^\d+$/.test(process.env.LONG_AWAY_MS ?? '') ? Number(process.env.LONG_AWAY_MS) : 120_000;
+export function longAway(room, key, now = Date.now()) {
+  return !isConnected(room, key, now) && now - (room.lastSeen.get(key) ?? 0) >= longAwayMs;
+}
+
 export function trackConnection(room, key, response) {
+  // When this phone's present spell of being connected began: kept across a reconnect inside the grace.
+  room.connectedSince ??= new Map();
+  if (!room.connectedSince.has(key) || !isConnected(room, key)) room.connectedSince.set(key, Date.now());
   room.liveConnections.set(key, response);
   noteQuestionPresence(room, key);
   response.once('close', () => {

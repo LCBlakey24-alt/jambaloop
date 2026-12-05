@@ -1,5 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
+import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -39,7 +40,7 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
@@ -148,6 +149,15 @@ let bankActionNumber = 0;
 let tableSending;
 let tableNotice;
 let tableSelection;
+// The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
+let coverConfirm;
+// The TV's room tools panel (captain and end game) is open; the new-captain notice this phone has dismissed.
+let roomToolsOpen = false;
+let captainNoticeSeen;
+// End game early: the first tap asks again on the same panel, for this game only.
+let endConfirm;
+const endConfirming = s => endConfirm?.session === session && endConfirm.game === s.game;
+const captainNoticeKey = s => s.code + '/' + s.captainNotice?.version;
 const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
   && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
   && tableSending.turnId === s.cardTable?.turnId && tableSending.revision === s.cardTable?.revision);
@@ -1410,7 +1420,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway,s.tvGone)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1685,6 +1695,7 @@ function render(s) {
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
+    ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
     ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
@@ -1695,7 +1706,10 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
+    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
+    ${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -2040,6 +2054,11 @@ function receive(next, current) {
   if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
+  // The room is back after a "not found": the saved seat is an ordinary recent room again.
+  if (!current.host && next.player && current.missingSince !== undefined) {
+    delete current.missingSince;
+    rememberPlayer({ ...current, missingSince: undefined });
+  }
   if (!current.host && next.player && (current.name !== next.player.name || current.mode !== next.mode)) {
     Object.assign(current, { name: next.player.name, mode: next.mode });
     rememberPlayer(current);
@@ -2455,7 +2474,8 @@ function connectionError(error, current) {
     return;
   }
   if ([403, 404].includes(error.status)) {
-    if (!current.host) forgetPlayer(current.code);
+    // Room not found: keep the saved seat for the TV's 20-minute restore window. A refused key is forgotten.
+    if (!current.host) error.status === 404 ? keepPlayerAfterMissing(current.code) : forgetPlayer(current.code);
     leave();
     openDialog(current.host ? 'host' : 'join', current.code);
     content.querySelector('.error').textContent = error.message;
@@ -2818,6 +2838,29 @@ async function sendCardTable(button) {
   } finally {
     if (tableSending === submission) tableSending = undefined;
     if (session === activeSession && state?.cardTable?.gameId === command.gameId) render(state);
+  }
+}
+
+// The captain's covered pass (Bank, Relic Riot, Colour Circuit), confirmed on the cover panel. It is the TV's
+// own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
+// on is refused, and a retried one does nothing more.
+function coverToken(s) {
+  const table = s?.bank ?? s?.cardTable;
+  return [s?.game, s?.captainCover?.kind, table?.gameId, table?.turnId, table?.revision].join('/');
+}
+
+async function sendCoverPass(current) {
+  const cover = state?.captainCover;
+  const table = state?.bank ?? state?.cardTable;
+  if (!cover?.confirm || !table || coverConfirm?.session !== current || coverConfirm.token !== coverToken(state)) return;
+  coverConfirm = undefined;
+  const command = { game: state.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision,
+    actionId: globalThis.crypto?.randomUUID?.() ?? 'cover-' + Date.now().toString(36) + '-' + (++bankActionNumber), confirm: true,
+    ...(cover.kind === 'card-pass' ? { type: 'pass' } : {}) };
+  try {
+    await api('/' + current.code + (cover.kind === 'bank-pass' ? '/bank-pass' : '/card-table-pass'), command, current.key);
+  } finally {
+    if (session === current) await refresh();
   }
 }
 
@@ -3440,6 +3483,37 @@ document.addEventListener('click', async event => {
     } else if (action === 'choose-game') {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
+      await refresh();
+    } else if (action === 'remove-seat') {
+      if (state.phase !== 'lobby') return;
+      await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
+      await refresh();
+    } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
+      endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;
+      render(state);
+      app.querySelector(endConfirm ? '[data-action="end-game-cancel"]' : '[data-action="end-game-ask"]')?.focus({ preventScroll: true });
+    } else if (action === 'end-game-confirm') {
+      if (!endConfirming(state)) return;
+      const game = state.game;
+      endConfirm = undefined;
+      roomToolsOpen = false;
+      await api('/' + current.code + '/end-game', { game, confirm: true });
+      await refresh();
+    } else if (action === 'room-tools') {
+      roomToolsOpen = !roomToolsOpen;
+      render(state);
+      app.querySelector(roomToolsOpen ? '.room-tools select, .room-tools button' : '[data-action="room-tools"]')?.focus({ preventScroll: true });
+    } else if (action === 'captain-notice-ok') {
+      captainNoticeSeen = captainNoticeKey(state);
+      render(state);
+    } else if (action === 'cover-ask' || action === 'cover-cancel') {
+      coverConfirm = action === 'cover-ask' && state.captainCover?.confirm ? { session: current, token: coverToken(state) } : undefined;
+      render(state);
+    } else if (action === 'cover-confirm') {
+      await sendCoverPass(current);
+    } else if (action === 'cover-grid-skip') {
+      if (state.party?.type === 'gridgambit' && state.captainCover?.kind === 'grid-skip')
+        await api('/' + current.code + '/party', { action: 'skip', game: state.game, index: state.index, turn: state.party.turn, tile: state.party.selected?.id, confirm: false });
       await refresh();
     } else if (action === 'potato-rescue') {
       await api('/' + current.code + '/potato-rescue', { game: state.game, step: state.party.step });

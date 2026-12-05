@@ -2,6 +2,7 @@
 // only as Map keys and never appear in snapshots, telemetry or invitations.
 import { attachHeatWorld, createHeatWorld, marbles, standings, useBoost, useJump } from './public/marble-preview/heat.js';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
+import { captainCovers } from './room-presence.js';
 
 const controls = (room, key) => key === room.host || (room.captain !== undefined && key === room.captain);
 
@@ -52,6 +53,8 @@ export function marbleSnapshot(room, key, now = performance.now()) {
       return visible;
     }),
     picks, own, canControl:controls(room,key),
+    // End a heat mid-race (stuck rooms, 5 December 2026): the TV, or the captain while the TV is gone.
+    canEndEarly:race.phase === 'racing' && (key === room.host || captainCovers(room, key)),
     playerName:room.players.get(key)?.name ?? null, playerCount:room.players.size,
   };
 }

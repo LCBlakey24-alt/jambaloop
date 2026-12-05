@@ -10,12 +10,15 @@ const tvOnlySteps = Object.freeze({
     note: 'Only the TV host can move this step on, once every answer has been checked.' }),
   // Fork in the Tracks' card vote: closing it early lays the first card for any team that has not voted.
   // The captain plays on one of the teams, so they could pick the moment that decides the other team's card.
-  tracks: Object.freeze({ phases: Object.freeze(['party-build']),
+  // Stuck rooms (owner, 5 December 2026): once the TV has been gone for longer than the reconnect grace
+  // (`whenTvGone`), the captain may close the vote, so a connected player who never votes cannot hold the room.
+  tracks: Object.freeze({ phases: Object.freeze(['party-build']), whenTvGone: true,
     note: 'The vote closes by itself once both teams have chosen. Only the TV host can close it early.' }),
   // Floor Time: the captain is usually one of the two speakers or a voter, so ending a speech early, closing
   // the audience vote or moving past the verdict would let a contestant cut the other side's time or ballot.
   // The phone shows no button at these steps; the speeches end on their own clock.
-  debate: Object.freeze({ phases: Object.freeze(['debate-first', 'debate-second', 'debate-vote', 'debate-reveal']),
+  // As Fork's vote: the captain covers all four steps (and un-pausing) only while the TV is gone.
+  debate: Object.freeze({ phases: Object.freeze(['debate-first', 'debate-second', 'debate-vote', 'debate-reveal']), whenTvGone: true,
     note: 'Only the TV host moves Floor Time on. Timed speeches also end when their clock runs out.' }),
   // Steps a playing captain could otherwise cut short to their own team's advantage (party audit, 30 November
   // 2026): ending another team's Don't Look! turn, closing a Sketch Sprint drawing just after their own correct
@@ -39,9 +42,18 @@ export function tvStepWithFallback(mode, phase) {
   return onlyTvMovesOn(mode, phase) && tvOnlySteps[mode].whenTvAway === true;
 }
 
-/** Whether the captain (not the TV host) may move this step on, given whether the TV is away. */
-export function captainMayMove(mode, phase, tvAway = false) {
-  return !onlyTvMovesOn(mode, phase) || (tvStepWithFallback(mode, phase) && tvAway === true);
+/** True at a step the captain may cover once the TV has been gone for longer than the reconnect grace. */
+export function tvStepWhenGone(mode, phase) {
+  return onlyTvMovesOn(mode, phase) && tvOnlySteps[mode].whenTvGone === true;
+}
+
+/**
+ * Whether the captain (not the TV host) may move this step on. `tvAway`: the TV has no live stream right now.
+ * `tvGone`: it has had none for longer than the reconnect grace (server: room-presence.js tvGone).
+ */
+export function captainMayMove(mode, phase, tvAway = false, tvGone = false) {
+  return !onlyTvMovesOn(mode, phase) || (tvStepWithFallback(mode, phase) && tvAway === true)
+    || (tvStepWhenGone(mode, phase) && tvGone === true);
 }
 
 /** What the captain's phone says at a step only the TV host moves on (undefined for every other step). */

@@ -1,0 +1,95 @@
+// Stuck rooms (owner, 5 December 2026). While the TV has been gone for longer than the reconnect grace, the
+// captain's phone covers the one TV step the room is waiting on. The server decides which step that is
+// (`captainCover` in server.js) and checks every request exactly as it checks the TV's; this view only shows
+// one clear button for it (two where the step is a choice, such as Board Race's lane). A pass that costs a
+// player points asks once more on the same panel before it is sent: no pop-up and no paging.
+
+const coverActions = Object.freeze({
+  'bank-pass': 'cover-pass', 'card-pass': 'cover-pass', 'grid-skip': 'cover-grid-skip',
+  'potato-rescue': 'potato-rescue', 'board-roll': 'roll', advance: 'advance', resume: 'clock',
+});
+
+/** The captain's cover panel, or '' when there is nothing to cover. `confirming` is true after the first tap of a confirmed step. */
+export function captainCoverView(state, { escape, confirming = false } = {}) {
+  const cover = state?.captainCover;
+  if (!cover) return '';
+  const intro = '<p class="captain-cover-lead"><strong>The TV is away.</strong> You are covering for it.</p>';
+  let controls;
+  if (cover.kind === 'board-path') {
+    controls = `<div class="captain-cover-actions">${(cover.options ?? []).map(option =>
+      `<button type="button" class="button primary" data-action="board-path" data-path="${escape(option.value)}">${escape(option.label)}</button>`).join('')}</div>`;
+  } else if (cover.kind === 'fork-verdict') {
+    // The levers are on this screen already (the Fork view gives them to the covering captain).
+    controls = '';
+  } else if (cover.confirm && confirming) {
+    controls = `<p class="captain-cover-warning" role="alert">${escape(cover.warning ?? '')}</p>
+      <div class="captain-cover-actions"><button type="button" class="button primary" data-action="cover-confirm">Yes, ${escape(lowerFirst(cover.label))}</button>
+      <button type="button" class="button outline" data-action="cover-cancel">Keep waiting</button></div>`;
+  } else {
+    const action = cover.confirm ? 'cover-ask' : coverActions[cover.kind];
+    controls = `${cover.warning ? `<p class="captain-cover-warning">${escape(cover.warning)}</p>` : ''}
+      <div class="captain-cover-actions"><button type="button" class="button primary" data-action="${action}">${escape(cover.label)}</button></div>`;
+  }
+  return `<section class="captain-cover" role="region" aria-label="Covering for the TV" data-cover-kind="${escape(cover.kind)}">${intro}
+    ${cover.kind === 'fork-verdict' ? `<p>${escape(cover.label)}: choose a track below.</p>` : ''}${controls}</section>`;
+}
+
+const lowerFirst = text => String(text).charAt(0).toLowerCase() + String(text).slice(1);
+
+const inPlay = state => Boolean(state) && !['lobby', 'finished', 'waiting'].includes(state.phase);
+
+/**
+ * End game early: the TV's control (in its room tools), or the captain's while the TV is gone. The first tap
+ * asks once more on the same panel; only the second sends the request (owner, 5 December 2026).
+ */
+export function endGameView(state, { escape, confirming = false, marble = false } = {}) {
+  if (!marble && !inPlay(state)) return '';
+  if (!confirming) return `<div class="end-game-row"><button type="button" class="button outline small end-game-open" data-action="end-game-ask">End game early</button></div>`;
+  return `<div class="end-game-confirm" role="alertdialog" aria-label="End the game early">
+    <p><strong>End this game now?</strong> Everyone goes back to the lobby. No Game Night points are given for it, and nothing secret is shown.</p>
+    <div class="end-game-actions"><button type="button" class="button primary" data-action="end-game-confirm">End the game</button>
+    <button type="button" class="button outline" data-action="end-game-cancel">Keep playing</button></div></div>`;
+}
+
+/** The captain's phone while the TV is gone: the end-game control, on its own panel when there is no step to cover. */
+export function captainEndGameView(state, { escape, confirming = false } = {}) {
+  if (!state?.tvGone || !inPlay(state)) return '';
+  return `<section class="captain-cover captain-end-game" role="region" aria-label="End the game early">
+    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> You can end this game for the room.</p>'}
+    ${endGameView(state, { escape, confirming })}</section>`;
+}
+
+/** The lobby after a game was ended early. */
+export function endedEarlyView(state, { escape, modeName = mode => mode }) {
+  if (!state?.endedEarly) return '';
+  return `<p class="ended-early-note" role="status">${escape(modeName(state.endedEarly.mode) || (state.endedEarly.mode === 'marble' ? 'Marble Race' : 'The last game'))} was ended early. No Game Night points were given for it.</p>`;
+}
+
+/** The lobby, for the TV and captain: seats away for a while, each with "Remove from next game". */
+export function awaySeatsView(state, { escape }) {
+  const seats = state?.phase === 'lobby' ? state.awaySeats ?? [] : [];
+  if (!seats.length) return '';
+  return `<section class="away-seats" role="region" aria-label="Phones away for a while">
+    <p><strong>Away for a while.</strong> Free a seat for the next game; they can rejoin later as a new player.</p>
+    <ul>${seats.map(seat => `<li><span>${escape(seat.name)}</span><button type="button" class="button outline small" data-action="remove-seat" data-player="${escape(seat.id)}" aria-label="Remove ${escape(seat.name)} from the next game">Remove from next game</button></li>`).join('')}</ul></section>`;
+}
+
+/** The new captain's short notice, shown once on their phone after the role has moved to them. */
+export function captainNoticeView(state, { escape }) {
+  const notice = state?.captainNotice;
+  if (!notice) return '';
+  const why = notice.reason === 'away' ? 'The last captain’s phone has been away for a while, so the role has passed to you.'
+    : 'The TV has made you the captain.';
+  return `<section class="captain-notice" role="status" data-captain-notice="${escape(String(notice.version))}">
+    <p><strong>You are the captain now.</strong> ${why} You start games and move them on from this phone.</p>
+    <button type="button" class="button outline small" data-action="captain-notice-ok">OK</button></section>`;
+}
+
+/** The TV's room tools during a game: move the captain's role at any time, and end the game early. */
+export function roomToolsView(state, { escape, extra = '' }) {
+  const players = state?.roster ?? state?.players ?? [];
+  const captain = players.length > 1 ? `<form id="captain-form" class="captain-form"><label>Captain<select name="player">${players.map(player =>
+    `<option value="${escape(player.id)}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
+    <button class="button outline small" type="submit">Make captain</button></form>` : '';
+  return `<section class="room-tools" role="region" aria-label="Room tools">${captain}${extra}</section>`;
+}

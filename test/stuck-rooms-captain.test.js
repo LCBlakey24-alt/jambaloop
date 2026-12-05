@@ -1,0 +1,83 @@
+// Stuck rooms, item 2 (owner, 5 December 2026): the TV can move the captain's role at any time, and a captain
+// whose phone has been disconnected for two minutes hands the role to the phone connected longest. The new
+// captain's phone shows a short notice. The record is docs/STUCK_ROOMS_2026-12-05.md.
+import assert from 'node:assert/strict';
+import { setTimeout as pause } from 'node:timers/promises';
+import { test } from 'node:test';
+import { longAwayMs, reconnectWindow } from '../room-presence.js';
+import { lobby, openLive, start, startServer, until } from './stuck-rooms-helpers.js';
+
+test('the captain is away "for a while" after two minutes by default', () => {
+  assert.equal(longAwayMs, 120_000);
+});
+
+test('the TV moves the captain mid-game; the new captain is told once, the old one loses the controls', { timeout: 60_000 }, async t => {
+  const server = await startServer(t);
+  const room = await lobby(server, { mode: 'classic', count: 5 }, 3);
+  await start(room);
+  const playing = await room.view();
+  assert.equal(playing.phase, 'question');
+  const move = (key, body) => server.call(room.path + '/captain', key, { game: playing.game, ...body });
+  assert.equal((await move(room.keys[0], { player: room.ids[1] })).status, 403, 'only the TV moves the role');
+  assert.equal((await move(room.host, { player: 'nobody' })).status, 400);
+  assert.equal((await move(room.host, { player: room.ids[1], game: playing.game - 1 })).status, 409, 'a choice from an old game is refused');
+  assert.equal((await move(room.host, { player: room.ids[1] })).status, 204, 'mid-game, not only in the lobby');
+  const captain = await room.view(room.keys[1]);
+  assert.equal(captain.isCaptain, true);
+  assert.deepEqual(captain.captainNotice, { version: 1, id: room.ids[1], reason: 'tv' });
+  for (const key of [room.keys[0], room.keys[2], room.host]) assert.equal((await room.view(key)).captainNotice, undefined, 'the notice is the new captain\'s only');
+  const reveal = { game: playing.game, phase: 'question', index: 0 };
+  assert.equal((await server.call(room.path + '/advance', room.keys[0], reveal)).status, 403, 'the old captain can no longer move the game on');
+  assert.equal((await server.call(room.path + '/advance', room.keys[1], reveal)).status, 204, 'the new captain can');
+  assert.equal((await move(room.host, { player: room.ids[1] })).status, 204, 'choosing the same captain again changes nothing');
+  assert.equal((await room.view(room.keys[1])).captainNotice.version, 1);
+});
+
+test('a captain away for a while hands the role to the longest-connected phone, by the presence check alone', { timeout: 90_000 }, async t => {
+  const server = await startServer(t, { LONG_AWAY_MS: '1000' });
+  const room = await lobby(server, { mode: 'classic', count: 5 }, 4);
+  const tv = openLive(t, server, room.code, room.host);
+  await tv.ready;
+  await start(room);
+  // Kit connects first, then Sam, then Robin: Kit has been connected longest though Sam joined earlier.
+  const kit = openLive(t, server, room.code, room.keys[3]);
+  await kit.ready;
+  await pause(50);
+  const sam = openLive(t, server, room.code, room.keys[1]);
+  const robin = openLive(t, server, room.code, room.keys[2]);
+  await sam.ready; await robin.ready;
+  // The captain (Alex) goes quiet. Inside the reconnect grace the role stays.
+  await pause(reconnectWindow - 4000);
+  assert.equal((await room.view()).captainId, room.ids[0], 'inside the grace the captain keeps the role');
+  // Past the grace and the "while" away: the presence check moves the role with no request from anyone.
+  await until(() => kit.last()?.isCaptain === true, 'Kit to become captain', 15_000);
+  assert.deepEqual(kit.last().captainNotice, { version: 1, id: room.ids[3], reason: 'away' });
+  await until(() => sam.last()?.captainName === 'Kit', 'the other phones to be told who the captain is');
+  assert.equal(sam.last().captainNotice, undefined);
+  assert.equal(robin.last().isCaptain, false);
+  // Alex comes back: the role does not snap back, and Alex's key no longer moves the game on.
+  const back = await room.view(room.keys[0]);
+  assert.equal(back.isCaptain, false);
+  assert.equal(back.captainNotice, undefined);
+  const s = await room.view();
+  assert.equal((await server.call(room.path + '/advance', room.keys[0], { game: s.game, phase: s.phase, index: s.index })).status, 403);
+  assert.equal((await server.call(room.path + '/advance', room.keys[3], { game: s.game, phase: s.phase, index: s.index })).status, 204);
+  // The change is plain room data: it is in the TV's sealed copy, and comes back with the room.
+  const copy = await server.ok(room.path + '/keep', room.host);
+  await server.stop();
+  const second = await startServer(t, { LONG_AWAY_MS: '1000' });
+  assert.equal((await second.call('/restore', room.host, { room: copy.room, faces: copy.faces })).status, 201);
+  const restored = await second.ok(room.path, room.keys[3]);
+  assert.equal(restored.isCaptain, true);
+  assert.equal(restored.captainNotice?.reason, 'away');
+});
+
+test('with nobody else connected the role stays where it is', { timeout: 60_000 }, async t => {
+  const server = await startServer(t, { LONG_AWAY_MS: '1000' });
+  const room = await lobby(server, { mode: 'classic', count: 5 }, 2);
+  const tv = openLive(t, server, room.code, room.host);
+  await tv.ready;
+  await pause(reconnectWindow + 4500);
+  const state = await room.view();
+  assert.equal(state.captainId, room.ids[0], 'nobody is connected to take it');
+});

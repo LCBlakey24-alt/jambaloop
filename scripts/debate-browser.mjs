@@ -19,6 +19,14 @@ async function reaches(path,key,phase){
  for(let i=0;i<50;i++){const s=await api(path,key);if(s.phase===phase)return s;await new Promise(r=>setTimeout(r,100));}
  return api(path,key);
 }
+async function checkBallot(page) {
+ const targets=await page.locator('[data-action="debate-vote"]').evaluateAll(buttons=>buttons.map(button=>{
+   const r=button.getBoundingClientRect();
+   return r.height>=44 && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1
+     && button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ }));
+ assert.deepEqual(targets,[true,true], 'Both secret ballot buttons must be directly tappable at '+page.viewportSize().width);
+}
 await mkdir(captureDir,{recursive:true});
 try{
  const {code,host}=await api('',null,{mode:'debate',category:'mixed',format:'choice',count:1,seconds:0});
@@ -46,7 +54,7 @@ try{
  }
  let s=await api(path,host);
  for(const page of [tv,...seats.map(seat=>seat.page)]){
-   await page.getByText('Debates updated 30 November 2026',{exact:true}).waitFor();
+   await page.getByText('Debates updated 1 December 2026',{exact:true}).waitFor();
    assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
  }
  await tv.screenshot({path:captureDir+'/floor-time-updated-lobby.png'});
@@ -65,6 +73,11 @@ try{
      await page.waitForFunction(id=>JSON.parse(localStorage.getItem('jambaloop-question-history-v1')??'[]').includes(id), s.party.historyId);
    }
    if(i===0){
+     assert.deepEqual(await tv.locator('.debate-mic-light').allTextContents(),['Has the floor','Up next']);
+     for(const seat of seats){
+       const side=s.party.speakers.indexOf(seat.name);
+       await seat.page.getByRole('heading',{name:side===0?'First speaker':side===1?'Second speaker':'Audience',exact:true}).waitFor();
+     }
      await tv.screenshot({path:captureDir+'/floor-time-tv.png'});
      await speaking.screenshot({path:captureDir+'/floor-time-speaker.png'});
      for(const viewport of [{width:1024,height:768},{width:1920,height:1080}]){
@@ -76,6 +89,10 @@ try{
      await tv.setViewportSize({width:1280,height:720});
    }
    await tv.getByRole('button',{name:'Next speaker'}).click();
+   if(i===0){
+     await tv.locator('.debate-side[data-side="1"][data-speaking]').waitFor();
+     assert.deepEqual(await tv.locator('.debate-mic-light').allTextContents(),['Pitch complete','Has the floor']);
+   }
    await tv.getByRole('button',{name:'Open ballot'}).click();
    s=await reaches(path,host,'debate-vote');
    assert.equal(s.phase,'debate-vote');
@@ -84,9 +101,16 @@ try{
      if(s.party.speakers.includes(seat.name)){assert.equal(await vote.count(),0);continue;}
      await vote.first().waitFor();
      await vote.last().waitFor();
-     const box=await vote.last().boundingBox();
-     assert.ok(box.y>=0 && box.y+box.height<=seat.page.viewportSize().height,'Ballot fits the phone');
-     if(i===0)await seat.page.screenshot({path:captureDir+'/floor-time-phone.png'});
+     await checkBallot(seat.page);
+     if(i===0){
+       const original=seat.page.viewportSize();
+       for(const viewport of [{width:320,height:568},{width:390,height:844},{width:568,height:320}]){
+         await seat.page.setViewportSize(viewport);
+         await checkBallot(seat.page);
+       }
+       await seat.page.setViewportSize(original);
+       await seat.page.screenshot({path:captureDir+'/floor-time-phone.png'});
+     }
      await vote.first().click();
    }
    assert.equal((await reaches(path,host,'debate-reveal')).phase,'debate-reveal');

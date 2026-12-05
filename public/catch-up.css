@@ -125,3 +125,68 @@
   .game.host-screen[data-mode="catchup"] .catch-options li { min-height:clamp(58px,10.5vh,150px); }
   .game.host-screen[data-mode="catchup"] .catch-question { margin-block:clamp(.3rem,1vh,1.4rem); }
 }
+/* relay-handoff.webp is the 640px web export of scripts/show-films/art/action-catchup-second.webp. */
+.catch-team-head { align-self:start; position:relative; width:100%; box-sizing:border-box; padding:clamp(8px,1.2vh,14px) 4%;
+  text-align:left; border-inline-start:4px solid var(--side); border-radius:4px 12px 4px 4px;
+  background:linear-gradient(90deg,#091638 17%,#0a173ddd 48%,#0a173d22 80%),url('/live-art/relay-handoff.webp') right 52% / cover no-repeat,#101d47; }
+.catch-team:is(.is-active,.is-crowned) .catch-team-head {
+  background:linear-gradient(90deg,#081734 15%,#09183de8 42%,transparent 80%),
+    url('/live-art/relay-runner.webp') right 12% center / auto 96% no-repeat,
+    linear-gradient(0deg,#0a1948bd,#12244a38),var(--live-set) center 62% / cover no-repeat,#101d47; }
+.catch-team-head .catch-role { display:inline-block; font-size:clamp(.66rem,1.55vh,1rem); letter-spacing:.12em; }
+.catch-team-head h3 { margin:.12em 0 0; color:white; }
+.game.host-screen[data-mode="catchup"] .catch-versus .catch-team { grid-template-rows:auto minmax(0,1fr) auto;
+  padding:clamp(6px,1.1vh,16px); border-width:2px; border-radius:16px 5px; }
+.game.host-screen[data-mode="catchup"] .catch-crew.face-wall { gap:clamp(3px,.8vh,10px); }
+.game.host-screen[data-mode="catchup"] .catch-crew.face-wall > li { border-radius:8px 3px;
+  border:1px solid color-mix(in srgb,var(--side) 46%,#0e1746); }
+.game.host-screen[data-mode="catchup"] .catch-crew.face-wall .avatar-initial { isolation:isolate;
+  color:#142144; font-family:var(--id-display),'House Sans',sans-serif; font-size:clamp(18px,4.8vh,54px);
+  background:repeating-linear-gradient(112deg,transparent 0 23px,#b0deff0d 24px 25px),
+    linear-gradient(155deg,color-mix(in srgb,var(--side) 24%,#122150),#0b1740 80%); }
+.game.host-screen[data-mode="catchup"] .catch-crew .avatar-initial::before {
+  content:""; position:absolute; z-index:-2; left:50%; top:48%; transform:translate(-50%,-50%);
+  width:78%; max-width:144px; height:78%; max-height:150px;
+  clip-path:polygon(30% 0,39% 0,41% 6%,50% 10%,59% 6%,61% 0,70% 0,77% 16%,97% 25%,88% 44%,77% 39%,79% 100%,21% 100%,23% 39%,12% 44%,3% 25%,23% 16%);
+  background:linear-gradient(114deg,transparent 26%,#fff8 26% 28%,transparent 28% 74%,#07163b80 74% 79%,transparent 79%),
+    linear-gradient(162deg,var(--side) 35%,color-mix(in srgb,var(--side) 58%,#161c56)); }
+.game.host-screen[data-mode="catchup"] .catch-crew .avatar-initial::after {
+  content:""; position:absolute; z-index:-1; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-2deg);
+  width:1.58em; height:.98em; max-width:60%; max-height:46%; border-radius:3px;
+  background:radial-gradient(circle at 7% 13%,#566685 1px,transparent 1.6px),radial-gradient(circle at 93% 13%,#566685 1px,transparent 1.6px),#f0eddb;
+  border-block:2px solid #b8c3c8; }
+.game.host-screen[data-mode="catchup"] .catch-crew.face-wall li > span:not(.player-avatar) { padding:.15em .32em;
+  background:#091333ed; color:#f8fbff; }
+.game.player-only[data-mode="catchup"] .catch-head.is-live { padding:.36em max(17%,34px) .36em .55em;
+  background:linear-gradient(90deg,#101944 40%,#111d47e8 62%,transparent 94%),
+    url('/live-art/relay-handoff.webp') right 52% / auto 235% no-repeat,#101944;
+  border-inline-start:4px solid #c8ff3d; border-radius:3px 8px; }
+.catch-side .avatar-initial { border-radius:3px; border:1px solid #b9b9ae; background:#f0eddb;
+  color:#142144; box-shadow:inset 0 -3px var(--side); font-family:var(--id-display),'House Sans',sans-serif; }
+.catch-side img.player-avatar { border:1px solid var(--side); border-radius:4px; object-fit:cover; }
+.game.player-only[data-mode="catchup"] .catch-callup, .game.player-only[data-mode="catchup"] .catch-watch-count {
+  text-align:left; padding:.7em max(23%,56px) .7em .7em; border:1px solid #7082b9; border-inline-start:4px solid #c8ff3d; border-radius:3px 12px;
+  background:linear-gradient(90deg,#101a46 8%,#101a46f7 56%,#101a4680 79%,#101a4612),
+    url('/live-art/relay-handoff.webp') right 54% / auto 175% no-repeat,#101a46; }
+.game.player-only[data-mode="catchup"] .catch-side { border-width:1px; border-inline-start-width:4px; border-radius:3px 12px;
+  background:linear-gradient(120deg,#0a164b 20%,#111c50 72%,color-mix(in srgb,var(--side) 32%,#111c50)); }
+.game[data-mode="catchup"] .catch-buttons .catch-button, .game.host-screen[data-mode="catchup"] .catch-options li {
+  border-radius:3px 13px; background-image:linear-gradient(112deg,transparent 0 86%,#ffffff14 86% 87%,transparent 87% 89%,#ffffff14 89% 90%,transparent 90%); }
+.game[data-mode="catchup"] :is(.catch-buttons,.catch-options) i { border-radius:3px; border-block:2px solid #b4bac4; transform:skew(-5deg);
+  color:#121b37; background:radial-gradient(circle at 10% 13%,#748299 1px,transparent 1.4px),#fff6db; }
+.game[data-mode="catchup"] :is(.catch-options li,.catch-button):nth-child(3) { color:#1c190c; background-color:#edb83e; }
+
+/* The clock and a wrapped question share a single TV frame with all four lanes. */
+.game.host-screen[data-mode="catchup"] .catch-game[data-catch="leg"] .catch-question {
+  margin-block:clamp(2px,.8dvh,10px); font-size:clamp(26px,5.6dvh,66px); }
+.game.host-screen[data-mode="catchup"] .catch-options li { min-height:clamp(56px,10.5dvh,120px); }
+.game.host-screen[data-mode="catchup"] .catch-game[data-catch="leg"] .catch-track { flex:none; height:clamp(14px,2.4dvh,30px); }
+.catch-lineup { padding-block:0; }
+.catch-lineup summary { display:flex; align-items:center; gap:.6em; min-height:44px; cursor:pointer; color:var(--side); }
+.catch-lineup summary strong { flex:1; }
+.catch-lineup summary span, .catch-lineup-list small { color:var(--mute); font:700 .78rem/1.2 'House Sans',sans-serif; }
+.catch-lineup summary::after { content:''; width:.5em; height:.5em; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); }
+.catch-lineup[open] summary::after { transform:rotate(225deg); }
+.catch-lineup summary:focus-visible, .catch-lineup-list:focus-visible { outline:2px solid #f1fbad; outline-offset:-2px; }
+.catch-lineup-list { max-height:clamp(64px,16dvh,130px); overflow:auto; overscroll-behavior:contain; }
+.catch-lineup-list ul { margin-block:.35em .5em; }

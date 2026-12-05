@@ -39,7 +39,13 @@ async function screen(phone=false){
   await context.addInitScript(()=>{
     window.cardTableAnimations=0;window.cardTableAudio=0;
     const animate=Element.prototype.animate;
-    Element.prototype.animate=function(...args){if(this.closest('.ct-stage'))window.cardTableAnimations++;return animate.apply(this,args);};
+    Element.prototype.animate=function(...args){
+      if(this.closest('.ct-stage'))window.cardTableAnimations++;
+      // Retain the committed keyframes so the full entrance, including its first frame,
+      // can be measured even when the CI browser is slower than the 300ms cue.
+      if(this.matches('.ct-circuit .ct-centre-card'))window.circuitEntryFrames=args[0];
+      return animate.apply(this,args);
+    };
     const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(...args){window.cardTableAudio++;return play.apply(this,args);};
   });
@@ -114,6 +120,25 @@ async function fitTv(page,label){
       .map(el=>{const b=el.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
         return {label:el.dataset.action,reachable:Boolean(hit&&(hit===el||el.contains(hit)))};})
       .filter(button=>!button.reachable);
+    // Measure the lettering itself. At 720p the angled deck used to paint its
+    // final word behind the discard even though both card boxes fit on screen.
+    const publicLabel=document.querySelector('.ct-centre-card .ct-card-label');
+    if(publicLabel){
+      const text=document.createRange();text.selectNodeContents(publicLabel);
+      const card=publicLabel.closest('.ct-card-face').getBoundingClientRect();
+      for(const word of text.getClientRects()){
+        if(word.left<card.left||word.right>card.right||word.bottom>card.bottom)
+          clipped.push({label:'played card lettering extends past the card',text:publicLabel.textContent});
+      }
+    }
+    const drawLabel=document.querySelector('.ct-draw-pile small');
+    if(drawLabel){
+      const text=document.createRange();
+      text.selectNodeContents(drawLabel);
+      const label=text.getBoundingClientRect(),card=document.querySelector('.ct-centre-card').getBoundingClientRect();
+      if(label.right>card.left-4 && label.top<card.bottom && label.bottom>card.top)
+        clipped.push({label:'draw count overlaps the played card',right:label.right,cardLeft:card.left});
+    }
     return {width:innerWidth,height:innerHeight,scrollWidth:root.scrollWidth,scrollHeight:root.scrollHeight,
       bad:boxes.filter(box=>box.x<-.5||box.y<-.5||box.right>innerWidth+1||box.bottom>innerHeight+1),clipped,covered};
   });
@@ -123,6 +148,11 @@ async function fitTv(page,label){
 }
 async function fitPhone(page,label){
   await ready(page);
+  assert.equal(await page.locator('.ct-phone .ct-stage-heading').count(),0,'The phone already names the show in its masthead');
+  if (await page.locator('.ct-controller').count()) {
+    const caption=await page.locator('.game-top .phase-caption').innerText();
+    assert.match(caption,/^(Lap \d+|Turn \d+ \/ \d+)$/,'The shared header shows progress for both active and waiting players');
+  }
   const layout=await page.evaluate(()=>{
     const root=document.scrollingElement;
     const rows=[...document.querySelectorAll('.ct-stage button')].filter(el=>el.getClientRects().length).map(el=>{
@@ -218,14 +248,16 @@ async function finishRoom(room){
 }
 
 try{
-  for(const [mode,count] of [['relicriot',2],['relicriot',4],['colourcircuit',2],['colourcircuit',8]]){
+  // Relic Riot has its own screens (a pick phase, then the rr- arena) and its own repeatable check,
+  // scripts/relic-riot-browser.mjs, which plays 2, 6 and 12 players in both battles from the pick to the rematch.
+  for(const [mode,count] of [['colourcircuit',2],['colourcircuit',8]]){
     const room=await makeRoom(mode,count),battle=mode==='relicriot',label=mode+'-'+count;
     const tv=await screen(),phone=await screen(true),watcher=await screen(true);
     try{
       let state=await mount(tv,room);
       assert.equal(await tv.locator('.ct-seat').count(),count);
       assert.equal(await tv.locator('[data-action="table-select"]').count(),0,'the TV has no private hand markup');
-      for(const [width,height] of [[1280,720],[1920,1080]]){
+      for(const [width,height] of [[1280,720],[1920,1080],[1024,768]]){
         await tv.setViewportSize({width,height});await fitTv(tv,label);await shot(tv,label+'-tv-'+width);
       }
       await tv.setViewportSize({width:1280,height:720});
@@ -246,8 +278,35 @@ try{
         await phone.setViewportSize({width,height});await fitPhone(phone,label+'-'+width);await shot(phone,label+'-inspect-'+width);
       }
       await phone.setViewportSize({width:320,height:568});
-      await pendingPlay(phone,tv,room,state);
+      await tv.emulateMedia({reducedMotion:'no-preference'});
+      const animationsBefore=await tv.evaluate(()=>window.cardTableAnimations);
+      const resolved=await pendingPlay(phone,tv,room,state);
+      assert.ok(await tv.evaluate(()=>window.cardTableAnimations)>animationsBefore,'an accepted card animates on TV');
       assert.equal(await phone.evaluate(()=>window.cardTableAnimations),0,'reduced motion shows the settled play without movement');
+      if(battle&&resolved.cardTable.latestEvent.type==='played'){
+        const target=resolved.cardTable.latestEvent.effects.find(effect=>effect.playerId===selected.targetId);
+        if(target.damage||target.blocked||target.openingPrevented){
+          const stamp=tv.locator(`[data-seat-id="${selected.targetId}"] [data-ct-impact]`);
+          assert.equal(await stamp.count(),1,'the rival sees the resolved public blow');
+          if(target.damage)assert.ok((await stamp.textContent()).includes('−'+target.damage+' health'));
+        }
+      }else if(!battle){
+        assert.match(await tv.locator('.ct-signal-label').innerText(),/Teal/,'the Prism lights the chosen route');
+        const clear=await tv.evaluate(()=>{
+          const slot=document.querySelector('.ct-centre-card');
+          const draw=document.createRange();draw.selectNodeContents(document.querySelector('.ct-draw-pile small'));
+          const movement=slot.animate(window.circuitEntryFrames,{duration:300});movement.pause();
+          try{
+            return [0,75,150,225,299].every(time=>{
+              movement.currentTime=time;
+              return draw.getBoundingClientRect().right+3<=slot.getBoundingClientRect().left;
+            });
+          }finally{movement.cancel();}
+        });
+        assert.ok(clear,'the card stays clear of the draw-count lettering throughout its entrance');
+      }
+      await tv.emulateMedia({reducedMotion:'reduce'});
+      await fitTv(tv,label+'-resolved');await shot(tv,label+'-resolved');
 
       if(!battle){
         // Draw on a real phone, then seek an actually playable drawn card using

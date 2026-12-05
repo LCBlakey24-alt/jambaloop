@@ -43,7 +43,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();
@@ -154,6 +154,8 @@ function readSettings(body = {}) {
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
+  const relicBattle = body?.relicBattle ?? 'ffa';
+  if (mode === 'relicriot' && !relicBattles.includes(relicBattle)) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
@@ -190,7 +192,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -422,7 +424,7 @@ function clearReportedGame(room, removePlayerId) {
       if (clientKey === removedKey) { room.clients.delete(client); client.end(); }
     }
   }
-  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState']
+  const kept = Object.fromEntries(['code', 'host', 'clients', 'liveConnections', 'lastSeen', 'joinOptions', 'joinUrl', 'qr', 'guides', 'avatars', 'contentSafetyState', 'keepRevision']
     .filter(name => room[name] !== undefined).map(name => [name, room[name]]));
   const game = room.game + 1;
   const revision = room.revision;
@@ -610,7 +612,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
-    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount,
+    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
     bank: waiting ? undefined : publicBank(room, key),
     cardTable: waiting ? undefined : publicCardTable(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
@@ -1058,6 +1060,9 @@ app.post('/api/rooms/:code/card-table-pass', (req, res) => {
 // Private night feedback does not change a public score/progress count or
 // trigger an observable room-wide notification.
 function notifyPlayers(room, recipients) {
+  // Private choices must reach the next sealed copy even though the neutral
+  // state and its revision stay unchanged. The copy has its own ordered revision.
+  room.kept = undefined;
   for (const [client, key] of room.clients) {
     if (recipients.includes(key)) sendState(room, key, client);
   }
@@ -2148,26 +2153,31 @@ setInterval(() => {
 
 // ---- Keeping rooms across a restart (room-handover.js) ----
 
-// The sealed copy for this room's current revision, made at most once per change.
+// The sealed copy is cached by the public revision, or invalidated by private
+// feedback. Its separate monotonic revision lets the TV reject an older poll
+// without exposing a private action through the public state revision.
 function currentKeep(room, final = false) {
   const race = room.marble;
   const cached = room.kept;
   const now = Date.now();
-  if (cached?.revision === room.revision) {
+  if (cached?.stateRevision === room.revision) {
     const approachingExpiry = now - cached.sealedAt >= KEEP_MAX_AGE_MS / 2;
     const racing = race?.phase === 'racing';
     const racedSinceCopy = racing && performance.now() - race.started - cached.raceElapsed >= 4000;
     if (approachingExpiry || racedSinceCopy || cached.racePhase !== race?.phase || (final && racing)) room.revision++;
   }
-  if (room.kept?.revision === room.revision && room.keptFaces) return room.kept;
+  if (room.kept?.stateRevision === room.revision && room.keptFaces) return room.kept;
   if (race) checkpointMarble(race);
+  // Retained inside the seal across restarts. Older copies had only the public
+  // room revision, so it is also the lower bound for the first new copy.
+  room.keepRevision = Math.max(room.keepRevision ?? 0, room.revision) + 1;
   const sealed = keepRoom(sealKey, room, { now, previousFaces: room.keptFaces?.digest });
   if (sealed.faces || !room.keptFaces) room.keptFaces = { digest: sealed.digest, sealed: sealed.faces };
   if (sealed.skipped.length && !room.keepWarned) {
     room.keepWarned = true;
     console.warn('Room copy left out:', sealed.skipped.slice(0, 5).join(', '));
   }
-  room.kept = { revision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
+  room.kept = { revision: room.keepRevision, stateRevision: room.revision, room: sealed.room, digest: sealed.digest, sealedAt:now, raceElapsed:race?.elapsed, racePhase:race?.phase };
   return room.kept;
 }
 

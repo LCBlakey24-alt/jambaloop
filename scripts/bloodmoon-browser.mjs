@@ -54,6 +54,20 @@ try {
   await tv.locator('.game.host-screen').waitFor({ timeout: 15000 });
   await advance();
   await phase(tv, 'blood-roles');
+  // The full village introduction takes more than one line on a sofa-sized TV.
+  // The host still needs the entire first-night button inside the clipped set.
+  for (const [width, height] of [[1920, 1080], [1024, 768], [1280, 720]]) {
+    await tv.setViewportSize({ width, height });
+    await tv.evaluate(() => document.fonts.ready);
+    const bounds = await tv.locator('.blood-actions button').evaluate(button => {
+      const action = button.getBoundingClientRect();
+      const panel = button.closest('.blood-game').getBoundingClientRect();
+      return { top: action.top, bottom: action.bottom, height: action.height,
+        visibleTop: Math.max(0, panel.top), visibleBottom: Math.min(innerHeight, panel.bottom) };
+    });
+    assert.ok(bounds.height >= 44 && bounds.top >= bounds.visibleTop && bounds.bottom <= bounds.visibleBottom + 1,
+      `Start the first night is clipped at ${width}×${height}: ${JSON.stringify(bounds)}`);
+  }
   for (const player of players) { const own = await snap(player.key); player.role = own.party.you.role; player.id = own.player.id; }
   const vampire = players.find(player => player.role === 'vampire');
   const oracle = players.find(player => player.role === 'oracle');

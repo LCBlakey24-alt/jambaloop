@@ -44,6 +44,7 @@ async function legacyAfterHoursFixture(marble) {
   const key = sealingKey(env.ROOM_SEAL_KEY);
   const legacy = openKept(key, copy.room, copy.faces).room;
   delete legacy.contentSafetyState;
+  delete legacy.keepRevision;
   const sealed = keepRoom(key, legacy);
   return {marble,session:{code:made.code,key:made.host,host:true},
     copy:{code:made.code,revision:legacy.revision,room:sealed.room,faces:sealed.faces,digest:sealed.digest}};
@@ -218,12 +219,23 @@ try {
   assert.equal(beforeRecap.recap.participants[0].stars, 3);
   assert.equal(before.night.entries[0].hasQuiz, true);
   assert.ok(!JSON.stringify(before.night).includes(savedPrompt), 'queued question bodies stay out of live state');
-  // Wait for this revision, not merely any earlier copy made in the lobby.
-  // The sealed TV copy must include the answer, completed result and settings.
-  await tv.waitForFunction(revision => {
-    const kept = JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null');
-    return kept?.room && kept.revision >= revision;
-  }, before.revision, {timeout: 15000});
+  // Keep revisions order sealed copies; public state revisions order gameplay
+  // broadcasts. They can differ after private actions, so inspect this fixture
+  // in the test process to prove the TV actually holds the required state.
+  // Neither the fixture key nor the decoded private room is sent to the browser.
+  const keepDeadline = Date.now() + 15000;
+  let answerKept = false;
+  while (Date.now() < keepDeadline) {
+    const kept = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('jambaloop-room-keep') ?? 'null'));
+    const saved = kept?.room ? openKept(sealingKey(env.ROOM_SEAL_KEY), kept.room, kept.faces).room : undefined;
+    if (saved?.revision >= before.revision && saved.answers.has(seat) &&
+        saved.night.completed === before.night.completed && saved.night.entries[0]?.id === before.night.entries[0]?.id) {
+      answerKept = true;
+      break;
+    }
+    await pause(150);
+  }
+  assert.ok(answerKept, 'the TV holds the answered question, completed game and queued settings before restart');
 
   await stop(server);
   await pause(1500);

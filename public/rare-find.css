@@ -108,3 +108,126 @@
  .phase-enter .rare-game[data-rare-phase="rare-reveal"] .rare-answer-row:nth-child(3){animation-delay:.21s;}
 }
 @keyframes rare-reveal{from{opacity:.4;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+/* The brass star is cropped from the crown of scripts/show-films/art/rare-set.webp.
+   Its ornament stays the same for every category, including during private entry. */
+.rare-game {
+  --vault-metal: #be925e;
+  --vault-paper: #fff2d6;
+  --vault-wood: linear-gradient(112deg, #473222, #302219 46%, #211a15);
+  --vault-enamel: linear-gradient(118deg, #275144, #18352e);
+}
+.rare-game .rare-vault-seal {
+  display: inline-block; flex: none; width: 36px; height: 36px;
+  border-radius: 50%; background: #603b20 url('/live-art/rare-vault-seal.webp') center / cover no-repeat;
+  box-shadow: 0 1px 3px #0e0908, 0 0 0 1px #f0c98580;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet,
+.game.host-screen[data-mode="rare"] .rare-game .rare-review-area,
+.game.player-only[data-mode="rare"] .rare-game :is(.rare-entry-form, .rare-receipt) {
+  position: relative; isolation: isolate; border: 3px double var(--vault-metal);
+  border-radius: 4px 14px; background: var(--vault-wood);
+  box-shadow: inset 0 0 0 3px #26190f, inset 0 0 0 4px #9c754641, 0 5px 14px #140b094d;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet {
+  align-self: center; width: min(100%, 62rem); padding: clamp(9px,1.45vh,17px) clamp(14px,2vw,32px);
+  gap: 3px;
+}
+.rare-cabinet > .rare-vault-seal { position: absolute; top: -9px; left: calc(50% - 13px); width: 26px; height: 26px; }
+.rare-cabinet > .answer-wall { margin: 9px 0 0; gap: 5px; }
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .answer-wall > p { font-size:clamp(15px,2.2vh,24px); color:var(--vault-paper); }
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .face-wall > li {
+  grid-template-columns:auto minmax(0,1fr) auto; border: 1px solid #967044; border-radius: 3px 9px;
+  background: linear-gradient(115deg,#493324,#2b211c); box-shadow: inset 0 0 0 3px #251c15;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .face-wall > li.is-in {
+  background: var(--vault-enamel); border-color: #9dceac; box-shadow: inset 0 0 0 3px #17352d;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .face-wall > li > .avatar-initial {
+  background-color: #382b24; border: 3px double #c49b62; color: #ffe6b6; font-family: var(--id-display), Georgia, serif;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .face-wall > li > b {
+  width: auto; height:auto; aspect-ratio:auto; padding:3px 7px; gap:4px; display:flex; align-items:center;
+  border:1px solid #9b7c52; border-radius:3px; color:#f5dfb5; background:#352b23; font-size:13px;
+}
+.game.host-screen[data-mode="rare"] .rare-game .rare-cabinet .face-wall > li.is-in > b { background:#d4e7bb; color:#15392d; border-color:#d4e7bb; }
+.rare-cabinet li > b > i { font-style:normal; }
+.game.host-screen[data-mode="rare"] .rare-game .rare-review-area { padding:clamp(10px,1.6vh,20px); }
+.rare-review-area h2 { display:flex; align-items:center; gap:.45em; }
+.rare-review-area h2 .rare-vault-seal, .rare-answer-row .rare-vault-seal { width:clamp(24px,4vh,42px); height:clamp(24px,4vh,42px); }
+.rare-review-buttons [data-action="rare-review-reject"][aria-pressed="true"] { background:#ffc2b3; border-color:#ffc2b3; color:#471c13; }
+.game.host-screen[data-mode="rare"] .rare-game .rare-answer-row {
+  background:var(--vault-enamel); border:1px solid #a78a5a; border-inline-start:4px solid #d9ae70; border-radius:3px 10px;
+}
+.rare-answer-row .rare-score-reason { color:#f3ddb0; font-size:clamp(13px,1.9vh,19px); }
+.rare-answer-row .rare-answer-name strong { color:#fff5de; font-size:clamp(17px,2.65vh,29px); }
+.rare-answer-score { padding-inline:.5em; font-variant-numeric:tabular-nums; }
+.rare-answer-score strong { font-size:clamp(23px,3.7vh,43px); }
+
+.game.player-only[data-mode="rare"] .rare-entry-form,
+.game.player-only[data-mode="rare"] .rare-game .rare-receipt {
+  width:min(100%,32rem); margin-inline:auto; padding:clamp(12px,3dvh,24px); gap:clamp(8px,1.4dvh,14px);
+}
+.game.player-only[data-mode="rare"] .rare-entry-form label {
+  display:flex; align-items:center; gap:9px; color:var(--vault-paper); font:700 clamp(19px,2.8dvh,24px)/1.12 var(--id-display),Georgia,serif;
+}
+.rare-entry-form label .rare-vault-seal { width:30px; height:30px; }
+.game.player-only[data-mode="rare"] .rare-game .rare-entry-form textarea {
+  color:#302419; background:repeating-linear-gradient(transparent 0 29px,#ac895121 29px 30px),#fff1d3;
+  border:1px solid #b38953; border-radius:3px; font:600 max(16px,1rem)/30px 'House Sans',sans-serif;
+  padding:6px 12px; min-height:74px; box-shadow:inset 0 1px 3px #754e2926;
+}
+.rare-game .rare-entry-form textarea::placeholder { color:#715d48; opacity:1; }
+.game.player-only[data-mode="rare"] #bluff-form.rare-entry-form button[type="submit"] {
+  background:#e3bf85; color:#2d2018; border:3px double #614528; border-radius:4px 10px;
+  box-shadow:inset 0 1px #ffedca; min-height:46px;
+}
+.rare-receipt .rare-vault-seal { width:48px; height:48px; }
+.rare-receipt p { color:#f3e5cd; }
+.rare-result > strong { color:#bdf3cc; font-variant-numeric:tabular-nums; }
+@media (min-width:700px) {
+  .game.host-screen[data-mode="rare"] .rare-game .rare-cabinet:has(li:nth-child(7)) .face-wall > li > b > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+}
+@media (min-height:650px) and (orientation:portrait) {
+  .game.player-only[data-mode="rare"] .rare-game .rare-stage { margin-block:auto; gap:clamp(15px,3vh,27px); }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .game.player-only[data-mode="rare"] .rare-game { gap:3px; padding-block:4px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-stage { gap:4px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt { gap:2px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt h1 { font-size:20px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form { gap:4px; padding:7px 12px; }
+  .rare-entry-form label .rare-vault-seal { width:20px; height:20px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form textarea { height:48px; min-height:48px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-receipt { gap:4px; padding:7px; }
+  .rare-receipt .rare-vault-seal { width:24px; height:24px; }
+}
+/* A rotated phone may cross the desktop breakpoint. Keep its existing Home
+   and Safety controls in the game bar, and spend the width on the writing desk. */
+@media (orientation:landscape) and (max-height:480px) and (max-width:960px) {
+  body.playing:has(.game.player-only[data-mode="rare"]) > .header { display:none; }
+  body.playing .game.player-only[data-mode="rare"] {
+    margin:0 auto; width:calc(100% - 16px); max-width:820px; padding-block:4px;
+  }
+  .game.player-only[data-mode="rare"] .rare-game .rare-stage:has(.rare-entry-form) {
+    display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:12px; align-items:center;
+  }
+}
+
+/* Short portrait controllers still need space for a full catalogue prompt,
+   the team name, the round timer and the captain's separate close action. */
+@media (orientation:portrait) and (max-width:480px) and (max-height:700px) {
+  .game.player-only[data-mode="rare"] .rare-game[data-rare-phase="rare-write"] { padding:6px 8px; gap:5px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-stage:has(.rare-entry-form) { margin:0; gap:5px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt:has(+ .rare-entry-form) {
+    flex-flow:row wrap; justify-content:center; gap:4px 6px;
+  }
+  .game.player-only[data-mode="rare"] .rare-game .rare-prompt:has(+ .rare-entry-form) h1 {
+    width:100%; margin:0; font:700 clamp(17px,4.6vw,21px)/1.2 'House Sans',sans-serif;
+    letter-spacing:normal; text-wrap:pretty;
+  }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form { gap:5px; padding:7px 9px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form label { font-size:17px; gap:6px; }
+  .rare-entry-form label .rare-vault-seal { width:22px; height:22px; }
+  .game.player-only[data-mode="rare"] .rare-game .rare-entry-form textarea { height:50px; min-height:50px; line-height:1.2; }
+}

@@ -27,6 +27,31 @@ const fit=async(page,width,height,label)=>{
   assert.ok(stats.bottom<=height+3,label+' stage outside TV: '+JSON.stringify(stats));
 };
 
+async function checkAnswerDesk(page, phone) {
+  const desk=await page.evaluate(()=>{
+    const prompt=getComputedStyle(document.querySelector('.brain-puzzle h1'));
+    const brand=getComputedStyle(document.querySelector('.brain-brand'));
+    const keys=Array.from(document.querySelectorAll('.brain-answer'),el=>{
+      const box=el.getBoundingClientRect();
+      const key=el.querySelector('strong');
+      const face=getComputedStyle(key);
+      return {letter:key.textContent,colour:face.backgroundColor,w:box.width,h:box.height,
+        fits:box.x>=0 && box.y>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1};
+    });
+    const advance=document.querySelector('.brain-next')?.getBoundingClientRect();
+    return {keys,type:prompt.fontFamily,brand:brand.fontFamily,caseStyle:prompt.textTransform,
+      advanceFits:!advance || (advance.y>=0 && advance.bottom<=innerHeight+1)};
+  });
+  assert.match(desk.type,/House Sans/);
+  assert.equal(desk.caseStyle,'none');
+  assert.match(desk.brand,/Show Brain/);
+  assert.deepEqual(desk.keys.map(x=>x.letter),['A','B','C','D']);
+  assert.equal(new Set(desk.keys.map(x=>x.colour)).size,4,'the four physical letter keys keep their matching colours');
+  if(phone) assert.ok(desk.advanceFits,'the captain can also reach the solution control');
+  assert.ok(desk.keys.every(k=>k.fits && (!phone || (k.w>=44 && k.h>=44))),
+    'every answer fits and every phone has four touch targets: '+JSON.stringify(desk.keys));
+}
+
 try {
   // Make sure users can reach the game and choose a short or long climb.
   const startCtx=await browser.newContext({viewport:{width:1366,height:768}});
@@ -92,7 +117,7 @@ try {
     await host.goto(site,{waitUntil:'domcontentloaded',timeout:30000});
     await host.locator('.roster-panel').waitFor({timeout:15000});
 
-    const phoneCtx=await browser.newContext({viewport:width===1280?{width:320,height:568}:{width:390,height:844},isMobile:true});
+    const phoneCtx=await browser.newContext({viewport:width===1280?{width:320,height:568}:{width:390,height:844},isMobile:true,hasTouch:true});
     await phoneCtx.addInitScript(({code,key})=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:false}));
     },{code,key:keys[0]});
@@ -109,6 +134,17 @@ try {
     assert.equal(await host.locator('button[data-action="brain-answer"]').count(),0,'TV never accepts answers');
     assert.equal((await state()).party.question.correct,undefined,'TV cannot see the secret answer before reveal');
     await fit(host,width,height,'Brain Ladder question');
+    await host.locator('.show-sting').waitFor({state:'hidden'});
+    await checkAnswerDesk(host,false);
+    await checkAnswerDesk(phone,true);
+    if(width===1280) {
+      await phone.setViewportSize({width:844,height:390});
+      await phone.waitForFunction(()=>innerWidth===844);
+      await checkAnswerDesk(phone,true);
+      await phone.setViewportSize({width:320,height:568});
+      await phone.waitForFunction(()=>innerWidth===320);
+    }
+
     await host.screenshot({path:'browser-screenshots/brain-tv-question-'+width+'x'+height+'.png'});
     if(width===1280)await phone.screenshot({path:'browser-screenshots/brain-phone-answer.png'});
 
@@ -122,13 +158,15 @@ try {
       seen.add(live.party.question.prompt);
       await phone.getByText(live.party.question.prompt,{exact:true}).waitFor();
       await fit(host,width,height,'Brain Ladder level '+(level+1)+' question');
+      if (level>0) await checkAnswerDesk(phone,true);
       assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'New puzzles fit the phone width');
       if(level===9){
         await host.screenshot({path:'browser-screenshots/brain-tv-question-level-10.png'});
         await phone.screenshot({path:'browser-screenshots/brain-phone-answer-level-10.png'});
       }
       const correct=correctIndex(live.party.question);
-      await phone.locator('button[data-action="brain-answer"][data-option="'+correct+'"]').click();
+      const phonePick=width===1920 && level===0 ? (correct+1)%live.party.question.options.length : correct;
+      await phone.locator('button[data-action="brain-answer"][data-option="'+phonePick+'"]').tap();
       await phone.locator('.brain-locked').waitFor({timeout:15000});
       assert.equal((await state()).party.question.correct,undefined,'Early answer must remain secret');
       await postAnswer(keys[1],level,correct);
@@ -136,6 +174,22 @@ try {
       await host.locator('.brain-game[data-brain-phase="brain-reveal"]').waitFor({timeout:15000});
       assert.equal(await host.locator('.brain-answer.is-correct').count(),1);
       assert.equal(await host.locator('.brain-explanation').count(),1);
+      await phone.locator('.brain-game[data-brain-phase="brain-reveal"]').waitFor();
+      assert.equal(await host.getByText('Your pick',{exact:true}).count(),0,'personal picks stay off the TV');
+      if(phonePick!==correct) {
+        await phone.locator('.brain-answer.is-chosen').getByText('Your pick',{exact:true}).waitFor();
+      }
+      assert.equal(await phone.locator('.brain-answer.is-correct small').innerText(),'Correct');
+      if (level===0) {
+        const review=phone.locator('.brain-review');
+        await review.locator('summary').tap();
+        assert.equal(await review.locator('p').innerText(),live.party.question.prompt);
+        await review.locator('summary').tap();
+      }
+      if (width===1280) {
+        const next=await phone.locator('.brain-next').boundingBox();
+        assert.ok(next && next.y+next.height<=569,'captain can advance after reading the solution at 320px, level '+(level+1)+' '+JSON.stringify(next));
+      }
       await fit(host,width,height,'Brain Ladder solution');
       if(level===0||level===9) {
         await host.screenshot({path:'browser-screenshots/brain-tv-reveal-'+width+'x'+height+'-level-'+(level+1)+'.png'});
@@ -146,7 +200,7 @@ try {
     }
     await host.locator('.brain-game[data-brain-phase="finished"]').waitFor({timeout:15000});
     assert.equal(await host.locator('.brain-final-leaders li').count(),3);
-    assert.equal((await state()).party.remaining,3,'All players who answered correctly survive');
+    assert.equal((await state()).party.remaining,3,'Every contestant with a life remaining survives');
     await fit(host,width,height,'Brain Ladder final results');
     await host.screenshot({path:'browser-screenshots/brain-tv-final-'+width+'x'+height+'.png'});
     assert.deepEqual(errors,[],'Browser must not throw while rendering');

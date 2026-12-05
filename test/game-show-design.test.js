@@ -68,11 +68,13 @@ test('every show has its own decorative emblem on its lobby card, kept off the l
     assert.ok(!launcherPreview(id).includes('show-mark'));
   }
 });
-test('other modes retain the generic ceremony until their redesign batch lands',()=>{
-  for(const [id] of modes.filter(([id])=>!['classic','wheel','knockout','board','dice','quizrace','gridgambit','bank','relicriot','colourcircuit'].includes(id))){
-    assert.equal(showIdentity(id),undefined);
-    assert.ok(!scoreReveal(true,{mode:id,ceremony:{starts:0}}).includes('show-finale-identity'));
+test('every game carries its public name or its original closing title and emblem into the final reveal',()=>{
+  for(const [id, name] of modes){
+    const reveal = scoreReveal(true, {mode:id, ceremony:{starts:0}});
+    assert.ok(reveal.includes(showMark(id)), id);
+    assert.ok(reveal.includes(showIdentity(id)?.finale ?? name), id);
   }
+  assert.ok(!scoreReveal(true, {mode:'unknown', ceremony:{}}).includes('show-finale-identity'));
   assert.equal(showMark('__proto__'),'');
   assert.match(readFileSync(new URL('../public/game-views.js',import.meta.url),'utf8'),/class="lobby-tile"[^`]*\$\{showMark\(state\.mode\)\}/,'The lobby card carries the emblem');
 });

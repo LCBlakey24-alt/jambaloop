@@ -181,8 +181,15 @@ button.blood-seat:focus-visible { border-color: var(--moon); outline: none; }
 .blood-green .blood-news .blood-face { display: none; }
 .blood-green:has(.blood-news) > .k-icon { font-size: clamp(1.8rem, 5dvh, 3.2rem); }
 
-/* The stage has one fixed height so the host's button never leaves the TV; a long story scrolls inside its panel. */
+/* The village fills the space between the introduction and the host's next action.
+   Reserve the complete action row even when the introduction wraps on a 720p TV. */
 .blood-stage { height: clamp(16rem, 55dvh, 44rem); flex: none; }
+@media (min-width: 761px) and (min-height: 560px) {
+  .game.host-screen[data-mode="bloodmoon"] .blood-game:has(> .blood-stage) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-game > .blood-stage { height: auto; }
+}
 .blood-village { min-height: 0; height: 100%; }
 .blood-chronicle { height: 100%; overflow: hidden; box-sizing: border-box; }
 .blood-chronicle ol { flex: 1 1 auto; min-height: 0; align-content: start; }

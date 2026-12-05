@@ -255,11 +255,21 @@ test('current-game capture round-trips every released mode through the real vali
       assert.equal(state.playStyle, 'individual');
       assert.equal(saved.night.entries[0].settings.seconds, 0);
       await advance(room);
-      const playing = await room.state(room.captain);
+      let playing = await room.state(room.captain);
       assert.equal(playing.phase, 'card-table');
       assert.equal(playing.cardTable.mode, mode);
       assert.equal(playing.cardTable.players.length, count);
+      if (mode === 'relicriot') {
+        // Relic Riot opens with its character pick; the cards are dealt when the TV or captain says so.
+        assert.equal(playing.cardTable.phase, 'picking');
+        assert.equal(playing.cardTable.hand.length, 0);
+        const at = playing.cardTable;
+        await request(room.path + '/card-table', room.captain, {game:playing.game, gameId:at.gameId, turnId:at.turnId, revision:at.revision, actionId:'deal-the-characters', type:'deal'}, 204);
+        playing = await room.state(room.captain);
+        assert.equal(playing.cardTable.phase, 'playing');
+      }
       assert.ok(playing.cardTable.hand.length > 0);
+      if (mode === 'relicriot') assert.equal(saved.night.entries[0].settings.relicBattle, 'ffa');
       assert.equal(playing.party, undefined);
       assert.equal(playing.question, undefined);
     }

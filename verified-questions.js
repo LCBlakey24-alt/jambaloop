@@ -5,6 +5,7 @@ import { reviewedChoicesNovember30 } from './verified-supply-2026-11-30.js';
 import { reviewedChoiceDepth2 } from './verified-choice-2-2026-12-01.js';
 import { reviewedChoicesDepthOne } from './verified-choice-1-2026-12-01.js';
 import { reviewedChoicesSports } from './verified-choice-sports-2026-12-01.js';
+import { reviewedSportsChoicesDecember1 } from './verified-sports-2026-12-01.js';
 
 // New authored multiple-choice questions: answer and distractors independently
 // reviewed against the primary reference URL on the listed verification date.
@@ -246,6 +247,9 @@ for (const [category, entries] of Object.entries(reviewedChoicesDepthOne)) {
   (catalogue[category] ??= []).push(...entries);
 }
 for (const [category, entries] of Object.entries(reviewedChoicesSports)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedSportsChoicesDecember1)) {
   (catalogue[category] ??= []).push(...entries);
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);

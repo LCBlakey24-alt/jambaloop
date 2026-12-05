@@ -63,14 +63,15 @@ body:not(.playing) .mode-card:is(:hover,:focus-visible) { border-color: var(--ga
   gap: 13px;
   border-radius: 13px;
   border: 1px solid var(--mode-edge);
-  background: linear-gradient(120deg, var(--mode-panel), var(--mode-backdrop));
+  color: var(--id-ink);
+  background: var(--id-surface);
   padding: 10px;
 }
 .setup-look:has(details[open]) { grid-template-columns: minmax(0, 1fr); }
-.setup-look:has(details[open]) .setup-mode-still { display: none; }
-.setup-mode-still { width: 68px; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
+.setup-look:has(details[open]) .tile-setup-art { display: none; }
 .setup-look .mode-explainer { margin: 0; border: 0; background: transparent; }
-.setup-look summary { color: var(--game-accent); }
+.setup-look summary { color: var(--id-accent); }
+.setup-look .mode-explainer :is(p,ol) { color: var(--id-ink); }
 .game .join-panel {
   position: relative;
   isolation: isolate;

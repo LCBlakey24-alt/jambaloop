@@ -7,7 +7,7 @@ import { modes } from './game-config.js';
 import { identityVariables } from './game-identities.js';
 import { tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
-import { duoRecordings } from './duo-recordings.js';
+import { playableTake } from './outdated-recordings.js';
 
 const nameOf = mode => modes.find(([id]) => id === mode)?.[1] ?? '';
 const many = (count, draw) => Array.from({ length: count }, (_, n) => draw(n)).join('');
@@ -35,7 +35,7 @@ const scenes = {
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),
-  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern.svg" alt="Lantern Scout"><img src="/card-table/brass.svg" alt="Brass Gardener"></span>' + chip('♥ HEALTH · ◇ PROTECTION')), phone('<span class="guide-button">ATTACK</span><span class="guide-button">CHOOSE RIVAL</span>')),
+  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern.svg" alt="Luma Reed, a hero"><img src="/card-table/troll.svg" alt="Grumble Gus, a monster"></span>' + chip('♥ HEALTH · ◇ SHIELD')), phone('<span class="guide-button">⚔ HIT</span><span class="guide-button">CHOOSE RIVAL</span>')),
   cardchain: () => solo(`<span class="guide-bank-totals">${chip('1 →')}${chip('2 →')}${chip('3')}</span>${chip('THREE CARDS MAX', 'is-big')}`),
   storm: () => solo(`<span class="guide-bank-totals">${chip('LAP 9 · −1')}${chip('LAP 10 · −2')}${chip('LAP 11 · −3')}</span>${chip('EVERY HERO · TOGETHER', 'is-big')}`),
   banksetup: () => solo(`<span class="guide-bank-table">${bankCard('spades-1', 'ACE · 1')}${bankCard('hearts-13', 'KING · 13')}</span><span class="guide-bank-totals">${chip('20')}${chip('30')}${chip('40')}</span>`),
@@ -114,7 +114,7 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
   overlay.setAttribute('style', identityVariables(mode));
   overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
   const recordingKey = mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode;
-  const voiceNote = duoRecordings[recordingKey] ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
+  const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
   overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile">${tileArt(mode)}</span>
       <span><small>HOW TO PLAY</small><strong>${nameOf(mode)}</strong>${voiceNote}</span>
       <span class="guide-steps" aria-hidden="true">${script.map(() => '<i></i>').join('')}</span>

@@ -2,19 +2,46 @@ import { questionLevelBadge } from './question-level.js';
 // Original TV-first rarity show. User text must always be escaped before injection into markup.
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { answerWall } from './party-views.js';
+import { avatarView } from './party-views.js';
 import { face } from './player-face.js';
 import { teamScoreboard } from './game-views.js';
 import { tvStepNote } from './captain-controls.js';
+// A decorative seal from the original vault set. It is identical for every topic.
+const vaultSeal = '<span class="rare-vault-seal" aria-hidden="true"></span>';
+
+function cabinet(s, escape) {
+  const roster=s.roster??[];
+  const sealed=new Set(s.whoIsIn??[]);
+  const drawers=Array.isArray(s.whoIsIn)?roster.map(player=>{
+    const locked=sealed.has(player.id);
+    return `<li class="${locked?'is-in':'is-waiting'}">${avatarView(player,escape)}<span>${escape(player.name)}</span>
+      <b><i aria-hidden="true">${locked?'✓':'…'}</i><span>${locked?'Sealed':'Writing'}</span></b></li>`;
+  }).join(''):'';
+  const count=drawers?sealed.size:s.party.submissions, total=drawers?roster.length:s.party.responseTarget;
+  return `<div class="rare-wait rare-cabinet">${vaultSeal}<div class="answer-wall">
+    ${drawers?`<ul class="face-wall" aria-label="Contestant drawers">${drawers}</ul>`:''}
+    <p role="status"><strong>${count}</strong> of ${total} responses locked</p></div>
+    <p>Answers stay sealed until review or reveal.</p></div>`;
+}
+
+function rarityReason(group, panelSize) {
+  if (!panelSize) return group.count === 1 ? 'Only one player chose this' : `${group.count} players chose this`;
+  const mentions = Number.isInteger(group.mentions)
+    ? `${group.mentions} of ${panelSize} panellists named this`
+    : `Outside the panel list · ${group.basePoints} base points`;
+  return group.matchPenalty ? `${mentions} · Shared answer −${group.matchPenalty}` : mentions;
+}
+
 function revealRows(p,escape){
  const groups=p.results?.groups||[];
  const invalid=p.results?.invalid||[];
  return `<div class="rare-reveal-rows" role="list" aria-label="Actual answers and how often each was given">
    ${groups.length?groups.map(group=>`<article class="rare-answer-row" role="listitem">
-     <div class="rare-answer-symbol">${group.points===200?'★':group.points===100?'◆':'●'}</div>
+     ${vaultSeal}
      <div class="rare-answer-name"><strong>${escape(group.answer)}</strong>
-       <span>${group.members.map(member=>face(member)+escape(member.name)).join(' · ')}${group.matchPenalty?' · shared answer −5':''}${group.reviewed?' · host-approved':''}</span></div>
-     <div class="rare-answer-score"><strong>${p.panelSize?(group.mentions===undefined?'Unrated':group.mentions+' / '+p.panelSize):group.count+'×'}</strong><span>+${group.points} EACH</span></div>
+       <span class="rare-score-reason">${rarityReason(group,p.panelSize)}</span>
+       <span>${group.members.map(member=>face(member)+escape(member.name)).join(' · ')}${group.reviewed?' · Host-approved':''}</span></div>
+     <div class="rare-answer-score"><strong>+${group.points}</strong><span>POINTS EACH</span></div>
    </article>`).join(''):'<p class="rare-muted">No valid answers submitted this round.</p>'}
    ${invalid.length?`<div class="rare-invalid-list"><strong>Unaccepted entries · 0 points</strong>
      ${invalid.map(entry=>`<p>${escape(entry.name)}: ${escape(entry.answer)}</p>`).join('')}</div>`:''}
@@ -22,10 +49,10 @@ function revealRows(p,escape){
 }
 function reviewQueue(p,escape){
  const rows=p.reviews||[];
- return `<section class="rare-review-area"><h2>Host answer review</h2>
+ return `<section class="rare-review-area"><h2>${vaultSeal}Host answer review</h2>
   <p>These answers are not recognised by the curated list. Approve only if they genuinely fit this specific question. Your decisions are recorded. ${p.reviewSource?`<a class="rare-review-source" href="${escape(p.reviewSource)}" target="_blank" rel="noopener noreferrer">Open the topic reference</a>`:'No external reference is attached for this topic; verify unfamiliar answers before accepting.'}</p>
   <div class="rare-review-list">${rows.map(row=>`<article class="rare-review-row">
-   <div><strong>${escape(row.answer)}</strong><small>${row.count} ${row.count===1?'entry':'entries'} · ${row.decision?'Marked '+row.decision:'Review required'}</small></div>
+   <div><strong>${escape(row.answer)}</strong><small>${row.count} ${row.count===1?'entry':'entries'} · ${row.decision?(row.decision==='approve'?'Accepted':'Rejected'):'Review required'}</small></div>
    <div class="rare-review-buttons">
      <select aria-label="Match ${escape(row.answer)} to an accepted answer" data-review-select="${escape(row.token)}">
        <option value="" ${!row.canonical?'selected':''}>Accept as another valid answer</option>
@@ -77,16 +104,16 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
       'These are the real submissions from your room. Different spellings of accepted answers count together.'}</p></div>`;
   let body='';
   if(write){
-    if(host)body=`<div class="rare-wait">${answerWall(s,escape,'responses locked')||`<div class="rare-gem" aria-hidden="true">?</div><strong>${p.submissions} / ${p.responseTarget} responses locked</strong>`}<p>All answers stay private until the host review or reveal.</p></div>`;
-    else if(p.answered)body=`<div class="rare-locked" role="status"><strong>ANSWER LOCKED</strong><span>${escape(p.ownAnswer)}</span><p>Wait for the host to reveal what everyone chose.</p></div>`;
-    else body=`<form id="bluff-form" class="rare-entry-form"><label for="rare-answer">Your answer</label>
-      <textarea id="rare-answer" name="reply" maxlength="60" rows="2" required placeholder="Type something correct but unexpected">${escape(reply??'')}</textarea>
+    if(host)body=cabinet(s,escape);
+    else if(p.answered)body=`<div class="rare-locked rare-receipt" role="status">${vaultSeal}<strong>Answer locked</strong><span>${escape(p.ownAnswer)}</span><p>Watch the TV for the reveal.</p></div>`;
+    else body=`<form id="bluff-form" class="rare-entry-form"><label for="rare-answer">${vaultSeal}Your answer</label>
+      <textarea id="rare-answer" name="reply" maxlength="60" rows="2" required placeholder="Type your answer…">${escape(reply??'')}</textarea>
       <button class="button primary" type="submit">Lock in my answer ${icons('check')}</button>
       </form>`;
     // The captain's phone can close the answers too (for someone who has wandered off); the TV wording is unchanged.
     if(canControl)footer=`<div class="rare-footer"><button type="button" class="button outline" data-action="advance">${host?'Close answers / review':'Close answers'}</button></div>`;
   }else if(review){
-    body=host?reviewQueue(p,escape):`<div class="rare-wait"><div class="rare-gem" aria-hidden="true">◆</div>
+    body=host?reviewQueue(p,escape):`<div class="rare-wait rare-receipt" role="status">${vaultSeal}
       <strong>Answers are being checked</strong><p>The TV host is reviewing unusual answers before the scores appear.</p>
       ${canControl?`<p class="captain-tv-step" role="note">${escape(tvStepNote('rare',phase))}</p>`:''}</div>`;
     if(host)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance" ${p.remaining?'disabled':''}>
@@ -94,7 +121,11 @@ export function rareFindView(s,{host,canControl,escape,icons,reply}){
   }else if(reveal){
     if(host) body=`<div class="rare-reveal-head"><strong>${p.results.valid} valid responses</strong><span>${p.results.responded} submitted · ${p.results.invalidCount} unaccepted</span></div>`+revealRows(p,escape)+
       (p.source?`<p class="rare-source"><a href="${escape(p.source)}" target="_blank" rel="noopener noreferrer">${p.panelSize?'Panel data · Banks &amp; Connell':'Review reference source'}</a></p>`:'');
-    else body=`<div class="rare-locked" role="status"><span>${escape(p.ownAnswer||'No answer submitted')}</span><strong>+${p.earned} pts</strong><p>${p.panelSize?(p.earned?(p.results.groups.find(g=>g.members.some(m=>m.id===s.player?.id))?.matchPenalty?'Shared answer · 5 points deducted.':'Scored against the research panel.'):'No scoring answer this round.'):p.earned===200?'Only you chose this answer.':p.earned===100?'Two players chose this answer.':p.earned===50?'At least three players chose this answer.':p.answered?'Answer not accepted.':'Round closed.'}</p></div>`;
+    else {
+      const ownGroup=p.results.groups.find(group=>group.members.some(member=>member.id===s.player?.id));
+      const reason=ownGroup?rarityReason(ownGroup,p.panelSize):p.answered?'Answer not accepted.':'Round closed.';
+      body=`<div class="rare-locked rare-receipt rare-result" role="status">${vaultSeal}<span>${escape(p.ownAnswer||'No answer submitted')}</span><strong>+${p.earned} pts</strong><p>${reason}</p></div>`;
+    }
     if(canControl)footer=`<div class="rare-footer"><button type="button" class="button primary" data-action="advance">
       ${s.index+1<s.total?'Next rarity round':'Show final standings'} ${icons('arrow-right')}</button></div>`;
   }

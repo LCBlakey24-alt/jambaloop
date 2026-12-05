@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { outdatedFilms, recordedWords } from '../public/outdated-recordings.js';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
@@ -144,9 +145,9 @@ test('the Showdown film and its short intro teach the same round point and tie r
 test('the films and reduced-motion guides share the same spoken rules and caption clock', () => {
   const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
   // Fork has a separate, fully narrated character film with its own timed cues.
-  assert.deepEqual(Object.keys(films).filter(hasFilm).sort(), filmModeIds.filter(id => !['tracks','marble'].includes(id)).sort());
-  // The source ledger also retains retired masters, such as the old More or
-  // Less rule. Only current, advertised films may constrain live guide text.
+  // A film whose words are no longer true (public/outdated-recordings.js) is not offered.
+  assert.deepEqual(Object.keys(films).filter(hasFilm).sort(), filmModeIds.filter(id => !['tracks','marble'].includes(id) && !outdatedFilms.has(id)).sort());
+  // Compare released films against the current recordings and scripts.
   for (const [mode, film] of Object.entries(films).filter(([mode]) => hasFilm(mode))) {
     const key = 'guide-' + mode;
     assert.equal(film.stem, 'public' + duoTake(key));
@@ -173,4 +174,43 @@ test('the Hot Potato film captions match the complete recorded guide word for wo
     else passages.push([speaker, text]);
   }
   assert.deepEqual(passages, gameGuides.potato.map(([host, text]) => [hosts[host].name, spoken(text)]));
+});
+
+test('new card films and the revised More or Less film caption each recorded line in full', () => {
+  function seconds(timestamp) {
+    return timestamp.split(':').reduce((total, field) => total * 60 + Number(field), 0);
+  }
+  for (const mode of ['bank', 'relicriot', 'colourcircuit', 'moreless']) {
+    const vtt = readFileSync(new URL('../public/videos/' + mode + '.vtt', import.meta.url), 'utf8').trim();
+    const [header, ...blocks] = vtt.split(/\n\s*\n/);
+    assert.equal(header, 'WEBVTT');
+    const pages = blocks.map(block => {
+      const [range, ...rows] = block.split('\n');
+      const [start, end] = range.split(' --> ').map(seconds);
+      const match = /^<v ([^>]+)>(.+)<\/v>$/.exec(rows.join(' '));
+      assert.ok(match && end - start >= 1, mode + ' readable spoken caption at ' + start);
+      assert.ok(rows.length <= 2, mode + ' captions fit in two lines');
+      const speaker = match[1];
+      const text = match[2].replaceAll('&lt;', '<').replaceAll('&amp;', '&');
+      return {start, end, speaker, text:text.startsWith(speaker + ': ') ? text.slice(speaker.length + 2) : text};
+    });
+    const timings = duoRecordings['guide-' + mode];
+    let index = 0;
+    // An outdated film still captions exactly what was recorded, kept beside the withdrawn take.
+    for (const [line, [host, script]] of (recordedWords['guide-' + mode] ?? gameGuides[mode]).entries()) {
+      const [start, end] = timings[line];
+      let cursor = start;
+      const words = [];
+      while (pages[index] && pages[index].start < end - .001) {
+        const page = pages[index++];
+        assert.ok(Math.abs(page.start - cursor) < .001, mode + ' caption clock ' + cursor);
+        assert.equal(page.speaker, hosts[host].name);
+        words.push(page.text);
+        cursor = page.end;
+      }
+      assert.ok(Math.abs(cursor - end) < .001, mode + ' end of spoken line ' + line);
+      assert.equal(words.join(' '), spoken(script), mode + ' line ' + line);
+    }
+    assert.equal(index, pages.length, mode + ' has no extra captions');
+  }
 });

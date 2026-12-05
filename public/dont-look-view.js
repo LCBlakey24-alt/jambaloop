@@ -5,6 +5,11 @@ import { avatarView } from './party-views.js';
 import { replayButtons } from './game-night.js';
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const guessDirections = {
+  speak: 'Listen to the clues and call out your guess.',
+  act: 'Face your team and guess what they mime.',
+  both: 'Face your team and call out your guess.',
+};
 
 // The turn whose guesser this screen has already "picked", so a room update
 // mid-spin or afterwards does not start the reel again.
@@ -64,7 +69,7 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
         ${roundBanner}<div class="look-stage">${picker(party, team, escape)}${scoreboard(party, escape)}</div>${next(party.seconds?'Start the clock':'Start turn')}`;
     } else if (party.canStart) {
       body = `<header class="look-head"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Turn your back to the TV</h1>
-          <p>Shout out your guesses. When you are facing away, start the clock.</p></header>${roundBanner}
+          <p>Face your team. Start when you can’t see the TV.</p></header>${roundBanner}
         <div class="look-buttons"><button type="button" class="look-button is-start" data-action="look-start">I’m not looking · Start</button></div>`;
     } else {
       body = `<header class="look-head"><span class="look-kicker">${kicker}</span><h1>${guesser} is guessing</h1>
@@ -79,14 +84,15 @@ export function dontLookView(state, { host, canControl, escape, icons }) {
         <div class="look-card"><small>${escape(party.card.deck)}</small><strong>${escape(party.card.word)}</strong></div>
         <p class="look-rule" data-round="${round.id}">${escape(round.rule)}</p>${last}${next(party.seconds?'Stop the clock':'End turn')}`;
     } else if (party.guessing) {
-      body = `<header class="look-head is-live"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Don’t look!</h1><p>Listen to your team and shout your guesses.</p></header>
-        <div class="look-blind"><b>${party.count}</b><small>correct so far</small><span id="timer" class="timer"></span></div>${last}`;
+      body = `<header class="look-head is-live"><span class="look-kicker">${kicker} · YOU ARE GUESSING</span><h1>Don’t look!</h1><p>${guessDirections[round.id]}</p></header>
+        <div class="look-blind"><img class="look-guesser-art" src="/live-art/look-guesser.webp" alt="" width="360" height="320">
+          <div class="look-blind-score"><b>${party.count}</b><small>correct so far</small><span id="timer" class="timer"></span></div></div>${last}`;
     } else if (party.canMark) {
       body = `<header class="look-head is-live"><span class="look-kicker">${guesser} is guessing · ${party.count} so far</span></header>
         <p class="look-rule" data-round="${round.id}"><strong>${escape(round.name)}.</strong> ${escape(round.rule)}</p>
-        <p class="look-phone-word"><small>${escape(party.card.deck)}</small>${escape(party.card.word)}</p>
-        <div class="look-buttons"><button type="button" class="look-button is-correct" data-action="look-mark" data-result="correct">✓ Correct</button>
-          <button type="button" class="look-button is-pass" data-action="look-mark" data-result="pass">Pass</button></div>${last}`;
+        <p class="look-phone-word"><small>${escape(party.card.deck)}</small><strong>${escape(party.card.word)}</strong></p>
+        <div class="look-buttons"><button type="button" class="look-button is-correct" data-action="look-mark" data-result="correct"><span class="look-key-icon" aria-hidden="true">${icons('check')}</span>Correct</button>
+          <button type="button" class="look-button is-pass" data-action="look-mark" data-result="pass"><span class="look-key-icon" aria-hidden="true">${icons('skip-forward')}</span>Pass</button></div>${last}`;
     } else {
       body = `<header class="look-head"><span class="look-kicker">${kicker}</span><h1>The ${escape(team.name)} are up</h1><p>${guesser} is guessing. Watch for peeking.</p></header>
         <p class="look-note" role="status">${party.count} correct so far</p>`;

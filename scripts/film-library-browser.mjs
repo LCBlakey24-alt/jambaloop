@@ -1,11 +1,12 @@
 // Serve the app first. SITE and CHROME_BIN select the server and Chromium binary.
 // FILM_MODES=tracks,rare runs a preview; omit it to require the whole catalogue,
-// including the deliberate illustrated/text fallback for a show without a film.
+// and exercise native captions and lazy playback on both screen sizes.
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
 import {hasFilm} from '../public/game-media.js';
+import {outdatedFilms} from '../public/outdated-recordings.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const executablePath = process.env.CHROME_BIN ||
@@ -13,8 +14,12 @@ const executablePath = process.env.CHROME_BIN ||
 const films = JSON.parse(readFileSync(new URL('../scripts/show-films/audio-source.json', import.meta.url)));
 const fork = JSON.parse(readFileSync(new URL('./fork-film/sound-cues.json', import.meta.url)));
 const selection = process.env.FILM_MODES?.split(',');
-const games = modes.filter(([id]) => !selection || selection.includes(id));
-assert.ok(games.length && (!selection || games.length === selection.length), 'Unknown FILM_MODES value');
+const chosen = modes.filter(([id]) => !selection || selection.includes(id));
+assert.ok(chosen.length && (!selection || chosen.length === selection.length), 'Unknown FILM_MODES value');
+// A film withdrawn because its narration no longer matches the rules must not
+// play anywhere; the preview falls back to the written guide instead.
+const games = chosen.filter(([id]) => !outdatedFilms.has(id));
+const withdrawn = chosen.filter(([id]) => outdatedFilms.has(id));
 const browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage']});
 const devices = [
   {name:'720p TV',viewport:{width:1280,height:720}},
@@ -60,6 +65,16 @@ async function checkDevice({name, ...options}) {
       dialog.showModal();
     });
     assert.deepEqual(requests, [], 'The homepage fetched a film before a preview opened');
+    for (const [id] of withdrawn) {
+      const shown = await page.evaluate(async mode => {
+        const {explainer} = await import('/learning.js');
+        const slot = document.createElement('div');
+        slot.innerHTML = explainer(mode, true);
+        return {video: !!slot.querySelector('video'), text: slot.textContent.trim().length};
+      }, id);
+      assert.ok(!hasFilm(id) && !shown.video && shown.text > 40, id + ' withdrawn film falls back to the written guide');
+      console.log('PASS',name,id,'withdrawn film: written guide only');
+    }
     for (const [id, title] of games) {
       const resource = '/videos/' + id + '.mp4';
       const forThisFilm = () => requests.filter(url => new URL(url).pathname === resource).length;
@@ -72,20 +87,7 @@ async function checkDevice({name, ...options}) {
         document.getElementById('dialog-content').replaceChildren(playerSlot);
       }, id);
       const player = page.locator('.mode-explainer video');
-      if (!hasFilm(id)) {
-        assert.ok(['bank','moreless','relicriot','colourcircuit'].includes(id), 'only a reviewed illustrated guide may omit a film');
-        assert.equal(await player.count(), 0);
-        assert.equal(await page.locator('.mode-explainer ol li').count(), 3);
-        // Bank, More or Less, Relic Riot and Colour Circuit gained recorded host guides on 1 December 2026; any
-        // guide without a recording keeps the device-voice wording.
-        assert.match(await page.locator('.mode-explainer').innerText(), /Illustrated TV guide.*captions and (?:recorded hosts|optional device voice)/);
-        const rules = {bank:/card game with no questions/,moreless:/if everyone still in misses together/,relicriot:/private-hand card battle/,colourcircuit:/private-hand matching game/};
-        assert.match(await page.locator('.mode-explainer').innerText(), rules[id]);
-        assert.equal(forThisFilm(), before, id+' never requests an unavailable or outdated film');
-        assert.deepEqual(errors, []);
-        console.log('PASS', name, id, 'written rules and illustrated-guide fallback; no film request');
-        continue;
-      }
+      assert.ok(hasFilm(id), id + ' has a published film');
       await player.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => {
         const url = document.querySelector('video').poster;
@@ -149,7 +151,7 @@ async function checkDevice({name, ...options}) {
 }
 try {
   for (const device of devices) await checkDevice(device);
-  console.log(games.filter(([id]) => hasFilm(id)).length * devices.length + ' recorded-film play, seek, caption and pause checks passed; ' + games.filter(([id]) => !hasFilm(id)).length * devices.length + ' explicit guide fallbacks checked.');
+  console.log(games.length * devices.length + ' recorded-film play, seek, caption and pause checks passed.');
 } finally {
   await browser.close();
 }

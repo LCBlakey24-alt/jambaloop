@@ -85,7 +85,7 @@ test('the facts date shows only in games that ask factual questions', () => {
       assert.match(view(mode), facts, `${mode} asks factual questions`);
     }
     assert.doesNotMatch(view('classic', { quizTitle: 'Our quiz' }), facts, 'a room’s own quiz is not ours to date');
-    assert.match(view('debate'),/Debates updated 30 November 2026/);
+    assert.match(view('debate'),/Debates updated 1 December 2026/);
     assert.match(view('knockout',{quizTitle:'Our quiz'}),/Your quiz starts the ladder; built-in questions follow if players remain\./);
     assert.doesNotMatch(view('classic',{quizTitle:'Our quiz'}),/built-in questions follow|Question bank updated/);
   }

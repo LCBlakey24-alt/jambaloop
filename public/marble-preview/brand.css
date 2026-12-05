@@ -79,6 +79,74 @@
 .marble-game :is(.powers,.drive-controls) button:active:enabled { box-shadow:inset 0 2px #0a383c60; }
 .marble-game :is([data-pick],#ball-picker button):focus-visible { outline:3px solid white; outline-offset:1px; }
 
+/* The finish desk uses the same cream stock, pine ink and orange timing
+   stripe as the Switchback poster. Keep the race view itself unobstructed. */
+.marble-game [data-phase="finished"] #table,
+.marble-game[data-phase="finished"] .positions {
+  --soft:#345c55;
+  --muted:#345c55;
+  --line:#b0bd9f;
+  color:var(--marble-night);
+  border-color:#cebb8e;
+  background:
+    repeating-conic-gradient(#ba582e 0 25%,transparent 0 50%) right top / 10px 6px repeat-x,
+    linear-gradient(115deg,#fff2d8,#f9e8bd);
+}
+.marble-game [data-phase="finished"] #rank-heading,
+.marble-game[data-phase="finished"] #standings-title {
+  color:var(--marble-night);
+}
+.marble-game [data-phase="finished"] #rankings li,
+.marble-game[data-phase="finished"] #grid li {
+  border-color:#b0bd9f;
+}
+.marble-game[data-phase="finished"] #grid li[data-player="true"] strong {
+  color:var(--marble-night);
+  text-decoration:underline;
+  text-decoration-color:#467668;
+  text-underline-offset:.15em;
+}
+.marble-game [data-phase="finished"] #rankings li > span:first-child {
+  display:grid;
+  place-items:center;
+  width:1.5em;
+  height:1.5em;
+  border-radius:4px;
+  color:#22483e;
+  background:#e2dfbf;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+.marble-game [data-phase="finished"] #rankings .heat-winner > span:first-child,
+.marble-game[data-phase="finished"] #grid .heat-winner .number {
+  color:var(--marble-night);
+  background:#ffbd5e;
+  border:1px solid #87592c;
+}
+.marble-game [data-phase="finished"] #rankings .ball { border-color:#587466; }
+.marble-game [data-phase="finished"] #ranking-pages button:focus-visible { outline-color:#175549; }
+.marble-game [data-phase="finished"] :is(#status,#exit) {
+  background:var(--marble-night);
+  color:var(--marble-cream);
+}
+.marble-game [data-phase="finished"] #status {
+  border-radius:3px;
+  box-shadow:4px 0 var(--marble-night),-4px 0 var(--marble-night);
+}
+
+/* Reuse the entry illustration as a static finish-line backdrop. */
+body.marble-game:has(main[data-phase="finished"]) {
+  --finish-art:url('./marble-hero.webp');
+  background:
+    linear-gradient(180deg,#082f35f5 0%,#082f35ed 30%,#082f3580 68%,#082f3550),
+    var(--finish-art) center bottom / cover no-repeat,var(--marble-night);
+}
+@media (max-width:680px) and (orientation:portrait) {
+  body.marble-game:has(main[data-phase="finished"]) {
+    --finish-art:url('./marble-hero-phone.webp');
+  }
+}
+
 /* Use the same square illustrated poster and lower wordmark as the library.
    The real link stays outside the released game/room catalogue. */
 .game-tile[data-mode="marble"] { text-decoration:none; }

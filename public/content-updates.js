@@ -1,12 +1,14 @@
 // Content changes are not a whole-bank fact-check. Keep factsCheckedOn separate.
 // Record only editions that actually receive additions in the dated review.
-// Review: docs/CONTENT_DEPTH_REVIEW_2026-11-30.md
+// Reviews: docs/CONTENT_DEPTH_REVIEW_2026-11-30.md and
+// docs/PARTY_DEPTH_AND_RECOVERY_RELEASE_2026-12-01D.md (Floor Time and Fork).
 const questionModes = ['classic','wheel','board','dice','knockout','showdown','quizrace',
   'potato','catchup','spotlight','gridgambit','soclose','wayoff','moreless','rare'];
 const promptModes = ['punchline','cards','bluff','samepage','topanswers','dontlook','sketch','tracks','debate','brain'];
 const adultModes = ['punchline','cards','bluff','samepage','tracks','debate'];
 const selectableFormats = ['classic','wheel','board','dice','knockout','showdown'];
-const dates = modes => Object.freeze(Object.fromEntries(modes.map(mode => [mode, '2026-11-30'])));
+const dates = modes => Object.freeze(Object.fromEntries(modes.map(mode =>
+  [mode, ['tracks','debate'].includes(mode) ? '2026-12-01' : '2026-11-30'])));
 export const contentUpdates = Object.freeze({family:dates([...questionModes,...promptModes]), afterHours:dates(adultModes)});
 
 export function contentUpdatedOn(state) {

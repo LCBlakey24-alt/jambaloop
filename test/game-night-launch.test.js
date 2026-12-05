@@ -122,13 +122,22 @@ for (const [index, mode] of releasedGameIds.entries()) {
     assert.equal(photo.status, 200);
     assert.deepEqual(Buffer.from(await photo.arrayBuffer()), room.jpeg);
     await advance(room, key, next);
-    const live = await room.state(room.guest);
+    let live = await room.state(room.guest);
     assert.equal(live.mode, mode);
     assert.ok(!['lobby','finished','waiting'].includes(live.phase), mode + ' landed in ' + live.phase);
     if (cardTableModes.includes(mode)) {
       assert.equal(live.phase, 'card-table');
       assert.equal(live.cardTable.mode, mode);
       assert.equal(live.cardTable.players.length, room.playerCount);
+      if (mode === 'relicriot') {
+        // Relic Riot opens with its character pick; the cards are dealt when the TV or captain says so.
+        assert.equal(live.cardTable.phase, 'picking');
+        assert.equal(live.cardTable.hand.length, 0);
+        const at = live.cardTable;
+        await request(room.path + '/card-table', key, {game:live.game, gameId:at.gameId, turnId:at.turnId, revision:at.revision, actionId:'deal-the-characters', type:'deal'}, 204);
+        live = await room.state(room.guest);
+        assert.equal(live.cardTable.phase, 'playing');
+      }
       assert.ok(live.cardTable.hand.length > 0, 'the joined phone receives its own playable table hand');
       assert.equal(live.party, undefined);
       assert.equal(live.question, undefined);

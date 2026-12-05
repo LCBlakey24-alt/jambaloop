@@ -210,3 +210,89 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 /* Choosing a card is the phone's one job while the tracks are being built: the hand comes before the board. */
 .fork-phone[data-fork-phase="party-build"] :is(.fork-score-strip, .fork-junction, .fork-vote-status) { order:2; }
 .fork-phone[data-fork-phase="party-build"] .fork-hand { order:1; }
+/* Signal plates from the Junction Box, with the crew and ticket colours from
+   the guide. The three different stencils also work in monochrome. */
+.fork-game [data-station="0"] { --station-mark:url('/icons/shield-check.svg'); }
+.fork-game [data-station="1"] { --station-mark:url('/icons/git-fork.svg'); }
+.fork-game [data-station="2"] { --station-mark:url('/icons/flag-triangle-right.svg'); }
+.fork-stage-mark { display:block; flex:none; width:26px; height:26px; background:currentColor;
+  -webkit-mask:var(--station-mark) center/contain no-repeat; mask:var(--station-mark) center/contain no-repeat; }
+.game[data-mode="tracks"] .fork-slot.fork-tile.empty {
+  border:1px solid #777c69; border-radius:5px;
+  grid-template-rows:auto minmax(0,1fr) auto; justify-items:center;
+  background:linear-gradient(150deg,#34433b,#1b2724);
+  box-shadow:inset 0 0 0 3px #24302b,inset 0 0 0 4px #596257; color:#bdc7b7;
+}
+.game[data-mode="tracks"] .fork-slot.empty small { color:inherit; font-weight:750; text-transform:uppercase; }
+.game[data-mode="tracks"] .fork-slot.empty .fork-stage-mark {
+  align-self:center; width:clamp(24px,5.4dvh,55px); height:clamp(24px,5.4dvh,55px); }
+.game[data-mode="tracks"] .fork-slot.empty[aria-current="step"] {
+  border:2px solid #f8c260; background:linear-gradient(115deg,#514526,#342c23);
+  color:#ffe3a3; box-shadow:inset 0 0 0 3px #382e1c,inset 0 0 0 4px #8a6b3b;
+}
+.fork-slot em { font:700 clamp(12px,2.1dvh,22px)/1.05 'House Sans',sans-serif; }
+.fork-host .fork-track header strong {
+  display:inline-block; padding:.13em .38em .1em; border-radius:3px; background:var(--fork-team); color:#17211e; }
+.fork-host .fork-lead .fork-conductor {
+  position:absolute; bottom:0; left:3%; width:min(88%,180px); height:auto; max-height:35%; object-fit:contain; object-position:left bottom;
+  filter:drop-shadow(0 3px 1px #17191155);
+}
+.fork-route-stops { display:grid; grid-template-columns:1fr 1fr 1.2fr; gap:4px; list-style:none; padding:0; margin:2px 0 5px; }
+.fork-route-stops li { display:flex; align-items:center; justify-content:center; gap:4px; min-height:35px;
+  border:1px solid #687266; color:#ced4c8; background:#202d28; border-radius:4px;
+  font:700 clamp(10px,3vw,15px)/1.15 'House Sans',sans-serif; }
+.fork-route-stops [aria-current="step"] { background:#f9c467; color:#29261e; border-color:#fff0c7; box-shadow:inset 0 -3px #c78c3c; }
+.fork-route-stops .fork-stage-mark { width:1.45em; height:1.45em; }
+.fork-signals .fork-hand { gap:8px; }
+.fork-signals .fork-hand p { font:500 clamp(12px,3.3vw,15px)/1.3 'House Sans',sans-serif; }
+.fork-signals .fork-hand-options { grid-template-columns:1fr; gap:8px; }
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick {
+  position:relative; display:grid; grid-template-columns:40px minmax(0,1fr); align-items:stretch; gap:10px;
+  min-height:58px; padding:0 12px 0 0; border:1px solid #c0985e; border-radius:5px; color:#252e26;
+  background:linear-gradient(112deg,#f7e9c8,#e7cfa4);
+  box-shadow:inset 0 0 0 2px #f9eecf,inset 0 0 0 3px #ba9b6a,0 2px 0 #332920;
+}
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick.bad {
+  background:linear-gradient(112deg,#ffe5c4,#e9ba96); color:#482b22; }
+.game.player-only[data-mode="tracks"] .fork-card-pick small {
+  display:grid; place-items:center; padding:6px; border-right:2px dashed #89754f; line-height:1.25; text-align:center;
+  color:inherit; opacity:1; font:800 11px/1.2 'House Sans',sans-serif; }
+.fork-signals .fork-card-pick span { align-self:center; padding-block:9px; font-size:clamp(13px,3.8vw,17px); }
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick::before,
+.game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick::after { content:none; }
+.fork-cab { display:flex; align-items:center; gap:10px; min-height:110px; padding:8px 12px 0 0; overflow:hidden;
+  border:1px solid #ad9057; border-radius:5px; background:linear-gradient(110deg,#22372c,#202823); color:#fce9bd; }
+.fork-cab img { width:33%; max-width:124px; height:auto; align-self:end; }
+.fork-cab strong { font:var(--id-weight) clamp(16px,4.4vw,24px)/1.04 var(--id-display),sans-serif; }
+.fork-cab p { margin:.45em 0 .8em; font-size:clamp(13px,3.6vw,16px); line-height:1.3; }
+.fork-track-log summary { min-height:44px; padding:10px 6px; color:#ffe7b7; font-weight:700; cursor:pointer; }
+.fork-phone .fork-junction .fork-slot.empty { grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto; align-items:center; gap:4px; padding:5px 7px; min-height:28px; }
+.fork-phone .fork-junction .fork-slot.empty small { font-size:10px; justify-self:start; letter-spacing:0; }
+.fork-phone .fork-junction .fork-slot.empty .fork-stage-mark { grid-column:1; grid-row:1; width:14px; height:14px; }
+.fork-phone .fork-junction .fork-slot.empty small { grid-column:2; grid-row:1; }
+@media (max-width:520px) and (max-height:700px) {
+  .game.player-only[data-mode="tracks"] .fork-signals { gap:5px; }
+  .fork-signals .fork-hand { gap:4px; }
+  .fork-signals .fork-hand-options { gap:5px; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick { min-height:46px; }
+  .fork-signals .fork-card-pick span { padding-block:5px; }
+}
+
+.fork-card-pick small b { display:block; font-size:15px; }
+.game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small {
+  align-content:center; padding:3px 2px; white-space:nowrap; letter-spacing:.03em;
+}
+.fork-driver-routes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:6px; }
+.fork-driver-routes section { min-width:0; background:#22312d; border:1px solid #72766a; border-radius:6px; overflow:hidden; }
+@supports (grid-template-rows:subgrid) {
+  .fork-driver-routes section { display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:0; align-self:stretch; }
+}
+.fork-driver-routes .fork-judge-choice { width:100%; min-width:0; min-height:54px; border:0; border-radius:0; border-top:5px solid var(--fork-team); }
+.fork-driver-routes .fork-judge-choice:focus-visible { outline:3px solid #fff0c7; outline-offset:-4px; }
+.fork-driver-routes .fork-judge-choice b { font-size:clamp(16px,4.8vw,23px); }
+.fork-driver-routes .fork-judge-choice small { font:700 clamp(11px,3vw,14px)/1.3 'House Sans',sans-serif; }
+.fork-driver-routes ol { list-style:none; padding:0 7px; margin:0; }
+.fork-driver-routes li { padding:7px 0; color:#fff4dc; font:650 clamp(12px,3.25vw,16px)/1.24 'House Sans',sans-serif; overflow-wrap:anywhere; }
+.fork-driver-routes li + li { border-top:1px solid #5a6457; }
+.fork-driver-routes li small { display:block; margin-bottom:2px; color:#ead198; font-size:.92em; }
+.fork-driver-routes li .fork-stage-mark { float:right; width:13px; height:13px; color:#dab775; }

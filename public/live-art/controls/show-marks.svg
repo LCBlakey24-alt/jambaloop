@@ -113,4 +113,21 @@
     <path d="M3 15V4h12m46 43v13H48" fill="none" stroke="#f2d88f" opacity=".62"/>
     <g stroke="#f2d88f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" fill="none"><rect class="p" x="10" y="20" width="24" height="33" rx="3" transform="rotate(-12 22 36)"/><rect class="a" x="29" y="10" width="25" height="35" rx="3" transform="rotate(10 41 27)"/><path class="dark" d="m41 18 6 9-6 9-6-9z"/><path d="M19 57h32"/></g>
   </g>
+  <!-- The Moonmoss relic is the four-point seal on the arena's card back. -->
+  <g id="relicriot" transform="translate(256 256)" style="--foil:#eecb85;--second:#abdfbb;--paper:#fff6e6">
+    <g transform="rotate(8 32 32)" stroke-linejoin="round">
+      <rect x="13" y="7" width="37" height="49" rx="6" fill="#352b46" stroke="#eecb85" stroke-width="2.5"/>
+      <path d="M32 14 36 25 46 31 36 36 32 48 27 37 18 31 27 26Z" fill="#eecb85"/>
+      <circle cx="32" cy="31" r="3.7" fill="#352b46"/>
+      <path d="M17 12h8m15 39h6" stroke="#abdfbb" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </g>
+  <!-- The four shapes on the Afterglow deck stay distinct in monochrome. -->
+  <g id="colourcircuit" transform="translate(320 256)" stroke-width="2.1" stroke-linejoin="round">
+    <g transform="rotate(-18 17 33)"><rect x="5" y="16" width="21" height="32" rx="3" fill="#102b3b" stroke="#ff998e"/><circle cx="12" cy="27" r="4" fill="#ff998e"/></g>
+    <g transform="rotate(-7 26 31)"><rect x="17" y="13" width="21" height="32" rx="3" fill="#102b3b" stroke="#ffd477"/><path d="m23 20 4 5-4 5-4-5z" fill="#ffd477"/></g>
+    <g transform="rotate(6 36 29)"><rect x="29" y="11" width="21" height="32" rx="3" fill="#102b3b" stroke="#79e4ce"/><path d="m35 19 4.4 8h-8.8z" fill="#79e4ce"/></g>
+    <g transform="rotate(17 46 29)"><rect x="40" y="11" width="19" height="32" rx="3" fill="#102b3b" stroke="#c9adff"/><rect x="46" y="22" width="7" height="7" rx=".7" fill="#c9adff"/></g>
+    <path d="M12 51q18 10 37-1m-6 0 7-1-2 6" fill="none" stroke="#75e3cd" stroke-linecap="round"/>
+  </g>
 </svg>

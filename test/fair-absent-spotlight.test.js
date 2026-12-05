@@ -142,7 +142,12 @@ test('on a real server: a contestant who has gone is never asked to play or advi
       if (!cyBack) assert.notEqual(asking.party.expert.id, cyId, 'Cy is never drawn as the expert while away');
       for (let i = 0; i < 3; i++) assert.equal((await g.press()).status, 204);
       // After the first lap Cy's phone comes back.
-      if (turn === 2 && !cyBack) { streams.push(g.live(cy)); await streams.at(-1).ready; cyBack = true; }
+      if (turn === 2 && !cyBack) {
+        streams.push(g.live(cy)); await streams.at(-1).ready;
+        // Wait until the room itself counts Cy as back, so a busy test machine cannot race the next turn.
+        await until(async () => (await g.state()).connected === 4, 'Cy to count as back', 15000);
+        cyBack = true;
+      }
     }
     assert.ok(skippedSeen, 'the TV was told Cy\'s turn was skipped');
     assert.ok(cyPlayed, 'Cy rejoined the rotation');

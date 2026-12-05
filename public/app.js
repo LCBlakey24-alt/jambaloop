@@ -65,6 +65,7 @@ import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic 
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
+import { typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes, defaultPlayStyle} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
@@ -1427,6 +1428,7 @@ function render(s) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
     body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
+      + typingProgress(s, host)
       + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
@@ -2025,7 +2027,8 @@ function receive(next, current) {
   if(next.mode==='sketch'&&raceStable.party){
     raceStable.party={...raceStable.party,strokes:undefined};
   }
-  const nextSignature = JSON.stringify({ ...raceStable, raceSignature, lobbyStatus,
+  // A phone that may be typing a reply is not redrawn when someone else replies (typing-progress.js).
+  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host), raceSignature, lobbyStatus,
     prediction: next.phase === 'ready' && current.host ? undefined : next.prediction });
   if (signature !== nextSignature) {
     signature = nextSignature;
@@ -2058,6 +2061,7 @@ function receive(next, current) {
     responseProgress.value = next.answered;
   }
   updatePresence(next);
+  updateTypingProgress(app, next, current.host);
   if(next.mode==='sketch')paintSketchBoard(next.party);
   updateTimer();
 }

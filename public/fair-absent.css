@@ -24,3 +24,10 @@
   color: #ffcf85;
   font-weight: 600;
 }
+/* Typing while others reply: the count under a phone's text box, updated in place (typing-progress.js). */
+.party-live-count {
+  margin: .5rem 0 0;
+  color: var(--muted, #bcb0b7);
+  font-size: .9rem;
+  text-align: center;
+}

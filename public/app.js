@@ -9,6 +9,7 @@ import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { handleGridGambitTopic } from './grid-gambit-view.js';
 import { bankView, animateBankChange } from './bank-view.js';
+import {bindRelicFieldGuide, relicFieldGuideView} from './relic-field-guide.js';
 import {cardTableView, cardTableRoundLabel, animateCardTableChange} from './card-table-view.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -556,6 +557,7 @@ function releaseSiteGuide() {
 function openDialog(mode, value, gameMode, quizId) {
   releaseSiteGuide();
   dialog.classList.toggle('site-guide-dialog', mode === 'help');
+  dialog.classList.toggle('relic-guide-dialog', mode === 'relic-field-guide');
   stopNarration();
   practice = undefined;
   dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night', 'night-entry'].includes(mode));
@@ -972,6 +974,9 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
+  } else if (mode === 'relic-field-guide') {
+    content.innerHTML = relicFieldGuideView(value);
+    bindRelicFieldGuide(dialog);
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -1975,6 +1980,10 @@ function receive(next, current) {
     showCommentary(state, next);
   }
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
+  // A phone reading a field note returns to the table when its turn arrives.
+  if (dialog.open && dialog.classList.contains('relic-guide-dialog') &&
+      (next.cardTable?.phase !== 'playing' || (state?.cardTable?.currentPlayerId !== next.cardTable.currentPlayerId &&
+       next.cardTable.currentPlayerId === next.player?.id))) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   // A game chosen from the lobby carousel: the TV introduces it out loud.
@@ -2897,6 +2906,11 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
+  if (action === 'relic-guide' && state?.mode === 'relicriot' && state.cardTable?.phase === 'playing') {
+    dialog.dataset.relicReturn = button.dataset.relicFrom;
+    openDialog('relic-field-guide', button.dataset.relicEntry);
+    return;
+  }
   if (['table-select','table-target','table-colour'].includes(action)) return selectTableCard(button);
   if (['table-play','table-draw','table-keep','table-end','table-pass'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
@@ -3466,6 +3480,13 @@ dialog.addEventListener('cancel', event => {
 });
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  if (dialog.dataset.relicReturn) {
+    // A room snapshot may have replaced the native dialog's original opener.
+    const origin = dialog.dataset.relicReturn === 'move' ? '.rr-inspect-art' : '.rr-guide-portrait';
+    const trigger = app.querySelector(origin) ?? app.querySelector('.rr-guide-portrait');
+    delete dialog.dataset.relicReturn;
+    trigger?.focus({preventScroll:true});
+  }
   stopScan?.(); stopScan = undefined;
   content.querySelector('video')?.pause();
   releaseSiteGuide();

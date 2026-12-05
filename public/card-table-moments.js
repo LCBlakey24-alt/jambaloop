@@ -1,3 +1,5 @@
+import {animateRelicActions} from './relic-action-motion.js';
+
 // Only public, settled results belong on a television or on another player's turn indicator.
 export function lastRelicPlay(table) {
   if (table.latestEvent?.type === 'played') return table.latestEvent;
@@ -40,10 +42,11 @@ export function animateCardTableChange(stage, previous, next, {reducedMotion = g
     cue(stage.querySelector('.ct-centre-card, .ct-phone-top'),[{transform:start,opacity:.55},{transform:'none',opacity:1}],300);
   }
   if (relic) {
+    animateRelicActions(stage,previous,next);
     for (const stamp of stage.querySelectorAll?.('[data-ct-impact]') ?? []) {
       const hit = stamp.dataset.ctImpact === 'hit';
       cue(stamp,[{transform:'translateY(4px)',opacity:.45},{transform:'none',opacity:1}],280);
-      const portrait = stamp.closest?.('.ct-seat, .ct-controller')?.querySelector('.ct-seat-identity .ct-hero-art, .ct-phone-status .ct-hero-art');
+      const portrait = stamp.closest?.('.ct-controller')?.querySelector('.ct-phone-status .ct-hero-art');
       cue(portrait,hit ? [{transform:'rotate(0)'},{transform:'rotate(-7deg) translateX(-3px)',offset:.35},{transform:'none'}]
         : [{transform:'scale(.93)'},{transform:'scale(1.055)',offset:.45},{transform:'none'}],310);
     }

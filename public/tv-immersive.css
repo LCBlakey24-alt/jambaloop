@@ -24,6 +24,12 @@
   body.playing .immersive > .game-top:focus-within {
     transform:translate(-50%,0); opacity:1; pointer-events:auto;
   }
+  /* 5 December 2026. On a finale the bar covered the winner's name. There the controls push the results down
+     while they are shown, rather than sitting on top of them (--tv-chrome-space is the bar's height, app.js). */
+  body.tv-chrome-visible.playing .game.host-screen.immersive[data-phase="finished"],
+  body.playing .game.host-screen.immersive[data-phase="finished"]:has(> .game-top:focus-within) {
+    padding-top:calc(var(--tv-chrome-space,96px) + clamp(12px,1.8vh,24px));
+  }
   body.playing .immersive > :is(.stage-presence,.live-lineup) { display:none !important; }
   body.playing .immersive > .connection-strip:not([hidden]) {
     position:fixed; z-index:61; left:50%; bottom:14px; transform:translateX(-50%);
@@ -91,6 +97,8 @@
 }
 
 @media (min-width:761px) and (min-height:560px) and (prefers-reduced-motion:no-preference) {
+  /* The finale's results slide down with the host controls rather than jumping. */
+  body.playing .game.host-screen.immersive[data-phase="finished"] { transition:padding-top .35s cubic-bezier(.16,1,.3,1); }
   /* The question card swings up into place like a studio flip-board. */
   body.playing .immersive.phase-enter[data-phase="question"] .question-panel {
     animation:tv-card-swing .85s cubic-bezier(.16,1,.3,1) backwards; transform-origin:50% 100%;

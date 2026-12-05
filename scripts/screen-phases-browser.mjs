@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
-import { hasProblem, inspectScreen } from './screen-checks.mjs';
+import { hasProblem, inspectCovered, inspectScreen } from './screen-checks.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
@@ -101,6 +101,14 @@ for (const mode of games) {
   if (s.phase !== 'finished' && mode !== 'knockout') problems.push({ name: mode, error: 'did not finish: ' + s.phase });
   await pause(6000);
   await shots('results');
+  // A remote key press brings the host controls down: they must not cover the winner.
+  for (const [page, width] of tvs) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(450);
+    const covered = await inspectCovered(page);
+    if (covered.length) problems.push({ name: `${mode}-results-tv${width}-remote`, covered });
+    await page.screenshot({ path: `${out}/${mode}-results-tv${width}-remote.png` });
+  }
   for (const [page] of tvs) await page.context().close();
   await phoneContext.close();
   console.log('captured', mode, s.phase);

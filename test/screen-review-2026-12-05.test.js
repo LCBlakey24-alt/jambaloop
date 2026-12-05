@@ -34,3 +34,13 @@ test('Game Night controls on a phone are at least 44px tall', () => {
   const close = rulesWith('public/game-night.css', /data-action="close"/, 'min-height');
   assert.ok(close.some(rule => declaration(rule, 'min-height') === '44px' && declaration(rule, 'min-width') === '44px'), 'the dialog close button is a full tap target');
 });
+
+test('on a finale the TV host bar makes room instead of covering the winner', () => {
+  const rules = cssRules(read('public/tv-immersive.css')).filter(rule => /\[data-phase="finished"\]/.test(rule.selector) && declaration(rule, 'padding-top'));
+  assert.ok(rules.some(rule => /tv-chrome-visible/.test(rule.selector) && /--tv-chrome-space/.test(declaration(rule, 'padding-top'))), 'shown controls push the finale down by their own height');
+  assert.ok(rules.some(rule => /focus-within/.test(rule.selector)), 'also while a control in the bar has focus');
+  // The slide is motion: it only runs when motion is allowed.
+  const slide = cssRules(read('public/tv-immersive.css')).filter(rule => /\[data-phase="finished"\]/.test(rule.selector) && declaration(rule, 'transition'));
+  assert.ok(slide.length && slide.every(rule => /prefers-reduced-motion:\s*no-preference/.test(rule.media)));
+  assert.match(read('public/app.js'), /setProperty\('--tv-chrome-space', bar\.offsetHeight \+ 'px'\)/);
+});

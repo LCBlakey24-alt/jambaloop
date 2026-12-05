@@ -93,6 +93,9 @@ function bindImmersiveChrome() {
   let hideTimer;
   const reveal = () => {
     if (!document.querySelector('.game.immersive')) return;
+    // The finale makes room for the controls instead of hiding the winner under them (tv-immersive.css).
+    const bar = document.querySelector('.game.immersive > .game-top');
+    if (bar) document.body.style.setProperty('--tv-chrome-space', bar.offsetHeight + 'px');
     document.body.classList.add('tv-chrome-visible');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => document.body.classList.remove('tv-chrome-visible'), 2600);

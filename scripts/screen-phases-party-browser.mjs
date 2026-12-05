@@ -25,7 +25,7 @@ import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
 import { timerFieldsFor } from '../public/play-controls.js';
 import { questionHistoryId, questionHistoryLimit } from '../public/question-history.js';
-import { hasProblem, inspectFocus, inspectScreen } from './screen-checks.mjs';
+import { hasProblem, inspectCovered, inspectFocus, inspectScreen } from './screen-checks.mjs';
 import { allowed } from './screen-allowances.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -555,7 +555,9 @@ async function play(name, { motion = false } = {}) {
           if (!focus.none && !focus.ring) record(`${label}-tv1280-remote`, 'focus', 'no visible focus ring on ' + focus.where);
           if (!focus.none && !focus.onScreen) record(`${label}-tv1280-remote`, 'focus', 'the focused control is off the screen: ' + focus.where);
           await page.keyboard.press('ArrowDown');
-          await page.waitForTimeout(150);
+          await page.waitForTimeout(450);
+          // On the finale the controls must not sit on top of the winner's name.
+          if (finished) for (const item of await inspectCovered(page)) record(`${label}-tv1280-remote`, 'covered', 'under the TV host bar: ' + item);
           await page.screenshot({ path: `${out}/${label}-tv1280-remote.png` }); files.push(`${label}-tv1280-remote`);
           await page.evaluate(() => { document.activeElement?.blur?.(); document.body.classList.remove('tv-chrome-visible'); });
         }),

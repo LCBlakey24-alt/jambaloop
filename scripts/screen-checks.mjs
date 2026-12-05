@@ -112,3 +112,25 @@ export async function inspectFocus(page) {
 }
 
 export const hasProblem = report => Boolean(report.sideways || report.overlaps.length || report.offscreen.length || report.clipped.length);
+
+// The TV's host controls slide down over the top of the screen when a remote key is pressed or the mouse moves.
+// On a finale they must not hide the winner: every heading and name on screen is checked against the bar.
+export async function inspectCovered(page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('section.game > .game-top');
+    if (!bar || parseFloat(getComputedStyle(bar).opacity) < 0.5) return [];
+    const b = bar.getBoundingClientRect();
+    if (b.bottom <= 0) return [];
+    const shown = element => { for (let node = element; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (parseFloat(style.opacity) < 0.1 || style.visibility === 'hidden' || style.display === 'none') return false; } return true; };
+    return [...bar.parentElement.querySelectorAll('h1, h2, h3, .eyebrow, strong, b, [class*="winner"], [class*="champion"], [class*="name"]')]
+      .filter(element => !bar.contains(element) && element.textContent.trim() && shown(element))
+      .filter(element => {
+        const r = element.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) return false;
+        return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 4 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 4;
+      })
+      .filter((element, index, all) => !all.some(other => other !== element && other.contains(element)))
+      .map(element => (typeof element.className === 'string' && element.className ? element.className : element.tagName) + ':' + element.textContent.trim().replace(/\s+/g, ' ').slice(0, 40))
+      .slice(0, 5);
+  });
+}

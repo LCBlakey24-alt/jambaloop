@@ -179,3 +179,12 @@
 @media (prefers-reduced-motion: no-preference) { .way-out { animation: way-out-in .6s cubic-bezier(.2, 1.4, .3, 1) backwards; } .way-out-player { animation: way-out-drop 1s ease-in .8s both; } }
 @keyframes way-out-in { from { transform: scale(.7); opacity: 0; } }
 @keyframes way-out-drop { 0% { transform: none; } 30% { transform: rotate(-8deg) translateY(-6px); } 100% { transform: rotate(4deg); filter: grayscale(.7); } }
+/* 5 December 2026 screen review: on the TV the reveal's labels, the winners line, the names in the guess list,
+   the locked-in guesses, the answer source and the Next button were 11px to 16px, too small to read across a
+   room (the floor is 16px on a 720p TV and 24px at 1080p). They now scale with the screen. So Close and Way Off
+   share these screens. */
+@media (min-width: 900px) and (min-height: 560px) {
+  body.playing .game.host-screen :is(.so-close-reveal-head .eyebrow, .so-close-static-guesses, .so-close-round-winner p, .so-close-guesses li strong) { font-size: clamp(16px, 2.3dvh, 30px); }
+  .game.host-screen :is(#so-close-frame, .so-close-broadcast) .question-source { font-size: clamp(16px, 2.3dvh, 28px); }
+  .game.host-screen .so-close-reveal-actions .button { font-size: clamp(16px, 2.3dvh, 28px); }
+}

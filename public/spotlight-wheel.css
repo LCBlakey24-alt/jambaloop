@@ -39,12 +39,16 @@
 .spotlight-wheel-core small {font:850 clamp(8px,1dvh,11px)/1.1 'House Sans',sans-serif;color:#e6c5ff;max-width:90%;}
 .spotlight-wheel-pointer {position:absolute;left:50%;top:-21px;transform:translateX(-50%);font-size:27px;color:#ffe6b8;text-shadow:0 0 12px #ffc88d;}
 .spotlight-wheel-size {position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:5px 7px;border:1px solid #ffe8c9b0;border-radius:999px;background:#222242ba;color:#fff5d6;font:900 clamp(9px,1.5dvh,13px)/1 'House Sans',sans-serif;letter-spacing:.08em;}
-.spotlight-wheel-label {position:absolute;top:50%;left:50%;width:21%;
-  padding:3px 1px;white-space:nowrap;text-align:center;text-overflow:ellipsis;overflow:hidden;
-  font:850 clamp(8px,1.2dvh,12px)/1.1 'House Sans',sans-serif;color:#fff;
-  /* Radial, in the ring between the core and the rim, at any wheel size. */
-  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-37cqw) rotate(calc(var(--flip, 0deg) - 90deg));
-  text-shadow:0 1px 4px #100824;z-index:1;}
+/* Each player's face sits upright in the ring between the hub and the rim, at any wheel size. */
+.spotlight-wheel-seat {position:absolute;top:50%;left:50%;z-index:1;display:grid;place-items:center;
+  width:clamp(24px,13cqw,92px);aspect-ratio:1;border-radius:50%;padding:2px;box-sizing:border-box;
+  background:#f7ce9a;box-shadow:0 2px 8px #100824b0;
+  transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-37cqw) rotate(calc(var(--angle) * -1));}
+.spotlight-wheel-seat .player-avatar {width:100%;height:100%;margin:0;min-width:0;border-radius:50%;object-fit:cover;
+  display:grid;place-items:center;color:#fff1ce;background:radial-gradient(at 35% 17%,#98523f,#4d2434 82%);
+  font:700 clamp(12px,6.2cqw,44px)/1 'Show Spotlight',Georgia,serif;}
+.spotlight-wheel-seat[data-role] {background:#fff3d6;box-shadow:0 0 0 3px #ffc878,0 0 18px #ffc878c0;}
+.spotlight-wheel-seat[data-role="expert"] {box-shadow:0 0 0 3px #d59af5,0 0 18px #d59af5c0;}
 .spotlight-cast {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;padding:4px;box-sizing:border-box;}
 .game[data-mode="spotlight"] .spotlight-cast .spotlight-person {
   --desk-trim:#c19775;--desk-velvet:#462639;
@@ -168,7 +172,7 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
   .spotlight-round {margin-left:auto;}
   .spotlight-stage {grid-template-columns:minmax(0,1fr);gap:10px;overflow:auto;}
   .host-screen .spotlight-wheel-wrap {width:min(28dvh,180px);min-width:110px;}
-  .host-screen .spotlight-wheel-label {display:none;}
+  .host-screen .spotlight-wheel-seat {width:clamp(20px,12cqw,40px);}
   .host-screen .spotlight-wheel-side {flex-direction:row;}
   .spotlight-question h2 {font-size:clamp(20px,3.4dvh,31px);}
 }
@@ -194,4 +198,55 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
   .player-only .spotlight-options {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
   .player-only .spotlight-choice {min-height:44px;}
   .player-only .spotlight-game[data-spotlight-phase="spotlight-ready"] .spotlight-up-next {min-height:130px;background-position:85% 25%;}
+}
+
+/* ---- 5 December 2026 screen review: the TV stage and the phone desks ------------------------------------
+   On a 720p TV the wheel (66% of the screen height) ran over the brand above it and the button below it,
+   while the question sat small in a column of empty space. The wheel is now sized to what is left once the
+   header, the two desks, the button and a round timer have their room; the question and answers grow to fill
+   their column; the hub reads from the sofa. */
+@media (min-width:900px) and (min-height:560px) {
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-game { flex:1 1 auto; height:100%; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-stage {
+    grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); align-items:stretch; overflow:hidden; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-wheel-side { min-height:0; overflow:hidden; justify-content:space-evenly; container-type:size; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-wheel-wrap {
+    flex:none; width:min(96cqw,calc(100cqh - 150px - 4dvh),640px); min-width:150px; margin-top:22px; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-wheel-core span { font-size:clamp(16px,2.25dvh,28px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-wheel-core b { font-size:clamp(20px,3.6dvh,44px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-wheel-core small { font-size:clamp(16px,2.25dvh,26px); line-height:1.1; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-cast { padding:0; gap:clamp(6px,1vw,14px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-nameplate small { font-size:clamp(16px,2.25dvh,26px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-nameplate strong { font-size:clamp(18px,2.9dvh,36px); overflow-wrap:break-word; }
+  /* The question column: big, evenly spaced, centred on the stage. */
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-focus { justify-content:center; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-question-stage { gap:clamp(10px,2dvh,26px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] :is(.spotlight-topic,.question-difficulty) { font-size:clamp(16px,2.25dvh,26px); padding:.25em .8em; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-question h2 {
+    font-size:clamp(28px,5.4dvh,66px); line-height:1.12; letter-spacing:0; word-spacing:.08em; margin-top:.3em; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-options { gap:clamp(8px,1.6dvh,20px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-choice {
+    min-height:clamp(58px,10.5dvh,124px); font-size:clamp(18px,3dvh,36px); padding-inline:clamp(10px,1.2vw,22px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-choice small { font-size:clamp(16px,2.25dvh,24px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] :is(.spotlight-stage-note,.spotlight-role-note) { font-size:clamp(16px,2.4dvh,28px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-awards small { font-size:clamp(16px,2.25dvh,24px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-awards strong { font-size:clamp(18px,2.7dvh,32px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-awards b { font-size:clamp(24px,4.4dvh,54px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-footer { padding-top:0; }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-head { padding-bottom:clamp(4px,.8dvh,10px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] :is(.spotlight-round,.spotlight-state) { font-size:clamp(16px,2.25dvh,24px); }
+  body.playing .game.host-screen.immersive[data-mode="spotlight"] .spotlight-up-next p { font-size:clamp(17px,2.6dvh,30px); }
+}
+
+/* Phones: the two desks are full-width rows, so a long name no longer breaks mid-word. */
+.game.player-only[data-mode="spotlight"] .spotlight-cast { grid-template-columns:minmax(0,1fr); gap:5px; }
+.game.player-only[data-mode="spotlight"] .spotlight-nameplate { display:flex; align-items:baseline; gap:.5em; min-width:0; }
+.game.player-only[data-mode="spotlight"] .spotlight-nameplate small { flex:none; font-size:11px; }
+.game.player-only[data-mode="spotlight"] .spotlight-nameplate strong { min-width:0; overflow-wrap:normal; word-break:normal; font-size:15px; }
+/* Turned on its side, the desks share one row and the question comes up the screen. */
+@media (orientation:landscape) and (max-height:480px) {
+  .game.player-only[data-mode="spotlight"] .spotlight-cast { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .game.player-only[data-mode="spotlight"] .spotlight-game { gap:6px; }
+  .game.player-only[data-mode="spotlight"] .spotlight-stage { gap:6px; }
+  .game.player-only[data-mode="spotlight"] .spotlight-question h2 { font-size:clamp(18px,5.2vh,24px); margin-top:4px; }
 }

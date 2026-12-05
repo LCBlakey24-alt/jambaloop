@@ -287,7 +287,9 @@
 @media (min-width: 1000px) and (min-height: 560px) {
   body.playing .host-screen[data-phase="finished"] > #post-ceremony:not([hidden]) { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: clamp(7px, 1vh, 13px); }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; }
-  body.playing .host-screen[data-phase="finished"] > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; }
+  /* flex is restated here: an older rule in finish.css pinned these panels to their full height, which pushed
+     "Plan the next game" off the bottom of the TV for every party game whose results are a direct child. */
+  body.playing .host-screen[data-phase="finished"] > .game-panel:not(.night-panel):not(.score-ceremony) { min-height: 0; flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .results { flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] > .results { flex: 1 1 auto; }
   body.playing .host-screen[data-phase="finished"] :is(#post-ceremony, .results-stack) > .awards-panel { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px clamp(10px, 1.4vw, 24px); padding: clamp(6px, 1.1dvh, 14px) clamp(12px, 1.6vw, 26px); margin: 0; }
@@ -337,6 +339,9 @@
   /* Each chip is as wide as its name and only shrinks when the row runs out of room, so a short name is never cut. */
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings li > span { min-width: 2.2em; }
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings li small { display: none; }
+  /* When the standings are too wide to share a row, the buttons stay up beside the heading and the standings take
+     the second row: two rows, not three, which gives every game's results about 45px more at 720p. */
+  body.playing .host-screen[data-phase="finished"] .night-panel .night-standings { order: 2; }
   /* The podium cards repeat the top of the ranking beside them; the TV keeps the ranking. */
   body.playing .host-screen[data-phase="finished"] .results .podium { display: none; }
   body.playing .host-screen[data-phase="finished"] .results { overflow: hidden; align-content: start; }
@@ -358,11 +363,36 @@
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-head { grid-column: 1 / -1; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame { display: grid; place-items: center; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame canvas { max-height: 100%; width: auto; max-width: 100%; }
-  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-end { grid-column: 2; grid-row: 2 / span 3; overflow: auto; margin: 0; }
+  /* max-height: the phone layout's 210px cap also applied here, so the TV showed one player of four in the standings. */
+  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-end { grid-column: 2; grid-row: 2 / span 3; overflow: auto; margin: 0; max-height: none; }
+  /* The last drawing is a thumbnail here: the maker's mark wrapped across it, and three buttons overflowed their row. */
+  body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-watermark { display: none; }
+  body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-actions { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished { min-height: 0; padding-block: clamp(8px, 1.4dvh, 18px); }
   body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-end .ranking { max-height: none; overflow: visible; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-head h1 { margin: 0; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished .sketch-head p { display: none; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame { overflow: hidden; }
   body.playing .host-screen[data-phase="finished"] .sketch-finished > .sketch-frame canvas { max-height: 36dvh; }
+}
+
+/* 5 December 2026 screen review: question-game finales at 720p. The left column (headline, winner, tie note,
+   buttons, question review) was 13px to 47px taller than the panel, and in Board Race 267px: its team cards sat
+   above the buttons, so Replay and Choose another game were off the bottom and a remote press scrolled the
+   winner away. Board Race's team cards now follow the buttons like every other game's team scores (the heading
+   already names the winning team, so its banner gives way to them), and on a short TV the headline and the tie
+   note are a little smaller. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .game.host-screen[data-phase="finished"] .results > .board-teams { order: 2; }
+  .game.host-screen[data-phase="finished"] .results:has(> .board-teams) > .results-winner-banner { display: none; }
+  /* Power-ups left unused once the race is over no longer matter; the phones' results still list them. */
+  .game.host-screen[data-phase="finished"] .results > .board-teams .team-powers { display: none; }
+  /* Board Race: individual scores follow the team's, so the note on breaking level individual scores gives way to
+     the team cards (it stays on the phones). */
+  body.playing .game.host-screen[data-phase="finished"] .results:has(> .board-teams) > p.status { display: none; }
+}
+@media (min-width: 1000px) and (min-height: 560px) and (max-height: 800px) {
+  body.playing .game.host-screen[data-phase="finished"] .results > h1 { font-size: clamp(2rem, 6dvh, 3.4rem); margin-block: 0 .2em; }
+  body.playing .game.host-screen[data-phase="finished"] .results > p.status { font-size: clamp(16px, 2.3dvh, 20px); margin-block: .3em; }
+  body.playing .game.host-screen[data-phase="finished"] .results > .review-details { margin-block: .4em 0; }
 }

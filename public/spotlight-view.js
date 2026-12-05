@@ -12,13 +12,15 @@ const stageTag={
   finished:'FINAL STANDINGS',
 };
 
-function wheelFaces(roster,escape) {
+function wheelFaces(roster,escape,party) {
   // Never imply the wheel excludes people when a large group will not fit legibly.
   if(roster.length>10) return '<span class="spotlight-wheel-size">ALL '+roster.length+' PLAYERS</span>';
-  const visible=roster;
-  return visible.map((player,index) => {
-    const angle=index*360/visible.length;
-    return '<span class="spotlight-wheel-label" style="--angle:'+angle+'deg;--flip:'+(angle>180?180:0)+'deg">'+escape(player.name)+'</span>';
+  // Faces, upright around the rim (5 December 2026): long names were cut to "Bartholo…" on the wheel, and the
+  // full names are on the two desks beneath it. The contestant and the expert light up.
+  return roster.map((player,index) => {
+    const angle=index*360/roster.length;
+    const role=player.id&&player.id===party.contestant?.id?'contestant':player.id&&player.id===party.expert?.id?'expert':'';
+    return '<span class="spotlight-wheel-seat" style="--angle:'+angle+'deg"'+(role?' data-role="'+role+'"':'')+' title="'+escape(player.name)+'">'+face(player)+'</span>';
   }).join('');
 }
 
@@ -74,7 +76,7 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
   const expert=party.expert?.name??'Expert';
   const wheel=!host?'':'<div class="spotlight-wheel-wrap"><div class="spotlight-wheel '+(ready?'is-ready':'has-spun')+'">'+
     '<div class="spotlight-wheel-segments" aria-hidden="true"></div>'+
-    wheelFaces(party.roster,escape)+
+    wheelFaces(party.roster,escape,party)+
     '<div class="spotlight-wheel-core"><span>SPOTLIGHT</span><b>WHEEL</b><small>'+(ready?'WHO WILL HELP?':escape(party.topic??'TAKE THE STAGE'))+'</small></div>'+
     '</div><span class="spotlight-wheel-pointer" aria-hidden="true">▼</span></div>';
   const cast='<div class="spotlight-cast">'+

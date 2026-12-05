@@ -43,6 +43,12 @@
 .shade-zoom button span { position:absolute; left:3px; bottom:2px; font:800 10px/1 'House Sans',sans-serif; color:#000a; }
 .shade-zoom button.is-picked { outline:4px solid #fff; box-shadow:0 0 0 7px #111; z-index:2; }
 .shade-zoom button.is-mine { opacity:.35; }
+/* 5 December 2026: seven squares across a 320px phone were 33px each. Below 380px the patch is 5x5, so each
+   square is a 44px+ thumb target; the outer squares are one tap on "Whole board" away. */
+@media (max-width:379px) {
+  .shade-zoom { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .shade-zoom button.is-outer { display:none; }
+}
 .shade-actions { display:grid; grid-template-columns:auto 1fr; gap:.5rem; }
 .shade-secret { display:grid; justify-items:center; gap:.5rem; }
 .shade-secret strong { font-size:1.6rem; }

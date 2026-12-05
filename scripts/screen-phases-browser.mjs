@@ -1,21 +1,28 @@
 // Real game screens, not loading screens: question, reveal and results for the question-led games, on a
-// 1280x720 TV, a 1920x1080 TV and a small 320x568 phone. Each screen is captured after its transitions settle
-// (reduced motion) and checked for horizontal scrolling, text cut off at the edges and controls outside the
-// screen. Screenshots go to browser-screenshots/phases/ for visual review.
+// 1280x720 TV, a 1920x1080 TV, a small 320x568 phone, a 390x844 phone and a phone held sideways (844x390).
+// Each screen is captured after its transitions settle (reduced motion) and checked for horizontal scrolling,
+// text cut off at the edges, controls outside the screen, text below the size floor, phone buttons under 44px
+// and content scrolled out of sight inside a panel (the same checks as screen-phases-party-browser.mjs, with
+// the same accepted findings in screen-allowances.mjs). Screenshots go to browser-screenshots/phases/.
+//   CHROME_BIN=... SITE=http://127.0.0.1:PORT node scripts/screen-phases-browser.mjs [mode ...] [--verbose]
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
+import { hasProblem, inspectCovered, inspectScreen } from './screen-checks.mjs';
+import { allowed } from './screen-allowances.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const only = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 // The question-led games that this generic driver can play end to end. Party, card and racing games use their
-// own phases and have their own browser checks.
-const games = (only.length ? only : ['classic', 'showdown', 'soclose', 'wayoff', 'knockout']);
+// own phases: screen-phases-party-browser.mjs plays those.
+const games = (only.length ? only : ['classic', 'showdown', 'soclose', 'wayoff', 'knockout', 'wheel', 'board', 'dice', 'quizrace']);
 const out = 'browser-screenshots/phases';
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const problems = [];
+const accepted = [];
+const record = (name, kind, detail) => (allowed(name, kind, detail) ? accepted : problems).push({ name, [kind]: detail });
 const api = async (path, { body, key } = {}) => {
   const response = await fetch(site + '/api/rooms' + path, { method: body === undefined ? 'GET' : 'POST',
     headers: { ...(key ? { 'x-game-key': key } : {}), ...(body !== undefined ? { 'content-type': 'application/json' } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -24,29 +31,15 @@ const api = async (path, { body, key } = {}) => {
 };
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
-async function screen(page, name) {
+// The checks themselves live in screen-checks.mjs, shared with screen-phases-party-browser.mjs.
+async function screen(page, name, kind) {
   await page.waitForTimeout(900);
-  const report = await page.evaluate(() => {
-    const root = document.scrollingElement;
-    const sideways = root.scrollWidth > innerWidth + 1;
-    const visible = element => { const box = element.getBoundingClientRect(); const style = getComputedStyle(element); return box.width > 1 && box.height > 1 && style.clipPath === 'none' && style.visibility !== 'hidden' && !element.closest('[hidden],[aria-hidden="true"]'); };
-    const offscreen = [...document.querySelectorAll('button, [role="button"], h1, h2, .question, .prompt')].filter(visible)
-      .filter(element => { const box = element.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1 || (element.tagName === 'BUTTON' && box.bottom > innerHeight + 1 && !element.closest('.game.player-only')); })
-      .map(element => (element.className || element.tagName) + ':' + element.textContent.trim().slice(0, 30));
-    const clipped = [...document.querySelectorAll('button, h1, h2, p, li, .question, .prompt, .option')].filter(visible)
-      .filter(element => getComputedStyle(element).overflowX !== 'visible' && element.scrollWidth > element.clientWidth + 2 && getComputedStyle(element).textOverflow !== 'ellipsis')
-      .map(element => (element.className || element.tagName) + ':' + element.textContent.trim().slice(0, 30));
-    const boxes = [...document.querySelectorAll('.host-screen button, .host-screen .tv-clock, .host-screen .response-pill, .host-screen [class*="answer-meter"]')].filter(visible).map(element => [element, element.getBoundingClientRect()]);
-    const overlaps = [];
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const [ea, a] = boxes[i], [eb, b] = boxes[j];
-      if (ea.contains(eb) || eb.contains(ea)) continue;
-      const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-      if (w > 4 && h > 4) overlaps.push((ea.className || ea.tagName) + ' × ' + (eb.className || eb.tagName));
-    }
-    return { sideways, overlaps: overlaps.slice(0, 5), offscreen: offscreen.slice(0, 5), clipped: clipped.slice(0, 5), phase: document.querySelector('[data-phase]')?.dataset.phase ?? '' };
-  });
-  if (report.sideways || report.overlaps.length || report.offscreen.length || report.clipped.length) problems.push({ name, ...report });
+  const report = await inspectScreen(page, { kind, extra: true });
+  if (hasProblem(report)) for (const field of ['overlaps', 'offscreen', 'clipped']) for (const item of report[field]) record(name, field, item);
+  if (report.sideways) record(name, 'sideways', 'the page scrolls sideways');
+  for (const item of report.small) record(name, 'small', `${item.size}px (floor ${report.floor}px) ${item.where}: ${item.text}`);
+  for (const item of report.short) record(name, 'short', `${item.height}px tall ${item.where}`);
+  for (const item of report.cut) record(name, 'cut', `${item.over}px hidden in ${item.where}`);
   await page.screenshot({ path: `${out}/${name}.png` });
 }
 
@@ -56,8 +49,11 @@ for (const mode of games) {
   const created = await api('', { body: settings });
   if (created.status !== 201) { problems.push({ name: mode, error: 'create ' + JSON.stringify(created.body) }); continue; }
   const { code, host } = created.body;
+  // --verbose: the room code and host key, to open the room by hand after the run.
+  if (process.argv.includes('--verbose')) console.log(mode, 'room', code, 'host key', host);
   const keys = [];
-  for (const name of ['Ada', 'Bo', 'Cy']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
+  // Board Race needs four players; the fourth seat has no phone page and plays over the API only.
+  for (const name of mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di'] : ['Ada', 'Bo', 'Cy']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
   const tvs = [];
   for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -67,26 +63,53 @@ for (const mode of games) {
     await page.goto(site + '/?tv');
     tvs.push([page, width]);
   }
-  const phoneContext = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  await phoneContext.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code, key: keys[0] });
-  const phone = await phoneContext.newPage();
-  phone.on('pageerror', error => problems.push({ name: `${mode}-phone`, error: error.message }));
-  await phone.goto(site + '/');
+  // One phone per seat: the server allows one live connection per player.
+  const phones = [];
+  for (const [seat, [width, height]] of [[320, 568], [390, 844], [844, 390]].entries()) {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+    await context.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code, key: keys[seat] });
+    const page = await context.newPage();
+    page.on('pageerror', error => problems.push({ name: `${mode}-phone${width}`, error: error.message }));
+    await page.goto(site + '/');
+    phones.push([page, `phone${width}x${height}`]);
+  }
   await pause(1500);
   const state = async () => (await api('/' + code, { key: host })).body;
   let s = await state();
   const started = await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion } });
   if (started.status !== 204) { problems.push({ name: mode, error: 'start ' + JSON.stringify(started.body) }); continue; }
+  // Wheel, Dice and Board Race roll before each question (Board Race picks a path at its fork); Quiz Race counts
+  // down and then runs its own race phase, where each player answers their own questions.
+  const question = mode === 'quizrace' ? 'race' : 'question';
+  const roll = async s => {
+    const body = { game: s.game, index: s.index };
+    const rolled = await api('/' + code + '/roll', { key: host, body });
+    if (rolled.status === 409) { await api('/' + code + '/board-path', { key: host, body: { ...body, path: 'power' } }); await api('/' + code + '/roll', { key: host, body }); }
+    await pause(3200);
+  };
+  const step = async s => {
+    if (s.phase === 'ready') return roll(s);
+    if (['rolling', 'score-break', 'race-countdown'].includes(s.phase)) return pause(s.phase === 'race-countdown' ? 1000 : 3200);
+    return api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index } });
+  };
+  const raceAnswers = async () => {
+    for (const key of keys) {
+      const mine = (await api('/' + code, { key })).body;
+      const own = mine.race?.own?.question;
+      if (own) await api('/' + code + '/race-answer', { key, body: { game: mine.game, raceRound: mine.league?.round ?? 0, questionId: own.id, option: 0 } });
+    }
+  };
   // Some games open on a briefing or roll first: step until a question is open.
-  for (let i = 0; i < 12 && (s = await state()).phase !== 'question'; i++) {
-    if (['rolling', 'score-break'].includes(s.phase)) await pause(3200);
-    else await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index } });
-  }
-  const shots = async label => { for (const [page, width] of tvs) await screen(page, `${mode}-${label}-tv${width}`); await screen(phone, `${mode}-${label}-phone320`); };
-  if (s.phase !== 'question') { problems.push({ name: mode, error: 'never reached a question: ' + s.phase }); await shots('stuck'); continue; }
+  for (let i = 0; i < 12 && (s = await state()).phase !== question; i++) await step(s);
+  const shots = async label => {
+    for (const [page, width] of tvs) await screen(page, `${mode}-${label}-tv${width}`, 'tv');
+    for (const [page, size] of phones) await screen(page, `${mode}-${label}-${size}`, 'phone');
+  };
+  if (s.phase !== question) { problems.push({ name: mode, error: 'never reached a question: ' + s.phase }); await shots('stuck'); continue; }
   await shots('question');
   // Everyone answers: the first choice, or a middling estimate.
-  for (const key of keys) {
+  if (mode === 'quizrace') await raceAnswers();
+  else for (const key of keys) {
     const mine = (await api('/' + code, { key })).body;
     const question = mine.question ?? {};
     const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2)
@@ -96,6 +119,7 @@ for (const mode of games) {
   await shots('answered');
   s = await state();
   if (s.phase === 'question') await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: 'question', index: s.index } });
+  if (mode === 'quizrace') for (let i = 0; i < 20 && (await state()).phase === 'race'; i++) await raceAnswers();
   await pause(mode === 'soclose' || mode === 'wayoff' ? 9000 : 1500);
   await shots('reveal');
   // Play on to the end: reveal → next, answering as we go, until finished.
@@ -108,7 +132,12 @@ for (const mode of games) {
         const option = question.type === 'estimate' ? Math.round(((question.min ?? 0) + (question.max ?? 100)) / 2) + seat * 7 : question.type === 'order' ? question.options.map((_, index) => index) : 0;
         await api('/' + code + '/answer', { key, body: { option, index: mine.index, game: mine.game, questionVersion: mine.questionVersion ?? 0 } });
       }
-    } else if (['rolling'].includes(s.phase)) { await pause(3200); continue; }
+    } else if (s.phase === 'race') {
+      // The race runs until someone crosses the line; the first answer is right only some of the time.
+      for (let j = 0; j < 600 && (await state()).phase === 'race'; j++) { await raceAnswers(); await pause(150); }
+      continue;
+    }
+    else if (['ready', 'rolling', 'race-countdown'].includes(s.phase)) { await step(s); continue; }
     if (s.phase === 'reveal' && (mode === 'soclose' || mode === 'wayoff')) await pause(9000);
     await api('/' + code + '/advance', { key: host, body: { game: s.game, phase: s.phase, index: s.index } });
   }
@@ -118,11 +147,21 @@ for (const mode of games) {
   if (s.phase !== 'finished' && mode !== 'knockout') problems.push({ name: mode, error: 'did not finish: ' + s.phase });
   await pause(6000);
   await shots('results');
+  // A remote key press brings the host controls down: they must not cover the winner. (During play the bar sits
+  // over the top of the game by design, so this is checked only on a finished game.)
+  if (s.phase === 'finished') for (const [page, width] of tvs) {
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(450);
+    const covered = await inspectCovered(page);
+    if (covered.length) problems.push({ name: `${mode}-results-tv${width}-remote`, covered });
+    await page.screenshot({ path: `${out}/${mode}-results-tv${width}-remote.png` });
+  }
   for (const [page] of tvs) await page.context().close();
-  await phoneContext.close();
+  for (const [page] of phones) await page.context().close();
   console.log('captured', mode, s.phase);
 }
 await browser.close();
 for (const problem of problems) console.log('PROBLEM', JSON.stringify(problem));
+console.log(`${accepted.length} accepted findings (see scripts/screen-allowances.mjs)`);
 assert.deepEqual(problems, [], 'no layout problems on real game screens');
-console.log('PASS: question, reveal and results screens for ' + games.join(', ') + ' at 1280x720, 1920x1080 and 320x568');
+console.log('PASS: question, reveal and results screens for ' + games.join(', ') + ' at 1280x720, 1920x1080, 320x568, 390x844 and 844x390');

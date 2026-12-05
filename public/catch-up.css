@@ -120,6 +120,11 @@
 @keyframes catch-run { from { scale:0 1; } }
 @keyframes catch-arrive { from { left:4%; } }
 
+/* 2 December 2026, 720p TVs: with a two-line question "Stop the clock" was cut in half by the bottom edge. */
+@media (min-width:900px) and (max-height:800px) {
+  .game.host-screen[data-mode="catchup"] .catch-options li { min-height:clamp(58px,10.5vh,150px); }
+  .game.host-screen[data-mode="catchup"] .catch-question { margin-block:clamp(.3rem,1vh,1.4rem); }
+}
 /* relay-handoff.webp is the 640px web export of scripts/show-films/art/action-catchup-second.webp. */
 .catch-team-head { align-self:start; position:relative; width:100%; box-sizing:border-box; padding:clamp(8px,1.2vh,14px) 4%;
   text-align:left; border-inline-start:4px solid var(--side); border-radius:4px 12px 4px 4px;

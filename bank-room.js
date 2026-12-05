@@ -2,7 +2,7 @@
 // on the server; publicBank is the only client projection of the engine state.
 import {randomInt, randomUUID} from 'node:crypto';
 import {act, createDeck, createGame, publicView, shuffleDeck} from './bank-game.js';
-import {isConnected} from './room-presence.js';
+import {captainCovers, isConnected} from './room-presence.js';
 
 const secureDeck = ({jokerCount}) => shuffleDeck(createDeck({jokerCount}), randomInt);
 const activeKey = room => [...room.players].find(([, player]) => player.id === room.bank?.currentPlayerId)?.[0];
@@ -69,8 +69,12 @@ export function advanceBank(room, key, publish, {deckFactory = secureDeck} = {})
   return apply(room, result, publish);
 }
 
+// The TV host passes a disconnected turn. While the TV itself is gone (room-presence.js tvGone) the captain may
+// make exactly the same pass, with the same confirmation, retry and freshness checks (owner, 5 December 2026).
+const mayPass = (room, key) => key === room.host || captainCovers(room, key);
+
 export function passBank(room, key, body, publish) {
-  if (key !== room.host) return [403, 'Only the TV host can pass a disconnected Bank turn.'];
+  if (!mayPass(room, key)) return [403, 'Only the TV host can pass a disconnected Bank turn.'];
   if (!liveBank(room) || body?.game !== room.game) return [409, 'This Bank game has moved on.'];
   if (body?.confirm !== true) return [400, 'Confirm the disconnected turn and its point loss before passing.'];
   const result = act(room.bank, {role:'host'}, {...body, type:'pass'}, {
@@ -83,7 +87,7 @@ export function publicBank(room, key) {
   if (!liveBank(room) || room.waiting.has(key) || key !== room.host && !room.players.has(key)) return undefined;
   const view = publicView(room.bank, room.players.get(key)?.id);
   const activeConnected = isConnected(room, activeKey(room));
-  const canPass = key === room.host && !activeConnected && ['opening', 'playing'].includes(view.phase);
+  const canPass = mayPass(room, key) && !activeConnected && ['opening', 'playing'].includes(view.phase);
   const name = view.players.find(player => player.id === view.currentPlayerId).name;
   const passWarning = canPass ? view.currentCard.suit === 'joker'
     ? name + ' has an opening Joker. Passing keeps that Joker and erases all ' + view.bank + ' banked points. No replacement will be drawn.'

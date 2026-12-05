@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {isConnected} from './room-presence.js';
+import {captainCovers, isConnected} from './room-presence.js';
 import {roomTask} from './room-clock.js';
 
 // After each placement the TV shows the two new cards before play moves on.
@@ -189,6 +189,10 @@ export function advanceFork(room,publish) {
   return false;
 }
 
+// The TV gives the verdict for a Trolley Driver who has gone; while the TV is gone too, the captain may
+// (owner, 5 December 2026).
+const mayJudgeForDriver=(room,key)=>key===room.host||captainCovers(room,key);
+
 export function submitFork(room,key,data,publish) {
   const party=room.party;
   if(!party || party.type!=='fork')return [409,'The fork game has not started.'];
@@ -205,7 +209,7 @@ export function submitFork(room,key,data,publish) {
     return [204];
   }
   if(data.action==='judge' && room.phase==='party-judge') {
-    if(key!==party.driverKey && !(key===room.host && !isConnected(room, party.driverKey)))
+    if(key!==party.driverKey && !(mayJudgeForDriver(room,key) && !isConnected(room, party.driverKey)))
       return [403,'Only the current Trolley Driver can pull the lever.'];
     if(!Number.isInteger(data.track) || ![0,1].includes(data.track))
       return [400,'Choose Track A or Track B.'];
@@ -246,7 +250,7 @@ export function publicFork(room,key) {
     driver:party.driver,
     driverTurn:key===party.driverKey,
     driverConnected:isConnected(room,party.driverKey),
-    canJudge:key===party.driverKey || (key===room.host && !isConnected(room,party.driverKey)),
+    canJudge:key===party.driverKey || (mayJudgeForDriver(room,key) && !isConnected(room,party.driverKey)),
     judge:key===party.driverKey,
     team,
     hit:party.judgeChoice,

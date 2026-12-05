@@ -1,0 +1,15 @@
+/* Stuck rooms (owner, 5 December 2026): the captain's cover panel, the end-game confirmation, the TV's room
+   tools, the new-captain notice and the lobby's "remove from next game". Every control is at least 44px. */
+.captain-cover,.end-game-confirm,.room-tools,.captain-notice,.away-seats{margin:0 0 14px;padding:14px 16px;border-radius:14px;border:2px solid var(--pink);background:color-mix(in srgb,var(--pink) 12%,var(--panel));color:var(--ink)}
+.captain-cover p,.end-game-confirm p,.room-tools p,.captain-notice p,.away-seats p{margin:0 0 8px;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}
+.captain-cover-warning{font-weight:700}
+.captain-cover-actions,.end-game-actions,.room-tools-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.captain-cover-actions .button,.end-game-actions .button,.room-tools .button,.captain-notice .button,.away-seats .button,.end-game-open{min-height:44px;min-width:44px;white-space:normal;text-align:center}
+.captain-cover-actions .button,.end-game-actions .button{flex:1 1 140px}
+.room-tools form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0}
+.room-tools select{min-height:44px;max-width:100%}
+.away-seats ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.away-seats li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.away-seats li span{overflow-wrap:anywhere;min-width:0}
+.captain-notice{border-color:#9febbe;background:color-mix(in srgb,#9febbe 12%,var(--panel))}
+@media (max-width:400px){.captain-cover,.end-game-confirm,.room-tools,.captain-notice,.away-seats{padding:12px}}

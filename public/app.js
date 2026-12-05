@@ -1,5 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
+import {captainCoverView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -146,6 +147,8 @@ let bankActionNumber = 0;
 let tableSending;
 let tableNotice;
 let tableSelection;
+// The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
+let coverConfirm;
 const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
   && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
   && tableSending.turnId === s.cardTable?.turnId && tableSending.revision === s.cardTable?.revision);
@@ -1382,7 +1385,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway,s.tvGone)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1665,7 +1668,7 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -2788,6 +2791,29 @@ async function sendCardTable(button) {
   }
 }
 
+// The captain's covered pass (Bank, Relic Riot, Colour Circuit), confirmed on the cover panel. It is the TV's
+// own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
+// on is refused, and a retried one does nothing more.
+function coverToken(s) {
+  const table = s?.bank ?? s?.cardTable;
+  return [s?.game, s?.captainCover?.kind, table?.gameId, table?.turnId, table?.revision].join('/');
+}
+
+async function sendCoverPass(current) {
+  const cover = state?.captainCover;
+  const table = state?.bank ?? state?.cardTable;
+  if (!cover?.confirm || !table || coverConfirm?.session !== current || coverConfirm.token !== coverToken(state)) return;
+  coverConfirm = undefined;
+  const command = { game: state.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision,
+    actionId: globalThis.crypto?.randomUUID?.() ?? 'cover-' + Date.now().toString(36) + '-' + (++bankActionNumber), confirm: true,
+    ...(cover.kind === 'card-pass' ? { type: 'pass' } : {}) };
+  try {
+    await api('/' + current.code + (cover.kind === 'bank-pass' ? '/bank-pass' : '/card-table-pass'), command, current.key);
+  } finally {
+    if (session === current) await refresh();
+  }
+}
+
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
@@ -3406,6 +3432,15 @@ document.addEventListener('click', async event => {
     } else if (action === 'choose-game') {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
+      await refresh();
+    } else if (action === 'cover-ask' || action === 'cover-cancel') {
+      coverConfirm = action === 'cover-ask' && state.captainCover?.confirm ? { session: current, token: coverToken(state) } : undefined;
+      render(state);
+    } else if (action === 'cover-confirm') {
+      await sendCoverPass(current);
+    } else if (action === 'cover-grid-skip') {
+      if (state.party?.type === 'gridgambit' && state.captainCover?.kind === 'grid-skip')
+        await api('/' + current.code + '/party', { action: 'skip', game: state.game, index: state.index, turn: state.party.turn, tile: state.party.selected?.id, confirm: false });
       await refresh();
     } else if (action === 'potato-rescue') {
       await api('/' + current.code + '/potato-rescue', { game: state.game, step: state.party.step });

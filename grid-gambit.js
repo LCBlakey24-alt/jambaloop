@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {makeGridBoard} from './grid-gambit-bank.js';
-import {connectedPlayers, isConnected} from './room-presence.js';
+import {captainCovers, connectedPlayers, isConnected} from './room-presence.js';
 
 const tileId = (category, level) => category + ':' + level;
 
@@ -87,7 +87,10 @@ export function submitGridGambit(room, key, data, publish) {
   if (party?.type !== 'gridgambit' || !['grid-pick','grid-question'].includes(room.phase)
     || data?.game !== room.game || data.index !== room.index || data.turn !== party.turn) return [409,'This turn has moved on.'];
   if (data.action === 'skip') {
-    if (key !== room.host) return [403,'Only the TV host can pass a turn.'];
+    // While the TV is gone the captain may pass a stalled seat (owner, 5 December 2026), never a connected one.
+    const covering = key !== room.host && captainCovers(room, key);
+    if (key !== room.host && !covering) return [403,'Only the TV host can pass a turn.'];
+    if (covering && isConnected(room, party.active)) return [403,'Only the TV host can pass a connected player’s turn.'];
     if (isConnected(room, party.active) && data.confirm !== true) return [409,'Confirm before passing a connected player’s turn.'];
     if (data.tile !== party.selected) return [409,'The selected tile has changed.'];
     if (room.phase === 'grid-question') {
@@ -132,7 +135,8 @@ export function publicGridGambit(room, key) {
   const tile = findTile(party, party.selected);
   const revealed = room.phase === 'grid-reveal' || room.phase === 'finished';
   const privateQuestion = key === room.host || key === party.active || revealed;
-  const canPass = key === room.host && (room.phase === 'grid-question' || (room.phase === 'grid-pick' && Boolean(nextConnected(room))));
+  const covering = key !== room.host && !connected && captainCovers(room, key);
+  const canPass = (key === room.host || covering) && (room.phase === 'grid-question' || (room.phase === 'grid-pick' && Boolean(nextConnected(room))));
   return {
     type:'gridgambit', turn:party.turn, remaining:room.count - party.used.size,
     active:{id:active.id, name:active.name, avatar:active.avatar, connected}, isActive:key === party.active,

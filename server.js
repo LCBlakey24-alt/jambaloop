@@ -12,8 +12,8 @@ import { deskAwards } from './awards.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
-import { captainMayMove, tvStepNote } from './public/captain-controls.js';
-import { isConnected, liveConnection, responseTarget, touchPlayer, trackConnection } from './room-presence.js';
+import { captainMayMove, tvStepNote, tvStepWhenGone } from './public/captain-controls.js';
+import { captainCovers, isConnected, liveConnection, longAway, responseTarget, touchPlayer, trackConnection, tvGone } from './room-presence.js';
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
@@ -275,6 +275,7 @@ app.post('/api/rooms', async (req, res) => {
   do { code = String(randomInt(100000, 1000000)); } while (rooms.has(code));
   const host = token();
   const room = { code, host, game: 1, revision: 0, clients: new Map(), seen: new Set(seenQuestions), players: new Map(), waiting: new Map(), liveConnections: new Map(), lastSeen: new Map(), night: { queue: [], entries: [], pace: 'game', played: 0, version: 0, completed: 0, results: [], standings: [] }, answers: new Map(), updated: Date.now() };
+  room.lastSeen.set(host, Date.now());
   acceptAdultConfirmation(room, req.body, settings.afterDark);
   resetGame(room, settings);
   if (req.body?.marblePreview === true) room.marble = newMarbleRoom();
@@ -548,6 +549,45 @@ function controlsRoom(room, key) {
   return key === room.host || (room.captain !== undefined && key === room.captain);
 }
 
+// Board Race: a team whose every phone has gone cannot roll. While the TV is gone too, the captain rolls (and
+// chooses the lane) for them (owner, 5 December 2026). A team with one member here still rolls for itself.
+function teamHere(room, team) {
+  return [...room.players].some(([playerKey, player]) => player.team === team.id && isConnected(room, playerKey));
+}
+const coversAbsentTeam = (room, key, team) => Boolean(team) && captainCovers(room, key) && !teamHere(room, team);
+
+const debateNext = room => room.phase === 'debate-first' ? 'Next speaker' : room.phase === 'debate-second' ? 'Open ballot'
+  : room.phase === 'debate-vote' ? 'Close ballot' : room.index + 1 < room.count ? 'Next debate' : 'Final standings';
+
+/**
+ * The one step the captain's phone covers for a TV that has gone (owner, 5 December 2026), or undefined.
+ * Built from the same public views the TV is sent, so the phone is offered exactly what the TV would be;
+ * every request it leads to goes through the same legality, retry and freshness checks as the TV's.
+ */
+function captainCover(room, key, state) {
+  if (!captainCovers(room, key) || state.phase === 'waiting' || state.pausedAt && room.mode !== 'debate') return undefined;
+  const name = list => list?.find(player => player.id === (state.bank ?? state.cardTable)?.currentPlayerId)?.name ?? 'The player';
+  if (state.bank?.canPass) return { kind: 'bank-pass', label: 'End ' + name(state.bank.players) + '’s turn', warning: state.bank.passWarning, confirm: true };
+  if (state.cardTable?.canPass) return { kind: 'card-pass', label: 'Pass ' + name(state.cardTable.players) + '’s turn', warning: state.cardTable.passWarning, confirm: true };
+  if (room.mode === 'board' && room.phase === 'ready') {
+    const team = room.teams[room.index % room.teams.length];
+    if (!coversAbsentTeam(room, key, team)) return undefined;
+    const who = (room.playStyle === 'individual' ? '' : 'Team ') + team.name;
+    if (boardRequiresChoice(room.boardLength, team.position, team.pathChoice))
+      return { kind: 'board-path', label: 'Choose a lane for ' + who, options: boardPathChoices.map(option => ({ value: option.id, label: option.name })) };
+    return { kind: 'board-roll', label: 'Roll for ' + who };
+  }
+  if (room.mode === 'gridgambit' && state.party?.canSkip) return { kind: 'grid-skip', label: 'Skip ' + state.party.active.name + '’s turn' };
+  if (room.mode === 'potato' && state.party?.canRescue) return { kind: 'potato-rescue', label: 'Move the potato on from ' + state.party.holder.name };
+  if (room.mode === 'tracks' && room.phase === 'party-build') return { kind: 'advance', label: 'Close the card vote' };
+  // The lever itself is the driver's own screen, shown to the captain by the Fork view (canJudge).
+  if (room.mode === 'tracks' && room.phase === 'party-judge' && state.party?.canJudge && !state.party.judge)
+    return { kind: 'fork-verdict', label: 'Pull the lever for ' + state.party.driver.name };
+  if (room.mode === 'debate' && tvStepWhenGone(room.mode, room.phase))
+    return room.pausedAt ? { kind: 'resume', label: 'Resume the timer' } : { kind: 'advance', label: debateNext(room) };
+  return undefined;
+}
+
 function publicNightState(room) {
   const cached = nightViews.get(room);
   if (cached?.revision === room.revision) return cached.view;
@@ -609,7 +649,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   }) : undefined;
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
-  return { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
+  const state = { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
@@ -701,6 +741,12 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     marblePreview: room.marble ? true : undefined,
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
+  // The captain's phone only: the TV has been gone longer than the reconnect grace, and the step it covers.
+  if (key === room.captain && !waiting && tvGone(room)) {
+    state.tvGone = true;
+    state.captainCover = captainCover(room, key, state);
+  }
+  return state;
 }
 
 // Knockout's survivor ladder for the TV: lives, never answers. Who lost a heart
@@ -1025,7 +1071,8 @@ app.get('/api/rooms/:code/avatar/:id', (req, res) => {
 // someone still online or within the existing reconnect grace.
 app.post('/api/rooms/:code/potato-rescue', (req, res) => {
   const {room,key}=res.locals;
-  if(key!==room.host)return res.status(403).json({error:'Only the TV host can reassign a disconnected potato.'});
+  // The captain covers the rescue only while the TV is gone (owner, 5 December 2026).
+  if(key!==room.host && !captainCovers(room,key))return res.status(403).json({error:'Only the TV host can reassign a disconnected potato.'});
   if(room.mode!=='potato'||room.phase!=='party-potato'||req.body?.game!==room.game||req.body?.step!==room.party?.step)
     return res.status(409).json({error:'This Hot Potato turn has moved on.'});
   const [status,message]=rescuePotato(room,publish);
@@ -1495,7 +1542,7 @@ app.post('/api/rooms/:code/board-path', (req, res) => {
   const {room,key} = res.locals;
   if (room.mode !== 'board') return res.status(400).json({error:'Path choices are for Board Race.'});
   const team = room.teams[room.index % room.teams.length];
-  if (!team || !(key === room.host || room.players.get(key)?.team === team.id)) {
+  if (!team || !(key === room.host || room.players.get(key)?.team === team.id || coversAbsentTeam(room, key, team))) {
     return res.status(403).json({error:'Only the active team or TV host can choose the path.'});
   }
   if (room.phase !== 'ready' || req.body?.game !== room.game || req.body?.index !== room.index) {
@@ -1563,7 +1610,7 @@ app.post('/api/rooms/:code/board-power', (req, res) => {
 app.post('/api/rooms/:code/roll', (req, res) => {
   const { room, key } = res.locals;
   const activeTeam = room.mode === 'board' ? room.teams[room.index % room.teams.length] : undefined;
-  const allowed = room.mode === 'board' ? key === room.host || (activeTeam && room.players.get(key)?.team === activeTeam.id)
+  const allowed = room.mode === 'board' ? key === room.host || (activeTeam && (room.players.get(key)?.team === activeTeam.id || coversAbsentTeam(room, key, activeTeam)))
     : controlsRoom(room, key);
   if (!allowed) {
     return res.status(403).json({ error: 'Wait for your team’s turn to roll.' });
@@ -1622,7 +1669,7 @@ app.post('/api/rooms/:code/pause', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can pause the timer.' });
   const { phase, game, index, paused, clockVersion } = req.body ?? {};
-  if(key!==room.host && !captainMayMove(room.mode,room.phase,tvAway(room)))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
+  if(key!==room.host && !captainMayMove(room.mode,room.phase,tvAway(room),tvGone(room)))return res.status(403).json({error:'Only the TV host controls this stage timer.'});
   if (typeof paused !== 'boolean') return res.status(400).json({ error: 'Choose pause or resume.' });
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     if (game !== room.game || phase !== room.phase || index !== room.index || clockVersion !== room.clockVersion) return res.status(409).json({error:'The race has changed.'});
@@ -1671,7 +1718,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   // The captain's phone is the remote control: it moves every step on that the TV can, except the few
   // listed in public/captain-controls.js. Checked after the stale-request guard above, so a tap that
   // arrives just after the game has moved on into one of those steps is ignored, not refused.
-  if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room)))
+  if (key !== room.host && !captainMayMove(room.mode, room.phase, tvAway(room), tvGone(room)))
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
   if (room.phase === 'lobby') {
@@ -2135,7 +2182,7 @@ setInterval(() => {
     if (!room.clients.size && Date.now() - room.updated > 60000) return;
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
-    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '');
+    const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '');
     if (room.presence === presence) return;
     room.presence = presence;
     publish(room, room.mode !== 'bank');
@@ -2200,7 +2247,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   room.clients = new Map();
   room.liveConnections = new Map();
   if (!(room.lastSeen instanceof Map)) room.lastSeen = new Map();
-  for (const key of [...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
+  // The TV too: it brought the room back, and is given the same time to open its live stream again.
+  for (const key of [room.host, ...room.players.keys(), ...room.waiting.keys()]) room.lastSeen.set(key, now + restoreGraceMs);
   room.updated = now;
   room.presence = undefined;
   // Screens ignore an update older than the one they are showing. After a crash the TV's copy can be a few

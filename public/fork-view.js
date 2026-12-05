@@ -72,7 +72,7 @@ export function forkView(state, {host,canControl=host,escape,icons,replayButtons
   // The captain's phone moves the game on wherever the TV can, except the card vote (see captain-controls.js).
   const captain=canControl && !host;
   const captainNext=label=>captain?`<div class="actions fork-captain-next"><button type="button" class="button primary" data-action="advance">${label} ${icons('arrow-right')}</button></div>`:'';
-  const captainNote=captain && tvStepNote('tracks',phase) ? `<p class="captain-tv-step" role="note">${escape(tvStepNote('tracks',phase))}</p>` : '';
+  const captainNote=captain && !state.captainCover && tvStepNote('tracks',phase) ? `<p class="captain-tv-step" role="note">${escape(tvStepNote('tracks',phase))}</p>` : '';
   const progress=building ? `<div class="fork-vote-status" role="status">Votes locked · ${party.submissions} of ${party.responseTarget}. ${host?'Each team decides by majority vote.':''}</div>` : '';
   const leverChoices = judge && party.canJudge ? state.teams.map((team,index)=>
     `<button type="button" class="fork-judge-choice" data-action="fork-judge" data-track="${index}" style="--fork-team:${team.color}">

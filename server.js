@@ -17,6 +17,7 @@ import { isConnected, liveConnection, presentDuringQuestion, responseTarget, spe
 import { boardLengths, boardRoute, boardPath, boardPathChoices, boardFork, boardFinish, boardMappedPosition, boardRequiresChoice, boardStopsAtFork, boardCornerPower, boardPowers, compareBoardTeams } from './public/board-route.js';
 import { teamPlayModes, defaultPlayStyle, defaultTeamCount, validPlayStyle, requiredPlayers, teamAssignments } from './public/team-play.js';
 import { partyModes, startParty, advanceParty, advancePartyWhenReady, expireParty, rescuePotato, submitParty, publicParty, partyWhoIsIn, armBluffUnmask, syncPartyTimer } from './party-games.js';
+import { seatCatchUpArrival } from './catch-up.js';
 import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
@@ -344,6 +345,8 @@ app.use('/api/rooms/:code', (req, res, next) => {
     expireParty(room, publish);
     if (room.phase === 'question' && clockExpired(room)) reveal(room);
     touchPlayer(room, key);
+    // Catch Up: a player asleep when the sides were picked joins one as soon as their phone is back.
+    if (room.mode === 'catchup') seatCatchUpArrival(room, key, publish);
   }
   if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});

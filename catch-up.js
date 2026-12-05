@@ -53,6 +53,34 @@ export function startCatchUp(room, publish) {
   publish(room);
 }
 
+// A seated player whose phone was asleep when the sides were picked joins a side the moment their phone connects
+// (owner, 5 December 2026): the smaller side; if the sides are equal, the side behind on score (rounds won, then
+// right answers); if that is level too, either at random. Called for every request and live stream a room member
+// opens, so the first sign of the phone is enough. Sides never rebalance when someone leaves: a player who drops
+// keeps their place, and the side carries on with whoever is there. Players who joined after the game started
+// are waiting, not seated, and play the next game.
+export function seatCatchUpArrival(room, key, publish) {
+  const party = room.party;
+  if (room.mode !== 'catchup' || party?.type !== 'catchup' || !room.players.has(key)) return false;
+  if (!['catch-ready', 'catch-leg', 'catch-result'].includes(room.phase)) return false;
+  if (party.sides.some(side => side.keys.includes(key))) return false;
+  catchUpSideFor(room, party).keys.push(key);
+  publish(room);
+  return true;
+}
+
+export function catchUpSideFor(room, party) {
+  const members = side => side.keys.filter(other => room.players.has(other)).length;
+  const order = [members, side => party.wins[side.id], side => party.right[side.id]];
+  let candidates = party.sides;
+  for (const measure of order) {
+    const least = Math.min(...candidates.map(measure));
+    candidates = candidates.filter(side => measure(side) === least);
+    if (candidates.length === 1) return candidates[0];
+  }
+  return candidates[randomInt(candidates.length)];
+}
+
 function startLeg(room, publish) {
   room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;

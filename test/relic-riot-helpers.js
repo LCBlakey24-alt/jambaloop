@@ -1,4 +1,4 @@
-// Shared fixtures for the Relic Riot engine tests (rules version original-2026-12-02).
+// Shared fixtures for the Relic Riot engine tests (rules version original-2026-12-05).
 import assert from 'node:assert/strict';
 import {act, cardView, createDeck, createGame, CHARACTERS} from '../relic-riot-game.js';
 

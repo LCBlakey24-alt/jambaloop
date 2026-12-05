@@ -1,4 +1,4 @@
-// Relic Riot, rule by rule (docs/RELIC_RIOT_RULES_2026-12-02.md, rules version original-2026-12-02).
+// Relic Riot, rule by rule (docs/RELIC_RIOT_RULES_2026-12-05.md, rules version original-2026-12-05).
 // Each test names the rule it holds the engine to. Card numbers are read from the published cast,
 // so a re-tuned number changes the card's sentence and this test together, never one without the other.
 import assert from 'node:assert/strict';
@@ -566,8 +566,8 @@ test('whole seeded games at every table from 2 to 12, both modes: every card acc
 });
 
 test('the rules document lists every character, deck and card exactly as the engine plays them', () => {
-  const doc = readFileSync(new URL('../docs/RELIC_RIOT_RULES_2026-12-02.md', import.meta.url), 'utf8');
-  assert.match(doc, /Rules version:\*\* `original-2026-12-02`/);
+  const doc = readFileSync(new URL('../docs/RELIC_RIOT_RULES_2026-12-05.md', import.meta.url), 'utf8');
+  assert.match(doc, /Rules version:\*\* `original-2026-12-05`/);
   const shared = {rattle:'Relic Rattle', jab:'Quick Jab', ward:'Pocket Ward', mend:'Campfire Snack', idea:'Bright Idea', bash:'Shield Bash', swipe:'Cheeky Swipe'};
   for (const item of CHARACTERS) {
     assert.ok(doc.includes(`### ${item.name} — ${item.title}`), `${item.name} has a section`);

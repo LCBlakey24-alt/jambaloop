@@ -1,5 +1,7 @@
 # Relic Riot — original rules and engineering notes
 
+> **Superseded on 5 December 2026** by [the current rules, version `original-2026-12-05`](RELIC_RIOT_RULES_2026-12-05.md): twelve characters in two factions, a pick phase and 2–12 players. This page is kept as the history of the first four-hero version.
+
 **Rules version:** `original-2026-11-30` · **Players:** 2–4 · **Status:** first playable implementation, awaiting human family playtests.
 
 Relic Riot is a light, original fantasy card battle for Jambaloop. The shared TV shows the arena, heroes, health, shield, card counts and played effects. Each player’s phone holds their private hand. There are no quiz questions and no requirement to know a fantasy setting.

@@ -12,7 +12,7 @@ const pick = (state, playerId, characterId, randomInt = random(5)) => {
 };
 
 test('the cast is twelve original characters, six Heroes and six Monsters, each with a 24-card deck of their own', () => {
-  assert.equal(RULES_VERSION, 'original-2026-12-02');
+  assert.equal(RULES_VERSION, 'original-2026-12-05');
   assert.deepEqual([...MODES], ['ffa', 'teams']);
   assert.deepEqual([...SIDES], ['heroes', 'monsters']);
   assert.deepEqual({...PLAYER_LIMITS}, {min:2, max:12});

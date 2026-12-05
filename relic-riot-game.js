@@ -1,10 +1,10 @@
 /**
- * Relic Riot's original, authoritative card-battle rules (rules version original-2026-12-02).
+ * Relic Riot's original, authoritative card-battle rules (rules version original-2026-12-05).
  * Twelve original characters in two factions, each with their own 24-card deck; a free-for-all
  * and a Heroes v Monsters team battle for 2–12 players; a short pick phase before the cards are dealt.
  * Private engine state must never be sent to a browser; use publicView().
  * The room adapter authenticates actors and supplies node:crypto.randomInt.
- * Rules: docs/RELIC_RIOT_RULES_2026-12-02.md. Every name, card and effect here is original Jambaloop work.
+ * Rules: docs/RELIC_RIOT_RULES_2026-12-05.md. Every name, card and effect here is original Jambaloop work.
  */
 
 const TOKEN = /^[A-Za-z0-9._:-]{1,96}$/;
@@ -20,7 +20,7 @@ const OPENING_TURN_LIMIT = 2;
 const UNEVEN = Object.freeze({1:{health:13, shield:0}, 2:{health:6, shield:0}, 3:{health:4, shield:0}, 4:{health:2, shield:0}, 5:{health:1, shield:0}});
 // Going second is a small handicap, so the side (or duellist) that moves second starts with this much shield.
 const SECOND_SHIELD = Object.freeze({2:2, 4:2, 6:2, 8:1, 10:1, 12:0});
-export const RULES_VERSION = 'original-2026-12-02';
+export const RULES_VERSION = 'original-2026-12-05';
 export const MODES = Object.freeze(['ffa', 'teams']);
 export const SIDES = Object.freeze(['heroes', 'monsters']);
 export const PLAYER_LIMITS = Object.freeze({min:2, max:12});

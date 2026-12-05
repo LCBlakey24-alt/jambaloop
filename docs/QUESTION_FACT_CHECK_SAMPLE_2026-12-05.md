@@ -2,6 +2,8 @@
 
 **What this is:** a sample fact-check. It is **not** a full library review.
 
+**Later on 5 December:** a source pass upgraded many of the Wikipedia-only and search-read rows counted below and gave the 12 unsourced rows official sources. The counts in this file are as the sample finished; the current counts are in [QUESTION_SOURCES_2026-12-05.md](QUESTION_SOURCES_2026-12-05.md).
+
 **What it did not do:** it did not move `factsCheckedOn` in `public/content-date.js`. The date stays 27 November 2026. The date only moves when the whole library has been checked and the review is written up as `docs/QUESTION_FACT_CHECK_<date>.md`. This file is deliberately named `_SAMPLE_` so that `test/content-date.test.js` does not treat it as such a review.
 
 **Where the records live:**

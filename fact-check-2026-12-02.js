@@ -16,6 +16,12 @@
 //                        wording of the question itself; no page is needed
 //         'knowledge'  - read and judged correct from general knowledge only;
 //                        NO page was opened, so this is not a source check
+//
+// The 5 December source pass (docs/QUESTION_SOURCES_2026-12-05.md) upgraded
+// rows in place: an upgraded entry carries `checkedOn: '2026-12-05'` and keeps
+// its earlier method and sources under `earlier`. Rows that had no entry before
+// carry the group 'unsourced' (the twelve rows with no recorded source) or
+// 'sources' (weak rows whose named source was opened).
 import checks from './docs/fact-check/checks-2026-12-02.json' with {type: 'json'};
 
 export const factCheckSampleSeed = 20261201;

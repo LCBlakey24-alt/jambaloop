@@ -47,3 +47,18 @@ test('corrections stay applied and removed questions stay removed', () => {
     assert.ok(!ledger.some(row => row.prompt === gone.prompt), `${gone.prompt} is back`);
   }
 });
+
+// The 5 December 2026 source pass (docs/QUESTION_SOURCES_2026-12-05.md).
+test('every live factual row has a recorded source', () => {
+  const unsourced = ledger.filter(row => row.why === 'no-source-added-or-changed-after-library-review').map(row => row.prompt);
+  assert.deepEqual(unsourced, [], 'a factual row was added or changed without a source');
+});
+
+test('an upgraded check keeps its earlier read and was upgraded to an official read', () => {
+  for (const entry of factCheckDecember2.entries.filter(candidate => candidate.earlier)) {
+    assert.equal(entry.checkedOn, '2026-12-05', entry.prompt);
+    assert.ok(['fetched', 'definition'].includes(entry.method), `${entry.prompt} was upgraded to ${entry.method}`);
+    assert.ok(entry.sources.every(url => !isWikipedia(url)), `${entry.prompt} still cites Wikipedia after its upgrade`);
+    assert.ok(entry.note, `${entry.prompt} has no note saying what the page states`);
+  }
+});

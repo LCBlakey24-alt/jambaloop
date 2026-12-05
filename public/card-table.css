@@ -48,3 +48,9 @@
   .ct-tv .ct-replay .button {min-height:44px;padding:8px 12px;font-size:14px;line-height:1.2}
 }
 @media(prefers-reduced-motion:reduce){.ct-stage * {animation:none!important;transition:none!important}}
+/* 5 December 2026 screen review: on a 320px phone the card names in the hand were 8px and the hand's hint and
+   "Then play it or keep it" were 10px. Readable text on a phone starts at 11px. */
+.game.player-only .ct-hand .ct-card-label {font-size:11px;line-height:1.1;overflow-wrap:anywhere}
+.game.player-only .ct-hand-heading small, .game.player-only .ct-phone-actions span {font-size:11px}
+/* The "JUST DRAWN" tab is a short label: 9px, with a little less letter spacing so it still fits the card. */
+.game.player-only .ct-drawn-tag {font-size:9px;letter-spacing:0;white-space:nowrap}

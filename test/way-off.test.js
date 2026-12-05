@@ -48,6 +48,9 @@ test('Way Off: the furthest guess goes out each round until one player is left',
     s = await room.state();
     assert.equal(s.phase, 'question');
     assert.equal((await room.guess(3, 5)).status, 409, 'an eliminated player cannot guess');
+    // Cy's phone is awake (it fetches the round) but Cy never guesses. A phone away for the whole round would have
+    // had one free miss (owner, 5 December 2026); a player who is here does not.
+    assert.equal((await room.state(room.keys[2])).phase, 'question');
     await room.guess(0, 1); await room.guess(1, 900000000);
     s = await room.results();
     assert.deepEqual(s.wayOut.map(row => row.name), ['Cy'], 'not guessing puts you out before the furthest guess');

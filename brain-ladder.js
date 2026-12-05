@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
-import {isConnected} from './room-presence.js';
+import {isConnected,spendFreeMiss,watchQuestionPresence} from './room-presence.js';
 import {brainReplayPuzzles,balancedBrainChoices} from './brain-replay-expansion.js';
 
 // Original, deterministic reasoning puzzles. Every answer is calculated rather
@@ -133,6 +133,7 @@ function startRound(room,publish) {
   room.seen.add(party.question.historyId);
   party.entries=new Map();
   party.outcomes=undefined;
+  watchQuestionPresence(room);
   room.phase='brain-question';
   publish(room);
 }
@@ -150,11 +151,15 @@ function revealBrain(room,publish) {
   for(const key of activeKeys(room)) {
     const player=room.players.get(key),option=party.entries.get(key);
     const correct=party.entries.has(key)&&option===q.correct;
+    // A phone away for the whole puzzle keeps its life the first time in a game (owner, 5 December 2026).
+    const freeMiss=!party.entries.has(key)&&spendFreeMiss(room,key);
     if(correct){
       player.score+=awarded;
       player.wins++;
       player.streak++;
       player.bestStreak=Math.max(player.bestStreak,player.streak);
+    } else if(freeMiss) {
+      player.streak=0;
     } else {
       const next=(party.lives.get(key)||0)-1;
       party.lives.set(key,next);
@@ -164,7 +169,7 @@ function revealBrain(room,publish) {
     }
     party.outcomes.push({id:player.id,name:player.name,correct,
       answered:party.entries.has(key),lives:party.lives.get(key),
-      gained:correct?awarded:0,eliminated:party.lives.get(key)===0});
+      gained:correct?awarded:0,eliminated:party.lives.get(key)===0,...(freeMiss?{freeMiss:true}:{})});
   }
   room.phase='brain-reveal';
   publish(room);

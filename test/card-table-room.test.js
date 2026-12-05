@@ -11,7 +11,8 @@ function fixture(mode, {picking = false} = {}) {
       ['private-player-two',{id:'p2',name:'Sam',score:0}],
     ]), waiting:new Map([['private-waiting',{id:'p3',name:'Next round'}]]),
     lastSeen:new Map([['private-player-one',Date.now()], ['private-player-two',Date.now()]]),
-    liveConnections:new Map(), publications:0};
+    // The TV is connected: only it may pass (the captain covers only a TV that has gone, stuck-rooms-cover.test.js).
+    liveConnections:new Map([['private-tv-key', {destroyed:false, writableEnded:false}]]), publications:0};
   const publish = r => {r.publications++;};
   const options = {trustedRandomInt:() => 0, gameId:`match-${mode}`};
   startCardTable(room, publish, options);

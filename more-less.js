@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto';
-import {isConnected} from './room-presence.js';
+import {isConnected,spendFreeMiss,watchQuestionPresence} from './room-presence.js';
 import {comparisons} from './more-less-bank.js';
 import {questionHistoryId} from './public/question-history.js';
 import {moreLessLevels} from './public/more-less-settings.js';
@@ -22,6 +22,7 @@ export function startMoreLess(room, publish) {
   const options = [...selected.options];
   if (randomInt(2)) options.reverse();
   room.party = {type:'moreless', question:{...selected, options}, votes:new Map()};
+  watchQuestionPresence(room);
   room.phase = 'moreless-vote';
   publish(room);
 }
@@ -54,10 +55,14 @@ export function advanceMoreLess(room, publish) {
       // A shared miss earns a reprieve while scheduled questions remain. This
       // avoids ending a whole match on one difficult opening question, without
       // extending the chosen game length. At the cap the survivors share first.
-      room.moreLessAlive = new Set(survivors.length ? survivors : prior);
+      // A player whose phone was away for the whole round, with no vote, stays in the first time in a game
+      // (owner, 5 December 2026). Only asked when somebody was right: a shared miss keeps everyone in anyway.
+      const spared = survivors.length ? prior.filter(key => room.players.has(key) && !party.votes.has(key) && spendFreeMiss(room, key)) : [];
+      party.freeMisses = spared.map(key => room.players.get(key).id);
+      room.moreLessAlive = new Set(survivors.length ? [...survivors, ...spared] : prior);
       party.reprieve = survivors.length === 0 && room.index + 1 < room.count;
       party.sharedFinish = room.moreLessAlive.size > 1 && room.index + 1 >= room.count;
-      party.lastRound = survivors.length === 1 || party.sharedFinish;
+      party.lastRound = room.moreLessAlive.size === 1 || party.sharedFinish;
     }
     room.phase = 'moreless-reveal';
   } else if (room.phase === 'moreless-reveal') {
@@ -98,6 +103,8 @@ export function publicMoreLess(room,key) {
     count:party.votes.size, target:responseTarget(room), style:room.moreLessStyle,
     ...(revealed ? {correct:party.correct, counts:party.counts, values:party.question.options.map(option=>option.value),
       unit:party.question.unit,source:party.question.source,lastRound:party.lastRound,
-      reprieve:party.reprieve,sharedFinish:party.sharedFinish} : {})
+      reprieve:party.reprieve,sharedFinish:party.sharedFinish,
+      freeMiss:party.freeMisses?.includes(room.players.get(key)?.id) || undefined,
+      freeMisses:room.players.get(key) ? undefined : party.freeMisses?.map(id=>[...room.players.values()].find(player=>player.id===id)?.name).filter(Boolean)} : {})
   };
 }

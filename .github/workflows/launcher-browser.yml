@@ -42,6 +42,9 @@ on:
       - 'public/card-table*'
       - 'public/card-table/**'
       - 'scripts/card-table-browser.mjs'
+      - 'public/captain-cover-view.js'
+      - 'public/stuck-rooms.css'
+      - 'scripts/stuck-rooms-browser.mjs'
       - 'room-handover.js'
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
@@ -273,7 +276,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation
+            suites: card-table bank bank-presentation stuck-rooms
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

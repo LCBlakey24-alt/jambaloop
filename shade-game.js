@@ -9,7 +9,7 @@
 // target goes only to the clue-giver's phone until the reveal. Guesses are
 // public as they land, like pieces placed on a shared board.
 import { randomInt } from 'node:crypto';
-import { connectedPlayers } from './room-presence.js';
+import { connectedPlayers, holdUnlessReady } from './room-presence.js';
 import { stopDeadline } from './room-clock.js';
 import { SHADE_COLUMNS, SHADE_ROWS, shadeDistance, shadePoints, validSquare } from './public/shade-grid.js';
 
@@ -25,6 +25,12 @@ function shuffle(values) {
 
 const guessers = (room, party) => connectedPlayers(room).filter(key => key !== party.giver && party.seats.includes(key));
 const placed = (party, key) => party.guesses.get(key) ?? [];
+
+// Is the room ready for another round? A clue-giver still due who is here, and at least two seated players here.
+function canContinue(room, party) {
+  const here = connectedPlayers(room);
+  return party.order.some(key => here.includes(key)) && here.filter(key => party.seats.includes(key)).length >= 2;
+}
 
 function startRound(room, publish) {
   const party = room.party;
@@ -98,7 +104,14 @@ export function advanceShade(room, publish) {
   else if (room.phase === 'shade-clue2') room.phase = 'shade-clue3';
   else if (room.phase === 'shade-clue3') { score(room); room.phase = 'shade-reveal'; }
   else if (room.phase === 'shade-reveal') {
-    if (room.index + 1 < room.count && party.order.length) { room.index++; return startRound(room, publish); }
+    if (room.index + 1 < room.count && party.order.length) {
+      // A sleeping last clue-giver, or too few phones, no longer ends the match at once (owner, 5 December 2026).
+      // The first Next holds and says why; phones that come back let the next round start; a deliberate second
+      // press, three or more seconds later, ends the match, as in Hot Potato, Spot the Bluff and Sketch Sprint.
+      if (holdUnlessReady(party, canContinue(room, party))) { publish(room); return; }
+      room.index++;
+      return startRound(room, publish);
+    }
     room.phase = 'finished';
   } else return;
   publish(room);
@@ -126,6 +139,11 @@ export function submitShade(room, key, data, publish) {
   return [204];
 }
 
+function waitingFor(room, party) {
+  const giver = party.order.map(key => room.players.get(key)).find(Boolean);
+  return { giver: giver?.name, connected: connectedPlayers(room).filter(key => party.seats.includes(key)).length };
+}
+
 export function publicShade(room, key) {
   const party = room.party;
   if (!party || party.type !== 'shade') return undefined;
@@ -147,6 +165,8 @@ export function publicShade(room, key) {
     submissions: guessing ? active.filter(other => placed(party, other).length >= allowance[room.phase]).length : undefined,
     responseTarget: guessing ? active.length : undefined,
     result: revealed ? party.result : undefined,
+    // Only while the hold is on and the room is still not ready: who the next round is waiting for.
+    waitingFor: room.phase === 'shade-reveal' && party.shortSince !== undefined && !canContinue(room, party) ? waitingFor(room, party) : undefined,
     earned: room.phase === 'finished' ? party.earned.get(key) ?? 0 : undefined,
   };
 }

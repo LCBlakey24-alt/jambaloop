@@ -83,8 +83,9 @@ test('Knockout runs six levels and never stops at a tie', async () => {
       assert.equal(question.level, Math.floor(index / 2) + 1, 'a new level every block of questions');
       assert.equal(question.decider, undefined);
       if (index === 2) assert.equal(reactionForKnockout({ ...question, lockIns: [] }), 'levelup');
-      // Cy drops out over the first three questions; Ada and Bo are always right.
-      await room.answer(0, 0); await room.answer(1, 0);
+      // Cy drops out over the first three questions with wrong answers (a phone that sent nothing would have a
+      // free miss, 5 December 2026); Ada and Bo are always right.
+      await room.answer(0, 0); await room.answer(1, 0); if (index < 3) await room.answer(2, 1);
       await room.advance();
       const revealed = await room.state();
       assert.equal(revealed.lastTurn, false, 'two players standing: never the last turn');

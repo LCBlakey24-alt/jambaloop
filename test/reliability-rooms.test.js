@@ -190,7 +190,7 @@ test('a restart at the results and again between playlist games keeps standings,
   // A late double press on "next game": the playlist moves on once.
   const next = { game: after.game, version: after.night.version };
   const presses = await Promise.all([one.next.call(room.path + '/playlist/next', morgan, next), one.next.call(room.path + '/playlist/next', room.host, next)]);
-  assert.deepEqual(presses.map(press => press.status).sort(), [204, 409]);
+  assert.deepEqual(presses.map(press => press.status), [204, 204], 'the second press is ignored');
   after = await view(one.next, room);
   assert.equal(after.mode, 'bank');
   assert.equal(after.phase, 'lobby');
@@ -272,9 +272,10 @@ test('the captain going away never blocks the TV, and the role stays with them u
   assert.equal(back.phase, 'reveal');
   assert.equal((await advance(server, room, morgan)).status, 204);
   assert.equal((await view(server, room)).index, 1);
-  // The TV can only hand the role on from a lobby.
+  // Since 5 December 2026 the TV can hand the role on at any time, not only from a lobby (stuck-rooms-captain.test.js).
   const joId = (await view(server, room, jo)).player.id;
-  assert.equal((await server.call(room.path + '/captain', room.host, { player: joId, game: state.game })).status, 409);
+  assert.equal((await server.call(room.path + '/captain', room.host, { player: joId, game: state.game })).status, 204);
+  assert.equal((await view(server, room, jo)).isCaptain, true);
 });
 
 test('a second TV page, a TV refresh and a TV that closes for good', async t => {
@@ -354,7 +355,7 @@ test('late joiners, double presses and stale presses around a game', async t => 
   assert.equal((await view(server, room, later)).phase, 'waiting');
   const again = { game: finished.game, sameGame: true };
   const rematch = await Promise.all([server.call(room.path + '/rematch', morgan, again), server.call(room.path + '/rematch', room.host, again)]);
-  assert.deepEqual(rematch.map(press => press.status).sort(), [204, 409]);
+  assert.deepEqual(rematch.map(press => press.status), [204, 204], 'the second press is ignored, not an error');
   state = await view(server, room);
   assert.equal(state.game, finished.game + 1, 'one new game, not two');
   assert.equal(state.phase, 'lobby');

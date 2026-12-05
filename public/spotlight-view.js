@@ -84,6 +84,11 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     castDesk('Expert',party.expert,{active:phase==='spotlight-expert',own:!host&&party.expertTurn,escape})+'</div>';
   let controls='';
   let content='';
+  // A contestant whose phone was away has their turn skipped by itself, with no score change (5 December 2026).
+  const skippedMe=!host&&party.skipped?.some(row=>row.id===state.player?.id);
+  const skipNote=party.skipped?.length&&!revealed?'<p class="away-skip-note" role="status"><strong>'+(skippedMe?'Your turn was skipped':'Away — turn skipped')+'</strong>'+
+    (skippedMe?'Your phone was away, so your turn passed with no change to the scores. You are back in the rotation.'
+      :escape(party.skipped.map(row=>row.name).join(', '))+(party.skipped.length===1?' was':' were')+' away, so the turn passed with no change to the scores.')+'</p>':'';
   if(finished) {
     const ranks=state.players??[];
     const top=ranks[0]?.score??0;
@@ -100,7 +105,7 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     const cue=myTurn?'You have the final say after your expert gives advice.':'The wheel picks a topic and an expert to advise '+contestant+'.';
     content='<div class="spotlight-up-next"><div class="spotlight-billing">'+
       '<span class="spotlight-final-kicker">'+(myTurn?'YOUR TURN AS CONTESTANT':'NEXT IN THE SPOTLIGHT')+'</span>'+
-      '<h1>'+escape(contestant)+'</h1><p>'+escape(cue)+'</p></div></div>';
+      '<h1>'+escape(contestant)+'</h1><p>'+escape(cue)+'</p></div>'+skipNote+'</div>';
     controls=canControl?'<button class="button primary spotlight-primary" data-action="advance">Spin for an expert '+icons('aperture')+'</button>':'';
   } else {
     const status=phase==='spotlight-expert'

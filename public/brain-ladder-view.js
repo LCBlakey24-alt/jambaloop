@@ -1,3 +1,4 @@
+import {freeMissTvNote} from './free-miss-view.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
 import { face } from './player-face.js';
@@ -39,6 +40,7 @@ export function ownVerdict(party,player) {
   const outcome=party.outcomes?.find(result=>result.id===player?.id);
   if(!outcome)return '<div class="brain-verdict is-watching" role="status"><strong>You’re watching this climb</strong><span>You can still see every puzzle and solution.</span></div>';
   if(outcome.correct)return '<div class="brain-verdict is-right" role="status"><strong>✓ Right! +'+outcome.gained+' points</strong><span>'+hearts(outcome.lives)+' still climbing</span></div>';
+  if(outcome.freeMiss)return '<div class="brain-verdict is-watching" role="status"><strong>Away — free miss used</strong><span>Your phone was away for the whole puzzle, so you kept your lives. From now on a miss counts as usual.</span></div>';
   const miss=outcome.answered?'Not this time':'No answer in time';
   if(outcome.eliminated)return '<div class="brain-verdict is-out" role="status"><strong>✗ '+miss+': you’re out</strong><span>Watch the rest of the climb from here.</span></div>';
   return '<div class="brain-verdict is-wrong" role="status"><strong>✗ '+miss+': you lost a life</strong><span>'+hearts(outcome.lives)+' one life left</span></div>';
@@ -82,7 +84,8 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
     // The room's tally is for the TV; a phone shows that player's own result instead.
     const outcomes=reveal?(host?'<div class="brain-outcomes"><b>'+party.remaining+' still climbing</b>'+
       '<span>'+party.outcomes.filter(result=>result.correct).length+' correct answers · '+
-      party.outcomes.filter(result=>result.eliminated).length+' eliminated this step</span></div>':ownVerdict(party,state.player)):'';
+      party.outcomes.filter(result=>result.eliminated).length+' eliminated this step</span></div>'+
+      freeMissTvNote(party.outcomes.filter(result=>result.freeMiss).map(result=>result.name),escape):ownVerdict(party,state.player)):'';
     const micro=host?(reveal?'ANSWER REVEALED':'YOUR NEXT CHALLENGE'):(reveal?'ANSWER REVEALED':livesLabel(party.ownLives));
     const prompt=reveal&&!host?
       '<details class="brain-review"><summary>Review the puzzle</summary><p>'+escape(question.prompt)+'</p></details>':

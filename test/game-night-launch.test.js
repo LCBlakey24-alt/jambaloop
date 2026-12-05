@@ -104,7 +104,7 @@ for (const [index, mode] of releasedGameIds.entries()) {
     const handoff = { game: finished.game, version: finished.night.version };
     await request(room.path + '/playlist/next', room.guest, handoff, 403);
     await request(room.path + '/playlist/next', key, handoff, 204);
-    await request(room.path + '/playlist/next', key, handoff, 409);
+    await request(room.path + '/playlist/next', key, handoff, 204); // a double press is ignored
     const next = await room.state();
     assert.equal(next.mode, mode);
     assert.equal(next.game, finished.game + 1);

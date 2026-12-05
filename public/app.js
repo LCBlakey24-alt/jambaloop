@@ -1,5 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
+import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
@@ -39,7 +40,7 @@ import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './n
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { face, setRoster } from './player-face.js';
-import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
+import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
@@ -64,6 +65,8 @@ import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from 
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
 import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
+import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
+import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
 import {teamPlayModes, defaultPlayStyle} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
@@ -146,6 +149,15 @@ let bankActionNumber = 0;
 let tableSending;
 let tableNotice;
 let tableSelection;
+// The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
+let coverConfirm;
+// The TV's room tools panel (captain and end game) is open; the new-captain notice this phone has dismissed.
+let roomToolsOpen = false;
+let captainNoticeSeen;
+// End game early: the first tap asks again on the same panel, for this game only.
+let endConfirm;
+const endConfirming = s => endConfirm?.session === session && endConfirm.game === s.game;
+const captainNoticeKey = s => s.code + '/' + s.captainNotice?.version;
 const tableActionIsPending = s => Boolean(tableSending && tableSending.session === session
   && tableSending.game === s.game && tableSending.gameId === s.cardTable?.gameId
   && tableSending.turnId === s.cardTable?.turnId && tableSending.revision === s.cardTable?.revision);
@@ -231,6 +243,32 @@ const carouselScreen = matchMedia('(min-width: 1000px) and (min-height: 600px)')
 let homeTab = 'games';
 let tvFocus = false;
 let partyReply = '';
+// An unsent reply survives a reload (owner, 5 December 2026). The phone keeps its half-typed reply in this tab's
+// sessionStorage, keyed by room, round and prompt, and nowhere else: it is never sent until the player sends it.
+// It is cleared when sent and whenever the round or prompt is no longer the one it was typed for. Storage can be
+// blocked or full: every access is guarded, and without it the reply simply lives in memory as before.
+const replyDraftStore = 'jambaloop-reply-draft';
+function keepReplyDraft(s, text) {
+  const key = session && !session.host ? replyDraftKey(session.code, s) : undefined;
+  if (!key) return;
+  if (!text) { dropReplyDraft(); return; }
+  try { sessionStorage.setItem(replyDraftStore, JSON.stringify({ key, text })); } catch { /* Blocked or full: memory only. */ }
+}
+function dropReplyDraft() {
+  try { sessionStorage.removeItem(replyDraftStore); } catch { /* Nothing was kept. */ }
+}
+// Called with every room update on a phone: bring back a reply typed before a reload, or drop one that no
+// longer belongs to this round and prompt (or has been sent).
+function syncReplyDraft(s) {
+  if (!session || session.host) return;
+  const key = replyDraftKey(session.code, s);
+  if (!key || s.party.wrote || s.party.answered) { dropReplyDraft(); return; }
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(replyDraftStore) ?? 'null'); } catch { return; }
+  if (!saved) return;
+  if (saved.key !== key || typeof saved.text !== 'string') { dropReplyDraft(); return; }
+  if (!partyReply) partyReply = saved.text.slice(0, 100);
+}
 let joinAvatar;
 // The running QR scan, if any.
 let stopScan;
@@ -1146,7 +1184,7 @@ document.addEventListener('submit', async event => {
   }
   if (form.id === 'bluff-form') {
     event.preventDefault();
-    await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'));
+    if (await sendParty({ action: 'write', text: form.elements.reply.value }, form.querySelector('button'))) dropReplyDraft();
     return;
   }
   if (form.id === 'captain-form') {
@@ -1382,7 +1420,7 @@ function render(s) {
   const won = s.answerCorrect ?? Boolean(s.earned);
   const canControl = host || s.isCaptain;
   const controllerOnly = !host && s.phoneView === 'answers';
-  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
+  const canPause = canControl && (host||captainMayMove(s.mode,s.phase,s.tvAway,s.tvGone)) && ((s.ends && (['question', 'party-potato'].includes(s.phase)||phaseTimerField(s.mode,s.phase))) || (s.mode === 'quizrace' && ['race','race-countdown'].includes(s.phase)));
   // A phone shows "Pause" beside the captain's main button; the TV keeps "Pause timer".
   const pauseButton = canPause ? `<button class="button outline small" data-action="clock">
     ${icons('pause')} <span>Pause<span class="pause-timer-word"> timer</span></span></button>` : '';
@@ -1426,6 +1464,7 @@ function render(s) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
     body = partyView(s, { host, canControl: canControl && !heldForTv, escape, icons, reply: partyReply, pauseButton: heldForTv ? '' : pauseButton })
+      + typingProgress(s, host)
       + (heldForTv ? `<p class="captain-tv-step" role="note">${escape(tvStepNote(s.mode, s.phase))}</p>` : '');
     const phaseTimer=phaseTimerField(s.mode,s.phase);
     if(phaseTimer && s.mode!=='bloodmoon' && !s.pausedAt && (!body.includes('id="timer"')||pauseButton)){
@@ -1494,7 +1533,7 @@ function render(s) {
       ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
       ${canControl ? '' : '<p class="status">Stay here if the captain or host starts a rematch.</p>'}</div>`;
   } else if(isEstimateShow(s.mode) && s.phase==='reveal' && s.estimateReveal){
-    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
+    body=`<div class="game-panel so-close-broadcast"><div class="eyebrow">ROUND ${s.index+1}${s.mode==='wayoff'?` · ${s.stillIn} STILL IN`:` OF ${s.total}`} ${questionLevelBadge(s.question.difficulty)}</div><p class="so-close-reveal-prompt">${controllerOnly?'Round results':escape(s.question.prompt)}</p>${s.wayOut?`<div class="way-out" role="status">${s.wayOut.length?`<strong>WAY OFF!</strong> ${s.wayOut.map(row=>`<span class="way-out-player">${avatarView(row,escape)}${escape(row.name)}</span>`).join('')} ${s.wayOut.length===1?'is':'are'} out.${!host&&s.out?' That includes you.':''}`:`<strong>NOBODY IS OUT</strong> ${s.wayLevel?'Every guess was equally far.':'Not enough guesses to cut anyone.'}`}</div>`:''}${host?freeMissTvNote(s.freeMisses?.map(row=>row.name),escape):s.freeMiss?freeMissPhoneNote():''}<div id="so-close-frame" aria-live="polite"></div>${canControl?`<div class="actions so-close-reveal-actions"><button class="button outline" data-action="estimate-reveal-skip">Skip to results</button><button class="button primary" data-action="advance" hidden>${nextQuestionLabel(s)} ${icons('arrow-right')}</button></div>`:''}</div>`;
   } else if (host && s.privateQuestions) {
     const revealed = s.phase === 'reveal';
     timer = !revealed && s.ends ? '<div class="tv-clock"><span class="timer" id="timer"></span><small>TIME LEFT</small></div>' : '';
@@ -1528,11 +1567,12 @@ function render(s) {
         : '<span class="player-timer" aria-label="Time remaining"><span class="player-timer-label">TIME LEFT</span><span class="timer" id="timer"></span></span>'
       : '';
     const knockoutNote = s.knockoutNote === 'spared' ? 'That would have knocked everyone out, so nobody is out.' : s.knockoutNote === 'noguess' ? 'Nobody guessed. The decider is played again.' : '';
-    const lifeInfo = knockout ? `${s.decider ? '<p class="knockout-decider" role="status"><strong>THE DECIDER</strong> Closest guess wins the game</p>' : ''}${knockoutNote ? `<p class="knockout-decider is-note" role="status">${knockoutNote}</p>` : ''}${host && s.deciderBoard?.length ? `<ol class="decider-board" aria-label="The finalists' guesses, furthest first">${s.deciderBoard.map((row, place) => `<li style="--place:${place}"${row.winner ? ' data-winner' : ''}>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>${formatNumber(row.guess)}</b><small>${row.gap === 0 ? 'exactly right' : 'off by ' + formatNumber(row.gap)}${row.winner ? ' · WINNER' : ''}</small></li>`).join('')}</ol>` : ''}<p class="life-info">${host ? s.remaining + ' still in' : phoneHearts(s) + (s.knockedOut ? 'Knocked out!' : eliminated ? 'Out of lives · Spectating' : lifeLabel(s.player.lives) + ' left')}</p>` : '';
+    const lifeInfo = knockout ? `${s.decider ? '<p class="knockout-decider" role="status"><strong>THE DECIDER</strong> Closest guess wins the game</p>' : ''}${knockoutNote ? `<p class="knockout-decider is-note" role="status">${knockoutNote}</p>` : ''}${revealed ? host ? freeMissTvNote(s.freeMisses?.map(row => row.name), escape) : s.freeMiss ? freeMissPhoneNote() : '' : ''}${host && s.deciderBoard?.length ? `<ol class="decider-board" aria-label="The finalists' guesses, furthest first">${s.deciderBoard.map((row, place) => `<li style="--place:${place}"${row.winner ? ' data-winner' : ''}>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>${formatNumber(row.guess)}</b><small>${row.gap === 0 ? 'exactly right' : 'off by ' + formatNumber(row.gap)}${row.winner ? ' · WINNER' : ''}</small></li>`).join('')}</ol>` : ''}<p class="life-info">${host ? s.remaining + ' still in' : phoneHearts(s) + (s.knockedOut ? 'Knocked out!' : eliminated ? 'Out of lives · Spectating' : lifeLabel(s.player.lives) + ' left')}</p>` : '';
     const openEstimate = isEstimateShow(s.mode) && !revealed && !locked && !sending && !eliminated;
     const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? 'Answer locked in. Waiting for the reveal…' : sending ? 'Sending your answer…' : s.ends ? 'Tap your answer before time runs out.' : 'Choose an answer to lock it in.';
     const revealStatus = won ? (question.type === 'estimate' ? 'Closest guess!' : 'Correct!')
         + (showLiveScores && s.earned ? ` +${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : '')
+      : s.freeMiss ? 'Away — free miss used. Nothing lost this time.'
       : knockout ? eliminated ? 'You’re out of lives.' : 'You lost a life.'
       : locked ? question.type === 'estimate' ? 'Another guess was closer.' : 'Incorrect.' : 'Question closed.';
     const response = host && !revealed
@@ -1655,6 +1695,7 @@ function render(s) {
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
+    ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
     ${host && s.mode !== 'bank' && !cardTableModes.includes(s.mode) && soundEnabled && (canReadAloud() || s.mode === 'debate') ? `<button class="button outline small" data-action="read-aloud" aria-pressed="${readQuestions}" title="${canReadAloud() ? 'Read the public question or debate choices on this TV' : 'Play recorded debate questions on this TV where available'}">${icons(readQuestions ? 'message-square-text' : 'message-square-off')} <span>Read questions ${readQuestions ? 'on' : 'off'}</span></button>` : ''}
     ${host && window.AudioContext ? `<button class="button outline small" data-action="sound" aria-pressed="${soundEnabled}" aria-label="Sound ${soundEnabled ? 'on' : 'off'}">${icons(soundEnabled ? 'volume-2' : 'volume-x')} <span>Sound ${soundEnabled ? 'on' : 'off'}</span></button>` : ''}
@@ -1665,7 +1706,9 @@ function render(s) {
     ${host && !['lobby', 'finished'].includes(s.phase) ? '<p class="stage-presence" id="stage-presence"></p>' : ''}
     ${(host || s.isCaptain) && !['lobby', 'finished', 'waiting'].includes(s.phase) && s.night.queue.length ? `<p class="live-lineup">Up next <strong>${modeName(s.night.queue[0]) || 'Unavailable game'}</strong>
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
-    ${body}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
+    ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {
@@ -1987,6 +2030,7 @@ function receive(next, current) {
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
+  syncReplyDraft(next);
   // A game chosen from the lobby carousel: the TV introduces it out loud.
   const introduce = current.host && state?.phase === 'lobby' && state.picker && !next.picker && next.phase === 'lobby';
   const browsed = Boolean(state?.picker && next.picker && state.picker.mode !== next.picker.mode);
@@ -2009,6 +2053,11 @@ function receive(next, current) {
   if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
+  // The room is back after a "not found": the saved seat is an ordinary recent room again.
+  if (!current.host && next.player && current.missingSince !== undefined) {
+    delete current.missingSince;
+    rememberPlayer({ ...current, missingSince: undefined });
+  }
   if (!current.host && next.player && (current.name !== next.player.name || current.mode !== next.mode)) {
     Object.assign(current, { name: next.player.name, mode: next.mode });
     rememberPlayer(current);
@@ -2023,7 +2072,8 @@ function receive(next, current) {
   if(next.mode==='sketch'&&raceStable.party){
     raceStable.party={...raceStable.party,strokes:undefined};
   }
-  const nextSignature = JSON.stringify({ ...raceStable, raceSignature, lobbyStatus,
+  // A phone that may be typing a reply is not redrawn when someone else replies (typing-progress.js).
+  const nextSignature = JSON.stringify({ ...withoutReplyCounts(raceStable, current.host), raceSignature, lobbyStatus,
     prediction: next.phase === 'ready' && current.host ? undefined : next.prediction });
   if (signature !== nextSignature) {
     signature = nextSignature;
@@ -2056,6 +2106,7 @@ function receive(next, current) {
     responseProgress.value = next.answered;
   }
   updatePresence(next);
+  updateTypingProgress(app, next, current.host);
   if(next.mode==='sketch')paintSketchBoard(next.party);
   updateTimer();
 }
@@ -2422,7 +2473,8 @@ function connectionError(error, current) {
     return;
   }
   if ([403, 404].includes(error.status)) {
-    if (!current.host) forgetPlayer(current.code);
+    // Room not found: keep the saved seat for the TV's 20-minute restore window. A refused key is forgotten.
+    if (!current.host) error.status === 404 ? keepPlayerAfterMissing(current.code) : forgetPlayer(current.code);
     leave();
     openDialog(current.host ? 'host' : 'join', current.code);
     content.querySelector('.error').textContent = error.message;
@@ -2586,7 +2638,7 @@ function setEditorNumber(editor, value) {
 }
 
 document.addEventListener('input', event => {
-  if (event.target.matches('#bluff-form textarea')) partyReply = event.target.value;
+  if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {
     renderCategories();
     return;
@@ -2788,6 +2840,29 @@ async function sendCardTable(button) {
   }
 }
 
+// The captain's covered pass (Bank, Relic Riot, Colour Circuit), confirmed on the cover panel. It is the TV's
+// own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
+// on is refused, and a retried one does nothing more.
+function coverToken(s) {
+  const table = s?.bank ?? s?.cardTable;
+  return [s?.game, s?.captainCover?.kind, table?.gameId, table?.turnId, table?.revision].join('/');
+}
+
+async function sendCoverPass(current) {
+  const cover = state?.captainCover;
+  const table = state?.bank ?? state?.cardTable;
+  if (!cover?.confirm || !table || coverConfirm?.session !== current || coverConfirm.token !== coverToken(state)) return;
+  coverConfirm = undefined;
+  const command = { game: state.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision,
+    actionId: globalThis.crypto?.randomUUID?.() ?? 'cover-' + Date.now().toString(36) + '-' + (++bankActionNumber), confirm: true,
+    ...(cover.kind === 'card-pass' ? { type: 'pass' } : {}) };
+  try {
+    await api('/' + current.code + (cover.kind === 'bank-pass' ? '/bank-pass' : '/card-table-pass'), command, current.key);
+  } finally {
+    if (session === current) await refresh();
+  }
+}
+
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
@@ -2838,6 +2913,7 @@ async function sendParty(data, button) {
   try {
     await api('/' + activeSession.code + '/party', { ...data, index, game }, activeSession.key);
     if (session === activeSession) await refresh();
+    return true;
   } catch (error) {
     if (session === activeSession) {
       // The room may rerender when refreshed, so show the original server
@@ -3406,6 +3482,37 @@ document.addEventListener('click', async event => {
     } else if (action === 'choose-game') {
       // Back to the carousel with the same group; the scores of the night carry on.
       await api('/' + current.code + '/rematch', { game: state.game, sameGame: true, picker: true });
+      await refresh();
+    } else if (action === 'remove-seat') {
+      if (state.phase !== 'lobby') return;
+      await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
+      await refresh();
+    } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
+      endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;
+      render(state);
+      app.querySelector(endConfirm ? '[data-action="end-game-cancel"]' : '[data-action="end-game-ask"]')?.focus({ preventScroll: true });
+    } else if (action === 'end-game-confirm') {
+      if (!endConfirming(state)) return;
+      const game = state.game;
+      endConfirm = undefined;
+      roomToolsOpen = false;
+      await api('/' + current.code + '/end-game', { game, confirm: true });
+      await refresh();
+    } else if (action === 'room-tools') {
+      roomToolsOpen = !roomToolsOpen;
+      render(state);
+      app.querySelector(roomToolsOpen ? '.room-tools select, .room-tools button' : '[data-action="room-tools"]')?.focus({ preventScroll: true });
+    } else if (action === 'captain-notice-ok') {
+      captainNoticeSeen = captainNoticeKey(state);
+      render(state);
+    } else if (action === 'cover-ask' || action === 'cover-cancel') {
+      coverConfirm = action === 'cover-ask' && state.captainCover?.confirm ? { session: current, token: coverToken(state) } : undefined;
+      render(state);
+    } else if (action === 'cover-confirm') {
+      await sendCoverPass(current);
+    } else if (action === 'cover-grid-skip') {
+      if (state.party?.type === 'gridgambit' && state.captainCover?.kind === 'grid-skip')
+        await api('/' + current.code + '/party', { action: 'skip', game: state.game, index: state.index, turn: state.party.turn, tile: state.party.selected?.id, confirm: false });
       await refresh();
     } else if (action === 'potato-rescue') {
       await api('/' + current.code + '/potato-rescue', { game: state.game, step: state.party.step });

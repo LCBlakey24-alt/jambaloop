@@ -327,7 +327,8 @@ for (const mode of tables) {
     await until(() => again.lines.length > 0, 'the refreshed TV to be sent the table');
     assert.equal(tableOf(again.lines[0]).revision, before.revision + 1);
     assertPrivate(room, again.lines[0]);
-    // With the TV gone, the captain still cannot end another player's turn.
+    // Just after the TV has gone (inside its own reconnect grace) the captain still cannot end another player's turn;
+    // only once the TV has been gone past the grace may the captain cover the pass (test/stuck-rooms-cover.test.js).
     again.close();
     assert.equal((await pass(room, room.captain)).status, 403, mode + ': the pass stays with the TV');
   });

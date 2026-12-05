@@ -208,3 +208,8 @@ body.marble-game:has(main[data-phase="finished"]) {
   .marble-game .intro { min-height:280px; padding:22px; }
   .marble-game .intro h1 { font-size:3.4rem; }
 }
+/* Stuck rooms (5 December 2026): "End race early" is a spare exit (every race finishes on its own), so on a
+   short phone it gives way to the race controls rather than pushing them off the screen. */
+@media (max-height:639px) {
+  .marble-game main[data-phase="racing"] #exit { display:none; }
+}

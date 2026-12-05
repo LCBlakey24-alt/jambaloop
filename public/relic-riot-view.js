@@ -101,35 +101,47 @@ function tvArena(table, escape) {
   </div>`;
 }
 
+// A tile shows who has asked for the character. Wishes may clash and the deal settles them, so a tile never locks.
 function pickTile(table, item, escape, {phone, pending, mine}) {
-  const owner = table.players.find(player => player.id === item.takenBy);
-  const own = mine && item.takenBy === mine;
+  const wanters = (item.wantedBy ?? []).map(id => table.players.find(player => player.id === id)).filter(Boolean);
+  const own = Boolean(mine) && table.pickedId === item.id;
+  const others = wanters.filter(player => player.id !== mine).map(player => player.name);
+  const last = phone && table.lastCharacterId === item.id;
+  const label = own ? (others.length ? `YOU + ${others.join(', ')}` : 'YOUR PICK') : others.join(' + ') || (last ? 'LAST TIME' : '');
+  const clash = wanters.length > 1;
+  const classes = `rr-pick${own ? ' is-mine' : ''}${wanters.length ? ' is-taken' : ''}${clash ? ' is-clash' : ''}${last ? ' is-last' : ''}`;
   const body = `${portrait(item, escape, phone ? 44 : 84)}<span class="rr-pick-copy"><strong>${escape(item.name)}</strong><small>${escape(item.title)} · ${escape(item.style)}</small></span>
-    <span class="rr-pick-owner">${own ? 'YOURS' : owner ? escape(owner.name) : phone && !item.available ? 'Side full' : ''}</span>`;
-  return phone ? `<button type="button" class="rr-pick${own ? ' is-mine' : ''}${owner && !own ? ' is-taken' : ''}" data-action="table-pick" data-character-id="${escape(item.id)}" style="--rr-colour:${colourOf(item)}" aria-pressed="${own}"${pending || (!item.available && !own) ? ' disabled' : ''}>${body}</button>`
-    : `<article class="rr-pick${owner ? ' is-taken' : ''}" style="--rr-colour:${colourOf(item)}">${body}</article>`;
+    <span class="rr-pick-owner">${escape(label)}</span>`;
+  return phone ? `<button type="button" class="${classes}" data-action="table-pick" data-character-id="${escape(item.id)}" style="--rr-colour:${colourOf(item)}" aria-pressed="${own}"${pending ? ' disabled' : ''}>${body}</button>`
+    : `<article class="${classes}" style="--rr-colour:${colourOf(item)}">${body}</article>`;
 }
 
 function pickView(state, {host, escape, pending}) {
   const table = state.cardTable, mine = state.player?.id;
-  const chosen = table.players.filter(player => player.heroId).length;
-  const waiting = table.players.filter(player => !player.heroId);
+  const chosen = table.players.filter(player => player.ready).length;
+  const waiting = table.players.filter(player => !player.ready);
   const teams = table.battle === 'teams';
   const half = Math.ceil(table.players.length / 2);
+  const sideOf = id => table.characters.find(item => item.id === id)?.side;
   const group = side => {
-    const picked = table.players.filter(player => player.side === side).length;
-    return `<section class="rr-pick-side rr-side-${side}"><h2>${sideName(side)}${teams ? ` <small>${picked} of ${half} places taken</small>` : ''}</h2>
+    const asked = table.players.filter(player => sideOf(player.wantId) === side).length;
+    return `<section class="rr-pick-side rr-side-${side}"><h2>${sideName(side)}${teams ? ` <small>${asked} asked · ${half} places</small>` : ''}</h2>
       <div class="rr-pick-grid">${table.characters.filter(item => item.side === side).map(item => pickTile(table, item, escape, {phone:!host, pending, mine})).join('')}</div></section>`;
   };
   const own = table.characters.find(item => item.id === table.pickedId);
+  const surprised = !host && Boolean(table.pickReady) && !own;
   const deal = table.canDeal ? `<button type="button" class="rr-deal" data-action="table-deal"${pending ? ' disabled' : ''}>${chosen ? 'Deal the rest at random' : 'Deal everyone at random'}</button>` : '';
+  const surprise = host ? '' : `<button type="button" class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="${surprised}"${pending ? ' disabled' : ''}>${surprised ? '✓ Surprise me' : 'Surprise me'}</button>`;
   const status = `${chosen} of ${table.players.length} have chosen${waiting.length && waiting.length <= 4 ? ` · waiting for ${waiting.map(player => player.name).join(', ')}` : ''}`;
+  const heading = host ? 'Choose your character on your phone' : own ? `You asked for ${escape(own.name)}` : surprised ? 'You asked for a surprise' : 'Choose your character';
+  const rule = teams ? 'A hero puts you on the Heroes side, a monster on the Monsters side. The sides stay level.'
+    : 'Everyone has their own deck. If two people ask for the same character, the draw decides.';
   return `<div class="rr-picking">
-    <div class="rr-pick-heading"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${host ? 'Choose your character on your phone' : own ? `You are ${escape(own.name)}` : 'Choose your character'}</h1>
-      <p>${teams ? 'Pick a hero or a monster. That is your side. The sides stay level.' : 'Everyone has their own deck. No two players can be the same character.'}</p></div>
-    ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
+    <div class="rr-pick-heading"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
+      <p>${rule}</p></div>
+    ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
-    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
+    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
   </div>`;
 }
 
@@ -211,7 +223,7 @@ function phoneView(state, {escape, pending, selection}) {
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
   return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
     <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
-    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn` : stormLine(table))}</p></div>`;
+    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p></div>`;
 }
 
 export function relicRiotView(state, options = {}) {

@@ -219,3 +219,44 @@ test('a resolved play drives distinct effects once and reconnect gaps land on th
   assert.ok(record.some(cue=>cue.label==='.ct-signal-dial'));
   assert.ok(record.some(cue=>cue.label.includes('[data-your-turn]')),'a two-seat Reverse visibly gives the same player a fresh turn');
 });
+
+test('Relic Riot portraits inside pick and target buttons keep their colours (the site inverts icons in buttons)', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const site = await readFile(new URL('../public/style.css', import.meta.url), 'utf8');
+  const relicCss = await readFile(new URL('../public/relic-riot.css', import.meta.url), 'utf8');
+  assert.match(site, /button img[^{]*\{[^}]*filter:invert\(1\)/, 'the site-wide rule this guards against');
+  assert.match(relicCss, /\.rr-stage button \.rr-portrait \{filter:none\}/);
+  assert.match(cardTableView(make('relicriot', 'active'), options), /<button[^>]*class="rr-hand-card|class="rr-portrait"/);
+});
+
+test('the Relic Riot pick shows wishes, never locks a tile, and offers Surprise me', () => {
+  let game = relic.createGame({gameId:'pick-view', players:roster, mode:'teams'}, {randomInt});
+  const pick = (playerId, characterId) => {
+    const result = relic.act(game, {role:'player', playerId}, {gameId:game.gameId, turnId:game.turnId, revision:game.revision,
+      actionId:'pick-' + playerId + characterId, type:'pick', characterId}, {randomInt});
+    assert.equal(result.ok, true, result.message);
+    game = result.state;
+  };
+  pick('p0', 'cloud');
+  pick('p1', 'cloud');
+  const view = id => ({mode:'relicriot', phase:'card-table', game:1, playerCount:4, playStyle:'individual', player:id ? {id} : undefined,
+    cardTable:{...relic.publicView(game, id), canDeal:false}});
+  const mine = cardTableView(view('p1'), options);
+  const tiles = mine.match(/<button\b[^>]*class="rr-pick[^"]*"[^>]*>/g);
+  assert.equal(tiles.length, 12, 'all twelve characters');
+  assert.ok(tiles.every(tile => !/\sdisabled/.test(tile)), 'a wanted character can still be asked for: the deal settles clashes');
+  assert.ok(tiles.every(tile => /aria-pressed="(true|false)"/.test(tile)));
+  assert.match(mine, /class="rr-pick is-mine is-taken is-clash"[^>]*data-character-id="cloud"[^>]*aria-pressed="true"/);
+  assert.match(mine, /YOU \+ Ada/);
+  assert.match(mine, /You asked for Nimbus Nell/);
+  assert.match(mine, /class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="false"/);
+  assert.match(mine, /Good at:/);
+  const waiting = cardTableView(view('p2'), options);
+  assert.match(waiting, /Ada \+ Bo/, 'everyone sees who has asked for whom');
+  assert.match(waiting, /2 of 4 have chosen · waiting for Cy, Di/);
+  assert.match(waiting, /2 asked · 2 places/, 'the Heroes side counts its wishes');
+  const tv = cardTableView(view(undefined), {...options, host:true});
+  assert.doesNotMatch(tv, /data-action="table-pick"/, 'only phones choose');
+  pick('p2', null);
+  assert.match(cardTableView(view('p2'), options), /class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="true"/);
+});

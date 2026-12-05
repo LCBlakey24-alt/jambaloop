@@ -1,7 +1,7 @@
 // Relic Riot in real browsers: a TV and phones on real shuffled rooms through the ordinary authenticated API.
 // Plays a 2-player free-for-all, a 6-player free-for-all, a 12-player free-for-all and a 12-player Heroes v Monsters
 // battle from the pick phase to the result, checking each screen fits and every control can be tapped.
-//   SITE=http://127.0.0.1:32017 CHROME_BIN=/opt/pw-browsers/chromium node scripts/relic-riot-browser.mjs
+//   SITE=http://127.0.0.1:32018 CHROME_BIN=/opt/pw-browsers/chromium node scripts/relic-riot-browser.mjs
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -82,7 +82,8 @@ async function fitTv(page, label) {
       .filter(el => el.getClientRects().length).map(el => { const b = el.getBoundingClientRect(); return {label:el.className, x:b.x, y:b.y, right:b.right, bottom:b.bottom}; })
       .filter(box => box.x < stage.left - 1 || box.y < stage.top - 1 || box.right > Math.min(innerWidth, stage.right) + 1 || box.bottom > Math.min(innerHeight, stage.bottom) + 1);
     // Text that is wider or taller than its own box is cut off: names may shorten with an ellipsis, numbers may not.
-    const clipped = [...document.querySelectorAll('.rr-seat-stats,.rr-story-now,.rr-turn h1,.rr-last-card,.rr-finale-title h1')].filter(el => el.getClientRects().length)
+    // The results list must not run under the replay buttons either.
+    const clipped = [...document.querySelectorAll('.rr-seat-stats,.rr-story-now,.rr-turn h1,.rr-last-card,.rr-finale-title h1,.rr-results')].filter(el => el.getClientRects().length)
       .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map(el => el.className);
     const scrollers = [...document.querySelectorAll('.rr-picking,.rr-finale,.rr-arena')].filter(el => el.scrollHeight > el.clientHeight + 1).map(el => el.className + ' ' + el.scrollHeight + '>' + el.clientHeight);
     return {width:innerWidth, height:innerHeight, scrollWidth:root.scrollWidth, scrollHeight:root.scrollHeight, outside, clipped, scrollers};
@@ -128,7 +129,7 @@ async function active(room) {
   const seat = room.seats.find(player => player.id === tv.cardTable.currentPlayerId);
   return {tv, seat, state:await api(room.path, seat.key)};
 }
-// A simple scripted player: Chain cards first, otherwise the hardest hit, aimed at the rival with the least health.
+// A simple scripted player: go-again cards first, otherwise the hardest hit, aimed at the rival with the least health.
 function choose(state, {spread = false} = {}) {
   const table = state.cardTable;
   const cards = [...table.hand].sort((a, b) => (b.extraPlays - a.extraPlays) || (b.attack - a.attack));
@@ -155,7 +156,8 @@ async function scenario(count, battle) {
     assert.equal(await tv.locator('button[data-action="table-pick"]').count(), 0, 'the TV shows the characters but only phones choose');
     await tvShots(tv, label + '-pick');
     await mount(phone, room, room.seats[0]);
-    assert.equal(await phone.locator('button[data-action="table-pick"]').count(), 12);
+    assert.equal(await phone.locator('button.rr-pick[data-action="table-pick"]').count(), 12);
+    assert.equal(await phone.locator('button.rr-surprise[data-action="table-pick"]').count(), 1, 'Surprise me');
     await phoneShots(phone, label + '-pick');
     await tapResponse(phone, phone.locator('button[data-action="table-pick"][data-character-id="cloud"]'));
     state = await api(room.path, room.seats[0].key);
@@ -163,9 +165,17 @@ async function scenario(count, battle) {
     await rendered(phone, state);
     assert.equal(await phone.locator('.rr-pick.is-mine').count(), 1);
     await phoneShots(phone, label + '-picked');
-    // A second phone cannot take the same character, and can change its mind.
+    // A second phone sees who asked for what. Wishes may clash (the deal settles them), and anyone can change their mind.
     await mount(other, room, room.seats[1]);
-    assert.equal(await other.locator('button[data-action="table-pick"][data-character-id="cloud"]').isDisabled(), true);
+    const cloud = other.locator('button[data-action="table-pick"][data-character-id="cloud"]');
+    assert.equal(await cloud.isDisabled(), false, 'an asked-for character can still be asked for');
+    assert.match(await cloud.locator('.rr-pick-owner').innerText(), new RegExp(room.seats[0].name, 'i'));
+    if (count > 2) {
+      await tapResponse(other, cloud);
+      await rendered(other, await api(room.path, room.seats[1].key));
+      assert.equal(await other.locator('.rr-pick.is-clash.is-mine').count(), 1, 'a clash is shown');
+      await phoneShots(other, label + '-pick-clash');
+    }
     await tapResponse(other, other.locator('button[data-action="table-pick"][data-character-id="troll"]'));
     if (count > 2) {
       await rendered(other, await api(room.path, room.seats[1].key));
@@ -219,6 +229,22 @@ async function scenario(count, battle) {
       assert.equal(await tv.evaluate(() => window.relicAnimations), 0, 'reduced motion: no movement');
       assert.ok((await tv.locator('.rr-story-now').innerText()).includes(attack.label), 'the TV says what was played');
       await tvShots(tv, label + '-after-hit');
+      // The phone that was hit says what happened to it, in words.
+      const hitId = after.cardTable.latestEvent?.effects?.find(effect => effect.playerId !== current.seat.id)?.playerId;
+      const hitSeat = room.seats.find(seat => seat.id === hitId);
+      if (hitSeat) {
+        await mount(other, room, hitSeat);
+        assert.equal(await other.locator('[data-rr-impact]').count(), 1, 'the hit phone says what the hit did');
+        assert.match(await other.locator('[data-rr-impact]').innerText(), /shield|health|protection|guard|card/i);
+        await phoneShots(other, label + '-being-hit');
+      }
+      // Mid-chain: a go-again card leaves the same player choosing, with the plays left and End my turn.
+      const chain = await api(room.path, room.host);
+      if (chain.cardTable.currentPlayerId === current.seat.id && chain.phase !== 'finished') {
+        await mount(phone, room, current.seat);
+        assert.equal(await phone.locator('[data-action="table-end"]').count(), 1, 'mid-chain: End my turn');
+        await phoneShots(phone, label + '-mid-chain');
+      }
     }
 
     // Play on with scripted players, stopping to look at a knock-out, the storm and the result.

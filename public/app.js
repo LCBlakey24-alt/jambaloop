@@ -2763,7 +2763,7 @@ async function sendCardTable(button) {
     turnId:stage.dataset.cardTurnId,revision:Number(stage.dataset.cardRevision),
     actionId:globalThis.crypto?.randomUUID?.() ?? 'table-' + Date.now().toString(36) + '-' + (++bankActionNumber),
     type,...(passing ? {confirm:true} : {}),
-    ...(type === 'pick' ? {characterId:button.dataset.characterId} : {}),
+    ...(type === 'pick' ? {characterId:button.dataset.characterId || null} : {}),
     ...(type === 'play' ? {cardId:selection.cardId,...(selection.targetId && {targetId:selection.targetId}),...(selection.colour && {colour:selection.colour})} : {}),
   };
   const submission = {session:activeSession,...command};

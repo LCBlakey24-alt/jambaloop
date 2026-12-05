@@ -190,7 +190,7 @@ test('a restart at the results and again between playlist games keeps standings,
   // A late double press on "next game": the playlist moves on once.
   const next = { game: after.game, version: after.night.version };
   const presses = await Promise.all([one.next.call(room.path + '/playlist/next', morgan, next), one.next.call(room.path + '/playlist/next', room.host, next)]);
-  assert.deepEqual(presses.map(press => press.status).sort(), [204, 409]);
+  assert.deepEqual(presses.map(press => press.status), [204, 204], 'the second press is ignored');
   after = await view(one.next, room);
   assert.equal(after.mode, 'bank');
   assert.equal(after.phase, 'lobby');
@@ -355,7 +355,7 @@ test('late joiners, double presses and stale presses around a game', async t => 
   assert.equal((await view(server, room, later)).phase, 'waiting');
   const again = { game: finished.game, sameGame: true };
   const rematch = await Promise.all([server.call(room.path + '/rematch', morgan, again), server.call(room.path + '/rematch', room.host, again)]);
-  assert.deepEqual(rematch.map(press => press.status).sort(), [204, 409]);
+  assert.deepEqual(rematch.map(press => press.status), [204, 204], 'the second press is ignored, not an error');
   state = await view(server, room);
   assert.equal(state.game, finished.game + 1, 'one new game, not two');
   assert.equal(state.phase, 'lobby');

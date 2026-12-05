@@ -168,7 +168,7 @@ test('real server retains duplicate game settings, applies pace on launch and re
   const nextBody = {game: finished.game, version: finished.night.version};
   await request(room.path + '/playlist/next', room.guest, nextBody, 403);
   await request(room.path + '/playlist/next', room.captain, nextBody, 204);
-  await request(room.path + '/playlist/next', room.host, nextBody, 409);
+  await request(room.path + '/playlist/next', room.host, nextBody, 204); // the second press is ignored
   const next = await room.state();
   assert.equal(next.mode, 'classic');
   assert.equal(next.questionDifficulty, 'hard');

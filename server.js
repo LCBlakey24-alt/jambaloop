@@ -1960,10 +1960,16 @@ app.post('/api/rooms/:code/playlist', (req, res) => {
   res.sendStatus(204);
 });
 
+// A request naming a game this room has already moved past (stuck rooms, 5 December 2026).
+const staleGame = (room, game) => Number.isSafeInteger(game) && game < room.game;
+
 app.post('/api/rooms/:code/playlist/next', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can load the next game.' });
   const { game, version } = req.body ?? {};
+  // A double press (or the TV and captain together): the first loaded the next game, so this one names a game
+  // that has gone. Ignored like a double Next (owner, 5 December 2026), rather than shown as an error.
+  if (staleGame(room, game)) return res.sendStatus(204);
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
@@ -2211,6 +2217,8 @@ app.post('/api/rooms/:code/end-game', (req, res) => {
 app.post('/api/rooms/:code/rematch', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can set up a rematch.' });
+  // A double press on Play again or Choose another game: the first already started the new one. Ignored.
+  if (staleGame(room, req.body?.game)) return res.sendStatus(204);
   if (room.phase !== 'finished' || req.body?.game !== room.game) {
     return res.status(409).json({ error: 'This game is no longer ready for a rematch.' });
   }

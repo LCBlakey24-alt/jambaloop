@@ -13,7 +13,7 @@ const identities = {
   relicriot: {lines:['RELIC','RIOT'],strap:'SMALL HANDS. BIG TROUBLE.',kind:'CARD BATTLE',steps:[
     'Pick one of twelve characters, six heroes and six monsters, each with their own deck. 2 to 12 players: everyone for themselves, or Heroes v Monsters.',
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
-    'Last one standing, or the last side, wins. A storm hits everyone near the end so long battles finish.',
+    'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',

@@ -26,10 +26,22 @@ test('a small fixed seed set stays close to even for characters, sides and whoev
   for (const row of rows) {
     const worst = spread(row);
     // Small samples are noisy, so these bounds are wider than the full-run targets (about ±4 for characters,
-    // ±3 for sides and seats). A broken deck or rule is far outside them.
-    if (row.mode === 'ffa') assert.ok(worst.characters <= (row.count === 2 ? 12 : 9), `${name(row)} characters ${worst.characters.toFixed(1)}`);
+    // ±3 for sides and seats). A broken deck or rule is far outside them. With 240 games at eight players each
+    // character plays about 160, so one of twelve can sit 10 points out by chance (4.1 in the full run).
+    if (row.mode === 'ffa') assert.ok(worst.characters <= (row.count === 2 || row.count === 8 ? 12 : 9), `${name(row)} characters ${worst.characters.toFixed(1)}`);
     assert.ok(Math.abs(starter(row)) <= 9, `${name(row)} whoever starts ${starter(row).toFixed(1)}`);
     if (row.mode === 'teams') assert.ok(worst.sides <= 8, `${name(row)} Heroes v Monsters ${worst.sides.toFixed(1)}`);
     assert.ok(row.turns.p90 <= 70, `${name(row)} every game ends in reasonable time`);
+  }
+});
+
+test('the storm decides fewer games than it did, and nine games in ten still end within about 20 minutes', () => {
+  // Owner's decision, 5 December 2026: start the storm later so players, not the storm, settle more games. Before
+  // it, this seed set had the storm deciding 50% at 8 in a free-for-all and 61–80% of team battles of 5 or more.
+  // The full run (node scripts/relic-riot-balance.mjs) is in the review; these loose bounds catch a slide back.
+  const bound = row => row.mode === 'ffa' ? (row.count >= 11 ? 0.5 : 0.4) : (row.count >= 11 ? 0.72 : 0.55);
+  for (const row of balance({scale:SCALE, seed:SEED})) {
+    assert.ok(row.stormFinishes <= bound(row), `${name(row)}: the storm decides ${(row.stormFinishes * 100).toFixed(0)}%`);
+    assert.ok(row.minutes.p90 <= 21, `${name(row)}: 90th percentile ${row.minutes.p90.toFixed(1)} minutes`);
   }
 });

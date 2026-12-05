@@ -64,8 +64,11 @@ export function ownImpact(event, id) {
   }
   return parts.length ? {kind, text:parts.join(' · ')} : null;
 }
-const stormLine = table => table.stormDamage ? `STORM · ${table.stormDamage} damage to everyone each lap, and rising`
-  : `Storm begins at lap ${table.stormStartsRound}`;
+const everyLaps = every => every > 1 ? `every ${every} laps` : 'every lap';
+/** When the storm begins, how hard it hits and when it next gets stronger: the table's own numbers. */
+const stormLine = table => table.stormDamage
+  ? `STORM · ${table.stormDamage} damage to everyone each lap${table.stormRisesRound ? ` · ${table.stormDamage + (table.stormStep ?? 1)} from lap ${table.stormRisesRound}` : ''}`
+  : `Storm begins at lap ${table.stormStartsRound}: ${table.stormStep ?? 1} damage, rising${(table.stormStep ?? 1) > 1 ? ` by ${table.stormStep}` : ''} ${everyLaps(table.stormEvery ?? 1)}`;
 
 function seat(table, player, escape) {
   const active = player.id === table.currentPlayerId && table.phase === 'playing';

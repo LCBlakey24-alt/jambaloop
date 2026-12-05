@@ -260,3 +260,18 @@ test('the Relic Riot pick shows wishes, never locks a tile, and offers Surprise 
   pick('p2', null);
   assert.match(cardTableView(view('p2'), options), /class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="true"/);
 });
+
+test('the Relic Riot TV and phone say when the storm begins, how hard it hits and when it next gets stronger', () => {
+  const players = count => Array.from({length:count}, (_, index) => ({id:'p' + index, name:'Player ' + (index + 1)}));
+  const screen = (game, host) => cardTableView({mode:'relicriot', phase:'card-table', game:1, playerCount:game.players.length,
+    player:host ? undefined : {id:game.currentPlayerId}, cardTable:relic.publicView(game, host ? undefined : game.currentPlayerId)}, {...options, host});
+  const eight = relic.createGame({gameId:'storm-8', players:players(8), pick:false}, {randomInt});
+  assert.ok(screen(eight, true).includes('Storm begins at lap 6: 1 damage, rising every 3 laps'));
+  const twelve = relic.createGame({gameId:'storm-12', mode:'teams', players:players(12), pick:false}, {randomInt});
+  assert.ok(screen(twelve, true).includes('Storm begins at lap 3: 2 damage, rising by 2 every 2 laps'));
+  // Once the storm is on, the phone's lap note gives this lap's damage and the lap it next rises.
+  eight.round = 7;
+  assert.ok(screen(eight, false).includes('Lap 7 · STORM · 1 damage to everyone each lap · 2 from lap 9'));
+  eight.round = 9;
+  assert.ok(screen(eight, true).includes('STORM · 2 damage to everyone each lap · 3 from lap 12'));
+});

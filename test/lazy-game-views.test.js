@@ -289,6 +289,9 @@ test('round two: the screen fetches voice lines, the guide and the library only 
   assert.match(guide, /briefingKey\(state\) === wanted\) briefingAction\('end'\)/, 'a guide that cannot load ends the briefing');
   assert.match(app, /if \(s\.phase === 'lobby' && session\?\.host\) onDemand\.prefetch\('guide'\);/);
   assert.match(app, /onDemand\.retry\('quiz-library'\)\.then\(\(\) => \{\n\s+if \(!library\.isConnected\) return;/);
+  // openDialog names the dialog after its heading straight away, so the placeholder carries one (a regression the
+  // browser check found: without it, opening the library threw).
+  assert.match(app, /<div id="quiz-library"><div class="eyebrow">CUSTOM QUIZZES<\/div><h2>My quizzes<\/h2>/);
   // Effects that run outside a lazy game's own frame are optional calls; the pen is wired once its module is here.
   for (const name of ['shatterPhoneHeart', 'playKnockout', 'rememberLadder', 'animatePotato', 'potatoHeat', 'paintSketchBoard'])
     assert.match(app, new RegExp(`const ${name} = \\(\\.\\.\\.args\\) => gameViews\\.module\\('[\\w-]+'\\)\\?\\.${name}\\(`), name);

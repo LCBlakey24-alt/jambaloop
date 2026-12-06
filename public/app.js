@@ -975,7 +975,8 @@ function openDialog(mode, value, gameMode, quizId) {
     content.innerHTML = recapHeading + '<p role="status">Loading your Game Night recap…</p>';
     loadNightRecap();
   } else if (mode === 'library') {
-    content.innerHTML = '<div id="quiz-library"><p role="status">Opening your quiz library…</p></div>';
+    // The same heading the editor draws, so the dialog keeps its title while the editor is on its way.
+    content.innerHTML = '<div id="quiz-library"><div class="eyebrow">CUSTOM QUIZZES</div><h2>My quizzes</h2><p role="status">Opening your quiz library…</p></div>';
     const library = content.firstElementChild;
     // The editor is fetched the first time the library opens; a dialog closed or changed meanwhile is left alone.
     onDemand.retry('quiz-library').then(() => {
@@ -985,7 +986,7 @@ function openDialog(mode, value, gameMode, quizId) {
         openDialog(state?.phase === 'lobby' && session ? 'configure' : state?.phase === 'finished' && session ? 'rematch' : 'host', 'mixed', undefined, id);
       });
     }, () => {
-      if (library.isConnected) library.innerHTML = '<p role="alert">The quiz library didn’t load. Check the connection, then open it again.</p>';
+      if (library.isConnected) library.querySelector('[role="status"]').outerHTML = '<p role="alert">The quiz library didn’t load. Check the connection, then open it again.</p>';
     });
   } else if (mode === 'practice') {
     // Only practice that fits this game: its own walk-through, or the answer types this room really asks.

@@ -12,7 +12,7 @@ const summaries = {
   soclose: 'Scroll or enter a number privately. The closest estimate earns 100 points; an exact answer earns 200. Ties share the same award.',
   wayoff: 'Everyone estimates the same number. Missing or furthest guesses go out, while at least one player stays in. The last survivor wins. Final places follow survival: later eliminations place higher, and players eliminated in the same round share a place.',
   classic: 'Choose a topic, answer on your phone, and compete for the highest score.',
-  wheel: 'The host or captain spins before each question. The wheel lands on a topic and a twist. Double: every right answer scores double. Steal: the fastest right answer also takes the base points from the leader (the highest scorer who is here), or as many as they have. Danger: a wrong answer loses the base points, but no answer costs nothing and nobody drops below zero. Straight: no twist. The first question is always Double or Straight. In team play, Steal moves points between team scores. The host can switch to Classic rules, where the wheel picks the topic only.',
+  wheel: 'The host or captain spins before each question. The wheel lands on a topic and a twist. Double: every right answer scores double. Steal: the fastest right answer also takes the base points from the leader (the highest scorer who is here), or as many as they have. Danger: a wrong answer loses the base points; not sure? Tap Pass on your phone, which scores nothing and loses nothing (no answer costs nothing either), and nobody drops below zero. Straight: no twist. The first question is always Double or Straight. In team play, Steal moves points between team scores. The host can switch to Classic rules, where the wheel picks the topic only.',
   board: 'Roll the die from your phone. Its face sets the move, base points and difficulty. The space you land on sets the genre.',
   dice: 'Before each roll, everyone privately chooses on their phone: Bank a safe ×1, or Ride the dice. Riders score ×2 on a total of 7–10, ×3 on 11–12, and nothing on 2–6. Nobody else sees your choice until the answer is revealed; no choice means Bank. Only a right answer cashes in your stake. The host can switch to Classic rules, where the roll sets everyone’s multiplier: 2–6 ×1, 7–10 ×2, 11–12 ×3.',
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
@@ -108,7 +108,7 @@ const demonstrations = {
   ],
   wheel: [
     ['Start with the wheel', 'The host or captain spins. The wheel picks the next topic and a twist for that question.', ['Spin the practice wheel']],
-    ['Science & Nature · Danger', 'A wrong answer costs points this time, but no answer costs nothing. Only answer if you are fairly sure.', ['Try an answer']],
+    ['Science & Nature · Danger', 'A wrong answer costs points this time. Not sure? Tap Pass beside the answers: it scores nothing and loses nothing.', ['Try an answer']],
   ],
   dice: [
     ['Bank or ride?', 'Before the roll, choose privately. Bank scores ×1 whatever happens. Ride scores ×2 on 7–10, ×3 on 11–12 and nothing on 6 or under.', ['Ride the practice dice', 'Bank ×1']],

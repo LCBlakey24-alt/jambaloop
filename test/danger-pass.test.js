@@ -8,7 +8,11 @@
 import assert from 'node:assert/strict';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, describe, test } from 'node:test';
-import { canPass } from '../public/quiz-twists.js';
+import { readFile } from 'node:fs/promises';
+import { gameGuides } from '../public/guide-scripts.js';
+import { outdatedFilms, outdatedTakes } from '../public/outdated-recordings.js';
+import { canPass, wheelTwist } from '../public/quiz-twists.js';
+import { reactionFor } from '../public/show-moments.js';
 import { publicTwist, scoreDanger } from '../quiz-twists-room.js';
 import { makeRoom, roomOn, startServer, until } from './fair-absent-helpers.js';
 
@@ -48,6 +52,25 @@ describe('Pass on Danger: the rules', () => {
     assert.deepEqual(publicTwist(room, 'host', { isHost: true }), { rules: 'twist', twist: 'danger' });
     Object.assign(room, { phase: 'reveal', twistResult: { twist: 'danger', cost: 1000, wrong: 1, passed: 1 } });
     assert.deepEqual(publicTwist(room, 'host', { isHost: true }).result, { twist: 'danger', cost: 1000, wrong: 1, passed: 1 });
+  });
+});
+
+describe('Pass on Danger: words', () => {
+  test('the TV makes no call that a pass would make untrue, and every description mentions Pass', async () => {
+    const reveal = (twist, extra) => ({ mode: 'wheel', phase: 'reveal', lockIns: [{ id: 'a' }], lockCount: 2, lockRight: 0, twist, ...extra });
+    assert.equal(reactionFor(reveal({ twist: 'straight' })), 'nobody');
+    assert.equal(reactionFor(reveal({ twist: 'danger', result: { twist: 'danger', wrong: 2, passed: 0 } })), 'nobody', 'all wrong: still a clean sweep');
+    assert.equal(reactionFor(reveal({ twist: 'danger', result: { twist: 'danger', wrong: 1, passed: 1 } })), undefined, 'not "a clean sweep of wrong answers"');
+    assert.equal(reactionFor(reveal({ twist: 'danger' }, { lockIns: [], lockCount: 0 })), undefined, 'not "a guess costs nothing"');
+    assert.equal(reactionFor(reveal({ twist: 'straight' }, { lockIns: [], lockCount: 0 })), 'noanswers');
+    assert.match(gameGuides.wheel.find(line => line[2] === 'danger')[1], /Pass/);
+    const source = path => readFile(new URL('../public/' + path, import.meta.url), 'utf8');
+    assert.match((await source('learning.js')).match(/^  wheel: '.*$/m)[0], /Danger: .*Pass/, 'How to play');
+    assert.match((await source('learning.js')).match(/'Science & Nature · Danger', '[^']*'/)[0], /Pass/, 'the practice demo');
+    assert.match((await source('home-launcher.js')).match(/^  wheel: .*$/m)[0], /tap Pass if unsure/, 'the launcher steps');
+    assert.match(await source('guide-show.js'), /NOT SURE\? PASS/);
+    assert.match(wheelTwist('danger').rule, /Pass/);
+    assert.ok(outdatedTakes.has('guide-wheel') && outdatedFilms.has('wheel'), 'the wheel guide recording stays muted');
   });
 });
 

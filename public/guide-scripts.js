@@ -70,7 +70,7 @@ export const gameGuides = {
     ["max", "[cheerfully] Before every question, the big wheel lands on a topic and a twist for that question.", "spin"],
     ["poppy", "[playfully] Double means every right answer scores twice the points. Straight means no twist at all.", "twists"],
     ["max", "[mischievously] Steal! The fastest right answer also takes points from whoever is leading.", "steal"],
-    ["poppy", "[tense] Danger! A wrong answer loses points. Not sure? Leave it, because no answer costs nothing.", "danger"],
+    ["poppy", "[tense] Danger! A wrong answer loses points. Not sure? Tap Pass, and you lose nothing.", "danger"],
     ["max", "[conversational] The question comes up on the TV, and you tap your answer on your phone.", "answer"],
     ["poppy", "[warmly] Highest score after the last spin wins. Prefer the old wheel? Classic rules are in the settings.", "win"],
     ["max", "[excited] Let's give it a spin!", "go"],

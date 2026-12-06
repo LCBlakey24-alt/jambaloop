@@ -60,7 +60,7 @@ const scenes = {
   multiplier: () => solo(`<span class="guide-dice">${die(6)}${die(4)}</span>${chip('× POINTS', 'is-big is-rise')}`),
   twists: () => pair(tv(wheel), phone(`<span class="guide-powers">${chip('×2 DOUBLE')}${chip('STRAIGHT')}</span>`)),
   steal: () => solo(`${faces(1)}${chip('STEAL →', 'is-big is-rise')}${faces(1, 'is-podium')}`),
-  danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? LEAVE IT'))),
+  danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? PASS'))),
   bankride: () => pair(tv(`<span class="guide-dice">${die(3)}${die(4)}</span>`), phone('<span class="guide-button">BANK ×1</span><span class="guide-button">RIDE</span><span class="guide-tap"></span>')),
   ride: () => solo(`<span class="guide-dice">${die(5)}${die(6)}</span><span class="guide-powers">${chip('7–10 ×2')}${chip('11–12 ×3', 'is-rise')}</span>`),
   bust: () => solo(`<span class="guide-dice">${die(1)}${die(3)}</span>${chip('6 OR UNDER · ×0', 'is-bad is-big')}`),

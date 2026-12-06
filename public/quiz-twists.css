@@ -1,0 +1,159 @@
+/* Spin the Wheel twists and Dice Rally's bank or ride (owner, 6 December 2026). Each game keeps its own look:
+   the wheel's twists are bold chips in four colours; Dice Rally's choice is two big buttons on the phone. */
+:root {
+  --twist-double: #ffd166;
+  --twist-steal: #7bdff2;
+  --twist-danger: #ff6b6b;
+  --twist-straight: #c9c3d6;
+}
+
+.twist-chip {
+  display: inline-block;
+  padding: .15em .55em;
+  border-radius: 999px;
+  background: var(--twist-straight);
+  color: #1a1420;
+  font-weight: 800;
+  font-size: .85em;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
+.twist-chip.twist-double { background: var(--twist-double); }
+.twist-chip.twist-steal { background: var(--twist-steal); }
+.twist-chip.twist-danger { background: var(--twist-danger); }
+
+.twist-legend {
+  display: grid;
+  gap: .4rem;
+  margin: .8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.twist-legend li {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: .6rem;
+  align-items: center;
+  text-align: left;
+}
+.twist-legend .twist-chip { justify-self: start; }
+
+.twist-card {
+  --twist: var(--twist-straight);
+  display: grid;
+  gap: .15rem;
+  margin: .6rem 0;
+  padding: .6rem .9rem;
+  border: 3px solid var(--twist);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--twist) 16%, var(--panel, #1c1a1e));
+  color: var(--ink, #faf5f2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.twist-card.twist-double { --twist: var(--twist-double); }
+.twist-card.twist-steal { --twist: var(--twist-steal); }
+.twist-card.twist-danger { --twist: var(--twist-danger); }
+.twist-card-label {
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .14em;
+  color: var(--twist);
+}
+.twist-card strong { font-size: 1.35rem; line-height: 1.1; }
+.twist-card small { font-size: .95rem; line-height: 1.35; }
+/* While the wheel turns, the twist waits for the landing. */
+.twist-card.is-landing {
+  animation: twist-land .45s ease-out both;
+  animation-delay: var(--twist-delay, 0ms);
+}
+@keyframes twist-land {
+  from { opacity: 0; transform: scale(.85); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Dice Rally: the phone's one action before the roll. */
+.ride-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .6rem;
+  margin: .8rem 0 0;
+}
+.ride-option {
+  display: grid;
+  gap: .2rem;
+  min-height: 5.5rem;
+  padding: .7rem .6rem;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--panel-raised, #2a2530);
+  color: var(--ink, #faf5f2);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.ride-option b { font-size: 1.4rem; }
+.ride-option small { font-size: .85rem; line-height: 1.3; }
+.ride-option.is-bank { border-color: #8fd694; }
+.ride-option.is-ride { border-color: #f6cc8b; }
+.ride-option[aria-pressed="true"].is-bank { background: color-mix(in srgb, #8fd694 32%, var(--panel, #1c1a1e)); }
+.ride-option[aria-pressed="true"].is-ride { background: color-mix(in srgb, #f6cc8b 34%, var(--panel, #1c1a1e)); }
+.ride-option[aria-pressed="true"] b::after { content: " ✓"; }
+.ride-option:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+.ride-own,
+.ride-count,
+.ride-question {
+  grid-column: 1 / -1;
+  margin: .3rem 0 0;
+  text-align: center;
+}
+.ride-stake {
+  margin: .5rem 0;
+  padding: .45rem .8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, #f6cc8b 18%, var(--panel, #1c1a1e));
+  overflow-wrap: anywhere;
+}
+.ride-stake.is-bank { background: color-mix(in srgb, #8fd694 18%, var(--panel, #1c1a1e)); }
+.ride-stake.is-bust { background: color-mix(in srgb, var(--twist-danger) 20%, var(--panel, #1c1a1e)); }
+.ride-stake strong { margin-right: .4em; }
+
+.twist-hud p { margin: .3rem 0; overflow-wrap: anywhere; }
+.twist-hud .eyebrow { display: flex; gap: .4rem; align-items: center; }
+.ride-results {
+  display: grid;
+  gap: .2rem;
+  margin: .4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ride-results li { display: flex; justify-content: space-between; gap: .5rem; }
+.ride-results li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ride-results li.is-right b { color: #8fd694; }
+.ride-results li.is-wrong b { color: #ff9b9b; }
+
+.twist-outcome {
+  margin: .5rem 0;
+  padding: .45rem .8rem;
+  border-radius: 10px;
+  border: 2px solid var(--twist-straight);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.twist-outcome.is-good { border-color: #8fd694; }
+.twist-outcome.is-bad,
+.twist-outcome.is-bust { border-color: var(--twist-danger); }
+
+@media (max-width: 360px) {
+  .ride-choice { grid-template-columns: 1fr; }
+  .ride-option { min-height: 4.2rem; }
+  .twist-legend li { grid-template-columns: 1fr; gap: .15rem; }
+}
+/* A short landscape phone: the two buttons sit side by side and stay compact. */
+@media (max-height: 430px) and (orientation: landscape) {
+  .ride-option { min-height: 3.6rem; padding: .4rem; }
+  .ride-option b { font-size: 1.15rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .twist-card.is-landing { animation: none; }
+}

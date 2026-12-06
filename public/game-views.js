@@ -9,6 +9,8 @@ import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import { showMark } from './show-identity.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
+import { rideOutcome } from './quiz-twists-view.js';
+import { classicSentence, classicSteps, twistModes, usesTwists } from './quiz-twists.js';
 
 export function wheelView(state, { handset = false } = {}) {
   const entries = wheelCategories(state.includeChristmas);
@@ -44,7 +46,7 @@ export function rollRecap(state, forStage = false) {
   const dice = board ? [motion.die] : motion.dice;
   const summary = board ? `Team ${safeName(team.name)} rolled ${motion.die} · ${categoryName(motion.category)}` : `Rolled ${dice.join(' + ')} = ${motion.sum}`;
   const outcome = board ? `Space ${motion.to} of ${boardFinish(state.boardLength,motion.pathChoice)} · Level ${motion.difficulty}/6${motion.pathMultiplier === 2 ? ' · POWER ×2 for active team' : motion.pathChoice === 'questions' ? ' · QUESTION TRAIL' : ''}${forStage ? ' · ' + motion.points + ' base pts' : ''}${motion.reward ? ' · collected ' + powerOf(motion.reward).name.toUpperCase() : ''}${state.questionRefreshed ? ' · NEW QUESTION played by ' + safeName(state.questionRefreshed) : ''}`
-    : `×${motion.multiplier} points`;
+    : motion.ride !== undefined ? rideOutcome(motion) : `×${motion.multiplier} points`;
   return `<div class="roll-recap ${forStage ? 'stage-score' : board ? 'turn-info' : 'roll-result'}"${team ? ` style="--roll-accent:${team.color}"` : ''}>
     <div class="roll-faces">${dice.map(dieBadge).join('')}</div><div><strong>${summary}</strong><small>${outcome}</small></div>${board ? powersInPlay(state) : ''}</div>`;
 }
@@ -203,6 +205,9 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const customContinuation = state.mode === 'knockout' && state.quizTitle
     ? 'Your quiz starts the ladder; built-in questions follow if players remain.' : '';
   const party = partyModes.includes(state.mode);
+  // Spin the Wheel and Dice Rally say which rules this room plays: the twist (default) or the classic rules.
+  const twistRules = !twistModes.includes(state.mode) ? '' : usesTwists(state.mode, state.classicRules)
+    ? (state.mode === 'wheel' ? 'Twist wheel · Double, Steal, Danger or Straight' : 'Bank or ride · choose privately before each roll') : classicSentence[state.mode];
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
@@ -212,6 +217,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     ${asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
     ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
+    ${twistRules ? `<small class="twist-rules-note">${escape(twistRules)}</small>` : ''}
     ${!race && state.scoring ? `<small>${state.scoring.base} base pts${state.scoring.bonus ? ' · Up to +' + state.scoring.bonus + ' for speed' : ''}
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
     ${boardPlan && state.boardSpeed ? `<small>Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
@@ -232,7 +238,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     joinOptions.map(option => '<option value="' + escape(option.origin) + '" ' + (option.origin === joinOrigin ? 'selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select></label>' : '';
   const readyCount = state.readyCount ?? 0;
   const readyText = `${readyCount} of ${state.connected} ready`;
-  const steps = launcherSteps(state.mode);
+  const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
   const playerGuide = steps.length ? `<details class="player-game-guide">
     <summary><span class="player-game-guide-label">How to play <strong>${game}</strong></span><span class="player-game-guide-count">${steps.length} steps <span aria-hidden="true">⌄</span></span></summary>
@@ -249,7 +255,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       state.connected < minimum ? `<span>Needs at least ${minimum} players</span>` : '',
       asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
       contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
-      customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : ''].filter(Boolean);
+      customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
+      twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
     const phoneConfig = state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
       <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;

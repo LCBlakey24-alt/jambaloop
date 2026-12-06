@@ -10,8 +10,15 @@ import { duoRecordings } from './duo-recordings.js';
  * the earlier recording, which describes four heroes, two to four players, "Chain" cards, one starting shield and
  * a storm from lap nine. How to play shows the illustrated guide with the new recording instead.
  */
-export const outdatedTakes = Object.freeze(new Set());
-export const outdatedFilms = Object.freeze(new Set(['relicriot']));
+/**
+ * Spin the Wheel and Dice Rally were given rules of their own on 6 December 2026
+ * (docs/WHEEL_AND_DICE_TWISTS_2026-12-06.md). Their game guides and films describe the earlier rules (a category
+ * spin; a roll that multiplies everyone), and Dice Rally's short introduction says "two dice set the points
+ * multiplier for every question", so those are muted until they are re-recorded. Spin the Wheel's short
+ * introduction ("we spin for a brand new category") is still true and still plays.
+ */
+export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice']));
+export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice']));
 
 /**
  * What a withdrawn film says, and when, so its captions can still be checked against its own soundtrack (the
@@ -31,6 +38,34 @@ export const withdrawnFilmCaptions = Object.freeze({
       ['poppy', 'The last hero standing wins. If the final heroes fall together, they share the victory. Let the riot begin!', 'go'],
     ],
     timings: [[0, 7.19], [7.19, 12.96], [12.96, 18.81], [18.81, 26.67], [26.67, 34.96], [34.96, 41.93], [41.93, 48], [48, 56.07], [56.07, 63.26]],
+  }),
+  // The earlier rules, as recorded in public/audio/duo/guide-wheel.mp3 and cut into the wheel film.
+  wheel: Object.freeze({
+    words: [
+      ['poppy', '[excited] Roll up, roll up! This is Spin the Wheel.', 'title'],
+      ['max', '[cheerfully] Before every single question, the big wheel spins and lands on a category.', 'spin'],
+      ['poppy', '[playfully] It might be your best subject. It might be your worst. Nobody gets to choose.', 'spin'],
+      ['max', '[conversational] The question comes up on the TV, and you tap your answer on your phone.', 'answer'],
+      ['poppy', 'Right answers score. If speed bonuses are on, faster answers can earn more.', 'speed'],
+      ['max', '[mock serious] Then the wheel spins again. A whole new category, a whole new chance to look clever.', 'spin'],
+      ['poppy', '[warmly] Highest score after the last spin wins the night.', 'win'],
+      ['max', "[excited] Let's give it a spin!", 'go'],
+    ],
+    timings: [[0, 2.67], [2.67, 7.63], [7.63, 12.74], [12.74, 17.33], [17.33, 22.43], [22.97, 29.56], [29.56, 32.82], [32.82, 34.6]],
+  }),
+  // The earlier rules, as recorded in public/audio/duo/guide-dice.mp3 and cut into the dice film.
+  dice: Object.freeze({
+    words: [
+      ['poppy', '[smoothly] Welcome to Dice Rally, where a little luck goes a long way.', 'title'],
+      ['max', '[cheerfully] Before each question, two dice are rolled up here on the TV.', 'dice'],
+      ['poppy', '[playfully] Add them up. Seven or more doubles the points, and eleven or twelve makes it triple.', 'multiplier'],
+      ['max', '[conversational] Then it is a normal question. Read it on the TV, tap your answer on your phone.', 'answer'],
+      ['poppy', '[cheerfully] Get it right and your points are multiplied. Get it wrong and the lucky roll is wasted.', 'speed'],
+      ['max', '[mock serious] So the big rolls are the ones to concentrate on. No pressure at all.', 'multiplier'],
+      ['poppy', '[warmly] Most points when the dice stop rolling wins.', 'win'],
+      ['max', '[excited] Let them roll!', 'go'],
+    ],
+    timings: [[0, 3.63], [3.63, 7.19], [7.19, 12.37], [12.37, 17.48], [17.48, 23.11], [23.11, 27.48], [27.48, 30.67], [30.67, 32.3]],
   }),
 });
 

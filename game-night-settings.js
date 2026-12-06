@@ -8,7 +8,7 @@ import {
 const knownModes = new Set(modes.map(([id]) => id));
 const allowedPaces = new Set(nightPaces.map(([id]) => id));
 const allowedSettings = new Set([...publicNightSettingFields, 'customQuiz', 'useRoomQuiz']);
-const booleans = new Set(['autoReveal', 'includeChristmas', 'privateQuestions', 'raceLeague', 'afterDark', 'bluffDiscussion', 'useRoomQuiz']);
+const booleans = new Set(['autoReveal', 'includeChristmas', 'privateQuestions', 'raceLeague', 'afterDark', 'bluffDiscussion', 'classicRules', 'useRoomQuiz']);
 const numbers = new Set(['count', 'seconds', 'teamCount', 'boardLength', 'boardSpeed', 'scoreInterval', 'potatoRounds', 'potatoSeconds', 'bankTarget', 'bankJokerCount', 'raceQuestionSeconds']);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
 const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)

@@ -12,9 +12,9 @@ const summaries = {
   soclose: 'Scroll or enter a number privately. The closest estimate earns 100 points; an exact answer earns 200. Ties share the same award.',
   wayoff: 'Everyone estimates the same number. Missing or furthest guesses go out, while at least one player stays in. The last survivor wins. Final places follow survival: later eliminations place higher, and players eliminated in the same round share a place.',
   classic: 'Choose a topic, answer on your phone, and compete for the highest score.',
-  wheel: 'The host spins for a category before each question. Everyone answers on their phone.',
+  wheel: 'The host or captain spins before each question. The wheel lands on a topic and a twist. Double: every right answer scores double. Steal: the fastest right answer also takes the base points from the leader (the highest scorer who is here), or as many as they have. Danger: a wrong answer loses the base points, but no answer costs nothing and nobody drops below zero. Straight: no twist. The first question is always Double or Straight. In team play, Steal moves points between team scores. The host can switch to Classic rules, where the wheel picks the topic only.',
   board: 'Roll the die from your phone. Its face sets the move, base points and difficulty. The space you land on sets the genre.',
-  dice: 'A pair of dice sets the multiplier for the whole room. Totals of 2–6 score ×1, 7–10 score ×2, and 11–12 score ×3.',
+  dice: 'Before each roll, everyone privately chooses on their phone: Bank a safe ×1, or Ride the dice. Riders score ×2 on a total of 7–10, ×3 on 11–12, and nothing on 2–6. Nobody else sees your choice until the answer is revealed; no choice means Bank. Only a right answer cashes in your stake. The host can switch to Classic rules, where the roll sets everyone’s multiplier: 2–6 ×1, 7–10 ×2, 11–12 ×3.',
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
@@ -107,12 +107,12 @@ const demonstrations = {
     ['You rolled a 4', 'Your piece moves four spaces and the landing tile picks the genre. It’s a level 4 question worth four base points.', ['Try an answer']],
   ],
   wheel: [
-    ['Start with the wheel', 'The host or captain spins to choose the next category.', ['Spin the practice wheel']],
-    ['Science & Nature', 'Everyone gets a question from the category shown on the wheel.', ['Try an answer']],
+    ['Start with the wheel', 'The host or captain spins. The wheel picks the next topic and a twist for that question.', ['Spin the practice wheel']],
+    ['Science & Nature · Danger', 'A wrong answer costs points this time, but no answer costs nothing. Only answer if you are fairly sure.', ['Try an answer']],
   ],
   dice: [
-    ['Roll for the multiplier', 'The total sets the points multiplier for the room.', ['Roll the practice dice']],
-    ['You rolled 2 + 5', 'A total of seven doubles the points for the next correct answer.', ['Try an answer']],
+    ['Bank or ride?', 'Before the roll, choose privately. Bank scores ×1 whatever happens. Ride scores ×2 on 7–10, ×3 on 11–12 and nothing on 6 or under.', ['Ride the practice dice', 'Bank ×1']],
+    ['You rolled 2 + 5', 'Seven: riders double their points for a right answer. Bankers score as normal.', ['Try an answer']],
   ],
   bluff: [
     ['Your private prompt', 'Name an awkward thing to carry on a bus. The bluff has to invent a reply without seeing this prompt.', 'write'],

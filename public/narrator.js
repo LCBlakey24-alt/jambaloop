@@ -3,7 +3,7 @@
 import { narration, narratorAsset } from './narration-scripts.js';
 import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-scripts.js';
 import { duoTake } from './duo-recordings.js';
-import { playableTake } from './outdated-recordings.js';
+import { outdatedTakes, playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';
 
 let currentMode = null;
@@ -300,7 +300,9 @@ export function toggleNarration(mode) {
   const token = generation;
   currentMode = mode;
   // The double act leads unless only the single announcer has been recorded.
-  if (duoIntros[mode] && (playableTake(mode) || !narratorAsset(mode))) { playDuo(mode, token); return; }
+  // A muted introduction (its words are no longer true, such as Dice Rally's since 6 December 2026) is read from the
+  // current narration text, which is what the transcript shows, never from the outdated two-host script.
+  if (duoIntros[mode] && (playableTake(mode) || (!narratorAsset(mode) && !outdatedTakes.has(mode)))) { playDuo(mode, token); return; }
   const asset = narratorAsset(mode);
   if (!asset) {
     browserSpeech(mode, token);

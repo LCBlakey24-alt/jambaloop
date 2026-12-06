@@ -18,7 +18,8 @@ export function roundMultiplier(scoring, index, count) {
   return 1;
 }
 
-export function answerValue(room, question, elapsed) {
+// `stake` is the player's own multiplier (Dice Rally's bank or ride); a Double twist on the wheel doubles too.
+export function answerValue(room, question, elapsed, stake = 1) {
 
   const isEstimate = question.type === 'estimate';
   const scale = Math.max(0, 1 - elapsed / Math.max(1, room.ends - room.opened));
@@ -30,5 +31,6 @@ export function answerValue(room, question, elapsed) {
   const { base, bonus } = room.scoring;
   const speedPoints = room.ends && !isEstimate ? Math.round(bonus * scale) : 0;
   const value = isEstimate && room.legacyScoring ? 1000 : base;
-  return (value + speedPoints) * roundMultiplier(room.scoring, room.index, room.count) * (room.motion?.multiplier ?? 1);
+  const twist = room.motion?.twist === 'double' ? 2 : 1;
+  return (value + speedPoints) * roundMultiplier(room.scoring, room.index, room.count) * (room.motion?.multiplier ?? 1) * twist * stake;
 }

@@ -3,7 +3,7 @@ import { modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, castNames } from './duo-scripts.js';
+import { duoIntros, hosts, spoken, castNames } from './duo-intros.js';
 import { playableTake } from './outdated-recordings.js';
 import { identityOf, identityVariables } from './game-identities.js';
 

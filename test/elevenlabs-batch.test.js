@@ -240,7 +240,7 @@ test('Floor Time family prompts play recorded clips only while their wording sti
 test('recorded party prompts play only for the exact family wording, never After Hours', async () => {
   const { recordedPrompts } = await import('../public/prompt-recordings-2026-12-01.js');
   const { promptClipId, recordedPromptClips } = await import('../public/prompt-recordings.js');
-  const { publicPrompt } = await import('../public/moment-calls.js');
+  const { publicPrompt } = await import('../public/public-prompt.js');
   const { samePagePrompts } = await import('../same-page.js');
   const { topAnswersPrompts } = await import('../top-answers.js');
   const ids = Object.keys(recordedPrompts);
@@ -269,7 +269,7 @@ test('recorded party prompts play only for the exact family wording, never After
 test('More or Less reads its question and both answers in Max’s recorded voice', async () => {
   const { comparisons } = await import('../more-less-bank.js');
   const { recordedChoiceClips } = await import('../public/prompt-recordings.js');
-  const { publicPrompt } = await import('../public/moment-calls.js');
+  const { publicPrompt } = await import('../public/public-prompt.js');
   const voiced = comparisons.filter(item => recordedChoiceClips('moreless', item.prompt, item.options.map(option => option.label)));
   // The 6 December 2026 depth pack is text-only until it is recorded: those rows
   // fall back to the device voice. Everything reviewed before it stays voiced.

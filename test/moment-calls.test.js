@@ -99,7 +99,7 @@ test('Hot Potato: start, the clock marks once each, and the burn', () => {
 });
 
 test('only questions every player may see are offered for reading aloud', async () => {
-  const { publicPrompt } = await import('../public/moment-calls.js');
+  const { publicPrompt } = await import('../public/public-prompt.js');
   const text = s => publicPrompt(s)?.[1];
   assert.equal(text(state('classic', 'question', { question: { prompt: 'What is the capital of France?' } })), 'What is the capital of France?');
   assert.equal(text(state('showdown', 'question', { privateQuestions: true, question: { prompt: 'Private' } })), undefined, 'private questions are never read');

@@ -10,7 +10,7 @@ import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
-import { gameViews, holdingView } from './view-loader.js';
+import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -44,16 +44,14 @@ import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carouse
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
-import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
+import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
 import { bindSiteGuide, siteGuideView } from './site-guide.js';
-import { openGuide } from './guide-show.js';
-import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
-import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
@@ -65,7 +63,7 @@ import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
-import { openLibrary, savedQuizzes } from './quiz-editor.js';
+import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
@@ -977,9 +975,17 @@ function openDialog(mode, value, gameMode, quizId) {
     content.innerHTML = recapHeading + '<p role="status">Loading your Game Night recap…</p>';
     loadNightRecap();
   } else if (mode === 'library') {
-    content.innerHTML = '<div id="quiz-library"></div>';
-    openLibrary(content.firstElementChild, escape, id => {
-      openDialog(state?.phase === 'lobby' && session ? 'configure' : state?.phase === 'finished' && session ? 'rematch' : 'host', 'mixed', undefined, id);
+    content.innerHTML = '<div id="quiz-library"><p role="status">Opening your quiz library…</p></div>';
+    const library = content.firstElementChild;
+    // The editor is fetched the first time the library opens; a dialog closed or changed meanwhile is left alone.
+    onDemand.retry('quiz-library').then(() => {
+      if (!library.isConnected) return;
+      library.replaceChildren();
+      onDemand.module('quiz-editor')?.openLibrary(library, escape, id => {
+        openDialog(state?.phase === 'lobby' && session ? 'configure' : state?.phase === 'finished' && session ? 'rematch' : 'host', 'mixed', undefined, id);
+      });
+    }, () => {
+      if (library.isConnected) library.innerHTML = '<p role="alert">The quiz library didn’t load. Check the connection, then open it again.</p>';
     });
   } else if (mode === 'practice') {
     // Only practice that fits this game: its own walk-through, or the answer types this room really asks.
@@ -1499,6 +1505,8 @@ function retryGameView() {
 /** Starts fetching a game's view before it is needed: the game picked in the lobby, and the next one in a playlist. */
 function prefetchGameViews(s) {
   if (s.phase === 'lobby' && !s.picker) gameViews.prefetch(s.mode);
+  // The TV's how-to-play guide, ready for when the captain asks for it.
+  if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
 }
 
@@ -2035,7 +2043,7 @@ function updateTimer() {
     if (session?.host && soundEnabled && !state.pausedAt && remaining > 0) {
       const clockCall = potatoClockCall(lastPotatoLeft, remaining);
       lastPotatoLeft = remaining;
-      if (clockCall) sayReaction(`react-potato-${clockCall}`, momentCalls.potato[clockCall]);
+      if (clockCall) sayReaction(`react-potato-${clockCall}`, hostCalls()?.momentCalls.potato[clockCall]);
       const beat = remaining < 10000 ? Math.ceil(remaining / 500) : secondsLeft;
       if (beat !== lastPotatoTick) { lastPotatoTick = beat; playTick(sound, remaining < 10000); }
     }
@@ -2217,6 +2225,8 @@ function receive(next, current) {
 
 // Max and Poppy react to the round on the TV (Sound on only): one short line,
 // once per moment, never over another line, rotating through the variants.
+// Their lines (duo-scripts.js) arrive once Sound is on (prefetchVoice); a moment before then simply has no line.
+const hostCalls = () => onDemand.module('duo-scripts');
 const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
@@ -2239,7 +2249,7 @@ function hostReaction(s, delay) {
   if (!kind || reactedAt === moment) return;
   reactedAt = moment;
   // Knockout is called by Baz and Clive at ringside.
-  const ringside = s.mode === 'knockout' && knockoutReactions[kind];
+  const ringside = s.mode === 'knockout' && hostCalls()?.knockoutReactions[kind];
   const current = session, momentKey = commentaryMomentKey(s);
   setTimeout(() => {
     if (session !== current || !session?.host || reconnecting || document.hidden
@@ -2247,7 +2257,7 @@ function hostReaction(s, delay) {
     // The result of a question matters more than the opening line: a kick-off line still playing when everyone
     // answered quickly is cut short rather than the reaction being dropped (nothing ever overlaps).
     if (/^react-kickoff-/.test(narrationPlaying() ?? '')) stopGameCommentary();
-    if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, reactions[kind]);
+    if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, hostCalls()?.reactions[kind]);
   }, delay);
 }
 
@@ -2272,6 +2282,10 @@ function showCommentary(before, next) {
     }, 300);
     return;
   }
+  // The host's own pools arrive once Sound is on (prefetchVoice); until then there is nothing to say.
+  const calls = hostCalls();
+  if (!calls) return;
+  const {boardCalls, wayoffCalls, catchupCalls, knockoutReactions, closeCalls, hostPoolFor} = calls;
   const moment = momentFor(before, next);
   if (moment) {
     // An After Hours room hears the adult variants once they are recorded; a Family room never does.
@@ -2330,7 +2344,7 @@ function bloodmoonCommentary(before, next) {
   const current = session;
   setTimeout(() => {
     if (session !== current || !session?.host || state?.game !== next.game || state?.phase !== next.phase || state?.party?.night !== next.party.night) return;
-    sayReaction(`react-count-${kind}`, bloodmoonCalls[kind]);
+    sayReaction(`react-count-${kind}`, hostCalls()?.bloodmoonCalls[kind]);
   }, 700);
 }
 
@@ -2339,7 +2353,7 @@ function raceCommentary(before, next) {
   const call = (kind, gap = 0) => {
     if (Date.now() - raceCalledAt < gap) return;
     raceCalledAt = Date.now();
-    sayReaction(`react-race-${kind}`, raceCalls[kind]);
+    sayReaction(`react-race-${kind}`, hostCalls()?.raceCalls[kind]);
   };
   if (before.phase === 'race-countdown' && next.phase === 'race') return call('start');
   if (['finished', 'race-standings'].includes(next.phase) && ['race', 'race-replay'].includes(before.phase)) return setTimeout(() => call('finish'), 900);
@@ -2368,9 +2382,23 @@ const promptReader = createPromptReader({
   remember: key => { try { sessionStorage.setItem('jambaloop-heard-round', key); } catch { /* Optional on restricted TVs. */ } },
   now: () => Date.now() + offset,
 });
+/**
+ * The TV's voice lines are fetched only once they can be heard (public/view-loader.js): the host calls when Sound is
+ * on, and the question reader with its recorded clips when Read questions is on as well. Phones never fetch them.
+ */
+function prefetchVoice() {
+  if (!session?.host || !soundEnabled) return;
+  onDemand.prefetch('host-calls');
+  if (readQuestions) onDemand.prefetch('read-aloud');
+}
+// The question reader has arrived: read the question on screen now, if it is still open.
+onDemand.onChange(({key, ok}) => { if (ok && key === 'public-prompt' && state) readQuestion(state); });
 function readQuestion(next) {
+  prefetchVoice();
   const enabled = session?.host && soundEnabled && readQuestions && !document.hidden && !reconnecting && !next?.pausedAt;
-  promptReader.update(enabled ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
+  // Until the reader is here nothing is read (rather than the device voice standing in for a recorded clip).
+  const publicPrompt = onDemand.module('public-prompt')?.publicPrompt;
+  promptReader.update(enabled && publicPrompt ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
 }
 
 /** The waiting room has the house music; after that, the game in view has its own. */
@@ -2471,9 +2499,23 @@ function showWelcome(to) {
 // The chosen game's "how to play" guide, on the TV. The room holds its state.
 let guide;
 const briefingAction = action => session && state ? api('/' + session.code + '/briefing', { action, game: state.game }).catch(() => {}) : Promise.resolve();
+const briefingKey = s => s ? `${s.code}/${s.game}/${s.mode}/${s.briefing ?? ''}` : '';
 function showGuide(s) {
   closeGuide();
-  if (!s.briefing || !gameGuides[s.mode]) { if (s.briefing) briefingAction('end'); return; }
+  if (!s.briefing) return;
+  // The guide's scenes and script arrive on demand (the lobby prefetches them on the TV). If they are still on their
+  // way, the guide starts when they arrive, provided the room is still on the same briefing; if they cannot be
+  // fetched, the briefing ends instead of leaving the room waiting.
+  const guideModule = onDemand.module('guide-show');
+  if (!guideModule) {
+    const wanted = briefingKey(s), current = session;
+    onDemand.retry('guide').then(() => {
+      if (session === current && session?.host && !guide && briefingKey(state) === wanted) showGuide(state);
+    }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
+    return;
+  }
+  const {gameGuides, panelGuide, openGuide} = guideModule;
+  if (!gameGuides[s.mode]) { briefingAction('end'); return; }
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
   const script=panel?panelGuide:gameGuides[mode];

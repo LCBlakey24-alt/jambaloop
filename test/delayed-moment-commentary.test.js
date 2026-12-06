@@ -24,8 +24,10 @@ const voteState = () => ({ code: 'ROOM', mode: 'punchline', game: 2, index: 1,
 
 function playbackFor(next) {
   const scheduled = [], heard = [];
-  const context = { ...moments, boardCalls, knockoutReactions, reactions, reactionFor, relicAllowedVariants, reactedAt: undefined,
-    hostPoolFor: (state, game, kind) => hostPoolFor(state, game, kind, adult),
+  // The TV reads the host's pools through the module it loads once Sound is on (lazy views round two).
+  const pools = { boardCalls, knockoutReactions, reactions, momentCalls,
+    hostPoolFor: (state, game, kind) => hostPoolFor(state, game, kind, adult) };
+  const context = { ...moments, reactionFor, relicAllowedVariants, reactedAt: undefined, hostCalls: () => pools,
     session: { code: next.code, key: 'host-fixture', host: true }, state: next,
     reconnecting: false, document: { hidden: false },
     narrationPlaying: () => undefined, stopGameCommentary() {},

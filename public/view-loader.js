@@ -107,6 +107,37 @@ export const modeViews = Object.freeze({
 });
 
 /**
+ * Round two (6 December 2026): modules that are not a game's view but that neither the home screen nor the lobby
+ * needs. They load through a second loader (`onDemand`, below) by feature, with the same retry and export checks:
+ *  - 'host-calls': Max and Poppy's in-game reactions and commentary pools (the TV, once Sound is on);
+ *  - 'read-aloud': the question reader and its recorded clips (the TV, once Sound and Read questions are on);
+ *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
+ *  - 'quiz-library': the quiz editor (when the library is opened).
+ */
+export const featureImporters = Object.freeze({
+  'duo-scripts': () => import('./duo-scripts.js'),
+  'public-prompt': () => import('./public-prompt.js'),
+  'guide-show': () => import('./guide-show.js'),
+  'quiz-editor': () => import('./quiz-editor.js'),
+});
+
+/** What the screen calls in each of those modules (as `viewExports`). */
+export const featureExports = Object.freeze({
+  'duo-scripts': ['hostPoolFor', 'stagedPool'],
+  'public-prompt': ['publicPrompt'],
+  'guide-show': ['openGuide'],
+  'quiz-editor': ['openLibrary'],
+});
+
+/** The modules each feature needs. */
+export const featureModules = Object.freeze({
+  'host-calls': ['duo-scripts'],
+  'read-aloud': ['public-prompt'],
+  guide: ['guide-show'],
+  'quiz-library': ['quiz-editor'],
+});
+
+/**
  * A loader over a set of importers (the real ones above in the browser; stand-ins in the unit tests).
  * @param {Record<string, () => Promise<object>>} importers
  * @param {Record<string, string[]>} views the module names each mode needs
@@ -212,4 +243,10 @@ export const gameViews = createViewLoader(viewImporters, modeViews, {
   // The first retry asks for the same address; only if that fails too does it ask for a fresh one, for browsers that
   // remember a failed module.
   retryImport: (key, attempt) => attempt < 2 ? viewImporters[key]() : bustedImport(key, attempt),
+});
+
+/** The page's loader for the other on-demand modules (by feature, not by game mode). */
+export const onDemand = createViewLoader(featureImporters, featureModules, {
+  exportsFor: featureExports,
+  retryImport: (key, attempt) => attempt < 2 ? featureImporters[key]() : bustedImport(key, attempt),
 });

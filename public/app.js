@@ -654,6 +654,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <div class="form-row"><label id="category-field">Category<select name="category">${selected(categories, queued ? setupState.category ?? 'mixed' : value ?? 'mixed')}</select></label>
     <label><span id="count-label">Questions</span><select name="count" aria-labelledby="count-label"></select></label>
     <label class="answer-timer-toggle">Answer timer<select name="timerEnabled">${selected([['off','Off · no timer'],['on','On']],seconds?'on':'off')}</select></label><label>Time per question<select name="seconds">${selected([...answerDurations, 0].map(value => [value, value ? value + ' seconds' : 'No timer']), seconds)}</select></label></div>
+    <p class="big-group-tip" data-group-tip="bluff" role="note" hidden><span>With 8 or more, 5 or 7 rounds give more people a turn as the bluffer</span><button type="button" class="button outline small" data-use-five="count">Use 5 rounds</button></p>
     <input type="hidden" name="format" value="${configured ? setupState.format : 'mixed'}">
     <fieldset class="format-picks" id="format-field"><legend>Question types <small>Tick as many as you like</small></legend>
       <div class="format-picks-grid">${questionTypes.map(([id, name]) => `<label><input type="checkbox" name="questionType" value="${id}" ${formatTypes(configured ? setupState.format : 'mixed').includes(id) ? 'checked' : ''}><span>${name}</span></label>`).join('')}</div>
@@ -669,6 +670,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <small>2–12 racers. Multiple-choice questions appear privately on phones. Correct answers boost speed; timed play rewards quicker answers. With the timer Off, answer or pass while the race continues. Quiz difficulty uses Easy levels 1–2, Medium 3–4 and Hard 5–6. Symbol Dash changes grid complexity.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
+      <p class="big-group-tip" data-group-tip="potato" role="note" hidden><span>With 8 or more, a 5-potato match spreads the catches out</span><button type="button" class="button outline small" data-use-five="potatoRounds">Use 5 potatoes</button></p>
       <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && setupState.potatoSeconds===0?'off':'on')}</select></label>
       <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && setupState.mode==='potato' ? setupState.potatoSeconds??120 : 120)}</select></label>
     </fieldset>
@@ -890,6 +892,12 @@ function openDialog(mode, value, gameMode, quizId) {
         }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
+      // Big groups (owner, 6 December 2026): with 8 or more seated, suggest a longer Spot the Bluff or Hot Potato
+      // match. Only a suggestion: nothing changes until the host or captain taps it, and it goes once the setting is 5+.
+      const seated = configured ? Number(setupState.playerCount) || 0 : 0;
+      for (const [tipGame, field] of [['bluff', 'count'], ['potato', 'potatoRounds']]) {
+        form.querySelector(`[data-group-tip="${tipGame}"]`).hidden = !(seated >= 8 && game === tipGame && Number(form.elements[field].value) < 5);
+      }
       const format = form.elements.format.value;
       const scoringNote = format === 'estimate' ? 'Closest guesses receive equal base points.'
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
@@ -913,6 +921,14 @@ function openDialog(mode, value, gameMode, quizId) {
       updateSupply();
     };
     form.addEventListener('click', event => {
+      const useFive = event.target.closest('[data-use-five]');
+      if (useFive) {
+        const field = form.elements[useFive.dataset.useFive];
+        field.value = '5';
+        update();
+        field.focus({preventScroll:true});
+        return;
+      }
       const more = event.target.closest('[data-more-settings]');
       if (more) {
         const open = form.classList.toggle('show-more');

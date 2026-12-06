@@ -5,6 +5,22 @@ Branch `work/potato-bluff`, from `claude/marvel-race-continuation-ejnw29` at `ed
 pushed, not in a PR, not merged, not deployed. No real-device or real-group playtest. No audio recorded or muted.
 No `factsCheckedOn` change (Bluff prompts are not facts).
 
+**Owner decisions, 6 December 2026 (follow-up).** The owner confirmed that **the bluffer's own vote is not
+counted** (decision 1 in section 6 stays as built). For big groups (decisions 2 and 3) the owner chose a lobby
+suggestion rather than new rules; it is built on branch `work/owner-followups` (not pushed, reviewed, merged or
+deployed):
+
+- When 8 or more players are seated, the host's and captain's settings show one short line under the length
+  setting. Spot the Bluff: "With 8 or more, 5 or 7 rounds give more people a turn as the bluffer", with a
+  **Use 5 rounds** button. Hot Potato: "With 8 or more, a 5-potato match spreads the catches out", with a
+  **Use 5 potatoes** button.
+- Nothing changes until the button is tapped (it sets the select; Save still applies it). Defaults are unchanged.
+  The line goes once the setting is 5 or more, and never shows for 7 or fewer, for other games, or in the new-room
+  dialog before anyone is seated. Queued Game Night entries use the room's group size.
+- Code: `public/app.js` (setup form), style in `public/presentation.css` (button at least 44px). Checked by
+  `scripts/big-group-tips-browser.mjs`: the captain's phone at 320×568 and the TV at 1280×720 and 1920×1080, the line
+  and button fit with no sideways scroll, one tap sets 5, Save keeps it, gone at 5 or 7, absent with 7 players.
+
 Hot Potato and Spot the Bluff are in separate commits, so they can go into separate PRs as #40 asks. The new
 playthrough script (`scripts/potato-bluff-pacing-browser.mjs`) is in the Hot Potato commit and covers both games.
 

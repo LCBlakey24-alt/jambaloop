@@ -58,6 +58,14 @@ async function frame(browser, view, width, height) {
     const bytes = [...files.values()].reduce((sum, size) => sum + size, 0);
     const counted = {calls:window.__gl.calls, triangles:window.__gl.triangles, bytes};
     window.__course = course;
+    if (view === 'tv') {
+      // The same TV frame with no marbles: what the course itself costs.
+      await new Promise(resolve => setTimeout(resolve, 60));
+      window.__gl.calls = 0; window.__gl.triangles = 0;
+      course.draw([], 0);
+      counted.scenery = {calls:window.__gl.calls, triangles:window.__gl.triangles};
+      course.draw(rows, rows[3].id);
+    }
     return counted;
   }, view);
   await tab.waitForTimeout(150);

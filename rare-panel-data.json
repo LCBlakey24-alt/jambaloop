@@ -611,5 +611,3027 @@
         "aluminum"
       ]
     }
+  },
+  {
+    "id": "panel-colour",
+    "difficulty": 1,
+    "category": "Colour",
+    "prompt": "Name a colour.",
+    "counts": {
+      "amber": 2,
+      "beige": 3,
+      "black": 17,
+      "blue": 20,
+      "bronze": 1,
+      "brown": 9,
+      "burgundy": 3,
+      "burnt orange": 1,
+      "copper": 1,
+      "cream": 1,
+      "crimson": 1,
+      "cyan": 1,
+      "dark green": 1,
+      "duck egg blue": 1,
+      "emerald": 1,
+      "forest green": 1,
+      "fuchsia": 1,
+      "gold": 8,
+      "green": 20,
+      "grey": 12,
+      "indigo": 8,
+      "kelly green": 1,
+      "lilac": 2,
+      "magenta": 3,
+      "maroon": 3,
+      "mint green": 1,
+      "navy": 3,
+      "orange": 18,
+      "oxblood": 1,
+      "peach": 1,
+      "pink": 17,
+      "platinum": 1,
+      "purple": 19,
+      "red": 19,
+      "sapphire": 1,
+      "scarlet": 1,
+      "silver": 8,
+      "sky blue": 1,
+      "teal": 2,
+      "turquoise": 12,
+      "violet": 11,
+      "white": 16,
+      "yellow": 20
+    },
+    "aliases": {
+      "grey": [
+        "gray"
+      ]
+    }
+  },
+  {
+    "id": "panel-farm-animal",
+    "difficulty": 1,
+    "category": "Farm Animal",
+    "prompt": "Name a farm animal.",
+    "counts": {
+      "alpaca": 1,
+      "bull": 4,
+      "cat": 2,
+      "chicken": 17,
+      "cock": 1,
+      "cockerel": 1,
+      "cow": 19,
+      "dog": 5,
+      "donkey": 3,
+      "duck": 11,
+      "geese": 5,
+      "goat": 13,
+      "hen": 2,
+      "horse": 14,
+      "lamb": 2,
+      "llama": 2,
+      "pig": 18,
+      "rabbit": 2,
+      "rooster": 1,
+      "sheep": 19,
+      "sheepdog": 5,
+      "turkey": 5
+    },
+    "aliases": {
+      "geese": [
+        "goose"
+      ]
+    }
+  },
+  {
+    "id": "panel-part-of-the-face",
+    "difficulty": 1,
+    "category": "Part Of The Face",
+    "prompt": "Name a part of the face.",
+    "counts": {
+      "beard": 4,
+      "cheek": 3,
+      "cheekbones": 5,
+      "cheeks": 13,
+      "chin": 14,
+      "cupid's bow": 1,
+      "dimples": 2,
+      "earlobe": 2,
+      "ears": 16,
+      "eyebrows": 17,
+      "eyelashes": 13,
+      "eyelids": 6,
+      "eyes": 20,
+      "forehead": 15,
+      "hairline": 3,
+      "iris": 2,
+      "jaw": 5,
+      "jawline": 1,
+      "lips": 14,
+      "moustache": 2,
+      "mouth": 16,
+      "nose": 20,
+      "nostrils": 3,
+      "pupils": 3,
+      "tearducts": 1,
+      "tearglands": 1,
+      "teeth": 7,
+      "temples": 1,
+      "tongue": 3
+    },
+    "aliases": {
+      "eyes": [
+        "eye"
+      ],
+      "ears": [
+        "ear"
+      ],
+      "lips": [
+        "lip"
+      ],
+      "eyebrows": [
+        "eyebrow"
+      ],
+      "eyelashes": [
+        "eyelash",
+        "lashes"
+      ],
+      "eyelids": [
+        "eyelid"
+      ],
+      "nostrils": [
+        "nostril"
+      ],
+      "pupils": [
+        "pupil"
+      ],
+      "dimples": [
+        "dimple"
+      ],
+      "temples": [
+        "temple"
+      ]
+    }
+  },
+  {
+    "id": "panel-vegetable",
+    "difficulty": 1,
+    "category": "Vegetable",
+    "prompt": "Name a vegetable.",
+    "counts": {
+      "asparagus": 3,
+      "aubergine": 9,
+      "avocado": 1,
+      "baby potatoes": 1,
+      "bean sprouts": 3,
+      "beans": 2,
+      "beetroot": 4,
+      "broccoli": 15,
+      "brussels sprouts": 5,
+      "butternut squash": 3,
+      "cabbage": 12,
+      "carrot": 18,
+      "cauliflower": 10,
+      "chilli": 1,
+      "courgette": 4,
+      "cucumber": 9,
+      "eggplant": 1,
+      "garlic": 1,
+      "green beans": 5,
+      "green cabbage": 1,
+      "horseradish": 1,
+      "kale": 3,
+      "leek": 2,
+      "lettuce": 10,
+      "mange tout": 2,
+      "mushrooms": 2,
+      "onion": 8,
+      "parsnips": 10,
+      "peas": 9,
+      "pepper": 8,
+      "potato": 6,
+      "pumpkin": 2,
+      "radish": 2,
+      "red cabbage": 1,
+      "rocket": 1,
+      "runner beans": 1,
+      "samphire": 1,
+      "spinach": 9,
+      "sprouts": 4,
+      "sugar snaps": 1,
+      "swede": 6,
+      "sweet peppers": 1,
+      "sweet potato": 3,
+      "sweetcorn": 6,
+      "tomato": 5,
+      "turnip": 5,
+      "watercress": 1,
+      "zucchini": 1
+    },
+    "aliases": {
+      "carrot": [
+        "carrots"
+      ],
+      "parsnips": [
+        "parsnip"
+      ],
+      "peas": [
+        "pea"
+      ],
+      "onion": [
+        "onions"
+      ],
+      "potato": [
+        "potatoes"
+      ],
+      "tomato": [
+        "tomatoes"
+      ],
+      "mushrooms": [
+        "mushroom"
+      ],
+      "leek": [
+        "leeks"
+      ],
+      "turnip": [
+        "turnips"
+      ],
+      "courgette": [
+        "courgettes"
+      ],
+      "radish": [
+        "radishes"
+      ],
+      "mange tout": [
+        "mangetout"
+      ]
+    }
+  },
+  {
+    "id": "panel-room-in-a-house",
+    "difficulty": 1,
+    "category": "Room In A House",
+    "prompt": "Name a room in a house.",
+    "counts": {
+      "attic": 12,
+      "back room": 2,
+      "balcony": 1,
+      "basement": 10,
+      "bathroom": 18,
+      "bedroom": 20,
+      "box room": 1,
+      "cellar": 1,
+      "cloakroom": 1,
+      "computer room": 2,
+      "conservatory": 11,
+      "den": 1,
+      "dining room": 11,
+      "downstairs toilet": 1,
+      "drawing room": 1,
+      "dressing room": 1,
+      "entrance": 1,
+      "front room": 2,
+      "games room": 1,
+      "garage": 4,
+      "guest room": 1,
+      "hallway": 8,
+      "kitchen": 19,
+      "laundry room": 2,
+      "library": 3,
+      "living room": 15,
+      "lounge": 6,
+      "music room": 1,
+      "office": 2,
+      "orangerie": 1,
+      "pantry": 1,
+      "playroom": 2,
+      "porch": 2,
+      "reception": 2,
+      "shower room": 2,
+      "sitting area": 1,
+      "smoking room": 1,
+      "spare room": 1,
+      "stairway": 3,
+      "storage room": 1,
+      "study": 6,
+      "toilet": 7,
+      "tv room": 1,
+      "utility area": 2,
+      "walk-in wardrobe": 1,
+      "washing room": 1,
+      "washroom": 2
+    },
+    "aliases": {
+      "living room": [
+        "livingroom"
+      ],
+      "hallway": [
+        "hall"
+      ]
+    }
+  },
+  {
+    "id": "panel-season",
+    "difficulty": 1,
+    "category": "Season",
+    "prompt": "Name a season.",
+    "counts": {
+      "autumn": 20,
+      "dry": 3,
+      "fall": 3,
+      "monsoon": 2,
+      "rainy": 1,
+      "spring": 19,
+      "summer": 20,
+      "wet": 1,
+      "winter": 20
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-four-legged-animal",
+    "difficulty": 1,
+    "category": "Four-Legged Animal",
+    "prompt": "Name a four-legged animal.",
+    "counts": {
+      "aardvark": 1,
+      "alligators": 1,
+      "anteater": 2,
+      "antelope": 4,
+      "bear": 9,
+      "bison": 2,
+      "camel": 1,
+      "cat": 18,
+      "cheetah": 2,
+      "cow": 12,
+      "crocodile": 3,
+      "deer": 5,
+      "dog": 18,
+      "donkey": 6,
+      "elephant": 13,
+      "fox": 5,
+      "frog": 3,
+      "gazelle": 3,
+      "gerbil": 2,
+      "giraffe": 8,
+      "goat": 6,
+      "guinea pig": 3,
+      "hamster": 7,
+      "hare": 1,
+      "hippo": 5,
+      "horse": 14,
+      "hyena": 1,
+      "jaguar": 1,
+      "lemur": 1,
+      "leopard": 3,
+      "lion": 16,
+      "llama": 1,
+      "mole": 1,
+      "moose": 1,
+      "mouse": 6,
+      "ox": 1,
+      "panda": 2,
+      "panther": 1,
+      "pig": 9,
+      "polar bear": 3,
+      "pony": 1,
+      "puma": 2,
+      "rabbit": 4,
+      "raccoon": 1,
+      "ram": 1,
+      "rat": 6,
+      "reindeer": 2,
+      "rhino": 5,
+      "sheep": 11,
+      "tiger": 13,
+      "vole": 1,
+      "wolf": 5,
+      "zebra": 7
+    },
+    "aliases": {
+      "hippo": [
+        "hippopotamus"
+      ],
+      "rhino": [
+        "rhinoceros"
+      ],
+      "alligators": [
+        "alligator"
+      ]
+    }
+  },
+  {
+    "id": "panel-two-wheeled-vehicle",
+    "difficulty": 1,
+    "category": "Two-Wheeled Vehicle",
+    "prompt": "Name a two-wheeled vehicle.",
+    "counts": {
+      "bicycle": 20,
+      "moped": 3,
+      "motorbike": 14,
+      "penny farthing": 2,
+      "scooter": 7,
+      "segway": 3
+    },
+    "aliases": {
+      "bicycle": [
+        "bike"
+      ],
+      "motorbike": [
+        "motorcycle"
+      ]
+    }
+  },
+  {
+    "id": "panel-hair-colour",
+    "difficulty": 1,
+    "category": "Hair Colour",
+    "prompt": "Name a hair colour.",
+    "counts": {
+      "aubergine": 1,
+      "auburn": 7,
+      "black": 20,
+      "blonde": 18,
+      "blue": 7,
+      "brown": 13,
+      "brunette": 11,
+      "burgundy": 1,
+      "dark brown": 1,
+      "dirty blonde": 1,
+      "ginger": 16,
+      "gold": 1,
+      "green": 6,
+      "grey": 9,
+      "light brown": 2,
+      "mousy": 3,
+      "orange": 1,
+      "pink": 5,
+      "platinum blonde": 1,
+      "purple": 3,
+      "red": 15,
+      "salt and pepper": 1,
+      "silver": 3,
+      "strawberry blonde": 4,
+      "teal": 1,
+      "turquoise": 1,
+      "white": 6,
+      "yellow": 2
+    },
+    "aliases": {
+      "blonde": [
+        "blond"
+      ],
+      "grey": [
+        "gray"
+      ]
+    }
+  },
+  {
+    "id": "panel-weather",
+    "difficulty": 1,
+    "category": "Weather",
+    "prompt": "Name a kind of weather.",
+    "counts": {
+      "arid": 1,
+      "bitter": 1,
+      "blazing hot": 1,
+      "blizzard": 1,
+      "blue skies": 1,
+      "breezy": 3,
+      "bright": 2,
+      "clear": 1,
+      "cloudy": 13,
+      "cold": 6,
+      "cool": 1,
+      "cyclone": 1,
+      "damp": 1,
+      "drizzle": 2,
+      "drought": 1,
+      "dry": 4,
+      "dull": 1,
+      "fair": 1,
+      "flooding": 1,
+      "fog": 4,
+      "foul": 1,
+      "freezing": 1,
+      "frosty": 2,
+      "gale": 1,
+      "gloomy": 1,
+      "hail": 11,
+      "hot": 7,
+      "humid": 4,
+      "hurricane": 2,
+      "ice": 1,
+      "icy": 3,
+      "lightning": 6,
+      "mild": 1,
+      "mist": 1,
+      "moderate": 1,
+      "overcast": 3,
+      "rainy": 18,
+      "sandstorm": 1,
+      "sleet": 2,
+      "snow": 12,
+      "snowstorm": 2,
+      "soaking down": 1,
+      "still": 2,
+      "stormy": 7,
+      "sunny": 18,
+      "temperate": 2,
+      "tepid": 1,
+      "thunder": 4,
+      "thunderstorm": 3,
+      "tornado": 1,
+      "torrential rain": 1,
+      "warm": 3,
+      "wet": 2,
+      "windy": 14
+    },
+    "aliases": {
+      "rainy": [
+        "rain"
+      ],
+      "sunny": [
+        "sun",
+        "sunshine"
+      ],
+      "windy": [
+        "wind"
+      ],
+      "cloudy": [
+        "cloud",
+        "clouds"
+      ],
+      "stormy": [
+        "storm"
+      ]
+    }
+  },
+  {
+    "id": "panel-dairy-product",
+    "difficulty": 2,
+    "category": "Dairy Product",
+    "prompt": "Name a dairy product.",
+    "counts": {
+      "butter": 10,
+      "buttermilk": 1,
+      "cheese": 18,
+      "clarified butter": 1,
+      "clotted cream": 1,
+      "cottage cheese": 1,
+      "cream": 9,
+      "creme fraiche": 1,
+      "ghee": 1,
+      "ice cream": 4,
+      "milk": 20,
+      "sour cream": 2,
+      "soured milk": 1,
+      "whipped cream": 2,
+      "yoghurt": 14
+    },
+    "aliases": {
+      "yoghurt": [
+        "yogurt"
+      ],
+      "creme fraiche": [
+        "crème fraîche"
+      ]
+    }
+  },
+  {
+    "id": "panel-green-vegetable",
+    "difficulty": 2,
+    "category": "Green Vegetable",
+    "prompt": "Name a green vegetable.",
+    "counts": {
+      "asparagus": 1,
+      "beans": 3,
+      "broad beans": 1,
+      "broccoli": 16,
+      "brussels sprouts": 3,
+      "cabbage": 9,
+      "celery": 5,
+      "chard": 1,
+      "chinese leaves": 1,
+      "courgette": 8,
+      "cucumber": 11,
+      "gherkins": 1,
+      "green beans": 5,
+      "green pepper": 10,
+      "green tomatoes": 1,
+      "kale": 7,
+      "leek": 2,
+      "lettuce": 12,
+      "little gem": 1,
+      "long beans": 1,
+      "mange tout": 4,
+      "pak choi": 1,
+      "peas": 13,
+      "peppers": 2,
+      "rocket": 2,
+      "spinach": 10,
+      "spring beans": 1,
+      "spring onions": 2,
+      "sprouts": 1,
+      "sugar snap peas": 2,
+      "tender stem": 1
+    },
+    "aliases": {
+      "peas": [
+        "pea"
+      ],
+      "green beans": [
+        "green bean"
+      ],
+      "brussels sprouts": [
+        "brussel sprouts"
+      ],
+      "mange tout": [
+        "mangetout"
+      ]
+    }
+  },
+  {
+    "id": "panel-four-wheeled-vehicle",
+    "difficulty": 2,
+    "category": "Four-Wheeled Vehicle",
+    "prompt": "Name a four-wheeled vehicle.",
+    "counts": {
+      "atv": 1,
+      "bus": 9,
+      "car": 19,
+      "caravan": 1,
+      "carriage": 1,
+      "coach": 2,
+      "diggers": 1,
+      "dune buggy": 2,
+      "four-by-four": 1,
+      "gokart": 4,
+      "golf buggy": 1,
+      "jeep": 2,
+      "limo": 1,
+      "lorry": 8,
+      "microcar": 1,
+      "minibus": 1,
+      "pram": 1,
+      "quad bike": 6,
+      "race car": 1,
+      "rv": 1,
+      "small trucks": 1,
+      "space rover": 1,
+      "taxi": 1,
+      "tractor": 3,
+      "trailer": 1,
+      "trolley": 1,
+      "truck": 6,
+      "van": 15,
+      "wagon": 1
+    },
+    "aliases": {
+      "gokart": [
+        "go-kart",
+        "go kart",
+        "kart"
+      ],
+      "four-by-four": [
+        "4x4",
+        "four by four"
+      ],
+      "limo": [
+        "limousine"
+      ],
+      "rv": [
+        "motorhome"
+      ]
+    }
+  },
+  {
+    "id": "panel-team-sport",
+    "difficulty": 2,
+    "category": "Team Sport",
+    "prompt": "Name a team sport.",
+    "counts": {
+      "american football": 7,
+      "baseball": 4,
+      "basketball": 13,
+      "benchball": 1,
+      "boat race in teams": 1,
+      "cheerleading": 2,
+      "cricket": 5,
+      "cycling relay": 2,
+      "dodgeball": 2,
+      "doubles badminton": 2,
+      "doubles tennis": 2,
+      "flag football": 1,
+      "football": 20,
+      "gaelic football": 1,
+      "handball": 2,
+      "hockey": 16,
+      "ice hockey": 5,
+      "korfball": 4,
+      "lacrosse": 7,
+      "netball": 13,
+      "polo": 3,
+      "relay": 4,
+      "rounders": 4,
+      "rowing": 5,
+      "rugby": 18,
+      "soccer": 1,
+      "synchronised swimming": 1,
+      "tag rugby": 1,
+      "toboggan race": 1,
+      "ultimate frisbee": 1,
+      "underwater hockey": 1,
+      "volleyball": 9,
+      "water polo": 7
+    },
+    "aliases": {
+      "ultimate frisbee": [
+        "ultimate"
+      ]
+    }
+  },
+  {
+    "id": "panel-racket-sport",
+    "difficulty": 2,
+    "category": "Racket Sport",
+    "prompt": "Name a racket sport.",
+    "counts": {
+      "badminton": 19,
+      "paddle": 1,
+      "racquetball": 2,
+      "short tennis": 1,
+      "squash": 13,
+      "swingball": 1,
+      "table tennis": 4,
+      "tennis": 20
+    },
+    "aliases": {
+      "table tennis": [
+        "ping pong"
+      ],
+      "paddle": [
+        "padel"
+      ]
+    }
+  },
+  {
+    "id": "panel-breed-of-dog",
+    "difficulty": 2,
+    "category": "Breed Of Dog",
+    "prompt": "Name a breed of dog.",
+    "counts": {
+      "airedale": 1,
+      "alaskan malamute": 1,
+      "american bulldog": 1,
+      "beagle": 4,
+      "bernese mountain dog": 1,
+      "blood hound": 1,
+      "border collie": 5,
+      "border terrier": 1,
+      "boxer": 2,
+      "british bulldog": 1,
+      "bulldog": 5,
+      "cairn terrier": 1,
+      "cavalier king charles spaniel": 1,
+      "chao chao": 2,
+      "chihuahua": 11,
+      "cocker spaniel": 8,
+      "cockerpoo": 2,
+      "collie": 1,
+      "corgi": 1,
+      "dachshund": 6,
+      "dalmatian": 7,
+      "english bulldog": 2,
+      "french bull terrier": 1,
+      "french bulldog": 4,
+      "german shepherd": 9,
+      "golden retriever": 10,
+      "great dane": 4,
+      "greyhound": 3,
+      "highland terrier": 1,
+      "husky": 6,
+      "italian greyhound": 1,
+      "jack russell": 6,
+      "king charles spaniel": 3,
+      "labradoodle": 2,
+      "labrador": 15,
+      "miniature schnauzer": 1,
+      "newfoundland": 1,
+      "pekinese": 1,
+      "pitbull": 2,
+      "pointer": 1,
+      "poodle": 9,
+      "pug": 11,
+      "red setter": 1,
+      "rottweiler": 3,
+      "samoyed": 2,
+      "sausage dog": 2,
+      "scottie dog": 1,
+      "sheepdog": 2,
+      "shih-tzu": 4,
+      "siberian husky": 1,
+      "spaniel": 3,
+      "springer spaniel": 3,
+      "st bernard": 2,
+      "staffie": 3,
+      "standard poodle": 1,
+      "terrier": 2,
+      "westie": 3,
+      "yorkshire terrier": 4
+    },
+    "aliases": {
+      "labrador": [
+        "labrador retriever"
+      ],
+      "chao chao": [
+        "chow chow"
+      ],
+      "pekinese": [
+        "pekingese"
+      ],
+      "shih-tzu": [
+        "shih tzu"
+      ],
+      "staffie": [
+        "staffordshire bull terrier",
+        "staffy"
+      ],
+      "westie": [
+        "west highland terrier",
+        "west highland white terrier"
+      ],
+      "st bernard": [
+        "saint bernard"
+      ]
+    }
+  },
+  {
+    "id": "panel-nut",
+    "difficulty": 2,
+    "category": "Nut",
+    "prompt": "Name a nut.",
+    "counts": {
+      "acorn": 2,
+      "almonds": 11,
+      "brazil nut": 7,
+      "cashew nut": 12,
+      "chestnut": 5,
+      "coconut": 1,
+      "hazelnut": 6,
+      "macadamia": 4,
+      "monkey nut": 4,
+      "peanut": 16,
+      "pine nut": 1,
+      "pistachio": 10,
+      "walnut": 10
+    },
+    "aliases": {
+      "peanut": [
+        "peanuts"
+      ],
+      "cashew nut": [
+        "cashew",
+        "cashews"
+      ],
+      "almonds": [
+        "almond"
+      ],
+      "pistachio": [
+        "pistachios"
+      ],
+      "walnut": [
+        "walnuts"
+      ],
+      "hazelnut": [
+        "hazelnuts"
+      ],
+      "macadamia": [
+        "macadamia nut"
+      ]
+    }
+  },
+  {
+    "id": "panel-two-dimensional-shape",
+    "difficulty": 2,
+    "category": "Two-Dimensional Shape",
+    "prompt": "Name a two-dimensional shape.",
+    "counts": {
+      "circle": 17,
+      "crescent": 1,
+      "decagon": 6,
+      "diamond": 1,
+      "dodecagon": 1,
+      "heptagon": 4,
+      "hexagon": 10,
+      "kite": 1,
+      "nonagon": 3,
+      "octagon": 12,
+      "parallelogram": 4,
+      "pentagon": 12,
+      "polygon": 1,
+      "rectangle": 10,
+      "rhombus": 6,
+      "right-angled triangle": 1,
+      "semicircle": 1,
+      "septagon": 4,
+      "square": 19,
+      "star": 1,
+      "tetradecagon": 1,
+      "trapezium": 4,
+      "triangle": 18
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-rodent",
+    "difficulty": 2,
+    "category": "Rodent",
+    "prompt": "Name a rodent.",
+    "counts": {
+      "capybara": 1,
+      "chinchilla": 3,
+      "chipmunk": 1,
+      "dwarf hamster": 1,
+      "gerbil": 3,
+      "groundhog": 1,
+      "guinea pig": 6,
+      "hamster": 8,
+      "mouse": 17,
+      "prairie dog": 1,
+      "rat": 19,
+      "squirrel": 3
+    },
+    "aliases": {
+      "rat": [
+        "rats"
+      ],
+      "mouse": [
+        "mice"
+      ]
+    }
+  },
+  {
+    "id": "panel-stinging-insect",
+    "difficulty": 2,
+    "category": "Stinging Insect",
+    "prompt": "Name an insect that can sting.",
+    "counts": {
+      "ants": 4,
+      "bee": 19,
+      "bumblebee": 1,
+      "fire ants": 1,
+      "hornet": 3,
+      "horsefly": 2,
+      "mosquito": 8,
+      "wasp": 18
+    },
+    "aliases": {
+      "bee": [
+        "bees",
+        "honey bee"
+      ],
+      "wasp": [
+        "wasps"
+      ],
+      "ants": [
+        "ant"
+      ],
+      "bumblebee": [
+        "bumble bee"
+      ]
+    }
+  },
+  {
+    "id": "panel-unit-of-length",
+    "difficulty": 2,
+    "category": "Unit Of Length",
+    "prompt": "Name a unit of length.",
+    "counts": {
+      "centimetre": 19,
+      "cubit": 1,
+      "fathom": 1,
+      "foot": 18,
+      "hands": 1,
+      "inches": 17,
+      "kilometre": 14,
+      "league": 1,
+      "light year": 3,
+      "metre": 19,
+      "micrometre": 2,
+      "mile": 15,
+      "millimetre": 17,
+      "nanometre": 4,
+      "nautical mile": 1,
+      "parsec": 2,
+      "picometre": 1,
+      "yard": 10
+    },
+    "aliases": {
+      "centimetre": [
+        "centimeter",
+        "cm"
+      ],
+      "metre": [
+        "meter",
+        "m"
+      ],
+      "inches": [
+        "inch"
+      ],
+      "millimetre": [
+        "millimeter",
+        "mm"
+      ],
+      "kilometre": [
+        "kilometer",
+        "km"
+      ],
+      "foot": [
+        "feet"
+      ],
+      "light year": [
+        "lightyear"
+      ]
+    }
+  },
+  {
+    "id": "panel-unit-of-weight",
+    "difficulty": 2,
+    "category": "Unit Of Weight",
+    "prompt": "Name a unit of weight.",
+    "counts": {
+      "gram": 13,
+      "kilogram": 19,
+      "megagram": 1,
+      "metric ton": 1,
+      "microgram": 2,
+      "milligram": 5,
+      "ounce": 12,
+      "pound": 15,
+      "stone": 11,
+      "ton": 10
+    },
+    "aliases": {
+      "kilogram": [
+        "kilo",
+        "kg",
+        "kilogramme"
+      ],
+      "gram": [
+        "gramme",
+        "g"
+      ]
+    }
+  },
+  {
+    "id": "panel-living-room-furniture",
+    "difficulty": 2,
+    "category": "Living Room Furniture",
+    "prompt": "Name something found in a living room.",
+    "counts": {
+      "armchair": 5,
+      "blankets": 1,
+      "bookcase": 4,
+      "bookshelf": 2,
+      "bureau": 1,
+      "cabinet": 1,
+      "carpet": 4,
+      "centre table": 1,
+      "chair": 11,
+      "chest of drawers": 1,
+      "clock": 3,
+      "coffee table": 10,
+      "computer": 2,
+      "computer desk": 1,
+      "corner cupboard": 1,
+      "corner setee": 1,
+      "cupboard": 2,
+      "curtains": 1,
+      "cushions": 1,
+      "desk": 3,
+      "drawers": 1,
+      "fireplace": 4,
+      "footstool": 3,
+      "frame": 1,
+      "futon": 1,
+      "lamp": 8,
+      "light": 1,
+      "magazine rack": 1,
+      "mirror": 3,
+      "ornaments": 1,
+      "photo frames": 1,
+      "picture frames": 1,
+      "pictures": 3,
+      "plants": 1,
+      "rug": 5,
+      "shelves": 4,
+      "side table": 3,
+      "sideboard": 1,
+      "sofa": 20,
+      "speakers": 1,
+      "table": 9,
+      "telephone": 1,
+      "television": 16,
+      "tv stand": 5,
+      "vase": 3,
+      "wardrobe": 1,
+      "wood burner": 1
+    },
+    "aliases": {
+      "sofa": [
+        "couch",
+        "settee"
+      ],
+      "television": [
+        "tv",
+        "telly"
+      ]
+    }
+  },
+  {
+    "id": "panel-bathroom-fixture",
+    "difficulty": 2,
+    "category": "Bathroom Fixture",
+    "prompt": "Name a fixture or fitting found in a bathroom.",
+    "counts": {
+      "air ventilation": 1,
+      "bath": 16,
+      "bath mat": 2,
+      "bidet": 3,
+      "blind": 2,
+      "cabinet": 2,
+      "cupboard": 3,
+      "curtains": 1,
+      "extractor fan": 1,
+      "handrail": 1,
+      "heating elements": 1,
+      "hooks": 1,
+      "lamp": 1,
+      "light": 2,
+      "light fittings": 2,
+      "medicine cupboard": 1,
+      "mirror": 9,
+      "pedestal mat": 1,
+      "radiator": 2,
+      "shelves": 1,
+      "shower": 15,
+      "shower curtain": 3,
+      "shower door": 1,
+      "shower rail": 1,
+      "shower screen": 1,
+      "sink": 15,
+      "soap dish": 1,
+      "soap holder": 1,
+      "socket for a shaver": 1,
+      "tap": 6,
+      "tissue holder": 1,
+      "toilet": 15,
+      "toilet brush": 1,
+      "toilet roll holder": 5,
+      "toothbrush holder": 1,
+      "towel rail": 5,
+      "urinal": 1
+    },
+    "aliases": {
+      "bath": [
+        "bathtub"
+      ],
+      "tap": [
+        "taps"
+      ]
+    }
+  },
+  {
+    "id": "panel-hat",
+    "difficulty": 2,
+    "category": "Hat",
+    "prompt": "Name a type of hat.",
+    "counts": {
+      "baseball cap": 9,
+      "beanie": 8,
+      "beret": 4,
+      "bob hat": 1,
+      "bobble hat": 2,
+      "bonnet": 1,
+      "bowler hat": 7,
+      "bucket hat": 3,
+      "builder's hat": 1,
+      "cap": 10,
+      "cowboy": 1,
+      "fedora": 4,
+      "flat cap": 4,
+      "hard hat": 2,
+      "knitted hat": 1,
+      "magician's hat": 1,
+      "police hat": 1,
+      "santa hat": 2,
+      "sheriff hat": 1,
+      "sherlock holmes hat": 1,
+      "snapback": 2,
+      "sombrero": 2,
+      "stetson": 1,
+      "straw hat": 2,
+      "sun hat": 4,
+      "sun visor": 1,
+      "top hat": 10,
+      "trilby": 1,
+      "wide brimmed hat": 1,
+      "winter hat": 1,
+      "woolly hat": 8
+    },
+    "aliases": {
+      "cowboy": [
+        "cowboy hat"
+      ]
+    }
+  },
+  {
+    "id": "panel-jewellery",
+    "difficulty": 2,
+    "category": "Jewellery",
+    "prompt": "Name a piece of jewellery.",
+    "counts": {
+      "anklet": 11,
+      "bangle": 2,
+      "belly button piercings": 1,
+      "belly button rings": 2,
+      "body chains": 1,
+      "body jewellery": 3,
+      "bracelet": 19,
+      "brooch": 1,
+      "choker": 4,
+      "crown": 1,
+      "ear piercing": 1,
+      "earrings": 16,
+      "facial jewellery": 1,
+      "facial piercings": 1,
+      "lip rings": 1,
+      "lip studs": 1,
+      "locket": 1,
+      "mouth ring": 1,
+      "necklace": 19,
+      "nose piercing": 1,
+      "nose ring": 6,
+      "nose studs": 1,
+      "piercing": 2,
+      "ring": 18,
+      "tiara": 2,
+      "toe rings": 5,
+      "tongue ring": 1,
+      "watch": 7
+    },
+    "aliases": {
+      "earrings": [
+        "earring"
+      ],
+      "anklet": [
+        "ankle bracelet"
+      ]
+    }
+  },
+  {
+    "id": "panel-bird",
+    "difficulty": 2,
+    "category": "Bird",
+    "prompt": "Name a bird.",
+    "counts": {
+      "albatross": 1,
+      "avocets": 1,
+      "bird of paradise": 1,
+      "blackbird": 8,
+      "blue jay": 1,
+      "blue tit": 9,
+      "bluebird": 8,
+      "budgie": 4,
+      "canary": 5,
+      "chicken": 4,
+      "crow": 8,
+      "cuckoo": 1,
+      "curlews": 1,
+      "dove": 5,
+      "duck": 9,
+      "eagle": 8,
+      "emu": 1,
+      "falcon": 1,
+      "finch": 2,
+      "flamingo": 5,
+      "gannet": 2,
+      "goldfinch": 2,
+      "goose": 4,
+      "goshawks": 1,
+      "great tit": 2,
+      "hawk": 5,
+      "hummingbird": 2,
+      "jackdaw": 3,
+      "jay": 1,
+      "magpie": 2,
+      "mockingbird": 1,
+      "moorhens": 1,
+      "osprey": 1,
+      "ostrich": 4,
+      "owl": 7,
+      "parakeet": 1,
+      "parrot": 8,
+      "pelican": 1,
+      "penguin": 5,
+      "peregrin falcons": 1,
+      "pheasant": 1,
+      "pied wagtail": 1,
+      "pigeon": 14,
+      "puffin": 1,
+      "raven": 7,
+      "robin": 8,
+      "seagull": 8,
+      "sparrow": 4,
+      "sparrowhawks": 1,
+      "spoonbill": 1,
+      "starling": 2,
+      "stork": 2,
+      "swallow": 2,
+      "swan": 5,
+      "thrush": 1,
+      "toucan": 2,
+      "turkey": 3,
+      "vulture": 2,
+      "wagtail": 2,
+      "wood pigeon": 1,
+      "woodpecker": 3
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-kitchen-utensil",
+    "difficulty": 2,
+    "category": "Kitchen Utensil",
+    "prompt": "Name a kitchen utensil.",
+    "counts": {
+      "baking tins": 1,
+      "baking trays": 1,
+      "baster": 1,
+      "blowtorch": 1,
+      "bottle opener": 2,
+      "bowl": 3,
+      "bread knife": 3,
+      "butter knife": 2,
+      "can opener": 2,
+      "carving knife": 2,
+      "cheese grater": 1,
+      "chopping board": 3,
+      "colander": 2,
+      "cooking spoon": 1,
+      "cutting knives": 1,
+      "fork": 16,
+      "frying pan": 4,
+      "grater": 1,
+      "icing piping bag": 1,
+      "knife": 16,
+      "ladle": 5,
+      "measuring cylinder": 1,
+      "measuring jugs": 1,
+      "meat knife": 1,
+      "oven glove": 1,
+      "pan": 7,
+      "paring knife": 1,
+      "peeler": 1,
+      "plastic boards": 1,
+      "potato masher": 1,
+      "pots": 6,
+      "rolling pin": 4,
+      "saucepan": 1,
+      "scalloping knife": 1,
+      "scissors": 1,
+      "scooper": 1,
+      "serving spoons": 1,
+      "sieve": 4,
+      "skewers": 1,
+      "soup spoon": 1,
+      "spaghetti servers": 1,
+      "spatula": 12,
+      "spoon": 15,
+      "steak knife": 1,
+      "strainers": 1,
+      "tablespoon": 3,
+      "teaspoon": 6,
+      "tin opener": 1,
+      "tongs": 6,
+      "weighing scales": 2,
+      "whisk": 7,
+      "wok": 1,
+      "wooden spoon": 8
+    },
+    "aliases": {
+      "potato masher": [
+        "masher"
+      ]
+    }
+  },
+  {
+    "id": "panel-meat",
+    "difficulty": 2,
+    "category": "Meat",
+    "prompt": "Name a meat.",
+    "counts": {
+      "bacon": 3,
+      "beef": 17,
+      "black pudding": 1,
+      "buffalo": 1,
+      "chicken": 19,
+      "chorizo": 1,
+      "crocodile": 3,
+      "deer": 2,
+      "duck": 6,
+      "elk": 1,
+      "frog": 2,
+      "gammon": 4,
+      "goat": 1,
+      "ham": 4,
+      "heart": 1,
+      "horse": 3,
+      "kangaroo": 4,
+      "lamb": 11,
+      "liver": 2,
+      "mutton": 4,
+      "offal": 1,
+      "ostrich": 2,
+      "ox": 1,
+      "pheasant": 1,
+      "pigeon": 2,
+      "pork": 15,
+      "rabbit": 4,
+      "sausages": 4,
+      "steak": 3,
+      "tongue": 1,
+      "tripe": 1,
+      "turkey": 8,
+      "veal": 6,
+      "venison": 5,
+      "wild boar": 1,
+      "zebra": 1
+    },
+    "aliases": {
+      "sausages": [
+        "sausage"
+      ]
+    }
+  },
+  {
+    "id": "panel-string-instrument",
+    "difficulty": 3,
+    "category": "String Instrument",
+    "prompt": "Name a string instrument.",
+    "counts": {
+      "acoustic guitar": 1,
+      "banjo": 4,
+      "bass": 5,
+      "bass guitar": 3,
+      "cello": 14,
+      "double bass": 5,
+      "electric guitar": 5,
+      "electric violin": 1,
+      "fiddle": 1,
+      "five string viola": 1,
+      "five string violin": 1,
+      "guitar": 19,
+      "harp": 8,
+      "lute": 2,
+      "mandolin": 1,
+      "sitar": 4,
+      "theorbo": 1,
+      "ukulele": 7,
+      "viola": 9,
+      "viola da braccio": 1,
+      "viola da gamba": 1,
+      "violin": 19,
+      "zither": 1
+    },
+    "aliases": {
+      "double bass": [
+        "contrabass"
+      ],
+      "ukulele": [
+        "uke"
+      ]
+    }
+  },
+  {
+    "id": "panel-water-sport",
+    "difficulty": 3,
+    "category": "Water Sport",
+    "prompt": "Name a water sport.",
+    "counts": {
+      "boating": 1,
+      "body boarding": 1,
+      "canoeing": 5,
+      "coasteering": 1,
+      "competitive swimming": 1,
+      "diving": 9,
+      "jetskiing": 2,
+      "kayaking": 6,
+      "kite surfing": 1,
+      "paddle boarding": 1,
+      "polo for kayaks": 1,
+      "power boating": 1,
+      "rowing": 5,
+      "sailing": 9,
+      "scuba diving": 2,
+      "snorkelling": 1,
+      "surfing": 9,
+      "swimming": 17,
+      "synchronised diving": 1,
+      "synchronised swimming": 8,
+      "underwater hockey": 1,
+      "wakeboarding": 2,
+      "water hockey": 1,
+      "water polo": 13,
+      "waterskiing": 8,
+      "white-water rafting": 2,
+      "windsurfing": 4,
+      "yachting": 1
+    },
+    "aliases": {
+      "waterskiing": [
+        "water skiing",
+        "water-skiing"
+      ],
+      "jetskiing": [
+        "jet skiing"
+      ],
+      "white-water rafting": [
+        "rafting",
+        "white water rafting"
+      ],
+      "snorkelling": [
+        "snorkeling"
+      ]
+    }
+  },
+  {
+    "id": "panel-boat",
+    "difficulty": 3,
+    "category": "Boat",
+    "prompt": "Name a type of boat.",
+    "counts": {
+      "aircraft carrier": 1,
+      "canal boat": 2,
+      "canoe": 7,
+      "coracle": 1,
+      "cruise ship": 10,
+      "cruiser": 1,
+      "dinghy": 3,
+      "electric boat": 1,
+      "expedition ship": 1,
+      "ferry": 8,
+      "fishing boat": 6,
+      "freighter": 1,
+      "freshwater pleasure craft": 1,
+      "gondola": 1,
+      "houseboat": 1,
+      "jetski": 1,
+      "kayak": 3,
+      "laser": 1,
+      "lifeboat": 2,
+      "luxury boat": 1,
+      "merchant ship": 1,
+      "motorboat": 2,
+      "naval vessels": 1,
+      "paddle boat": 2,
+      "pedalo": 2,
+      "pleasure boat": 1,
+      "police boat": 1,
+      "powerboat": 1,
+      "rafts": 1,
+      "rowing boat": 7,
+      "sailing boat": 9,
+      "ship": 8,
+      "speedboat": 8,
+      "submarine": 1,
+      "tanker": 1,
+      "topper": 1,
+      "toy boat": 1,
+      "yacht": 8
+    },
+    "aliases": {
+      "sailing boat": [
+        "sailboat"
+      ],
+      "rowing boat": [
+        "rowboat"
+      ]
+    }
+  },
+  {
+    "id": "panel-fish",
+    "difficulty": 3,
+    "category": "Fish",
+    "prompt": "Name a fish.",
+    "counts": {
+      "angelfish": 5,
+      "anglerfish": 1,
+      "bass": 2,
+      "blobfish": 1,
+      "blowfish": 1,
+      "brown trout": 1,
+      "carp": 2,
+      "catfish": 2,
+      "clownfish": 8,
+      "cod": 10,
+      "coley": 1,
+      "croaker": 1,
+      "dogfish": 1,
+      "flounder": 1,
+      "flying fish": 1,
+      "goldfish": 10,
+      "guppies": 1,
+      "haddock": 6,
+      "hake": 2,
+      "halibut": 1,
+      "herring": 2,
+      "john dory": 1,
+      "koi carp": 2,
+      "koi fish": 1,
+      "lanternfish": 1,
+      "lionfish": 1,
+      "mackerel": 5,
+      "marlin": 1,
+      "minnow": 1,
+      "parrotfish": 2,
+      "plaice": 3,
+      "pufferfish": 3,
+      "rabbitfish": 1,
+      "rainbow fish": 1,
+      "rainbow trout": 1,
+      "sailfish": 1,
+      "salmon": 9,
+      "sardine": 4,
+      "sea bass": 1,
+      "sea bream": 1,
+      "shark": 5,
+      "shubunkin": 1,
+      "stickleback": 1,
+      "stingray": 1,
+      "swordfish": 5,
+      "tilapia": 1,
+      "trout": 3,
+      "tuna": 12,
+      "whitebait": 1,
+      "wrasses": 1
+    },
+    "aliases": {
+      "sardine": [
+        "sardines"
+      ],
+      "guppies": [
+        "guppy"
+      ],
+      "wrasses": [
+        "wrasse"
+      ]
+    }
+  },
+  {
+    "id": "panel-building-material",
+    "difficulty": 3,
+    "category": "Building Material",
+    "prompt": "Name a building material.",
+    "counts": {
+      "aluminium": 1,
+      "asbestos": 1,
+      "bamboo": 2,
+      "blocks": 2,
+      "boards": 1,
+      "bolts": 1,
+      "bricks": 18,
+      "cement": 14,
+      "ceramic": 1,
+      "cinder blocks": 1,
+      "cladding": 1,
+      "clay": 1,
+      "concrete": 8,
+      "copper": 1,
+      "electrical wiring": 1,
+      "flagstone": 1,
+      "glass": 5,
+      "gravel": 1,
+      "insulation": 2,
+      "iron": 1,
+      "limestone": 1,
+      "metal": 4,
+      "mortar": 8,
+      "nails": 3,
+      "plaster": 3,
+      "plasterboard": 1,
+      "plastic": 5,
+      "plywood": 1,
+      "sand": 1,
+      "sandstone": 1,
+      "screws": 1,
+      "sheeting": 1,
+      "silicone": 1,
+      "slate": 1,
+      "steel": 4,
+      "steel beams": 1,
+      "stone": 5,
+      "tar": 1,
+      "thatch": 1,
+      "tiles": 5,
+      "timber": 2,
+      "tin": 1,
+      "wood": 15
+    },
+    "aliases": {
+      "bricks": [
+        "brick"
+      ],
+      "tiles": [
+        "tile"
+      ]
+    }
+  },
+  {
+    "id": "panel-camping-equipment",
+    "difficulty": 3,
+    "category": "Camping Equipment",
+    "prompt": "Name a piece of camping equipment.",
+    "counts": {
+      "air pump": 1,
+      "airbed": 5,
+      "barbecue": 1,
+      "blanket": 4,
+      "blowtorch": 1,
+      "bug spray": 1,
+      "camp bed": 1,
+      "caravan": 2,
+      "chairs": 1,
+      "compass": 1,
+      "cooking stove": 1,
+      "cooler bags": 1,
+      "cutlery": 1,
+      "deckchairs": 2,
+      "first aid kit": 1,
+      "fishing rod": 1,
+      "flask": 1,
+      "fuel": 1,
+      "gas canisters": 1,
+      "groundsheet": 1,
+      "hammer": 3,
+      "hiking boots": 3,
+      "lighter": 1,
+      "maps": 1,
+      "matches": 2,
+      "net": 1,
+      "pads": 1,
+      "pans": 4,
+      "pegs": 11,
+      "pillow": 2,
+      "portable chair": 2,
+      "portable kettle": 1,
+      "portable stove": 8,
+      "pots": 3,
+      "repair kit": 1,
+      "roll mat": 2,
+      "rope": 2,
+      "rucksack": 2,
+      "sheet": 1,
+      "sleeping bag": 14,
+      "sleeping mat": 2,
+      "tent": 19,
+      "tent poles": 6,
+      "tinned food": 1,
+      "torch": 3,
+      "wash kit": 1,
+      "waterproof jacket": 1,
+      "waterproofs": 2,
+      "wellies": 1,
+      "wood": 1
+    },
+    "aliases": {
+      "tent": [
+        "tents"
+      ],
+      "pegs": [
+        "tent pegs",
+        "peg"
+      ]
+    }
+  },
+  {
+    "id": "panel-gardening-tool",
+    "difficulty": 3,
+    "category": "Gardening Tool",
+    "prompt": "Name a gardening tool.",
+    "counts": {
+      "axe": 1,
+      "bamboo canes": 1,
+      "brush": 3,
+      "bucket": 2,
+      "chainsaw": 2,
+      "choppers": 1,
+      "clippers": 1,
+      "crack weeder": 1,
+      "cultivator": 1,
+      "de-weeder": 1,
+      "dibber": 1,
+      "edgecutter": 1,
+      "fork": 7,
+      "gardening gloves": 2,
+      "grass cutter": 1,
+      "hand fork": 1,
+      "hatchet": 1,
+      "hedge trimmer": 5,
+      "hoe": 4,
+      "hose": 2,
+      "jet wash": 1,
+      "kneeling mat": 1,
+      "ladder": 1,
+      "lawnmower": 9,
+      "loppers": 1,
+      "netting": 1,
+      "pickaxe": 1,
+      "plant pot": 1,
+      "rake": 11,
+      "saw": 2,
+      "scissors": 1,
+      "secateurs": 2,
+      "shears": 6,
+      "shovel": 13,
+      "spade": 13,
+      "strimmer": 4,
+      "tiller": 1,
+      "trimmer": 1,
+      "trowel": 3,
+      "watering can": 1,
+      "weeder": 1,
+      "wheelbarrow": 1
+    },
+    "aliases": {
+      "lawnmower": [
+        "lawn mower",
+        "mower"
+      ]
+    }
+  },
+  {
+    "id": "panel-part-of-a-tree",
+    "difficulty": 3,
+    "category": "Part Of A Tree",
+    "prompt": "Name a part of a tree.",
+    "counts": {
+      "bark": 13,
+      "branch": 17,
+      "chlorophyll": 1,
+      "flowers": 3,
+      "fruit": 4,
+      "leaves": 19,
+      "phloem": 1,
+      "roots": 17,
+      "sap": 4,
+      "seeds": 1,
+      "stem": 6,
+      "stump": 2,
+      "trunk": 16,
+      "twigs": 5,
+      "wood": 1,
+      "xylem": 1
+    },
+    "aliases": {
+      "leaves": [
+        "leaf"
+      ],
+      "roots": [
+        "root"
+      ],
+      "twigs": [
+        "twig"
+      ],
+      "branch": [
+        "branches"
+      ]
+    }
+  },
+  {
+    "id": "panel-body-of-water",
+    "difficulty": 3,
+    "category": "Body Of Water",
+    "prompt": "Name a body of water.",
+    "counts": {
+      "arctic ocean": 1,
+      "atlantic ocean": 2,
+      "basin": 1,
+      "bog": 1,
+      "buttermere": 1,
+      "canal": 4,
+      "dams": 1,
+      "dead sea": 1,
+      "english channel": 1,
+      "gulf of thailand": 1,
+      "indian ocean": 1,
+      "lagoon": 1,
+      "lake": 15,
+      "lune": 1,
+      "marsh": 1,
+      "mediterranean sea": 1,
+      "mere": 1,
+      "ocean": 14,
+      "pacific ocean": 2,
+      "pond": 13,
+      "pool": 2,
+      "puddle": 8,
+      "red sea": 1,
+      "reservoir": 4,
+      "river": 14,
+      "rutland water": 1,
+      "sea": 15,
+      "south china sea": 1,
+      "spring": 1,
+      "stream": 8,
+      "swamp": 2,
+      "swimming pool": 3,
+      "tarn": 1,
+      "windermere": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-royal-title",
+    "difficulty": 3,
+    "category": "Royal Title",
+    "prompt": "Name a royal or noble title.",
+    "counts": {
+      "archduke": 1,
+      "baron": 3,
+      "baroness": 2,
+      "count": 1,
+      "countess": 1,
+      "dame": 4,
+      "duchess": 11,
+      "duke": 13,
+      "earl": 1,
+      "highness": 2,
+      "kaiser": 1,
+      "king": 20,
+      "knight": 3,
+      "lady": 1,
+      "lord": 3,
+      "majesty": 1,
+      "marquess": 1,
+      "monarch": 1,
+      "prince": 19,
+      "prince consort": 1,
+      "prince of wales": 1,
+      "princess": 19,
+      "queen": 20,
+      "queen consort": 1,
+      "queen mother": 2,
+      "sir": 2,
+      "tsar": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-supernatural-being",
+    "difficulty": 3,
+    "category": "Supernatural Being",
+    "prompt": "Name a supernatural being.",
+    "counts": {
+      "alien": 3,
+      "chupacabra": 1,
+      "dracula": 1,
+      "dragons": 1,
+      "fairy": 2,
+      "fey creatures": 1,
+      "ghost": 15,
+      "ghoul": 1,
+      "goblin": 1,
+      "griffin": 1,
+      "minotaur": 1,
+      "monster": 2,
+      "nymph": 1,
+      "oni": 1,
+      "phoenix": 1,
+      "poltergeist": 3,
+      "shape shifter": 1,
+      "spirits": 6,
+      "swamp monster": 1,
+      "troll": 1,
+      "unicorn": 1,
+      "vampire": 12,
+      "werewolf": 8,
+      "witches": 5,
+      "wizard": 1,
+      "zombie": 7
+    },
+    "aliases": {
+      "witches": [
+        "witch"
+      ],
+      "spirits": [
+        "spirit"
+      ],
+      "dragons": [
+        "dragon"
+      ]
+    }
+  },
+  {
+    "id": "panel-academic-subject",
+    "difficulty": 3,
+    "category": "Academic Subject",
+    "prompt": "Name an academic subject.",
+    "counts": {
+      "accounting": 2,
+      "advertising": 1,
+      "anthropology": 1,
+      "arabic": 1,
+      "archaeology": 1,
+      "art": 9,
+      "biology": 14,
+      "biomedical sciences": 2,
+      "business administration": 1,
+      "business management": 1,
+      "business studies": 7,
+      "cantonese": 1,
+      "chemical engineering": 1,
+      "chemistry": 13,
+      "civil engineering": 1,
+      "computer science": 6,
+      "creative writing": 3,
+      "criminology": 3,
+      "dentistry": 1,
+      "design technology": 1,
+      "drama": 4,
+      "economics": 7,
+      "engineering": 4,
+      "english": 9,
+      "english language": 7,
+      "english literature": 10,
+      "ethics": 1,
+      "film studies": 1,
+      "food technology": 1,
+      "forensic psychology": 1,
+      "french": 12,
+      "geography": 13,
+      "geology": 1,
+      "german": 7,
+      "greek": 1,
+      "healthcare": 1,
+      "history": 14,
+      "i.t.": 3,
+      "italian": 1,
+      "languages": 3,
+      "latin": 1,
+      "law": 7,
+      "linguistics": 3,
+      "management": 2,
+      "mandarin": 3,
+      "marketing": 3,
+      "maths": 19,
+      "mechanics": 1,
+      "media studies": 2,
+      "medicine": 3,
+      "modern foreign languages": 1,
+      "music": 4,
+      "neurology": 1,
+      "pe": 4,
+      "philosophy": 5,
+      "physics": 12,
+      "politics": 5,
+      "psychology": 18,
+      "religious studies": 6,
+      "russian": 1,
+      "science": 4,
+      "sociology": 13,
+      "spanish": 10,
+      "sports science": 3,
+      "statistics": 2,
+      "technology": 1,
+      "veterinary sciences": 1,
+      "world literature": 1
+    },
+    "aliases": {
+      "maths": [
+        "math",
+        "mathematics"
+      ],
+      "pe": [
+        "physical education"
+      ],
+      "i.t.": [
+        "it",
+        "information technology"
+      ]
+    }
+  },
+  {
+    "id": "panel-book-genre",
+    "difficulty": 3,
+    "category": "Book Genre",
+    "prompt": "Name a book genre.",
+    "counts": {
+      "action": 6,
+      "adventure": 4,
+      "autobiography": 6,
+      "biography": 4,
+      "children's": 6,
+      "classical": 1,
+      "comedy": 6,
+      "comic": 1,
+      "contemporary": 2,
+      "crime": 6,
+      "crossover fiction": 1,
+      "drama": 5,
+      "dystopian": 1,
+      "educational": 1,
+      "encyclopaedia": 1,
+      "epic": 1,
+      "factual": 1,
+      "fantasy": 7,
+      "feminist": 1,
+      "fiction": 12,
+      "funny": 1,
+      "gothic": 1,
+      "graphic novel": 1,
+      "greek mythology": 1,
+      "historical": 3,
+      "history": 2,
+      "horror": 10,
+      "humour": 1,
+      "illustrated": 1,
+      "literary fiction": 1,
+      "mystery": 2,
+      "non-fiction": 12,
+      "political": 1,
+      "politics": 1,
+      "psychology": 1,
+      "reference": 1,
+      "romance": 15,
+      "romcom": 1,
+      "sci-fi": 11,
+      "science": 2,
+      "self-help": 1,
+      "short story": 1,
+      "thriller": 9,
+      "travel": 1,
+      "utopian": 1,
+      "young adult": 2
+    },
+    "aliases": {
+      "sci-fi": [
+        "science fiction",
+        "scifi"
+      ]
+    }
+  },
+  {
+    "id": "panel-human-dwelling",
+    "difficulty": 3,
+    "category": "Human Dwelling",
+    "prompt": "Name a kind of home people live in.",
+    "counts": {
+      "apartment": 4,
+      "bungalow": 7,
+      "cabin": 1,
+      "camper van": 1,
+      "caravan": 4,
+      "castle": 3,
+      "caves": 2,
+      "condo": 1,
+      "cottage": 2,
+      "dormitory": 1,
+      "flat": 4,
+      "high rise": 1,
+      "home": 1,
+      "hostel": 1,
+      "hotel": 2,
+      "house": 11,
+      "hut": 3,
+      "igloo": 3,
+      "mansion": 5,
+      "mobile home": 2,
+      "palace": 1,
+      "penthouse": 1,
+      "shack": 1,
+      "shelter": 1,
+      "teepee": 2,
+      "tent": 4,
+      "villa": 1
+    },
+    "aliases": {
+      "teepee": [
+        "tipi",
+        "tepee"
+      ]
+    }
+  },
+  {
+    "id": "panel-herb",
+    "difficulty": 4,
+    "category": "Herb",
+    "prompt": "Name a herb.",
+    "counts": {
+      "artemesia": 1,
+      "basil": 10,
+      "bay leaf": 3,
+      "chive": 1,
+      "coriander": 8,
+      "curry mint": 1,
+      "dill": 3,
+      "fennel": 2,
+      "lavender": 2,
+      "lemongrass": 1,
+      "mint": 8,
+      "oregano": 9,
+      "parsley": 9,
+      "peppermint": 1,
+      "rosemary": 11,
+      "sage": 5,
+      "tarragon": 1,
+      "thyme": 11,
+      "wormwood": 1
+    },
+    "aliases": {
+      "chive": [
+        "chives"
+      ],
+      "artemesia": [
+        "artemisia"
+      ],
+      "bay leaf": [
+        "bay"
+      ]
+    }
+  },
+  {
+    "id": "panel-spice",
+    "difficulty": 4,
+    "category": "Spice",
+    "prompt": "Name a spice.",
+    "counts": {
+      "allspice": 1,
+      "aniseed": 1,
+      "cajun": 2,
+      "cardamom": 3,
+      "cayenne pepper": 1,
+      "chilli": 7,
+      "chilli powder": 2,
+      "cinnamon": 6,
+      "cloves": 1,
+      "coriander": 3,
+      "cumin": 11,
+      "curry powder": 1,
+      "fennel": 1,
+      "five spice": 5,
+      "garam masala": 3,
+      "ginger": 3,
+      "ground ginger": 1,
+      "mixed spice": 2,
+      "nutmeg": 2,
+      "paprika": 11,
+      "pepper": 10,
+      "peri peri": 1,
+      "piri piri": 1,
+      "pumpkin spice": 1,
+      "smoked paprika": 1,
+      "turmeric": 4
+    },
+    "aliases": {
+      "cloves": [
+        "clove"
+      ],
+      "chilli": [
+        "chili"
+      ]
+    }
+  },
+  {
+    "id": "panel-fabric",
+    "difficulty": 4,
+    "category": "Fabric",
+    "prompt": "Name a fabric.",
+    "counts": {
+      "cashmere": 3,
+      "chiffon": 1,
+      "corduroy": 1,
+      "cotton": 18,
+      "denim": 6,
+      "elastane": 1,
+      "elastic": 1,
+      "felt": 3,
+      "fur": 3,
+      "hemp": 1,
+      "latex": 1,
+      "leather": 6,
+      "linen": 4,
+      "lycra": 4,
+      "net": 1,
+      "nylon": 4,
+      "plastic leather": 1,
+      "polyester": 10,
+      "satin": 5,
+      "sea silk": 1,
+      "silk": 13,
+      "synthetics": 1,
+      "taffeta": 1,
+      "tulle": 1,
+      "tweed": 1,
+      "velvet": 8,
+      "wool": 10
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-three-dimensional-shape",
+    "difficulty": 4,
+    "category": "Three-Dimensional Shape",
+    "prompt": "Name a three-dimensional shape.",
+    "counts": {
+      "cone": 3,
+      "cube": 17,
+      "cuboid": 9,
+      "cylinder": 2,
+      "dodecahedron": 2,
+      "hemisphere": 1,
+      "icosahedron": 1,
+      "octahedron": 1,
+      "ovoid": 1,
+      "parallelepiped": 1,
+      "prism": 4,
+      "pyramid": 8,
+      "sphere": 14,
+      "tetrahedron": 1,
+      "torus": 1,
+      "triangular based prism": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-fuel",
+    "difficulty": 4,
+    "category": "Fuel",
+    "prompt": "Name a fuel.",
+    "counts": {
+      "alcohol": 1,
+      "biofuel": 2,
+      "butane": 3,
+      "coal": 2,
+      "cooking oil": 1,
+      "diesel": 16,
+      "gas": 4,
+      "gasoline": 3,
+      "hydrogen": 1,
+      "jet fuel": 2,
+      "kerosene": 4,
+      "lighter fluid": 1,
+      "oil": 3,
+      "paraffin": 1,
+      "pentane": 1,
+      "petrol": 18,
+      "propane": 1,
+      "rocket fuel": 2,
+      "unleaded": 1,
+      "wood": 3
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-snake",
+    "difficulty": 4,
+    "category": "Snake",
+    "prompt": "Name a kind of snake.",
+    "counts": {
+      "adder": 2,
+      "anaconda": 3,
+      "black adder": 1,
+      "boa constrictor": 6,
+      "cobra": 11,
+      "coral": 1,
+      "corn snake": 3,
+      "cottonmouth": 1,
+      "garter snake": 1,
+      "grass snake": 5,
+      "green mamba": 1,
+      "king cobra": 1,
+      "milk snake": 1,
+      "python": 15,
+      "rattlesnake": 10,
+      "sand snake": 2,
+      "sea snake": 2,
+      "viper": 3,
+      "water snake": 3
+    },
+    "aliases": {
+      "coral": [
+        "coral snake"
+      ],
+      "boa constrictor": [
+        "boa"
+      ]
+    }
+  },
+  {
+    "id": "panel-art-form",
+    "difficulty": 4,
+    "category": "Art Form",
+    "prompt": "Name an art form.",
+    "counts": {
+      "acrylic": 1,
+      "acting": 1,
+      "architecture": 2,
+      "cake decorating": 1,
+      "ceramics": 1,
+      "comedy": 1,
+      "comics": 1,
+      "dance": 10,
+      "drama": 1,
+      "drawing": 10,
+      "etching": 1,
+      "figurines": 1,
+      "graphic design": 1,
+      "illustration": 1,
+      "installation": 1,
+      "life drawings": 1,
+      "line drawings": 1,
+      "literature": 1,
+      "movies": 2,
+      "music": 7,
+      "oil painting": 1,
+      "painting": 15,
+      "performance": 1,
+      "photography": 1,
+      "plays": 1,
+      "poetry": 4,
+      "portrait": 1,
+      "pottery": 3,
+      "printing": 1,
+      "sculpture": 8,
+      "singing": 3,
+      "sketch": 4,
+      "statue": 4,
+      "textiles": 1,
+      "theatre": 3,
+      "watercolour": 2,
+      "woodwork": 1,
+      "writing": 2
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-prime-number",
+    "difficulty": 5,
+    "category": "Prime Number",
+    "prompt": "Name a prime number.",
+    "counts": {
+      "eleven": 16,
+      "fifty-nine": 1,
+      "fifty-three": 4,
+      "five": 15,
+      "forty-one": 6,
+      "forty-seven": 4,
+      "forty-three": 5,
+      "nineteen": 12,
+      "seven": 17,
+      "seventeen": 15,
+      "sixty-one": 1,
+      "sixty-seven": 2,
+      "thirteen": 13,
+      "thirty-one": 9,
+      "thirty-seven": 8,
+      "three": 18,
+      "twenty-nine": 6,
+      "twenty-three": 12,
+      "two": 9
+    },
+    "aliases": {
+      "two": [
+        "2"
+      ],
+      "three": [
+        "3"
+      ],
+      "five": [
+        "5"
+      ],
+      "seven": [
+        "7"
+      ],
+      "eleven": [
+        "11"
+      ],
+      "thirteen": [
+        "13"
+      ],
+      "seventeen": [
+        "17"
+      ],
+      "nineteen": [
+        "19"
+      ],
+      "twenty-three": [
+        "23"
+      ],
+      "twenty-nine": [
+        "29"
+      ],
+      "thirty-one": [
+        "31"
+      ],
+      "thirty-seven": [
+        "37"
+      ],
+      "forty-one": [
+        "41"
+      ],
+      "forty-three": [
+        "43"
+      ],
+      "forty-seven": [
+        "47"
+      ],
+      "fifty-three": [
+        "53"
+      ],
+      "fifty-nine": [
+        "59"
+      ],
+      "sixty-one": [
+        "61"
+      ],
+      "sixty-seven": [
+        "67"
+      ]
+    }
+  },
+  {
+    "id": "panel-type-of-word",
+    "difficulty": 5,
+    "category": "Type Of Word",
+    "prompt": "Name a type of word, as in grammar.",
+    "counts": {
+      "abstract noun": 1,
+      "adjective": 17,
+      "adverb": 10,
+      "common noun": 1,
+      "connecting word": 3,
+      "gerund": 1,
+      "imperative": 1,
+      "infinitive": 1,
+      "noun": 17,
+      "palindrome": 1,
+      "plural": 1,
+      "pronoun": 6,
+      "verb": 14
+    },
+    "aliases": {
+      "connecting word": [
+        "conjunction"
+      ]
+    }
+  },
+  {
+    "id": "panel-military-title",
+    "difficulty": 5,
+    "category": "Military Title",
+    "prompt": "Name a military rank or title.",
+    "counts": {
+      "admiral": 1,
+      "brigadier": 1,
+      "brigadier general": 1,
+      "captain": 6,
+      "colonel": 5,
+      "commander": 6,
+      "commander-in-chief": 1,
+      "corporal": 2,
+      "general": 7,
+      "gunner": 1,
+      "gunnery sergeant": 1,
+      "lance corporal": 1,
+      "lieutenant": 10,
+      "major": 3,
+      "officer": 6,
+      "petty officer": 1,
+      "private": 5,
+      "rear admiral": 1,
+      "sergeant": 15,
+      "sergeant major": 2,
+      "yeoman": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-legal-profession",
+    "difficulty": 5,
+    "category": "Legal Profession",
+    "prompt": "Name a job in the legal profession.",
+    "counts": {
+      "attorney": 1,
+      "bailiff": 1,
+      "barrister": 14,
+      "clerk": 2,
+      "court clerk": 1,
+      "court recorder": 1,
+      "criminal and civil lawyer": 1,
+      "defence lawyer": 2,
+      "family solicitor": 1,
+      "judge": 19,
+      "lawyer": 14,
+      "legal advisor": 1,
+      "legal secretary": 1,
+      "magistrate": 2,
+      "notarist": 1,
+      "paralegal": 2,
+      "prosecutor": 2,
+      "solicitor": 11
+    },
+    "aliases": {
+      "notarist": [
+        "notary"
+      ]
+    }
+  },
+  {
+    "id": "panel-part-of-a-boat",
+    "difficulty": 5,
+    "category": "Part Of A Boat",
+    "prompt": "Name a part of a boat.",
+    "counts": {
+      "aft": 1,
+      "anchor": 3,
+      "below deck": 1,
+      "bow": 4,
+      "cabin": 2,
+      "cabins": 1,
+      "cannons": 1,
+      "captain's cabin": 1,
+      "centre board": 1,
+      "chimneys": 1,
+      "deck": 8,
+      "decking": 1,
+      "engine": 3,
+      "engine room": 1,
+      "flag": 2,
+      "furnace": 1,
+      "galley": 1,
+      "helm": 1,
+      "horn": 1,
+      "hull": 5,
+      "jib": 1,
+      "keel": 2,
+      "mainsail": 1,
+      "mast": 5,
+      "oar": 4,
+      "paddle": 1,
+      "port": 2,
+      "port side": 1,
+      "portholes": 1,
+      "propeller": 4,
+      "rigging": 2,
+      "rudder": 4,
+      "sail": 11,
+      "starboard": 2,
+      "stern": 6,
+      "tiller": 1,
+      "wheel": 4,
+      "windows": 1
+    },
+    "aliases": {
+      "chimneys": [
+        "funnel"
+      ],
+      "portholes": [
+        "porthole"
+      ]
+    }
+  },
+  {
+    "id": "panel-carpenters-tool",
+    "difficulty": 5,
+    "category": "Carpenter's Tool",
+    "prompt": "Name a carpenter’s tool.",
+    "counts": {
+      "allen key": 1,
+      "axe": 1,
+      "chainsaw": 2,
+      "chisel": 3,
+      "circle cutter": 1,
+      "crowbar": 1,
+      "cutter": 1,
+      "drill": 5,
+      "file": 3,
+      "hammer": 18,
+      "knife": 2,
+      "pencil": 1,
+      "plane": 1,
+      "pliers": 2,
+      "right-angle ruler": 1,
+      "ruler": 3,
+      "sander": 1,
+      "saw": 10,
+      "scissors": 1,
+      "screwdriver": 8,
+      "spanner": 3,
+      "spirit level": 2,
+      "tape measure": 4,
+      "toolbox": 1,
+      "vice": 1,
+      "workbench": 1,
+      "wrench": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-science",
+    "difficulty": 5,
+    "category": "Science",
+    "prompt": "Name a science.",
+    "counts": {
+      "astronomy": 2,
+      "astrophysics": 4,
+      "biochemistry": 4,
+      "biology": 17,
+      "biomedical science": 2,
+      "botany": 1,
+      "chemistry": 17,
+      "computer science": 2,
+      "cosmology": 1,
+      "data science": 1,
+      "ecology": 1,
+      "electronics": 1,
+      "engineering": 4,
+      "epidemiology": 1,
+      "ethnography": 1,
+      "geography": 1,
+      "geology": 2,
+      "marine biology": 1,
+      "maths": 3,
+      "mechanical engineering": 1,
+      "medical science": 1,
+      "medicine": 3,
+      "natural science": 1,
+      "neuroscience": 2,
+      "nuclear physics": 1,
+      "oceanography": 1,
+      "philosophical science": 1,
+      "physics": 18,
+      "political science": 2,
+      "population biology": 1,
+      "population science": 1,
+      "psychology": 13,
+      "quantum mechanics": 1,
+      "quantum physics": 1,
+      "robotics": 1,
+      "social science": 1,
+      "sociology": 2,
+      "sport science": 1,
+      "veterinary science": 1
+    },
+    "aliases": {
+      "maths": [
+        "math",
+        "mathematics"
+      ]
+    }
+  },
+  {
+    "id": "panel-water-bird",
+    "difficulty": 5,
+    "category": "Water Bird",
+    "prompt": "Name a water bird.",
+    "counts": {
+      "barnacle goose": 1,
+      "canada goose": 2,
+      "coot": 2,
+      "cormorant": 2,
+      "cygnet": 1,
+      "drake": 1,
+      "duck": 11,
+      "flamingo": 5,
+      "goldeneye": 1,
+      "goose": 6,
+      "grebe": 1,
+      "greylag goose": 1,
+      "guillemot": 1,
+      "gull": 2,
+      "heron": 5,
+      "kingfisher": 3,
+      "mallard": 1,
+      "moorhen": 1,
+      "mute swan": 1,
+      "oystercatcher": 1,
+      "pelican": 6,
+      "penguin": 6,
+      "pink footed goose": 1,
+      "plover": 1,
+      "puffin": 2,
+      "seagull": 5,
+      "shag": 1,
+      "snow goose": 1,
+      "stork": 2,
+      "swan": 10,
+      "teal": 1,
+      "turnstone": 1
+    },
+    "aliases": {}
+  },
+  {
+    "id": "panel-natural-landform",
+    "difficulty": 5,
+    "category": "Natural Landform",
+    "prompt": "Name a natural landform.",
+    "counts": {
+      "bay": 1,
+      "beaches": 5,
+      "canyon": 1,
+      "cave": 3,
+      "cliff": 7,
+      "continental shelf": 1,
+      "continents": 1,
+      "coral reef": 1,
+      "desert": 3,
+      "drumlin": 2,
+      "dunes": 1,
+      "glaciers": 5,
+      "gully": 1,
+      "hill": 12,
+      "hillocks": 1,
+      "island": 3,
+      "marsh": 1,
+      "mountain": 15,
+      "ocean basins": 1,
+      "ocean trenches": 1,
+      "plain": 1,
+      "plateau": 1,
+      "rifts": 1,
+      "sand dune": 1,
+      "u-shaped valleys": 1,
+      "v-shaped valleys": 1,
+      "valley": 6,
+      "volcano": 8,
+      "waterfalls": 1
+    },
+    "aliases": {
+      "beaches": [
+        "beach"
+      ],
+      "glaciers": [
+        "glacier"
+      ]
+    }
+  },
+  {
+    "id": "panel-medical-specialty",
+    "difficulty": 6,
+    "category": "Medical Specialty",
+    "prompt": "Name a medical specialty.",
+    "counts": {
+      "a&e": 1,
+      "anaesthetist": 3,
+      "audiologist": 2,
+      "bariatrics": 1,
+      "brain surgeon": 3,
+      "cardiac": 3,
+      "cardiography": 1,
+      "cardiovascular": 1,
+      "chiropractic": 1,
+      "dentist": 8,
+      "dermatology": 1,
+      "ear nose and throat": 1,
+      "ent": 1,
+      "gastro": 1,
+      "general medicine": 1,
+      "general surgery": 1,
+      "geriatrics": 1,
+      "gp": 7,
+      "gynaecologist": 4,
+      "heart surgeon": 1,
+      "neurology": 4,
+      "obstetrics": 1,
+      "oncology": 1,
+      "opthalmology": 1,
+      "optician": 2,
+      "optometrist": 3,
+      "orthodontist": 4,
+      "orthopaedic": 3,
+      "paediatric": 10,
+      "pathology": 1,
+      "podiatry": 1,
+      "psychiatrist": 4,
+      "public health": 1,
+      "radiography": 1,
+      "radiology": 3,
+      "surgeon": 9,
+      "x-ray specialist": 1
+    },
+    "aliases": {
+      "opthalmology": [
+        "ophthalmology"
+      ],
+      "paediatric": [
+        "paediatrics",
+        "pediatrics"
+      ]
+    }
+  },
+  {
+    "id": "panel-statistical-term",
+    "difficulty": 6,
+    "category": "Statistical Term",
+    "prompt": "Name a statistical term.",
+    "counts": {
+      "analysis": 1,
+      "anomaly": 1,
+      "anova": 4,
+      "average": 4,
+      "bayesian": 1,
+      "box plot": 2,
+      "central tendency": 1,
+      "chi-square": 3,
+      "correlation": 2,
+      "covariance": 1,
+      "dependent": 1,
+      "distribution": 1,
+      "effect size": 1,
+      "expected value": 1,
+      "extrapolate": 1,
+      "graph": 2,
+      "histogram": 1,
+      "independent": 1,
+      "interpolate": 1,
+      "interquartile": 1,
+      "likelihood inference": 1,
+      "linear mixed effects": 1,
+      "mean": 9,
+      "median": 9,
+      "mode": 9,
+      "normal distribution": 1,
+      "one-way anova": 1,
+      "outlier": 1,
+      "p-value": 2,
+      "percentages": 4,
+      "power": 1,
+      "principle component": 1,
+      "probability": 4,
+      "proportionality": 1,
+      "qualitive data": 1,
+      "quantitative data": 1,
+      "randomised": 1,
+      "range": 3,
+      "ratio": 1,
+      "regression": 1,
+      "sample": 1,
+      "significance": 4,
+      "significance level": 2,
+      "standard deviation": 4,
+      "standard error": 2,
+      "stem and leaf": 1,
+      "stochastic process": 1,
+      "t-test": 2,
+      "t-value": 1,
+      "test of difference": 1,
+      "unbiased": 1,
+      "variable": 1,
+      "variance": 2,
+      "z-score": 2
+    },
+    "aliases": {
+      "qualitive data": [
+        "qualitative data"
+      ]
+    }
+  },
+  {
+    "id": "panel-artistic-movement",
+    "difficulty": 6,
+    "category": "Artistic Movement",
+    "prompt": "Name an artistic movement.",
+    "counts": {
+      "abstract": 2,
+      "art deco": 1,
+      "baroque": 1,
+      "classical": 1,
+      "cubism": 4,
+      "dada": 1,
+      "dogma manifesto": 1,
+      "gothic": 1,
+      "happenings": 1,
+      "hyperrealism": 1,
+      "impressionism": 2,
+      "modern art": 2,
+      "modernism": 1,
+      "new wave cinema": 1,
+      "op art": 1,
+      "pop art": 2,
+      "postmodernism": 2,
+      "pre-raphaelite": 1,
+      "realism": 2,
+      "renaissance": 1,
+      "romanticism": 1,
+      "street art": 1,
+      "surrealism": 1
+    },
+    "aliases": {
+      "pre-raphaelite": [
+        "pre-raphaelites"
+      ]
+    }
   }
 ]

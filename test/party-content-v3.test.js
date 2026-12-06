@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { punchlineV3, blankV3, cardV3 } from '../party-content-v3.js';
 import { partyView } from '../public/party-views.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 test('Party Games 2.0 adds 100 varied, distinct family-friendly items', () => {
   assert.equal(punchlineV3.length, 30);

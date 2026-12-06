@@ -87,21 +87,14 @@ async function capture(page, options) {
 // Keep the configured raster density; CSS layout/target assertions retain the
 // full viewport without upscaling the software-rendered .65-DPR capture.
 const snap = (page, phase) => capture(page, {path:join(output, `room-${phase}.png`)});
-async function spend(page, control) {
+// Gravity edition (6 December 2026): a racing phone only watches. It shows its
+// marble, place and progress, and offers no race buttons.
+async function watching(page) {
   await page.bringToFront();
-  await page.waitForFunction(control => {
-    const button = document.getElementById(control);
-    return !button.disabled && button.getBoundingClientRect().height > 0;
-  }, control, {polling:100, timeout:6000});
-  // Input dispatch can wait on the software GPU. Measure the HTTP reply from
-  // the actual outbound request. Let Chromium check the live control's hit
-  // target after mounting the camera instead of tapping a stale screen point.
-  const sent = page.waitForRequest(req => new URL(req.url()).pathname.endsWith('/marble/'+control) &&
-    req.method() === 'POST');
-  const [request] = await Promise.all([sent, page.locator('#'+control).tap()]);
-  const result = await request.response();
-  assert.ok(result?.ok(), `${control} received ${result?.status() ?? 'no HTTP response'}`);
-  await page.waitForFunction(control => document.querySelector('#'+control+' span')?.textContent === '2',control);
+  await page.locator('#phone-lane:not([hidden])').waitFor();
+  await page.waitForFunction(() => document.getElementById('place')?.textContent.trim(), null, {polling:100, timeout:6000});
+  assert.equal(await page.locator('#boost, #jump, .powers').count(), 0, 'No race controls on a racing phone');
+  assert.equal(await page.locator('#phone-lane button').count(), 0, 'The phone lane has no buttons');
 }
 async function waitCamera(page, selector) {
   const canvas = page.locator(selector);
@@ -180,22 +173,16 @@ try {
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log('All three entrants locked. Race started.');
-  for (const page of phones) {
-    await page.locator('#boost').waitFor();
-    await reachable(page, '#boost');
-    await reachable(page, '#jump');
-  }
-  await spend(phones[0],'boost');
-  await spend(phones[1],'jump');
-  console.log('Both phone inputs accepted.');
+  for (const page of phones) await watching(page);
+  console.log('Every phone is watching its own marble.');
   if (fallbackOnly) {
     await phones[0].reload();
-    await phones[0].locator('#boost[aria-label="boost, 2 remaining"]').waitFor();
+    await watching(phones[0]);
     await snap(tv,'flat-race');
     await snap(phones[0],'flat-phone');
   } else {
     // The clock is held, so all three maps receive identical positions across
-    // these successful polls. Even the real controls have already been charged.
+    // these successful polls.
     const quietPhone = phones[2];
     const nextPoll = () => quietPhone.waitForResponse(res => res.ok() && new URL(res.url()).pathname.endsWith('/marble'));
     await nextPoll();
@@ -243,12 +230,6 @@ try {
       assert.ok(box.width >= 220 && box.height >= 85 && box.y >= 0 && box.y + box.height <= 845, 'Phone camera fits');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
         document.documentElement.scrollHeight <= innerHeight + 1), 'Phone race fits without scrolling');
-      const control = index === 0 ? 'jump' : 'boost';
-      for (let i=0; i<8 && !await page.locator('#'+control).isEnabled(); i++) {
-        await advance(500);
-        await page.waitForTimeout(250);
-      }
-      await spend(page,control);
       const surface = await camera.elementHandle();
       const liveSurface = canvas => canvas.isConnected && !canvas.getContext('webgl2').isContextLost();
       assert.ok(await surface.evaluate(liveSurface), 'Movement sample starts with a live phone canvas');
@@ -263,8 +244,7 @@ try {
       if (index === 0) {
         await page.emulateMedia({reducedMotion:'reduce'});
         await page.reload();
-        await page.locator('#boost[aria-label="boost, 2 remaining"]').waitFor();
-        assert.equal((await page.locator('#boost span').textContent()).trim(), '2', 'Refresh preserves the spent boost');
+        await watching(page);
         assert.equal(await page.locator('#phase-heading').textContent(), 'Magma');
         assert.equal(await page.locator('#rankings li[data-marble-id="6"] b').textContent(), 'Nora');
       } else {
@@ -274,18 +254,14 @@ try {
           extension.loseContext();
         });
         await page.locator('#flat-course:not([hidden])').waitFor();
-        await reachable(page, '#boost');
+        await watching(page);
         await snap(page, 'pov-fallback');
       }
     }
   }
-  for (const [index, page] of phones.entries()) {
-    const values = await page.locator('#phone-lane .powers span').allTextContents();
-    const expected = index === 2 ? ['3','3'] : !fallbackOnly ? ['2','2'] : index === 0 ? ['2','3'] : ['3','2'];
-    assert.deepEqual(values,expected,'Only the acting driver spends a charge');
-  }
-  console.log(fallbackOnly ? 'Map controls and reconnect verified. Waiting for finish.' :
-    'Both moving phone POVs, touch actions, graphics loss and reconnect verified. Waiting for finish.');
+  for (const page of phones) assert.equal(await page.locator('#boost, #jump').count(), 0, 'Still no race controls');
+  console.log(fallbackOnly ? 'Map view and reconnect verified. Waiting for finish.' :
+    'Both moving phone POVs, graphics loss and reconnect verified. Waiting for finish.');
   if (!fallbackOnly) await advance(180000);
   await tv.locator('#rematch').waitFor({timeout: 150000});
   const rows = await tv.locator('#rankings li').allTextContents();

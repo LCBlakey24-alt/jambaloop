@@ -1,4 +1,4 @@
-// Play a solo race through the same controls a person uses on a TV or phone.
+// Watch a solo practice heat on a TV or phone: pick, start, then gravity alone.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -39,8 +39,6 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
   page.on('request', req => requests.add(new URL(req.url()).pathname));
   const capture = phase => page.screenshot({path: join(output, `${name}-${phase}.png`)});
   const tap = selector => mobile ? page.locator(selector).tap() : page.locator(selector).press('Enter');
-  const controls = ['#boost', '#jump'];
-  const remaining = selector => page.locator(selector).getAttribute('data-remaining');
   try {
     await page.clock.install();
     const response = await page.goto(new URL('/marble-preview/', site).href, {waitUntil: 'domcontentloaded'});
@@ -70,16 +68,16 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     await fits(page, ['#ball-picker button', '#start', '#grid'], name + ' starting grid');
     await capture('starting-grid');
     await tap('#start');
-    await page.locator('#boost').waitFor();
-    // Keep the signalled action window open during screenshots and real touch input.
+    await page.locator('body[data-phase="racing"]').waitFor();
+    // Gravity edition (6 December 2026): nothing to press once the gate opens.
+    assert.equal(await page.locator('#boost, #jump, .drive-controls').count(), 0, 'No race controls remain');
     await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 300)));
-    for (const control of controls) assert.equal(await remaining(control), '3');
-    await fits(page, [...controls, '#race-status', '#grid'], name + ' race controls');
+    await fits(page, ['#race-status', '#grid'], name + ' racing');
+    await capture('racing');
 
-    const fullControls = name !== 'tv-3d';
+    const fullRace = name !== 'tv-3d';
     const seen = new Set();
     const obstacles = new Map();
-    const spent = {boost: 0, jump: 0};
     let usedFallback = false;
     // Advance the page's clock in short strides: RAF, telemetry and cue decisions still come from the real game.
     for (let elapsed = 0; elapsed < 150_000;) {
@@ -90,17 +88,7 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
       });
       if (hazard && outcome) obstacles.set(hazard, outcome);
       if (cue) seen.add(cue);
-      const next = cue === 'gate' ? 'boost' : cue === 'jump' ? 'jump' : null;
-      if (next && spent[next] < 3 && !await page.locator(`#${next}`).isDisabled()) {
-        await tap(`#${next}`);
-        spent[next]++;
-        assert.equal(await remaining(`#${next}`), String(3 - spent[next]), `${next} accepted during ${cue} cue`);
-        const receipt = await page.locator('#race-status').textContent();
-        assert.ok(receipt.trim(), 'Action has visible feedback');
-        if (spent[next] === 1) await capture(`${next}-used`);
-        if (spent[next] === 3) assert.ok(await page.locator(`#${next}`).isDisabled(), `No fourth ${next} allowed`);
-      }
-      if (loseContext && !usedFallback && spent.jump) {
+      if (loseContext && !usedFallback && obstacles.size) {
         await page.locator('#world canvas').evaluate(canvas => {
           const ext = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
           if (!ext) throw Error('Context-loss extension unavailable');
@@ -111,23 +99,21 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
         usedFallback = true;
       }
       // Physics advances through every step. The TV smoke can skip rendering the
-      // middle of the race once we have captured both live controls and a collision.
-      if (!fullControls && spent.boost && spent.jump && obstacles.size > 0) {
+      // middle of the race once the WebGL scene has shown an obstacle receipt.
+      if (!fullRace && obstacles.size > 0) {
         await page.clock.fastForward(140_000);
         break;
       }
-      const chargeUsed = spent.boost === 3 && spent.jump === 3;
-      const stride = chargeUsed ? 2100 : cue === 'approach' || cue === 'jump' ? 220 : 950;
+      const stride = 700;
       await page.clock.fastForward(stride);
       elapsed += stride;
     }
     assert.equal(usedFallback, loseContext);
-    if (fullControls) {
-      assert.deepEqual(spent, {boost: 3, jump: 3}, `Timed inputs; observed ${[...seen]}`);
+    if (fullRace) {
       assert.ok(obstacles.size >= 3, `Different obstacles should register on the HUD: ${JSON.stringify([...obstacles])}`);
-      assert.ok([...obstacles.values()].includes('cleared'), 'A well-timed jump clears a hazard');
-      assert.ok([...obstacles.values()].includes('hit'), 'A missed obstacle costs speed');
-    } else assert.ok(spent.boost && spent.jump && obstacles.size, 'The WebGL heat accepted both controls and crossed an obstacle');
+      assert.ok([...obstacles.values()].every(outcome => ['hit','cleared'].includes(outcome)), 'Only physical outcomes');
+      assert.ok(seen.has('approach'), `The cue names what is ahead; observed ${[...seen]}`);
+    } else assert.ok(obstacles.size, 'The WebGL heat crossed an obstacle');
     await page.locator('#rematch').waitFor({timeout: 4000});
     await page.clock.resume();
     const results = await page.locator('#grid li:visible').evaluateAll(rows => rows.map(row => ({
@@ -148,10 +134,10 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     await page.locator('#start').waitFor();
     assert.equal(await page.locator(selected).getAttribute('aria-pressed'), 'true', 'Replay keeps the chosen ball');
     await tap('#start');
-    for (const control of controls) assert.equal(await remaining(control), '3', `Fresh ${control} charges on replay`);
+    await page.locator('body[data-phase="racing"]').waitFor();
     if (reduced) assert.ok(!requests.has('/marble-preview/course.js'), 'Reduced motion fetched the 3D scene');
     assert.deepEqual(errors, []);
-    console.log(`PASS ${name}: ${chosenName} raced; ${results[0].name} won in ${results[0].time}; replay restored six charges.`);
+    console.log(`PASS ${name}: ${chosenName} raced; ${results[0].name} won in ${results[0].time}; the replay started a fresh heat.`);
   } catch (error) {
     await capture('failure').catch(() => {});
     throw error;

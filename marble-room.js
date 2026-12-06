@@ -1,6 +1,6 @@
 // The room holds one heat for the whole table. Private room tokens are used
 // only as Map keys and never appear in snapshots, telemetry or invitations.
-import { attachHeatWorld, createHeatWorld, marbles, standings, useBoost, useJump } from './public/marble-preview/heat.js';
+import { attachHeatWorld, createHeatWorld, marbles, standings } from './public/marble-preview/heat.js';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
 import { captainCovers } from './room-presence.js';
 
@@ -65,7 +65,7 @@ export function marbleAction(room, key, action, data, now = performance.now(), r
   const race = room.marble;
   if (!race || data?.heat !== race.heat) return [409, 'This heat has changed.'];
   if (['start','rematch','exit'].includes(action) && !controls(room,key)) return [403, 'Only the TV host or captain can do that.'];
-  const rows = observe(race, now);
+  observe(race, now); // settle a finished heat before acting on it
   if (action === 'exit') return;
   if (action === 'rematch') {
     if (race.phase !== 'finished') return [409, 'Finish the current heat before starting another.'];
@@ -87,15 +87,7 @@ export function marbleAction(room, key, action, data, now = performance.now(), r
     race.phase = 'racing';
     return;
   }
-  if (action !== 'boost' && action !== 'jump') return [400, 'Unknown marble action.'];
-  const own = race.picks.get(key);
-  if (own === undefined) return [403, 'Only a driver can use this control.'];
-  const row = rows.find(r => r.id === own);
-  const remaining = action === 'boost' ? row?.boostsLeft : row?.jumpsLeft;
-  if (race.phase !== 'racing' || row?.finished || remaining !== data.remaining || !(remaining > 0)) {
-    return [409, 'This control is no longer available.'];
-  }
-  const racer = race.world.racers.find(r => r.id === own);
-  const spend = action === 'boost' ? useBoost : useJump;
-  if (!spend(racer, race.elapsed)) return [409, 'Wait until the marble can use that control.'];
+  // Gravity edition (6 December 2026): once the gun goes nobody steers,
+  // boosts or jumps, so phones have no race commands left to send.
+  return [400, 'Unknown marble action.'];
 }

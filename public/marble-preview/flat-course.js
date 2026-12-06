@@ -1,4 +1,4 @@
-import {boostGates, hazards, marbles} from './layout.js';
+import {hazards, marbles} from './layout.js';
 import {roadPlan, roadProfile} from './course-profile.js';
 
 function svg(name, attributes, parent) {
@@ -44,14 +44,16 @@ function feature(parent,checkPattern,point,kind,name) {
   svg('title',{},mark).textContent = name;
   if (kind === 'finish') {
     svg('rect',{x:-5,y:-27,width:10,height:54,fill:'url(#' + checkPattern + ')'},mark);
-  } else if (kind === 'gate') {
-    svg('path',{d:'M-11 -23l8 10 -8 10 M-11 3l8 10 -8 10 M0 -23l8 10 -8 10 M0 3l8 10 -8 10',fill:'none',stroke:'#ffd277','stroke-width':3.5},mark);
-  } else {
-    const water = kind === 'gap';
-    svg('rect',{x:-9,y:-24,width:18,height:48,rx:3,fill:water?'#3c8eae':'#9a6049',stroke:water?'#9ae5ef':'#f3ad87','stroke-width':2},mark);
-    const d = water ? 'M-5 -17q9 3 0 7t0 7t0 7t0 7t0 7' : kind === 'bumps' ? 'M-5 -19v38 M0 -19v38 M5 -19v38' : 'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19';
-    svg('path',{d,fill:'none',stroke:water?'#e1f6ec':'#ffe0ad','stroke-width':3},mark);
+    return;
   }
+  // One small yellow-on-violet glyph per kind of feature on the course.
+  svg('rect',{x:-9,y:-24,width:18,height:48,rx:3,fill:'#3a2f7d',stroke:'#ffc244','stroke-width':2},mark);
+  const glyphs = {
+    pegs:'M-4 -16v4 M4 -6v4 M-4 4v4 M4 14v4', bumps:'M-5 -19v38 M0 -19v38 M5 -19v38', split:'M-6 -18L0 -6L0 18 M6 -18L0 -6',
+    pinch:'M-6 -18L-2 0L-6 18 M6 -18L2 0L6 18', drop:'M-6 -14h6v8h6v8 M-6 10l6 8 6-8', fan:'M-6 -12q6 -6 12 0 M-6 0q6 -6 12 0 M-6 12q6 -6 12 0',
+    helix:'M0 -16a8 6 0 1 1 -.1 0 M0 2a8 6 0 1 1 -.1 0', hurdle:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19', barrier:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19',
+  };
+  svg('path',{d:glyphs[kind] ?? glyphs.hurdle,fill:'none',stroke:'#ffe0a3','stroke-width':3,'stroke-linecap':'round'},mark);
 }
 
 function marker(parent,marble) {
@@ -71,20 +73,20 @@ export function mountFlatCourse(container) {
   const scope = 'switchback-flat-' + (++instances);
   container.innerHTML = `<svg width="100%" height="100%" aria-hidden="true" viewBox="0 0 900 370" preserveAspectRatio="xMidYMid meet">
   <defs>
-    <pattern id="${scope}-terrain" width="70" height="42" patternUnits="userSpaceOnUse"><path d="M0 18 Q18 4 38 18 T78 18 M-8 30 Q14 15 35 30 T78 30" fill="none" stroke="#73a79b" stroke-width="1" opacity=".22"/></pattern>
+    <pattern id="${scope}-terrain" width="70" height="42" patternUnits="userSpaceOnUse"><path d="M0 18 Q18 4 38 18 T78 18 M-8 30 Q14 15 35 30 T78 30" fill="none" stroke="#a38be0" stroke-width="1" opacity=".22"/></pattern>
     <pattern id="${scope}-finish-check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff2c5"/><path d="M0 0h4v4H0zm4 4h4v4H4z" fill="#17232c"/></pattern>
     <path id="${scope}-route"/>
     <path id="${scope}-road-edge"/>
-    <g id="${scope}-pine"><path d="M-2 1h4v7h-4z" fill="#9b8664"/><path d="m0-13 8 15H-8z" fill="#537c63"/><path d="m0-16 6 12H-6z" fill="#7d9d72"/></g>
+    <g id="${scope}-pine"><path d="M-2 1h4v7h-4z" fill="#8a6a3c"/><path d="m0-13 8 15H-8z" fill="#c98a1e"/><path d="m0-16 6 12H-6z" fill="#f0b23e"/></g>
   </defs>
   <g class="map-terrain">
   <rect x="0" y="0" width="900" height="370" fill="url(#${scope}-terrain)"/>
-  <path fill="#345d64" stroke="#557971" stroke-width="2" d="M904 268c-47-19-82 12-75 40 9 27-41 37-36 64h115zM-8 16c36 2 81 18 78 48-3 19-44 29-78 25z"/>
+  <path fill="#433673" stroke="#6b58a8" stroke-width="2" d="M904 268c-47-19-82 12-75 40 9 27-41 37-36 64h115zM-8 16c36 2 81 18 78 48-3 19-44 29-78 25z"/>
   <g opacity=".82"><use href="#${scope}-pine" x="38" y="131"/><use href="#${scope}-pine" x="49" y="147"/><use href="#${scope}-pine" x="33" y="148"/><use href="#${scope}-pine" x="706" y="104"/><use href="#${scope}-pine" x="717" y="111"/><use href="#${scope}-pine" x="743" y="106"/><use href="#${scope}-pine" x="440" y="256"/><use href="#${scope}-pine" x="427" y="252"/><use href="#${scope}-pine" x="48" y="315"/><use href="#${scope}-pine" x="60" y="324"/><use href="#${scope}-pine" x="40" y="327"/></g>
   </g>
-  <use href="#${scope}-road-edge" fill="#07191f" stroke="#07191f" stroke-width="7" transform="translate(0,3)" stroke-linejoin="round"/>
-  <use href="#${scope}-road-edge" fill="#304750" stroke="#94a999" stroke-width="2.8" stroke-linejoin="round"/>
-  <use href="#${scope}-route" fill="none" stroke="#9ab3a4" stroke-width="1.5" stroke-dasharray="14 13" opacity=".52"/>
+  <use href="#${scope}-road-edge" fill="#140f33" stroke="#140f33" stroke-width="7" transform="translate(0,3)" stroke-linejoin="round"/>
+  <use href="#${scope}-road-edge" fill="#5157b8" stroke="#ffc244" stroke-width="2.8" stroke-linejoin="round"/>
+  <use href="#${scope}-route" fill="none" stroke="#ffe7a3" stroke-width="1.5" stroke-dasharray="14 13" opacity=".52"/>
   <g class="map-features"></g>
   <g class="map-lanes"></g>
 </svg>`;
@@ -105,7 +107,6 @@ export function mountFlatCourse(container) {
     root.querySelector('#'+scope+'-route').setAttribute('d',model.centre);
     root.querySelector('#'+scope+'-road-edge').setAttribute('d',model.edge);
     features.replaceChildren();
-    for (const at of boostGates) feature(features,check,model.pointAt(at),'gate','Boost gate');
     for (const hazard of hazards) feature(features,check,model.pointAt(hazard.at),hazard.kind,hazard.name);
     feature(features,check,model.pointAt(.995),'finish','Finish line');
     draw(latest,selected,elapsed);
@@ -132,8 +133,8 @@ export function mountFlatCourse(container) {
       const behindStart = Math.min(0,row.stationMeters ?? 0)*22;
       const size = rows.length > 6 ? .71 : 1;
       lane.setAttribute('transform',`translate(${at.x+at.nx*offset-at.ny*behindStart} ${at.y+at.ny*offset+at.nx*behindStart}) scale(${size})`);
-      lane.dataset.jumping = String(row.grounded === false);
-      lane.dataset.stunned = String(Boolean(row.stunned));
+      lane.dataset.airborne = String(row.grounded === false);
+      lane.dataset.recovering = String(Boolean(row.recovering));
       const contact = row.lastCollision;
       const bump = contact?.type === 'marble' && contact.impulse >= .15 && elapsedMs-contact.timeMs < 450;
       impact.setAttribute('visibility',bump ? 'visible' : 'hidden');

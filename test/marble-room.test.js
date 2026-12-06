@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { marbleAction, marbleSnapshot, marbleWinners, newMarbleRoom } from '../marble-room.js';
-import { charges, createHeat, marbles, standings, useBoost, useJump } from '../public/marble-preview/heat.js';
+import { createHeat, marbles, standings } from '../public/marble-preview/heat.js';
 import { marbleRaceCapacity } from '../public/marble-preview/layout.js';
 
 function seeded(value = 17) {
@@ -30,7 +30,8 @@ test('four drivers can race high-ID skins while a fifth phone watches', () => {
   assert.equal(act('c','start',{})[0],403);
   assert.equal(act('a','start',{}),undefined);
   assert.equal(act('a','start',{})[0],409);
-  assert.equal(act('e','boost',{remaining:3})[0],403);
+  // Gravity edition (6 December 2026): no phone, driver or not, can steer the heat.
+  for (const key of ['a','e']) for (const verb of ['boost','jump']) assert.equal(act(key,verb,{remaining:3})[0],400);
   const view = marbleSnapshot(room,'a',100);
   assert.deepEqual(view.picks,ids.map((id,i) => ({id,player:'ABCD'[i]})));
   assert.equal(view.own,ids[0]); assert.equal(marbleSnapshot(room,'e',100).own,null);
@@ -38,23 +39,18 @@ test('four drivers can race high-ID skins while a fifth phone watches', () => {
   assert.ok(view.racers.every(r => !('finish' in r)));
 });
 
-test('one authoritative simulation agrees with practice physics, spends once, and runs remaining marbles after first place', () => {
+test('one authoritative simulation agrees with practice physics, ignores race commands, and runs remaining marbles after first place', () => {
   const room = table(), ids = [marbles.at(-1).id,marbles[1].id,marbles[2].id];
   for (const [i,key] of ['a','b','c'].entries()) marbleAction(room,key,'pick',{heat:7,id:ids[i]},0);
   const reference = createHeat(seeded(),ids);
   marbleAction(room,'tv','start',{heat:7},1000,seeded());
   const at = ms => marbleSnapshot(room,'tv',1000+ms);
-  const publicValues = rows => rows.map(({id,progress,finished,finish,boostsLeft,jumpsLeft,lateral,velocity}) =>
-    ({id,progress,finished,finish:finished?finish:null,boostsLeft,jumpsLeft,lateral,velocity}));
+  const publicValues = rows => rows.map(({id,progress,finished,finish,recovering,lateral,velocity}) =>
+    ({id,progress,finished,finish:finished?finish:null,recovering,lateral,velocity}));
   let rows = at(500).racers;
   assert.deepEqual(publicValues(rows),publicValues(standings(reference,500)));
-  const player = reference.find(r => r.id === ids[0]);
-  for (const [action,spend] of [['boost',useBoost],['jump',useJump]]) {
-    assert.equal(marbleAction(room,'a',action,{heat:7,remaining:charges},1500),undefined);
-    assert.equal(spend(player,500),true);
-    assert.equal(marbleAction(room,'a',action,{heat:7,remaining:charges},1500)[0],409);
-  }
-  assert.equal(at(750).racers.find(row => row.id === ids[0]).boostsLeft,charges-1);
+  for (const action of ['boost','jump']) assert.equal(marbleAction(room,'a',action,{heat:7,remaining:3},1500)[0],400);
+  assert.deepEqual(publicValues(at(750).racers),publicValues(standings(reference,750)),'a rejected command leaves the shared world alone');
   assert.deepEqual(at(1250).racers,marbleSnapshot(room,'b',2250).racers,'two viewers observe exactly the same world at one instant');
   assert.deepEqual(at(1250).racers,marbleSnapshot(room,'a',2250).racers,'reconnecting does not create another racer');
   let sawFirst = false;
@@ -195,12 +191,10 @@ test('shared room API uses existing membership, trusted QR and private controls 
   assert.equal((await call('/marble/start',a,{heat})).status,200);
   const racingTV = (await call('/marble',host)).body;
   assert.equal(racingTV.qr,undefined); assert.equal(racingTV.joinUrl,undefined);
-  assert.equal((await call('/marble/boost',c,{heat,remaining:3})).status,403);
-  const fired = await call('/marble/boost',b,{heat,id:0,remaining:3});
-  assert.equal(fired.status,200);
-  assert.equal(fired.body.racers.find(r=>r.id===0).boostsLeft,3,'a driver cannot target another marble');
-  assert.equal(fired.body.racers.find(r=>r.id===1).boostsLeft,2);
-  assert.equal((await call('/marble/boost',b,{heat,remaining:3})).status,409);
+  // Gravity edition: the old boost/jump routes are refused for spectators and drivers alike.
+  assert.equal((await call('/marble/boost',c,{heat,remaining:3})).status,400);
+  assert.equal((await call('/marble/boost',b,{heat,id:0,remaining:3})).status,400);
+  assert.equal((await call('/marble/jump',b,{heat,remaining:3})).status,400);
   const again = (await call('/marble',b)).body;
   assert.equal(again.own,1); assert.equal(again.racers.length,2);
   assert.ok(again.racers.every(r=>!('finish' in r)));
@@ -281,13 +275,12 @@ test('twelve authenticated drivers can run the physical course and a thirteenth 
     assert.equal(body.own,i<12?marbles[i].id:null);
     assert.equal(body.spectating,i===12);
   }
-  assert.equal((await call('/marble/boost',keys[11],{heat,remaining:3})).status,200);
-  assert.equal((await call('/marble/boost',keys[11],{heat,remaining:3})).status,409);
-  assert.equal((await call('/marble/jump',fan,{heat,remaining:3})).status,403);
+  assert.equal((await call('/marble/boost',keys[11],{heat,remaining:3})).status,400);
+  assert.equal((await call('/marble/jump',fan,{heat,remaining:3})).status,400);
   await clock(30_000);
   const back = (await call('/marble',keys[11])).body;
   assert.equal(back.own,marbles[11].id);
-  assert.equal(back.racers.find(r=>r.id===back.own).boostsLeft,2);
+  assert.deepEqual(Object.keys(back.racers.find(r=>r.id===back.own)).filter(k=>/boost|jump/i.test(k)),[],'no charge counts in the snapshot');
   assert.ok(back.racers.every(r=>r.finished || !('finish' in r)));
   await clock(300_000);
   const finish = (await call('/marble',fan)).body;
@@ -354,8 +347,7 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
   const path = heat.path+'/marble', [driver] = heat.members;
   await old.clock(9000);
   await old.api(path+'/start',heat.host,{heat:1});
-  assert.equal((await old.api(path+'/boost',driver,{heat:1,remaining:3})).status,200);
-  assert.equal((await old.api(path+'/jump',driver,{heat:1,remaining:3})).status,200);
+  assert.equal((await old.api(path+'/boost',driver,{heat:1,remaining:3})).status,400);
   const initial = (await old.api(heat.path+'/keep',heat.host)).body;
   await old.clock(32013);
   const continuing = await old.api(heat.path+'/keep?revision='+initial.revision+'&faces='+initial.digest,heat.host);
@@ -370,10 +362,9 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
   assert.equal(resumed.elapsed,before.elapsed);
   assert.ok(resumed.clockVersion>before.clockVersion);
   assert.deepEqual(resumed.racers,before.racers);
-  assert.equal((await fresh.api(path+'/boost',driver,{heat:1,remaining:3})).status,409);
   for (const [server,time] of [[old,37229],[fresh,5457]]) {
     await server.clock(time);
-    assert.equal((await server.api(path+'/boost',driver,{heat:1,remaining:2})).status,200);
+    assert.equal((await server.api(path+'/jump',driver,{heat:1,remaining:2})).status,400);
   }
   await old.clock(220000);
   await fresh.clock(188228);

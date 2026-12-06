@@ -39,7 +39,7 @@ export const shelfSteps = {
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
   wheel: ['Spin for a topic and a twist.', 'Double, Steal, Danger or Straight.', 'Answer on your phone.'],
   board: ['Choose individual pieces or teams.', 'Roll, then answer the square you land on.', 'The furthest piece wins. Points break ties.'],
-  marble: ['Pick your marble.', 'It rolls by itself: time your boosts and jumps.', 'First across the line wins.'],
+  marble: ['Pick your marble.', 'Then watch gravity do the rest: no buttons.', 'First across the line wins.'],
   dice: ['Bank ×1 or ride the dice.', 'Riders: 7+ doubles, 11+ trebles, 6 or under busts.', 'Answer on your phone.'],
   knockout: ['Everyone starts with three lives.', 'A wrong answer costs a life.', 'Last one standing wins.'],
   moreless: ['Read the comparison.', 'Choose your answer on your phone.', 'Play for points, or one miss and you are out.'],
@@ -76,7 +76,7 @@ export function carouselInfo([id, name, description], voiceOn) {
     <ol class="carousel-steps">${steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
     <div class="carousel-actions"><a class="button primary" data-launcher-route href="${launcherRoute(id)}?host=1">Host game <span aria-hidden="true">→</span></a>
       <a class="button outline" data-launcher-practice href="/marble-preview/">Solo practice</a></div>
-    <small class="carousel-voice-note">TV follows the leaders · Phones race from their own marble</small>
+    <small class="carousel-voice-note">TV follows the leaders · Phones ride with their own marble</small>
   </div>`;
   const players = playerRange(id);
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">

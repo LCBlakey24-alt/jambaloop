@@ -2,11 +2,11 @@
 // seconds and fixed steps. s is centreline station, x is lateral offset, vs/vx
 // are actual horizontal tangent/right velocity and vy is world vertical velocity.
 // y is the clearance underneath the sphere, relative to the local course floor.
+//
+// Gravity edition (6 December 2026): nobody steers, boosts or jumps. Gravity,
+// the track, pegs, fans, splits and other marbles decide every position.
 import { courseLength, overGap, railHeight, roadPlan, roadProfile, shoulder } from './course-profile.js';
-import { hazards } from './layout.js';
-
-export const boostDurationMs = 2400;
-export const jumpDurationMs = 1200;
+import { dividerHalfWidth, fans, hazards, pegRadius, pegs, splits } from './layout.js';
 
 const gravity = 9.81;
 const rollingGravity = gravity * 5 / 7; // solid sphere, I = 2 m r² / 5
@@ -16,6 +16,16 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const flaps = hazards.filter(hazard => hazard.kind === 'hurdle' || hazard.kind === 'barrier');
 const hinges = new Map(flaps.map((hazard, index) => [hazard.id, index]));
 const flapRadius = .045;
+// Stuck marshal: a ball that has not gained 20 cm on its best distance for
+// stuckMs while barely moving, or for stuckCapMs whatever it is doing (rocking
+// in a pocket), is returned to an open lane. A ball still rolling back after a
+// hard bounce is left alone until the cap.
+export const stuckMs = 2500;
+export const stuckCapMs = 6000;
+const stuck = (body, timeMs) => {
+  const idle = timeMs - body.lastProgressAt;
+  return idle > stuckCapMs || (idle > stuckMs && Math.hypot(body.vs, body.vx) < .35);
+};
 
 // A fixed metric lookup keeps expensive spline and cross-section sampling out
 // of the server loop. 2 cm stations resolve even the shortest rumble strips.
@@ -55,45 +65,19 @@ export function makeBody(slot, count, random = Math.random) {
   const available = track(0, 0).width - 2 * radius - .25;
   // Large grids use staggered rows when needed, with a common
   // start line and the same launch distribution for every marble design.
-  const columns = Math.min(count, 6);
+  const columns = Math.min(count, 12);
   const column = slot % columns, row = Math.floor(slot / columns);
   const n = Math.min(columns, count - row * columns);
   const x = (column - (n - 1) / 2) * Math.min(.43, available / Math.max(1, n - 1));
-  const vs = 3.6 + .85 * random();
+  // Every marble leaves the hopper at the same mean pace; the small random
+  // spread is drawn for every slot in turn, so no cell is favoured.
+  const vs = 2.2 + .5 * random();
   const vx = (random() - .5) * .32;
   const s = -row * .41;
   const surface = track(s, x);
   return {slot, s, x, y:0, vs, vx, vy:surface.slope * vs + surface.cross * vx,
-    radius, grounded:true, finish:null, lastHazard:null, lastCollision:null, stunUntil:0,
-    boostUntil:0, lastBoostAt:null, boostPower:0, lastJumpAt:null, nextFeature:0,
-    nextRecoveryAt:null, furthest:s, lastProgressAt:0, marbleContacts:0, railContacts:0, maxContactImpulse:0};
-}
-
-export function canBoostBody(body, timeMs) {
-  return Number.isFinite(timeMs) && timeMs >= 0 && body.finish === null &&
-    body.nextRecoveryAt === null && timeMs >= body.stunUntil && timeMs >= body.boostUntil;
-}
-
-export function boostBody(body, timeMs, strength) {
-  if (!Number.isFinite(strength) || !canBoostBody(body, timeMs)) return false;
-  body.boostPower = 1 + 1.8 * clamp(strength, 0, 1);
-  body.boostUntil = timeMs + boostDurationMs;
-  body.lastBoostAt = timeMs;
-  return true;
-}
-
-export function canJumpBody(body, timeMs) {
-  return Number.isFinite(timeMs) && timeMs >= 0 && body.grounded && body.finish === null &&
-    body.nextRecoveryAt === null && timeMs >= body.stunUntil &&
-    (body.lastJumpAt === null || timeMs - body.lastJumpAt >= jumpDurationMs);
-}
-
-export function jumpBody(body, timeMs) {
-  if (!canJumpBody(body, timeMs)) return false;
-  body.vy += 5.4;
-  body.grounded = false;
-  body.lastJumpAt = timeMs;
-  return true;
+    radius, grounded:true, finish:null, lastHazard:null, lastCollision:null, stunUntil:0, nextFeature:0,
+    nextRecoveryAt:null, furthest:s, lastProgressAt:0, recoveries:0, marbleContacts:0, railContacts:0, pegContacts:0, maxContactImpulse:0};
 }
 
 function receipt(body, type, timeMs, impulse, otherId) {
@@ -121,9 +105,8 @@ function roll(body, timeMs, dt) {
   const rotation = f.curvature * stationSpeed;
   const planarSpeed = Math.hypot(body.vs, body.vx);
   const resistance = .012 * planarSpeed + (body.grounded ? .045 / Math.max(.5, planarSpeed) : 0);
-  let along = rotation * body.vx - resistance * body.vs;
-  const across = -rotation * body.vs - resistance * body.vx;
-  if (body.boostUntil > timeMs) along += body.boostPower;
+  const along = rotation * body.vx - resistance * body.vs;
+  const across = -rotation * body.vs - resistance * body.vx + crosswind(priorStation, timeMs);
   body.vs += along * dt;
   body.vx += across * dt;
   body.s += body.vs / metric * dt;
@@ -191,20 +174,112 @@ function roll(body, timeMs, dt) {
   }
 }
 
-function restore(body, timeMs) {
+// Fixed features, in station metres, for the pegs, dividers and fan zones.
+const pegStations = pegs.map(peg => ({...peg, s:peg.at * courseLength}));
+const splitStations = splits.map(split => ({...split, a:split.from * courseLength, b:split.to * courseLength}));
+const fanStations = fans.map(fan => ({...fan, a:fan.from * courseLength, b:fan.to * courseLength}));
+const flapStations = flaps.map(flap => flap.at * courseLength);
+
+// A crosswind fan pair blows the pack from side to side on a fixed cycle. The
+// phase depends on the race clock only, so every viewer sees the same gust.
+export function crosswind(s, timeMs) {
+  for (const fan of fanStations) {
+    if (s < fan.a || s > fan.b) continue;
+    const ease = Math.min(1, (s - fan.a) / .8, (fan.b - s) / .8);
+    return fan.power * ease * Math.sin(2 * Math.PI * timeMs / fan.period);
+  }
+  return 0;
+}
+
+function inSplit(s) { return splitStations.find(split => s >= split.a && s <= split.b); }
+
+// Pegs are short posts. Treat each as a vertical cylinder in the local
+// station/lateral plane and reflect the closing velocity with some loss.
+function pegContacts(body, timeMs) {
+  if (body.y > .36 || body.nextRecoveryAt !== null) return false;
+  let touched = false;
+  for (const peg of pegStations) {
+    const delta = body.s - peg.s;
+    if (delta > .4 || delta < -.4) continue;
+    const metric = Math.max(.35, 1 - track(peg.s, peg.x).curvature * peg.x);
+    const ds = delta * metric, dx = body.x - peg.x, distance = Math.hypot(ds, dx), reach = body.radius + pegRadius;
+    if (distance >= reach) continue;
+    // A dead-centre hit is resolved to one side by the peg's own position,
+    // never by a random draw, so replays agree.
+    const ns = distance > 1e-6 ? ds / distance : 0, nx = distance > 1e-6 ? dx / distance : (peg.x > 0 ? -1 : 1);
+    body.s += ns * (reach - distance) / metric;
+    body.x += nx * (reach - distance);
+    const closing = body.vs * ns + body.vx * nx;
+    if (closing < 0) {
+      body.vs -= 1.15 * closing * ns;
+      body.vx -= 1.15 * closing * nx;
+      if (-closing > .25) body.pegContacts++;
+      receipt(body, 'peg', timeMs, -closing * 1.15);
+    }
+    // The peg's domed cap never lets a ball balance on it: a slow ball
+    // resting nearly head-on is rolled off to the side it already leans to.
+    if (ns < -.93 && Math.abs(body.vs) < .8) {
+      const side = Math.abs(nx) > 1e-3 ? Math.sign(nx) : (peg.x > 0 ? -1 : 1);
+      body.vx = side * Math.max(side * body.vx, .4);
+    }
+    touched = true;
+  }
+  return touched;
+}
+
+// A split is a low central divider with a rounded nose. The nose works like a
+// peg; along the wall a ball keeps to the lane it entered.
+function dividerContact(body, timeMs) {
+  const split = inSplit(body.s);
+  if (!split || body.y > railHeight || body.nextRecoveryAt !== null) return false;
+  const reach = body.radius + dividerHalfWidth;
+  const nose = body.s - split.a;
+  if (nose < reach) {
+    const distance = Math.hypot(nose, body.x);
+    if (distance >= reach) return false;
+    const ns = distance > 1e-6 ? nose / distance : 0, nx = distance > 1e-6 ? body.x / distance : (body.slot % 2 ? 1 : -1);
+    body.s += ns * (reach - distance); body.x += nx * (reach - distance);
+    const closing = body.vs * ns + body.vx * nx;
+    if (closing < 0) { body.vs -= 1.4 * closing * ns; body.vx -= 1.4 * closing * nx; receipt(body, 'hazard', timeMs, -closing * 1.4); }
+    return true;
+  }
+  if (Math.abs(body.x) >= reach) return false;
+  const side = body.x > 0 ? 1 : body.x < 0 ? -1 : (body.slot % 2 ? 1 : -1);
+  body.x = side * reach;
+  if (side * body.vx < 0) {
+    receipt(body, 'hazard', timeMs, -side * body.vx * 1.38);
+    body.vx -= 1.38 * body.vx;
+  }
+  return true;
+}
+
+// The marshal returns a fallen or stuck ball to an open lane a little further
+// on, clear of pegs, the divider and the spring bars. It is never eliminated.
+function restore(body, timeMs, reason) {
+  const before = body.s;
   const current = hazards[body.nextFeature];
   if (current && current.kind === 'gap' && Math.abs(current.at - body.s / courseLength) < .045) {
     body.s = Math.max(body.s, current.to * courseLength + body.radius);
     recordHazard(body, current, 'hit', timeMs);
   }
-  body.x = clamp(body.x, -.45, .45);
-  body.y = 0; body.vx = 0; body.vs = 3.65;
+  body.s = Math.min(courseLength - .05, Math.max(body.s, body.furthest) + .25);
+  for (const line of flapStations) if (body.s > line - .6 && body.s < line + .8) body.s = line + .8;
+  const half = track(body.s, 0).width / 2 - body.radius - .05;
+  const lanes = [0, .3, -.3, .6, -.6, .9, -.9].filter(x => Math.abs(x) <= half);
+  const split = inSplit(body.s), divider = body.radius + dividerHalfWidth + .04;
+  const free = x => (!split || Math.abs(x) >= divider) &&
+    pegStations.every(peg => peg.s < body.s - .3 || peg.s > body.s + 1 || Math.abs(peg.x - x) > body.radius + pegRadius + .04);
+  body.x = lanes.find(free) ?? (split ? Math.sign(body.x || 1) * Math.max(divider, Math.min(half, Math.abs(body.x))) : 0);
+  body.y = 0; body.vx = 0; body.vs = 2.6;
   const f = track(body.s, body.x);
   body.vy = f.slope * body.vs;
   body.grounded = true;
   body.nextRecoveryAt = null;
+  body.stunUntil = 0;
   body.lastProgressAt = timeMs;
   body.furthest = body.s;
+  body.recoveries++;
+  body.lastRecovery = {timeMs, reason, from:before, to:body.s};
 }
 
 // Each lightweight, spring-return bar pivots about a transverse axle at
@@ -310,11 +385,21 @@ export function stepWorld(bodies, elapsedMs, dtMs) {
       // A slowly reversed ball can rock at the base of a steep ramp after a
       // knock. The marshal puts it back in play just as it would a fallen ball.
       if (body.s > body.furthest + .20) {body.furthest = body.s; body.lastProgressAt = timeMs;}
-      if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || timeMs - body.lastProgressAt > 2700) {
-        restore(body, timeMs);
+      if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs)) {
+        restore(body, timeMs, body.nextRecoveryAt !== null ? "fall" : "stuck");
       }
+      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs);
       const hazard = hazards[body.nextFeature];
-      if (hazard) {
+      if (hazard && hazard.kind !== 'gap' && !hinges.has(hazard.id)) {
+        const a = hazard.from * courseLength, b = hazard.to * courseLength;
+        if (body.s >= a && body.s < b && (knocked || (hazard.kind === 'bumps' && body.y < .025))) body.featureContact = true;
+        if (body.s >= b) {
+          const hit = Boolean(body.featureContact);
+          recordHazard(body, hazard, hit ? 'hit' : 'cleared', timeMs);
+          if (hit && hazard.kind === 'bumps') receipt(body, 'hazard', timeMs, .3);
+          body.featureContact = false;
+        }
+      } else if (hazard) {
         const line = courseLength * hazard.at;
         const crossing = timeMs - stepMs + stepMs * clamp((line - from) / (body.s - from || 1), 0, 1);
         const hinge = hinges.get(hazard.id);
@@ -325,17 +410,7 @@ export function stepWorld(bodies, elapsedMs, dtMs) {
           }
           if (body.s > line + .7) {
             if (body.featureContact) body.nextFeature++;
-            else recordHazard(body, hazard, body.lastJumpAt !== null && timeMs - body.lastJumpAt < 1600 ? 'cleared' : 'avoided', crossing);
-            body.featureContact = false;
-          }
-        } else if (hazard.kind === 'bumps') {
-          if (body.s >= hazard.from * courseLength && body.s < hazard.to * courseLength && body.y < .025) {
-            body.featureContact = true;
-          }
-          if (body.s >= hazard.to * courseLength) {
-            const hit = Boolean(body.featureContact);
-            recordHazard(body, hazard, hit ? 'hit' : 'cleared', timeMs);
-            if (hit) {receipt(body, 'hazard', timeMs, .3); body.stunUntil = Math.max(body.stunUntil, timeMs + 180);}
+            else recordHazard(body, hazard, 'cleared', crossing);
             body.featureContact = false;
           }
         } else if (body.s >= hazard.to * courseLength && body.nextRecoveryAt === null) {

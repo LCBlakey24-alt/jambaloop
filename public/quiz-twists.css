@@ -144,6 +144,37 @@
 .twist-outcome.is-bad,
 .twist-outcome.is-bust { border-color: var(--twist-danger); }
 
+/* Pass on Danger: one full-width button under the answers. Compact, so four answers and Pass fit a 320px phone. */
+.danger-pass { margin: .5rem 0 0; }
+.danger-pass-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .1rem .6rem;
+  width: 100%;
+  min-height: 44px;
+  padding: .35rem .8rem;
+  border: 2px dashed var(--twist-danger);
+  border-radius: 12px;
+  background: var(--panel-raised, #2a2530);
+  color: var(--ink, #faf5f2);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.danger-pass-button b { font-size: 1.1rem; }
+.danger-pass-button small { font-size: .8rem; line-height: 1.25; opacity: .85; }
+.danger-pass-button[aria-pressed="true"] { border-style: solid; background: color-mix(in srgb, var(--twist-danger) 22%, var(--panel, #1c1a1e)); }
+.danger-pass-button[aria-pressed="true"] b::after { content: " ✓"; }
+.danger-pass-button:disabled { cursor: default; }
+.danger-pass-button[aria-pressed="false"]:disabled { opacity: .6; }
+.danger-pass-button:focus-visible { outline: 3px solid var(--focus, #fff); outline-offset: 2px; }
+@media (max-height: 430px) and (orientation: landscape) {
+  .danger-pass { margin-top: .3rem; }
+  .danger-pass-button small { display: none; }
+}
+
 @media (max-width: 360px) {
   .ride-choice { grid-template-columns: 1fr; }
   .ride-option { min-height: 4.2rem; }

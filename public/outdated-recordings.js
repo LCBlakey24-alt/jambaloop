@@ -16,6 +16,11 @@ import { duoRecordings } from './duo-recordings.js';
  * spin; a roll that multiplies everyone), and Dice Rally's short introduction says "two dice set the points
  * multiplier for every question", so those are muted until they are re-recorded. Spin the Wheel's short
  * introduction ("we spin for a brand new category") is still true and still plays.
+ *
+ * Pass on Danger (6 December 2026, same day) changed the wheel guide's Danger line again ("Not sure? Tap Pass"), so
+ * `guide-wheel` and the wheel film stay muted until they are recorded against the current script. No other
+ * recording mentions Danger; the moment calls that would be untrue after a pass are not played on those rounds
+ * (reactionFor in public/show-moments.js). No new audio was recorded.
  */
 export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice']));
 export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice']));

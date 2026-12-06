@@ -2,6 +2,14 @@
 
 **Status:** built and tested on branch `work/wheel-dice` (from `claude/marvel-race-continuation-ejnw29`). It has not been pushed, reviewed, merged or deployed, and no real group has played it yet.
 
+**Owner decisions, 6 December 2026 (follow-up).** The owner confirmed that these stay as they are:
+
+- the Dice Rally ride odds (6 or under ×0, 7–10 ×2, 11–12 ×3; bank ×1);
+- the twist frequency: each of the four twists once in every four spins;
+- Danger costs the full base points for a wrong answer.
+
+The owner also asked for a **Pass** button on Danger questions. It is built on branch `work/owner-followups` (see "Pass on Danger" below); not pushed, reviewed, merged or deployed.
+
 ## Why
 
 The owner said on 6 December that Spin the Wheel (`wheel`) and Dice Rally (`dice`) feel like Classic Quiz. Each was Classic Quiz with something in front: a category spin, or a roll that multiplied everyone's points. The owner approved one distinctive mechanic for each game. Each mechanic had to be explainable in one TV sentence, keep the mode ID, 3D scenes, art and quick start, and stay fair to absent players.
@@ -23,7 +31,7 @@ Neither game copies a mechanic from another Jambaloop game. Hot Potato, Spot the
 | --- | --- |
 | Double (×2) | Every right answer scores double. |
 | Steal | The fastest right answer also takes the base points from the leader, or as much as the leader has. The leader is the highest scorer who is here (present this question). Nobody is robbed below zero. |
-| Danger | A wrong answer loses the base points. No answer costs nothing, and no score goes below zero. |
+| Danger | A wrong answer loses the base points. A Pass or no answer costs nothing, and no score goes below zero. |
 | Straight | No twist. |
 
 - Twists come from a bag holding one of each, so every four spins show each twist once.
@@ -70,7 +78,23 @@ It is stored as `classicRules` and saved with Game Night settings. A non-boolean
   - It works only for players, only in Dice Rally with twists, and only in the ready phase of the current turn.
   - Stale or late requests get 409 ("The dice have already been rolled.").
   - A repeated choice changes nothing and publishes nothing.
-- **Danger has no Pass button.** A player who holds back simply does not answer. Auto-reveal then waits for the timer, or for the host or captain to reveal. If groups want a Pass button, it is a small follow-up.
+- **Pass on Danger** (owner follow-up, 6 December 2026). See the next section.
+
+## Pass on Danger
+
+> Not sure on a Danger question? Pass: it scores nothing and loses nothing.
+
+- **Where.** Only a Spin the Wheel Danger question with twist rules (`canPass` in `public/quiz-twists.js`). Classic rules, Double, Steal, Straight and every other game have no Pass, and the server refuses one with 409 ("Pass is only for Danger questions.").
+- **The phone.** A full-width **Pass** button sits under the answers (at least 44px tall; its note is hidden on short landscape phones). After a pass it reads "Passed ✓" and the phone says "You passed. Tap an answer to play instead." After an answer the button goes: the answer is locked in.
+- **Changing your mind.** While answers are open a pass can become an answer (timed from its own tap, so a late answer earns a smaller speed bonus). An answer still locks in on its first tap, as in every quiz, so it can never become a pass (decided 6 December, closing an answer → pass → new answer route to changing an answer).
+- **Counts as answered.** A pass is stored in `room.answers` as `{ pass: true, elapsed, points: 0 }`, so the response count, the TV's lock-ins and the automatic reveal treat it exactly like an answer. Swapping keeps the player's place in the TV's lock-in order (Map insertion order), so nothing on the TV moves when somebody changes their mind.
+- **Scoring, exactly once.** `reveal()` skips a pass when it marks right answers, `scoreDanger` charges only wrong answers (a pass is counted in `passed`), and the player's round is recorded as skipped: not a miss, not a time, and it ends a streak. Absent players still cost nothing.
+- **Privacy.** Before the reveal only the passing phone is told (`state.twist.passed`, its own key only). The TV and other phones see a lock-in and a count, the same as for an answer. After the reveal the TV marks the pass with a grey "–" on its lock-in stamp and says "N players passed" in the Danger summary; the phone says "You passed: nothing won, nothing lost."
+- **Endpoint.** `POST /api/rooms/:code/pass` with `{game, index, questionVersion}`: players only, only while the question is open and not paused. A stale request (another game, question or card version, or after the reveal) gets 409 ("This question has closed."). A repeated pass changes nothing and publishes nothing.
+- **Sealed handover.** No new room field and no timer: a pass is a plain object in the existing answers Map, so it survives a handover mid-question and can still be swapped afterwards.
+- **Words.** The Danger rule (`wheelTwists`), the twist card ("Not sure? Pass: it costs nothing."), How to play and the practice demo (`public/learning.js`), the launcher steps (`public/home-launcher.js`), the guide script's Danger line (`public/guide-scripts.js`) and its guide scene ("NOT SURE? PASS", `public/guide-show.js`) all mention Pass.
+- **Recordings.** No new audio (no ElevenLabs credits). `guide-wheel` and the wheel film were already muted in `public/outdated-recordings.js` and stay muted; the device voice reads the current script. Two moment calls would be untrue after a pass ("a clean sweep... of wrong answers", "that one fooled the lot of you"), and one was already untrue on any Danger question ("a guess costs nothing"). Rather than mute those takes for every game, `reactionFor` in `public/show-moments.js` makes no "nobody got it" call on a Danger round where someone passed, and no "no answers" call on a Danger round.
+- **Tests.** `test/danger-pass.test.js` (8 tests; the words and calls are the eighth): the rule, Danger never charging a pass, what each screen may see, a real-server round where a pass counts towards the automatic reveal, scores 0, stays private and can be swapped both ways, stale and duplicate requests, everyone passing, classic rules, and a sealed handover mid-question. `scripts/wheel-twists-browser.mjs` checks the button appears only on Danger, fits and can be tapped at 320×568, 390×844 and 844×390, and that only the TV says who passed after the reveal.
 
 ## Descriptions, guides and recordings
 
@@ -108,9 +132,9 @@ It is stored as `classicRules` and saved with Game Night settings. A non-boolean
 
 ## What only a real group can judge
 
-- **Ride balance.** Is ×1.25 expected value with a 42% bust the right amount of temptation? Do leaders simply bank every time? An alternative is a bust at 2–5 only.
-- **Twist frequency.** One of each per four spins may feel too regular or too chaotic. Straight could be dropped, or appear twice.
-- **Danger's cost.** The full base points may scare people off answering. An alternative is half the base.
+- **Ride balance.** The owner confirmed the odds on 6 December. A real group can still tell us whether leaders simply bank every time.
+- **Twist frequency.** Confirmed by the owner on 6 December: one of each per four spins.
+- **Danger's cost.** Confirmed by the owner on 6 December: the full base points. Pass is the safe way out.
 - **Pacing before the roll.** Does the choice slow the captain down, or does the room wait for everyone? There is no timer on the choice by design.
 - **Team Steal.** Does Steal moving only team scores feel clear on the TV?
-- **The Danger Pass button,** as above.
+- **Pass on Danger.** Built on 6 December; whether groups pass too often (making Danger tame) needs a real game.

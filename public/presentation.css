@@ -127,6 +127,12 @@ body.playing .host-screen .question-panel .answer { min-height: clamp(73px,10vh,
 
 body:not(.playing) .mode-card[data-mode="showdown"] { --tint: #cde7ed; }
 .setup-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Big-group suggestion for Spot the Bluff and Hot Potato (6 December 2026): one short line and a one-tap button. */
+.big-group-tip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.big-group-tip span { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+/* #dialog-content beats the phone deck's 42px dialog buttons. */
+.big-group-tip .button, #dialog-content .big-group-tip .button.small { min-height: 44px; }
+.big-group-tip[hidden] { display: none; }
 .team-scoreboard { display: grid; gap: 8px; padding: 0; margin: 10px 0 16px; list-style: none; }
 .team-scoreboard li {
   display: grid;

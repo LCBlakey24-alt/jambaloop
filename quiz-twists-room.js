@@ -16,21 +16,24 @@ export function answerStake(room, key) {
 /**
  * Danger: each wrong answer loses the question's base points, never taking a score below zero. No answer
  * costs nothing, so a phone that slept through the question loses nothing. Team play takes the loss out of
- * the team's tally before it is averaged over the members who were here.
+ * the team's tally before it is averaged over the members who were here. A pass costs nothing either.
  */
 export function scoreDanger(room, question, tallies) {
   const cost = room.scoring?.base ?? 0;
   let wrong = 0;
+  let passed = 0;
   for (const [key, answer] of room.answers) {
     const player = room.players.get(key);
     if (answer.won || !player) continue;
+    // A pass is the safe way out: it costs nothing.
+    if (answer.pass) { passed++; continue; }
     wrong++;
     const lost = Math.min(cost, Math.max(0, player.score));
     answer.lost = lost;
     player.score -= lost;
     if (room.teams.length && room.teams[player.team]) tallies[player.team] -= lost;
   }
-  return { twist: 'danger', cost, wrong, type: question.type };
+  return { twist: 'danger', cost, wrong, passed, type: question.type };
 }
 
 /**
@@ -106,9 +109,11 @@ export function publicTwist(room, key, { isHost, hiddenScores }) {
     return view;
   }
   const view = { rules: 'twist', twist: room.motion?.twist };
+  // This phone's own Danger pass, never anyone else's (the TV learns who passed only at the reveal, via lockIns).
+  if (room.answers.get(key)?.pass && ['question', 'reveal'].includes(room.phase)) view.passed = true;
   if (!revealed || !room.twistResult) return view;
   const result = room.twistResult;
-  if (result.twist === 'danger') view.result = { twist: 'danger', cost: result.cost, wrong: result.wrong };
+  if (result.twist === 'danger') view.result = { twist: 'danger', cost: result.cost, wrong: result.wrong, passed: result.passed ?? 0 };
   if (result.twist === 'steal') {
     // Naming who was robbed would say who leads while the scores are hidden between checkpoints.
     view.result = { twist: 'steal', outcome: result.outcome, amount: result.amount, thief: result.thief,

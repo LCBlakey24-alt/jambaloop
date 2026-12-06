@@ -5,7 +5,7 @@ import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
-import { twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
+import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
 import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
@@ -654,6 +654,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <div class="form-row"><label id="category-field">Category<select name="category">${selected(categories, queued ? setupState.category ?? 'mixed' : value ?? 'mixed')}</select></label>
     <label><span id="count-label">Questions</span><select name="count" aria-labelledby="count-label"></select></label>
     <label class="answer-timer-toggle">Answer timer<select name="timerEnabled">${selected([['off','Off · no timer'],['on','On']],seconds?'on':'off')}</select></label><label>Time per question<select name="seconds">${selected([...answerDurations, 0].map(value => [value, value ? value + ' seconds' : 'No timer']), seconds)}</select></label></div>
+    <p class="big-group-tip" data-group-tip="bluff" role="note" hidden><span>With 8 or more, 5 or 7 rounds give more people a turn as the bluffer</span><button type="button" class="button outline small" data-use-five="count">Use 5 rounds</button></p>
     <input type="hidden" name="format" value="${configured ? setupState.format : 'mixed'}">
     <fieldset class="format-picks" id="format-field"><legend>Question types <small>Tick as many as you like</small></legend>
       <div class="format-picks-grid">${questionTypes.map(([id, name]) => `<label><input type="checkbox" name="questionType" value="${id}" ${formatTypes(configured ? setupState.format : 'mixed').includes(id) ? 'checked' : ''}><span>${name}</span></label>`).join('')}</div>
@@ -669,6 +670,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <small>2–12 racers. Multiple-choice questions appear privately on phones. Correct answers boost speed; timed play rewards quicker answers. With the timer Off, answer or pass while the race continues. Quiz difficulty uses Easy levels 1–2, Medium 3–4 and Hard 5–6. Symbol Dash changes grid complexity.</small></fieldset>
     <fieldset id="potato-match" hidden><legend>Hot Potato match</legend>
       <label>Potatoes per game<select name="potatoRounds">${selected([[1,'One potato'],[3,'Three potatoes'],[5,'Five potatoes']], configured && setupState.mode==='potato' ? setupState.total : 1)}</select></label>
+      <p class="big-group-tip" data-group-tip="potato" role="note" hidden><span>With 8 or more, a 5-potato match spreads the catches out</span><button type="button" class="button outline small" data-use-five="potatoRounds">Use 5 potatoes</button></p>
       <label>Potato timer<select name="potatoTimerEnabled">${selected([['on','On'],['off','Off · untimed practice']],configured && setupState.potatoSeconds===0?'off':'on')}</select></label>
       <label>Time per potato<select name="potatoSeconds">${selected([[0,'Off · untimed practice'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes'],[180,'3 minutes']], configured && setupState.mode==='potato' ? setupState.potatoSeconds??120 : 120)}</select></label>
     </fieldset>
@@ -890,6 +892,12 @@ function openDialog(mode, value, gameMode, quizId) {
         }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
+      // Big groups (owner, 6 December 2026): with 8 or more seated, suggest a longer Spot the Bluff or Hot Potato
+      // match. Only a suggestion: nothing changes until the host or captain taps it, and it goes once the setting is 5+.
+      const seated = configured ? Number(setupState.playerCount) || 0 : 0;
+      for (const [tipGame, field] of [['bluff', 'count'], ['potato', 'potatoRounds']]) {
+        form.querySelector(`[data-group-tip="${tipGame}"]`).hidden = !(seated >= 8 && game === tipGame && Number(form.elements[field].value) < 5);
+      }
       const format = form.elements.format.value;
       const scoringNote = format === 'estimate' ? 'Closest guesses receive equal base points.'
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
@@ -913,6 +921,14 @@ function openDialog(mode, value, gameMode, quizId) {
       updateSupply();
     };
     form.addEventListener('click', event => {
+      const useFive = event.target.closest('[data-use-five]');
+      if (useFive) {
+        const field = form.elements[useFive.dataset.useFive];
+        field.value = '5';
+        update();
+        field.focus({preventScroll:true});
+        return;
+      }
       const more = event.target.closest('[data-more-settings]');
       if (more) {
         const open = form.classList.toggle('show-more');
@@ -1588,20 +1604,26 @@ function render(s) {
     const knockoutNote = s.knockoutNote === 'spared' ? 'That would have knocked everyone out, so nobody is out.' : s.knockoutNote === 'noguess' ? 'Nobody guessed. The decider is played again.' : '';
     const lifeInfo = knockout ? `${s.decider ? '<p class="knockout-decider" role="status"><strong>THE DECIDER</strong> Closest guess wins the game</p>' : ''}${knockoutNote ? `<p class="knockout-decider is-note" role="status">${knockoutNote}</p>` : ''}${revealed ? host ? freeMissTvNote(s.freeMisses?.map(row => row.name), escape) : s.freeMiss ? freeMissPhoneNote() : '' : ''}${host && s.deciderBoard?.length ? `<ol class="decider-board" aria-label="The finalists' guesses, furthest first">${s.deciderBoard.map((row, place) => `<li style="--place:${place}"${row.winner ? ' data-winner' : ''}>${avatarView(row, escape)}<span>${escape(row.name)}</span><b>${formatNumber(row.guess)}</b><small>${row.gap === 0 ? 'exactly right' : 'off by ' + formatNumber(row.gap)}${row.winner ? ' · WINNER' : ''}</small></li>`).join('')}</ol>` : ''}<p class="life-info">${host ? s.remaining + ' still in' : phoneHearts(s) + (s.knockedOut ? 'Knocked out!' : eliminated ? 'Out of lives · Spectating' : lifeLabel(s.player.lives) + ' left')}</p>` : '';
     const openEstimate = isEstimateShow(s.mode) && !revealed && !locked && !sending && !eliminated;
-    const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? 'Answer locked in. Waiting for the reveal…' : sending ? 'Sending your answer…' : s.ends ? 'Tap your answer before time runs out.' : 'Choose an answer to lock it in.';
+    // Pass on Danger (Spin the Wheel): this phone's own pass, never anyone else's.
+    const passed = !host && Boolean(s.twist?.passed) && !locked && !sending;
+    const passButton = !host && !eliminated ? dangerPassButton(s, { locked, sending }) : '';
+    const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? 'Answer locked in. Waiting for the reveal…' : sending ? 'Sending your answer…'
+      : passed ? 'You passed. Tap an answer to play instead.' : twistCanPass(s) ? 'Answer, or Pass to keep your points safe.' : s.ends ? 'Tap your answer before time runs out.' : 'Choose an answer to lock it in.';
     const revealStatus = won ? (question.type === 'estimate' ? 'Closest guess!' : 'Correct!')
         + (showLiveScores && s.earned ? ` +${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : '')
       : s.freeMiss ? 'Away — free miss used. Nothing lost this time.'
       : knockout ? eliminated ? 'You’re out of lives.' : 'You lost a life.'
+      : s.twist?.passed ? 'You passed: nothing won, nothing lost.'
       : locked ? question.type === 'estimate' ? 'Another guess was closer.' : 'Incorrect.' : 'Question closed.';
     const response = host && !revealed
       ? `<progress id="response-progress" class="response-progress" value="${s.answered}" max="${Math.max(1, responseTarget(s))}" aria-label="Players who answered"></progress>` : '';
     const promptHelp = !revealed ? `<p class="question-guide">${host && special ? 'On your phone: ' : ''}${isEstimateShow(s.mode) ? 'Swipe the number wheel or enter a number, then lock in your guess.' : answerGuide(question.type)[1]}</p>` : '';
-    const playerFeedback = !host && (revealed || locked || sending || eliminated)
-      ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : 'sending'}">
-        <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : '!' : eliminated ? '•' : locked ? '✓' : '…'}</span>
-        <span><strong>${revealed ? won ? 'Correct answer!' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : 'Sending your answer'}</strong>
-        <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : 'Hold on while we save your choice.'}</small></span>
+    const passedReveal = revealed && Boolean(s.twist?.passed);
+    const playerFeedback = !host && (revealed || locked || sending || eliminated || passed)
+      ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
+        <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
+        <span><strong>${revealed ? won ? 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
+        <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
@@ -1616,7 +1638,7 @@ function render(s) {
       ${isEstimateShow(s.mode) ? soCloseView(question,{draft,selection,revealed,host,disabled:eliminated || sending,closest:s.closest,guesses:s.estimateGuesses},escape) : special ? specialAnswer(question, { draft, selection, revealed, host, disabled: eliminated || sending, closest: s.closest }, escape) : `<div class="answers ${s.question.options.length === 2 ? 'binary-answers' : ''}">${s.question.options.map((option, index) => `<button style="--answer:${colors[index]};--share:${s.breakdown && s.answered ? s.breakdown[index] * 100 / s.answered : 0}%" class="answer ${selection === index ? 'selected' : ''} ${revealed && s.question.correct === index ? 'correct' : ''}"
        data-dim="${revealed ? s.question.correct !== index : !host && selection !== undefined && selection !== index}" data-action="answer" data-option="${index}" ${!host && !revealed && s.removedOptions?.includes(index) ? 'data-removed="true" ' : ''}${host || revealed || locked || sending || eliminated || (!host && s.removedOptions?.includes(index)) ? 'disabled' : ''}>
       <strong>${'ABCD'[index]}</strong><span>${escape(option)}${revealed && s.question.correct === index ? '<b class="answer-tick" aria-hidden="true"> ✓</b>' : ''}</span>
-      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}</button>`).join('')}</div>`}
+      ${s.breakdown ? `<small class="answer-count"><b class="vote-share">${s.answered ? Math.round(100 * s.breakdown[index] / s.answered) : 0}%</b><span>${s.breakdown[index]} ${s.breakdown[index] === 1 ? 'vote' : 'votes'}</span></small>` : ''}</button>`).join('')}</div>`}${passButton}
       ${revealed && s.question.source ? `<a class="question-source" href="${escape(s.question.source)}" target="_blank" rel="noopener noreferrer">Verified answer source</a>` : ''}
        ${host && s.liveGuesses ? '<div class="live-guesses" data-live-guesses aria-label="Guesses, live"></div>' : ''}${checkpointNote(s)}<div class="round-footer">${host || openEstimate ? '' : `<div class="round-status"><p class="status" ${playerFeedback ? '' : 'role="status"'}>${revealed ? revealStatus + (showLiveScores ? ' Total: ' + s.player.score.toLocaleString() + ' pts.' : '') : answerStatus}</p>${revealed && s.player.streak >= 2 ? `<span class="streak-tag">${s.player.streak} in a row</span>` : ''}</div>`}
       ${pauseButton}
@@ -3545,6 +3567,11 @@ document.addEventListener('click', async event => {
     } else if (action === 'board-path') {
       await api('/' + current.code + '/board-path', { index: state.index, game: state.game, path: button.dataset.path });
       await refresh();
+    } else if (action === 'danger-pass') {
+      // Pass on Danger: the server decides whether this question still takes a pass; a stale tap is refused there.
+      if (state.phase !== 'question' || answerIsPending(state) || !twistCanPass(state)) return;
+      await api('/' + current.code + '/pass', { game: state.game, index: state.index, questionVersion: state.questionVersion ?? 0 });
+      if (session === current) { signature = undefined; await refresh(); }
     } else if (action === 'dice-choice') {
       await api('/' + current.code + '/dice-choice', { game: state.game, index: state.index, choice: button.dataset.choice });
       await refresh();

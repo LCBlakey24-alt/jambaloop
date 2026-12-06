@@ -5,6 +5,9 @@
 // 844×390; the landed twist appears on the TV and every phone (with no landing animation when motion is reduced);
 // Steal and Danger are explained on the TV after the reveal and never as a list on a phone; a phone's own outcome
 // line is its own (at most one phone is told it stole); no phone scrolls sideways. Screenshots in browser-screenshots/.
+// Pass on Danger (owner, 6 December 2026): only a Danger question shows a Pass button, at least 44px tall and inside
+// the 320px and 390px phones; Ada passes, Bo passes then answers instead, and after the reveal only the TV says who
+// passed.
 // Run against a server: SITE=http://127.0.0.1:32032 CHROME_BIN=… node scripts/wheel-twists-browser.mjs
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
@@ -85,8 +88,37 @@ try {
     for (const page of [tv, ...phones]) assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
     if (twist === 'danger') assert.match(await ada.locator('.twist-card').innerText(), /wrong answer costs/i);
     if (round === 0) { await ada.screenshot({ path: `${shots}/wheel-twists-captain-question-320.png` }); await cy.screenshot({ path: `${shots}/wheel-twists-question-landscape-844.png` }); }
+    // Pass on Danger: the button is there on a Danger question only, and fits each phone.
+    for (const page of phones) assert.equal(await page.locator('[data-action="danger-pass"]').count(), twist === 'danger' ? 1 : 0, 'Pass only on Danger');
+    assert.equal(await tv.locator('[data-action="danger-pass"]').count(), 0, 'never on the TV');
+    if (twist === 'danger') {
+      for (const [page, label] of [[ada, '320'], [bo, '390'], [cy, '844']]) {
+        const passButton = page.locator('[data-action="danger-pass"]');
+        await passButton.scrollIntoViewIfNeeded();
+        assert.ok(await passButton.evaluate(button => {
+          const box = button.getBoundingClientRect();
+          return box.height >= 44 && box.left >= 0 && box.right <= innerWidth + 1 && box.top >= 0 && box.bottom <= innerHeight + 1
+            && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }), `Pass fits and can be tapped at ${label}`);
+        assert.match(await passButton.innerText(), /^Pass/);
+        await noSideScroll(page, 'danger pass ' + label);
+      }
+      await ada.screenshot({ path: `${shots}/danger-pass-phone-320.png`, fullPage: true });
+      await bo.screenshot({ path: `${shots}/danger-pass-phone-390.png` });
+      // Ada passes and stays passed; Bo passes, then answers instead.
+      await ada.locator('[data-action="danger-pass"]').tap();
+      await ada.locator('[data-action="danger-pass"][aria-pressed="true"]').waitFor({ timeout: 5000 });
+      assert.match(await ada.locator('.player-answer-feedback').innerText(), /You passed/);
+      assert.equal(await ada.locator('.answers button:not([disabled])').count() > 0, true, 'Ada can still answer instead');
+      await bo.locator('[data-action="danger-pass"]').tap();
+      await bo.locator('[data-action="danger-pass"][aria-pressed="true"]').waitFor({ timeout: 5000 });
+      await ada.screenshot({ path: `${shots}/danger-pass-passed-320.png` });
+      const tvNow = await call('/' + code, host);
+      assert.ok(!JSON.stringify(tvNow).includes('passed'), 'the TV is not told who passed before the reveal');
+    }
     // Different answers in a fixed order, so a Steal has a fastest right answer most of the time.
     for (const [index, page] of phones.entries()) {
+      if (twist === 'danger' && page === ada) continue;
       const buttons = page.locator('.answers button:not([disabled])');
       await buttons.nth(Math.min(index, await buttons.count() - 1)).tap();
       await page.locator('.answers button[disabled], .answers [aria-pressed="true"], .answer-locked, .player-feedback').first().waitFor({ timeout: 5000 }).catch(() => {});
@@ -96,6 +128,14 @@ try {
     if (state.phase === 'question') await tv.locator('[data-action="advance"]').click();
     await Promise.all([tv, ...phones].map(page => phase(page, 'reveal')));
     for (const page of phones) assert.equal(await page.locator('.twist-hud').count(), 0, 'the twist summary stays on the TV');
+    if (twist === 'danger') {
+      assert.equal(await bo.locator('[data-action="danger-pass"]').count(), 0, 'no Pass once the question closes');
+      // Phones hold their verdict while the TV plays its drum-roll, then say it.
+      await ada.waitForFunction(() => /You passed/.test(document.querySelector('.player-answer-feedback')?.innerText ?? ''), null, { timeout: 15000 });
+      await tv.locator('.twist-hud').waitFor();
+      assert.match(await tv.locator('.twist-hud').innerText(), /1 player passed/);
+      assert.equal(await tv.locator('.lock-stamp[data-verdict="passed"]').count(), 1, 'the TV marks the one pass after the reveal');
+    }
     if (twist === 'steal' || twist === 'danger') {
       await tv.locator('.twist-hud').waitFor();
       assert.match(await tv.locator('.twist-hud').innerText(), twist === 'steal' ? /STEAL/ : /DANGER/);

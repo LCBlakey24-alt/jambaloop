@@ -31,9 +31,10 @@ const holdFor = s => stageable(s) && !prefersReducedMotion() ? flareDelay(s.ques
 /* ---------------------------------------------------------- lock-ins -- */
 
 function stamp(entry, order, revealed, escape, avatarView, fresh) {
-  const verdict = revealed ? entry.won ? 'won' : 'miss' : '';
+  // A Danger pass (Spin the Wheel) is marked "passed" only after the reveal, like every other verdict.
+  const verdict = revealed ? entry.won ? 'won' : entry.passed ? 'passed' : 'miss' : '';
   return `<span class="lock-stamp${fresh ? ' is-fresh' : ''}" data-player="${escape(entry.id)}"${verdict ? ` data-verdict="${verdict}"` : ''} style="--order:${order}">`
-    + `${avatarView(entry, escape)}<i class="lock-verdict">${verdict === 'won' ? '✓' : verdict === 'miss' ? '✕' : ''}</i></span>`;
+    + `${avatarView(entry, escape)}<i class="lock-verdict">${verdict === 'won' ? '✓' : verdict === 'miss' ? '✕' : verdict === 'passed' ? '–' : ''}</i></span>`;
 }
 
 const more = s => (s.lockCount ?? s.lockIns.length) > s.lockIns.length
@@ -157,8 +158,12 @@ export function reactionFor(s) {
   // Totals come from the server; the list itself only holds recent faces.
   const answered = s.lockCount ?? s.lockIns.length;
   const right = s.lockRight ?? s.lockIns.filter(entry => entry.won).length;
-  if (!answered) return 'noanswers';
-  if (!right) return 'nobody';
+  // Spin the Wheel's Danger (6 December 2026): a guess there can cost points, so "a guess costs nothing" is not
+  // said; and when anyone passed, "a clean sweep of wrong answers" or "it fooled the lot of you" would not be
+  // true either. Those rounds have no call (the TV's Danger summary says what happened).
+  const danger = s.mode === 'wheel' && s.twist?.twist === 'danger';
+  if (!answered) return danger ? undefined : 'noanswers';
+  if (!right) return danger && s.twist?.result?.passed ? undefined : 'nobody';
   if (answered >= 2 && right === answered) return 'everybody';
   if (answered >= 3 && right === 1) return 'onlyone';
   if (s.players?.some(player => player.streak === 3)) return 'streak';

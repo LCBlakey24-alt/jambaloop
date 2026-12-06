@@ -69,7 +69,7 @@ describe('twist rules', () => {
     const result = scoreDanger(room, { type: 'choice' }, []);
     assert.deepEqual([...room.players.values()].map(entry => entry.score), [300, 0, 900, 0]);
     assert.deepEqual([room.answers.get('a').lost, room.answers.get('b').lost, room.answers.get('d').lost], [500, 200, 0]);
-    assert.deepEqual(result, { twist: 'danger', cost: 500, wrong: 3, type: 'choice' });
+    assert.deepEqual(result, { twist: 'danger', cost: 500, wrong: 3, passed: 0, type: 'choice' });
     // Teams: the loss comes out of the team's tally before it is averaged.
     const teams = hand({ players: [player('a', 800, 0), player('b', 100, 1)], teams: [{ id: 0 }, { id: 1 }], answers: [['a', { won: false }], ['b', { won: false }]] });
     const tallies = [0, 0];

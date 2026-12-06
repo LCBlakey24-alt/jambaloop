@@ -8,8 +8,9 @@ async function source(path) {
 
 test('live quiz phones identify pending, locked and revealed answers without altering the server outcome', async () => {
   const app = await source('public/app.js');
-  assert.match(app, /const playerFeedback = !host && \(revealed \|\| locked \|\| sending \|\| eliminated\)/);
-  assert.match(app, /data-feedback="\$\{revealed \? won \? 'correct' : 'incorrect'/);
+  // A Danger pass (Spin the Wheel, 6 December 2026) is its own neutral feedback state.
+  assert.match(app, /const playerFeedback = !host && \(revealed \|\| locked \|\| sending \|\| eliminated(?: \|\| passed)?\)/);
+  assert.match(app, /data-feedback="\$\{revealed \? won \? 'correct' : (?:passedReveal \? 'passed' : )?'incorrect'/);
   assert.match(app, /Answer locked in/);
   assert.match(app, /Sending your answer/);
   assert.match(app, /Correct answer!/);

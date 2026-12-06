@@ -2,7 +2,7 @@ import { questionLevelBadge } from './question-level.js';
 import {gridGambitView} from './grid-gambit-view.js';
 import {moreLessView} from './more-less-view.js';
 import {debateView} from './debate-view.js';
-import { potatoCircleView, potatoArt } from './potato-stage.js';
+import { potatoCircleView, potatoArt, potatoStanding, standingLine } from './potato-stage.js';
 import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
@@ -75,18 +75,23 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
         own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
         : caught + ' got caught!';
-      // With at most five potatoes there are at most six distinct catch totals.
-      // Keep big groups legible; every tied name can be read on the TV.
+      // With at most five potatoes there are at most six distinct catch totals. A TV cannot open a folded list,
+      // so every name is written out up to twelve on one total; only a bigger crowd folds the rest away.
       const groups = [...new Set(seats.map(seat => seat.catches))].sort((a,b) => a-b);
       const leaderboard = host ? `<ol class="potato-catch-table" aria-label="Standings by fewest catches">${groups.map(total => {
         const names = seats.filter(seat => seat.catches === total).map(seat => escape(seat.name));
-        return `<li><strong>${caption(total)}</strong>${names.length > 4
-          ? `<details><summary>${names.slice(0,3).join(', ')} and ${names.length - 3} more</summary><p>${names.slice(3).join(', ')}</p></details>`
+        return `<li><strong>${caption(total)}</strong>${names.length > 12
+          ? `<details><summary>${names.slice(0,10).join(', ')} and ${names.length - 10} more</summary><p>${names.slice(10).join(', ')}</p></details>`
           : `<span>${names.join(', ')}</span>`}</li>`;
       }).join('')}</ol>` : '';
+      // The last catch of the match is still news on the final screen, and the break says what comes next.
+      const story = finished ? `Last potato: ${caught} got caught.` : `Next: potato ${state.index + 2} of ${state.total}`
+        + (state.potatoSeconds ? ` · ${state.potatoSeconds % 60 ? state.potatoSeconds + ' seconds' : state.potatoSeconds / 60 + (state.potatoSeconds === 60 ? ' minute' : ' minutes')}` : '');
+      const standing = standingLine(potatoStanding(seats, state.player?.id));
       return `<section class="game-panel party-panel potato-panel potato-match-result">
         <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
-        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `You have ${caption(own?.catches ?? 0)}.`}</p>
+        <p class="potato-match-story">${story}</p>
+        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
         ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
     }
     if (finished) {
@@ -121,7 +126,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
         <div class="potato-ticket">
           ${party.holding ? '' : avatarView(party.holder, escape)}
           <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>
-          <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}</p>
+          <p>${party.passes} successful ${party.passes === 1 ? 'pass' : 'passes'}${party.match && state.index > 0 && !party.holding ? ' · ' + standingLine(potatoStanding(party.seats, state.player?.id)) : ''}</p>
         </div>
       </div>
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}

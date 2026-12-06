@@ -240,10 +240,12 @@ export function startParty(room, publish) {
   startPotato(room, publish);
 }
 
-// Random among the least-used connected seats. Rejoining preserves a player's turn count.
-function nextHolder(keys, counts) {
+// Random among the least-used connected seats. Rejoining preserves a player's turn count. `avoid` (the player just
+// caught) is passed over when someone else is equally due, so nobody is caught and then handed the next potato.
+function nextHolder(keys, counts, avoid) {
   const minimum = Math.min(...keys.map(key => counts.get(key) ?? 0));
-  const holder = random(keys.filter(key => (counts.get(key) ?? 0) === minimum));
+  const due = keys.filter(key => (counts.get(key) ?? 0) === minimum);
+  const holder = random(due.length > 1 ? due.filter(key => key !== avoid) : due);
   counts.set(holder, minimum + 1);
   return holder;
 }
@@ -251,7 +253,8 @@ function nextHolder(keys, counts) {
 function startPotato(room, publish) {
   room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
-  party.holder = nextHolder(connectedPlayers(room), party.starts);
+  // Before the first potato there is no holder yet; after it, `holder` is still whoever held it at the end.
+  party.holder = nextHolder(connectedPlayers(room), party.starts, party.holder);
   party.turns.set(party.holder, (party.turns.get(party.holder) ?? 0) + 1);
   party.passes = 0;
   party.last = undefined;

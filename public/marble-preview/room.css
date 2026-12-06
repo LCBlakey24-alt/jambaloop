@@ -61,15 +61,12 @@ time,#place{font-variant-numeric:tabular-nums}
 #rankings .ball{width:1.25em;height:1.25em;font-size:.9em}
 .controls-strip{margin:clamp(8px,1.4vh,20px) 0;min-height:44px}
 #status{color:var(--soft)}
-.host-controls,.powers{display:flex;gap:8px;flex-wrap:wrap}
+.host-controls{display:flex;gap:8px;flex-wrap:wrap}
 #notice:not(:empty){background:#472e32;color:#fff2db;border-radius:8px;padding:8px 12px;}
 .lane-heading b{font-size:1.6em}
 .progress-line{margin:1em 0;overflow:hidden}
 .progress-line i{display:block;background:var(--paint,var(--teal));height:100%}
 #hazard{margin:.6em 0 1em;font-weight:700}
-.powers{flex-wrap:nowrap}
-.powers button{flex:1;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:4px}
-.powers span{border-radius:50%;width:1.5em;line-height:1.5;background:#112a31;color:white;text-align:center;font-family:'House Sans',sans-serif;font-weight:700}
 main[data-role=phone] .room-grid{grid-template-columns:minmax(0,1fr);max-width:760px;margin:auto}
 main[data-role=phone] .room-heading,main[data-role=phone] .controls-strip{max-width:760px;margin-left:auto;margin-right:auto}
 main[data-role=phone] .leaderboard{padding-top:12px;padding-bottom:12px}
@@ -99,7 +96,7 @@ main[data-role=phone] #world,main[data-role=phone] #flat-course{top:29px}
 @media(max-height:660px) and (orientation:portrait){
   main[data-role=phone] header{margin-bottom:3px}main[data-role=phone] header a{min-height:33px}
   main[data-role=phone] #circuit{min-height:24svh}
-  .powers button{min-height:49px}.progress-line{margin:.45em 0}#hazard{margin:.2em 0 .5em}
+  .progress-line{margin:.45em 0}#hazard{margin:.2em 0 .5em}
 }
 
 /* The room code and controls stay in view even when a player wins under a

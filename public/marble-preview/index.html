@@ -35,7 +35,7 @@
         <div class="cue" id="cue" data-kind="ready" role="status"><i aria-hidden="true"></i><span>Choose your marble</span></div>
       </div>
     </div>
-    <aside class="desk" aria-label="Race controls and standings">
+    <aside class="desk" aria-label="Your marble and standings">
       <section class="driver">
         <div class="driver-head"><span class="kicker">Solo practice</span><span class="charge-note" id="charge-note" hidden></span>
           <div id="picker-pages" role="group" aria-label="Marble styles">
@@ -46,16 +46,12 @@
         </div>
         <h2 id="driver-title">Choose your marble</h2>
         <div id="ball-picker" role="group" aria-label="Your marble"></div>
-        <p id="race-status" role="status">Three boosts, three jumps. Boost on gold gates. Jump just before obstacles.</p>
+        <p id="race-status" role="status">Pick a marble, then watch gravity do the rest.</p>
         <div class="meter" aria-hidden="true"><div class="gates"></div><i id="needle"></i></div>
         <button id="start" class="start" type="button">Start heat <span aria-hidden="true">➜</span></button>
-        <div class="drive-controls" id="controls" hidden>
-          <button id="boost" type="button" data-remaining="3"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 4 5 6-5 6m8-12 5 6-5 6"/></svg> Boost</span><b></b></button>
-          <button id="jump" type="button" data-remaining="3"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17h14m-7-4V3m-5 5 5-5 5 5"/></svg> Jump</span><b></b></button>
-        </div>
         <button id="rematch" class="start" type="button" hidden>Race again <span aria-hidden="true">⟳</span></button>
       </section>
-      <section class="positions"><h2 id="standings-title">Starting grid</h2><ol id="grid" aria-labelledby="standings-title"></ol></section>
+      <section class="positions"><h2 id="standings-title">Starting grid</h2><ol id="grid" aria-labelledby="standings-title" tabindex="-1"></ol></section>
     </aside>
   </section>
 </main>

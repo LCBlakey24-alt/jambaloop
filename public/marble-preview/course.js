@@ -205,7 +205,7 @@ function instances(scene, model, transforms, skip) {
     scene.add(group);
   });
 }
-function badge(text, background, width, height, accent) {
+function badge(text, background, width, height, accent, ink = '#fff9e9') {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(128 * width / height); canvas.height = 128;
   const ctx = canvas.getContext('2d');
@@ -215,7 +215,7 @@ function badge(text, background, width, height, accent) {
   ctx.moveTo(r,0);ctx.arcTo(canvas.width,0,canvas.width,128,r);ctx.arcTo(canvas.width,128,0,128,r);
   ctx.arcTo(0,128,0,0,r);ctx.arcTo(0,0,canvas.width,0,r);ctx.closePath();ctx.fill();
   if(accent){ctx.save();ctx.clip();ctx.fillStyle=accent;ctx.fillRect(0,112,canvas.width,16);ctx.restore();}
-  ctx.fillStyle = '#fff9e9'; ctx.textAlign = 'center';ctx.textBaseline = 'middle';
+  ctx.fillStyle = ink; ctx.textAlign = 'center';ctx.textBaseline = 'middle';
   ctx.font = '900 80px system-ui,sans-serif';ctx.fillText(text,canvas.width/2,67);
   const map = new THREE.CanvasTexture(canvas);map.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map,depthWrite:false,transparent:true}));
@@ -312,9 +312,10 @@ function landscape(scene,kit,view) {
     if(i%5===0){if(!screensRoad(x,y,z,size*.9,view))rocks.push(transform(x,y,z,rng(i,11)*6,size*1.2,size*.8,size));}
     else (isTall?tall:short).push(transform(x,y-.05,z,rng(i,81)*6,size,size*(.85+rng(i,55)*.4),size));
   }
-  // Golden trees against the violet ground; one tinted material for both.
+  // Golden trees against the violet ground; one plain material for both
+  // (the kit paints its trees near-black).
   const leaves=kit.tree.getObjectByProperty('isMesh',true).material.clone();
-  leaves.color.set('#ffdc8a');leaves.emissive.set('#7a4f14');leaves.emissiveIntensity=.65;
+  leaves.map=null;leaves.color.set('#f0b23e');leaves.emissive.set('#6b3a00');leaves.emissiveIntensity=.3;
   for(const model of [kit.tree,kit['tree-tall']])model.traverse(node=>{if(node.isMesh)node.material=leaves;});
   instances(scene,kit.tree,short);instances(scene,kit['tree-tall'],tall);
   const outcrops=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:'#6d5d93',roughness:1,flatShading:true}),rocks.length);
@@ -495,7 +496,7 @@ function marbleTexture(racer) {
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   map.wrapS=THREE.RepeatWrapping;return map;
 }
-function makeRacer(scene, model, racer, view) {
+function makeRacer(scene, model, racer, view, mine=false) {
   const head=new THREE.Group(),ball=model.clone(true),tone=new THREE.Color(racer.color);
   ball.traverse(node=>{
     if(!node.isMesh)return;
@@ -515,7 +516,9 @@ function makeRacer(scene, model, racer, view) {
   if(view==='tv')ball.traverse(node=>{if(node.isMesh)node.visible=false;});
   ball.add(core);head.add(ball);
   const broadcast=view==='tv',widthRatio=broadcast?2.35:1;
-  const badgeTop=badge(racer.name.slice(0,broadcast?3:1).toUpperCase(),'#142631',widthRatio*.23,.23,racer.color);
+  // A phone watching the whole course sees its own marble labelled YOU, on
+  // white, with a wider ring.
+  const badgeTop=mine&&broadcast?badge('YOU','#fff2ce',widthRatio*.23,.23,racer.color,'#2a2160'):badge(racer.name.slice(0,broadcast?3:1).toUpperCase(),'#142631',widthRatio*.23,.23,racer.color);
   badgeTop.material.depthTest=!broadcast;badgeTop.renderOrder=12;scene.add(badgeTop,head);
   let tether;
   if(broadcast){
@@ -526,9 +529,9 @@ function makeRacer(scene, model, racer, view) {
     tether=new THREE.Line(line,new THREE.LineBasicMaterial({color:racer.color,depthTest:false,depthWrite:false}));
     tether.frustumCulled=false;tether.renderOrder=11;scene.add(tether);
   }
-  const ring=new THREE.Mesh(new THREE.RingGeometry(radius*.83,radius*1.24,22),new THREE.MeshBasicMaterial({color:tone,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
+  const ring=new THREE.Mesh(new THREE.RingGeometry(radius*.83,radius*(mine&&broadcast?2.1:1.24),22),new THREE.MeshBasicMaterial({color:tone,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;scene.add(ring);
-  return {head,ball,ring,material,badgeTop,tether,widthRatio,radius,position:new THREE.Vector3()};
+  return {head,ball,core,ring,material,badgeTop,tether,widthRatio,radius,mine,position:new THREE.Vector3()};
 }
 function release(scene, sources, renderer) {
   const geometries=new Set(), materials=new Set(), textures=new Set();
@@ -559,6 +562,8 @@ export async function mountCourse(element, options={}) {
   const pov=new THREE.PerspectiveCamera(66,1,.045,135);
   const cameraView=options.view==='pov'?'pov':'tv';
   let follow=options.marbleId??options.focusId??0;
+  // Only a viewer with a marble (a phone or solo practice) gets YOU on the TV view.
+  const highlight=cameraView==='tv'&&Number.isInteger(options.marbleId);
   let dead=false,observer,visibility,inView=true,width=0,height=0,lastPaint=-Infinity;
   const canvas=renderer.domElement,sources=[];
   function dispose(){
@@ -718,7 +723,18 @@ export async function mountCourse(element, options={}) {
       for(const racer of latest){
         if(!Number.isInteger(racer.id)||!Number.isFinite(racer.progress))continue;
         let entry=runners.get(racer.id);
-        if(!entry){entry=makeRacer(scene,kit['marble-center-butterfly-low'],racer,cameraView);runners.set(racer.id,entry);}
+        const mine=highlight&&racer.id===follow;
+        if(entry&&entry.mine!==mine){
+          // The chosen marble changed before the gun: rebuild both labels.
+          // Its materials are its own; the shell geometry belongs to the kit
+          // model and the sprite quad is shared, so neither is disposed here.
+          const parts=[entry.head,entry.ring,entry.badgeTop,entry.tether].filter(Boolean);
+          scene.remove(...parts);
+          for(const part of parts)part.traverse(node=>{for(const m of [].concat(node.material??[])){m.map?.dispose();m.dispose();}});
+          for(const g of [entry.core.geometry,entry.ring.geometry,entry.tether?.geometry])g?.dispose();
+          runners.delete(racer.id);entry=undefined;
+        }
+        if(!entry){entry=makeRacer(scene,kit['marble-center-butterfly-low'],racer,cameraView,mine);runners.set(racer.id,entry);}
         const p=Number.isFinite(racer.stationMeters)?Math.min(1,racer.stationMeters/length):clamp(racer.progress,0,1);
         const f=frame(p),side=Number(racer.lateralMeters)||0,r=Number(racer.radius)||.17;
         const surface=floorAt(p,side),air=Number(racer.height)||0;

@@ -37,7 +37,7 @@ let sampledAt = 0;
 let blendTime = 200;
 const flat = mountFlatCourse($('flat-course'));
 const rankRows = new Map();
-const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','jumpHeight','roll','spin'];
+const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','roll','spin'];
 let joinedHere = false;
 const watchBuild = buildWatcher();
 const keeper = createRoomKeeper(() => session, response => noteBuild(watchBuild, response), confirmAdultAccess);
@@ -287,17 +287,12 @@ function render(next) {
     text($('own-name'), 'Race position'); text($('place'), '#' + rank + ' of ' + rows.length);
     $('own-progress').style.width = Math.min(100, driver.progress * 100) + '%';
     $('own-progress').style.setProperty('--paint', own.color);
+    // Gravity edition (6 December 2026): the phone only watches. It shows
+    // the place, the progress line and what the marble is about to meet.
     const ahead = driver.nextHazard;
-    const tip = driver.finished ? 'Across the line' : driver.stunned ? 'Rolling again after contact' :
-      ahead && ahead.etaMs <= 1200 && driver.jumpsLeft ? 'Jump now · ' + ahead.name :
-      ahead && ahead.etaMs <= 6000 ? ahead.name + ' ahead' : driver.sector.name;
+    const tip = driver.finished ? 'Across the line' : driver.recovering ? 'Back on the track in a moment' :
+      ahead && ahead.etaMs <= 4000 ? ahead.name + ' ahead' : driver.sector.name;
     text($('hazard'), tip);
-    for (const [id, remaining, available] of [['boost',driver.boostsLeft,driver.canBoost],['jump',driver.jumpsLeft,driver.canJump]]) {
-      const control = $(id);
-      control.disabled = pending.has(id) || !available || driver.finished;
-      text(control.firstElementChild, String(remaining));
-      control.setAttribute('aria-label', id + ', ' + remaining + ' remaining');
-    }
   }
   if (!lobby) {
     const watch = host || !driver ? leader : driver;
@@ -319,7 +314,7 @@ function render(next) {
   const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
     own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
     finished ? finishStatus : driver && !host ?
-    (driver.finished ? 'You finished. Watch the rest of the field.' : 'Boost for speed. Jump to clear obstacles.') :
+    (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
   text($('status'), status);
   $('start').hidden = !next.canControl || !lobby;
@@ -334,14 +329,16 @@ function render(next) {
   // sample. Keep the phone controls live without restarting the GPU interpolation.
   const newFrame = reset || next.elapsed !== previousElapsed || next.racers.some((row, index) => {
     const before = positions[index];
-    return !before || row.id !== before.id || row.boostsLeft !== before.boostsLeft ||
-      row.jumpsLeft !== before.jumpsLeft || (owns.get(row.id) ?? row.name) !== before.name;
+    return !before || row.id !== before.id || (owns.get(row.id) ?? row.name) !== before.name;
   });
   if ((racing || finished) && newFrame) {
     const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
     sample(labelled, reset);
   }
-  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} : {view:'tv'});
+  // A phone rides with its own marble; once it finishes (or a spectator
+  // watches) it gets the whole-course view with its marble picked out.
+  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} :
+    !host && own ? {view:'tv', marbleId:own.id} : {view:'tv'});
   if (reset || (hadDrivingFocus && !driving)) {
     const target = finished && next.canControl ? $('rematch') : $('phase-heading');
     target.focus({preventScroll:true});
@@ -476,10 +473,6 @@ $('exit').onclick = () => {
     return normalLobby();
   });
   action('exit');
-};
-for (const name of ['boost','jump']) $(name).onclick = () => {
-  const driver = current?.racers.find(r => r.id === current.own);
-  if (driver) action(name, {remaining: name === 'boost' ? driver.boostsLeft : driver.jumpsLeft});
 };
 $('host-room').onclick = () => perform('host-room', async () => {
   if (ordinary && session) {

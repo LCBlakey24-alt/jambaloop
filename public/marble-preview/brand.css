@@ -40,7 +40,7 @@
 .marble-game :is(#pick-panel,#phone-lane,.driver) { border-top:3px solid #5fa99b; }
 .marble-game .label, .marble-game .series { color:var(--marble-mint); }
 
-/* The paper tickets and two pedals share the course's inks. The counters,
+/* The paper tickets share the course's inks. The counters,
    selection text and native controls stay readable with images disabled. */
 .marble-game :is([data-pick],#ball-picker button) {
   border-color:#63938b;
@@ -60,23 +60,6 @@
   background:#103b40; color:var(--marble-cream);
 }
 .marble-game :is(#pick-pages,#ranking-pages,#picker-pages) button:disabled { border-color:#455f5c; color:#99aaa6; background:#203638; }
-.marble-game :is(.powers,.drive-controls) button {
-  --pedal:#ffd06c;
-  color:#102e31; border:1px solid #fff0ca; border-radius:6px 16px;
-  background:repeating-linear-gradient(120deg,transparent 0 5px,#18353619 5px 8px) right / 18% 100% no-repeat,var(--pedal);
-  box-shadow:inset 0 -3px #0a383c52;
-}
-.marble-game :is(.powers,.drive-controls) #jump { --pedal:#86ebca; background-color:var(--pedal); }
-.marble-game .powers button::before {
-  content:""; width:1.1em; height:1.1em; flex:0 0 1.1em; background:currentColor;
-  clip-path:polygon(0 10%,25% 10%,56% 50%,25% 90%,0 90%,31% 50%,0 10%,46% 10%,70% 10%,100% 50%,70% 90%,46% 90%,76% 50%,46% 10%);
-}
-.marble-game .powers #jump::before { clip-path:polygon(0 43%,50% 0,100% 43%,70% 43%,70% 72%,30% 72%,30% 43%,0 43%,0 88%,100% 88%,100% 100%,0 100%); }
-.marble-game .powers span { margin-inline-start:auto; }
-.marble-game :is(.powers,.drive-controls) :is(#boost,#jump):disabled {
-  background:#2b4444; border-color:#68827a; color:#d3dfd9; box-shadow:none;
-}
-.marble-game :is(.powers,.drive-controls) button:active:enabled { box-shadow:inset 0 2px #0a383c60; }
 .marble-game :is([data-pick],#ball-picker button):focus-visible { outline:3px solid white; outline-offset:1px; }
 
 /* The finish desk uses the same cream stock, pine ink and orange timing

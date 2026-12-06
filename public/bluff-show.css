@@ -122,6 +122,7 @@
 .bluff-vote-bar i {display:block;height:100%;border-radius:99px;background:#ff8f7a;}
 .revealed-bluff .bluff-vote-bar i {background:#ffd18a;}
 .bluff-show-countdown {margin-top:8px;color:#ffe4ad;font-weight:700;}
+.bluff-show-count-note {margin-top:4px;color:#d9d2bd;font-size:.85em;}
 .bluff-show-unmask {display:flex;align-items:center;gap:clamp(12px,2vw,26px);margin:12px auto 0;padding:clamp(10px,1.6vw,20px) clamp(14px,2.4vw,30px);width:fit-content;max-width:100%;border-radius:18px;border:3px solid #ffd18a;background:#2b241cf2;text-align:left;}
 .bluff-show-unmask .face {flex:none;width:clamp(56px,9vw,120px);height:clamp(56px,9vw,120px);font-size:clamp(26px,4.5vw,60px);border:3px solid #ffd18a;}
 .bluff-show-unmask div {display:grid;gap:2px;min-width:0;}
@@ -168,6 +169,11 @@
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card p {-webkit-line-clamp:1;}
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header {flex-wrap:nowrap;}
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* 6 December 2026: in four columns the MOST SUSPECTED and THE BLUFF tags squeezed the player's name to "Pla…".
+     The tag now sits on the card's top edge, and the name keeps the header to itself. */
+  .host-screen .bluff-show-cards:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card {position:relative;}
+  .host-screen .bluff-show-cards:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header :is(.bluff-show-suspect,.bluff-show-truth) {
+    position:absolute;top:0;right:8px;transform:translateY(-50%);margin:0;z-index:1;}
   body.playing .immersive[data-mode="bluff"] .bluff-show-stage p.bluff-show-prompt {font-size:clamp(18px,2.8dvh,36px);}
   /* The vote: the wall of who has voted is shorter, so the count beneath it is not sliced by the button row. */
   body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall {margin-block:2px;gap:4px;}

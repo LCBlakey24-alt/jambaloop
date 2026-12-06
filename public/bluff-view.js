@@ -47,7 +47,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
     body=`<div class="bluff-show-intro">
       <h1>${showTruth?(party.caught?'Caught!':'Got away with it!'):counting?'The votes are in…':discussing?'Make your case':'Who had no prompt?'}</h1>
       ${party.prompt?`<p class="bluff-show-prompt">${escape(party.prompt)}</p>`:discussing?'<p>Take turns explaining your replies. Keep the secret prompt to yourself.</p>':''}
-      ${counting?`<p class="bluff-show-countdown" role="status">The room suspects ${(party.suspects??[]).length>1?'more than one of you':(party.suspects??[]).length?'one of you most of all':'nobody'}. The bluffer is about to be unmasked…</p>`:''}
+      ${counting?`<p class="bluff-show-countdown" role="status">The room suspects ${(party.suspects??[]).length>1?'more than one of you':(party.suspects??[]).length?'one of you most of all':'nobody'}. The bluffer is about to be unmasked…</p><p class="bluff-show-count-note">Every vote but the bluffer’s own is counted.</p>`:''}
       ${showTruth?`<div class="bluff-show-unmask ${party.caught?'is-caught':'is-escaped'}" role="status">
         ${face(liar)}<div><span>THE BLUFFER WAS</span><strong>${escape(party.liarName)}</strong>
         <small>${party.correctVotes} ${party.correctVotes===1?'player':'players'} spotted it · ${party.fooled??0} fooled${
@@ -81,7 +81,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
         ${party.titles.eye?`<div><span>SHARPEST EYE</span><strong>${party.titles.eye.names.map(escape).join(' & ')}</strong><small>spotted the bluffer ${party.titles.eye.count} ${party.titles.eye.count===1?'time':'times'}</small></div>`:''}
         ${party.titles.bluffer?`<div><span>BEST BLUFFER</span><strong>${party.titles.bluffer.names.map(escape).join(' & ')}</strong><small>fooled ${party.titles.bluffer.count} ${party.titles.bluffer.count===1?'player':'players'}</small></div>`:''}
       </div>`:''}
-      <p>Spot the bluffer for +100. As the bluffer: +50 for every player you fool (up to +150), and +100 if you escape.</p>
+      <p>Spot the bluffer for +100. As the bluffer: +50 for every player you fool (up to +150), and +100 if you escape. The bluffer votes too, but that vote is not counted.</p>
       <ol class="ranking bluff-show-standings">${players.map(p=>{
         const rank=players.findIndex(candidate=>candidate.score===p.score)+1;
         return `<li><span>${rank}. ${escape(p.name)}</span><strong>${p.score.toLocaleString()} pts</strong></li>`;

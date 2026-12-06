@@ -1157,6 +1157,9 @@ function notifyPlayers(room, recipients) {
 }
 app.post('/api/rooms/:code/party', (req, res) => {
   if (!res.locals.member) return res.status(403).json({error: 'Join the room to continue.'});
+  // Every party answer is one line. A phone's Enter key puts a line break in the reply box, which the safety
+  // check below refuses as a control character, so line breaks and tabs become spaces first.
+  if (typeof req.body?.text === 'string') req.body.text = req.body.text.replace(/[\r\n\t]+/g, ' ');
   const issue = textSafetyIssue(req.body?.text, {family: !res.locals.room.afterDark});
   if (issue) return res.status(400).json({error: issue.message, code: issue.code});
   const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);

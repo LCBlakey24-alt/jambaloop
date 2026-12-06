@@ -154,6 +154,12 @@
   .ride-option { min-height: 3.6rem; padding: .4rem; }
   .ride-option b { font-size: 1.15rem; }
 }
+/* The shortest landscape phones (568×320): the ✓ on the pressed button already says what this phone chose. */
+@media (max-height: 340px) and (orientation: landscape) {
+  .ride-choice { margin-top: .4rem; }
+  .ride-option { min-height: 0; padding: .3rem .4rem; gap: 0; }
+  .ride-own { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .twist-card.is-landing { animation: none; }
 }

@@ -51,7 +51,7 @@ export function twistTurnPanel(s, { host }) {
   const own = s.twist.own;
   return `<div class="ride-choice" role="group" aria-label="Bank or ride">
     <button type="button" class="ride-option is-bank" data-action="dice-choice" data-choice="bank" aria-pressed="${own === 'bank'}"><b>Bank</b><small>Safe ×1, whatever the roll</small></button>
-    <button type="button" class="ride-option is-ride" data-action="dice-choice" data-choice="ride" aria-pressed="${own === 'ride'}"><b>Ride</b><small>7–10 ×2 · 11–12 ×3 · 6 or under scores nothing</small></button>
+    <button type="button" class="ride-option is-ride" data-action="dice-choice" data-choice="ride" aria-pressed="${own === 'ride'}"><b>Ride</b><small>7–10 ×2 · 11–12 ×3 · 2–6 ×0</small></button>
     <p class="ride-own" role="status">${own === 'ride' ? 'You’re riding the dice. Tap Bank to play safe instead.' : own === 'bank' ? 'You’ve banked ×1. Tap Ride to gamble instead.' : 'Choose before the roll. No choice means bank.'}</p>
   </div>`;
 }
@@ -87,11 +87,11 @@ export function twistHud(s) {
     body = `<div class="eyebrow">BANK OR RIDE</div><p><strong>${plural(result.riderCount, 'rider')}</strong> · ${result.banked} banked · ${result.ride ? 'ride paid ×' + result.ride : 'the ride bust'}</p>
       ${rows ? `<ul class="ride-results">${rows}</ul>` : '<p>Nobody rode this time.</p>'}${result.riderCount > result.riders.length ? `<p class="tv-leaders-more">+${result.riderCount - result.riders.length} more riders</p>` : ''}`;
   } else if (result.twist === 'danger') {
-    body = `<div class="eyebrow">${twistChip('danger')} DANGER</div><p>${result.wrong ? `${plural(result.wrong, 'wrong answer')} lost up to ${points(result.cost)}.` : 'Nobody fell for it. No points lost.'}</p>`;
+    body = `<div class="eyebrow">${twistChip('danger')} WHEEL TWIST</div><p>${result.wrong ? `${plural(result.wrong, 'wrong answer')} lost up to ${points(result.cost)}.` : 'Nobody fell for it. No points lost.'}</p>`;
   } else if (result.twist === 'steal') {
     const thief = result.team !== undefined && s.teams?.length ? 'Team ' + safe(teamName(s, result.team)) : safe(result.thief?.name);
     const victim = result.victimTeam !== undefined ? 'Team ' + safe(teamName(s, result.victimTeam)) : result.victim ? safe(result.victim.name) : 'the leader';
-    body = `<div class="eyebrow">${twistChip('steal')} STEAL</div><p>${result.outcome === 'nobody' ? 'Nobody got it right, so nothing was stolen.'
+    body = `<div class="eyebrow">${twistChip('steal')} WHEEL TWIST</div><p>${result.outcome === 'nobody' ? 'Nobody got it right, so nothing was stolen.'
       : result.outcome === 'empty' ? `${thief} was fastest, but there was nothing to steal yet.`
       : `<strong>${thief}</strong> stole ${points(result.amount)} from ${victim}.`}</p>`;
   }

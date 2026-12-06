@@ -56,7 +56,7 @@ try {
       assert.ok(await fits(page, '.ride-option'), 'bank and ride fit at ' + size);
       await noSideScroll(page, size);
     }
-    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 568, height: 320 }, { width: 320, height: 568 }]) {
       await ada.setViewportSize(viewport); await settle(ada);
       assert.ok(await fits(ada, '.ride-option, [data-action="roll"]'), `the captain chooses and rolls without scrolling at ${viewport.width}×${viewport.height}`);
     }

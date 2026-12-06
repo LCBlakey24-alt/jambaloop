@@ -1508,10 +1508,10 @@ function render(s) {
     const needsPath = board && !rolling && boardRequiresChoice(s.boardLength,team.position,team.pathChoice);
     const action = board || rally ? 'Roll the dice' : 'Spin the wheel';
     const twisting = twistLive(s);
-    const title = board ? `${escape(team.name)}’s turn` : rally ? (rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points') : rolling ? 'Spinning the wheel' : twisting ? 'Spin for a topic and a twist' : 'Spin for a category';
+    const title = board ? `${escape(team.name)}’s turn` : rally ? (rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points') : rolling ? 'Spinning the wheel' : twisting ? 'Spin for a twist' : 'Spin for a category';
     const status = rolling ? (board ? 'Watch the die drop through the tower.' : rally ? 'Rolling the dice…' : twisting ? 'Choosing a topic and a twist…' : 'Choosing a category…')
       : twisting && rally ? (host ? 'Riders take the roll. Bankers score ×1 whatever it shows.' : 'Choose before the captain rolls.')
-      : twisting ? 'The wheel picks the next topic and a twist that changes how it scores.'
+      : twisting ? 'The wheel picks the next topic and how it scores.'
       : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : rally ? 'The dice set the multiplier for everyone’s correct answers.' : 'The wheel picks the next topic.';
     body = `<div class="game-panel turn-panel ${board || rally ? 'board-turn' : 'wheel-turn'}">
       ${s.mode === 'wheel' ? wheelView(s, { handset: !host }) : host ? (board ? boardView(s) : diceView(s)) : ''}

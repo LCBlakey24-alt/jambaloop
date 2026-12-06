@@ -41,7 +41,8 @@ test('HTTP validates strict bands and timer fields, publishes honest supply, and
     const scarce=categories.filter(([id])=>id!=='mixed').map(([category])=>({category,...settingsOptions({mode:'soclose',category,format:'estimate',questionDifficulty:'easy'})}))
       .find(options=>options.available>0&&options.available<5);
     if(scarce)await api('',null,{...base,mode:'soclose',category:scarce.category,format:'estimate',questionDifficulty:'easy'},400);
-    await api('',null,{...base,mode:'rare',count:3,rareScoring:'panel',questionDifficulty:'hard'},400);
+    // The research panel gained measured Hard categories on 6 December 2026, so a Hard panel room now opens.
+    await api('',null,{...base,mode:'rare',count:3,rareScoring:'panel',questionDifficulty:'hard'},201);
     const options=await fetch(service.origin+'/api/settings-options?mode=soclose&category=sports&format=estimate&questionDifficulty=easy').then(r=>r.json());
     // Live supply (ten since depth batch 2); the offered round length stays capped by it.
     const sportsEasy=settingsOptions({mode:'soclose',category:'sports',format:'estimate',questionDifficulty:'easy'});

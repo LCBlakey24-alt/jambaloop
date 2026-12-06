@@ -2,6 +2,7 @@
 // describe, act out or hint at without saying the word itself. Family
 // friendly, British English, no brand names and no real living people.
 import {familyReplayLookDecks} from './family-replay-expansion.js';
+import {lookDecksDecember06, lookTopUpsDecember06} from './dont-look-depth-2026-12-06.js';
 
 const baseDecks = {
   Animals: ['Penguin', 'Giraffe', 'Hedgehog', 'Octopus', 'Kangaroo', 'Flamingo', 'Squirrel', 'Crocodile', 'Peacock', 'Hamster', 'Dolphin', 'Camel', 'Owl', 'Sloth', 'Lobster', 'Zebra', 'Seagull', 'Goldfish', 'Gorilla', 'Bat', 'Ladybird', 'Badger', 'Parrot', 'Snail', 'Walrus', 'Chameleon', 'Donkey', 'Jellyfish', 'Meerkat', 'Woodpecker', 'Polar bear', 'Caterpillar'],
@@ -21,5 +22,5 @@ const baseDecks = {
   ],
   'Out and about': ['Traffic jam', 'Rainbow', 'Picnic', 'Hot air balloon', 'Sandcastle', 'Pothole', 'Zebra crossing', 'Bonfire night', 'Thunderstorm', 'Ice cream van', 'Scarecrow festival', 'Double-decker bus', 'Speed bump', 'Puddle', 'Fireworks', 'Queue', 'Postbox', 'Snowball fight', 'Sunburn', 'Bouncy castle', 'Roadworks', 'Pigeon', 'Deckchair', 'Kite', 'Car alarm', 'Windmill', 'Bus stop', 'Shooting star', 'Lost glove', 'Fancy dress', 'Wedding', 'Camping in the rain'],
 };
-export const lookDecks = Object.freeze(Object.fromEntries(Object.entries(baseDecks)
-  .map(([name, words]) => [name, Object.freeze([...words, ...familyReplayLookDecks[name]])])));
+export const lookDecks = Object.freeze(Object.fromEntries(Object.entries({...baseDecks, ...lookDecksDecember06})
+  .map(([name, words]) => [name, Object.freeze([...words, ...(familyReplayLookDecks[name] ?? []), ...(lookTopUpsDecember06[name] ?? [])])])));

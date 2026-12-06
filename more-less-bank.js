@@ -1,6 +1,7 @@
 import { comparisonsNovember29 } from './more-less-pack-2026-11-29.js';
 import { comparisonsEasyNovember29 } from './more-less-pack-easy-2026-11-29.js';
 import { comparisonsNovember30 } from './more-less-reviewed-2026-11-30.js';
+import { comparisonsDecember06 } from './more-less-depth-2026-12-06.js';
 // The values are published approximations, not live statistics. Question wording
 // names the measurement and source where definitions can affect the comparison.
 const nasa = 'https://nssdc.gsfc.nasa.gov/planetary/factsheet/';
@@ -36,4 +37,5 @@ export const comparisons = [
   ...comparisonsNovember29,
   ...comparisonsEasyNovember29,
   ...comparisonsNovember30,
+  ...comparisonsDecember06,
 ];

@@ -75,9 +75,10 @@ test('So Close filters preferred measurements and fallback without escaping a th
 });
 
 test('Rare Find preserves its reference and only offers supported tiers; Sketch uses authored drawing categories',()=>{
+  // The research panel gained measured Hard categories on 6 December 2026.
   const panel=settingsOptions({mode:'rare',rareScoring:'panel',questionDifficulty:'hard'});
-  assert.equal(panel.valid,false);assert.equal(panel.bands.find(row=>row.id==='hard').available,0);
-  assert.throws(()=>selectRarePrompt(new Set(),'panel',new Set(),'hard'),RangeError);
+  assert.ok(panel.bands.find(row=>row.id==='hard').available>=10);
+  for(let i=0;i<20;i++)assert.ok(inQuestionBand(selectRarePrompt(new Set(),'panel',new Set(),'hard').difficulty,'hard'));
   for(let i=0;i<20;i++)assert.ok(inQuestionBand(selectRarePrompt(new Set(),'room',new Set(),'hard').difficulty,'hard'));
   for(const difficulty of ['easy','standard','challenge']){
     const seen=new Set(sketchPrompts.map(row=>row.historyId));

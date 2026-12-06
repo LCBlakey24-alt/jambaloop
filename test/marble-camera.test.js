@@ -43,20 +43,23 @@ test('TV frustum contains each entire padded marker through tight packs, splits 
   }
 });
 
-test('track coordinates share metric distance, downhill relief, bank, open gaps and a usable rear grid',()=>{
-  assert.ok(courseLength>380 && courseLength<470);
-  assert.ok(roadProfile(0).elevation-roadProfile(1).elevation>40);
+test('the compact course shares metric distance, downhill relief, bank and a single wide start line',()=>{
+  // Gravity edition (6 December 2026): a short, dense switchback run that
+  // fits one TV view, instead of the old 400 m road with jump gaps.
+  assert.ok(courseLength>140 && courseLength<190);
+  assert.ok(roadProfile(0).elevation-roadProfile(1).elevation>10);
   const front=roadPlan(0),rear=roadPlan(-.41/courseLength);
   assert.ok(Math.abs(Math.hypot(front.x-rear.x,front.z-rear.z)-.41)<1e-8);
-  const at=roadProfile(.44);
-  assert.ok(at.width>3.5);
-  for(const h of hazards.filter(h=>h.kind==='gap')){
-    assert.equal(approach(h.from-1/courseLength).id,h.id);
-    assert.equal(overGap(h.from).id,h.id);
-    assert.equal(overGap(h.to),undefined);
-    assert.ok(roadProfile(h.from-2.15/courseLength).grade<0);
-    assert.ok(roadProfile(h.from-.1/courseLength).grade>.2);
-  }
+  assert.ok(roadProfile(0).width>4.5,'the hopper holds all twelve on one line');
+  const split=hazards.find(h=>h.kind==='split'), pinch=hazards.find(h=>h.kind==='pinch');
+  assert.ok(roadProfile((split.from+split.to)/2).width>roadProfile(.5).width,'a split widens around its divider');
+  assert.ok(roadProfile((pinch.from+pinch.to)/2).width<1.3,'a pinch squeezes the pack');
+  assert.equal(hazards.filter(h=>h.kind==='gap').length,0,'no jump gaps without a jump button');
+  assert.equal(overGap(.5),undefined);
+  assert.equal(approach(.5),undefined);
+  let box=[Infinity,-Infinity,Infinity,-Infinity];
+  for(let i=0;i<=2000;i++){const r=roadPlan(i/2000);box=[Math.min(box[0],r.x),Math.max(box[1],r.x),Math.min(box[2],r.z),Math.max(box[3],r.z)];}
+  assert.ok(box[1]-box[0]<45 && box[3]-box[2]<25,'the whole run fits a TV-shaped footprint: '+box.map(v=>v.toFixed(1)));
   for(let i=0;i<=6000;i++){
     const p=i/6000,r=roadPlan(p),f=roadProfile(p);
     assert.ok(Math.abs(Math.hypot(r.dx,r.dz)-1)<1e-8);

@@ -5,6 +5,7 @@ import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-script
 import { duoTake } from './duo-recordings.js';
 import { outdatedTakes, playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';
+import { assetUrl } from './asset-url.js';
 
 let currentMode = null;
 let currentAudio = null;
@@ -117,7 +118,7 @@ function playDuo(mode, token, { lines = duoIntros[mode], onLine, onDone, recorde
   const timings = playableTake(mode);
   // Recorded: one take of the whole exchange; captions follow its line timings.
   if (timings && timings.length === lines.length) {
-    const audio = new Audio(duoTake(mode));
+    const audio = new Audio(assetUrl(duoTake(mode)));
     currentAudio = audio;
     audio.volume = 0.9;
     let shown = -1;
@@ -268,7 +269,7 @@ export function readAloud(text, clips, { allowed = () => true, onStart, delay = 
       try { speechSynthesis.speak(utterance); } catch { stopReading(); }
     }
     if (!part.url) { device(); return; }
-    const audio = new Audio(part.url);
+    const audio = new Audio(assetUrl(part.url));
     job.audio = audio;
     audio.volume = 0.9;
     audio.onplaying = () => { if (reading === job && job.audio === audio) begin(); };
@@ -312,7 +313,7 @@ export function toggleNarration(mode) {
   currentAudio = audio;
   audio.preload = 'none'; // no cellular traffic until the user taps Listen
   audio.volume = 0.82;
-  audio.src = asset;
+  audio.src = assetUrl(asset);
   audio.onended = () => finished(mode, token);
   audio.onerror = () => finished(mode, token, 'Recording unavailable. Read the introduction below.');
   presentation(mode, true, 'Loading the recorded announcer');

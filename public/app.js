@@ -83,8 +83,9 @@ import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPa
 import { enableRemote } from './tv-remote.js';
 import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
+import { assetUrl } from './asset-url.js';
 
-const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" alt="">`;
+const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
@@ -544,7 +545,7 @@ function renderCategories() {
   document.querySelector('#category-empty').hidden = Boolean(visible.length);
   document.querySelector('#category-list').innerHTML = visible.map(([id, name, description, icon, color]) => `
     <button class="card" data-action="party" data-mode="classic" data-category="${id}" style="--accent:${color}">
-      <span class="category-icon" style="--icon:url('/icons/${icon}.svg')"><i></i></span>
+      <span class="category-icon" style="--icon:url('${assetUrl(`/icons/${icon}.svg`)}')"><i></i></span>
       ${icons('arrow-up-right', 'arrow')}<h3>${name}</h3><p>${description}</p>
     </button>`).join('');
   transitionHome();

@@ -7,6 +7,7 @@
 // surface2: panels and raised panels. ink / muted: text on those surfaces.
 // accent / accent2: highlights. question: whether prompts use the display
 // face ('display') or the readable house sans ('body').
+import { assetUrl } from './asset-url.js';
 export const identities = {
   relicriot: { title: 'The Moonmoss Arena', display: 'Show RelicRiot', weight: 800, question: 'body', upper: false, scheme: 'dark',
     bg: ['#5c5352', '#1b1727'], surface: '#251f35', surface2: '#352b46', ink: '#fff6e6', muted: '#dfcfdf', accent: '#eecb85', accent2: '#abdfbb', radius: '20px' },
@@ -82,8 +83,8 @@ export function identityVariables(mode) {
     `--id-case:${id.upper ? 'uppercase' : 'none'}`, `--id-bg1:${id.bg[0]}`, `--id-bg2:${id.bg[1]}`,
     `--id-surface:${id.surface}`, `--id-surface2:${id.surface2}`, `--id-ink:${id.ink}`, `--id-muted:${id.muted}`,
     `--id-accent:${id.accent}`, `--id-accent2:${id.accent2}`, `--id-radius:${id.radius}`,
-    `--id-cover:url('/covers/${key}.webp')`, `--id-cover-small:url('/covers/${key}-small.webp')`,
+    `--id-cover:url('${assetUrl(`/covers/${key}.webp`)}')`, `--id-cover-small:url('${assetUrl(`/covers/${key}-small.webp`)}')`,
     // Lightweight vector scene underneath the game panels.
-    `--id-scene:url('/scenes/${key}.svg')`,
+    `--id-scene:url('${assetUrl(`/scenes/${key}.svg`)}')`,
   ].join(';');
 }

@@ -38,6 +38,7 @@ import { replayTimeline } from './public/race-replay.js';
 import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
+import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
@@ -69,8 +70,18 @@ app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); nex
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
 app.use((req, res, next) => req.path === restorePath ? next() : gameJSON(req, res, next));
-app.use('/vendor', express.static(fileURLToPath(new URL('./node_modules/three/build/', import.meta.url))));
-app.use('/icons', express.static(fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url))));
+const vendorRoot = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
+const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url));
+// Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
+// (static-assets.js, faster loading 6 December 2026). Ahead of every static folder so their versioned replies
+// carry the long cache life; unversioned addresses are served as before.
+const staticAssets = createStaticAssets({
+  mounts: [{prefix: '/vendor', dir: vendorRoot}, {prefix: '/icons', dir: iconRoot}, {prefix: '/', dir: fileURLToPath(new URL('./public/', import.meta.url))}],
+  fontPreloads: ['/fonts/dmsans.woff2', '/fonts/spacegrotesk.woff2'],
+});
+app.use(staticAssets.middleware);
+app.use('/vendor', express.static(vendorRoot));
+app.use('/icons', express.static(iconRoot));
 // The service worker and app manifest are checked for updates on every visit, so an installed
 // Jambaloop never keeps an old copy of them.
 app.use(['/sw.js', '/manifest.webmanifest'], (_req, res, next) => {

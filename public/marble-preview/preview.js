@@ -1,4 +1,4 @@
-import {boostGates, createHeat, gateRadius, hazards, inGate, jumpWindowMs, marbles, planOpponents, practiceFieldIds, sectors, standings, useBoost, useJump} from './heat.js';
+import {createHeat, hazards, marbles, practiceFieldIds, sectors, standings} from './heat.js';
 import {mountFlatCourse} from './flat-course.js';
 import {prepareMarbleScreen} from './screen.js';
 
@@ -44,12 +44,6 @@ function clockText(ms) {
 if (['http:', 'https:'].includes(location.protocol)) $('#room-link').hidden = false;
 else $('#home-link').removeAttribute('href');
 
-for (const gate of boostGates) {
-  const stripe = document.createElement('b');
-  stripe.style.left = (gate - gateRadius) * 100 + '%';
-  stripe.style.width = gateRadius * 200 + '%';
-  $('.gates').append(stripe);
-}
 for (const hazard of hazards) {
   const stripe = document.createElement('s');
   stripe.style.left = hazard.at * 100 + '%';
@@ -104,7 +98,6 @@ function setPhase(next) {
   document.body.dataset.phase = phase;
   $('#start').hidden = picker.hidden = $('#picker-pages').hidden = phase !== 'ready';
   $('#charge-note').hidden = phase === 'ready';
-  $('#controls').hidden = phase !== 'racing';
   $('#rematch').hidden = phase !== 'finished';
   label($('#standings-title'),phase === 'ready' ? 'Starting grid' : phase === 'racing' ? 'Race positions' : 'Finish order');
 }
@@ -141,27 +134,13 @@ function receipt(message, duration = 2300) {
   label(status,message);
 }
 
-function control(button, word, left, canAct) {
-  const disabled = !canAct || left === 0;
-  if (button.disabled !== disabled) button.disabled = disabled;
-  const text = String(left);
-  if (button.dataset.remaining !== text || !button.hasAttribute('aria-label')) {
-    button.dataset.remaining = text;
-    button.setAttribute('aria-label', word + ', ' + left + ' remaining');
-    label(button.querySelector('b'),text);
-  }
-}
-
+// Gravity edition (6 December 2026): there is nothing to press during a heat.
+// The cue only says what your marble is about to meet.
 function coaching(player) {
   const hazard = player.nextHazard;
   if (player.finished) return showCue('finish','Across the line');
-  if (hazard && hazard.etaMs >= jumpWindowMs.min && hazard.etaMs <= jumpWindowMs.max && player.canJump) {
-    return showCue('jump','Jump now · ' + hazard.name);
-  }
-  if (hazard && hazard.etaMs >= 0 && hazard.etaMs <= 3300) {
-    return showCue('approach', hazard.name + (player.jumpsLeft ? ' ahead' : ' · no jumps left'));
-  }
-  if (inGate(player.progress) && player.canBoost) return showCue('gate','Gold gate · boost now');
+  if (player.recovering) return showCue('approach','Back on the track');
+  if (hazard && hazard.etaMs >= 0 && hazard.etaMs <= 2600) return showCue('approach', hazard.name + ' ahead');
   showCue('sector', 'Ahead · ' + (hazard?.name ?? 'finish line'));
 }
 
@@ -196,7 +175,7 @@ function present() {
       status.dataset.lastOutcome = player.lastHazard.outcome;
       status.dataset.lastHazard = lastHazardId;
       const {outcome,name} = player.lastHazard;
-      const messages = {cleared:`${player.name} cleared ${name}!`, avoided:`${player.name} skirted ${name}.`, hit:`${player.name} hit ${name} and lost speed.`};
+      const messages = {cleared:`${player.name} came through ${name}.`, hit:`${player.name} got knocked about in ${name}.`};
       receipt(messages[outcome] ?? `${player.name} passed ${name}.`,3100);
     }
     if (completed.length === rows.length) {
@@ -209,11 +188,9 @@ function present() {
       label($('#charge-note'),'Chequered flag');
       $('#rematch').focus({preventScroll:true});
     } else if (elapsed >= receiptUntil) {
-      label(status, player.finished ? player.name + ' has finished. The remaining marbles are still racing.' : 'Gold gates amplify a boost. Save jumps for the obstacles ahead.');
+      label(status, player.finished ? player.name + ' has finished. The remaining marbles are still racing.' : 'No buttons: gravity, bumps and the other marbles decide it.');
     }
   }
-  control($('#boost'),'Boost',player.boostsLeft,phase === 'racing' && player.canBoost);
-  control($('#jump'),'Jump',player.jumpsLeft,phase === 'racing' && player.canJump);
   if (phase !== 'racing' || elapsed - lastGrid >= 160) {
     lastGrid = elapsed;
     rows.forEach((row,index) => {
@@ -222,7 +199,7 @@ function present() {
       const place = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : index + 1;
       view.row.classList.toggle('heat-winner', Boolean(row.finished && place === 1));
       label(view.rank,String(place));
-      label(view.result, row.finished ? timeText(row.finish) : phase === 'ready' ? row.id === playerId ? 'You' : 'CPU' : Math.floor(row.progress*100) + '%');
+      label(view.result, row.finished ? timeText(row.finish) : phase === 'ready' ? row.id === playerId ? 'You' : 'Rival' : Math.floor(row.progress*100) + '%');
     });
   }
 }
@@ -237,19 +214,6 @@ function tick(now) {
   }
   if (phase === 'racing') frame = requestAnimationFrame(tick);
 }
-function drive(action) {
-  if (phase !== 'racing' || document.hidden) return;
-  const time = performance.now();
-  if (since !== null) elapsed += Math.max(0,time - since);
-  since = time;
-  const racer = racers.find(entry => entry.id === playerId);
-  const row = standings(racers,elapsed).find(entry => entry.id === playerId);
-  const okay = action === 'boost' ? useBoost(racer,elapsed) : useJump(racer,elapsed);
-  if (!okay) return;
-  if (action === 'boost') receipt(inGate(row.progress) ? racer.name + ' caught a gate boost!' : racer.name + ' boosted!');
-  else receipt(racer.name + ' jumps!');
-  present();
-}
 function startingGrid() {
   prepareField(playerId);
   showSkinPage(Math.floor(marbles.findIndex(marble => marble.id === playerId) / pageSize));
@@ -261,7 +225,7 @@ function startingGrid() {
   finish.hidden = true;
   finish.textContent = '';
   label($('#driver-title'),'Choose your marble');
-  label(status,'Three boosts, three jumps. Boost on gold gates. Jump just before obstacles.');
+  label(status,'Pick a marble, then watch gravity do the rest.');
   showCue('ready','Choose your marble');
   present();
 }
@@ -278,19 +242,16 @@ $('#skin-prev').addEventListener('click',() => showSkinPage(skinPage - 1));
 $('#skin-next').addEventListener('click',() => showSkinPage(skinPage + 1));
 $('#start').addEventListener('click',() => {
   if (phase !== 'ready') return;
-  planOpponents(racers,Math.random,[playerId]);
   setPhase('racing');
   const mine = racers.find(row => row.id === playerId);
   label($('#driver-title'),'You race ' + mine.name);
   label($('#charge-note'),'3 rivals');
   elapsed = 0; since = performance.now(); lastPaint = lastGrid = -Infinity;
-  receipt('Race on! Watch for the first gold gate.',2000);
+  receipt('The gate is open. Gravity does the rest.',2000);
   present();
-  $('#boost').focus({preventScroll:true});
+  $('#grid').focus({preventScroll:true});
   frame = requestAnimationFrame(tick);
 });
-$('#boost').addEventListener('click',() => drive('boost'));
-$('#jump').addEventListener('click',() => drive('jump'));
 $('#rematch').addEventListener('click',() => { startingGrid(); positions.get(playerId).button.focus({preventScroll:true}); });
 for (const preference of [phoneCamera,motion]) {
   preference.addEventListener('change',() => { chooseRenderer(); present(); });

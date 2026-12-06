@@ -81,19 +81,21 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   assert.equal(watching.spectating, true);
   assert.equal(watching.canPick, false);
   assert.equal((await call('/marble/pick', late, { heat, id: 3 })).status, 409);
-  assert.equal((await call('/marble/boost', late, { heat, remaining: 3 })).status, 403);
-  assert.equal((await call('/marble/boost', jude, { heat, remaining: 3 })).status, 403, 'a member with no marble cannot drive');
-  // Double taps and old screens: one charge is spent, a press from an old count is refused.
-  const boosts = await Promise.all([call('/marble/boost', rowan, { heat, remaining: 3 }), call('/marble/boost', rowan, { heat, remaining: 3 })]);
-  assert.deepEqual(boosts.map(boost => boost.status).sort(), [200, 409]);
+  // Gravity edition (6 December 2026): nobody drives. Old phones that still send
+  // boost or jump presses (double taps, stale screens) are refused and change nothing.
+  const beforeTaps = (await call('/marble', rowan)).body.racers;
+  assert.equal((await call('/marble/boost', late, { heat, remaining: 3 })).status, 400);
+  assert.equal((await call('/marble/boost', jude, { heat, remaining: 3 })).status, 400, 'a member with no marble cannot drive');
+  const presses = await Promise.all([call('/marble/boost', rowan, { heat, remaining: 3 }), call('/marble/jump', rowan, { heat, remaining: 3 })]);
+  assert.deepEqual(presses.map(press => press.status), [400, 400]);
   assert.equal((await call('/marble/boost', rowan, { heat: heat + 1, remaining: 2 })).status, 409, 'a press for another heat is refused');
-  // A driver's phone reloads mid-race: its marble, its remaining charges, the same race.
+  assert.deepEqual((await call('/marble', rowan)).body.racers, beforeTaps, 'refused presses leave the race alone');
+  // A driver's phone reloads mid-race: its marble, the same race.
   await server.clock(12000);
   const reloaded = (await call('/marble', rowan)).body;
   assert.equal(reloaded.own, 1);
   assert.equal(reloaded.phase, 'racing');
-  assert.equal(reloaded.racers.find(racer => racer.id === 1).boostsLeft, 2);
-  assert.equal(reloaded.racers.find(racer => racer.id === 1).jumpsLeft, 3);
+  assert.ok(reloaded.racers.some(racer => racer.id === 1));
 
   // Iris and Kit never touch their phones again, and the TV page is closed. The marbles still roll, and
   // the heat finishes for whoever asks next.
@@ -103,7 +105,7 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   assert.equal(finished.racers.length, 3);
   assert.ok(finished.racers.every(racer => racer.finished && Number.isFinite(racer.finish)), 'every marble crosses the line, driven or not');
   assert.ok(finished.winners.length >= 1);
-  assert.equal((await call('/marble/boost', rowan, { heat, remaining: 2 })).status, 409, 'no charge is spent after the finish');
+  assert.equal((await call('/marble/boost', rowan, { heat, remaining: 2 })).status, 400, 'nothing to press after the finish either');
   // The absent driver comes back to the result, still theirs.
   const irisBack = (await call('/marble', iris)).body;
   assert.equal(irisBack.own, 0);
@@ -129,7 +131,7 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   assert.equal((await call('', late)).body.player.name, 'Late Lee');
 });
 
-test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep their marbles and no charge is spent twice', async t => {
+test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep their marbles and the same race finishes', async t => {
   const first = await startServer(t);
   const room = await grid(first, ['Iris', 'Rowan']);
   const [iris, rowan] = room.keys;
@@ -139,16 +141,16 @@ test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep
   await first.clock(1000);
   await first.api(path + '/start', room.host, { heat: 1 });
   await first.clock(10_000);
-  assert.equal((await first.api(path + '/boost', iris, { heat: 1, remaining: 3 })).status, 200);
-  // The TV's last copy, nine seconds into the race, with Iris on two boosts.
+  // The TV's last copy, nine seconds into the race.
   const copy = (await first.api(room.path + '/keep', room.host)).body;
   const checkpoint = (await first.api(path, iris)).body;
-  // The race carries on for three more seconds and Iris boosts again. The TV never receives this.
+  // The race carries on for three more seconds. The TV never receives this.
   await first.clock(13_000);
-  assert.equal((await first.api(path + '/boost', iris, { heat: 1, remaining: 2 })).status, 200);
   const lastSeen = (await first.api(path, iris)).body;
-  assert.equal(lastSeen.racers.find(racer => racer.id === 6).boostsLeft, 1);
   assert.ok(lastSeen.elapsed > checkpoint.elapsed);
+  // Where the same heat stands at 90 s, run on the first server (the reference).
+  await first.clock(91_000);
+  const reference = (await first.api(path, iris)).body;
   await first.crash();
 
   const second = await startServer(t, 500_000);   // A new process has a different clock altogether.
@@ -161,12 +163,13 @@ test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep
   assert.deepEqual(back.racers, checkpoint.racers);
   // The phone page drops an older race time unless the clock version has changed (room-client.js, sync).
   assert.ok(back.clockVersion > lastSeen.clockVersion, 'so a restored heat always carries a newer clock version');
-  // The phone still shows one boost left. That press is refused; the two boosts the race really has work.
-  assert.equal((await second.api(path + '/boost', iris, { heat: 1, remaining: 1 })).status, 409);
-  await second.clock(500_000 + 4000);
-  const spent = await second.api(path + '/boost', iris, { heat: 1, remaining: 2 });
-  assert.equal(spent.status, 200);
-  assert.equal(spent.body.racers.find(racer => racer.id === 6).boostsLeft, 1);
+  // A stale press from an old phone build is refused; the restored heat replays exactly.
+  assert.equal((await second.api(path + '/boost', iris, { heat: 1, remaining: 1 })).status, 400);
+  await second.clock(500_000 + (90_000 - checkpoint.elapsed));
+  const replayed = (await second.api(path, iris)).body;
+  assert.equal(replayed.elapsed, reference.elapsed);
+  assert.deepEqual(replayed.racers, reference.racers, 'same crossings and places after the handover');
+  assert.deepEqual(replayed.winners, reference.winners);
   assert.equal((await second.api(path, rowan)).body.own, 10);
   // The main room's update number is also ahead of anything a screen held before the crash.
   const before = copy.revision;

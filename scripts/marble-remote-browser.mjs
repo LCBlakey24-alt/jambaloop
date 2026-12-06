@@ -50,22 +50,13 @@ try {
   assert.equal(await tv.evaluate(() => getComputedStyle(document.activeElement).outlineWidth),'4px');
   await tv.screenshot({path:join(output,'marble-fire-tv-remote-grid.png')});
   await tv.keyboard.press('Enter');
-  assert.ok(await focusMatches(tv,'#boost'));
-  await tv.keyboard.press('ArrowRight');
-  assert.ok(await focusMatches(tv,'#jump'));
-  await tv.keyboard.press('ArrowLeft');
-  assert.ok(await focusMatches(tv,'#boost'));
-  await tv.keyboard.press('Enter');
-  assert.equal(await tv.locator('#boost').getAttribute('data-remaining'),'2');
-  await tv.waitForFunction(() => !document.querySelector('#boost').disabled && !document.querySelector('#jump').disabled);
-  await downTo(tv,'#boost');
-  await tv.keyboard.press('ArrowRight');
-  assert.ok(await focusMatches(tv,'#jump'));
-  await tv.keyboard.press('Enter');
-  assert.equal(await tv.locator('#jump').getAttribute('data-remaining'),'2');
+  // Gravity edition (6 December 2026): nothing to press once the gate opens.
+  // Focus moves to the standings so the remote is not left on a vanished button.
+  await tv.locator('body[data-phase="racing"]').waitFor();
+  assert.ok(await focusMatches(tv,'#grid'),'focus moves to the standings when the race starts');
+  assert.equal(await tv.locator('#boost, #jump, .drive-controls').count(),0,'no race controls on the TV');
   await tv.screenshot({path:join(output,'marble-fire-tv-remote-race.png')});
-  // A used control may have lost focus while disabled. Reach the multiplayer
-  // link through the header using real keys in either case.
+  // Reach the multiplayer link through the header using real keys.
   for (let step=0; step<5 && !await focusMatches(tv,'#room-link'); step++) {
     await tv.keyboard.press(await focusMatches(tv,'#home-link') ? 'ArrowRight' : 'ArrowUp');
   }

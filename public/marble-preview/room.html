@@ -17,7 +17,7 @@
 <main>
 <header><a href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="1561" height="324"></a><nav class="marble-header-actions" aria-label="Marble Race"><a href="./" id="practice">Solo practice</a><button type="button" id="room-safety" hidden><span class="marble-safety-label">Room safety</span><svg class="marble-safety-icon" width="20" height="22" viewBox="0 0 20 22" fill="none" aria-hidden="true"><path d="M10 2 18 5v5c0 5-4 8-8 10-4-2-8-5-8-10V5l8-3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m6 10 3 3 5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" data-marble-guide><span class="marble-guide-label">How to play</span><span class="marble-guide-icon" aria-hidden="true">?</span></button></nav></header>
 <section id="entry">
-  <div class="intro"><p class="label">TV + phone racing</p><h1>Marble<br>Race</h1><p class="lead">Pick a marble. Three boosts, three jumps. First across the finish wins.</p>
+  <div class="intro"><p class="label">TV + phone racing</p><h1>Marble<br>Race</h1><p class="lead">Pick a marble, then watch gravity do the rest. First across the finish wins.</p>
     <div class="race-stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
   <div class="entry-controls">
@@ -37,7 +37,6 @@
     <section id="pick-panel" class="panel" hidden><h2>Your marble</h2><div id="picks" role="group" aria-label="Choose a marble"></div><div id="pick-pages" hidden><button id="previous-picks" aria-label="Previous marbles">‹</button><span id="pick-page"></span><button id="next-picks" aria-label="More marbles">›</button></div></section>
     <div id="circuit" class="panel" hidden><div class="track-heading"><span class="label" id="section-title"></span><time id="clock"></time></div><div id="world" aria-hidden="true"></div><div id="flat-course" aria-hidden="true"></div></div>
     <section id="phone-lane" class="panel" hidden><div class="lane-heading"><b id="own-name"></b><span id="place"></span></div><div class="progress-line"><i id="own-progress"></i></div><p id="hazard"></p>
-      <div class="powers"><button type="button" id="boost" class="gold">Boost <span></span></button><button type="button" id="jump">Jump <span></span></button></div>
     </section>
     <section class="panel leaderboard" id="table"><h2 id="rank-heading">Starting grid</h2><ol id="rankings" aria-labelledby="rank-heading"></ol><div id="ranking-pages" hidden><button id="rank-prev" aria-label="Previous racers">‹</button><span id="rank-page"></span><button id="rank-next" aria-label="More racers">›</button></div><p id="no-picks">Waiting for the first marble.</p></section>
   </div>

@@ -39,22 +39,22 @@ async function reachable(page, selector) {
   });
   assert.ok(result.inside && result.reachable && result.width >= 44 && result.height >= 44, `${selector}: ${JSON.stringify(result)}`);
 }
-async function playing(page) {
-  await page.waitForFunction(() => {
-    const video = document.querySelector('.marble-guide-root video');
-    return video && !video.paused && video.currentTime > 0 && Number.isFinite(video.duration);
-  }, null, {timeout:20000});
-  return page.locator('.marble-guide-root video').elementHandle();
-}
-async function released(handle) {
-  assert.ok(await handle.evaluate(video => !video.isConnected && video.paused && !video.querySelector('source') && !video.getAttribute('src')),
-    'closing the guide pauses and releases its media');
-}
 const movieRequests = page => {
   const requests = [];
   page.on('request', request => { if (new URL(request.url()).pathname === '/videos/marble.mp4') requests.push(request); });
   return requests;
 };
+
+async function writtenGuide(page) {
+  // Gravity edition (6 December 2026): the recorded film describes boosts and
+  // jumps, so it is withdrawn (public/outdated-recordings.js) and How to play
+  // opens the written guide straight away, with no film button.
+  await page.locator('[data-marble-text-guide]').waitFor();
+  assert.equal(await page.locator('.marble-guide-root video').count(), 0, 'no film element');
+  assert.equal(await page.locator('[data-guide-film]').count(), 0, 'no button offers the withdrawn film');
+  assert.match(await page.locator('[data-marble-text-guide]').innerText(), /watch gravity do the rest/i);
+  assert.doesNotMatch(await page.locator('[data-marble-text-guide]').innerText(), /boost|jump/i);
+}
 
 try {
   const shelf = await screen();
@@ -78,29 +78,17 @@ try {
   await reachable(shelf, '[data-marble-guide]');
   assert.equal(early.length, 0, 'entering practice does not automatically start narration');
   await shelf.locator('[data-marble-guide]').click();
-  const firstVideo = await playing(shelf);
-  const caption = shelf.locator('.marble-guide-root track');
-  assert.equal(await caption.getAttribute('src'), '/videos/marble.vtt');
-  assert.equal(await caption.getAttribute('default'), '');
-  await shelf.waitForFunction(() => document.querySelector('.marble-guide-root video')?.textTracks[0]?.cues?.length > 0);
-  assert.equal(await shelf.locator('.marble-guide-root video').evaluate(video => video.textTracks[0].mode), 'showing');
-  await shelf.locator('.guide-film-toggle').click();
-  assert.ok(await firstVideo.evaluate(video => video.paused), 'visible playback control pauses the film');
+  await writtenGuide(shelf);
   await shelf.screenshot({path:join(output, 'marble-guide-tv.png')});
   await shelf.keyboard.press('Escape');
   await shelf.locator('.marble-guide-root').waitFor({state:'detached'});
-  await released(firstVideo);
   assert.ok(await shelf.locator('[data-marble-guide]').evaluate(button => button === document.activeElement), 'Escape restores the opening control');
-  await shelf.locator('[data-marble-guide]').click();
-  const endedVideo = await playing(shelf);
-  await endedVideo.evaluate(video => { video.currentTime = video.duration - .1; });
-  await shelf.locator('.marble-guide-root').waitFor({state:'detached'});
-  await released(endedVideo);
   await shelf.locator('#start').click();
   await shelf.waitForFunction(() => document.body.dataset.phase === 'racing');
-  assert.ok(await shelf.locator('[data-marble-guide]').isDisabled(), 'practice cannot open a film over its race');
+  assert.ok(await shelf.locator('[data-marble-guide]').isDisabled(), 'practice cannot open the guide over its race');
+  assert.equal(early.length, 0, 'the withdrawn film is never fetched');
   await shelf.close();
-  console.log('PASS: the shelf keeps solo practice secondary; film is opt-in, captioned, pausable, closable and released on completion.');
+  console.log('PASS: the shelf keeps solo practice secondary; How to play opens the written gravity guide and closes cleanly.');
 
   const gallery = await screen();
   await gallery.goto(site, {waitUntil:'networkidle'});
@@ -141,10 +129,11 @@ try {
   await phone.waitForURL(url => url.pathname === '/marble-preview/room.html');
   await reachable(phone, '[data-marble-guide]');
   await phone.locator('[data-marble-guide]').click();
-  await playing(phone);
-  await reachable(phone, '.guide-skip');
+  await writtenGuide(phone);
+  await reachable(phone, '.guide-head [data-guide-close]');
   await phone.screenshot({path:join(output, 'marble-guide-phone.png')});
-  await phone.locator('.guide-skip').click();
+  await phone.locator('[data-guide-close]').first().click();
+  await phone.locator('.marble-guide-root').waitFor({state:'detached'});
   await phone.close();
   console.log('PASS: desktop gallery and first phone page expose a real, reachable square Marble tile.');
 
@@ -152,28 +141,12 @@ try {
   const reducedRequests = movieRequests(reduced);
   await reduced.goto(site + '/marble-preview/', {waitUntil:'networkidle'});
   await reduced.locator('[data-marble-guide]').click();
-  await reduced.locator('[data-marble-text-guide]').waitFor();
-  assert.equal(await reduced.locator('video').count(), 0);
+  await writtenGuide(reduced);
   assert.equal(reducedRequests.length, 0, 'reduced motion starts with readable rules');
-  await reduced.locator('[data-guide-film]').click();
-  const optedVideo = await playing(reduced);
   await reduced.keyboard.press('Escape');
-  await released(optedVideo);
+  await reduced.locator('.marble-guide-root').waitFor({state:'detached'});
   await reduced.close();
-
-  const unavailable = await screen();
-  await unavailable.route('**/videos/marble.mp4*', route => route.abort('failed'));
-  await unavailable.goto(site + '/marble-preview/', {waitUntil:'networkidle'});
-  await unavailable.locator('[data-marble-guide]').click();
-  await unavailable.locator('[data-marble-text-guide]').waitFor();
-  assert.match(await unavailable.locator('[data-marble-text-guide]').innerText(), /three boosts and three jumps for the whole race/i);
-  assert.equal(await unavailable.locator('video').count(), 0, 'failed media leaves no playing element behind the written guide');
-  await unavailable.unroute('**/videos/marble.mp4*');
-  await unavailable.locator('[data-guide-film]').click();
-  await playing(unavailable);
-  await unavailable.locator('.guide-skip').click();
-  await unavailable.close();
-  console.log('PASS: reduced motion and playback failures have a written guide and an explicit, working retry.');
+  console.log('PASS: reduced motion gets the same written guide; the withdrawn film is not requested.');
 
   const created = await post('', {mode:'classic', category:'mixed', count:5, seconds:20, marblePreview:true});
   session = {code:created.code, key:created.host, host:true};
@@ -188,7 +161,6 @@ try {
   const host = await screen({}, session);
   const guest = await screen({viewport:{width:320, height:568}, isMobile:true, hasTouch:true},
     {code:session.code, key:racers[0].key, host:false});
-  const active = [];
   for (const [index, page] of [host, guest].entries()) {
     await page.goto(site + '/marble-preview/room.html?room=' + session.code, {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => document.querySelector('main').dataset.phase === 'lobby');
@@ -197,21 +169,20 @@ try {
     await reachable(page, '#room-safety');
     assert.equal(await page.getByRole('button', {name:'Room safety',exact:true}).count(), 1);
     await page.locator('[data-marble-guide]').click();
-    active.push(await playing(page));
+    await writtenGuide(page);
   }
-  // A different controller starts the real server heat while both local films
-  // are open. Polling must dismiss them without another gesture on either TV.
+  // A different controller starts the real server heat while both written
+  // guides are open. Polling must dismiss them without another gesture.
   await post('/' + session.code + '/marble/start', {heat:initial.heat}, session.key);
   for (const [index, page] of [host, guest].entries()) {
     await page.waitForFunction(() => document.querySelector('main').dataset.phase === 'racing');
     await page.locator('.marble-guide-root').waitFor({state:'detached'});
-    await released(active[index]);
     assert.ok(await page.locator('[data-marble-guide]').isDisabled());
   }
-  await reachable(guest, '#boost');
-  await reachable(guest, '#jump');
+  await guest.locator('#phone-lane:not([hidden])').waitFor();
+  assert.equal(await guest.locator('#boost, #jump, #phone-lane button').count(), 0, 'the racing phone only watches');
   assert.deepEqual(errors, []);
-  console.log('PASS: authoritative race start closes and unloads both TV and phone films; phone driving controls remain reachable.');
+  console.log('PASS: authoritative race start closes both guides; the racing phone watches with no buttons.');
 } finally {
   if (session) {
     const response = await fetch(site + '/api/rooms/' + session.code + '/marble', {headers:{'x-game-key':session.key}}).catch(() => null);

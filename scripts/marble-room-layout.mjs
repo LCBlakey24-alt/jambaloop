@@ -152,7 +152,9 @@ try {
           if (current.racers.find(row=>row.id===current.own).finished) {
             assert.ok(await page.locator('#phone-lane').isHidden() && await table.isVisible(),label+' finished driver watches the field');
           } else {
-            assert.ok(await page.locator('#boost').isVisible() && await page.locator('#jump').isVisible(),label+' still-driving phone');
+            // Gravity edition (6 December 2026): a racing phone watches its marble, place and progress.
+            assert.ok(await page.locator('#phone-lane').isVisible() && await page.locator('#place').isVisible(),label+' still-racing phone');
+            assert.equal(await page.locator('#boost, #jump, #phone-lane button').count(),0,label+' no race buttons');
           }
         }
         if (phase==='lobby' && key!==host && key!==spectator) {

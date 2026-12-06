@@ -17,6 +17,7 @@ const site = process.env.SITE || 'http://127.0.0.1:32000';
 const throttle = !process.argv.includes('--no-throttle');
 const chosen = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 const list = chosen.length ? chosen : ['bank', 'bloodmoon', 'relicriot', 'tracks', 'classic'];
+const presence = new AbortController();
 const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', args:['--no-sandbox','--disable-dev-shm-usage']});
 const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
 const screens = {
@@ -33,11 +34,13 @@ async function room(request, mode) {
   assert.equal(created.status(), 201, mode + ': ' + await created.text());
   const {code, host} = await created.json();
   const keys = [];
-  for (let i = 0; i < Math.max(3, minimumPlayers(mode)); i++) {
+  for (let i = 0; i <= Math.max(3, minimumPlayers(mode)); i++) {
     const joined = await request.post(site + '/api/rooms/' + code + '/join', {data:{name:'Player ' + (i + 1)}});
     assert.equal(joined.status(), 201, await joined.text());
     keys.push((await joined.json()).key);
   }
+  // Keep the other seats connected (a seat with no live stream drops out of the count needed to start).
+  for (const key of keys.slice(1)) fetch(site + '/api/rooms/' + code + '/live', {headers:{'x-game-key':key}, signal:presence.signal}).catch(() => {});
   const start = async () => {
     const started = await request.post(site + '/api/rooms/' + code + '/advance', {headers:{'x-game-key':host}, data:{phase:'lobby', index:0, game:1}});
     assert.equal(started.status(), 204, mode + ' start: ' + await started.text());
@@ -111,5 +114,6 @@ try {
     console.log(JSON.stringify(await measureCold(mode)));
   }
 } finally {
+  presence.abort();
   await browser.close();
 }

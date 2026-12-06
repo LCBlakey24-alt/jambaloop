@@ -1993,6 +1993,8 @@ app.post('/api/rooms/:code/pass', (req, res) => {
   if (!canPass(room.mode, room.classicRules, room.motion)) return res.status(409).json({ error: 'Pass is only for Danger questions.' });
   if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
   if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
+  // An answer locks in on the first tap, as everywhere else: a pass can become an answer, never the reverse.
+  if (room.answers.has(key) && !room.answers.get(key).pass) return res.status(409).json({ error: 'Your answer is already locked in.' });
   if (!room.answers.get(key)?.pass) {
     room.answers.set(key, { pass: true, elapsed: Math.max(0, Date.now() - room.opened), points: 0 });
     publish(room, true);

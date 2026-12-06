@@ -1,7 +1,7 @@
 // Pass on Danger (owner, 6 December 2026): on a Spin the Wheel Danger question each phone may Pass.
 // docs/WHEEL_AND_DICE_TWISTS_2026-12-06.md, "Pass on Danger".
 // - A pass counts as answered for the automatic reveal, scores nothing and loses nothing.
-// - While answers are open a pass can be swapped for an answer, and an answer for a pass.
+// - While answers are open a pass can become an answer; an answer is locked in and can never become a pass.
 // - Only Danger questions take a pass; classic rules and the other twists refuse it.
 // - Until the reveal a pass looks exactly like an answer to every other screen; afterwards the TV may say "passed".
 // Engine rules first, then a real server, stale and duplicate requests, and a sealed handover mid-question.
@@ -117,18 +117,15 @@ describe('Pass on Danger on a real server', { concurrency: true }, () => {
     assert.equal((await pass(g, leader, at)).status, 204);
     await pause(250);
     assert.equal((await g.state()).revision, revision, 'a duplicate pass publishes nothing');
-    // Pass → answer → pass while answers are open; the count stays at one and the TV order never moves.
-    assert.equal((await g.answer(leader, 0, at)).status, 204);
-    mine = await g.state(leader);
-    assert.deepEqual([mine.twist.passed, mine.selection], [undefined, 0]);
-    assert.equal((await g.answer(leader, 1, at)).status, 204, 'an answer still locks in');
-    assert.equal((await g.state(leader)).selection, 0);
-    assert.equal((await pass(g, leader, at)).status, 204);
-    mine = await g.state(leader);
-    assert.deepEqual([mine.twist.passed, mine.selection], [true, undefined]);
     assert.equal((await g.state()).answered, 1);
-    // The other two answer opposite ways; with everyone answered or passed the reveal comes by itself.
-    await g.answer(others[0], 0, at); await g.answer(others[1], 1, at);
+    // An answer locks in on the first tap: once one is in, a pass is refused and the answer stands.
+    // (A pass becoming an answer is covered by the handover test below.)
+    assert.equal((await g.answer(others[0], 0, at)).status, 204);
+    assert.equal((await pass(g, others[0], at)).status, 409, 'an answer cannot be swapped for a pass');
+    const locked = await g.state(others[0]);
+    assert.deepEqual([locked.twist.passed, locked.selection], [undefined, 0]);
+    // The last player answers the other way; with everyone answered or passed the reveal comes by itself.
+    await g.answer(others[1], 1, at);
     shown = await toPhase(g, 'reveal');
     assert.equal(shown.twist.result.passed, 1);
     assert.equal(shown.twist.result.wrong, 1);

@@ -87,7 +87,9 @@ export const twistCanPass = s => twistLive(s) && s.mode === 'wheel' && s.twist.t
 export function dangerPassButton(s, { locked = false, sending = false, disabled = false } = {}) {
   if (!twistCanPass(s)) return '';
   const passed = Boolean(s.twist.passed);
-  const label = passed ? 'Passed' : locked ? 'Pass instead' : 'Pass';
+  // An answer locks in on the first tap, as in every quiz: once one is in, there is no switching to a pass.
+  if (locked && !passed) return '';
+  const label = passed ? 'Passed' : 'Pass';
   const note = passed ? 'Nothing to lose. Tap an answer to play instead.' : 'Pass scores nothing and loses nothing.';
   return `<div class="danger-pass"><button type="button" class="danger-pass-button" data-action="danger-pass" aria-pressed="${passed}" ${passed || sending || disabled ? 'disabled' : ''}>
     <b>${label}</b><small>${note}</small></button></div>`;

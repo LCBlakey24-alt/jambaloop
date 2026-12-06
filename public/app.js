@@ -1607,7 +1607,7 @@ function render(s) {
     // Pass on Danger (Spin the Wheel): this phone's own pass, never anyone else's.
     const passed = !host && Boolean(s.twist?.passed) && !locked && !sending;
     const passButton = !host && !eliminated ? dangerPassButton(s, { locked, sending }) : '';
-    const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? (twistCanPass(s) ? 'Answer locked in. Tap Pass instead to play safe.' : 'Answer locked in. Waiting for the reveal…') : sending ? 'Sending your answer…'
+    const answerStatus = eliminated ? 'Watch the rest of the game, then join the rematch.' : locked ? 'Answer locked in. Waiting for the reveal…' : sending ? 'Sending your answer…'
       : passed ? 'You passed. Tap an answer to play instead.' : twistCanPass(s) ? 'Answer, or Pass to keep your points safe.' : s.ends ? 'Tap your answer before time runs out.' : 'Choose an answer to lock it in.';
     const revealStatus = won ? (question.type === 'estimate' ? 'Closest guess!' : 'Correct!')
         + (showLiveScores && s.earned ? ` +${s.earned.toLocaleString()} ${s.earned === 1 ? 'point' : 'points'}.` : '')
@@ -1623,7 +1623,7 @@ function render(s) {
       ? `<div class="player-answer-feedback" role="status" data-feedback="${revealed ? won ? 'correct' : passedReveal ? 'passed' : 'incorrect' : eliminated ? 'spectating' : locked ? 'locked' : passed ? 'passed' : 'sending'}">
         <span class="feedback-mark" aria-hidden="true">${revealed ? won ? '✓' : passedReveal ? '–' : '!' : eliminated ? '•' : locked ? '✓' : passed ? '–' : '…'}</span>
         <span><strong>${revealed ? won ? 'Correct answer!' : passedReveal ? 'You passed' : 'Round complete' : eliminated ? 'Spectating' : locked ? 'Answer locked in' : passed ? 'You passed' : 'Sending your answer'}</strong>
-        <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? (twistCanPass(s) ? 'Not sure? Pass instead to play safe.' : 'You can relax while everyone else finishes.') : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
+        <small>${revealed ? revealStatus : eliminated ? 'You can watch the remaining rounds.' : locked ? 'You can relax while everyone else finishes.' : passed ? 'Nothing won or lost. Tap an answer to play instead.' : 'Hold on while we save your choice.'}</small></span>
         ${revealed && won && showLiveScores && s.earned ? `<b class="points-pop" aria-hidden="true">+${s.earned.toLocaleString()}</b>` : ''}
       </div>` : '';
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">

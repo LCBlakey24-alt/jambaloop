@@ -8,6 +8,7 @@ import { identityVariables } from './game-identities.js';
 import { tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playableTake } from './outdated-recordings.js';
+import { assetUrl } from './asset-url.js';
 
 const nameOf = mode => modes.find(([id]) => id === mode)?.[1] ?? '';
 const many = (count, draw) => Array.from({ length: count }, (_, n) => draw(n)).join('');
@@ -143,7 +144,7 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
       if (mode === 'gridgambit') {
         const file = index === 0 || index === script.length - 1
           ? '/videos/gridgambit.jpg' : '/videos/gridgambit-stills/' + index + '.webp';
-        visual = `<img class="guide-gambit-plate" src="${file}" alt="">`;
+        visual = `<img class="guide-gambit-plate" src="${assetUrl(file)}" alt="">`;
       } else {
         visual = scenes[scene](mode, detail);
       }

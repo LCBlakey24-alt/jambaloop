@@ -2,11 +2,12 @@
 // Effects and Music, public/audio). Only when the host turns Sound on;
 // phones stay silent. Effects are decoded once and played through Web Audio;
 // music plays from an <audio> element so it can loop and dip under the hosts.
+import { assetUrl } from './asset-url.js';
 const effects = new Map();
 
 function load(context, name) {
   if (!effects.has(name)) {
-    effects.set(name, fetch(`/audio/sfx/${name}.mp3`).then(response => response.arrayBuffer())
+    effects.set(name, fetch(assetUrl(`/audio/sfx/${name}.mp3`)).then(response => response.arrayBuffer())
       .then(data => context.decodeAudioData(data)).catch(() => null));
   }
   return effects.get(name);
@@ -53,7 +54,7 @@ export function playMusic(name, { loop = true, quiet = false, fallback } = {}) {
     return;
   }
   stopMusic();
-  const track = new Audio(`/audio/music/${name}.mp3`);
+  const track = new Audio(assetUrl(`/audio/music/${name}.mp3`));
   music = track;
   musicName = name;
   musicQuiet = quiet;

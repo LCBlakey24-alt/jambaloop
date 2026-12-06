@@ -1,5 +1,6 @@
 import { hasFilm } from './game-media.js';
 import {attachFilmPicture} from './film-picture.js';
+import { assetUrl } from './asset-url.js';
 export { hasFilm } from './game-media.js';
 export {enhanceFilmPlayers} from './film-picture.js';
 
@@ -7,9 +8,9 @@ export {enhanceFilmPlayers} from './film-picture.js';
 export function filmPlayer(mode, title) {
   if (!hasFilm(mode) && mode !== 'welcome') return '';
   return `<div class="film-player" data-film="${mode}"><div class="film-screen">
-  <video aria-label="How to play ${title}" controls playsinline preload="none" poster="/videos/${mode}.jpg">
-    <source src="/videos/${mode}.mp4" type="video/mp4">
-    <track kind="captions" src="/videos/${mode}.vtt" srclang="en" label="English" default>
+  <video aria-label="How to play ${title}" controls playsinline preload="none" poster="${assetUrl(`/videos/${mode}.jpg`)}">
+    <source src="${assetUrl(`/videos/${mode}.mp4`)}" type="video/mp4">
+    <track kind="captions" src="${assetUrl(`/videos/${mode}.vtt`)}" srclang="en" label="English" default>
   </video><img class="film-still" data-film-still alt="Illustrated scenes from the ${title} guide" hidden>
   <p class="film-caption" data-film-caption hidden></p></div>
   <div class="film-controls" data-film-controls hidden>

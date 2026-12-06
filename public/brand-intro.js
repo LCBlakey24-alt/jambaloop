@@ -1,4 +1,5 @@
 // Joining a room and restoring a session always take priority over the opening.
+import { assetUrl } from './asset-url.js';
 export const brandIntroKey = 'jambaloop-brand-intro-v1';
 
 export function shouldShowBrandIntro({search = '', hasSession = false, seen = false, screenCheck = false} = {}) {
@@ -47,7 +48,7 @@ export function showBrandIntro({win = window, hasSession = false, screenCheck = 
     <svg class="brand-intro-corner brand-intro-mint" viewBox="0 0 430 328" aria-hidden="true"><use href="#opening-print"/></svg>
     <svg class="brand-intro-corner brand-intro-gold" viewBox="0 0 430 328" aria-hidden="true"><use href="#opening-print"/></svg>
     <div class="brand-intro-content">
-      <img class="brand-intro-wordmark" src="/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="1561" height="324">
+      <img class="brand-intro-wordmark" src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="1561" height="324">
       <p class="brand-intro-publisher">Rookie Quest Games</p>
     </div>
     <button type="button" class="brand-intro-skip" autofocus>Skip intro <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 2 6 5-6 5zm8 0v10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>`;

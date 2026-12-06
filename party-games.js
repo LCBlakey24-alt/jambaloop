@@ -10,6 +10,7 @@ import {bluffV4} from './creative-expansion-v4.js';
 import {bluffV5} from './creative-expansion-v5.js';
 import {bluffV6} from './bluff-prompts-v6.js';
 import {bluffV7} from './bluff-prompts-v7.js';
+import {bluffV8} from './bluff-prompts-v8.js';
 import {familyReplayBluffs} from './family-replay-expansion.js';
 import {familyDepthBluffs} from './family-depth-2026-12-01.js';
 import {questionHistoryId} from './public/question-history.js';
@@ -67,6 +68,7 @@ const prompts = Object.freeze([
   ...bluffV7,
   ...familyReplayBluffs,
   ...familyDepthBluffs,
+  ...bluffV8,
 ]);
 export {prompts as familyBluffPrompts};
 export const bluffPromptCount = prompts.length;

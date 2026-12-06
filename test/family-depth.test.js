@@ -12,7 +12,8 @@ import {textSafetyIssue} from '../content-safety.js';
 import {questionHistoryId} from '../public/question-history.js';
 
 // The depth reached by this pack. Lower these only by retiring entries deliberately.
-const targets = {punchline: 410, cards: 404, replies: 445, samepage: 404, bluff: 425, topanswers: 402};
+// Bluff 570: 425 plus the 145 prompts of bluff-prompts-v8.js (6 December 2026).
+const targets = {punchline: 410, cards: 404, replies: 445, samepage: 404, bluff: 570, topanswers: 402};
 
 const normalise = text => text.normalize('NFKC').toLocaleLowerCase('en-GB')
   .replace(/[\p{P}\p{S}]/gu, ' ').replace(/\s+/g, ' ').trim();

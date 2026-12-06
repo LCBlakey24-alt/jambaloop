@@ -5,16 +5,18 @@
 //
 // Gravity edition (6 December 2026): nobody steers, boosts or jumps. Gravity,
 // the track, pegs, fans, splits and other marbles decide every position.
-import { courseLength, overGap, railHeight, roadPlan, roadProfile, shoulder } from './course-profile.js';
-import { dividerHalfWidth, fans, hazards, pegRadius, pegs, splits } from './layout.js';
+//
+// Several courses (7 December 2026): buildDynamics(course) gives each course
+// definition its own world. The module's own exports are Switchback Circuit's.
+import { buildProfile, railHeight, shoulder } from './course-profile.js';
+import { buildLayout, dividerHalfWidth, pegRadius } from './layout.js';
+import { switchback } from './courses.js';
 
 const gravity = 9.81;
 const rollingGravity = gravity * 5 / 7; // solid sphere, I = 2 m r² / 5
 const radius = .17;
 const sphereRestitution = .85;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const flaps = hazards.filter(hazard => hazard.kind === 'hurdle' || hazard.kind === 'barrier');
-const hinges = new Map(flaps.map((hazard, index) => [hazard.id, index]));
 const flapRadius = .045;
 // Stuck marshal: a ball that has not gained 20 cm on its best distance for
 // stuckMs while barely moving, or for stuckCapMs whatever it is doing (rocking
@@ -27,6 +29,14 @@ const stuck = (body, timeMs) => {
   return idle > stuckCapMs || (idle > stuckMs && Math.hypot(body.vs, body.vx) < .35);
 };
 
+const built = new WeakMap();
+
+export function buildDynamics(course) {
+if (built.has(course)) return built.get(course);
+const {fans, hazards, pegs, splits} = buildLayout(course);
+const {courseLength, overGap, roadPlan, roadProfile} = buildProfile(course);
+const flaps = hazards.filter(hazard => hazard.kind === 'hurdle' || hazard.kind === 'barrier');
+const hinges = new Map(flaps.map((hazard, index) => [hazard.id, index]));
 // A fixed metric lookup keeps expensive spline and cross-section sampling out
 // of the server loop. 2 cm stations resolve even the shortest rumble strips.
 const stations = Math.ceil(courseLength / .02);
@@ -61,7 +71,7 @@ function track(s, x) {
     width: w, curvature: g.curvature[i] + (g.curvature[j] - g.curvature[i]) * t };
 }
 
-export function makeBody(slot, count, random = Math.random) {
+function makeBody(slot, count, random = Math.random) {
   const available = track(0, 0).width - 2 * radius - .25;
   // Large grids use staggered rows when needed, with a common
   // start line and the same launch distribution for every marble design.
@@ -182,7 +192,7 @@ const flapStations = flaps.map(flap => flap.at * courseLength);
 
 // A crosswind fan pair blows the pack from side to side on a fixed cycle. The
 // phase depends on the race clock only, so every viewer sees the same gust.
-export function crosswind(s, timeMs) {
+function crosswind(s, timeMs) {
   for (const fan of fanStations) {
     if (s < fan.a || s > fan.b) continue;
     const ease = Math.min(1, (s - fan.a) / .8, (fan.b - s) / .8);
@@ -361,7 +371,7 @@ function contacts(a, b, timeMs) {
   return true;
 }
 
-export function stepWorld(bodies, elapsedMs, dtMs) {
+function stepWorld(bodies, elapsedMs, dtMs) {
   if (!bodies.length || !(dtMs > 0)) return;
   // The heat controller supplies 60 Hz steps. Subdivide other callers' long
   // intervals too, so a reconnect cannot tunnel through a narrow post.
@@ -437,3 +447,10 @@ export function stepWorld(bodies, elapsedMs, dtMs) {
     }
   }
 }
+const dynamics = {course, makeBody, stepWorld, crosswind};
+built.set(course, dynamics);
+return dynamics;
+}
+
+// Switchback Circuit stays the default for every caller that names no course.
+export const {makeBody, stepWorld, crosswind} = buildDynamics(switchback);

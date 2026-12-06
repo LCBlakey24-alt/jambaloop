@@ -84,12 +84,14 @@ const random = list => list[randomInt(list.length)];
 /**
  * Spot the Bluff replies are tidied the same way for everyone before they go on the TV, so how somebody types
  * (a capital letter, a closing full stop, double spaces, a pasted invisible character) never marks out a writer.
- * The words are kept: only the first letter is raised, and one closing full stop is dropped ("..." stays).
+ * The words are kept: only the first letter is raised (not in a first word like "iPhone"), and one closing full
+ * stop is dropped ("..." stays).
  */
 export function bluffReply(text) {
   if (typeof text !== 'string') return '';
   const tidy = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().replace(/(?<!\.)\.$/u, '').trimEnd();
-  return tidy.replace(/^\p{Ll}/u, letter => letter.toLocaleUpperCase('en-GB'));
+  // A first word that already has a capital inside it ("iPhone", "eBay") is a name: leave it as typed.
+  return tidy.replace(/^\p{Ll}(?=[^\s\p{Lu}]*(?:\s|$))/u, letter => letter.toLocaleUpperCase('en-GB'));
 }
 
 function potatoQuestion(room) {

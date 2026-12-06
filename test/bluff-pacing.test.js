@@ -100,6 +100,8 @@ test('replies are tidied the same way for everyone', () => {
   assert.equal(bluffReply('a​ sock‍'), 'A sock', 'invisible characters go');
   assert.equal(bluffReply('élan'), 'Élan');
   assert.equal(bluffReply('42 marbles.'), '42 marbles');
+  assert.equal(bluffReply('iPhone in the sink'), 'iPhone in the sink', 'a name with a capital inside is kept as typed');
+  assert.equal(bluffReply('eBay.'), 'eBay');
   assert.equal(bluffReply('​.'), '');
   assert.equal(bluffReply(7), '');
 });

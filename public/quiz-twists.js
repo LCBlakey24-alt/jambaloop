@@ -14,7 +14,7 @@ export const usesTwists = (mode, classicRules) => twistModes.includes(mode) && c
 export const wheelTwists = Object.freeze([
   Object.freeze({ id: 'double', name: 'Double', tag: '×2', rule: 'Every right answer scores double.' }),
   Object.freeze({ id: 'steal', name: 'Steal', tag: 'STEAL', rule: 'The fastest right answer steals points from the leader.' }),
-  Object.freeze({ id: 'danger', name: 'Danger', tag: 'DANGER', rule: 'A wrong answer loses points. Not sure? Leave it.' }),
+  Object.freeze({ id: 'danger', name: 'Danger', tag: 'DANGER', rule: 'A wrong answer loses points. Not sure? Pass: it costs nothing.' }),
   Object.freeze({ id: 'straight', name: 'Straight', tag: 'STRAIGHT', rule: 'No twist: a straight question.' }),
 ]);
 export const wheelTwist = id => wheelTwists.find(twist => twist.id === id);
@@ -33,6 +33,12 @@ export function drawWheelTwist(bag, { index, questionType, pick }) {
   bag.splice(bag.indexOf(id), 1);
   return id;
 }
+
+/**
+ * Pass on Danger (owner, 6 December 2026): only a Spin the Wheel Danger question offers a Pass, which scores
+ * nothing and loses nothing. Classic rules and every other twist have no Pass.
+ */
+export const canPass = (mode, classicRules, motion) => mode === 'wheel' && usesTwists(mode, classicRules) && motion?.twist === 'danger';
 
 /** Dice Rally's ride: 6 or under busts (×0), 7–10 doubles, 11–12 trebles. Banking is always ×1. */
 export const rideStake = sum => sum >= 11 ? 3 : sum >= 7 ? 2 : 0;

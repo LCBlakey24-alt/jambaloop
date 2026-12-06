@@ -31,9 +31,10 @@ const holdFor = s => stageable(s) && !prefersReducedMotion() ? flareDelay(s.ques
 /* ---------------------------------------------------------- lock-ins -- */
 
 function stamp(entry, order, revealed, escape, avatarView, fresh) {
-  const verdict = revealed ? entry.won ? 'won' : 'miss' : '';
+  // A Danger pass (Spin the Wheel) is marked "passed" only after the reveal, like every other verdict.
+  const verdict = revealed ? entry.won ? 'won' : entry.passed ? 'passed' : 'miss' : '';
   return `<span class="lock-stamp${fresh ? ' is-fresh' : ''}" data-player="${escape(entry.id)}"${verdict ? ` data-verdict="${verdict}"` : ''} style="--order:${order}">`
-    + `${avatarView(entry, escape)}<i class="lock-verdict">${verdict === 'won' ? '✓' : verdict === 'miss' ? '✕' : ''}</i></span>`;
+    + `${avatarView(entry, escape)}<i class="lock-verdict">${verdict === 'won' ? '✓' : verdict === 'miss' ? '✕' : verdict === 'passed' ? '–' : ''}</i></span>`;
 }
 
 const more = s => (s.lockCount ?? s.lockIns.length) > s.lockIns.length

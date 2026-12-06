@@ -9,7 +9,7 @@ import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
-import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
+import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
@@ -690,7 +690,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const lockList = showLocks ? [...answers] : [];
   const lockIns = showLocks ? lockList.slice(-12).flatMap(([playerKey, entry]) => {
     const participant = players.get(playerKey);
-    return participant ? [{ id: participant.id, name: participant.name, avatar: participant.avatar, ...(revealed ? { won: Boolean(entry.won) } : {}) }] : [];
+    // A Danger pass is shown as "passed" only once the question has closed; before that it is just locked in.
+    return participant ? [{ id: participant.id, name: participant.name, avatar: participant.avatar, ...(revealed ? { won: Boolean(entry.won), ...(entry.pass ? { passed: true } : {}) } : {}) }] : [];
   }) : undefined;
   const lockCount = showLocks ? lockList.length : undefined;
   const lockRight = showLocks && revealed ? lockList.filter(([, entry]) => entry.won).length : undefined;
@@ -1330,6 +1331,8 @@ function reveal(room) {
   const tallies = room.teams.map(() => 0);
   const rivalry = room.mode === 'showdown' && Boolean(room.teams[0]?.captain);
   for (const [key, answer] of room.answers) {
+    // A pass on a Danger question is neither right nor wrong: it scores nothing and loses nothing.
+    if (answer.pass) continue;
     const actual = room.privateRound?.get(key) ?? question;
     const won = question.type === 'estimate' ? Math.abs(answer.option - question.correct) === distance
       : question.type === 'order' ? answer.option.every((item, index) => item === question.correct[index])
@@ -1401,7 +1404,9 @@ function reveal(room) {
     : question.options[question.correct];
   if (!room.privateQuestions) room.roundReview.push({ prompt: question.prompt, type: question.type, correct, unit: question.unit, source: answerSourceFor(room.mode, question.prompt) });
   for (const [key, player] of room.players) {
-    const answer = room.answers.get(key);
+    const tapped = room.answers.get(key);
+    // A pass is recorded like no answer: not a miss, not a time, and it ends a streak.
+    const answer = tapped?.pass ? undefined : tapped;
     if (answer) {
       const time = answer.elapsed;
       player.fastest = Math.min(player.fastest ?? time, time);
@@ -1964,10 +1969,35 @@ app.post('/api/rooms/:code/answer', (req, res) => {
     : Number.isInteger(option) && option >= 0 && option < question.options.length;
   if (!valid) return res.status(400).json({ error: 'Check your answer and try again.' });
   if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
-  if (!room.answers.has(key)) {
+  // An answer locks in. The one exception is a Pass on a Danger question, which a player may swap for an answer.
+  if (!room.answers.has(key) || room.answers.get(key).pass) {
     const elapsed = Math.max(0, Date.now() - room.opened);
+    // Map.set on a key that is already there keeps its place, so the TV's lock-in order never shows a swap.
     room.answers.set(key, { option, elapsed, points: answerValue(room, question, elapsed, answerStake(room, key)) });
     publish(room, true);
+    scheduleReveal(room);
+  }
+  res.sendStatus(204);
+});
+
+// Pass on Danger (owner, 6 December 2026): on a Spin the Wheel Danger question a player may hold back. A pass
+// counts as answered for the automatic reveal, scores nothing and loses nothing. Until the reveal it looks
+// exactly like an answer to every other screen: the TV counts it as locked in and nobody else is told. While
+// answers are open a pass may be swapped for an answer and an answer for a pass (each swap times from the tap).
+app.post('/api/rooms/:code/pass', (req, res) => {
+  const { room, key } = res.locals;
+  const player = room.players.get(key);
+  const { index, game, questionVersion = 0 } = req.body ?? {};
+  if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
+  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
+  if (!canPass(room.mode, room.classicRules, room.motion)) return res.status(409).json({ error: 'Pass is only for Danger questions.' });
+  if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
+  if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
+  if (!room.answers.get(key)?.pass) {
+    room.answers.set(key, { pass: true, elapsed: Math.max(0, Date.now() - room.opened), points: 0 });
+    publish(room, true);
+    // Only this phone learns it passed; the TV and captain get the same count as for an answer.
+    for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
     scheduleReveal(room);
   }
   res.sendStatus(204);

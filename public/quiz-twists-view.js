@@ -28,7 +28,7 @@ function twistCard(s, { landing = false } = {}) {
   if (!twist) return '';
   const cost = s.scoring?.base;
   const detail = twist.id === 'steal' ? `The fastest right answer takes up to ${points(cost)} from the leader.`
-    : twist.id === 'danger' ? `A wrong answer costs ${points(cost)}. No answer costs nothing.`
+    : twist.id === 'danger' ? `A wrong answer costs ${points(cost)}. Not sure? Pass: it costs nothing.`
     : twist.rule;
   return `<div class="twist-card twist-${twist.id}${landing ? ' is-landing' : ''}" role="status" style="--twist-delay:${landing ? Math.max(0, (s.motion?.duration ?? 0) - 200) : 0}ms">
     <span class="twist-card-label">TWIST</span><strong>${twist.name}</strong><small>${detail}</small></div>`;
@@ -77,6 +77,22 @@ export function twistQuestionBanner(s, { host }) {
   return s.phase === 'question' ? twistCard(s) : '';
 }
 
+/** True while this phone may Pass: a Spin the Wheel Danger question that is still open (state.twist is the server's say). */
+export const twistCanPass = s => twistLive(s) && s.mode === 'wheel' && s.twist.twist === 'danger' && s.phase === 'question' && Boolean(s.player);
+
+/**
+ * Pass on Danger: a phone's Pass button beside the answers. A pass scores nothing and loses nothing, and counts as
+ * answered. Tapping an answer replaces a pass; after an answer, the same button swaps it for a pass.
+ */
+export function dangerPassButton(s, { locked = false, sending = false, disabled = false } = {}) {
+  if (!twistCanPass(s)) return '';
+  const passed = Boolean(s.twist.passed);
+  const label = passed ? 'Passed' : locked ? 'Pass instead' : 'Pass';
+  const note = passed ? 'Nothing to lose. Tap an answer to play instead.' : 'Pass scores nothing and loses nothing.';
+  return `<div class="danger-pass"><button type="button" class="danger-pass-button" data-action="danger-pass" aria-pressed="${passed}" ${passed || sending || disabled ? 'disabled' : ''}>
+    <b>${label}</b><small>${note}</small></button></div>`;
+}
+
 /** The TV sidebar after the reveal: what the twist did. */
 export function twistHud(s) {
   if (!twistLive(s) || s.phase !== 'reveal' || !s.twist.result) return '';
@@ -87,7 +103,8 @@ export function twistHud(s) {
     body = `<div class="eyebrow">BANK OR RIDE</div><p><strong>${plural(result.riderCount, 'rider')}</strong> · ${result.banked} banked · ${result.ride ? 'ride paid ×' + result.ride : 'the ride bust'}</p>
       ${rows ? `<ul class="ride-results">${rows}</ul>` : '<p>Nobody rode this time.</p>'}${result.riderCount > result.riders.length ? `<p class="tv-leaders-more">+${result.riderCount - result.riders.length} more riders</p>` : ''}`;
   } else if (result.twist === 'danger') {
-    body = `<div class="eyebrow">${twistChip('danger')} WHEEL TWIST</div><p>${result.wrong ? `${plural(result.wrong, 'wrong answer')} lost up to ${points(result.cost)}.` : 'Nobody fell for it. No points lost.'}</p>`;
+    const passed = result.passed ? ` ${plural(result.passed, 'player')} passed.` : '';
+    body = `<div class="eyebrow">${twistChip('danger')} WHEEL TWIST</div><p>${result.wrong ? `${plural(result.wrong, 'wrong answer')} lost up to ${points(result.cost)}.` : 'Nobody fell for it. No points lost.'}${passed}</p>`;
   } else if (result.twist === 'steal') {
     const thief = result.team !== undefined && s.teams?.length ? 'Team ' + safe(teamName(s, result.team)) : safe(result.thief?.name);
     const victim = result.victimTeam !== undefined ? 'Team ' + safe(teamName(s, result.victimTeam)) : result.victim ? safe(result.victim.name) : 'the leader';

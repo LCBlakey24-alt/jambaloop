@@ -13,6 +13,7 @@
 .lock-verdict:empty { display:none; }
 .lock-stamp[data-verdict="won"] .lock-verdict { background:#1fbf75; }
 .lock-stamp[data-verdict="miss"] .lock-verdict { background:#e5484d; }
+.lock-stamp[data-verdict="passed"] .lock-verdict { background:#6b7280; }
 .lock-rail[data-verdicts="hold"] .lock-verdict { visibility:hidden; }
 .lock-rail[data-verdicts="on"] .lock-stamp[data-verdict="won"] .player-avatar { box-shadow:0 0 0 3px #1fbf75, 0 0 16px #1fbf7599; }
 .lock-rail[data-verdicts="on"] .lock-stamp[data-verdict="miss"] .player-avatar { filter:grayscale(.75) brightness(.75); }

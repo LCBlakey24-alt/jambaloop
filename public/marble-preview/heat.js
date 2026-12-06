@@ -141,6 +141,8 @@ function snapshot(racer,now,model) {
     stationMeters:body.s,lateralMeters:body.x,height:body.y,radius:body.radius,grounded:body.grounded,
     velocity:{forward:body.vs,lateral:body.vx,vertical:body.vy},
     ...(slot===0 && body.gateAngles ? {gateAngles:[...body.gateAngles]} : {}),
+    // Clock gates run on the race clock alone; the first row carries their state for the renderers.
+    ...(slot===0 && model.dynamics.clockGates.length ? {gates:model.dynamics.clockGates.map(gate=>({id:gate.id,block:model.dynamics.gateBlock(gate,now)}))} : {}),
     lastCollision:body.lastCollision ? {...body.lastCollision} : null,
     lastHazard:lastHazard ? {...lastHazard} : null,
     nextHazard:next ? {...next,distance,etaMs:distance*courseLength/Math.max(1,body.vs)*1000} : null,

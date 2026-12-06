@@ -339,10 +339,13 @@ const repeats = {
     await g.party(c, { action: 'vote', id: ids[0] });
     const count = await g.state();
     assert.deepEqual([count.phase, count.party.stage, count.party.liarId], ['party-reveal', 'count', undefined]);
-    assert.deepEqual(count.party.replies.map(reply => reply.votes), [1, 1, 1], 'the first vote stood');
     for (const key of [g.host, a]) assert.equal((await g.press(key, count)).status, 204);
     assert.deepEqual([(await g.state()).phase, (await g.state()).index], ['party-reveal', 0], 'Next cannot skip the unmasking');
     await until(async () => (await g.state()).party.stage === 'unmask', 'the unmasking');
+    // Each first vote stood (a's second was ignored), and the bluffer's own ballot is cover, not counted (6 December 2026).
+    const liar = (await g.state()).party.liarId;
+    const firstVotes = [[ids[0], ids[1]], [ids[1], ids[2]], [ids[2], ids[0]]].filter(([voter]) => voter !== liar);
+    assert.deepEqual(count.party.replies.map(reply => reply.votes), ids.map(id => firstVotes.filter(([, target]) => target === id).length), 'the first vote stood');
     const settled = await scores(g);
     assert.deepEqual(settled, [0, 100, 150]);
     assert.equal(await status(g.party(b, { action: 'vote', id: ids[0] })), 409, 'a vote after the count is refused');

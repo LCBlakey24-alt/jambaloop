@@ -8,6 +8,7 @@ import { identityVariables } from './game-identities.js';
 import { tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playableTake } from './outdated-recordings.js';
+import { assetUrl } from './asset-url.js';
 
 const nameOf = mode => modes.find(([id]) => id === mode)?.[1] ?? '';
 const many = (count, draw) => Array.from({ length: count }, (_, n) => draw(n)).join('');
@@ -57,6 +58,12 @@ const scenes = {
   spin: () => pair(tv(wheel), phone(chip('Category') + lines(2))),
   dice: () => pair(tv(`<span class="guide-dice">${die(5)}${die(3)}</span>`), phone('<span class="guide-button">ROLL</span><span class="guide-tap"></span>')),
   multiplier: () => solo(`<span class="guide-dice">${die(6)}${die(4)}</span>${chip('× POINTS', 'is-big is-rise')}`),
+  twists: () => pair(tv(wheel), phone(`<span class="guide-powers">${chip('×2 DOUBLE')}${chip('STRAIGHT')}</span>`)),
+  steal: () => solo(`${faces(1)}${chip('STEAL →', 'is-big is-rise')}${faces(1, 'is-podium')}`),
+  danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? LEAVE IT'))),
+  bankride: () => pair(tv(`<span class="guide-dice">${die(3)}${die(4)}</span>`), phone('<span class="guide-button">BANK ×1</span><span class="guide-button">RIDE</span><span class="guide-tap"></span>')),
+  ride: () => solo(`<span class="guide-dice">${die(5)}${die(6)}</span><span class="guide-powers">${chip('7–10 ×2')}${chip('11–12 ×3', 'is-rise')}</span>`),
+  bust: () => solo(`<span class="guide-dice">${die(1)}${die(3)}</span>${chip('6 OR UNDER · ×0', 'is-bad is-big')}`),
   board: () => pair(tv(board), phone(bar('?') + pads(1))),
   powers: () => solo(`${board}<span class="guide-powers">${chip('50/50')}${chip('New Question')}${chip('Double Points')}${chip('Half Points')}</span>`),
   hearts: (mode, count = 3) => solo(`<span class="guide-hearts">${many(count, n => n === count - 1 ? heart(true) : heart())}</span>`),
@@ -137,7 +144,7 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
       if (mode === 'gridgambit') {
         const file = index === 0 || index === script.length - 1
           ? '/videos/gridgambit.jpg' : '/videos/gridgambit-stills/' + index + '.webp';
-        visual = `<img class="guide-gambit-plate" src="${file}" alt="">`;
+        visual = `<img class="guide-gambit-plate" src="${assetUrl(file)}" alt="">`;
       } else {
         visual = scenes[scene](mode, detail);
       }

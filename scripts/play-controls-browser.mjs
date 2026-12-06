@@ -93,7 +93,8 @@ try{
 
  const rare=await roomFor({...queuedSettings('rare','club')});
  form=await settings(rare);
- await form.locator('[name="questionDifficulty"] option[value="hard"][disabled]').waitFor({state:'attached'});
+ // The panel had no hard categories until 6 December (now 12), so Hard is offered for both scorings.
+ await form.locator('[name="questionDifficulty"] option[value="hard"]:not([disabled])').waitFor({state:'attached'});
  await form.locator('[name="rareScoring"]').selectOption('room');
  await form.locator('[name="questionDifficulty"] option[value="hard"]:not([disabled])').waitFor({state:'attached'});
  await form.locator('[name="questionDifficulty"]').selectOption('hard');

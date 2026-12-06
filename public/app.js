@@ -5,6 +5,8 @@ import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
+import { twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
+import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
@@ -81,8 +83,9 @@ import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPa
 import { enableRemote } from './tv-remote.js';
 import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
+import { assetUrl } from './asset-url.js';
 
-const icons = (name, css = '') => `<img class="${css}" src="/icons/${name}.svg" alt="">`;
+const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
@@ -542,7 +545,7 @@ function renderCategories() {
   document.querySelector('#category-empty').hidden = Boolean(visible.length);
   document.querySelector('#category-list').innerHTML = visible.map(([id, name, description, icon, color]) => `
     <button class="card" data-action="party" data-mode="classic" data-category="${id}" style="--accent:${color}">
-      <span class="category-icon" style="--icon:url('/icons/${icon}.svg')"><i></i></span>
+      <span class="category-icon" style="--icon:url('${assetUrl(`/icons/${icon}.svg`)}')"><i></i></span>
       ${icons('arrow-up-right', 'arrow')}<h3>${name}</h3><p>${description}</p>
     </button>`).join('');
   transitionHome();
@@ -679,6 +682,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
     <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
+    <label id="twist-rules-field" hidden>Rules<select name="classicRules">${selected([['twist','Twist rules (new)'],['classic','Classic rules']],configured && setupState.classicRules ? 'classic' : 'twist')}</select><small data-twist-note aria-live="polite"></small></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && setupState.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
       <small id="score-interval-help">Correct answers are still revealed after each question.</small></label>
@@ -799,6 +803,16 @@ function openDialog(mode, value, gameMode, quizId) {
       form.elements.moreLessDifficulty.disabled = !moreLess;
       form.querySelector('#rare-scoring-field').hidden=!rare;
       form.querySelector('#bluff-discussion-field').hidden=game!=='bluff';
+      // Spin the Wheel and Dice Rally: their twist by default, or the earlier classic rules.
+      const twistGame = twistModes.includes(game);
+      form.querySelector('#twist-rules-field').hidden = !twistGame;
+      form.elements.classicRules.disabled = !twistGame;
+      if (twistGame) {
+        const [twistOption, classicOption] = form.elements.classicRules.options;
+        twistOption.textContent = game === 'wheel' ? 'Twist wheel · Double, Steal, Danger' : 'Bank or ride · choose before each roll';
+        classicOption.textContent = game === 'wheel' ? 'Classic · the wheel picks the topic only' : 'Classic · the roll multiplies everyone';
+        form.querySelector('[data-twist-note]').textContent = form.elements.classicRules.value === 'classic' ? classicSentence[game] : twistSentence[game];
+      }
       const creativeRounds = ['cards', 'punchline', 'bluff', 'sketch'].includes(game);
       const allowsTeams = teamPlayModes.includes(game);
       const teamOption = form.querySelector('input[name="playStyle"][value="teams"]');
@@ -887,13 +901,13 @@ function openDialog(mode, value, gameMode, quizId) {
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
         ? 'Six random topics, six levels and 36 squares. Take turns choosing a question. Earn 100–600 points for a correct answer or zero for a miss. Play continues until the board is clear.'
-        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they stay in for the next scheduled question. At the chosen round limit, any remaining players share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
+        : soClose ? estimateRoundStake(game) : race ? 'You steer your speed with answers. Correct boosts you, Pass and wrong answers slow you down. First to finish wins.' : party ? (moreLess ? 'Check whether the question asks for more or less. Choose privately. Each correct choice earns 100 points in points play. In elimination a wrong or missed answer knocks you out. If everyone remaining misses together, they stay in for the next scheduled question. At the chosen round limit, any remaining players share the win.' : game==='debate' ? 'Everyone speaks twice. Each speaker uses the chosen speech timer, or the TV host ends an untimed speech. Audience votes are private. Win by the vote margin.' : rare && form.elements.rareScoring.value==='panel' ? 'Name an answer fewer UK study participants mentioned. A matching answer costs each player five points. Unlisted valid entries earn 20 base points.' : rare ? 'Everyone secretly enters a valid answer that the other players might not think of. A verified unique answer earns 200 points, a pair earns 100 each, three or more matches earn 50 each. Unrecognised answers need the TV host to review them before reveal. Choose 3, 5 or 7 rounds.' : topAnswers ? 'Everyone privately votes for their genuine favourite among four options. Then secretly predicts the room’s most popular answer. The TV reveals real room vote counts (never invented surveys). Score 20 per vote for your prediction, plus 100 when you predict a top-ranked option. Choose 3, 5 or 7 rounds.' : brain ? 'Climb 5, 7 or 10 original reasoning puzzles. Start with 2 lives; a missed or wrong answer costs 1 life. Each higher level earns more points, and eliminated players can watch the remaining climb.' : spotlight ? 'Everyone takes one contestant turn. A randomly selected expert suggests an answer first. Contestants earn 100 points for a correct answer; experts earn 40 for a correct suggestion. Choose one, two or three turns each, for up to twenty players.' : matching ? 'Write a short answer privately. Each other player who matches it earns you 100 points. Choose 3, 5 or 7 rounds.' : trolley ? 'Each round: two teams choose one of three cards in each phase (defend, sabotage, reinforce). The Trolley Driver pulls the lever. One round per player.' : game === 'bluff' ? 'Play 3, 5 or 7 rounds. One player per round never sees the secret prompt, and the bluff role rotates. A correct vote earns +100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping. The bluffer votes too, but that vote is not counted. A tie for most votes lets the bluffer escape.' : game === 'potato' ? (form.elements.potatoSeconds.value==='0'?'Untimed practice: answer correctly to pass the potato. The host or captain ends each potato. No caught penalty, winner or Game Night stars.':'Only the holder gets a question. Answer correctly to pass it. Every expired timer adds one catch to the holder. Fewest catches wins, including ties.') : creativeRounds ? 'Choose 3, 5 or 7 rounds. Players select cards or write punchlines privately, then vote on the funniest entry each round. The same room and cumulative scores continue throughout.' : 'Players use their phones to enter or vote.')
         : privateQuiz ? 'Each player gets a unique multiple-choice or True or False question in each round.'
         : custom ? 'Uses every question in the saved quiz in its authored order.'
         : curated ? 'A curated mixed-topic pack with multiple-choice questions.' : board
         ? 'Choose Power Lane for double points on its special tiles, or Question Trail for four extra question spaces. The dice set movement and question level.'
-        : game === 'wheel' ? 'The wheel picks a different category until it has used them all. ' + scoringNote
-        : game === 'dice' ? 'Two dice set the points multiplier for each question. ' + scoringNote
+        : game === 'wheel' ? 'The wheel picks a different category until it has used them all' + (form.elements.classicRules.value === 'classic' ? '. ' : ', and a twist for each question. ') + scoringNote
+        : game === 'dice' ? (form.elements.classicRules.value === 'classic' ? 'Two dice set the points multiplier for each question. ' : 'Each player banks ×1 or rides the dice before every roll. ') + scoringNote
         : game === 'knockout' ? 'Wrong or missed answers cost a life. Six levels of ten questions that get harder; it runs until one player is left, with a closest-number decider after question 60.'
         : game === 'showdown' && style === 'teams' ? 'Highest average per player wins one round point. A tie earns none.' : scoringNote;
       updateSupply();
@@ -1206,7 +1220,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -1322,6 +1336,7 @@ function tvRoundHud(s, timer, progress, host) {
       ${timer || `<strong class="tv-status-title">${revealed ? 'Answer revealed' : 'No timer'}</strong>`}
       <p class="status" id="host-answer-count" role="status">${answerCount(s)}</p>${progress}${lockRail(s, escape, avatarView)}
     </section>
+    ${twistHud(s)}
     ${s.teams[0]?.captain ? showdownPanels(s, showsScoresEachQuestion(s)) : groupPlay ? `<section class="game-panel tv-leaders"><div class="eyebrow">TEAM SCORES</div>${teamScoreboard(s.teams)}</section>` : ''}
     ${leaders.length ? `<section class="game-panel tv-leaders"><div class="eyebrow">${s.players.length > leaders.length ? 'TOP SCORES' : 'LEADERBOARD'}</div>${leaderboard(leaders)}${s.players.length > leaders.length ? `<p class="tv-leaders-more">+${s.players.length - leaders.length} more players</p>` : ''}</section>` : ''}
   </aside>`;
@@ -1493,8 +1508,11 @@ function render(s) {
     const canRoll = board ? host || ownTeam?.id === team.id : canControl;
     const needsPath = board && !rolling && boardRequiresChoice(s.boardLength,team.position,team.pathChoice);
     const action = board || rally ? 'Roll the dice' : 'Spin the wheel';
-    const title = board ? `${escape(team.name)}’s turn` : rally ? (rolling ? 'Dice in motion' : 'Roll for points') : rolling ? 'Spinning the wheel' : 'Spin for a category';
-    const status = rolling ? (board ? 'Watch the die drop through the tower.' : rally ? 'Rolling the dice…' : 'Choosing a category…')
+    const twisting = twistLive(s);
+    const title = board ? `${escape(team.name)}’s turn` : rally ? (rolling ? 'Dice in motion' : twisting ? 'Bank or ride?' : 'Roll for points') : rolling ? 'Spinning the wheel' : twisting ? 'Spin for a twist' : 'Spin for a category';
+    const status = rolling ? (board ? 'Watch the die drop through the tower.' : rally ? 'Rolling the dice…' : twisting ? 'Choosing a topic and a twist…' : 'Choosing a category…')
+      : twisting && rally ? (host ? 'Riders take the roll. Bankers score ×1 whatever it shows.' : 'Choose before the captain rolls.')
+      : twisting ? 'The wheel picks the next topic and how it scores.'
       : board ? needsPath ? (s.playStyle === 'individual' ? 'This piece is on the junction. Choose a lane, then roll.' : 'Your team is on the junction. Choose a lane, then roll.') : 'The die sets the move, base points, and question level. ' + (s.playStyle === 'individual' ? 'Everyone answers' : 'Every team answers') + ' the landing square’s genre.' : rally ? 'The dice set the multiplier for everyone’s correct answers.' : 'The wheel picks the next topic.';
     body = `<div class="game-panel turn-panel ${board || rally ? 'board-turn' : 'wheel-turn'}">
       ${s.mode === 'wheel' ? wheelView(s, { handset: !host }) : host ? (board ? boardView(s) : diceView(s)) : ''}
@@ -1503,7 +1521,8 @@ function render(s) {
         ${ownTeam && s.playStyle !== 'individual' ? `<p class="your-team" style="--team:${ownTeam.color}">You’re on Team ${ownTeam.name}</p>` : ''}
         <p role="status" class="turn-status">${status}</p>
         ${board ? teamList(rolling ? { ...s, teams: s.teams.map(entry => entry.id === s.activeTeam ? { ...entry, position: s.motion.from } : entry) } : s, ownTeam?.id) : ''}
-        ${rally ? '<div class="dice-rules"><span>2–6 <b>×1</b></span><span>7–10 <b>×2</b></span><span>11–12 <b>×3</b></span></div>' : ''}
+        ${rally && !twisting ? '<div class="dice-rules"><span>2–6 <b>×1</b></span><span>7–10 <b>×2</b></span><span>11–12 <b>×3</b></span></div>' : ''}
+        ${twistTurnPanel(s, { host })}
         ${needsPath ? `<div class="board-path-picker"><h2>Choose your route</h2><p>Both lanes rejoin before the finish. Which will you take?</p>
           <div class="board-path-options">${boardPathChoices.map(option => `<button class="board-path-option ${option.id}" type="button" data-action="board-path" data-path="${option.id}"
           ${!canRoll ? 'disabled' : ''}><b>${option.name}</b><small>${option.detail}</small></button>`).join('')}</div></div>` : ''}
@@ -1588,10 +1607,10 @@ function render(s) {
     body = `${host ? '<div class="tv-round' + (showdown ? ' showdown-round' : '') + '">' : ''}<div class="game-panel question-panel ${revealed ? 'is-reveal' : ''}" data-question-version="${s.questionVersion ?? 0}">
       <div class="eyebrow round-kicker"><span>${knockout && s.playerCount > 1 ? (s.decider ? 'THE DECIDER' : `LEVEL ${s.level} OF 6 · QUESTION ${s.index + 1}`) : `${board ? 'TURN' : 'QUESTION'} ${s.index + 1} OF ${s.total}`}</span>
         <span>${escape(s.quizTitle || categoryName(question.category))}</span><span>${answerGuide(question.type)[0]}</span>${questionLevelBadge(question.difficulty)}</div>
-      ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${lifeInfo}
+      ${board || rally ? rollRecap(s) : ''}${board ? boardPrediction(s, host) : ''}${scoringLine}${twistQuestionBanner(s, { host })}${lifeInfo}
       ${ownTeam && s.playStyle === 'teams' ? `<p class="your-team" style="--team:${ownTeam.color}">Team ${escape(ownTeam.name)}${showdown ? ' · Captain ' + escape(ownTeam.captain) : ''}${showLiveScores ? ' · ' + ownTeam.score.toLocaleString() + (showdown ? (ownTeam.score === 1 ? ' round win' : ' round wins') : ' pts') : ''}</p>` : ''}
       <h2>${controllerOnly ? (revealed ? 'Answer revealed' : 'Look at the TV') : escape(s.question.prompt)}</h2>
-      ${!host && revealed && s.showdownRound ? `<p class="showdown-phone-verdict">${escape(showdownRoundCopy(s))}</p>` : ''}${playerFeedback}
+      ${!host && revealed && s.showdownRound ? `<p class="showdown-phone-verdict">${escape(showdownRoundCopy(s))}</p>` : ''}${playerFeedback}${twistPhoneOutcome(s)}
       ${timer && !host ? '<div class="time-track" aria-hidden="true"><div id="time-fill"></div></div>' : ''}
       ${promptHelp}
       ${isEstimateShow(s.mode) ? soCloseView(question,{draft,selection,revealed,host,disabled:eliminated || sending,closest:s.closest,guesses:s.estimateGuesses},escape) : special ? specialAnswer(question, { draft, selection, revealed, host, disabled: eliminated || sending, closest: s.closest }, escape) : `<div class="answers ${s.question.options.length === 2 ? 'binary-answers' : ''}">${s.question.options.map((option, index) => `<button style="--answer:${colors[index]};--share:${s.breakdown && s.answered ? s.breakdown[index] * 100 / s.answered : 0}%" class="answer ${selection === index ? 'selected' : ''} ${revealed && s.question.correct === index ? 'correct' : ''}"
@@ -3525,6 +3544,9 @@ document.addEventListener('click', async event => {
       await refresh();
     } else if (action === 'board-path') {
       await api('/' + current.code + '/board-path', { index: state.index, game: state.game, path: button.dataset.path });
+      await refresh();
+    } else if (action === 'dice-choice') {
+      await api('/' + current.code + '/dice-choice', { game: state.game, index: state.index, choice: button.dataset.choice });
       await refresh();
     } else if (action === 'roll') {
       await api('/' + current.code + '/roll', { index: state.index, game: state.game });

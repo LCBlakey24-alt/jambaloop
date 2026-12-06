@@ -128,7 +128,7 @@ try {
   const forkTime=await tv.locator('video').evaluate(v=>v.currentTime);
   await waitPicture(tv,'tracks',forkTime);
   await tv.locator('.guide-skip').click();
-  await tv.route('**/videos/classic.mp4',route=>route.fulfill({status:404,body:''}));
+  await tv.route('**/videos/classic.mp4*',route=>route.fulfill({status:404,body:''}));
   await tv.evaluate(async()=>{
     const {openFilmGuide}=await import('/game-film.js');
     window.filmEvents={music:[],fallback:0};
@@ -137,7 +137,7 @@ try {
   await tv.waitForFunction(()=>window.filmEvents.fallback===1);
   assert.equal(await tv.locator('.guide-cinema').count(),0);
   assert.deepEqual((await tv.evaluate(()=>window.filmEvents)).music,[true,false]);
-  await tv.unroute('**/videos/classic.mp4');
+  await tv.unroute('**/videos/classic.mp4*');
   await tvContext.close();
   console.log('PASS restricted pixel readback retains manual recovery; true media errors keep existing fallback');
 

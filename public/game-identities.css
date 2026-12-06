@@ -182,6 +182,11 @@ html body .tile-art[data-show] .tile-wordmark {
   letter-spacing:0; font-style:normal; color:var(--id-ink); text-align:center;
   background:none; transform:none; text-shadow:none;
 }
+/* ...and their display faces (faster loading, 6 December 2026). A shelf card beyond reach is fully faded, so its
+   wordmark keeps the house face and the browser does not download that game's font for the home screen. A card
+   takes its own face when it comes within reach, still faded at the back, so the face is ready by the time it
+   reaches the front. */
+html body .carousel-card[aria-hidden="true"] .tile-art[data-show] .tile-wordmark { font-family:var(--head),sans-serif !important; }
 html body .tile-art[data-show] .tile-wordmark > span:last-child {
   color:var(--id-accent); text-shadow:none; filter:none;
 }

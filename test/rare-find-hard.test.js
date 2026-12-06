@@ -25,8 +25,8 @@ test('Rare Find room scoring offers at least 20 Hard sets through the real selec
     played.add(prompt.id);
   }
   for (const id of newIds) assert.ok(played.has(id), id + ' is reachable at Hard');
-  assert.throws(() => selectRarePrompt(new Set(), 'panel', new Set(), 'hard'), RangeError,
-    'the measured panel edition is unchanged and still has no Hard sets');
+  // The measured panel gained its own Hard categories on 6 December 2026; room sets stay room-scored.
+  assert.ok(inQuestionBand(selectRarePrompt(new Set(), 'panel', new Set(), 'hard').difficulty, 'hard'));
 });
 
 test('every new Hard set is sourced, finite, alias-safe, rejects near misses and is not a duplicate', () => {

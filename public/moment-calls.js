@@ -155,10 +155,12 @@ export function momentFor(before, next) {
       return entered('rolling') && next.index % 2 === 0 ? ['wheel', 'spin', 300] : undefined;
     case 'dice': {
       if (!entered('question') || last) return undefined;
-      const multiplier = next.motion?.multiplier;
+      // Bank or ride (6 December 2026): a big roll is called for the riders; a low roll is now a bust for them,
+      // not "a quiet single", so the single calls are kept for the classic rules only.
+      const multiplier = next.motion?.multiplier ?? next.motion?.ride;
       if (multiplier === 3) return ['dice', 'triple', 500];
       if (multiplier === 2) return ['dice', 'double', 500];
-      return multiplier === 1 && next.index % 3 === 0 ? ['dice', 'single', 500] : undefined;
+      return next.motion?.multiplier === 1 && next.index % 3 === 0 ? ['dice', 'single', 500] : undefined;
     }
     case 'showdown': {
       // Team scores only move on screen at a checkpoint, so that is when to call them.

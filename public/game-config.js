@@ -36,9 +36,9 @@ export const isSpecialist = id => specialistCategories.includes(id);
 
 export const modes = [
   ['classic', 'Classic Quiz', 'Pick a topic and play straight through.', 'list-checks', '#f4a9c7'],
-  ['wheel', 'Spin the Wheel', 'Spin for a new category before each question.', 'disc-3', '#c6b1f4'],
+  ['wheel', 'Spin the Wheel', 'Spin for a topic and a twist: Double, Steal, Danger or Straight.', 'disc-3', '#c6b1f4'],
   ['board', 'Board Race', 'Roll 3D dice and race around the trivia board.', 'dice-5', '#a7dfc5'],
-  ['dice', 'Dice Rally', 'Roll two 3D dice to set the points multiplier.', 'dices', '#f6cc8b'],
+  ['dice', 'Dice Rally', 'Bank a safe ×1 or ride two 3D dice for double, treble or nothing.', 'dices', '#f6cc8b'],
   ['knockout', 'Knockout', 'Three lives, six levels that get harder. Last one standing wins.', 'heart', '#f0a8a9'],
   ['punchline', 'Punchline Party', 'Write a funny reply, then vote for your favourite.', 'message-circle', '#f6c9ac'],
   ['cards', 'Fill the Blank', 'Play a silly phrase from your private hand.', 'layers', '#c9dcf5'],

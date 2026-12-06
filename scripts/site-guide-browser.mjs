@@ -31,7 +31,7 @@ async function checkGameFilm(phone) {
       if (path.endsWith('.mp4')) movies.push(path);
       if (req.method()==='POST' && path.startsWith('/api/rooms')) rooms.push(path);
     });
-    if (phone) await page.route('**/videos/bank.mp4', route => route.abort());
+    if (phone) await page.route('**/videos/bank.mp4*', route => route.abort());
     await page.goto(site,{waitUntil:'domcontentloaded'});
     if (phone) {
       await page.locator('[data-action="phone-browse"]').tap();
@@ -71,8 +71,8 @@ async function checkGameFilm(phone) {
     const play=dialog.locator('.site-guide-play');
     await play.waitFor();
     assert.ok(await play.evaluate(el=>el===document.activeElement));
-    assert.equal(await player.getAttribute('poster'),'/videos/'+mode+'.jpg');
-    assert.equal(await player.locator('track[default]').getAttribute('src'),'/videos/'+mode+'.vtt');
+    assert.equal((await player.getAttribute('poster')).split('?')[0],'/videos/'+mode+'.jpg');
+    assert.equal((await player.locator('track[default]').getAttribute('src')).split('?')[0],'/videos/'+mode+'.vtt');
     assert.ok(await player.evaluate(el=>el.paused));
     assert.deepEqual(movies,[],'opening a game film waits for an explicit play');
     if(phone) {
@@ -125,8 +125,8 @@ try {
     const video = dialog.locator('video');
     await play.waitFor();
     assert.equal(await play.evaluate(el => el === document.activeElement), true);
-    assert.equal(await video.getAttribute('poster'), '/videos/welcome.jpg');
-    assert.equal(await video.locator('track[default]').getAttribute('src'), '/videos/welcome.vtt');
+    assert.equal((await video.getAttribute('poster')).split('?')[0], '/videos/welcome.jpg'); // versioned: ?v=<folder version>
+    assert.equal((await video.locator('track[default]').getAttribute('src')).split('?')[0], '/videos/welcome.vtt');
     assert.equal(await video.evaluate(el => el.paused), true);
     if (reducedMotion) {
       await dialog.locator('[data-film-still][data-scene]').waitFor();
@@ -160,7 +160,7 @@ try {
     console.log('PASS', name, 'homepage, captions, playback, remote/touch, focus and replay');
   }
   const page = await browser.newPage();
-  await page.route('**/videos/welcome.mp4', route => route.abort());
+  await page.route('**/videos/welcome.mp4*', route => route.abort());
   await page.goto(site + '/?guide=welcome');
   await page.locator('#dialog[open] .site-guide-play').click();
   await page.locator('.site-guide-steps[open]').waitFor();

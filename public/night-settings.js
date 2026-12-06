@@ -18,7 +18,7 @@ export const publicNightSettingFields = Object.freeze([
   'mode', 'theme', 'format', 'category', 'count', 'seconds', 'autoReveal', 'includeChristmas',
   'teamCount', 'boardLength', 'playStyle', 'privateQuestions', 'phoneView', 'difficulty',
   'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
-  'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'potatoRounds', 'potatoSeconds',
+  'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds',
 ]);

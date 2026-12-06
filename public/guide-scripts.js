@@ -63,14 +63,16 @@ export const gameGuides = {
     ["max", "Highest score wins. Pace breaks ties. Still level? A shared victory.", "win"],
     ["max", "Phones ready? First question.", "go"],
   ],
+  // The twist wheel (6 December 2026). The recording of the earlier guide is muted (public/outdated-recordings.js)
+  // until these lines are recorded; same eight lines, so each keeps its place.
   wheel: [
     ["poppy", "[excited] Roll up, roll up! This is Spin the Wheel.", "title"],
-    ["max", "[cheerfully] Before every single question, the big wheel spins and lands on a category.", "spin"],
-    ["poppy", "[playfully] It might be your best subject. It might be your worst. Nobody gets to choose.", "spin"],
+    ["max", "[cheerfully] Before every question, the big wheel lands on a topic and a twist for that question.", "spin"],
+    ["poppy", "[playfully] Double means every right answer scores twice the points. Straight means no twist at all.", "twists"],
+    ["max", "[mischievously] Steal! The fastest right answer also takes points from whoever is leading.", "steal"],
+    ["poppy", "[tense] Danger! A wrong answer loses points. Not sure? Leave it, because no answer costs nothing.", "danger"],
     ["max", "[conversational] The question comes up on the TV, and you tap your answer on your phone.", "answer"],
-    ["poppy", "Right answers score. If speed bonuses are on, faster answers can earn more.", "speed"],
-    ["max", "[mock serious] Then the wheel spins again. A whole new category, a whole new chance to look clever.", "spin"],
-    ["poppy", "[warmly] Highest score after the last spin wins the night.", "win"],
+    ["poppy", "[warmly] Highest score after the last spin wins. Prefer the old wheel? Classic rules are in the settings.", "win"],
     ["max", "[excited] Let's give it a spin!", "go"],
   ],
   board: [
@@ -84,14 +86,16 @@ export const gameGuides = {
     ["poppy", "First to the finish wins. If turns run out, position comes first.", "win"],
     ["poppy", "Ready to roll?", "go"],
   ],
+  // Bank or ride (6 December 2026). The recording of the earlier guide is muted (public/outdated-recordings.js)
+  // until these lines are recorded; same eight lines, so each keeps its place.
   dice: [
-    ['poppy', '[smoothly] Welcome to Dice Rally, where a little luck goes a long way.', 'title'],
-    ['max', '[cheerfully] Before each question, two dice are rolled up here on the TV.', 'dice'],
-    ['poppy', '[playfully] Add them up. Seven or more doubles the points, and eleven or twelve makes it triple.', 'multiplier'],
-    ['max', '[conversational] Then it is a normal question. Read it on the TV, tap your answer on your phone.', 'answer'],
-    ['poppy', '[cheerfully] Get it right and your points are multiplied. Get it wrong and the lucky roll is wasted.', 'speed'],
-    ['max', '[mock serious] So the big rolls are the ones to concentrate on. No pressure at all.', 'multiplier'],
-    ['poppy', '[warmly] Most points when the dice stop rolling wins.', 'win'],
+    ['poppy', '[smoothly] Welcome to Dice Rally, where you decide how lucky you feel.', 'title'],
+    ['max', '[cheerfully] Before each roll, choose on your phone: bank, or ride the dice. Nobody else sees your choice.', 'bankride'],
+    ['poppy', '[warmly] Bank is safe. Whatever the dice show, a right answer scores its normal points.', 'bankride'],
+    ['max', '[excited] Ride takes the roll. Seven to ten doubles your points, and eleven or twelve trebles them.', 'ride'],
+    ['poppy', '[playfully] But six or under is a bust. Riders score nothing on that question.', 'bust'],
+    ['max', '[conversational] Then read the question on the TV and tap your answer on your phone.', 'answer'],
+    ['poppy', '[mischievously] Leading? Maybe bank. Behind? Maybe ride. Most points at the end wins.', 'win'],
     ['max', '[excited] Let them roll!', 'go'],
   ],
   knockout: [

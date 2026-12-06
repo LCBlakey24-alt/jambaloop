@@ -9,6 +9,8 @@ import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
+import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
+import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
 import { answerValue, boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues, roundMultiplier } from './public/scoring.js';
 import { prepareNightPlaylist, prepareNightNext, publicNight } from './game-night-settings.js';
 import { recordNightResult as storeNightResult, publicNightResults } from './game-night-results.js';
@@ -36,6 +38,7 @@ import { replayTimeline } from './public/race-replay.js';
 import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
+import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
@@ -67,8 +70,18 @@ app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); nex
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
 app.use((req, res, next) => req.path === restorePath ? next() : gameJSON(req, res, next));
-app.use('/vendor', express.static(fileURLToPath(new URL('./node_modules/three/build/', import.meta.url))));
-app.use('/icons', express.static(fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url))));
+const vendorRoot = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
+const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url));
+// Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
+// (static-assets.js, faster loading 6 December 2026). Ahead of every static folder so their versioned replies
+// carry the long cache life; unversioned addresses are served as before.
+const staticAssets = createStaticAssets({
+  mounts: [{prefix: '/vendor', dir: vendorRoot}, {prefix: '/icons', dir: iconRoot}, {prefix: '/', dir: fileURLToPath(new URL('./public/', import.meta.url))}],
+  fontPreloads: ['/fonts/dmsans.woff2', '/fonts/spacegrotesk.woff2'],
+});
+app.use(staticAssets.middleware);
+app.use('/vendor', express.static(vendorRoot));
+app.use('/icons', express.static(iconRoot));
 // The service worker and app manifest are checked for updates on every visit, so an installed
 // Jambaloop never keeps an old copy of them.
 app.use(['/sw.js', '/manifest.webmanifest'], (_req, res, next) => {
@@ -141,6 +154,9 @@ function readSettings(body = {}) {
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
   const bluffDiscussion = body?.bluffDiscussion ?? false;
   if (mode === 'bluff' && typeof bluffDiscussion !== 'boolean') return;
+  // Spin the Wheel and Dice Rally play their twist unless the host asks for the earlier, classic rules.
+  const classicRules = body?.classicRules ?? false;
+  if (twistModes.includes(mode) && typeof classicRules !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
@@ -193,7 +209,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -232,6 +248,7 @@ function resetGame(room, settings) {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
     phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
     questions: settings.customQuiz ? prepareCustomQuiz(settings.customQuiz) : fixedQuestionModes.includes(settings.mode) ? roundQuestions(settings, room.seen) : [],
@@ -777,6 +794,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
       [...answers.values()].filter(entry => entry.option === option).length) : undefined,
     question: visible && question ? { ...publicQuestion, ...(question.type === 'estimate' && (!revealed || holdAnswer) ? { min: undefined, max: undefined } : {}), historyId:triviaFactId(question.prompt), basePoints: room.motion?.points ?? (question.type === 'estimate' && room.legacyScoring ? 1000 : room.scoring?.base), prompt: isHost || room.phoneView === 'full' ? publicQuestion.prompt : undefined, correct: revealed && !holdAnswer ? correct : undefined, source: revealed && !holdAnswer ? answerSourceFor(room.mode, question.prompt) : undefined } : undefined,
     marblePreview: room.marble ? true : undefined,
+    classicRules: twistModes.includes(room.mode) ? room.classicRules === true : undefined,
+    twist: waiting ? undefined : publicTwist(room, key, { isHost, hiddenScores }),
     qr: isHost ? qr : undefined, joinUrl: isHost ? joinUrl : undefined,
     joinOptions: isHost ? room.joinOptions : undefined };
   // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
@@ -1157,6 +1176,9 @@ function notifyPlayers(room, recipients) {
 }
 app.post('/api/rooms/:code/party', (req, res) => {
   if (!res.locals.member) return res.status(403).json({error: 'Join the room to continue.'});
+  // Every party answer is one line. A phone's Enter key puts a line break in the reply box, which the safety
+  // check below refuses as a control character, so line breaks and tabs become spaces first.
+  if (typeof req.body?.text === 'string') req.body.text = req.body.text.replace(/[\r\n\t]+/g, ' ');
   const issue = textSafetyIssue(req.body?.text, {family: !res.locals.room.afterDark});
   if (issue) return res.status(400).json({error: issue.message, code: issue.code});
   const [status, message] = submitParty(res.locals.room, res.locals.key, req.body, publish, notifyPlayers);
@@ -1346,6 +1368,10 @@ function reveal(room) {
     room.fifty = new Map();
     room.skipped = undefined;
   }
+  // The wheel's Danger twist: wrong answers lose points, before team averages are taken.
+  const twisting = usesTwists(room.mode, room.classicRules);
+  room.twistResult = undefined;
+  if (twisting && room.mode === 'wheel' && room.motion?.twist === 'danger') room.twistResult = scoreDanger(room, question, tallies);
   // Each team's average is over the members who were here during the question or answered (owner, 5 December
   // 2026): a member whose phone is away no longer pulls their team down. A team with nobody here scores 0.
   // Knockout teams keep the whole team: hearts decide that game, and a knocked-out member cannot answer at all.
@@ -1360,11 +1386,16 @@ function reveal(room) {
     const precision = room.mode === 'board' ? 100 : 1;
     for (const team of room.teams) {
       team.roundPoints = present[team.id] ? Math.round(precision * tallies[team.id] / present[team.id]) / precision : 0;
-      team.score = Math.round(precision * (team.score + team.roundPoints)) / precision;
+      // Never below zero: only the wheel's Danger twist takes points away.
+      team.score = Math.max(0, Math.round(precision * (team.score + team.roundPoints)) / precision);
       if (room.mode === 'board') { team.correct = (team.rights ?? 0) / team.size; team.pace = team.rights ? team.time / team.rights : Infinity; }
       else if (team.rights) team.pace = Math.round(team.time / team.rights);
     }
   }
+  // The wheel's Steal twist, once this question's points are in; Dice Rally records who rode for the TV.
+  if (twisting && room.mode === 'wheel' && room.motion?.twist === 'steal')
+    room.twistResult = scoreSteal(room, { compareTeams: compareTeams(room.mode, room.boardLength), comparePlayers, present });
+  if (twisting && room.mode === 'dice') room.twistResult = rideResult(room);
   const correct = question.type === 'estimate' ? question.correct
     : question.type === 'order' ? question.correct.map(index => question.options[index])
     : question.options[question.correct];
@@ -1512,6 +1543,9 @@ function readyTurn(room) {
   room.ends = 0;
   room.motion = null;
   room.predictions.clear();
+  // Dice Rally: a fresh, private bank-or-ride choice for every roll.
+  room.diceChoices = new Map();
+  room.twistResult = undefined;
   room.phase = 'ready';
   publish(room);
 }
@@ -1666,6 +1700,13 @@ app.post('/api/rooms/:code/board-power', (req, res) => {
   res.sendStatus(204);
 });
 
+// Tests only, never set in production: fixed dice ("3-4,6-6", one pair per question) and fixed wheel twists
+// ("double,steal", one per question), so the twist rules can be checked without chance.
+const testRolls = (process.env.TEST_DICE_ROLLS ?? '').split(',').filter(Boolean).map(pair => pair.split('-').map(Number));
+const testDice = index => testRolls.length ? testRolls[index % testRolls.length] : undefined;
+const testTwists = (process.env.TEST_WHEEL_TWISTS ?? '').split(',').filter(Boolean);
+const testTwist = index => testTwists.length ? testTwists[index % testTwists.length] : undefined;
+
 app.post('/api/rooms/:code/roll', (req, res) => {
   const { room, key } = res.locals;
   const activeTeam = room.mode === 'board' ? room.teams[room.index % room.teams.length] : undefined;
@@ -1680,9 +1721,10 @@ app.post('/api/rooms/:code/roll', (req, res) => {
     return res.status(409).json({error:'Choose the Power Lane or Question Trail before rolling.'});
   }
   if (room.mode === 'dice') {
-    const dice = [randomInt(1, 7), randomInt(1, 7)];
+    const dice = testDice(room.index) ?? [randomInt(1, 7), randomInt(1, 7)];
     const sum = dice[0] + dice[1];
-    room.motion = { dice, sum, multiplier: sum >= 11 ? 3 : sum >= 7 ? 2 : 1 };
+    // The twist: riders take the roll (6 or under scores nothing); everyone else banks ×1. Choices lock here.
+    room.motion = usesTwists(room.mode, room.classicRules) ? { dice, sum, ride: rideStake(sum) } : { dice, sum, multiplier: classicStake(sum) };
   } else if (activeTeam) {
     const die = randomInt(1, 7);
     const from = activeTeam.position;
@@ -1714,6 +1756,9 @@ app.post('/api/rooms/:code/roll', (req, res) => {
       const candidates = makeQuestions(room.motion.category, 15, room.seen, format,room.includeChristmas,'standard',room.questionDifficulty);
       const usable = candidates.length ? candidates : makeQuestions(room.motion.category,15,room.seen,room.format,room.includeChristmas,'standard',room.questionDifficulty);
       room.questions.push(usable.find(question => !recent.has(question.prompt)) ?? usable[0]);
+      // The same spin lands on this question's twist.
+      if (usesTwists(room.mode, room.classicRules)) room.motion.twist = testTwist(room.index)
+        ?? drawWheelTwist(room.twistBag ??= [], { index: room.index, questionType: room.questions.at(-1)?.type, pick: randomInt });
     }
   }
   room.phase = 'rolling';
@@ -1921,7 +1966,7 @@ app.post('/api/rooms/:code/answer', (req, res) => {
   if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
   if (!room.answers.has(key)) {
     const elapsed = Math.max(0, Date.now() - room.opened);
-    room.answers.set(key, { option, elapsed, points: answerValue(room, question, elapsed) });
+    room.answers.set(key, { option, elapsed, points: answerValue(room, question, elapsed, answerStake(room, key)) });
     publish(room, true);
     scheduleReveal(room);
   }
@@ -1958,6 +2003,24 @@ app.post('/api/rooms/:code/predict', (req, res) => {
   publish(room, true);
   for (const [client, clientKey] of room.clients) {
     if (clientKey === key) sendState(room, key, client);
+  }
+  res.sendStatus(204);
+});
+
+// Dice Rally: before the roll, each player privately banks a safe ×1 or rides the dice. A player may change
+// their mind until the roll; nobody else (the TV included) learns the choice until the question has closed.
+app.post('/api/rooms/:code/dice-choice', (req, res) => {
+  const { room, key } = res.locals;
+  const { game, index, choice } = req.body ?? {};
+  if (!room.players.has(key)) return res.status(403).json({ error: 'Join the room to choose.' });
+  if (room.mode !== 'dice' || !usesTwists(room.mode, room.classicRules)) return res.status(409).json({ error: 'This game has no bank-or-ride choice.' });
+  if (!diceChoiceIds.includes(choice)) return res.status(400).json({ error: 'Choose bank or ride.' });
+  if (room.phase !== 'ready' || game !== room.game || index !== room.index) return res.status(409).json({ error: 'The dice have already been rolled.' });
+  if (room.diceChoices.get(key) !== choice) {
+    room.diceChoices.set(key, choice);
+    // The TV and captain see the count; this phone alone sees its own choice.
+    publish(room, true);
+    for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
   }
   res.sendStatus(204);
 });

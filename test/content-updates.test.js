@@ -11,6 +11,8 @@ test('update labels distinguish factual-bank changes, creative editions and the 
   assert.equal(contentUpdatedLabel({mode:'tracks'}),'Cards updated 1 December 2026');
   assert.equal(contentUpdatedLabel({mode:'tracks',afterDark:true}),'Cards updated 1 December 2026');
   assert.equal(contentUpdatedLabel({mode:'brain'}),'Puzzles updated 30 November 2026');
+  assert.equal(contentUpdatedOn({mode:'bluff'}),'2026-12-06','the eighth Bluff batch');
+  assert.equal(contentUpdatedOn({mode:'bluff',afterDark:true}),'2026-11-30','After Hours Bluff prompts did not change');
   assert.equal(asksFacts('debate'),false);
   assert.equal(factsCheckedOn,'2026-11-27','a partial content release cannot advance the whole-bank review');
   const registered=new Set(modes.map(([id])=>id));

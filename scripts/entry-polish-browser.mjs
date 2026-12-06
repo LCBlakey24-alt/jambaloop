@@ -44,7 +44,7 @@ try {
   });
   let releaseApp;
   const appHeld = new Promise(resolve => { releaseApp = resolve; });
-  await tv.route('**/app.js', async route => { await appHeld; await route.continue(); });
+  await tv.route('**/app.js*', async route => { await appHeld; await route.continue(); });
   await tv.goto(site + '/?tv&intro=1', {waitUntil:'commit'});
   const intro = tv.locator('dialog.brand-intro[open]');
   await intro.waitFor();
@@ -63,7 +63,7 @@ try {
   }), 'the Skip control and its focus ring remain inside the 5% TV safe area');
   await intro.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
   const mark = intro.getByRole('img', {name:'Jambaloop'});
-  assert.equal(await mark.getAttribute('src'), '/branding/jambaloop-logo-white.webp', 'show the full official lockup');
+  assert.equal((await mark.getAttribute('src')).split('?')[0], '/branding/jambaloop-logo-white.webp', 'show the full official lockup');
   // Park the real opening on its title hold. Fast-forwarding every animation
   // would capture the final dissolve into the shelf.
   await intro.evaluate(panel => panel.getAnimations({subtree:true}).forEach(animation => {
@@ -106,12 +106,12 @@ try {
       }
     }, true);
   });
-  await missingMark.route('**/branding/jambaloop-logo-white.webp', route => route.abort());
+  await missingMark.route('**/branding/jambaloop-logo-white.webp*', route => route.abort());
   await missingMark.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
   await missingMark.waitForFunction(() => window.__failedMarkDismissed);
   await missingMark.locator('.carousel-card[aria-current="true"]').waitFor();
   const missingOpening = await pageOf(desktopContext);
-  await missingOpening.route('**/opening-entry.js', route => route.abort());
+  await missingOpening.route('**/opening-entry.js*', route => route.abort());
   await missingOpening.goto(site, {waitUntil:'domcontentloaded'});
   await missingOpening.locator('.carousel-card[aria-current="true"]').waitFor();
   assert.equal(await missingOpening.locator('.brand-intro').count(), 0, 'the app also boots if the optional opening module fails');

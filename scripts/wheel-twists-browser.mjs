@@ -1,0 +1,125 @@
+// Spin the Wheel's twists (6 December 2026), through a whole game in real browsers: a TV and three phones.
+// Start the server with TEST_WHEEL_TWISTS=double,straight,steal,danger,steal so every twist appears in five spins
+// (without it the draw is random and the per-twist checks below are skipped).
+// Checks: the TV lists the four twists before the spin; the captain spins without scrolling at 320×568, 390×844 and
+// 844×390; the landed twist appears on the TV and every phone (with no landing animation when motion is reduced);
+// Steal and Danger are explained on the TV after the reveal and never as a list on a phone; a phone's own outcome
+// line is its own (at most one phone is told it stole); no phone scrolls sideways. Screenshots in browser-screenshots/.
+// Run against a server: SITE=http://127.0.0.1:32032 CHROME_BIN=… node scripts/wheel-twists-browser.mjs
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const site = process.env.SITE || 'http://127.0.0.1:32032';
+const shots = 'browser-screenshots';
+const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const call = async (path, key, data) => {
+  const response = await fetch(site + '/api/rooms' + path, { method: data === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', ...(key && { 'x-game-key': key }) }, body: data === undefined ? undefined : JSON.stringify(data) });
+  assert.ok(response.ok, path + ' returned ' + response.status);
+  return response.status === 204 ? undefined : response.json();
+};
+async function screen(code, key, host, viewport, reducedMotion = 'no-preference') {
+  const context = await browser.newContext({ viewport, hasTouch: !host, isMobile: !host, reducedMotion });
+  await context.addInitScript(([code, key, host]) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host })); sessionStorage.setItem('jambaloop-welcomed', code); }, [code, key, host]);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await page.goto(site, { waitUntil: 'domcontentloaded' });
+  await page.locator('.game[data-phase="lobby"]').waitFor({ timeout: 15000 });
+  return Object.assign(page, { errors });
+}
+const settle = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+const noSideScroll = async (page, what) => assert.ok(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth + 1), what + ': no sideways scroll');
+// Screen entrances and the reveal's curtain finish before a screenshot (endless loops do not count).
+const calm = page => page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'
+  || animation.effect?.getComputedTiming().iterations === Infinity), null, { timeout: 10000 }).catch(() => {});
+const phase = (page, name) => page.locator(`.game[data-phase="${name}"]`).waitFor({ timeout: 15000 });
+const names = { double: /Double/, straight: /Straight/, steal: /Steal/, danger: /Danger/ };
+
+try {
+  await mkdir(shots, { recursive: true });
+  const { code, host } = await call('', undefined, { mode: 'wheel', category: 'mixed', count: 5, seconds: 0, format: 'choice' });
+  const keys = [];
+  for (const name of ['Ada', 'Bo', 'Cy']) keys.push((await call('/' + code + '/join', undefined, { name })).key);
+  const tv = await screen(code, host, true, { width: 1280, height: 720 });
+  const ada = await screen(code, keys[0], false, { width: 320, height: 568 });
+  const bo = await screen(code, keys[1], false, { width: 390, height: 844 }, 'reduce');
+  const cy = await screen(code, keys[2], false, { width: 844, height: 390 });
+  const phones = [ada, bo, cy];
+  let state = await call('/' + code, host);
+  assert.match(await tv.locator('.lobby').innerText(), /twist/i, 'the TV lobby names the twist rules');
+  await call('/' + code + '/advance', host, { game: state.game, phase: state.phase, index: state.index, lobbyVersion: state.lobbyVersion });
+  const seen = new Set();
+  for (let round = 0; ; round++) {
+    await Promise.all([tv, ...phones].map(page => phase(page, 'ready')));
+    // The TV teaches the four twists while the wheel waits; the phones keep one action (the captain's spin).
+    assert.equal(await tv.locator('.twist-legend li').count(), 4, 'the TV lists all four twists before the spin');
+    for (const page of phones) assert.equal(await page.locator('.twist-legend').count(), 0, 'phones stay on their one action');
+    const spin = ada.locator('[data-action="roll"]');
+    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 568, height: 320 }, { width: 320, height: 568 }]) {
+      await ada.setViewportSize(viewport); await settle(ada);
+      assert.ok(await spin.evaluate(button => {
+        const box = button.getBoundingClientRect();
+        return box.width >= 44 && box.height >= 44 && box.top >= 0 && box.bottom <= innerHeight + 1
+          && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), `the captain spins without scrolling at ${viewport.width}×${viewport.height}`);
+      await noSideScroll(ada, 'ready ' + viewport.width);
+    }
+    if (round === 0) { await calm(tv); await tv.screenshot({ path: `${shots}/wheel-twists-tv-legend-1280.png` }); }
+    // Bo prefers reduced motion: the twist card is there at once, with no landing animation.
+    const reduced = bo.waitForFunction(() => {
+      const card = document.querySelector('.twist-card.is-landing');
+      return card && getComputedStyle(card).animationName;
+    }, null, { timeout: 15000 }).then(result => result.jsonValue());
+    const landing = tv.waitForFunction(() => document.querySelector('.twist-card.is-landing') !== null, null, { timeout: 15000 });
+    await spin.tap();
+    assert.equal(await reduced, 'none', 'no landing animation when motion is reduced');
+    await landing;
+    await Promise.all([tv, ...phones].map(page => phase(page, 'question')));
+    state = await call('/' + code, host);
+    const twist = state.twist?.twist;
+    assert.ok(names[twist], 'the server chose a twist: ' + twist);
+    const firstOfKind = !seen.has(twist);
+    seen.add(twist);
+    for (const page of [tv, ...phones]) assert.match(await page.locator('.twist-card').innerText(), names[twist], 'every screen shows the landed twist');
+    if (twist === 'danger') assert.match(await ada.locator('.twist-card').innerText(), /wrong answer costs/i);
+    if (round === 0) { await ada.screenshot({ path: `${shots}/wheel-twists-captain-question-320.png` }); await cy.screenshot({ path: `${shots}/wheel-twists-question-landscape-844.png` }); }
+    // Different answers in a fixed order, so a Steal has a fastest right answer most of the time.
+    for (const [index, page] of phones.entries()) {
+      const buttons = page.locator('.answers button:not([disabled])');
+      await buttons.nth(Math.min(index, await buttons.count() - 1)).tap();
+      await page.locator('.answers button[disabled], .answers [aria-pressed="true"], .answer-locked, .player-feedback').first().waitFor({ timeout: 5000 }).catch(() => {});
+    }
+    for (const page of phones) await noSideScroll(page, 'question');
+    state = await call('/' + code, host);
+    if (state.phase === 'question') await tv.locator('[data-action="advance"]').click();
+    await Promise.all([tv, ...phones].map(page => phase(page, 'reveal')));
+    for (const page of phones) assert.equal(await page.locator('.twist-hud').count(), 0, 'the twist summary stays on the TV');
+    if (twist === 'steal' || twist === 'danger') {
+      await tv.locator('.twist-hud').waitFor();
+      assert.match(await tv.locator('.twist-hud').innerText(), twist === 'steal' ? /STEAL/ : /DANGER/);
+      const stole = (await Promise.all(phones.map(page => page.locator('.twist-outcome.is-good').count()))).reduce((a, b) => a + b, 0);
+      assert.ok(stole <= 1, 'at most one phone is told it stole');
+      await calm(tv);
+      if (twist === 'steal' && firstOfKind) await tv.screenshot({ path: `${shots}/wheel-twists-tv-steal-1280.png` });
+      if (twist === 'danger') { await tv.screenshot({ path: `${shots}/wheel-twists-tv-danger-1280.png` }); await bo.screenshot({ path: `${shots}/wheel-twists-phone-danger-390.png` }); }
+    } else {
+      assert.equal(await tv.locator('.twist-hud').count(), 0, 'Double and Straight need no summary');
+      for (const page of phones) assert.equal(await page.locator('.twist-outcome').count(), 0);
+    }
+    state = await call('/' + code, host);
+    if (state.lastTurn) break;
+    await tv.locator('[data-action="advance"]').click();
+    if ((await call('/' + code, host)).phase === 'score-break') await tv.locator('[data-action="advance"]').click();
+  }
+  if (process.env.TEST_WHEEL_TWISTS) assert.equal(seen.size, 4, 'all four twists appeared: ' + [...seen]);
+  await tv.setViewportSize({ width: 1920, height: 1080 });
+  await tv.locator('[data-action="advance"]').click();
+  await Promise.all([tv, ada].map(page => phase(page, 'finished')));
+  await tv.screenshot({ path: `${shots}/wheel-twists-tv-finished-1920.png` });
+  for (const page of [tv, ...phones]) assert.deepEqual(page.errors, [], 'no page errors');
+  console.log(`Spin the Wheel twists: five spins (${[...seen].join(', ')}); the TV teaches and explains them, every phone sees the landed twist, and the captain's spin fits on every phone size.`);
+} finally {
+  await browser.close();
+}

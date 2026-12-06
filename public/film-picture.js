@@ -1,4 +1,5 @@
 import {filmPictures} from './film-picture-manifest.js';
+import { assetUrl } from './asset-url.js';
 
 const controllers = new WeakMap();
 
@@ -129,7 +130,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
     loading.decoding = 'async';
     loading.onload = () => {
       if (!active || !illustrated || token !== imageToken) return;
-      image.src = wanted;
+      image.src = assetUrl(wanted);
       image.dataset.scene = wanted;
       loading = undefined;
     };
@@ -139,7 +140,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
       // The poster keeps the game visible while its exact captions continue.
       status.textContent = 'Illustrated guide · narration and captions continue.';
     };
-    loading.src = wanted;
+    loading.src = assetUrl(wanted);
   }
   function followCaption() {
     if (!active || !illustrated) return;
@@ -174,7 +175,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
       formerTrackMode = track?.mode;
       if (track) track.mode = 'hidden';
       // One currently displayed image and one pending replacement at most.
-      image.src = video.poster || `/videos/${player.dataset.film}.jpg`;
+      image.src = video.poster || assetUrl(`/videos/${player.dataset.film}.jpg`);
       requested = '';
       status.textContent = automatic ? 'Showing the illustrated guide. Narration continues.' : 'Illustrated guide · narration and captions continue.';
     } else {

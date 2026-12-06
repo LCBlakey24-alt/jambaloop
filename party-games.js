@@ -10,6 +10,7 @@ import {bluffV4} from './creative-expansion-v4.js';
 import {bluffV5} from './creative-expansion-v5.js';
 import {bluffV6} from './bluff-prompts-v6.js';
 import {bluffV7} from './bluff-prompts-v7.js';
+import {bluffV8} from './bluff-prompts-v8.js';
 import {familyReplayBluffs} from './family-replay-expansion.js';
 import {familyDepthBluffs} from './family-depth-2026-12-01.js';
 import {questionHistoryId} from './public/question-history.js';
@@ -67,6 +68,7 @@ const prompts = Object.freeze([
   ...bluffV7,
   ...familyReplayBluffs,
   ...familyDepthBluffs,
+  ...bluffV8,
 ]);
 export {prompts as familyBluffPrompts};
 export const bluffPromptCount = prompts.length;
@@ -78,6 +80,19 @@ const BLUFF_UNMASK_MS = process.env.BLUFF_UNMASK_MS === undefined ? 5000 : Math.
 export const bluffScores = Object.freeze({ spotted: 100, escaped: 100, fooled: 50, fooledCap: 150 });
 
 const random = list => list[randomInt(list.length)];
+
+/**
+ * Spot the Bluff replies are tidied the same way for everyone before they go on the TV, so how somebody types
+ * (a capital letter, a closing full stop, double spaces, a pasted invisible character) never marks out a writer.
+ * The words are kept: only the first letter is raised (not in a first word like "iPhone"), and one closing full
+ * stop is dropped ("..." stays).
+ */
+export function bluffReply(text) {
+  if (typeof text !== 'string') return '';
+  const tidy = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\s+/g, ' ').trim().replace(/(?<!\.)\.$/u, '').trimEnd();
+  // A first word that already has a capital inside it ("iPhone", "eBay") is a name: leave it as typed.
+  return tidy.replace(/^\p{Ll}(?=[^\s\p{Lu}]*(?:\s|$))/u, letter => letter.toLocaleUpperCase('en-GB'));
+}
 
 function potatoQuestion(room) {
   if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', 600, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
@@ -172,8 +187,11 @@ function advanceBluff(room,publish) {
   }else if(room.phase==='bluff-discuss'){
     room.phase='party-vote';
   }else if(room.phase==='party-vote'){
+    // The bluffer votes too, so the room cannot tell who has not voted, but that ballot is cover: it is not
+    // counted. Otherwise the bluffer could tie the vote on someone else and escape when most of the room
+    // spotted them (playthrough, 6 December 2026: 4 of 7 voters right, bluffer escaped with the maximum).
     const totals=new Map();
-    for(const vote of party.votes.values())totals.set(vote,(totals.get(vote)??0)+1);
+    for(const [key,vote] of party.votes)if(key!==party.liar)totals.set(vote,(totals.get(vote)??0)+1);
     const liarId=room.players.get(party.liar).id;
     const liarVotes=totals.get(liarId)??0;
     party.caught=liarVotes>0&&[...totals].every(([id,count])=>id===liarId||count<liarVotes);
@@ -185,7 +203,7 @@ function advanceBluff(room,publish) {
       party.earned.set(key,bluffScores.spotted);
       party.correctVotes++;
     }
-    party.escaped=!party.caught&&party.votes.size>0&&party.replies.has(party.liar);
+    party.escaped=!party.caught&&totals.size>0&&party.replies.has(party.liar);
     // The bluffer scores for every player they fooled, and a bonus for getting away with it.
     party.fooled=party.replies.has(party.liar)?[...party.votes].filter(([key,vote])=>key!==party.liar&&vote!==liarId).length:0;
     const bluffPoints=Math.min(party.fooled*bluffScores.fooled,bluffScores.fooledCap)+(party.escaped?bluffScores.escaped:0);
@@ -240,10 +258,12 @@ export function startParty(room, publish) {
   startPotato(room, publish);
 }
 
-// Random among the least-used connected seats. Rejoining preserves a player's turn count.
-function nextHolder(keys, counts) {
+// Random among the least-used connected seats. Rejoining preserves a player's turn count. `avoid` (the player just
+// caught) is passed over when someone else is equally due, so nobody is caught and then handed the next potato.
+function nextHolder(keys, counts, avoid) {
   const minimum = Math.min(...keys.map(key => counts.get(key) ?? 0));
-  const holder = random(keys.filter(key => (counts.get(key) ?? 0) === minimum));
+  const due = keys.filter(key => (counts.get(key) ?? 0) === minimum);
+  const holder = random(due.length > 1 ? due.filter(key => key !== avoid) : due);
   counts.set(holder, minimum + 1);
   return holder;
 }
@@ -251,7 +271,8 @@ function nextHolder(keys, counts) {
 function startPotato(room, publish) {
   room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
-  party.holder = nextHolder(connectedPlayers(room), party.starts);
+  // Before the first potato there is no holder yet; after it, `holder` is still whoever held it at the end.
+  party.holder = nextHolder(connectedPlayers(room), party.starts, party.holder);
   party.turns.set(party.holder, (party.turns.get(party.holder) ?? 0) + 1);
   party.passes = 0;
   party.last = undefined;
@@ -384,7 +405,7 @@ export function submitParty(room, key, data, publish, notify) {
   const party = room.party;
   if (room.mode === 'bluff' && data.index !== room.index) return [409, 'This Bluff round has moved on.'];
   if (room.phase === 'party-write' && data.action === 'write') {
-    const reply = typeof data.text === 'string' ? data.text.trim() : '';
+    const reply = bluffReply(data.text);
     if (!reply || reply.length > 100) return [400, 'Enter a reply of 1 to 100 characters.'];
     if (!party.replies.has(key)) party.replies.set(key, reply);
     if (!advancePartyWhenReady(room, publish)) publish(room, true);

@@ -78,6 +78,8 @@ on:
       - 'public/phone-home.js'
       - 'public/room-session.js'
       - 'public/captain-controls.js'
+      - 'public/view-loader.js'
+      - 'scripts/lazy-views-browser.mjs'
       - 'public/party-views.js'
       - 'public/punchline-show*'
       - 'social-games.js'
@@ -284,7 +286,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide lazy-views
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -3,6 +3,9 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import test from 'node:test';
 import {partyView} from '../public/party-views.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const phone = state => partyView(state, {host: false, canControl: state.isCaptain, escape, icons: () => '', reply: ''});

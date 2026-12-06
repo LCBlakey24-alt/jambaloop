@@ -13,6 +13,9 @@ import { cardTableView } from '../public/card-table-view.js';
 import { partySettings } from '../public/game-night.js';
 import { cardTableModes, partyModes, questionCounts, minimumPlayers } from '../public/game-config.js';
 import { captainMayMove, onlyTvMovesOn, tvOnlyStepList, tvStepNote, tvStepWithFallback } from '../public/captain-controls.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 // As public/app.js: a playing captain has no button at a step held for the TV while the TV is there.

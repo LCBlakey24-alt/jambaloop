@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { partyView } from '../public/party-views.js';
 import { bluffView } from '../public/bluff-view.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'

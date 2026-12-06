@@ -7,6 +7,9 @@ import { stopDeadline } from '../room-clock.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
 import { partyView } from '../public/party-views.js';
 import { potatoStanding, standingLine } from '../public/potato-stage.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const quiet = () => {};
 const escape = value => String(value).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[x]));

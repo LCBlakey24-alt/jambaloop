@@ -22,8 +22,16 @@ import { duoRecordings } from './duo-recordings.js';
  * recording mentions Danger; the moment calls that would be untrue after a pass are not played on those rounds
  * (reactionFor in public/show-moments.js). No new audio was recorded.
  */
-export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice']));
-export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice']));
+/**
+ * Marble Race became gravity only on 6 December 2026 (docs/MARBLE_RACE_GRAVITY_REDESIGN_2026-12-06.md): no
+ * boosts, jumps or gold gates. The film (public/videos/marble.mp4) and its narration (public/audio/duo/
+ * guide-marble.mp3, cues in scripts/show-films/marble-audio-source.json) say "three boosts", "three jumps" and
+ * "gold track markings", so both are withdrawn and How to play opens the written guide. Cues 4, 5 and 6 are
+ * untrue; cue 3 and the course pictures (old long road, boost pedals) also need remaking. Nothing was recorded:
+ * voice credits are out until 26 December.
+ */
+export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice', 'guide-marble']));
+export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice', 'marble']));
 
 /**
  * What a withdrawn film says, and when, so its captions can still be checked against its own soundtrack (the

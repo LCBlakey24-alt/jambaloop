@@ -336,31 +336,33 @@ try {
   assert.equal((await fetch(roomPath+'/marble/pick',{method:'POST',headers:{'content-type':'application/json','x-game-key':other.key},
     body:JSON.stringify({heat:1,id:7})})).status,200);
   await raceTV.locator('#start').click();
-  await driver.locator('#boost').tap();
-  await driver.waitForFunction(() => document.querySelector('#boost span')?.textContent === '2');
+  // Gravity edition (6 December 2026): the racing phone only watches its marble.
+  await driver.locator('#phone-lane:not([hidden])').waitFor();
+  assert.equal(await driver.locator('#boost, #jump, #phone-lane button').count(),0,'no race buttons');
+  const beforeRestart = await (await fetch(roomPath+'/marble',{headers:{'x-game-key':session.key}})).json();
   assert.equal(await driver.evaluate(() => sessionStorage.getItem('jambaloop-room-keep')),null);
   const recovered = raceTV.waitForResponse(response => response.url().endsWith('/api/rooms/restore') && response.status()===201);
   await stop(server);
   server = await startServer('bbbbbbbbbbbb');
   await recovered;
-  await driver.locator('#jump:enabled').tap();
-  await driver.waitForFunction(() => document.querySelector('#jump span')?.textContent === '2');
+  await driver.locator('#phone-lane:not([hidden])').waitFor();
+  await driver.waitForFunction(() => document.getElementById('place')?.textContent.trim());
   const readRace = async key => (await fetch(roomPath+'/marble',{headers:{'x-game-key':key}})).json();
   const recoveredRace = await readRace(session.key);
   assert.equal(recoveredRace.clockVersion > 0,true);
   assert.equal(recoveredRace.own,1);
   assert.equal(recoveredRace.heat,1);
   assert.deepEqual(recoveredRace.picks,[{id:1,player:'Sky'},{id:7,player:'Ash'}]);
-  const row = recoveredRace.racers.find(r=>r.id===1);
-  assert.equal(row.boostsLeft,2);
-  assert.equal(row.jumpsLeft,2);
+  assert.equal(recoveredRace.phase,'racing');
+  assert.ok(recoveredRace.elapsed >= beforeRestart.elapsed,'the restored heat carries on from the copy, not from zero');
+  assert.ok(recoveredRace.racers.some(r=>r.id===1));
   await raceTV.waitForFunction(code => document.getElementById('code')?.textContent===code &&
     document.querySelector('main')?.dataset.phase==='racing' && !document.getElementById('notice')?.textContent, raceHost.code);
   assert.equal((await readRace(other.key)).own,7);
   await raceTV.screenshot({path:'browser-screenshots/marble-restore-tv.png'});
   await driver.screenshot({path:'browser-screenshots/marble-restore-phone.png'});
   assert.deepEqual(errors,[]);
-  console.log('PASS: an open marble TV recovered its running heat after restart; phones kept their marbles and could spend their remaining charges.');
+  console.log('PASS: an open marble TV recovered its running heat after restart; phones kept their marbles and kept watching the same heat.');
   await raceTV.context().close();
   await driver.context().close();
 

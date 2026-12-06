@@ -10,7 +10,8 @@ const newIds = new Set(rareDataDecember06.map(row => row.id));
 // The second 6 December pass. Floors stop this file shrinking; the whole-bank floor lives
 // in rare-find-depth.test.js.
 test('the second 6 December pass adds sets to every band', () => {
-  const floors = {easy: 6, medium: 12, hard: 12};
+  assert.ok(rareDataDecember06.length >= 86, `${rareDataDecember06.length} second-pass sets`);
+  const floors = {easy: 25, medium: 29, hard: 32};
   for (const [band, floor] of Object.entries(floors)) {
     const added = rareDataDecember06.filter(row => inQuestionBand(row.difficulty, band));
     assert.ok(added.length >= floor, `${band} gained ${added.length}`);

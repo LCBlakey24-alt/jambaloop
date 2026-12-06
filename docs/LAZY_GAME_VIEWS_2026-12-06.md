@@ -116,7 +116,8 @@ fetched is handled by the page's retry message above; the offline page is unchan
   Start draws it with no holding frame; a phone opening Bloodmoon with its view blocked sees Try again (focused, no game
   data, fits 390 px) and Try again draws the game; a blocked Shade view is fetched again when the browser comes back
   online; a slow Punchline view shows the holding frame, then the game with the unfinished reply kept.
-- `npm test`: all pass. Browser suites run: listed in the final commit and the report.
+- Browser suites, all passing locally (Chromium 158): `launcher`, `tv-all-modes`, `phone-home`, `install-app`, `short-phone`, `fire-tv`, `room-restore`, `bank-restore`, `card-table`, `relic-riot`, `stuck-rooms`, `typing-while-others-reply`, `wheel-twists` (fixed twists), `dice-ride`, `screen-phases`, `screen-phases-party`, `bank`, `bluff`, `punchline-show`, `bloodmoon`, `shade`, `grid-gambit`, `fork`, `race-powers`, `sketch`, `game-night` and the new `lazy-views` (added to the Controllers group in `.github/workflows/launcher-browser.yml`). Two failed once and passed on rerun with no change: `screen-phases` (a knockout reveal 20 px cut at 1920, a mode with no lazy view) and `fork` (the script reads the room straight after a tap, before the card request lands).
+- `npm test`: 1,513 tests, all pass.
 
 ## Risks
 

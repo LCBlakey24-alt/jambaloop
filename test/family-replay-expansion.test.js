@@ -143,7 +143,8 @@ test('new Don’t Look clues fit their decks, phone length limit and actions-onl
   const words = Object.values(lookDecks).flat();
   assert.ok(words.length >= 300);
   distinct(words, 'All Don’t Look clues');
-  assert.deepEqual(Object.keys(additions.familyReplayLookDecks).sort(), Object.keys(lookDecks).sort());
+  // Every older deck received family additions; the 6 December 2026 decks arrive complete on their own.
+  for (const deck of Object.keys(additions.familyReplayLookDecks)) assert.ok(lookDecks[deck], deck);
   for (const [deck, fresh] of Object.entries(additions.familyReplayLookDecks)) {
     assert.ok(lookDecks[deck].length >= 36, deck);
     for (const word of fresh) {

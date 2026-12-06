@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { partyView } from '../public/party-views.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const app = read('public/app.js');

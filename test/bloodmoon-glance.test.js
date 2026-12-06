@@ -8,6 +8,9 @@ import { readFileSync } from 'node:fs';
 import { ABSTAIN, advanceBloodmoon, publicBloodmoon, startBloodmoon, submitBloodmoon } from '../bloodmoon.js';
 import { bloodmoonView } from '../public/bloodmoon-view.js';
 import { partyView } from '../public/party-views.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');

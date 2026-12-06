@@ -10,9 +10,7 @@ import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
-import { handleGridGambitTopic } from './grid-gambit-view.js';
-import { bankView, animateBankChange } from './bank-view.js';
-import {cardTableView, cardTableRoundLabel, animateCardTableChange} from './card-table-view.js';
+import { gameViews, holdingView } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -25,8 +23,6 @@ import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
 import { animatePotato, potatoHeat } from './potato-stage.js';
-import { quizRaceView, updateRacePowers } from './quiz-race-view.js';
-import { mountQuizRaceTrack } from './quiz-race-track.js';
 import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
@@ -56,7 +52,6 @@ import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, clo
 import { openWelcome } from './welcome-show.js';
 import { bindSiteGuide, siteGuideView } from './site-guide.js';
 import { openGuide } from './guide-show.js';
-import { shadeLens } from './shade-view.js';
 import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
@@ -87,6 +82,20 @@ import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
+// Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
+// they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
+const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
+const bankView = viewCall('bank-view', 'bankView');
+const cardTableView = viewCall('card-table-view', 'cardTableView');
+const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
+const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
+const shadeLens = viewCall('shade-view', 'shadeLens');
+/** Effects that also run when the game is not on screen: nothing to do until its module is here. */
+const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
+const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
+const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
+const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
+const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and uses the same protected photos.
@@ -222,6 +231,8 @@ let boardModule;
 let renderedPhase;
 let renderedBank;
 let renderedCardTable;
+/** True while the screen shows the holding frame for a game whose view code is still on its way (renderHolding). */
+let holdingShown = false;
 let lastSoCloseCue;
 let lastSoCloseRound;
 const soCloseRuler = createRulerMotion({
@@ -416,6 +427,7 @@ function renderHome() {
   renderedPhase = undefined;
   renderedBank = undefined;
   renderedCardTable = undefined;
+  holdingShown = false;
   tableSelection = undefined;
   lastSoCloseCue = undefined;
   announcement.textContent = '';
@@ -1443,9 +1455,51 @@ function celebrateMoment(s, host, enter, result, held = 0) {
   }
 }
 
+/** The game whose own view code this state draws with: none in the lobby or while waiting for the next game. */
+const viewModeFor = s => ['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode;
+/**
+ * The neutral frame shown until a game's view code arrives (or after it failed to): the game's name, Home and the
+ * connection strip, and nothing from the room's state. Nothing here counts as a rendered phase, so the game's first
+ * real frame enters exactly as it would have without the wait: same title sting, entrance and focus.
+ */
+function renderHolding(s) {
+  const { host } = session;
+  const failed = gameViews.status(s.mode) === 'failed';
+  const hadFocus = app.contains(document.activeElement) || document.activeElement === document.body;
+  holdingShown = true;
+  setTheme(s.theme);
+  const mode = modes.find(([id]) => id === s.mode);
+  app.innerHTML = `<section class="game view-holding" data-holding-for="${host ? 'tv' : 'phone'}" data-phase="loading" data-mode="${escape(s.mode)}" aria-busy="${!failed}" style="${modeVariables(s.mode)}">
+    <div class="game-top"><div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode?.[3] ?? 'play')}</span>
+      <div><div class="screen-mode-title">${escape(modeName(s.mode))}</div><div class="screen-status"><span class="phase-caption">${failed ? 'Not loaded' : 'Loading'}</span></div></div></div>
+      <div class="game-controls"><button class="button outline small" data-action="leave" aria-label="Home">${host ? icons('house', 'host-compact-icon') : ''}<span>Home</span></button></div></div>
+    <div class="connection-strip" id="reconnect-status" role="status" ${reconnecting ? '' : 'hidden'}>${connectionMessage(navigator.onLine)}</div>
+    ${holdingView({ name: modeName(s.mode), failed, escape })}<p class="error" id="game-error" role="alert"></p></section>`;
+  if (failed && hadFocus) app.querySelector('[data-action="view-retry"]')?.focus({ preventScroll: true });
+}
+
+// A game's view code has arrived (or failed): draw the latest state in place of the holding frame.
+gameViews.onChange(() => { if (holdingShown && session && state) render(state); });
+
+/** Imports a failed game view again and shows the holding frame meanwhile. */
+function retryGameView() {
+  if (!state) return;
+  gameViews.retry(state.mode).catch(() => {});
+  if (holdingShown) render(state);
+}
+
+/** Starts fetching a game's view before it is needed: the game picked in the lobby, and the next one in a playlist. */
+function prefetchGameViews(s) {
+  if (s.phase === 'lobby' && !s.picker) gameViews.prefetch(s.mode);
+  if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
+}
+
 function render(s) {
   // Every view can put a face beside a name: the room's roster, or the leaderboard where there is no roster.
   setRoster(s.roster ?? s.players);
+  const viewMode = viewModeFor(s);
+  if (viewMode && !gameViews.need(viewMode)) return renderHolding(s);
+  holdingShown = false;
   const { host } = session;
   const showLiveScores = showsScoresEachQuestion(s);
   const won = s.answerCorrect ?? Boolean(s.earned);
@@ -2083,6 +2137,7 @@ function receive(next, current) {
   if (next.mode === 'debate' && next.phase.startsWith('debate-') && next.party?.historyId !== state?.party?.historyId)
     rememberQuestion(next.party?.historyId);
   state = next;
+  prefetchGameViews(next);
   readQuestion(next);
   // Store only opaque question IDs, never answer keys or other players' data.
   rememberQuestion(next.question?.historyId);
@@ -3367,6 +3422,8 @@ document.addEventListener('click', async event => {
     }, onChange:() => session === current ? refresh() : undefined});
   }
   if (action === 'install-app') return promptInstall();
+  if (action === 'view-retry') return retryGameView();
+  if (action === 'view-reload') return location.reload();
   // A player leaving mid-game is asked first: the Home button sits beside the timer.
   if (action === 'leave') {
     if (session && !session.host && state && !['lobby', 'finished', 'waiting'].includes(state.phase) && !confirm('Leave this game? You can join again with the room code.')) return;
@@ -3794,6 +3851,8 @@ function reconnectNow() {
   refresh();
 }
 window.addEventListener('online', reconnectNow);
+// Offline mid-game: a game view that failed to load is fetched again as soon as the connection is back.
+window.addEventListener('online', () => { if (holdingShown && state && gameViews.status(state.mode) === 'failed') retryGameView(); });
 window.addEventListener('offline', () => {
   if (session) setConnectionStatus(true);
 });

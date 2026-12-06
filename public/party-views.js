@@ -1,24 +1,30 @@
 import { questionLevelBadge } from './question-level.js';
-import {gridGambitView} from './grid-gambit-view.js';
-import {moreLessView} from './more-less-view.js';
-import {debateView} from './debate-view.js';
 import { potatoCircleView, potatoArt, potatoStanding, standingLine } from './potato-stage.js';
 import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
-import {forkView} from './fork-view.js';
-import {samePageView} from './same-page-view.js';
-import {spotlightView} from './spotlight-view.js';
-import {brainLadderView} from './brain-ladder-view.js';
-import {topAnswersView} from './top-answers-view.js';
-import {rareFindView} from './rare-find-view.js';
-import {bluffView} from './bluff-view.js';
-import {sketchView} from './sketch-view.js';
-import {bloodmoonView} from './bloodmoon-view.js';
-import {catchUpView} from './catch-up-view.js';
-import {shadeView} from './shade-view.js';
-import {dontLookView} from './dont-look-view.js';
-import {punchlinePresentationToggle, punchlineRoundView} from './punchline-show.js';
+import { gameViews, holdingView } from './view-loader.js';
+
+// Each game's own view arrives only when that game is on screen (public/view-loader.js). The screen asks
+// `gameViews.need(mode)` before drawing, so by the time these run their module is here.
+const lazy = (key, name) => (...args) => gameViews.module(key)[name](...args);
+const gridGambitView = lazy('grid-gambit-view', 'gridGambitView');
+const moreLessView = lazy('more-less-view', 'moreLessView');
+const debateView = lazy('debate-view', 'debateView');
+const forkView = lazy('fork-view', 'forkView');
+const samePageView = lazy('same-page-view', 'samePageView');
+const spotlightView = lazy('spotlight-view', 'spotlightView');
+const brainLadderView = lazy('brain-ladder-view', 'brainLadderView');
+const topAnswersView = lazy('top-answers-view', 'topAnswersView');
+const rareFindView = lazy('rare-find-view', 'rareFindView');
+const bluffView = lazy('bluff-view', 'bluffView');
+const sketchView = lazy('sketch-view', 'sketchView');
+const bloodmoonView = lazy('bloodmoon-view', 'bloodmoonView');
+const catchUpView = lazy('catch-up-view', 'catchUpView');
+const shadeView = lazy('shade-view', 'shadeView');
+const dontLookView = lazy('dont-look-view', 'dontLookView');
+const punchlinePresentationToggle = lazy('punchline-show', 'punchlinePresentationToggle');
+const punchlineRoundView = lazy('punchline-show', 'punchlineRoundView');
 /** How many pictures across a wall of this many players should be. */
 export const wallColumns = count => count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : count <= 25 ? 5 : count <= 36 ? 6 : 8;
 
@@ -42,6 +48,9 @@ export function avatarView(player, escape) {
 }
 
 export function partyView(state, { host, canControl, escape, reply, icons, pauseButton = '' }) {
+  // Not yet here (the screen normally waits for it first): a neutral frame, never a half-drawn game.
+  if (!gameViews.need(state.mode)) return holdingView({ name: modes.find(([id]) => id === state.mode)?.[1],
+    failed: gameViews.status(state.mode) === 'failed', escape });
   if (state.mode === 'gridgambit') return gridGambitView(state,{host,canControl,escape,icons});
   if(state.mode==='moreless')return moreLessView(state,{host,canControl,escape,icons});
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});

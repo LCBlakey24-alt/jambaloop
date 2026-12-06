@@ -7,10 +7,11 @@ import {inQuestionBand} from '../public/play-controls.js';
 const answerKey = answers => [...answers].map(normaliseRare).sort().join('|');
 const newIds = new Set(rareDepthDecember06.map(row => row.id));
 
-// 78 room sets before 6 December 2026, 114 after. These floors stop the bank shrinking.
+// 78 room sets before 6 December 2026, 114 after the first pass and 200 after the second
+// (rare-find-data-2026-12-06.js). These floors stop the bank shrinking.
 test('the room bank keeps its size and a spread across every band', () => {
-  assert.ok(rareFindBank.length >= 114, `${rareFindBank.length} room sets`);
-  const floors = {easy: 45, medium: 35, hard: 34};
+  assert.ok(rareFindBank.length >= 200, `${rareFindBank.length} room sets`);
+  const floors = {easy: 70, medium: 64, hard: 66};
   for (const [band, floor] of Object.entries(floors)) {
     const rows = rareFindBank.filter(row => inQuestionBand(row.difficulty, band));
     assert.ok(rows.length >= floor, `${band}: ${rows.length}`);

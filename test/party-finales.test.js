@@ -8,6 +8,9 @@ import { samePageView } from '../public/same-page-view.js';
 import { topAnswersView } from '../public/top-answers-view.js';
 import { rareFindView } from '../public/rare-find-view.js';
 import { sketchView } from '../public/sketch-view.js';
+import { gameViews } from '../public/view-loader.js';
+// Each game's view arrives on demand in the browser (public/view-loader.js); these checks draw them all.
+await gameViews.loadAll();
 
 const escape = text => String(text).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

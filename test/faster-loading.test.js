@@ -157,11 +157,11 @@ test('the import map names every module the page can load; modulepreload names t
   assert.deepEqual(moduleImports("import a from './a.js';\nexport {b} from \"/b.js\";\nconst c = import('./c.js');"), {fixed: ['./a.js', '/b.js'], loaded: ['./c.js']});
 });
 
-test('the manifest, service worker and page icons keep fixed addresses; pictures and fonts in the page are versioned', async t => {
+test('the manifest and service worker keep fixed addresses; icons, pictures and fonts in the page are versioned', async t => {
   const {page} = site(t);
   const html = await page();
   assert.match(html, /<link rel="manifest" href="\/manifest\.webmanifest">/);
-  assert.match(html, /<link rel="icon" href="\/icon\.png">/);
+  assert.match(html, /<link rel="icon" href="\/icon\.png\?v=[\w-]{12}">/, 'the browser tab icon is not asked for again on every visit');
   assert.match(html, /<img src="\/pics\/p\.webp\?v=[\w-]{12}"/);
   assert.match(html, /<link rel="preload" as="image" href="\/pics\/p\.webp\?v=[\w-]{12}">/);
   assert.match(html, /<link rel="preload" as="font" type="font\/woff2" crossorigin href="\/fonts\/f\.woff2\?v=[\w-]{12}">/);

@@ -33,8 +33,8 @@ export const STYLES_PATH = '/index-styles.css';
 /** Folders hashed in the background rather than at start-up, because of their size. */
 const LARGE = new Set(['/audio/', '/videos/']);
 const CODE = new Set(['.js', '.mjs', '.css', '.html']);
-// Never versioned: an installed app keeps its manifest and service worker at fixed addresses, and the page icons
-// are fetched by the system, not the page.
+// Never versioned: an installed app keeps its manifest and service worker at fixed addresses (a new manifest address
+// would read as a different app), and the service worker keeps the offline page under its plain address.
 const FIXED = /^\/(?:sw\.js|manifest\.webmanifest|offline\.html)$/;
 
 const digest = data => createHash('sha256').update(data).digest('base64url').slice(0, 12);
@@ -341,7 +341,7 @@ export function createStaticAssets({mounts, page = 'index.html', fontPreloads = 
     // 2. Scripts, stylesheets and pictures named in the page get their versions.
     html = html.replace(/<(script|link|img|source)\b[^>]*>/gi, tag => {
       const rel = (tagAttribute(tag, 'rel') ?? '').toLowerCase();
-      if (/\b(?:icon|apple-touch-icon|manifest)\b/.test(rel)) return tag;
+      if (/\bmanifest\b/.test(rel)) return tag;
       return tag.replace(/(\s(?:src|href)=")(\/[^"?#]*)(")/gi, (whole, before, urlPath, after) => {
         if (FIXED.test(urlPath) || urlPath === STYLES_PATH) return whole;
         const version = CODE.has(extension(urlPath)) ? fileVersion(urlPath) : assetVersion(urlPath);

@@ -70,13 +70,13 @@ try {
   console.log('PASS: the film ending returns the connected room to the lobby');
 
   // A TV without the film can still run and skip the narrated scene guide.
-  await tv.route('**/videos/*.mp4', route => route.fulfill({ status: 404, body: '' }));
+  await tv.route('**/videos/*.mp4*', route => route.fulfill({ status: 404, body: '' }));
   await tv.locator('[data-action="guide-play"]').first().click();
   await tv.locator('.guide-stage[data-scene="title"]').waitFor({timeout:12000});
   await tv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.length > 5);
   await tv.locator('.guide-skip').click();
   await tv.locator('.guide-show').waitFor({state:'detached'});
-  await tv.unroute('**/videos/*.mp4');
+  await tv.unroute('**/videos/*.mp4*');
 
   await tv.emulateMedia({reducedMotion:'reduce'});
   await tv.locator('[data-action="guide-play"]').first().click();

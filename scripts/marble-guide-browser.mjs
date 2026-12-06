@@ -162,13 +162,13 @@ try {
   await reduced.close();
 
   const unavailable = await screen();
-  await unavailable.route('**/videos/marble.mp4', route => route.abort('failed'));
+  await unavailable.route('**/videos/marble.mp4*', route => route.abort('failed'));
   await unavailable.goto(site + '/marble-preview/', {waitUntil:'networkidle'});
   await unavailable.locator('[data-marble-guide]').click();
   await unavailable.locator('[data-marble-text-guide]').waitFor();
   assert.match(await unavailable.locator('[data-marble-text-guide]').innerText(), /three boosts and three jumps for the whole race/i);
   assert.equal(await unavailable.locator('video').count(), 0, 'failed media leaves no playing element behind the written guide');
-  await unavailable.unroute('**/videos/marble.mp4');
+  await unavailable.unroute('**/videos/marble.mp4*');
   await unavailable.locator('[data-guide-film]').click();
   await playing(unavailable);
   await unavailable.locator('.guide-skip').click();

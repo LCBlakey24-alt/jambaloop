@@ -143,7 +143,7 @@ try{
   await cinema.waitFor();
   await api.request.post(site + '/api/rooms/' + code + '/browse', {headers:{'x-game-key':ada.key},data:{mode:'board',game:s.game}});
   await cinema.waitFor({state:'detached'});
-  await tv.route('**/videos/welcome.mp4', route => route.fulfill({status:404,body:''}));
+  await tv.route('**/videos/welcome.mp4*', route => route.fulfill({status:404,body:''}));
   await tv.locator('[data-action="welcome-play"]').click();
   await scene(tv,'hello');
   assert.equal(await cinema.count(), 0, 'failed media releases the movie before the original illustrated introduction plays');

@@ -34,7 +34,7 @@ const built = new WeakMap();
 export function buildDynamics(course) {
 if (built.has(course)) return built.get(course);
 const {fans, hazards, pegs, splits} = buildLayout(course);
-const {courseLength, overGap, roadPlan, roadProfile} = buildProfile(course);
+const {courseLength, overGap, roadPlan, roadProfile, bermed} = buildProfile(course);
 const flaps = hazards.filter(hazard => hazard.kind === 'hurdle' || hazard.kind === 'barrier');
 const hinges = new Map(flaps.map((hazard, index) => [hazard.id, index]));
 // A fixed metric lookup keeps expensive spline and cross-section sampling out
@@ -46,15 +46,16 @@ function buildSamples() {
   const width = new Float64Array(stations + 1), bank = new Float64Array(stations + 1);
   const open = new Float64Array(stations + 1), elevation = new Float64Array(stations + 1);
   const curvature = new Float64Array(stations + 1);
-  return {width, bank, open, elevation, curvature};
+  return {width, bank, open, elevation, curvature, ...(bermed ? {berm:new Float64Array(stations + 1)} : {})};
 }
 function populate(g, i) {
   if (g.width[i]) return; // every real station is wider than zero
   const f = roadProfile(i / stations);
   g.width[i] = f.width; g.bank[i] = f.bank; g.open[i] = f.open;
   g.elevation[i] = f.elevation; g.curvature[i] = f.curvature;
+  if (g.berm) g.berm[i] = f.berm ?? 0;
 }
-function track(s, x) {
+function plainTrack(s, x) {
   const f = clamp(s / spacing, 0, stations);
   const i = Math.min(Math.floor(f), stations - 1), t = f - i;
   const g = samples ??= buildSamples();
@@ -70,6 +71,19 @@ function track(s, x) {
     cross: bank + (shoulder(u + du, open) - shoulder(u - du, open)) * .5 / du * 1.4 / w,
     width: w, curvature: g.curvature[i] + (g.curvature[j] - g.curvature[i]) * t };
 }
+// The same lookup with the outside-only berm of a bermed bend added.
+function bermTrack(s, x) {
+  const plain = plainTrack(s, x);
+  const f = clamp(s / spacing, 0, stations);
+  const i = Math.min(Math.floor(f), stations - 1), t = f - i, g = samples;
+  const bA = Math.max(0, g.berm[i] * x), bB = Math.max(0, g.berm[i + 1] * x);
+  const berm = g.berm[i] + (g.berm[i + 1] - g.berm[i]) * t;
+  plain.height += bA + (bB - bA) * t;
+  plain.slope += (bB - bA) / spacing;
+  if (berm * x > 0) plain.cross += berm;
+  return plain;
+}
+const track = bermed ? bermTrack : plainTrack;
 
 function makeBody(slot, count, random = Math.random) {
   const available = track(0, 0).width - 2 * radius - .25;
@@ -189,6 +203,21 @@ const pegStations = pegs.map(peg => ({...peg, s:peg.at * courseLength}));
 const splitStations = splits.map(split => ({...split, a:split.from * courseLength, b:split.to * courseLength}));
 const fanStations = fans.map(fan => ({...fan, a:fan.from * courseLength, b:fan.to * courseLength}));
 const flapStations = flaps.map(flap => flap.at * courseLength);
+// Clock gates (7 December 2026): a lock closes the whole road on a fixed
+// cycle and holds the front-runners while the pack catches up; shutters close
+// one half, then the other. Both run on the race clock alone.
+const clockGates = hazards.filter(h => h.kind === 'lock' || h.kind === 'shutter')
+  .map(h => ({...h, s:h.at * courseLength, index:hazards.indexOf(h)}));
+const gateThickness = .04;
+/** Which part of the road a clock gate blocks at this instant: null, 'all', -1 (left) or 1 (right). */
+function gateBlock(gate, timeMs) {
+  const phase = ((timeMs + (gate.offset ?? 0)) % gate.period + gate.period) % gate.period;
+  if (gate.kind === 'lock') return phase < gate.closed ? 'all' : null;
+  const half = gate.period / 2;
+  if (phase < gate.closed) return -1;
+  if (phase >= half && phase < half + gate.closed) return 1;
+  return null;
+}
 
 // A crosswind fan pair blows the pack from side to side on a fixed cycle. The
 // phase depends on the race clock only, so every viewer sees the same gust.
@@ -202,6 +231,7 @@ function crosswind(s, timeMs) {
 }
 
 function inSplit(s) { return splitStations.find(split => s >= split.a && s <= split.b); }
+const dividersOf = split => split.dividers ?? [0];
 
 // Pegs are short posts. Treat each as a vertical cylinder in the local
 // station/lateral plane and reflect the closing velocity with some loss.
@@ -212,7 +242,7 @@ function pegContacts(body, timeMs) {
     const delta = body.s - peg.s;
     if (delta > .4 || delta < -.4) continue;
     const metric = Math.max(.35, 1 - track(peg.s, peg.x).curvature * peg.x);
-    const ds = delta * metric, dx = body.x - peg.x, distance = Math.hypot(ds, dx), reach = body.radius + pegRadius;
+    const ds = delta * metric, dx = body.x - peg.x, distance = Math.hypot(ds, dx), reach = body.radius + (peg.r ?? pegRadius);
     if (distance >= reach) continue;
     // A dead-centre hit is resolved to one side by the peg's own position,
     // never by a random draw, so replays agree.
@@ -221,14 +251,15 @@ function pegContacts(body, timeMs) {
     body.x += nx * (reach - distance);
     const closing = body.vs * ns + body.vx * nx;
     if (closing < 0) {
-      body.vs -= 1.15 * closing * ns;
-      body.vx -= 1.15 * closing * nx;
+      const kick = peg.kick ?? 1.15;
+      body.vs -= kick * closing * ns;
+      body.vx -= kick * closing * nx;
       if (-closing > .25) body.pegContacts++;
-      receipt(body, 'peg', timeMs, -closing * 1.15);
+      receipt(body, 'peg', timeMs, -closing * kick);
     }
     // The peg's domed cap never lets a ball balance on it: a slow ball
     // resting nearly head-on is rolled off to the side it already leans to.
-    if (ns < -.93 && Math.abs(body.vs) < .8) {
+    if (ns < (peg.slide ?? -.93) && Math.abs(body.vs) < .8) {
       const side = Math.abs(nx) > 1e-3 ? Math.sign(nx) : (peg.x > 0 ? -1 : 1);
       body.vx = side * Math.max(side * body.vx, .4);
     }
@@ -237,30 +268,90 @@ function pegContacts(body, timeMs) {
   return touched;
 }
 
-// A split is a low central divider with a rounded nose. The nose works like a
-// peg; along the wall a ball keeps to the lane it entered.
+// A split is a low divider with a rounded nose (a three-lane split has two).
+// The nose works like a peg; along the wall a ball keeps to the lane it entered.
 function dividerContact(body, timeMs) {
   const split = inSplit(body.s);
   if (!split || body.y > railHeight || body.nextRecoveryAt !== null) return false;
   const reach = body.radius + dividerHalfWidth;
   const nose = body.s - split.a;
-  if (nose < reach) {
-    const distance = Math.hypot(nose, body.x);
-    if (distance >= reach) return false;
-    const ns = distance > 1e-6 ? nose / distance : 0, nx = distance > 1e-6 ? body.x / distance : (body.slot % 2 ? 1 : -1);
-    body.s += ns * (reach - distance); body.x += nx * (reach - distance);
-    const closing = body.vs * ns + body.vx * nx;
-    if (closing < 0) { body.vs -= 1.4 * closing * ns; body.vx -= 1.4 * closing * nx; receipt(body, 'hazard', timeMs, -closing * 1.4); }
-    return true;
+  let touched = false;
+  for (const offset of dividersOf(split)) {
+    const x = body.x - offset;
+    if (nose < reach) {
+      const distance = Math.hypot(nose, x);
+      if (distance >= reach) continue;
+      const ns = distance > 1e-6 ? nose / distance : 0, nx = distance > 1e-6 ? x / distance : (body.slot % 2 ? 1 : -1);
+      body.s += ns * (reach - distance); body.x += nx * (reach - distance);
+      const closing = body.vs * ns + body.vx * nx;
+      if (closing < 0) { body.vs -= 1.4 * closing * ns; body.vx -= 1.4 * closing * nx; receipt(body, 'hazard', timeMs, -closing * 1.4); }
+      touched = true;
+      continue;
+    }
+    if (Math.abs(x) >= reach) continue;
+    const side = x > 0 ? 1 : x < 0 ? -1 : (body.slot % 2 ? 1 : -1);
+    body.x = offset + side * reach;
+    if (side * body.vx < 0) {
+      receipt(body, 'hazard', timeMs, -side * body.vx * 1.38);
+      body.vx -= 1.38 * body.vx;
+    }
+    touched = true;
   }
-  if (Math.abs(body.x) >= reach) return false;
-  const side = body.x > 0 ? 1 : body.x < 0 ? -1 : (body.slot % 2 ? 1 : -1);
-  body.x = side * reach;
-  if (side * body.vx < 0) {
-    receipt(body, 'hazard', timeMs, -side * body.vx * 1.38);
-    body.vx -= 1.38 * body.vx;
+  return touched;
+}
+
+// A closed clock gate is a low wall across its part of the road. A ball that
+// reaches it is held (with a small rebound); one already through rolls on.
+function gateContact(body, from, timeMs) {
+  if (!clockGates.length || body.y > railHeight || body.nextRecoveryAt !== null) return false;
+  let touched = false;
+  for (const gate of clockGates) {
+    const reach = body.radius + gateThickness;
+    const block = gateBlock(gate, timeMs);
+    if (body.s <= gate.s - reach - .05 || from > gate.s - reach + 1e-6) continue;
+    if (block === null) continue;
+    if (block !== 'all') {
+      // The closed half runs from the curb to the centre line, ending in a
+      // rounded post: a ball across the centre line is turned to the open side.
+      const inside = block * body.x;
+      if (inside < -reach) continue;
+      if (inside < 0) {
+        const ds = body.s - gate.s, distance = Math.hypot(ds, body.x);
+        if (distance >= reach) continue;
+        const ns = distance > 1e-6 ? ds / distance : -1, nx = distance > 1e-6 ? body.x / distance : -block;
+        body.s += ns * (reach - distance); body.x += nx * (reach - distance);
+        const closing = body.vs * ns + body.vx * nx;
+        if (closing < 0) { body.vs -= closing * ns; body.vx -= closing * nx; receipt(body, 'hazard', timeMs, -closing); }
+        body.heldAt = timeMs;
+        touched = true;
+        continue;
+      }
+    }
+    if (body.s > gate.s - reach) {
+      body.s = gate.s - reach;
+      body.heldAt = timeMs;
+      // The gate face is padded: a ball stops against it, it does not bounce away.
+      if (body.vs > 0) { receipt(body, 'hazard', timeMs, body.vs); body.vs = 0; }
+      touched = true;
+    }
   }
-  return true;
+  return touched;
+}
+
+// The queue behind a closed gate: a slow ball close behind one that is held
+// (or already queued) is waiting too, whether or not the two are touching.
+function queue(bodies, timeMs) {
+  for (const gate of clockGates) {
+    if (gateBlock(gate, timeMs) === null) continue;
+    const near = bodies.filter(b => b.finish === null && b.nextRecoveryAt === null && b.s > gate.s - 2.5 && b.s <= gate.s);
+    for (let pass = 0, grew = true; grew && pass < 4; pass++) {
+      grew = false;
+      for (const b of near) {
+        if (b.heldAt === timeMs || Math.hypot(b.vs, b.vx) > .6) continue;
+        if (near.some(a => a.heldAt === timeMs && a.s > b.s && a.s - b.s < .55 && Math.abs(a.x - b.x) < .5)) { b.heldAt = timeMs; grew = true; }
+      }
+    }
+  }
 }
 
 // The marshal returns a fallen or stuck ball to an open lane a little further
@@ -274,11 +365,12 @@ function restore(body, timeMs, reason) {
   }
   body.s = Math.min(courseLength - .05, Math.max(body.s, body.furthest) + .25);
   for (const line of flapStations) if (body.s > line - .6 && body.s < line + .8) body.s = line + .8;
+  for (const gate of clockGates) if (body.s > gate.s - .6 && body.s < gate.s + .5) body.s = gate.s + .5;
   const half = track(body.s, 0).width / 2 - body.radius - .05;
   const lanes = [0, .3, -.3, .6, -.6, .9, -.9].filter(x => Math.abs(x) <= half);
   const split = inSplit(body.s), divider = body.radius + dividerHalfWidth + .04;
-  const free = x => (!split || Math.abs(x) >= divider) &&
-    pegStations.every(peg => peg.s < body.s - .3 || peg.s > body.s + 1 || Math.abs(peg.x - x) > body.radius + pegRadius + .04);
+  const free = x => (!split || dividersOf(split).every(offset => Math.abs(x - offset) >= divider)) &&
+    pegStations.every(peg => peg.s < body.s - .3 || peg.s > body.s + 1 || Math.abs(peg.x - x) > body.radius + (peg.r ?? pegRadius) + .04);
   body.x = lanes.find(free) ?? (split ? Math.sign(body.x || 1) * Math.max(divider, Math.min(half, Math.abs(body.x))) : 0);
   body.y = 0; body.vx = 0; body.vs = 2.6;
   const f = track(body.s, body.x);
@@ -352,6 +444,9 @@ function contacts(a, b, timeMs) {
   b.y += hb - track(b.s, b.x).height + ny * overlap;
   if (a.grounded) a.y = Math.max(0, a.y);
   if (b.grounded) b.y = Math.max(0, b.y);
+  // A ball resting against one held by a closed gate is waiting in its queue.
+  if (a.heldAt >= timeMs - 40 && b.s < a.s) b.heldAt = timeMs;
+  else if (b.heldAt >= timeMs - 40 && a.s < b.s) a.heldAt = timeMs;
   const vn = b.vs * tb + b.vx * rb - a.vs * ta - a.vx * ra + (b.vy - a.vy) * ny;
   if (vn >= 0) return true;
   const impulse = -vn * (1 + sphereRestitution) * .5; // equal masses, impulse per unit mass
@@ -395,10 +490,13 @@ function stepWorld(bodies, elapsedMs, dtMs) {
       // A slowly reversed ball can rock at the base of a steep ramp after a
       // knock. The marshal puts it back in play just as it would a fallen ball.
       if (body.s > body.furthest + .20) {body.furthest = body.s; body.lastProgressAt = timeMs;}
+      // Waiting at a closed gate, or in its queue, is not being stuck; nor is
+      // pulling away again from rest in the moments after it opens.
+      if (timeMs - body.heldAt <= 1500) body.lastProgressAt = timeMs;
       if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs)) {
         restore(body, timeMs, body.nextRecoveryAt !== null ? "fall" : "stuck");
       }
-      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs);
+      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs);
       const hazard = hazards[body.nextFeature];
       if (hazard && hazard.kind !== 'gap' && !hinges.has(hazard.id)) {
         const a = hazard.from * courseLength, b = hazard.to * courseLength;
@@ -434,6 +532,7 @@ function stepWorld(bodies, elapsedMs, dtMs) {
         body.s = courseLength;
       }
     }
+    if (clockGates.length) queue(bodies, timeMs);
     // A third marble can push an already resolved pair together. Revisit
     // the pack only on steps where the first pass actually found a contact.
     for (let pass = 0; pass < 3; pass++) {
@@ -447,7 +546,7 @@ function stepWorld(bodies, elapsedMs, dtMs) {
     }
   }
 }
-const dynamics = {course, makeBody, stepWorld, crosswind};
+const dynamics = {course, makeBody, stepWorld, crosswind, gateBlock, clockGates};
 built.set(course, dynamics);
 return dynamics;
 }

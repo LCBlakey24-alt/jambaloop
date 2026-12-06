@@ -163,6 +163,11 @@ function centreHeight(p){
 // Road width in metres: a wide hopper funnels into the first row, splits widen
 // for two lanes and pinches squeeze the pack down to two or three abreast.
 const flares=hazards.filter(h=>h.kind==='funnel'||h.kind==='bowl');
+const bowls=hazards.filter(h=>h.bank);
+// A berm raises only the outside half of a bend: a fast marble climbs it on
+// the long line, a slow one keeps the short inside line, and the inside of
+// the road stays level so nothing is trapped where the bend ends.
+const berms=hazards.filter(h=>h.berm);
 // Slalom slants tip the whole road one way, then the other.
 const tilts=hazards.filter(h=>h.kind==='slant');
 function tiltAt(d){
@@ -203,13 +208,32 @@ function roadProfile(p) {
   const width=roadWidth(u);
   let bank=clamp(-mean*road.bankGain,-road.bankMax,road.bankMax);
   if(tilts.length)bank+=tiltAt(u*courseLength);
-  return {width,open,elevation:centreHeight(p),grade:(centreHeight(p+delta)-centreHeight(p-delta))/(2*.012),bank,curvature};
+  // A funnel's bowl is banked far more steeply than an ordinary berm, so a
+  // slow marble drops to the short inside line while a fast one rides high.
+  for(const f of bowls){
+    const d=u*courseLength,a=f.from*courseLength,b=f.to*courseLength;
+    if(d<a-2||d>b+2)continue;
+    const steep=clamp(-mean*f.bankGain,-f.bank,f.bank),w=smooth(a-2,a,d)*(1-smooth(b,b+2,d));
+    bank+=(steep-bank)*w;
+  }
+  const result={width,open,elevation:centreHeight(p),grade:(centreHeight(p+delta)-centreHeight(p-delta))/(2*.012),bank,curvature};
+  if(berms.length){
+    let berm=0;
+    for(const f of berms){
+      const d=u*courseLength,a=f.from*courseLength,b=f.to*courseLength;
+      if(d<a-2||d>b+2)continue;
+      berm+=clamp(-mean*f.bermGain,-f.berm,f.berm)*smooth(a-2,a,d)*(1-smooth(b,b+2,d));
+    }
+    result.berm=berm;
+  }
+  return result;
 }
 function floorAt(p,lateralMeters=0) {
   const f=roadProfile(p);
-  return f.elevation+f.bank*lateralMeters+shoulder(lateralMeters/(f.width/1.4),f.open);
+  const h=f.elevation+f.bank*lateralMeters+shoulder(lateralMeters/(f.width/1.4),f.open);
+  return f.berm?h+Math.max(0,f.berm*lateralMeters):h;
 }
-const profile={course,planSegments,courseLength,segmentAt,roadPlan,roadProfile,floorAt,openness,overGap,approach,lipRun,lipRise,railHeight,lip,shoulder};
+const profile={bermed:berms.length>0,course,planSegments,courseLength,segmentAt,roadPlan,roadProfile,floorAt,openness,overGap,approach,lipRun,lipRise,railHeight,lip,shoulder};
 built.set(course,profile);
 return profile;
 }

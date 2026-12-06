@@ -51,7 +51,7 @@ export function buildLayout(course) {
     const pattern = h.rows ?? [[-.5,.5],[0]];
     for (let i=0; i<=count; i++) {
       const p = h.from + (h.to-h.from)*i/count;
-      for (const x of pattern[i%pattern.length]) rows.push({at:p, x, zone:h.id, ...(h.radius ? {r:h.radius} : {}), ...(h.kick ? {kick:h.kick} : {})});
+      for (const x of pattern[i%pattern.length]) rows.push({at:p, x, zone:h.id, ...(h.radius ? {r:h.radius} : {}), ...(h.kick ? {kick:h.kick} : {}), ...(h.slide ? {slide:h.slide} : {})});
     }
     return rows;
   });

@@ -151,3 +151,9 @@ body.playing .game.host-screen[data-mode="potato"] .potato-ring .potato-stage-cl
   .game.player-only[data-mode="potato"] .potato-question h2 { font-size:19px; }
   .game.player-only[data-mode="potato"] .potato-question > p { font-size:13px; }
 }
+
+/* Catches so far, on each seat during a match (issue #40: the standings stay on the TV during play). */
+.potato-seat-catches { position:absolute; top:-.2em; right:-.35em; min-width:1.7em; height:1.7em; display:grid; place-items:center;
+  padding:0 .3em; border-radius:999px; font:900 clamp(13px,2.4cqh,28px)/1 var(--head); color:#3d1407; background:#ffd277;
+  border:2px solid #7c2a14; box-shadow:0 2px 6px #0008; }
+.potato-match-story { color:#ffd9c2; font-weight:700; }

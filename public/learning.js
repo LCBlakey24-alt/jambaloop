@@ -18,7 +18,7 @@ const summaries = {
   punchline: 'Choose 3, 5 or 7 rounds. Write a short funny reply, then vote for anonymous entries. Each vote earns its writer 100 points, or 200 in the final round.' ,
   cards: 'Choose 3, 5 or 7 rounds. Pick a phrase from your private hand, then vote on anonymous entries to award points.',
   tracks: 'Persuade the Trolley Driver to spare your track. Each player on the spared team earns 100 points and keeps them when the teams change.',
-  bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled and 100 more for escaping. Roles rotate and scores carry into the finale.',
+  bluff: 'Play 3, 5 or 7 rounds. One player per round gets no prompt and must fake a believable reply. A correct vote earns 100 points. The bluffer earns 50 per voter fooled (up to 150) and 100 more for escaping; their own vote is not counted. Roles rotate and scores carry into the finale.',
   bloodmoon: 'Night Cipher is optional. While night lasts, anyone still in can try one pattern. If at least half your side’s living, connected players at nightfall solve it, everyone on your side earns 5 points at the finale, including fallen teammates. Both sides can earn this bonus, up to 15 points per player across the game.',
   potato: 'One phone at a time has the potato. Get a question right to pass it. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
   showdown: 'Answer on your phone for your captain. The highest average answer score earns one round point. A tied round earns none. Win the most rounds to take the match.',

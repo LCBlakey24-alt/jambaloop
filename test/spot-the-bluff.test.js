@@ -129,7 +129,7 @@ test('Bluff scores are server-authoritative, roles rotate, private prompts never
      assert.equal(revealed.party.caught,true);
      assert.equal(revealed.party.correctVotes,3);
      assert.equal(revealed.party.escaped,false);
-     assert.equal(revealed.party.replies.reduce((n,r)=>n+r.votes,0),4);
+     assert.equal(revealed.party.replies.reduce((n,r)=>n+r.votes,0),3,'the bluffer votes as cover; that vote is not counted');
      assert.equal(revealed.players.reduce((n,p)=>n+p.score,0),(round+1)*300);
      const phone=await game.state(game.keys[(liarIndex+1)%4]);
      assert.equal(phone.party.ownEarned,100);
@@ -261,7 +261,8 @@ test('the reveal is staged on the server: the count first, then the bluffer, and
    const liar=clients.findIndex(s=>s.party.bluffing);
    const ids=clients.map(s=>s.player.id);
    for(const key of game.keys)await game.send(key,'write',{text:'An answer'});
-   // Two spot the bluffer, one is fooled; the bluffer votes for a neighbour.
+   // Two spot the bluffer, one is fooled; the bluffer votes for that same neighbour. Until 6 December 2026 the
+   // bluffer's ballot counted and made this a 2-2 tie they escaped; their vote is now cover, so they are caught.
    const honest=[0,1,2,3].filter(i=>i!==liar);
    await game.send(game.keys[honest[0]],'vote',{id:ids[liar]});
    await game.send(game.keys[honest[1]],'vote',{id:ids[liar]});
@@ -272,8 +273,8 @@ test('the reveal is staged on the server: the count first, then the bluffer, and
      assert.equal(counting.phase,'party-reveal');
      assert.equal(counting.party.stage,'count');
      assert.ok(counting.party.unmaskIn>0);
-     assert.deepEqual(counting.party.replies.map(r=>r.votes).sort(),[0,0,2,2],'the counts are public');
-     assert.equal(counting.party.suspects.length,2,'a tie for most suspected');
+     assert.deepEqual(counting.party.replies.map(r=>r.votes).sort(),[0,0,1,2],'the counted votes are public');
+     assert.equal(counting.party.suspects.length,1,'the bluffer’s own ballot cannot make a tie');
      for(const field of ['liarId','liarName','caught','escaped','correctVotes','fooled','ownEarned'])assert.equal(counting.party[field],undefined,field+' is held back during the count');
      assert.ok(counting.players.every(p=>p.score===0),'no score moves during the count');
      assert.equal(JSON.stringify(counting).includes('"bluffing":true'),false);
@@ -290,16 +291,16 @@ test('the reveal is staged on the server: the count first, then the bluffer, and
    const shown=await game.state();
    assert.equal(shown.party.stage,'unmask');
    assert.equal(shown.party.liarId,ids[liar]);
-   assert.equal(shown.party.caught,false,'level on votes: the bluffer escapes');
+   assert.equal(shown.party.caught,true,'two counted votes against one: caught');
    assert.equal(shown.party.fooled,1);
    const score=id=>shown.players.find(p=>p.id===id).score;
-   assert.equal(score(ids[liar]),bluffScores.fooled+bluffScores.escaped);
+   assert.equal(score(ids[liar]),bluffScores.fooled);
    assert.equal(score(ids[honest[0]]),bluffScores.spotted);
    assert.equal(score(ids[honest[2]]),0);
    const html=bluffView(shown,{host:true,canControl:true,escape:textEscape,reply:'',icons});
    assert.match(html,/THE BLUFFER WAS/);
-   assert.match(html,/ESCAPED/);
-   assert.match(html,/2 players spotted it · 1 fooled · \+150 for the bluffer/);
+   assert.match(html,/CAUGHT/);
+   assert.match(html,/2 players spotted it · 1 fooled · \+50 for the bluffer/);
    assert.match(html,/data-action="advance"/);
    // Titles at the end come from the server's running records.
    for(let round=1;round<3;round++){

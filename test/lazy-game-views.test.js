@@ -6,7 +6,7 @@ import {test} from 'node:test';
 import express from 'express';
 import {fileURLToPath} from 'node:url';
 import {createStaticAssets, moduleImports} from '../static-assets.js';
-import {createViewLoader, gameViews, holdingView, modeViews, viewImporters} from '../public/view-loader.js';
+import {createViewLoader, gameViews, holdingView, modeViews, viewExports, viewImporters} from '../public/view-loader.js';
 import {modes} from '../public/game-config.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -92,6 +92,13 @@ test('a failed import shows a retry message, is not retried in a loop, and Try a
   assert.deepEqual(events, [false, false, true]);
 });
 
+test('a module that does not match the page (a newer file after a deploy) counts as failed, not loaded', async () => {
+  const loader = createViewLoader({'bank-view': async () => ({bankView() {}})}, {bank: ['bank-view']}, {exportsFor: {'bank-view': ['bankView', 'animateBankChange']}});
+  await assert.rejects(loader.retry('bank'), /does not match this page \(no animateBankChange\)/);
+  assert.equal(loader.status('bank'), 'failed');
+  assert.equal(loader.module('bank-view'), undefined);
+});
+
 test('a prefetch that fails never throws or leaves an unhandled rejection', async t => {
   const unhandled = [];
   const listener = reason => unhandled.push(reason);
@@ -154,7 +161,9 @@ test('every lazy module exists, every listed mode is a real game, and each modul
   for (const match of calls) {
     const key = match[1] ?? match[3], name = match[2] ?? match[4];
     assert.equal(typeof gameViews.module(key)?.[name], 'function', `${key}.js exports ${name}`);
+    assert.ok(viewExports[key]?.includes(name), `${key}: ${name} is checked when the module arrives`);
   }
+  assert.deepEqual(Object.keys(viewExports).sort(), Object.keys(viewImporters).sort());
 });
 
 test('the home screen and lobby do not load any game view; the import map still versions them', async t => {

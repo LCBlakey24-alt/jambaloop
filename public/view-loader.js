@@ -38,6 +38,33 @@ export const viewImporters = Object.freeze({
   'punchline-show': () => import('./punchline-show.js'),
 });
 
+/**
+ * What the screen calls in each module. A module without them is treated as not loaded: after a deploy a page that
+ * is still open could otherwise fetch a newer file that no longer matches it (the page then offers a reload).
+ */
+export const viewExports = Object.freeze({
+  'bank-view': ['bankView', 'animateBankChange'],
+  'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
+  'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
+  'quiz-race-track': ['mountQuizRaceTrack'],
+  'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],
+  'more-less-view': ['moreLessView'],
+  'debate-view': ['debateView'],
+  'bloodmoon-view': ['bloodmoonView'],
+  'catch-up-view': ['catchUpView'],
+  'shade-view': ['shadeView', 'shadeLens'],
+  'dont-look-view': ['dontLookView'],
+  'sketch-view': ['sketchView'],
+  'rare-find-view': ['rareFindView'],
+  'top-answers-view': ['topAnswersView'],
+  'brain-ladder-view': ['brainLadderView'],
+  'spotlight-view': ['spotlightView'],
+  'same-page-view': ['samePageView'],
+  'fork-view': ['forkView'],
+  'bluff-view': ['bluffView'],
+  'punchline-show': ['punchlinePresentationToggle', 'punchlineRoundView'],
+});
+
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
 export const modeViews = Object.freeze({
   bank: ['bank-view'],
@@ -66,10 +93,11 @@ export const modeViews = Object.freeze({
  * A loader over a set of importers (the real ones above in the browser; stand-ins in the unit tests).
  * @param {Record<string, () => Promise<object>>} importers
  * @param {Record<string, string[]>} views the module names each mode needs
- * @param {{retryImport?: (key: string, attempt: number) => Promise<object>}} [options] how to import again after a
- *   failure; by default the same importer (modern browsers fetch a failed module again)
+ * @param {{retryImport?: (key: string, attempt: number) => Promise<object>, exportsFor?: Record<string, string[]>}} [options]
+ *   `retryImport`: how to import again after a failure (by default the same importer: modern browsers fetch a failed
+ *   module again); `exportsFor`: functions a module must export to count as loaded
  */
-export function createViewLoader(importers, views, {retryImport} = {}) {
+export function createViewLoader(importers, views, {retryImport, exportsFor = {}} = {}) {
   const modules = new Map();
   const loading = new Map();
   const failed = new Map();
@@ -81,8 +109,13 @@ export function createViewLoader(importers, views, {retryImport} = {}) {
     if (modules.has(key)) return Promise.resolve(modules.get(key));
     if (loading.has(key)) return loading.get(key);
     const attempt = failed.get(key)?.attempts ?? 0;
-    const started = attempt && retryImport ? retryImport(key, attempt) : importers[key]();
-    const promise = Promise.resolve(started).then(module => {
+    // A promise even if the importer throws at once.
+    const started = new Promise(resolve => resolve(attempt && retryImport ? retryImport(key, attempt) : importers[key]()));
+    const promise = started.then(module => {
+      const missing = (exportsFor[key] ?? []).filter(name => typeof module?.[name] !== 'function');
+      if (missing.length) throw new Error(`${key}.js does not match this page (no ${missing.join(', ')})`);
+      return module;
+    }).then(module => {
       modules.set(key, module);
       loading.delete(key);
       failed.delete(key);
@@ -158,6 +191,7 @@ function bustedImport(key, attempt) {
 
 /** The page's one loader. */
 export const gameViews = createViewLoader(viewImporters, modeViews, {
+  exportsFor: viewExports,
   // The first retry asks for the same address; only if that fails too does it ask for a fresh one, for browsers that
   // remember a failed module.
   retryImport: (key, attempt) => attempt < 2 ? viewImporters[key]() : bustedImport(key, attempt),

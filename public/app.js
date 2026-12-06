@@ -231,6 +231,8 @@ let boardModule;
 let renderedPhase;
 let renderedBank;
 let renderedCardTable;
+/** True while the screen shows the holding frame for a game whose view code is still on its way (renderHolding). */
+let holdingShown = false;
 let lastSoCloseCue;
 let lastSoCloseRound;
 const soCloseRuler = createRulerMotion({
@@ -425,6 +427,7 @@ function renderHome() {
   renderedPhase = undefined;
   renderedBank = undefined;
   renderedCardTable = undefined;
+  holdingShown = false;
   tableSelection = undefined;
   lastSoCloseCue = undefined;
   announcement.textContent = '';
@@ -1454,9 +1457,6 @@ function celebrateMoment(s, host, enter, result, held = 0) {
 
 /** The game whose own view code this state draws with: none in the lobby or while waiting for the next game. */
 const viewModeFor = s => ['lobby', 'waiting'].includes(s.phase) ? undefined : s.mode;
-/** True while the screen shows the holding frame for a game whose view code is still on its way. */
-let holdingShown = false;
-
 /**
  * The neutral frame shown until a game's view code arrives (or after it failed to): the game's name, Home and the
  * connection strip, and nothing from the room's state. Nothing here counts as a rendered phase, so the game's first

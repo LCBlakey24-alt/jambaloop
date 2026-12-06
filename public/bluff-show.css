@@ -159,6 +159,12 @@
   body.playing .immersive[data-mode="bluff"] .bluff-show-cards[data-size="many"] .bluff-card p {font-size:clamp(16px,2.2dvh,28px);}
   .host-screen .bluff-show-cards[data-size="many"] .bluff-card header strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
   .host-screen .bluff-show-truth {flex:none;white-space:nowrap;}
+  /* 6 December 2026: in four or more columns the MOST SUSPECTED and THE BLUFF tags squeezed the player's name to
+     "Pla…" on a 720p TV, and on 1080p wrapped onto a second header line that pushed the replies off the screen.
+     The tag now sits on the card's top edge, and the name keeps the header to itself. */
+  .host-screen .bluff-show-cards:not([data-size="few"]) .bluff-card {position:relative;}
+  .host-screen .bluff-show-cards:not([data-size="few"]) .bluff-card header :is(.bluff-show-suspect,.bluff-show-truth) {
+    position:absolute;top:0;right:8px;transform:translateY(-50%);margin:0;z-index:1;}
   /* At the unmasking the banner is the star: the replies keep to a few lines each beneath it. */
   .host-screen .bluff-show-cards[data-unmasked]:not([data-size="few"]) .bluff-card p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
   .host-screen .bluff-show-cards[data-unmasked][data-size="four"] .bluff-card p {-webkit-line-clamp:4;}
@@ -169,11 +175,6 @@
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card p {-webkit-line-clamp:1;}
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header {flex-wrap:nowrap;}
   .host-screen .bluff-show-cards[data-unmasked]:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  /* 6 December 2026: in four columns the MOST SUSPECTED and THE BLUFF tags squeezed the player's name to "Pla…".
-     The tag now sits on the card's top edge, and the name keeps the header to itself. */
-  .host-screen .bluff-show-cards:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card {position:relative;}
-  .host-screen .bluff-show-cards:is([data-size="six"],[data-size="eight"],[data-size="many"]) .bluff-card header :is(.bluff-show-suspect,.bluff-show-truth) {
-    position:absolute;top:0;right:8px;transform:translateY(-50%);margin:0;z-index:1;}
   body.playing .immersive[data-mode="bluff"] .bluff-show-stage p.bluff-show-prompt {font-size:clamp(18px,2.8dvh,36px);}
   /* The vote: the wall of who has voted is shorter, so the count beneath it is not sliced by the button row. */
   body.playing .host-screen .bluff-game[data-bluff-phase="party-vote"] .answer-wall {margin-block:2px;gap:4px;}

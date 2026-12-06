@@ -26,3 +26,16 @@
 	• Twitter:   twitter.com/KenneyNL
 	• Instagram: instagram.com/kenney_nl
 	• Mastodon:  mastodon.gamedev.place/@kenney
+
+	------------------------------
+	Jambaloop note (6 December 2026). Kenney's notice above is unchanged.
+
+	Files copied unmodified from the Marble Kit 2.0 'Models/GLB format' folder:
+	banner-hanging-double.glb, banner-high.glb, fan-standing-four.glb, funnel.glb,
+	marble-center-butterfly-low.glb, straight-wide.glb, support-color-single-bottom.glb,
+	support-color-single-middle.glb, support-color-single-top.glb, tree.glb, tree-tall.glb.
+
+	Textures/colormap.png is the kit's 'Models/Textures/variation-b.png' (the yellow
+	and purple Variation B palette), saved under the name the GLBs reference.
+	ramp-start-c.glb was removed with the jump gaps (gravity edition).
+	Course shapes, pegs, dividers and the twelve marble finishes are original.

@@ -16,13 +16,9 @@ import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
-import {soCloseView,numberWheelRows,soCloseRevealView,estimateRoundStake} from './so-close-view.js';
-import {presentationFrame as soCloseFrame} from './so-close-reveal.js';
-import {createRulerMotion} from './so-close-ruler.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
-import { animatePotato, potatoHeat } from './potato-stage.js';
 import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
@@ -61,7 +57,6 @@ import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
-import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -70,9 +65,8 @@ import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
-import {connectSketchPainter,paintSketchBoard,clearSketch} from './sketch-canvas.js';
 import { openLibrary, savedQuizzes } from './quiz-editor.js';
-import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer } from './answer-controls.js';
+import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
@@ -90,8 +84,20 @@ const cardTableView = viewCall('card-table-view', 'cardTableView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const shadeLens = viewCall('shade-view', 'shadeLens');
+// Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
+const soCloseView = viewCall('so-close-view', 'soCloseView');
+const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
+const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
+const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
+const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
+const shatterPhoneHeart = (...args) => gameViews.module('knockout-ladder')?.shatterPhoneHeart(...args);
+const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnockout(...args);
+const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
+const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
+const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
+const paintSketchBoard = (...args) => gameViews.module('sketch-canvas')?.paintSketchBoard(...args);
 const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
@@ -235,7 +241,9 @@ let renderedCardTable;
 let holdingShown = false;
 let lastSoCloseCue;
 let lastSoCloseRound;
-const soCloseRuler = createRulerMotion({
+// The reveal ruler's motion, made the first time a reveal is drawn (its module arrives with So Close's view).
+let soCloseRuler;
+const rulerMotion = () => soCloseRuler ??= gameViews.module('so-close-ruler')?.createRulerMotion({
   now:() => Date.now() + offset,
   reducedMotion:prefersReducedMotion,
   soundEnabled:() => Boolean(session?.host && soundEnabled && !reconnecting && document.visibilityState === 'visible'),
@@ -1950,8 +1958,8 @@ function render(s) {
 
 function updateSoCloseReveal(s=state){
   const target=document.querySelector('#so-close-frame');
-  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal'){
-    soCloseRuler.stop();
+  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal'||!gameViews.need(s.mode)){
+    soCloseRuler?.stop();
     lastSoCloseRound=undefined;
     return;
   }
@@ -1961,8 +1969,8 @@ function updateSoCloseReveal(s=state){
   if(target.dataset.frame===key)return;
   target.dataset.frame=key;
   target.innerHTML=soCloseRevealView(s,frame,Boolean(session?.host),escape);
-  if(session?.host)soCloseRuler.attach(target.querySelector('[data-estimate-ruler]'),s,frame);
-  else soCloseRuler.stop();
+  if(session?.host)rulerMotion()?.attach(target.querySelector('[data-estimate-ruler]'),s,frame);
+  else soCloseRuler?.stop();
   const done=frame.kind==='winner';
   if(done&&(session?.host?(s.estimateGuesses??[]).some(row=>row.won):s.answerCorrect))
     celebrate(`${s.code}/${s.game}/${s.index}/soclose`,{source:target.closest('.game'),intensity:session?.host?.8:.4});
@@ -3093,7 +3101,7 @@ document.addEventListener('click', async event => {
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;
-    try{await clearSketch();await refresh();}
+    try{await gameViews.module('sketch-canvas')?.clearSketch();await refresh();}
     catch(error){const notice=document.querySelector('#game-error');if(notice)notice.textContent=error.message;}
     finally{button.disabled=false;}
     return;
@@ -3682,11 +3690,15 @@ document.addEventListener('click', async event => {
   }
 });
 
-// Sketch strokes are streamed without waiting for the full UI refresh, keeping the artist's pen steady.
-connectSketchPainter(async data=>{
-  if(!session||state?.mode!=='sketch'||!state.party?.drawing||state.phase!=='sketch-draw')return;
-  const game=state.game,index=state.index;
-  await api('/'+session.code+'/party',{...data,game,index});
+// Sketch strokes are streamed without waiting for the full UI refresh, keeping the artist's pen steady. The pen is
+// wired up once, when its module arrives with Sketch Sprint's view (before the drawing board is first drawn).
+gameViews.onChange(({key, ok}) => {
+  if (!ok || key !== 'sketch-canvas') return;
+  gameViews.module('sketch-canvas')?.connectSketchPainter(async data=>{
+    if(!session||state?.mode!=='sketch'||!state.party?.drawing||state.phase!=='sketch-draw')return;
+    const game=state.game,index=state.index;
+    await api('/'+session.code+'/party',{...data,game,index});
+  });
 });
 
 dialog.addEventListener('cancel', event => {

@@ -36,6 +36,9 @@ export function guessRows(value, step = 1, floor = 0, reach = 2) {
     return number < floor || number > ESTIMATE_LIMIT ? null : number;
   });
 }
+/** So Close and Way Off's scoring line, for the lobby and the question screen (also re-exported by so-close-view.js). */
+export const estimateRoundStake = mode => mode === 'wayoff' ? 'Stay in by avoiding the furthest guess'
+  : mode === 'soclose' ? '100 points for closest · 200 for exact' : '';
 export function numberWheelRows(question, value) {
   const reach = 4;
   return guessRows(value, estimatePrecision(), estimateFloor(question), reach).map((number, i) => {

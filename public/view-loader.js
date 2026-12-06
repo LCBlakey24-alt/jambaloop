@@ -36,6 +36,13 @@ export const viewImporters = Object.freeze({
   'fork-view': () => import('./fork-view.js'),
   'bluff-view': () => import('./bluff-view.js'),
   'punchline-show': () => import('./punchline-show.js'),
+  // Round two (6 December 2026): the modules left static in the first round, now that their shared parts moved out.
+  'so-close-view': () => import('./so-close-view.js'),
+  'so-close-reveal': () => import('./so-close-reveal.js'),
+  'so-close-ruler': () => import('./so-close-ruler.js'),
+  'sketch-canvas': () => import('./sketch-canvas.js'),
+  'potato-stage': () => import('./potato-stage.js'),
+  'knockout-ladder': () => import('./knockout-ladder.js'),
 });
 
 /**
@@ -63,6 +70,12 @@ export const viewExports = Object.freeze({
   'fork-view': ['forkView'],
   'bluff-view': ['bluffView'],
   'punchline-show': ['punchlinePresentationToggle', 'punchlineRoundView'],
+  'so-close-view': ['soCloseView', 'soCloseRevealView'],
+  'so-close-reveal': ['presentationFrame'],
+  'so-close-ruler': ['createRulerMotion'],
+  'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
+  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat'],
+  'knockout-ladder': ['knockoutLadder', 'phoneHearts', 'playKnockout', 'rememberLadder', 'shatterPhoneHeart'],
 });
 
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
@@ -78,7 +91,7 @@ export const modeViews = Object.freeze({
   catchup: ['catch-up-view'],
   shade: ['shade-view'],
   dontlook: ['dont-look-view'],
-  sketch: ['sketch-view'],
+  sketch: ['sketch-view', 'sketch-canvas'],
   rare: ['rare-find-view'],
   topanswers: ['top-answers-view'],
   brain: ['brain-ladder-view'],
@@ -87,6 +100,10 @@ export const modeViews = Object.freeze({
   tracks: ['fork-view'],
   bluff: ['bluff-view'],
   punchline: ['punchline-show'],
+  soclose: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
+  wayoff: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
+  potato: ['potato-stage'],
+  knockout: ['knockout-ladder'],
 });
 
 /**

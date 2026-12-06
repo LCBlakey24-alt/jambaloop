@@ -7,6 +7,8 @@
 //   bytes         bytes over the wire (headers included; a local server sends files uncompressed)
 //   revalidated   requests answered "304 Not Modified" (a round trip that downloads nothing)
 //   cached        requests answered from the browser cache with no network at all
+//   viaWorker     requests answered through the service worker (the phone's page): not throttled here, so add
+//                 one round trip (0.56 s) to the phone's times for the page itself
 //   fonts         font files fetched or taken from cache
 //   readyMs       from navigation to the home screen's main control being on screen
 //   homeMs        the same, and the opening (shown for 0.45 s with reduced motion) gone
@@ -38,7 +40,9 @@ async function visit(context, ready) {
     const r = requests.get(event.requestId);
     if (!r) return;
     r.status = event.response.status;
-    if (event.response.fromDiskCache || event.response.fromServiceWorker) r.cached = true;
+    if (event.response.fromDiskCache) r.cached = true;
+    // On a phone the page goes through the service worker, which fetches it itself: outside this throttle.
+    if (event.response.fromServiceWorker) r.worker = true;
     r.type = event.type;
   });
   // The raw status: a revalidation reaches the page as the cached 200, but went over the wire as a 304.
@@ -58,9 +62,11 @@ async function visit(context, ready) {
   const all = [...requests.values()].filter(r => !r.url.startsWith('data:'));
   const result = {
     requests: all.length,
-    bytes: all.reduce((sum, r) => sum + (r.cached ? 0 : r.bytes || 0), 0),
+    bytes: all.reduce((sum, r) => sum + (r.cached || r.worker ? 0 : r.bytes || 0), 0),
     revalidated: all.filter(r => r.wire === 304 || r.status === 304).length,
+    ...(process.env.DEBUG_LOAD ? {revalidatedUrls: all.filter(r => r.wire === 304 || r.status === 304).map(r => r.url), document: all.filter(r => r.type === 'Document').map(r => [r.url, r.status, r.wire, r.cached])} : {}),
     cached: all.filter(r => r.cached).length,
+    viaWorker: all.filter(r => r.worker).length,
     scripts: all.filter(r => r.type === 'Script').length,
     styles: all.filter(r => r.type === 'Stylesheet').length,
     fonts: all.filter(r => r.type === 'Font').length,

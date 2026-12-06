@@ -1,0 +1,91 @@
+// Mount the real Marble Race course on its own test page and count what one
+// TV frame and one phone driver frame cost the GPU. WebGL draw calls are
+// counted at the context, so the numbers do not depend on course.js internals.
+// It also saves deviceScaleFactor 1 screenshots for the art review.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+
+const site = process.env.SITE || 'http://127.0.0.1:32000';
+const output = process.env.SCREENSHOT_DIR || 'browser-screenshots/marble-course';
+const measureOnly = process.argv.includes('--measure');
+// Budgets for one rendered frame (6 December 2026 gravity course). The shadow
+// map is drawn once at mount and is excluded from the per-frame count.
+const budget = {tv:{calls:150, triangles:240000}, pov:{calls:150, triangles:240000}, bytes:600000};
+await mkdir(output, {recursive:true});
+
+const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>html,body{margin:0;height:100%;background:#000}#world{position:fixed;inset:0}#world canvas{display:block;width:100%;height:100%}</style><div id="world"></div>
+<script>
+  window.__gl = {calls:0, triangles:0, bytes:0};
+  for (const proto of [WebGL2RenderingContext.prototype, WebGLRenderingContext.prototype]) {
+    const wrap = (name, count) => { const real = proto[name]; if (!real) return;
+      proto[name] = function (...args) { window.__gl.calls++; window.__gl.triangles += count(args); return real.apply(this, args); }; };
+    const tris = (mode, n, k = 1) => mode === 4 ? Math.floor(n / 3) * k : 0;
+    wrap('drawArrays', a => tris(a[0], a[2]));
+    wrap('drawElements', a => tris(a[0], a[1]));
+    wrap('drawArraysInstanced', a => tris(a[0], a[2], a[3]));
+    wrap('drawElementsInstanced', a => tris(a[0], a[1], a[4]));
+  }
+</script>`;
+
+async function frame(browser, view, width, height) {
+  const context = await browser.newContext({viewport:{width,height}, deviceScaleFactor:1});
+  const tab = await context.newPage();
+  const errors = [];
+  tab.on('pageerror', error => errors.push(error.message));
+  await tab.route('**/marble-preview/__budget.html', route => route.fulfill({contentType:'text/html', body:page}));
+  await tab.goto(new URL('/marble-preview/__budget.html', site).href);
+  const result = await tab.evaluate(async view => {
+    const heat = await import('/marble-preview/heat.js');
+    const {mountCourse} = await import('/marble-preview/course.js');
+    let seed = 7;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const world = heat.createHeatWorld(random, [0,1,2,3,4,5,6,7,8,9,10,11]);
+    const rows = heat.standings(world.racers, 9000);
+    const element = document.querySelector('#world');
+    const course = await mountCourse(element, {view, marbleId:rows[3].id});
+    // Let the mount's own first paint and shadow pass finish, then count
+    // exactly one forced frame.
+    await new Promise(resolve => setTimeout(resolve, 400));
+    course.draw(rows, rows[3].id);
+    window.__gl.calls = 0; window.__gl.triangles = 0;
+    course.draw(rows.map(row => ({...row})), rows[4].id);
+    // Unique files: every model asks for the shared colormap separately.
+    const files = new Map(performance.getEntriesByType('resource').filter(entry => entry.name.includes('/marble-preview/assets/'))
+      .map(entry => [entry.name, entry.decodedBodySize]));
+    const bytes = [...files.values()].reduce((sum, size) => sum + size, 0);
+    const counted = {calls:window.__gl.calls, triangles:window.__gl.triangles, bytes};
+    window.__course = course;
+    return counted;
+  }, view);
+  await tab.waitForTimeout(150);
+  await tab.screenshot({path:join(output, `${view}-${width}x${height}.png`)});
+  await tab.evaluate(() => window.__course.dispose());
+  assert.equal(await tab.locator('#world canvas').count(), 0, 'dispose removes the canvas');
+  assert.deepEqual(errors, [], `${view} page errors`);
+  await context.close();
+  return result;
+}
+
+const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,
+  args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try {
+  const tv = await frame(browser, 'tv', 1280, 720);
+  const pov = await frame(browser, 'pov', 390, 844);
+  const report = {tv, pov, assetBytes:Math.max(tv.bytes, pov.bytes)};
+  console.log(JSON.stringify(report));
+  await writeFile(join(output, 'budget.json'), JSON.stringify(report, null, 2));
+  if (!measureOnly) {
+    for (const view of ['tv','pov']) {
+      assert.ok(report[view].calls > 20, `${view} drew the course`);
+      assert.ok(report[view].calls <= budget[view].calls, `${view} draw calls ${report[view].calls} > ${budget[view].calls}`);
+      assert.ok(report[view].triangles <= budget[view].triangles, `${view} triangles ${report[view].triangles} > ${budget[view].triangles}`);
+    }
+    assert.ok(report.assetBytes <= budget.bytes, `course assets ${report.assetBytes} bytes > ${budget.bytes}`);
+  }
+  console.log('Marble course budget passed');
+} finally {
+  await browser.close();
+}

@@ -1,7 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -96,6 +95,10 @@ const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.remembe
 const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
 const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
 const paintSketchBoard = (...args) => gameViews.module('sketch-canvas')?.paintSketchBoard(...args);
+// The room safety panel and the After Hours age check arrive when first opened (public/view-loader.js). If the age
+// check cannot be fetched, the request fails like any other and nothing grown-up is confirmed.
+const confirmAdultAccess = scope => onDemand.retry('room-safety').then(() => onDemand.module('room-safety')?.confirmAdultAccess(scope) ?? false);
+const closeRoomSafety = () => onDemand.module('room-safety')?.closeRoomSafety();
 const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
@@ -3467,10 +3470,13 @@ document.addEventListener('click', async event => {
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'room-safety' && session && state) {
     const current = session;
-    return openRoomSafety({api:(path, body) => {
-      if (session !== current) return Promise.reject(new Error('This room is no longer open on this device.'));
-      return api('/' + current.code + path, body, current.key);
-    }, onChange:() => session === current ? refresh() : undefined});
+    return onDemand.retry('room-safety').then(() => {
+      if (session !== current) return;
+      onDemand.module('room-safety')?.openRoomSafety({api:(path, body) => {
+        if (session !== current) return Promise.reject(new Error('This room is no longer open on this device.'));
+        return api('/' + current.code + path, body, current.key);
+      }, onChange:() => session === current ? refresh() : undefined});
+    }, () => showGameError(new Error('Room safety didn’t load. Check the connection and try again.')));
   }
   if (action === 'install-app') return promptInstall();
   if (action === 'view-retry') return retryGameView();

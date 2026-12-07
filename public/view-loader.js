@@ -112,13 +112,15 @@ export const modeViews = Object.freeze({
  *  - 'host-calls': Max and Poppy's in-game reactions and commentary pools (the TV, once Sound is on);
  *  - 'read-aloud': the question reader and its recorded clips (the TV, once Sound and Read questions are on);
  *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
- *  - 'quiz-library': the quiz editor (when the library is opened).
+ *  - 'quiz-library': the quiz editor (when the library is opened);
+ *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened).
  */
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
   'public-prompt': () => import('./public-prompt.js'),
   'guide-show': () => import('./guide-show.js'),
   'quiz-editor': () => import('./quiz-editor.js'),
+  'room-safety': () => import('./room-safety.js'),
 });
 
 /** What the screen calls in each of those modules (as `viewExports`). */
@@ -127,6 +129,7 @@ export const featureExports = Object.freeze({
   'public-prompt': ['publicPrompt'],
   'guide-show': ['openGuide'],
   'quiz-editor': ['openLibrary'],
+  'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
 });
 
 /** The modules each feature needs. */
@@ -135,6 +138,7 @@ export const featureModules = Object.freeze({
   'read-aloud': ['public-prompt'],
   guide: ['guide-show'],
   'quiz-library': ['quiz-editor'],
+  'room-safety': ['room-safety'],
 });
 
 /**

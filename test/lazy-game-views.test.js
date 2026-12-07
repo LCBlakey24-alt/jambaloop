@@ -206,7 +206,7 @@ test('the home screen and lobby do not load any game view; the import map still 
     assert.equal(eager.has(helper), false, helper + ' is not loaded with the home screen');
   // What the home screen does need from the splits stays static.
   for (const shared of ['duo-intros.js', 'custom-quiz.js', 'answer-controls.js', 'moment-calls.js']) assert.ok(eager.has(shared), shared + ' stays static');
-  assert.ok(eager.size <= 82, `the home screen loads ${eager.size} modules`);
+  assert.ok(eager.size <= 81, `the home screen loads ${eager.size} modules`);
 
   const assets = createStaticAssets({mounts: [{prefix: '/', dir: publicDir}], background: false, recheckMs: 0});
   const app = express();
@@ -297,7 +297,9 @@ test('round two: the screen fetches voice lines, the guide and the library only 
     assert.match(app, new RegExp(`const ${name} = \\(\\.\\.\\.args\\) => gameViews\\.module\\('[\\w-]+'\\)\\?\\.${name}\\(`), name);
   assert.match(app, /if \(!ok \|\| key !== 'sketch-canvas'\) return;\n\s+gameViews\.module\('sketch-canvas'\)\?\.connectSketchPainter\(/);
   assert.match(app, /soCloseRuler\?\.stop\(\)/);
-  for (const name of ['so-close-view', 'so-close-reveal', 'so-close-ruler', 'potato-stage', 'knockout-ladder', 'sketch-canvas', 'duo-scripts', 'public-prompt', 'guide-show', 'quiz-editor'])
+  // The age check is fetched when needed; if it cannot be, the request fails and nothing grown-up is confirmed.
+  assert.match(app, /const confirmAdultAccess = scope => onDemand\.retry\('room-safety'\)\.then\(\(\) => onDemand\.module\('room-safety'\)\?\.confirmAdultAccess\(scope\) \?\? false\);/);
+  for (const name of ['so-close-view', 'so-close-reveal', 'so-close-ruler', 'potato-stage', 'knockout-ladder', 'sketch-canvas', 'duo-scripts', 'public-prompt', 'guide-show', 'quiz-editor', 'room-safety'])
     assert.doesNotMatch(app, new RegExp(`from '\\./${name}\\.js'`), name + ' is not imported statically');
 });
 

@@ -44,7 +44,7 @@ function writtenGuide(unavailable = false) {
       <ol>
         <li><strong>Choose your marble.</strong> Two to twelve people join on their phones and pick an available marble. The host or captain starts. Solo practice races you against three other marbles.</li>
         <li><strong>Then watch gravity do the rest.</strong> There are no buttons during the race. Every marble leaves the same start line together.</li>
-        <li><strong>A packed, chaotic course.</strong> Peg fields, bumps, a split, a squeeze, a corkscrew, step drops, swinging bars and a crosswind fan bunch the pack and shuffle the order.</li>
+        <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
         <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>
         <li><strong>Nobody is knocked out.</strong> A marble that falls off or gets stuck is put back on the track a little further on.</li>
         <li><strong>First across the line wins.</strong> Everyone gets to finish, then the host or captain can open another race.</li>

@@ -2,6 +2,8 @@
 // TV frame and one phone driver frame cost the GPU. WebGL draw calls are
 // counted at the context, so the numbers do not depend on course.js internals.
 // It also saves deviceScaleFactor 1 screenshots for the art review.
+// Several courses (7 December 2026): every course is measured against the same
+// budget, in both views. Pass course ids to measure only those.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -30,22 +32,23 @@ const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content
   }
 </script>`;
 
-async function frame(browser, view, width, height) {
+async function frame(browser, course, view, width, height) {
   const context = await browser.newContext({viewport:{width,height}, deviceScaleFactor:1});
   const tab = await context.newPage();
   const errors = [];
   tab.on('pageerror', error => errors.push(error.message));
   await tab.route('**/marble-preview/__budget.html', route => route.fulfill({contentType:'text/html', body:page}));
   await tab.goto(new URL('/marble-preview/__budget.html', site).href);
-  const result = await tab.evaluate(async view => {
+  const result = await tab.evaluate(async ([view, courseId]) => {
     const heat = await import('/marble-preview/heat.js');
     const {mountCourse} = await import('/marble-preview/course.js');
     let seed = 7;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const world = heat.createHeatWorld(random, [0,1,2,3,4,5,6,7,8,9,10,11]);
+    const world = heat.createHeatWorld(random, [0,1,2,3,4,5,6,7,8,9,10,11], courseId);
     const rows = heat.standings(world.racers, 9000);
     const element = document.querySelector('#world');
-    const course = await mountCourse(element, {view, marbleId:rows[3].id});
+    const course = await mountCourse(element, {view, marbleId:rows[3].id, course:courseId});
+    if (element.querySelector('canvas').dataset.course !== courseId) throw new Error('mounted the wrong course');
     // Let the mount's own first paint and shadow pass finish, then count
     // exactly one forced frame.
     await new Promise(resolve => setTimeout(resolve, 400));
@@ -67,9 +70,9 @@ async function frame(browser, view, width, height) {
       course.draw(rows, rows[3].id);
     }
     return counted;
-  }, view);
+  }, [view, course]);
   await tab.waitForTimeout(150);
-  await tab.screenshot({path:join(output, `${view}-${width}x${height}.png`)});
+  await tab.screenshot({path:join(output, `${course}-${view}-${width}x${height}.png`)});
   await tab.evaluate(() => window.__course.dispose());
   assert.equal(await tab.locator('#world canvas').count(), 0, 'dispose removes the canvas');
   assert.deepEqual(errors, [], `${view} page errors`);
@@ -79,20 +82,25 @@ async function frame(browser, view, width, height) {
 
 const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,
   args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const {courseIds} = await import('../public/marble-preview/courses.js');
+const chosen = process.argv.slice(2).filter(id => courseIds.includes(id));
 try {
-  const tv = await frame(browser, 'tv', 1280, 720);
-  const pov = await frame(browser, 'pov', 390, 844);
-  const report = {tv, pov, assetBytes:Math.max(tv.bytes, pov.bytes)};
-  console.log(JSON.stringify(report));
-  await writeFile(join(output, 'budget.json'), JSON.stringify(report, null, 2));
-  if (!measureOnly) {
-    for (const view of ['tv','pov']) {
-      assert.ok(report[view].calls > 20, `${view} drew the course`);
-      assert.ok(report[view].calls <= budget[view].calls, `${view} draw calls ${report[view].calls} > ${budget[view].calls}`);
-      assert.ok(report[view].triangles <= budget[view].triangles, `${view} triangles ${report[view].triangles} > ${budget[view].triangles}`);
+  const reports = {};
+  for (const course of chosen.length ? chosen : courseIds) {
+    const tv = await frame(browser, course, 'tv', 1280, 720);
+    const pov = await frame(browser, course, 'pov', 390, 844);
+    const report = reports[course] = {tv, pov, assetBytes:Math.max(tv.bytes, pov.bytes)};
+    console.log(course, JSON.stringify(report));
+    if (!measureOnly) {
+      for (const view of ['tv','pov']) {
+        assert.ok(report[view].calls > 20, `${course} ${view} drew the course`);
+        assert.ok(report[view].calls <= budget[view].calls, `${course} ${view} draw calls ${report[view].calls} > ${budget[view].calls}`);
+        assert.ok(report[view].triangles <= budget[view].triangles, `${course} ${view} triangles ${report[view].triangles} > ${budget[view].triangles}`);
+      }
+      assert.ok(report.assetBytes <= budget.bytes, `${course} assets ${report.assetBytes} bytes > ${budget.bytes}`);
     }
-    assert.ok(report.assetBytes <= budget.bytes, `course assets ${report.assetBytes} bytes > ${budget.bytes}`);
   }
+  await writeFile(join(output, 'budget.json'), JSON.stringify(reports, null, 2));
   console.log('Marble course budget passed');
 } finally {
   await browser.close();

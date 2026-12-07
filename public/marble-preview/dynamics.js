@@ -97,7 +97,11 @@ function makeBody(slot, count, random = Math.random) {
   // spread is drawn for every slot in turn, so no cell is favoured.
   const vs = 2.2 + .5 * random();
   const vx = (random() - .5) * .32;
-  const s = -row * .41;
+  // A course may stagger its start line (7 December 2026): the outside cells
+  // stand a little further forward, as on an athletics track, because the
+  // hopper funnels them across the field to reach the racing line.
+  const half = (columns - 1) / 2 * Math.min(.43, available / Math.max(1, columns - 1));
+  const s = -row * .41 + (course.grid?.stagger ?? 0) * (half ? Math.abs(x / half) : 0);
   const surface = track(s, x);
   return {slot, s, x, y:0, vs, vx, vy:surface.slope * vs + surface.cross * vx,
     radius, grounded:true, finish:null, lastHazard:null, lastCollision:null, stunUntil:0, nextFeature:0,

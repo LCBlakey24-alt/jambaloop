@@ -72,10 +72,10 @@ export function launcherModes(filter = 'all') {
 // Marble Race uses the same room and phone sessions through its own heat
 // lifecycle. It is a picker entry, not a quiz mode or a scored playlist item.
 const marble = {
-  mode: ['marble', 'Marble Race', 'Pick a marble, then watch gravity do the rest down the packed Switchback Circuit.'],
+  mode: ['marble', 'Marble Race', 'Pick a marble, then watch gravity do the rest down one of three packed courses.'],
   href: '/marble-preview/room.html', lines: ['MARBLE', 'RACE'], kind: 'RACING',
-  steps: ['Host on the TV. Two to twelve players join on phones and choose a marble.',
-    'Pick a marble, then watch gravity do the rest. Nobody steers: pegs, bumps and the pack decide it.',
+  steps: ['Host on the TV and pick a course, or Random. Two to twelve players join on phones and choose a marble.',
+    'Pick a marble, then watch gravity do the rest. Nobody steers: pegs, bumpers, funnels and the pack decide it.',
     'First across the line wins. Everyone gets to finish.'],
   theme: {title:'Switchback Circuit', display:'Marble Display', weight:800, scheme:'dark'},
 };

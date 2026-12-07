@@ -1,5 +1,6 @@
 import { marbleRaceCapacity, marbles } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
+import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
 import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
@@ -36,6 +37,11 @@ let previous = new Map();
 let sampledAt = 0;
 let blendTime = 200;
 const flat = mountFlatCourse($('flat-course'));
+// Several courses (7 December 2026): the TV host or captain chooses in the
+// lobby; the server keeps the choice and draws Random when the gun goes.
+const coursePicker = mountCoursePicker($('course-choice'), choice => {
+  if (current?.phase === 'lobby' && current.canControl && choice !== current.courseChoice) action('course', {course:choice});
+});
 const rankRows = new Map();
 const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','roll','spin'];
 let joinedHere = false;
@@ -131,7 +137,7 @@ async function selectScene(show, viewpoint) {
     if (sceneKey) clearScene();
     return;
   }
-  const key = [viewpoint.view, viewpoint.marbleId, reduced.matches].join('-');
+  const key = [viewpoint.view, viewpoint.marbleId, viewpoint.course, reduced.matches].join('-');
   if (sceneKey === key) return;
   clearScene();
   sceneKey = key;
@@ -262,7 +268,12 @@ function render(next) {
   document.querySelector('main').dataset.role = host ? 'tv' : 'phone';
   document.querySelector('main').dataset.phase = next.phase;
   document.querySelector('main').dataset.spectating = String(next.spectating || Boolean(driver?.finished));
-  text($('phase-label'), lobby ? 'Marble Race' : finished ? 'Marble Race · Finish' : 'Marble Race · Live');
+  const choice = next.courseChoice ?? 'random', raced = next.course ?? choice;
+  text($('phase-label'), lobby ? 'Marble Race · ' + courseShort(choice) : courseShort(raced) + (finished ? ' · Finish' : ' · Live'));
+  $('course-panel').hidden = !lobby || !next.canControl || (!host && next.spectating);
+  document.querySelector('main').dataset.courseControl = String(!$('course-panel').hidden);
+  if (lobby && next.canControl) coursePicker.set(choice, pending.has('course'));
+  if (next.course) { flat.setCourse(next.course); $('circuit').dataset.course = next.course; }
   const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
   const driving = !host && driver && !driver.finished;
@@ -311,7 +322,7 @@ function render(next) {
       finishStatus = 'All ' + rows.length + ' racers have finished.';
     }
   }
-  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
+  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
     own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
     finished ? finishStatus : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
@@ -337,8 +348,9 @@ function render(next) {
   }
   // A phone rides with its own marble; once it finishes (or a spectator
   // watches) it gets the whole-course view with its marble picked out.
-  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id} :
-    !host && own ? {view:'tv', marbleId:own.id} : {view:'tv'});
+  const course = next.course ?? undefined;
+  selectScene(showCircuit, !host && driver && !driver.finished ? {view:'pov', marbleId:own.id, course} :
+    !host && own ? {view:'tv', marbleId:own.id, course} : {view:'tv', course});
   if (reset || (hadDrivingFocus && !driving)) {
     const target = finished && next.canControl ? $('rematch') : $('phase-heading');
     target.focus({preventScroll:true});

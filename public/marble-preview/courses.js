@@ -84,6 +84,8 @@ export const whirlpool = {
     ['last-fork', 'Last Fork', 'split', starts[5]+20, starts[5]+25],
   ],
   road:{width:2.15, hopper:2.75, bankGain:.55, bankMax:.22},
+  // The outside cells start up to .15 m ahead: the hopper funnels them across the field (fair by cell).
+  grid:{stagger:.15},
   look:{
     sky:'#6b5bb8', fog:'#a996dc', horizon:['#3f3290','#7f68cc','#ffc27a','#b98fc4'], ridges:['#8b72c4','#6a52a3'],
     hemisphere:['#ffe9c8','#7a6ab8',1.6], sun:['#ffd28f',2.3], rim:['#b9a2ff',1.1],
@@ -130,6 +132,8 @@ export const cascade = {
     ['chute', 'The Chute', 'pinch', starts[6]+27, starts[6]+36, {width:.9}],
   ],
   road:{width:2.15, hopper:2.75, bankGain:.55, bankMax:.22},
+  // The outside cells start up to .15 m ahead: the hopper funnels them across the field (fair by cell).
+  grid:{stagger:.15},
   look:{
     sky:'#8a74c9', fog:'#c1aee6', horizon:['#5e4fb0','#a891e2','#ffdca6','#d3a9cf'], ridges:['#a48bd6','#806ab8'],
     hemisphere:['#fff4e0','#9282c6',1.75], sun:['#fff0c8',2.0], rim:['#ccb8ff',.95],

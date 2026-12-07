@@ -1,12 +1,17 @@
-import {createHeat, hazards, marbles, practiceFieldIds, sectors, standings} from './heat.js';
+import {courseModel, createHeat, marbles, practiceFieldIds, resolveCourse, standings} from './heat.js';
 import {mountFlatCourse} from './flat-course.js';
+import {mountCoursePicker} from './course-picker.js';
 import {prepareMarbleScreen} from './screen.js';
 
 prepareMarbleScreen();
 
 const $ = selector => document.querySelector(selector);
 const map = $('#map');
-const flatCourse = mountFlatCourse(map);
+// Several courses (7 December 2026): Random (the default) draws a course for
+// each starting grid; choosing one by name keeps it until it is changed.
+let courseChoice = 'random';
+let heatCourseId = resolveCourse(courseChoice);
+const flatCourse = mountFlatCourse(map, heatCourseId);
 const world = $('#world');
 const grid = $('#grid');
 const picker = $('#ball-picker');
@@ -44,11 +49,28 @@ function clockText(ms) {
 if (['http:', 'https:'].includes(location.protocol)) $('#room-link').hidden = false;
 else $('#home-link').removeAttribute('href');
 
-for (const hazard of hazards) {
-  const stripe = document.createElement('s');
-  stripe.style.left = hazard.at * 100 + '%';
-  $('.gates').append(stripe);
+function showCourse() {
+  const model = courseModel(heatCourseId);
+  label($('.series'), model.name);
+  world.dataset.course = model.id;
+  flatCourse.setCourse(model.id);
+  $('.gates').replaceChildren(...model.layout.hazards.map(hazard => {
+    const stripe = document.createElement('s');
+    stripe.style.left = hazard.at * 100 + '%';
+    return stripe;
+  }));
 }
+const coursePicker = mountCoursePicker($('#course-picker'), choice => {
+  if (phase !== 'ready' || choice === courseChoice) return;
+  courseChoice = choice;
+  coursePicker.set(courseChoice);
+  heatCourseId = resolveCourse(courseChoice);
+  prepareField(playerId);
+  showCourse();
+  chooseRenderer();
+  present();
+});
+coursePicker.set(courseChoice);
 
 for (const marble of marbles) {
   const button = document.createElement('button');
@@ -83,7 +105,7 @@ async function chooseRenderer() {
   try {
     const {mountCourse} = await import('./course.js');
     if (version !== generation) return;
-    const next = await mountCourse(world,{view,marbleId:playerId});
+    const next = await mountCourse(world,{view,marbleId:playerId,course:heatCourseId});
     if (version !== generation) return next.dispose();
     course = next;
     next.draw(standings(racers, elapsed),playerId);
@@ -96,7 +118,7 @@ async function chooseRenderer() {
 function setPhase(next) {
   phase = next;
   document.body.dataset.phase = phase;
-  $('#start').hidden = picker.hidden = $('#picker-pages').hidden = phase !== 'ready';
+  $('#start').hidden = picker.hidden = $('#picker-pages').hidden = $('#course-picker').hidden = phase !== 'ready';
   $('#charge-note').hidden = phase === 'ready';
   $('#rematch').hidden = phase !== 'finished';
   label($('#standings-title'),phase === 'ready' ? 'Starting grid' : phase === 'racing' ? 'Race positions' : 'Finish order');
@@ -108,7 +130,7 @@ function showSkinPage(index) {
   label($('#skin-page'), (skinPage + 1) + ' / ' + total);
 }
 function prepareField(id) {
-  racers = createHeat(Math.random, practiceFieldIds(id));
+  racers = createHeat(Math.random, practiceFieldIds(id), heatCourseId);
   const active = new Set(racers.map(racer => racer.id));
   for (const [key,view] of positions) {
     if (!active.has(key)) view.row.remove();
@@ -153,7 +175,7 @@ function present() {
   if (!map.hidden) flatCourse.draw(rows,playerId,elapsed);
   $('#needle').style.left = player.progress * 100 + '%';
   label($('#clock'),clockText(phase === 'finished' || rows.every(row => row.finished) ? rows.at(-1).finish : elapsed));
-  label($('#sector-name'),phase === 'ready' ? 'Starting grid' : player.finished ? 'Finish line' : player.sector?.name ?? sectors[0].name);
+  label($('#sector-name'),phase === 'ready' ? 'Starting grid' : player.finished ? 'Finish line' : player.sector?.name ?? courseModel(heatCourseId).layout.sectors[0].name);
   if (phase === 'racing') {
     const completed = rows.filter(row => row.finished);
     if (completed.length && finish.hidden) {
@@ -215,7 +237,11 @@ function tick(now) {
   if (phase === 'racing') frame = requestAnimationFrame(tick);
 }
 function startingGrid() {
+  const previousCourse = heatCourseId;
+  heatCourseId = resolveCourse(courseChoice);
   prepareField(playerId);
+  showCourse();
+  if (previousCourse !== heatCourseId) chooseRenderer();
   showSkinPage(Math.floor(marbles.findIndex(marble => marble.id === playerId) / pageSize));
   elapsed = 0; since = null; receiptUntil = 0; lastGrid = -Infinity; lastHazardId = undefined; lastBumpTime = -Infinity;
   delete status.dataset.lastHazard;

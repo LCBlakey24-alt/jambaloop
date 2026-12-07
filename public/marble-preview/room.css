@@ -143,3 +143,14 @@ main[data-role=phone][data-phase=finished] #rankings li b{
   main[data-role=phone] .host-controls{flex-wrap:nowrap}
   main[data-role=phone] .host-controls button{font-size:.86rem;min-height:44px;padding:.4em .55em}
 }
+
+/* Course choice (7 December 2026): under the invitation on the TV, below the
+   marbles on the captain's phone. The grid list spans both rows on the TV. */
+main[data-role=tv][data-phase=lobby] .leaderboard{grid-row:span 2}
+#course-panel{padding:clamp(10px,1.3vw,24px)}
+#course-panel .course-picker{margin-top:0}
+@media(max-height:480px) and (orientation:landscape){
+  main[data-role=phone] #course-panel{padding:6px 10px}
+  /* A captain's phone held sideways: the marbles and the course; the TV shows the grid. */
+  main[data-role=phone][data-phase=lobby][data-course-control=true] .leaderboard{display:none}
+}

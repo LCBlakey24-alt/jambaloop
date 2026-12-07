@@ -1,7 +1,7 @@
 // Optional single-channel Jambaloop narrator. Pre-recorded MP3 where available;
 // otherwise speechSynthesis reads the exact transcript locally (no AI calls or charges).
 import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-scripts.js';
+import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-intros.js';
 import { duoTake } from './duo-recordings.js';
 import { outdatedTakes, playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';

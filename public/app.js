@@ -1,7 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from './room-safety.js';
 import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -10,19 +9,15 @@ import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
-import { gameViews, holdingView } from './view-loader.js';
+import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
-import {soCloseView,numberWheelRows,soCloseRevealView,estimateRoundStake} from './so-close-view.js';
-import {presentationFrame as soCloseFrame} from './so-close-reveal.js';
-import {createRulerMotion} from './so-close-ruler.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
-import { animatePotato, potatoHeat } from './potato-stage.js';
 import { mobileDeck } from './mobile-deck.js';
 import { phoneHomeView } from './phone-home.js';
 import { installKind, installOfferView, onInstallChange, promptInstall, setUpInstall } from './install-app.js';
@@ -48,20 +43,17 @@ import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carouse
 import { playSting, stingFor } from './show-sting.js';
 import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
-import { bloodmoonCalls, boardCalls, hostPoolFor, momentCalls, catchupCalls, closeCalls, knockoutReactions, raceCalls, reactions, skipQuips, wayoffCalls, welcomeBack } from './duo-scripts.js';
+import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
 import { bindSiteGuide, siteGuideView } from './site-guide.js';
-import { openGuide } from './guide-show.js';
-import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall, publicPrompt } from './moment-calls.js';
+import { bloodmoonBeat, commentaryMomentKey, gameSfx, gameSfxFor, momentFor, potatoClockCall } from './moment-calls.js';
 import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
-import { gameGuides, panelGuide } from './guide-scripts.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
-import { knockoutLadder, phoneHearts, playKnockout, rememberLadder, shatterPhoneHeart } from './knockout-ladder.js';
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
@@ -70,9 +62,8 @@ import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
 import { bumpCount, clockTension, lockRail, reactionFor, stageReveal, stageable, updateLockRail } from './show-moments.js';
-import {connectSketchPainter,paintSketchBoard,clearSketch} from './sketch-canvas.js';
-import { openLibrary, savedQuizzes } from './quiz-editor.js';
-import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer } from './answer-controls.js';
+import { savedQuizzes } from './custom-quiz.js';
+import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { enableRemote } from './tv-remote.js';
@@ -90,8 +81,24 @@ const cardTableView = viewCall('card-table-view', 'cardTableView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const shadeLens = viewCall('shade-view', 'shadeLens');
+// Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
+const soCloseView = viewCall('so-close-view', 'soCloseView');
+const soCloseRevealView = viewCall('so-close-view', 'soCloseRevealView');
+const soCloseFrame = viewCall('so-close-reveal', 'presentationFrame');
+const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
+const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
+const shatterPhoneHeart = (...args) => gameViews.module('knockout-ladder')?.shatterPhoneHeart(...args);
+const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnockout(...args);
+const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
+const animatePotato = (...args) => gameViews.module('potato-stage')?.animatePotato(...args);
+const potatoHeat = (...args) => gameViews.module('potato-stage')?.potatoHeat(...args);
+const paintSketchBoard = (...args) => gameViews.module('sketch-canvas')?.paintSketchBoard(...args);
+// The room safety panel and the After Hours age check arrive when first opened (public/view-loader.js). If the age
+// check cannot be fetched, the request fails like any other and nothing grown-up is confirmed.
+const confirmAdultAccess = scope => onDemand.retry('room-safety').then(() => onDemand.module('room-safety')?.confirmAdultAccess(scope) ?? false);
+const closeRoomSafety = () => onDemand.module('room-safety')?.closeRoomSafety();
 const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
@@ -235,7 +242,9 @@ let renderedCardTable;
 let holdingShown = false;
 let lastSoCloseCue;
 let lastSoCloseRound;
-const soCloseRuler = createRulerMotion({
+// The reveal ruler's motion, made the first time a reveal is drawn (its module arrives with So Close's view).
+let soCloseRuler;
+const rulerMotion = () => soCloseRuler ??= gameViews.module('so-close-ruler')?.createRulerMotion({
   now:() => Date.now() + offset,
   reducedMotion:prefersReducedMotion,
   soundEnabled:() => Boolean(session?.host && soundEnabled && !reconnecting && document.visibilityState === 'visible'),
@@ -969,9 +978,18 @@ function openDialog(mode, value, gameMode, quizId) {
     content.innerHTML = recapHeading + '<p role="status">Loading your Game Night recap…</p>';
     loadNightRecap();
   } else if (mode === 'library') {
-    content.innerHTML = '<div id="quiz-library"></div>';
-    openLibrary(content.firstElementChild, escape, id => {
-      openDialog(state?.phase === 'lobby' && session ? 'configure' : state?.phase === 'finished' && session ? 'rematch' : 'host', 'mixed', undefined, id);
+    // The same heading the editor draws, so the dialog keeps its title while the editor is on its way.
+    content.innerHTML = '<div id="quiz-library"><div class="eyebrow">CUSTOM QUIZZES</div><h2>My quizzes</h2><p role="status">Opening your quiz library…</p></div>';
+    const library = content.firstElementChild;
+    // The editor is fetched the first time the library opens; a dialog closed or changed meanwhile is left alone.
+    onDemand.retry('quiz-library').then(() => {
+      if (!library.isConnected) return;
+      library.replaceChildren();
+      onDemand.module('quiz-editor')?.openLibrary(library, escape, id => {
+        openDialog(state?.phase === 'lobby' && session ? 'configure' : state?.phase === 'finished' && session ? 'rematch' : 'host', 'mixed', undefined, id);
+      });
+    }, () => {
+      if (library.isConnected) library.querySelector('[role="status"]').outerHTML = '<p role="alert">The quiz library didn’t load. Check the connection, then open it again.</p>';
     });
   } else if (mode === 'practice') {
     // Only practice that fits this game: its own walk-through, or the answer types this room really asks.
@@ -1491,6 +1509,8 @@ function retryGameView() {
 /** Starts fetching a game's view before it is needed: the game picked in the lobby, and the next one in a playlist. */
 function prefetchGameViews(s) {
   if (s.phase === 'lobby' && !s.picker) gameViews.prefetch(s.mode);
+  // The TV's how-to-play guide, ready for when the captain asks for it.
+  if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
 }
 
@@ -1950,8 +1970,8 @@ function render(s) {
 
 function updateSoCloseReveal(s=state){
   const target=document.querySelector('#so-close-frame');
-  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal'){
-    soCloseRuler.stop();
+  if(!target||!s?.estimateReveal||!isEstimateShow(s.mode)||s.phase!=='reveal'||!gameViews.need(s.mode)){
+    soCloseRuler?.stop();
     lastSoCloseRound=undefined;
     return;
   }
@@ -1961,8 +1981,8 @@ function updateSoCloseReveal(s=state){
   if(target.dataset.frame===key)return;
   target.dataset.frame=key;
   target.innerHTML=soCloseRevealView(s,frame,Boolean(session?.host),escape);
-  if(session?.host)soCloseRuler.attach(target.querySelector('[data-estimate-ruler]'),s,frame);
-  else soCloseRuler.stop();
+  if(session?.host)rulerMotion()?.attach(target.querySelector('[data-estimate-ruler]'),s,frame);
+  else soCloseRuler?.stop();
   const done=frame.kind==='winner';
   if(done&&(session?.host?(s.estimateGuesses??[]).some(row=>row.won):s.answerCorrect))
     celebrate(`${s.code}/${s.game}/${s.index}/soclose`,{source:target.closest('.game'),intensity:session?.host?.8:.4});
@@ -2027,7 +2047,7 @@ function updateTimer() {
     if (session?.host && soundEnabled && !state.pausedAt && remaining > 0) {
       const clockCall = potatoClockCall(lastPotatoLeft, remaining);
       lastPotatoLeft = remaining;
-      if (clockCall) sayReaction(`react-potato-${clockCall}`, momentCalls.potato[clockCall]);
+      if (clockCall) sayReaction(`react-potato-${clockCall}`, hostCalls()?.momentCalls.potato[clockCall]);
       const beat = remaining < 10000 ? Math.ceil(remaining / 500) : secondsLeft;
       if (beat !== lastPotatoTick) { lastPotatoTick = beat; playTick(sound, remaining < 10000); }
     }
@@ -2209,6 +2229,8 @@ function receive(next, current) {
 
 // Max and Poppy react to the round on the TV (Sound on only): one short line,
 // once per moment, never over another line, rotating through the variants.
+// Their lines (duo-scripts.js) arrive once Sound is on (prefetchVoice); a moment before then simply has no line.
+const hostCalls = () => onDemand.module('duo-scripts');
 const reactionTurn = {};
 let reactedAt;
 /** Say the next variant of a reaction, unless someone is already talking. */
@@ -2231,7 +2253,7 @@ function hostReaction(s, delay) {
   if (!kind || reactedAt === moment) return;
   reactedAt = moment;
   // Knockout is called by Baz and Clive at ringside.
-  const ringside = s.mode === 'knockout' && knockoutReactions[kind];
+  const ringside = s.mode === 'knockout' && hostCalls()?.knockoutReactions[kind];
   const current = session, momentKey = commentaryMomentKey(s);
   setTimeout(() => {
     if (session !== current || !session?.host || reconnecting || document.hidden
@@ -2239,7 +2261,7 @@ function hostReaction(s, delay) {
     // The result of a question matters more than the opening line: a kick-off line still playing when everyone
     // answered quickly is cut short rather than the reaction being dropped (nothing ever overlaps).
     if (/^react-kickoff-/.test(narrationPlaying() ?? '')) stopGameCommentary();
-    if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, reactions[kind]);
+    if (ringside) sayReaction(`react-ko-${kind}`, ringside); else sayReaction(`react-${kind}`, hostCalls()?.reactions[kind]);
   }, delay);
 }
 
@@ -2264,6 +2286,10 @@ function showCommentary(before, next) {
     }, 300);
     return;
   }
+  // The host's own pools arrive once Sound is on (prefetchVoice); until then there is nothing to say.
+  const calls = hostCalls();
+  if (!calls) return;
+  const {boardCalls, wayoffCalls, catchupCalls, knockoutReactions, closeCalls, hostPoolFor} = calls;
   const moment = momentFor(before, next);
   if (moment) {
     // An After Hours room hears the adult variants once they are recorded; a Family room never does.
@@ -2322,7 +2348,7 @@ function bloodmoonCommentary(before, next) {
   const current = session;
   setTimeout(() => {
     if (session !== current || !session?.host || state?.game !== next.game || state?.phase !== next.phase || state?.party?.night !== next.party.night) return;
-    sayReaction(`react-count-${kind}`, bloodmoonCalls[kind]);
+    sayReaction(`react-count-${kind}`, hostCalls()?.bloodmoonCalls[kind]);
   }, 700);
 }
 
@@ -2331,7 +2357,7 @@ function raceCommentary(before, next) {
   const call = (kind, gap = 0) => {
     if (Date.now() - raceCalledAt < gap) return;
     raceCalledAt = Date.now();
-    sayReaction(`react-race-${kind}`, raceCalls[kind]);
+    sayReaction(`react-race-${kind}`, hostCalls()?.raceCalls[kind]);
   };
   if (before.phase === 'race-countdown' && next.phase === 'race') return call('start');
   if (['finished', 'race-standings'].includes(next.phase) && ['race', 'race-replay'].includes(before.phase)) return setTimeout(() => call('finish'), 900);
@@ -2360,9 +2386,23 @@ const promptReader = createPromptReader({
   remember: key => { try { sessionStorage.setItem('jambaloop-heard-round', key); } catch { /* Optional on restricted TVs. */ } },
   now: () => Date.now() + offset,
 });
+/**
+ * The TV's voice lines are fetched only once they can be heard (public/view-loader.js): the host calls when Sound is
+ * on, and the question reader with its recorded clips when Read questions is on as well. Phones never fetch them.
+ */
+function prefetchVoice() {
+  if (!session?.host || !soundEnabled) return;
+  onDemand.prefetch('host-calls');
+  if (readQuestions) onDemand.prefetch('read-aloud');
+}
+// The question reader has arrived: read the question on screen now, if it is still open.
+onDemand.onChange(({key, ok}) => { if (ok && key === 'public-prompt' && state) readQuestion(state); });
 function readQuestion(next) {
+  prefetchVoice();
   const enabled = session?.host && soundEnabled && readQuestions && !document.hidden && !reconnecting && !next?.pausedAt;
-  promptReader.update(enabled ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
+  // Until the reader is here nothing is read (rather than the device voice standing in for a recorded clip).
+  const publicPrompt = onDemand.module('public-prompt')?.publicPrompt;
+  promptReader.update(enabled && publicPrompt ? publicPrompt(next) : undefined, { enabled, expires: next?.ends });
 }
 
 /** The waiting room has the house music; after that, the game in view has its own. */
@@ -2463,9 +2503,23 @@ function showWelcome(to) {
 // The chosen game's "how to play" guide, on the TV. The room holds its state.
 let guide;
 const briefingAction = action => session && state ? api('/' + session.code + '/briefing', { action, game: state.game }).catch(() => {}) : Promise.resolve();
+const briefingKey = s => s ? `${s.code}/${s.game}/${s.mode}/${s.briefing ?? ''}` : '';
 function showGuide(s) {
   closeGuide();
-  if (!s.briefing || !gameGuides[s.mode]) { if (s.briefing) briefingAction('end'); return; }
+  if (!s.briefing) return;
+  // The guide's scenes and script arrive on demand (the lobby prefetches them on the TV). If they are still on their
+  // way, the guide starts when they arrive, provided the room is still on the same briefing; if they cannot be
+  // fetched, the briefing ends instead of leaving the room waiting.
+  const guideModule = onDemand.module('guide-show');
+  if (!guideModule) {
+    const wanted = briefingKey(s), current = session;
+    onDemand.retry('guide').then(() => {
+      if (session === current && session?.host && !guide && briefingKey(state) === wanted) showGuide(state);
+    }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
+    return;
+  }
+  const {gameGuides, panelGuide, openGuide} = guideModule;
+  if (!gameGuides[s.mode]) { briefingAction('end'); return; }
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
   const script=panel?panelGuide:gameGuides[mode];
@@ -3093,7 +3147,7 @@ document.addEventListener('click', async event => {
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;
-    try{await clearSketch();await refresh();}
+    try{await gameViews.module('sketch-canvas')?.clearSketch();await refresh();}
     catch(error){const notice=document.querySelector('#game-error');if(notice)notice.textContent=error.message;}
     finally{button.disabled=false;}
     return;
@@ -3416,10 +3470,13 @@ document.addEventListener('click', async event => {
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'room-safety' && session && state) {
     const current = session;
-    return openRoomSafety({api:(path, body) => {
-      if (session !== current) return Promise.reject(new Error('This room is no longer open on this device.'));
-      return api('/' + current.code + path, body, current.key);
-    }, onChange:() => session === current ? refresh() : undefined});
+    return onDemand.retry('room-safety').then(() => {
+      if (session !== current) return;
+      onDemand.module('room-safety')?.openRoomSafety({api:(path, body) => {
+        if (session !== current) return Promise.reject(new Error('This room is no longer open on this device.'));
+        return api('/' + current.code + path, body, current.key);
+      }, onChange:() => session === current ? refresh() : undefined});
+    }, () => showGameError(new Error('Room safety didn’t load. Check the connection and try again.')));
   }
   if (action === 'install-app') return promptInstall();
   if (action === 'view-retry') return retryGameView();
@@ -3682,11 +3739,15 @@ document.addEventListener('click', async event => {
   }
 });
 
-// Sketch strokes are streamed without waiting for the full UI refresh, keeping the artist's pen steady.
-connectSketchPainter(async data=>{
-  if(!session||state?.mode!=='sketch'||!state.party?.drawing||state.phase!=='sketch-draw')return;
-  const game=state.game,index=state.index;
-  await api('/'+session.code+'/party',{...data,game,index});
+// Sketch strokes are streamed without waiting for the full UI refresh, keeping the artist's pen steady. The pen is
+// wired up once, when its module arrives with Sketch Sprint's view (before the drawing board is first drawn).
+gameViews.onChange(({key, ok}) => {
+  if (!ok || key !== 'sketch-canvas') return;
+  gameViews.module('sketch-canvas')?.connectSketchPainter(async data=>{
+    if(!session||state?.mode!=='sketch'||!state.party?.drawing||state.phase!=='sketch-draw')return;
+    const game=state.game,index=state.index;
+    await api('/'+session.code+'/party',{...data,game,index});
+  });
 });
 
 dialog.addEventListener('cancel', event => {

@@ -1,0 +1,60 @@
+// Fairness, timing and chaos for every Marble Race course (7 December 2026).
+// Runs 600 twelve-marble heats per course from fixed seeds and fails when wins
+// by registration slot or by grid cell are not uniform (chi-squared, 11
+// degrees of freedom, p = .05 critical value 19.68), when a heat does not
+// finish, or when the winner's mean time leaves the 40-70 s window.
+//
+//   node scripts/marble-fairness.mjs [heats] [course ...]
+//
+// The figures are recorded in docs/MARBLE_RACE_COURSES_2026-12-07.md.
+import {advanceHeat, courseIds, courseModel, createHeatWorld, marbles, seededRandom, standings} from '../public/marble-preview/heat.js';
+
+const heats = Number(process.argv[2]) || 600;
+const chosen = process.argv.slice(3).filter(id => courseIds.includes(id));
+const critical = 19.68;
+const ids = marbles.map(marble => marble.id);
+let failed = false;
+
+for (const id of chosen.length ? chosen : courseIds) {
+  const bySlot = new Array(12).fill(0), byCell = new Array(12).fill(0);
+  let winnerMs = 0, lastMs = 0, leadChanges = 0, contacts = 0, pegHits = 0, unfinished = 0;
+  for (let k = 1; k <= heats; k++) {
+    const world = createHeatWorld(seededRandom(k*104729), ids, id);
+    // A lead change counts when a new marble is strictly ahead (by more than a
+    // millimetre) of the previous leader; a tie side by side at a gate does not.
+    const millimetre = 1e-3/courseModel(id).profile.courseLength;
+    let leader = null;
+    for (let t = 3000; t <= 150000; t += 200) {
+      const rows = standings(world.racers, t);
+      const top = rows[0];
+      if (top.finished) break;
+      if (leader !== null && top.id !== leader && top.progress > rows.find(r => r.id === leader).progress + millimetre) { leadChanges++; leader = top.id; }
+      if (leader === null) leader = top.id;
+      if (rows.every(r => r.finished)) break;
+    }
+    advanceHeat(world.racers, 150000);
+    const finishes = world.racers.map(r => r.body.finish);
+    if (finishes.some(f => f == null)) { unfinished++; continue; }
+    const first = Math.min(...finishes);
+    winnerMs += first; lastMs += Math.max(...finishes);
+    for (const racer of world.racers) {
+      contacts += racer.body.marbleContacts ?? 0;
+      pegHits += racer.body.pegContacts ?? 0;
+      if (racer.body.finish === first) { bySlot[racer.slot]++; byCell[racer.body.cell]++; }
+    }
+  }
+  const chi = counts => { const e = counts.reduce((a, b) => a + b, 0)/counts.length; return counts.reduce((s, o) => s + (o - e)**2/e, 0); };
+  const done = heats - unfinished;
+  const row = {course:id, heats, winnerS:+(winnerMs/done/1000).toFixed(1), lastS:+(lastMs/done/1000).toFixed(1),
+    leadChangesPerHeat:+(leadChanges/heats).toFixed(2), leadChangesPerMinute:+(leadChanges/(winnerMs/60000)).toFixed(2),
+    contactsPerHeat:+(contacts/2/done).toFixed(0), pegHitsPerHeat:+(pegHits/done).toFixed(0),
+    chiSlot:+chi(bySlot).toFixed(1), chiCell:+chi(byCell).toFixed(1), unfinished};
+  console.log(JSON.stringify(row));
+  const problems = [];
+  if (unfinished) problems.push(`${unfinished} unfinished heats`);
+  if (row.chiSlot > critical) problems.push(`wins by slot not uniform (chi-squared ${row.chiSlot})`);
+  if (row.chiCell > critical) problems.push(`wins by grid cell not uniform (chi-squared ${row.chiCell})`);
+  if (row.winnerS < 40 || row.winnerS > 70) problems.push(`winner time ${row.winnerS} s is outside 40-70 s`);
+  for (const problem of problems) { console.error(`${id}: ${problem}`); failed = true; }
+}
+if (failed) process.exitCode = 1;

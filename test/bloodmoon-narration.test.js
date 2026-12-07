@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bloodmoonView } from '../public/bloodmoon-view.js';
-import { bloodmoonBeat, publicPrompt } from '../public/moment-calls.js';
+import { bloodmoonBeat } from '../public/moment-calls.js';
+import { publicPrompt } from '../public/public-prompt.js';
 import { bloodmoonCalls } from '../public/duo-scripts.js';
 import { createPromptReader } from '../public/prompt-reader.js';
 

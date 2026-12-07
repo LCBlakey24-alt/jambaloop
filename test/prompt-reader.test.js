@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { debateScenarios } from '../debate-scenarios.js';
-import { publicPrompt } from '../public/moment-calls.js';
+import { publicPrompt } from '../public/public-prompt.js';
 import { createPromptReader } from '../public/prompt-reader.js';
 
 const pitch = (scenario, phase = 'debate-first') => ({

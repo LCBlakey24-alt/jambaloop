@@ -179,3 +179,53 @@ test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep
   assert.equal(finish.phase, 'finished');
   assert.ok(finish.racers.every(racer => racer.finished));
 });
+
+// Several courses (7 December 2026): the TV host or captain chooses the course in the lobby; the
+// choice and the course drawn for the heat are plain data inside the sealed copy.
+test('the lobby course choice and the course a heat runs on survive a crash and a rematch', async t => {
+  const first = await startServer(t);
+  const room = await grid(first, ['Iris', 'Rowan']);
+  const [iris, rowan] = room.keys;
+  const path = room.path + '/marble';
+  assert.equal((await first.api(path, rowan)).body.courseChoice, 'random', 'Random is the default');
+  assert.equal((await first.api(path + '/course', rowan, { heat: 1, course: 'cascade' })).status, 403, 'only the TV or captain chooses');
+  assert.equal((await first.api(path + '/course', room.host, { heat: 1, course: 'nowhere' })).status, 400);
+  assert.equal((await first.api(path + '/course', iris, { heat: 1, course: 'whirlpool' })).status, 200, 'the captain can choose');
+  assert.equal((await first.api(path + '/course', room.host, { heat: 1, course: 'cascade' })).status, 200);
+  const lobby = (await first.api(path, rowan)).body;
+  assert.equal(lobby.courseChoice, 'cascade');
+  assert.equal(lobby.course, null, 'no course is raced until the gun');
+  const lobbyCopy = (await first.api(room.path + '/keep', room.host)).body;
+  await first.crash();
+
+  const second = await startServer(t, 1000);
+  assert.equal((await second.api('/restore', room.host, { room: lobbyCopy.room, faces: lobbyCopy.faces })).status, 201);
+  assert.equal((await second.api(path, rowan)).body.courseChoice, 'cascade', 'the choice survives the handover');
+  await second.api(path + '/pick', iris, { heat: 1, id: 3 });
+  await second.api(path + '/pick', rowan, { heat: 1, id: 8 });
+  await second.clock(2000);
+  assert.equal((await second.api(path + '/start', room.host, { heat: 1 })).status, 200);
+  assert.equal((await second.api(path + '/course', room.host, { heat: 1, course: 'switchback' })).status, 409, 'the course is fixed once racing');
+  await second.clock(12_000);
+  const copy = (await second.api(room.path + '/keep', room.host)).body;
+  const checkpoint = (await second.api(path, iris)).body;
+  assert.equal(checkpoint.course, 'cascade');
+  await second.clock(92_000);
+  const reference = (await second.api(path, iris)).body;
+  await second.crash();
+
+  const third = await startServer(t, 700_000);
+  assert.equal((await third.api('/restore', room.host, { room: copy.room, faces: copy.faces })).status, 201);
+  const back = (await third.api(path, rowan)).body;
+  assert.equal(back.course, 'cascade', 'the heat keeps its course after the handover');
+  assert.deepEqual(back.racers, checkpoint.racers);
+  await third.clock(700_000 + (90_000 - checkpoint.elapsed));
+  assert.deepEqual((await third.api(path, iris)).body.racers, reference.racers, 'the same race on the same course');
+  await third.clock(700_000 + 600_000);
+  assert.equal((await third.api(path, room.host)).body.phase, 'finished');
+  assert.equal((await third.api(path + '/rematch', room.host, { heat: 1 })).status, 200);
+  const next = (await third.api(path, rowan)).body;
+  assert.equal(next.heat, 2);
+  assert.equal(next.courseChoice, 'cascade', 'a rematch keeps the chosen course');
+  assert.equal(next.course, null);
+});

@@ -5,17 +5,39 @@
 // Switchback Circuit (gravity edition, 6 December 2026): a compact run of four
 // tight rows stacked down one hillside, joined by two hairpins and a helix, so
 // the whole course fits one TV view. Every feature is placed in layout.js.
-import { drops, hazards, pinches, planSegments, splits } from './layout.js';
-export { planSegments };
+//
+// Several courses (7 December 2026): buildProfile(course) builds the same
+// geometry for any course definition in courses.js. The module's own exports
+// are Switchback Circuit's, for callers that do not name a course.
+import { buildLayout } from './layout.js';
+import { switchback } from './courses.js';
 
 const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 function smooth(a,b,v){const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t);}
+export function shoulder(localSide,open) {
+  const x=Math.abs(localSide);
+  return (1-open*.92)*(Math.max(0,Math.min(.375,x-.2))/6+Math.max(0,Math.min(.125,x-.575))*1.5);
+}
+export const lipRise=.64;
+export const railHeight=.31;
+const rampSamples=[[0,0],[.272,.056],[.496,.208],[.684,.432],[.848,.704],[1,1]];
+export function lip(t){
+  const i=rampSamples.findIndex(([x])=>x>=t);
+  if(i<0)return lipRise;if(i===0)return 0;
+  const [a,y]=rampSamples[i-1],[b,z]=rampSamples[i];
+  return lipRise*(y+(z-y)*(t-a)/(b-a));
+}
+const built=new WeakMap();
 
-const origin = {x:-19.5, z:-10};
+export function buildProfile(course) {
+if(built.has(course))return built.get(course);
+const {drops, hazards, pinches, planSegments, splits} = buildLayout(course);
+const road = course.road;
+const origin = course.origin;
 const raw=[{x:origin.x,z:origin.z,d:0}];
 const segmentStarts=[];
 {
-  let heading=0, x=origin.x, z=origin.z, d=0;
+  let heading=course.heading??0, x=origin.x, z=origin.z, d=0;
   for (const segment of planSegments) {
     segmentStarts.push(d);
     if (segment.kind==='line') {
@@ -23,6 +45,14 @@ const segmentStarts=[];
       for (let i=1;i<=steps;i++) {
         const t=segment.length/steps;
         x+=Math.cos(heading)*t; z+=Math.sin(heading)*t; d+=t; raw.push({x,z,d});
+      }
+    } else if (segment.kind==='spiral') {
+      // A funnel: the radius tightens steadily through the sweep.
+      const sweep=segment.degrees*Math.PI/180, [r0,r1]=segment.radius, steps=Math.ceil(sweep*(r0+r1)/2/.05), turn=sweep/steps;
+      for (let i=1;i<=steps;i++) {
+        const r=r0+(r1-r0)*(i-.5)/steps, mid=heading+segment.turn*turn/2;
+        x+=Math.cos(mid)*r*turn; z+=Math.sin(mid)*r*turn; d+=r*turn;
+        heading+=segment.turn*turn; raw.push({x,z,d});
       }
     } else {
       const sweep=segment.degrees*Math.PI/180, length=sweep*segment.radius, steps=Math.ceil(length/.05);
@@ -66,9 +96,9 @@ for(let i=0;i<uniform.length;i++){
   if(i)measured+=Math.hypot(x-samples[i-1].x,z-samples[i-1].z);
   samples.push({x,z,d:measured});
 }
-export const courseLength=measured;
+const courseLength=measured;
 /** Fraction of the course at the start of each plan segment (and the end). */
-export const segmentAt=segmentStarts.map(d=>d/rawLength);
+const segmentAt=segmentStarts.map(d=>d/rawLength);
 for(let i=0;i<samples.length;i++){
   const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
   const mag=Math.hypot(b.x-a.x,b.z-a.z);
@@ -78,7 +108,7 @@ for(let i=0;i<samples.length;i++){
   const a=samples[Math.max(0,i-1)],b=samples[Math.min(samples.length-1,i+1)];
   samples[i].curvature=(b.dx*a.dz-a.dx*b.dz)/(b.d-a.d);
 }
-export function roadPlan(p) {
+function roadPlan(p) {
   const distance=p*courseLength;
   if(distance<0||distance>=courseLength){
     const f=distance<0?samples[0]:samples.at(-1),offset=distance-f.d;
@@ -91,27 +121,18 @@ export function roadPlan(p) {
   const dx=lerp(a.dx,b.dx),dz=lerp(a.dz,b.dz),mag=Math.hypot(dx,dz);
   return {x:lerp(a.x,b.x),z:lerp(a.z,b.z),dx:dx/mag,dz:dz/mag,curvature:lerp(a.curvature,b.curvature)};
 }
-// The gravity course has no jump gaps. The helpers stay so a later course can
-// add one without changing the simulator's interface.
+// The gravity courses have no jump gaps. The helpers stay so a later course
+// can add one without changing the simulator's interface.
 const gaps=hazards.filter(h=>h.kind==='gap');
 const bumps=hazards.filter(h=>h.kind==='bumps');
-export const lipRun=2.10/courseLength;
-export const lipRise=.64;
-export const railHeight=.31;
-export function overGap(p){return gaps.find(h=>p>=h.from&&p<h.to);}
-export function approach(p){return gaps.find(h=>p>=h.from-lipRun&&p<h.from);}
-const rampSamples=[[0,0],[.272,.056],[.496,.208],[.684,.432],[.848,.704],[1,1]];
-export function lip(t){
-  const i=rampSamples.findIndex(([x])=>x>=t);
-  if(i<0)return lipRise;if(i===0)return 0;
-  const [a,y]=rampSamples[i-1],[b,z]=rampSamples[i];
-  return lipRise*(y+(z-y)*(t-a)/(b-a));
-}
+const lipRun=2.10/courseLength;
+function overGap(p){return gaps.find(h=>p>=h.from&&p<h.to);}
+function approach(p){return gaps.find(h=>p>=h.from-lipRun&&p<h.from);}
 // The road is a dished trough that gathers the pack, except on the flat
 // open floors of the peg fields: a trough would roll a ball straight back
 // onto a centre peg after it glanced off.
-const pegZones=hazards.filter(h=>h.kind==='pegs');
-export function openness(p){
+const pegZones=hazards.filter(h=>h.kind==='pegs'||h.open);
+function openness(p){
   const d=p*courseLength;
   let open=0;
   for(const z of pegZones){
@@ -120,9 +141,8 @@ export function openness(p){
   }
   return open;
 }
-// Heights at the start of each plan segment, metres above sea level. The helix
-// falls 1.7 m a turn so its loops clear one another.
-const heights=[16.2,15.4,13.3,12.9,10.8,8.25,6.3,5.9,4.08];
+// Heights at the start of each plan segment, metres above sea level.
+const heights=course.heights;
 function baseElevation(p){
   const at=segmentAt;
   if(p<=0)return heights[0]+(at[1]?(heights[0]-heights[1])/at[1]*-p:0);
@@ -142,33 +162,82 @@ function centreHeight(p){
 }
 // Road width in metres: a wide hopper funnels into the first row, splits widen
 // for two lanes and pinches squeeze the pack down to two or three abreast.
+const flares=hazards.filter(h=>h.kind==='funnel'||h.kind==='bowl');
+const bowls=hazards.filter(h=>h.bank);
+// A berm raises only the outside half of a bend: a fast marble climbs it on
+// the long line, a slow one keeps the short inside line, and the inside of
+// the road stays level so nothing is trapped where the bend ends.
+const berms=hazards.filter(h=>h.berm);
+// Slalom slants tip the whole road one way, then the other.
+const tilts=hazards.filter(h=>h.kind==='slant');
+function tiltAt(d){
+  let tilt=0;
+  for(const t of tilts){
+    const a=t.from*courseLength,b=t.to*courseLength;
+    if(d<a-1||d>b+1)continue;
+    const ease=smooth(a-1,a,d)*(1-smooth(b,b+1,d));
+    tilt+=t.tilt*ease*Math.sin(Math.PI*(t.waves??2)*clamp((d-a)/(b-a),0,1));
+  }
+  return tilt;
+}
 function roadWidth(p){
   const d=p*courseLength;
-  let width=2.15+2.75*(1-smooth(1.0,7.5,d));
+  let width=road.width+road.hopper*(1-smooth(1.0,7.5,d));
   for(const s of splits){
     const a=s.from*courseLength,b=s.to*courseLength;
-    width+=.55*smooth(a-2.2,a-.4,d)*(1-smooth(b+.2,b+2,d));
+    width+=(s.widen??.55)*smooth(a-2.2,a-.4,d)*(1-smooth(b+.2,b+2,d));
   }
   for(const n of pinches){
     const a=n.from*courseLength,b=n.to*courseLength;
-    width-=(2.15-n.width)*smooth(a-2.4,a,d)*(1-smooth(b,b+1.6,d));
+    width-=(road.width-n.width)*smooth(a-2.4,a,d)*(1-smooth(b,b+1.6,d));
+  }
+  // A funnel or bowl runs from a wide mouth down to its neck.
+  for(const f of flares){
+    const a=f.from*courseLength,b=f.to*courseLength;
+    const target=f.mouth+(f.neck-f.mouth)*smooth(a,b,d);
+    width+=(target-road.width)*smooth(a-2,a,d)*(1-smooth(b,b+1.4,d));
   }
   return width;
 }
-export function roadProfile(p) {
+function roadProfile(p) {
   const u=clamp(p,0,1),curvature=roadPlan(u).curvature,open=openness(u),delta=.012/courseLength;
   // A real berm rolls into/out of a bend over a short distance. Averaging
   // neighbourhood curvature avoids snapping its shoulder up at a tangent.
   const span=.9/courseLength, before=roadPlan(u-span),after=roadPlan(u+span);
   const mean=Math.atan2(after.dx*before.dz-before.dx*after.dz,after.dx*before.dx+after.dz*before.dz)/1.8;
-  const width=roadWidth(u),bank=clamp(-mean*.55,-.22,.22);
-  return {width,open,elevation:centreHeight(p),grade:(centreHeight(p+delta)-centreHeight(p-delta))/(2*.012),bank,curvature};
+  const width=roadWidth(u);
+  let bank=clamp(-mean*road.bankGain,-road.bankMax,road.bankMax);
+  if(tilts.length)bank+=tiltAt(u*courseLength);
+  // A funnel's bowl is banked far more steeply than an ordinary berm, so a
+  // slow marble drops to the short inside line while a fast one rides high.
+  for(const f of bowls){
+    const d=u*courseLength,a=f.from*courseLength,b=f.to*courseLength;
+    if(d<a-2||d>b+2)continue;
+    const steep=clamp(-mean*f.bankGain,-f.bank,f.bank),w=smooth(a-2,a,d)*(1-smooth(b,b+2,d));
+    bank+=(steep-bank)*w;
+  }
+  const result={width,open,elevation:centreHeight(p),grade:(centreHeight(p+delta)-centreHeight(p-delta))/(2*.012),bank,curvature};
+  if(berms.length){
+    let berm=0;
+    for(const f of berms){
+      const d=u*courseLength,a=f.from*courseLength,b=f.to*courseLength;
+      if(d<a-2||d>b+2)continue;
+      berm+=clamp(-mean*f.bermGain,-f.berm,f.berm)*smooth(a-2,a,d)*(1-smooth(b,b+2,d));
+    }
+    result.berm=berm;
+  }
+  return result;
 }
-export function shoulder(localSide,open) {
-  const x=Math.abs(localSide);
-  return (1-open*.92)*(Math.max(0,Math.min(.375,x-.2))/6+Math.max(0,Math.min(.125,x-.575))*1.5);
-}
-export function floorAt(p,lateralMeters=0) {
+function floorAt(p,lateralMeters=0) {
   const f=roadProfile(p);
-  return f.elevation+f.bank*lateralMeters+shoulder(lateralMeters/(f.width/1.4),f.open);
+  const h=f.elevation+f.bank*lateralMeters+shoulder(lateralMeters/(f.width/1.4),f.open);
+  return f.berm?h+Math.max(0,f.berm*lateralMeters):h;
 }
+const profile={bermed:berms.length>0,course,planSegments,courseLength,segmentAt,roadPlan,roadProfile,floorAt,openness,overGap,approach,lipRun,lipRise,railHeight,lip,shoulder};
+built.set(course,profile);
+return profile;
+}
+
+// Switchback Circuit stays the default for every caller that names no course.
+const standard=buildProfile(switchback);
+export const {planSegments,courseLength,segmentAt,roadPlan,roadProfile,floorAt,openness,overGap,approach,lipRun}=standard;

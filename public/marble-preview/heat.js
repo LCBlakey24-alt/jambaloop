@@ -6,17 +6,40 @@
 // A heat is fully determined by the random draws made when it is created, so
 // the server's world (kept across reconnects and the sealed room handover)
 // gives every viewer the same race.
-import {hazards, marbleRaceCapacity, marbles, sectors} from './layout.js';
-import {courseLength, roadProfile} from './course-profile.js';
-import {makeBody, stepWorld} from './dynamics.js';
+//
+// Several courses (7 December 2026): a heat names its course (world.course, a
+// plain id that survives the sealed handover). A world without one is a heat
+// from before courses existed and runs on Switchback Circuit.
+import {buildLayout, hazards, marbleRaceCapacity, marbles, sectors} from './layout.js';
+import {buildProfile} from './course-profile.js';
+import {buildDynamics} from './dynamics.js';
+import {courseIds, courseInfo, defaultCourseId, isCourseId} from './courses.js';
 export {hazards, marbleRaceCapacity, marbles, sectors};
+export {courseIds, defaultCourseId};
+
+const models = new Map();
+/** Everything one course needs, built once: its layout, geometry and world. */
+export function courseModel(id) {
+  const key = isCourseId(id) ? id : defaultCourseId;
+  if (!models.has(key)) {
+    const def = courseInfo(key);
+    models.set(key, {id:key, name:def.name, def, layout:buildLayout(def), profile:buildProfile(def), dynamics:buildDynamics(def)});
+  }
+  return models.get(key);
+}
+
+/** A lobby choice of 'random' (or anything unknown) draws one course. */
+export function resolveCourse(choice, random=Math.random) {
+  if (isCourseId(choice)) return choice;
+  return courseIds[Math.min(courseIds.length-1, Math.floor(random()*courseIds.length))];
+}
 
 export const stepMs = 1000/60;
 const worlds = new WeakMap();
 const clamp = value => Math.max(0,Math.min(1,value));
 
-export function sectorAt(progress) {
-  return sectors.find(sector => progress < sector.to) ?? sectors[sectors.length-1];
+export function sectorAt(progress, list=sectors) {
+  return list.find(sector => progress < sector.to) ?? list[list.length-1];
 }
 
 function shuffle(values, random) {
@@ -40,19 +63,20 @@ export function seededRandom(seed) {
   return () => ((state = (Math.imul(1664525,state) + 1013904223) >>> 0) / 4294967296);
 }
 
-export function createHeatWorld(random=Math.random, ids=[0,1,2,3]) {
+export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaultCourseId) {
+  const model = courseModel(course);
   const field = [...new Set(ids)].map(id=>marbles.find(marble=>marble.id===id)).filter(Boolean).slice(0,marbleRaceCapacity);
   // Registration order and colour confer no preferred starting cell: the grid
   // is shuffled for every heat.
   const grid = shuffle(field.map((_,slot)=>slot),random);
   const racers = field.map((skin,slot) => {
-    const body = makeBody(grid[slot],field.length,random);
+    const body = model.dynamics.makeBody(grid[slot],field.length,random);
     body.id = skin.id;
     body.slot = slot;
     body.cell = grid[slot];
     return {...skin,slot,body};
   });
-  const world = {racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0};
+  const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0};
   attachHeatWorld(world);
   return world;
 }
@@ -64,11 +88,17 @@ export function attachHeatWorld(world) {
   for (const racer of world.racers) worlds.set(racer,world);
 }
 
-export function createHeat(random, ids) {
-  return createHeatWorld(random, ids).racers;
+export function createHeat(random, ids, course) {
+  return createHeatWorld(random, ids, course).racers;
 }
 
-const progressOf = body => body.finish!=null ? 1 : clamp(body.s/courseLength);
+/** The course id a heat runs on. */
+export function heatCourse(racers) {
+  const world=worlds.get(racers) ?? worlds.get(racers?.[0]);
+  return courseModel(world?.course).id;
+}
+
+const progressOf = (body, courseLength) => body.finish!=null ? 1 : clamp(body.s/courseLength);
 
 function advanceWorld(world, elapsed) {
   if (!Number.isFinite(elapsed) || elapsed<0) return;
@@ -76,7 +106,7 @@ function advanceWorld(world, elapsed) {
   // Counting integer ticks avoids a different number of collision solves when
   // the caller renders at 30/60/120 Hz, or skips directly to a reconnect.
   while (world.tick<target && world.bodies.some(body=>body.finish==null)) {
-    stepWorld(world.bodies,world.tick*stepMs,stepMs);
+    courseModel(world.course).dynamics.stepWorld(world.bodies,world.tick*stepMs,stepMs);
     world.tick++;
   }
   world.latestMs = Math.max(world.latestMs,elapsed);
@@ -92,24 +122,27 @@ export const finishTime = racer => racer.body.finish ?? null;
 export function progressAt(racer, elapsed) {
   const world=worlds.get(racer);
   if (world) advanceWorld(world,elapsed);
-  return progressOf(racer.body);
+  return progressOf(racer.body, courseModel(world?.course).profile.courseLength);
 }
 
-function snapshot(racer,now) {
+function snapshot(racer,now,model) {
   const {body,id,name,color,pattern,mark,slot} = racer;
-  const progress = progressOf(body);
+  const {courseLength, roadProfile} = model.profile, {hazards, sectors} = model.layout;
+  const progress = progressOf(body, courseLength);
   const finished = body.finish!=null;
   const width = roadProfile(progress).width;
   const lastHazard = body.lastHazard ?? null;
   const next = finished ? undefined : hazards.find(hazard=>hazard.at>progress && hazard.id!==lastHazard?.id);
   const distance = next ? Math.max(0,next.at-progress) : 0;
   return {
-    id,name,color,pattern,mark,slot,progress,finished,finish:body.finish??null,sector:sectorAt(progress),
+    id,name,color,pattern,mark,slot,progress,finished,finish:body.finish??null,sector:sectorAt(progress, sectors),
     recovering:!finished && body.nextRecoveryAt!=null,
     lateral:Math.max(-1,Math.min(1,body.x/Math.max(body.radius,width/2-body.radius))),
     stationMeters:body.s,lateralMeters:body.x,height:body.y,radius:body.radius,grounded:body.grounded,
     velocity:{forward:body.vs,lateral:body.vx,vertical:body.vy},
     ...(slot===0 && body.gateAngles ? {gateAngles:[...body.gateAngles]} : {}),
+    // Clock gates run on the race clock alone; the first row carries their state for the renderers.
+    ...(slot===0 && model.dynamics.clockGates.length ? {gates:model.dynamics.clockGates.map(gate=>({id:gate.id,block:model.dynamics.gateBlock(gate,now)}))} : {}),
     lastCollision:body.lastCollision ? {...body.lastCollision} : null,
     lastHazard:lastHazard ? {...lastHazard} : null,
     nextHazard:next ? {...next,distance,etaMs:distance*courseLength/Math.max(1,body.vs)*1000} : null,
@@ -121,6 +154,7 @@ export function standings(racers, elapsed) {
   if (!world) return [];
   advanceWorld(world,elapsed);
   const now=world.tick*stepMs;
-  return racers.map(racer=>snapshot(racer,now)).sort((a,b)=>
+  const model=courseModel(world.course);
+  return racers.map(racer=>snapshot(racer,now,model)).sort((a,b)=>
     b.progress-a.progress || (a.finished && b.finished ? a.finish-b.finish : 0) || a.slot-b.slot);
 }

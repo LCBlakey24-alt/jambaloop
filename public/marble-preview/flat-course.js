@@ -1,5 +1,5 @@
-import {hazards, marbles} from './layout.js';
-import {roadPlan, roadProfile} from './course-profile.js';
+import {marbles} from './layout.js';
+import {courseModel} from './heat.js';
 
 function svg(name, attributes, parent) {
   const element = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -10,16 +10,26 @@ function svg(name, attributes, parent) {
 
 // Project the same centreline and changing road width used by the physics. The
 // broadcast map widens the road for legible markers on small phone displays.
-const road = Array.from({length:401}, (_, i) => {
-  const distance = i / 400;
-  return {...roadPlan(distance),width:roadProfile(distance).width * 5 + 6};
-});
-const left = Math.min(...road.map(p => p.x)), right = Math.max(...road.map(p => p.x));
-const top = Math.min(...road.map(p => p.z)), bottom = Math.max(...road.map(p => p.z));
+// Several courses (7 December 2026): each course has its own projection.
+const routes = new Map();
+function route(courseId) {
+  const model = courseModel(courseId);
+  if (routes.has(model.id)) return routes.get(model.id);
+  const {roadPlan, roadProfile} = model.profile;
+  const road = Array.from({length:401}, (_, i) => {
+    const distance = i / 400;
+    return {...roadPlan(distance),width:roadProfile(distance).width * 5 + 6};
+  });
+  const left = Math.min(...road.map(p => p.x)), right = Math.max(...road.map(p => p.x));
+  const top = Math.min(...road.map(p => p.z)), bottom = Math.max(...road.map(p => p.z));
+  const entry = {model, road, left, right, top, bottom, projections:new Map()};
+  routes.set(model.id, entry);
+  return entry;
+}
 // Three sheet sizes keep the entire route in frame while making the racers
 // legible in a tall portrait viewport and on a wide television.
-const projections = new Map();
-function projection(sheetWidth) {
+function projection(courseId, sheetWidth) {
+  const {road, left, right, top, bottom, projections} = route(courseId);
   if (projections.has(sheetWidth)) return projections.get(sheetWidth);
   const edge = sheetWidth < 900 ? 31 : 48;
   const xScale = (sheetWidth-2*edge)/(right-left), yScale = 296/(bottom-top);
@@ -39,6 +49,20 @@ function projection(sheetWidth) {
   projections.set(sheetWidth,model);
   return model;
 }
+
+/** A small plan of a course for the lobby picker: the road in yellow on violet. */
+export function courseThumbnail(courseId) {
+  const {road, left, right, top, bottom} = route(courseId);
+  const scale = Math.min(104/(right-left), 52/(bottom-top));
+  const ox = 60-(left+right)/2*scale, oy = 32-(top+bottom)/2*scale;
+  const points = road.filter((_, i) => i % 4 === 0 || i === 400).map(p => (ox+p.x*scale).toFixed(1)+','+(oy+p.z*scale).toFixed(1));
+  const [sx, sy] = points[0].split(','), [fx, fy] = points.at(-1).split(',');
+  return `<svg viewBox="0 0 120 64" aria-hidden="true" focusable="false"><rect width="120" height="64" rx="10" fill="#2a2160"/>`
+    + `<polyline points="${points.join(' ')}" fill="none" stroke="#140f33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<polyline points="${points.join(' ')}" fill="none" stroke="#ffc244" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>`
+    + `<circle cx="${sx}" cy="${sy}" r="3.6" fill="#8d7bff" stroke="#fff2ce" stroke-width="1.4"/>`
+    + `<circle cx="${fx}" cy="${fy}" r="3.6" fill="#fff2ce" stroke="#140f33" stroke-width="1.4"/></svg>`;
+}
 function feature(parent,checkPattern,point,kind,name) {
   const mark = svg('g', {transform:`translate(${point.x} ${point.y}) rotate(${point.angle}) scale(1 ${point.width/25})`, 'data-kind':kind}, parent);
   svg('title',{},mark).textContent = name;
@@ -51,7 +75,11 @@ function feature(parent,checkPattern,point,kind,name) {
   const glyphs = {
     pegs:'M-4 -16v4 M4 -6v4 M-4 4v4 M4 14v4', bumps:'M-5 -19v38 M0 -19v38 M5 -19v38', split:'M-6 -18L0 -6L0 18 M6 -18L0 -6',
     pinch:'M-6 -18L-2 0L-6 18 M6 -18L2 0L6 18', drop:'M-6 -14h6v8h6v8 M-6 10l6 8 6-8', fan:'M-6 -12q6 -6 12 0 M-6 0q6 -6 12 0 M-6 12q6 -6 12 0',
-    helix:'M0 -16a8 6 0 1 1 -.1 0 M0 2a8 6 0 1 1 -.1 0', hurdle:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19', barrier:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19',
+    helix:'M0 -16a8 6 0 1 1 -.1 0 M0 2a8 6 0 1 1 -.1 0',
+    bumpers:'M-4 -12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M4 0m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M-4 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
+    lock:'M-7 -19v38 M7 -19v38 M-7 -8h14 M-7 0h14 M-7 8h14', shutter:'M-7 -19v38 M7 -19v38 M-7 -10h14 M-7 6h14',
+    funnel:'M-7 -18L-2 0L-2 18 M7 -18L2 0L2 18', bowl:'M-7 -18L-2 0L-2 18 M7 -18L2 0L2 18', slant:'M-6 -16l12 6 M-6 -2l12 6 M-6 12l12 6',
+    hurdle:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19', barrier:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19',
   };
   svg('path',{d:glyphs[kind] ?? glyphs.hurdle,fill:'none',stroke:'#ffe0a3','stroke-width':3,'stroke-linecap':'round'},mark);
 }
@@ -69,8 +97,9 @@ function marker(parent,marble) {
 }
 
 let instances = 0;
-export function mountFlatCourse(container) {
-  const scope = 'switchback-flat-' + (++instances);
+export function mountFlatCourse(container, courseId) {
+  let course = courseModel(courseId).id;
+  const scope = 'marble-flat-' + (++instances);
   container.innerHTML = `<svg width="100%" height="100%" aria-hidden="true" viewBox="0 0 900 370" preserveAspectRatio="xMidYMid meet">
   <defs>
     <pattern id="${scope}-terrain" width="70" height="42" patternUnits="userSpaceOnUse"><path d="M0 18 Q18 4 38 18 T78 18 M-8 30 Q14 15 35 30 T78 30" fill="none" stroke="#a38be0" stroke-width="1" opacity=".22"/></pattern>
@@ -99,7 +128,7 @@ export function mountFlatCourse(container) {
     if (!width || !height) return;
     const aspect = width/height;
     const sheetWidth = aspect < 1.43 ? 480 : aspect < 1.95 ? 650 : 900;
-    const model = projection(sheetWidth);
+    const model = projection(course, sheetWidth);
     if (current === model) return;
     current = model;
     root.setAttribute('viewBox',`0 0 ${sheetWidth} 370`);
@@ -107,7 +136,8 @@ export function mountFlatCourse(container) {
     root.querySelector('#'+scope+'-route').setAttribute('d',model.centre);
     root.querySelector('#'+scope+'-road-edge').setAttribute('d',model.edge);
     features.replaceChildren();
-    for (const hazard of hazards) feature(features,check,model.pointAt(hazard.at),hazard.kind,hazard.name);
+    root.dataset.course = course;
+    for (const hazard of courseModel(course).layout.hazards) feature(features,check,model.pointAt(hazard.at),hazard.kind,hazard.name);
     feature(features,check,model.pointAt(.995),'finish','Finish line');
     draw(latest,selected,elapsed);
   }
@@ -149,7 +179,14 @@ export function mountFlatCourse(container) {
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
   if (resize) resize.observe(container);
   else window.addEventListener('resize',fit);
-  return {draw,dispose() {
+  /** Show another course (a new heat); the markers keep their places. */
+  function setCourse(id) {
+    const next = courseModel(id).id;
+    if (next === course) return;
+    course = next; current = undefined;
+    fit();
+  }
+  return {draw,setCourse,get course() { return course; },dispose() {
     resize?.disconnect();
     window.removeEventListener('resize',fit);
     root.remove();

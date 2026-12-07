@@ -196,3 +196,30 @@ body.marble-game:has(main[data-phase="finished"]) {
 @media (max-height:639px) {
   .marble-game main[data-phase="racing"] #exit { display:none; }
 }
+
+/* Course picker (7 December 2026): Random, then each course with a small plan
+   of its road. One row of four; the plans give way to names on short screens. */
+.marble-game .course-picker { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px; }
+.marble-game .course-picker-label { grid-column:1/-1; color:var(--marble-mint); font:800 clamp(.62rem,.8vw,.95rem)/1.1 'House Sans',system-ui,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
+.marble-game .course-picker button {
+  min-width:0; min-height:44px; display:grid; justify-items:center; align-content:center; gap:4px; padding:.32em .28em;
+  border:1px solid #7a68c9; border-radius:10px; background:#241c55; color:#fff2d8;
+  font:700 clamp(.66rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif; text-align:center;
+}
+.marble-game .course-picker button[aria-pressed=true] { border-color:#ffc244; background:#33287a; box-shadow:inset 0 0 0 2px #ffc244; }
+.marble-game .course-picker button:disabled:not([aria-pressed=true]) { opacity:.6; }
+.marble-game .course-picker button:focus-visible { outline:3px solid white; outline-offset:1px; }
+.marble-game .course-thumb { display:block; width:100%; max-width:132px; }
+.marble-game .course-thumb svg { display:block; width:100%; height:auto; }
+.marble-game .course-name { max-width:100%; overflow-wrap:break-word; }
+@media (max-width:420px) { .marble-game .course-rest { display:none; } }
+@media (max-height:600px), (max-width:560px) {
+  .marble-game .course-thumb { display:none; }
+  .marble-game .course-picker { gap:4px; margin-top:6px; }
+}
+/* Solo practice shares its desk with the marble picker: plans only on tall screens. */
+@media (max-height:820px) { .marble-game .driver .course-thumb { display:none; } }
+@media (orientation:landscape) and (max-height:550px) {
+  .marble-game .course-picker { margin-top:3px; }
+  .marble-game .driver .course-picker-label { display:none; }
+}

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {chromium} from 'playwright';
 import QRCode from 'qrcode';
 import {marbleAction, marbleSnapshot, newMarbleRoom} from '../marble-room.js';
-import {createHeat, marbles, standings} from '../public/marble-preview/heat.js';
+import {createHeat, marbles, resolveCourse, standings} from '../public/marble-preview/heat.js';
 
 const site=process.env.SITE || 'http://127.0.0.1:32000';
 const output=process.env.SCREENSHOT_DIR;
@@ -21,7 +21,9 @@ function raceRandom() {
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
 const ids=marbles.map(marble=>marble.id);
-const first=standings(createHeat(raceRandom(),ids),130000)[0];
+// The room's default Random course draws once before the grid, as the server does.
+const draw=raceRandom();
+const first=standings(createHeat(draw,ids,resolveCourse('random',draw)),130000)[0];
 const winner=first.id;
 names[winner]='W'.repeat(24); // longest permitted unbroken wide-character name
 const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),marble:newMarbleRoom()};

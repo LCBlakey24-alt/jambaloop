@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { marbleAction, marbleSnapshot, marbleWinners, newMarbleRoom } from '../marble-room.js';
-import { createHeat, marbles, standings } from '../public/marble-preview/heat.js';
+import { createHeat, marbles, resolveCourse, standings } from '../public/marble-preview/heat.js';
 import { marbleRaceCapacity } from '../public/marble-preview/layout.js';
 
 function seeded(value = 17) {
@@ -42,7 +42,8 @@ test('four drivers can race high-ID skins while a fifth phone watches', () => {
 test('one authoritative simulation agrees with practice physics, ignores race commands, and runs remaining marbles after first place', () => {
   const room = table(), ids = [marbles.at(-1).id,marbles[1].id,marbles[2].id];
   for (const [i,key] of ['a','b','c'].entries()) marbleAction(room,key,'pick',{heat:7,id:ids[i]},0);
-  const reference = createHeat(seeded(),ids);
+  // The default Random course draws once before the grid, exactly as the server does.
+  const draw = seeded(), reference = createHeat(draw,ids,resolveCourse('random',draw));
   marbleAction(room,'tv','start',{heat:7},1000,seeded());
   const at = ms => marbleSnapshot(room,'tv',1000+ms);
   const publicValues = rows => rows.map(({id,progress,finished,finish,recovering,lateral,velocity}) =>

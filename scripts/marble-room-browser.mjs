@@ -170,14 +170,24 @@ try {
     if (phones.length === 1) assert.ok(await tv.locator('#start').isDisabled(), 'A second racer is required to start');
   }
   await tv.bringToFront();
+  // Several courses (7 December 2026): the TV picks a course; phones see its name.
+  const chosenCourse = fallbackOnly ? 'cascade' : 'whirlpool';
+  assert.equal(await tv.locator('#course-choice [data-course="random"]').getAttribute('aria-pressed'), 'true', 'Random is the default course');
+  await reachable(tv, `#course-choice [data-course="${chosenCourse}"]`);
+  await tv.locator(`#course-choice [data-course="${chosenCourse}"]`).click();
+  await tv.locator(`#course-choice [data-course="${chosenCourse}"][aria-pressed="true"]`).waitFor();
+  const courseWord = chosenCourse === 'cascade' ? 'Cascade' : 'Whirlpool';
+  await phones[1].waitForFunction(word => document.querySelector('#phase-label').textContent.includes(word), courseWord, {timeout:5000});
+  assert.ok(await phones[1].locator('#course-panel').isHidden(), 'Only the TV and captain choose the course');
   await reachable(tv, '#start');
   await tv.locator('#start').click();
-  console.log('All three entrants locked. Race started.');
+  console.log(`All three entrants locked on ${chosenCourse}. Race started.`);
   for (const page of phones) await watching(page);
   console.log('Every phone is watching its own marble.');
   if (fallbackOnly) {
     await phones[0].reload();
     await watching(phones[0]);
+    assert.equal(await tv.locator('#flat-course svg').getAttribute('data-course'), chosenCourse, 'The map shows the chosen course');
     await snap(tv,'flat-race');
     await snap(phones[0],'flat-phone');
   } else {
@@ -202,6 +212,7 @@ try {
     await tv.emulateMedia({reducedMotion:'no-preference'});
     console.log('Rendering the TV at 3.0 seconds.');
     const tvCamera = await waitCamera(tv, '#world canvas[data-view=tv]');
+    assert.equal(await tv.locator('#world canvas').getAttribute('data-course'), chosenCourse, 'The TV draws the chosen course');
     const sorted = entrants.map(({pick}) => pick).sort();
     await tv.waitForFunction(ids => {
       const leaders = document.querySelector('#world canvas[data-view=tv]')?.dataset.leaders;

@@ -40,7 +40,9 @@ async function room(request, mode) {
     keys.push((await joined.json()).key);
   }
   // Keep the other seats connected (a seat with no live stream drops out of the count needed to start).
-  for (const key of keys.slice(1)) fetch(site + '/api/rooms/' + code + '/live', {headers:{'x-game-key':key}, signal:presence.signal}).catch(() => {});
+  // Each stream is read and thrown away: an unread stream fills up, and the server then counts that seat as gone.
+  for (const key of keys.slice(1)) fetch(site + '/api/rooms/' + code + '/live', {headers:{'x-game-key':key}, signal:presence.signal})
+    .then(response => response.body?.pipeTo(new WritableStream())).catch(() => {});
   const start = async () => {
     const started = await request.post(site + '/api/rooms/' + code + '/advance', {headers:{'x-game-key':host}, data:{phase:'lobby', index:0, game:1}});
     assert.equal(started.status(), 204, mode + ' start: ' + await started.text());

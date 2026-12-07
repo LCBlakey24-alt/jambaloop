@@ -7,6 +7,8 @@ import { modes } from './game-config.js';
 import { identityVariables } from './game-identities.js';
 import { tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
+// The screen reads the scripts through this module, which it loads on demand (public/view-loader.js).
+export { gameGuides, panelGuide };
 import { playableTake } from './outdated-recordings.js';
 import { assetUrl } from './asset-url.js';
 

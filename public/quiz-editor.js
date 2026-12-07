@@ -1,19 +1,11 @@
 import { answerGuide, helpTypes } from './answer-controls.js';
-import { maxQuizQuestions, validateQuiz } from './custom-quiz.js';
+import { maxQuizQuestions, quizLibraryKey as storageKey, savedQuizzes, validateQuiz } from './custom-quiz.js';
 
-const storageKey = 'quiz-club-library';
+// The library is read in the lobby from custom-quiz.js; this editor is loaded only when the library is opened.
+export { savedQuizzes };
 const maxLibrary = 30;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(value => value.toString(16).padStart(2, '0')).join('');
 const blank = type => ({ type, prompt: '', options: ['', '', '', ''], correct: type === 'estimate' ? '' : 0, min: 0, max: 100, unit: '' });
-
-export function savedQuizzes() {
-  try {
-    const library = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return Array.isArray(library) ? library : [];
-  } catch {
-    return [];
-  }
-}
 
 // Saving needs this browser's storage. When it is blocked or full, say so instead of showing the browser's own error.
 function writeLibrary(library) {

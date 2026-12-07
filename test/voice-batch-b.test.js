@@ -9,7 +9,8 @@ import { recordedStaged } from '../public/host-calls-2026-12-26.js';
 import { stagedAfterHours, stagedFamily, stagedLines, stagedReadAloud, stagedStatus } from '../public/host-calls-staged-2026-12-26.js';
 import { fifthPass, sixthPass } from '../public/host-calls-2026-12-01b.js';
 import { afterHoursModes } from '../public/game-config.js';
-import { momentFor, publicPrompt } from '../public/moment-calls.js';
+import { momentFor } from '../public/moment-calls.js';
+import { publicPrompt } from '../public/public-prompt.js';
 import { promptClipId, promptClipModes, recordedChoiceClips, recordedPromptClips } from '../public/prompt-recordings.js';
 import { recordedPrompts } from '../public/prompt-recordings-2026-12-01.js';
 

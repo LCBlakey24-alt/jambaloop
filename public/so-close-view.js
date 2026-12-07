@@ -1,13 +1,12 @@
-import {ESTIMATE_LIMIT,formatNumber,precisionChips,guessRows,numberWheelRows,rulerWheel} from './answer-controls.js';
+import {ESTIMATE_LIMIT,formatNumber,precisionChips,guessRows,numberWheelRows,rulerWheel,estimateRoundStake} from './answer-controls.js';
 import { face } from './player-face.js';
 import {estimateRulerView, orderedGuesses} from './so-close-scale.js';
 import {stageFrame} from './so-close-reveal.js';
 
 // No range is shown while guessing: the ruler wheel starts at zero and every
 // arrow, drag or scroll moves by the step size the player picks (1, 10, 100 … 1M).
-export {guessRows,numberWheelRows};
-export const estimateRoundStake = mode => mode === 'wayoff' ? 'Stay in by avoiding the furthest guess'
-  : mode === 'soclose' ? '100 points for closest · 200 for exact' : '';
+// The lobby's scoring note lives with the shared answer controls, so the home screen and lobby need none of this file.
+export {guessRows,numberWheelRows,estimateRoundStake};
 export function soCloseView(question,{draft,selection,revealed,host,disabled,closest,guesses},escape){
   const {unit,correct}=question;
   if(revealed){

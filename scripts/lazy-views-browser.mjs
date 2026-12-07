@@ -5,23 +5,30 @@
 //     (never a blank screen or any game data), and Try again draws the game;
 //  4. the same after a connection drop: when the browser is back online the view is fetched again by itself;
 //  5. a slow view shows the neutral holding frame, then the game, with an unfinished reply kept.
+// Round two (6 December 2026):
+//  6. the TV's lobby fetches the how-to-play guide but no voice lines; Sound on fetches the host calls, and Read
+//     questions the question reader, each at its versioned address;
+//  7. So Close and Knockout opened on a phone with their modules held back: the holding frame, then the game;
+//  8. the quiz library opens once its editor arrives.
 // Usage: SITE=http://127.0.0.1:32051 CHROME_BIN=... node scripts/lazy-views-browser.mjs
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {minimumPlayers, questionCounts} from '../public/game-config.js';
-import {viewImporters} from '../public/view-loader.js';
+import {featureImporters, viewImporters} from '../public/view-loader.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', args:['--no-sandbox','--disable-dev-shm-usage']});
 const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
 const phone = {viewport:{width:390,height:844}, isMobile:true, hasTouch:true};
 const tv = {viewport:{width:960,height:540}, deviceScaleFactor:1, isMobile:true, hasTouch:false, userAgent:fireAgent};
-const lazyFiles = new Set([...Object.keys(viewImporters), 'relic-riot-view', 'card-table-moments', 'bloodmoon-challenge-view', 'bloodmoon-story',
-  'shade-grid', 'fork-cards', 'race-course', 'race-symbols'].map(key => `/${key}.js`));
+const lazyFiles = new Set([...Object.keys(viewImporters), ...Object.keys(featureImporters), 'relic-riot-view', 'card-table-moments', 'bloodmoon-challenge-view', 'bloodmoon-story',
+  'shade-grid', 'fork-cards', 'race-course', 'race-symbols', 'so-close-scale', 'host-calls-2026-12-01', 'host-calls-2026-12-01b', 'host-calls-2026-12-26',
+  'prompt-recordings', 'prompt-recordings-2026-12-01', 'debate-recordings', 'debate-recordings-2026-12-01', 'guide-scripts'].map(key => `/${key}.js`));
 const scriptPath = url => new URL(url).pathname;
 
 async function room(request, mode, extra = {}) {
-  const created = await request.post(site + '/api/rooms', {data:{mode, category:'mixed', format:'choice', count:questionCounts(mode, 'choice', 'mixed')[0], seconds:0, playStyle:'individual', ...extra}});
+  const format = extra.format ?? 'choice';
+  const created = await request.post(site + '/api/rooms', {data:{mode, category:'mixed', format, count:questionCounts(mode, format, 'mixed')[0], seconds:0, playStyle:'individual', ...extra}});
   assert.equal(created.status(), 201, await created.text());
   const {code, host} = await created.json();
   const keys = [];
@@ -57,7 +64,7 @@ try {
     await page.waitForLoadState('networkidle');
     const loaded = scripts.filter(path => lazyFiles.has(path));
     assert.deepEqual(loaded, [], name + ' home fetched game view code');
-    assert.ok(scripts.length <= 105, `${name} home fetched ${scripts.length} scripts`);
+    assert.ok(scripts.length <= 85, `${name} home fetched ${scripts.length} scripts`);
     assert.deepEqual(errors, []);
     console.log(`PASS: ${name} home · ${scripts.length} scripts, no game view code`);
     await context.close();
@@ -173,6 +180,88 @@ try {
     assert.equal(await reply.inputValue(), 'A draft that must survive the wait', 'the unfinished reply is kept');
     assert.deepEqual(errors, []);
     console.log('PASS: phone · slow view shows the holding frame, then the game with the draft kept');
+    await context.close();
+  }
+
+  // 6. The TV: the guide comes with the lobby; voice lines only once they can be heard.
+  {
+    const context = await browser.newContext({...tv, reducedMotion:'reduce'});
+    const r = await room(context.request, 'classic');
+    await seat(context, r.code, r.host, true);
+    const page = await context.newPage();
+    const errors = [], scripts = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => { if (request.resourceType() === 'script') scripts.push(request.url()); });
+    const fetched = file => scripts.find(url => scriptPath(url) === file);
+    // Request events can reach this script a moment after the page has used the module: wait a little for them.
+    const arrived = async file => { for (let i = 0; i < 50 && !fetched(file); i++) await page.waitForTimeout(100); return fetched(file); };
+    await page.goto(site, {waitUntil:'domcontentloaded'});
+    await page.locator('section.game.host-screen[data-phase="lobby"]').waitFor();
+    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('guide') === 'ready'));
+    assert.match(new URL(await arrived('/guide-show.js')).search, /^\?v=/, 'the guide is fetched at its versioned address');
+    assert.ok(await arrived('/guide-scripts.js'), 'with its script');
+    await r.start();
+    await page.locator('section.game.host-screen[data-phase="question"]').waitFor();
+    await page.waitForTimeout(1500);
+    for (const file of ['/duo-scripts.js', '/public-prompt.js', '/host-calls-2026-12-01.js', '/prompt-recordings-2026-12-01.js'])
+      assert.equal(fetched(file), undefined, file + ' is not fetched while the TV is silent');
+    // The TV's controls sit in its top strip; a remote or a tap presses them, so press them directly here.
+    await page.locator('[data-action="sound"]').evaluate(button => button.click());
+    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('host-calls') === 'ready'));
+    assert.match(new URL(await arrived('/duo-scripts.js')).search, /^\?v=/);
+    assert.ok(await arrived('/host-calls-2026-12-01.js'));
+    assert.equal(fetched('/public-prompt.js'), undefined, 'the question reader waits for Read questions');
+    const read = page.locator('[data-action="read-aloud"]');
+    await read.waitFor({state:'attached'});
+    if (await read.getAttribute('aria-pressed') !== 'true') await read.evaluate(button => button.click());
+    await page.waitForFunction(() => import('./view-loader.js').then(({onDemand}) => onDemand.status('read-aloud') === 'ready'));
+    assert.ok(await arrived('/prompt-recordings-2026-12-01.js') && await arrived('/debate-recordings-2026-12-01.js'));
+    assert.equal(await page.locator('section.game.host-screen[data-phase="question"]').count(), 1);
+    assert.deepEqual(errors, []);
+    console.log('PASS: TV · guide fetched in the lobby; host calls with Sound on; the question reader with Read questions on');
+    await context.close();
+  }
+
+  // 7. So Close and Knockout on a phone, their modules held back for a moment.
+  for (const [mode, held, drawn] of [['soclose', 'so-close-ruler', '[data-editor], .so-close'], ['knockout', 'knockout-ladder', '.ko-phone-hearts']]) {
+    const context = await browser.newContext({...phone, reducedMotion:'reduce'});
+    const r = await room(context.request, mode, mode === 'soclose' ? {format:'estimate'} : {});
+    await r.start();
+    await seat(context, r.code, r.keys[0], false);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route(`**/${held}.js*`, async route => { await new Promise(resolve => setTimeout(resolve, 1500)); return route.continue(); });
+    await page.goto(site, {waitUntil:'domcontentloaded'});
+    await page.locator('[data-view-holding="loading"]').waitFor();
+    assert.equal(await page.locator('.question-card, [data-editor], .ko-phone-hearts').count(), 0, 'no question while the view loads');
+    await page.locator(drawn).first().waitFor();
+    assert.equal(await page.locator('.view-holding').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(`PASS: phone · ${mode}: holding frame while ${held}.js arrives, then the game`);
+    await context.close();
+  }
+
+  // 8. The quiz library: its editor is fetched when the library opens.
+  {
+    const context = await browser.newContext({...tv, reducedMotion:'reduce'});
+    const r = await room(context.request, 'classic');
+    await seat(context, r.code, r.host, true);
+    const page = await context.newPage();
+    const errors = [], scripts = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('request', request => { if (request.resourceType() === 'script') scripts.push(scriptPath(request.url())); });
+    await page.goto(site, {waitUntil:'domcontentloaded'});
+    await page.locator('section.game.host-screen[data-phase="lobby"]').waitFor();
+    await page.waitForTimeout(2000);
+    assert.equal(scripts.includes('/quiz-editor.js'), false, 'the editor is not fetched with the lobby');
+    await page.evaluate(() => document.querySelector('[data-action="configure"]')?.click());
+    await page.locator('#app-dialog [data-action="library"], dialog [data-action="library"]').first().click();
+    await page.locator('#quiz-library .saved-quizzes, #quiz-library form, #quiz-library button').first().waitFor();
+    for (let i = 0; i < 50 && !scripts.includes('/quiz-editor.js'); i++) await page.waitForTimeout(100);
+    assert.ok(scripts.includes('/quiz-editor.js'));
+    assert.deepEqual(errors, []);
+    console.log('PASS: TV · the quiz library opens once its editor arrives');
     await context.close();
   }
 } finally {

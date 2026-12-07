@@ -1,5 +1,4 @@
 import { questionLevelBadge } from './question-level.js';
-import { potatoCircleView, potatoArt, potatoStanding, standingLine } from './potato-stage.js';
 import { replayButtons } from './game-night.js';
 import { partyFinale } from './party-finale.js';
 import { socialModes, modes } from './game-config.js';
@@ -25,6 +24,9 @@ const shadeView = lazy('shade-view', 'shadeView');
 const dontLookView = lazy('dont-look-view', 'dontLookView');
 const punchlinePresentationToggle = lazy('punchline-show', 'punchlinePresentationToggle');
 const punchlineRoundView = lazy('punchline-show', 'punchlineRoundView');
+const potatoCircleView = lazy('potato-stage', 'potatoCircleView');
+const potatoStanding = lazy('potato-stage', 'potatoStanding');
+const standingLine = lazy('potato-stage', 'standingLine');
 /** How many pictures across a wall of this many players should be. */
 export const wallColumns = count => count <= 1 ? 1 : count <= 4 ? 2 : count <= 9 ? 3 : count <= 16 ? 4 : count <= 25 ? 5 : count <= 36 ? 6 : 8;
 
@@ -131,7 +133,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
     return `<section class="game-panel party-panel potato-panel potato-handset"${party.holding ? ' data-holding' : ''}>
       <div class="eyebrow">HOT POTATO · ${heat}${party.match ? ` · ${ownCatches} ${ownCatches === 1 ? 'CATCH' : 'CATCHES'}` : ''}</div>
       <div class="potato-service">
-        <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${potatoArt}</div></div>
+        <div class="phone-potato" aria-hidden="true"><div class="hot-potato-pulse">${gameViews.module('potato-stage').potatoArt}</div></div>
         <div class="potato-ticket">
           ${party.holding ? '' : avatarView(party.holder, escape)}
           <h1>${party.holding ? 'You have the potato!' : holder + ' has the potato'}</h1>

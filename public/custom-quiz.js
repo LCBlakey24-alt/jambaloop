@@ -56,3 +56,14 @@ export function prepareCustomQuiz(quiz) {
     };
   });
 }
+
+/** This browser's quiz library (localStorage), read by the lobby; public/quiz-editor.js writes it. */
+export const quizLibraryKey = 'quiz-club-library';
+export function savedQuizzes() {
+  try {
+    const library = JSON.parse(localStorage.getItem(quizLibraryKey) ?? '[]');
+    return Array.isArray(library) ? library : [];
+  } catch {
+    return [];
+  }
+}

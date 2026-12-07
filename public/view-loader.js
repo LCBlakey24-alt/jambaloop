@@ -36,6 +36,13 @@ export const viewImporters = Object.freeze({
   'fork-view': () => import('./fork-view.js'),
   'bluff-view': () => import('./bluff-view.js'),
   'punchline-show': () => import('./punchline-show.js'),
+  // Round two (6 December 2026): the modules left static in the first round, now that their shared parts moved out.
+  'so-close-view': () => import('./so-close-view.js'),
+  'so-close-reveal': () => import('./so-close-reveal.js'),
+  'so-close-ruler': () => import('./so-close-ruler.js'),
+  'sketch-canvas': () => import('./sketch-canvas.js'),
+  'potato-stage': () => import('./potato-stage.js'),
+  'knockout-ladder': () => import('./knockout-ladder.js'),
 });
 
 /**
@@ -63,6 +70,12 @@ export const viewExports = Object.freeze({
   'fork-view': ['forkView'],
   'bluff-view': ['bluffView'],
   'punchline-show': ['punchlinePresentationToggle', 'punchlineRoundView'],
+  'so-close-view': ['soCloseView', 'soCloseRevealView'],
+  'so-close-reveal': ['presentationFrame'],
+  'so-close-ruler': ['createRulerMotion'],
+  'sketch-canvas': ['connectSketchPainter', 'paintSketchBoard', 'clearSketch'],
+  'potato-stage': ['potatoCircleView', 'potatoStanding', 'standingLine', 'animatePotato', 'potatoHeat'],
+  'knockout-ladder': ['knockoutLadder', 'phoneHearts', 'playKnockout', 'rememberLadder', 'shatterPhoneHeart'],
 });
 
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
@@ -78,7 +91,7 @@ export const modeViews = Object.freeze({
   catchup: ['catch-up-view'],
   shade: ['shade-view'],
   dontlook: ['dont-look-view'],
-  sketch: ['sketch-view'],
+  sketch: ['sketch-view', 'sketch-canvas'],
   rare: ['rare-find-view'],
   topanswers: ['top-answers-view'],
   brain: ['brain-ladder-view'],
@@ -87,6 +100,45 @@ export const modeViews = Object.freeze({
   tracks: ['fork-view'],
   bluff: ['bluff-view'],
   punchline: ['punchline-show'],
+  soclose: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
+  wayoff: ['so-close-view', 'so-close-reveal', 'so-close-ruler'],
+  potato: ['potato-stage'],
+  knockout: ['knockout-ladder'],
+});
+
+/**
+ * Round two (6 December 2026): modules that are not a game's view but that neither the home screen nor the lobby
+ * needs. They load through a second loader (`onDemand`, below) by feature, with the same retry and export checks:
+ *  - 'host-calls': Max and Poppy's in-game reactions and commentary pools (the TV, once Sound is on);
+ *  - 'read-aloud': the question reader and its recorded clips (the TV, once Sound and Read questions are on);
+ *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
+ *  - 'quiz-library': the quiz editor (when the library is opened);
+ *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened).
+ */
+export const featureImporters = Object.freeze({
+  'duo-scripts': () => import('./duo-scripts.js'),
+  'public-prompt': () => import('./public-prompt.js'),
+  'guide-show': () => import('./guide-show.js'),
+  'quiz-editor': () => import('./quiz-editor.js'),
+  'room-safety': () => import('./room-safety.js'),
+});
+
+/** What the screen calls in each of those modules (as `viewExports`). */
+export const featureExports = Object.freeze({
+  'duo-scripts': ['hostPoolFor', 'stagedPool'],
+  'public-prompt': ['publicPrompt'],
+  'guide-show': ['openGuide'],
+  'quiz-editor': ['openLibrary'],
+  'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
+});
+
+/** The modules each feature needs. */
+export const featureModules = Object.freeze({
+  'host-calls': ['duo-scripts'],
+  'read-aloud': ['public-prompt'],
+  guide: ['guide-show'],
+  'quiz-library': ['quiz-editor'],
+  'room-safety': ['room-safety'],
 });
 
 /**
@@ -195,4 +247,10 @@ export const gameViews = createViewLoader(viewImporters, modeViews, {
   // The first retry asks for the same address; only if that fails too does it ask for a fresh one, for browsers that
   // remember a failed module.
   retryImport: (key, attempt) => attempt < 2 ? viewImporters[key]() : bustedImport(key, attempt),
+});
+
+/** The page's loader for the other on-demand modules (by feature, not by game mode). */
+export const onDemand = createViewLoader(featureImporters, featureModules, {
+  exportsFor: featureExports,
+  retryImport: (key, attempt) => attempt < 2 ? featureImporters[key]() : bustedImport(key, attempt),
 });

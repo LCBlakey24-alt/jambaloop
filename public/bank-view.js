@@ -96,19 +96,24 @@ function cardView(card, escape) {
 function eventCopy(bank, active, own) {
   const event = bank.latestEvent ?? {};
   const subject = own ? 'Your' : active.name + '’s';
+  const runLost = `${points(event.runLost)} lost from the run. The bank stays at ${bank.bank}.`;
   if (event.type === 'banked') return {tone:'saved', mark:'✓', badge:'Run saved', title:points(event.banked) + ' banked', phoneTitle:event.banked + ' banked', detail:`${subject} saved bank is now ${bank.bank}.`};
   if (event.type === 'joker') return {tone:'joker', mark:'!', badge:'Bank wiped', title:'Joker! Bank wiped', phoneTitle:'Joker!', detail:`${points(event.runLost)} from the run and ${points(event.bankLost)} from the bank lost.`};
-  if (event.type === 'pair') return {tone:'lost', mark:'×', badge:'Run lost · bank safe', title:'Same rank. Turn over.', phoneTitle:'Same rank', detail:`${points(event.runLost)} lost from the run. ${bank.bank} stay banked.`};
-  if (event.type === 'wrong') return {tone:'lost', mark:'×', badge:'Run lost · bank safe', title:'That prediction missed', phoneTitle:'Prediction missed', detail:`${points(event.runLost)} lost from the run. ${bank.bank} stay banked.`};
-  if (event.type === 'passed') return {tone:'ended', mark:'→', badge:'Turn ended · bank safe', title:'Disconnected turn ended', phoneTitle:'Turn ended', detail:`${points(event.runLost)} lost from the run. ${bank.bank} stay banked.`};
+  if (event.type === 'pair') return {tone:'lost', mark:'×', badge:'Run lost · bank safe', title:'Same rank. Turn over.', phoneTitle:'Same rank', detail:runLost};
+  if (event.type === 'wrong') return {tone:'lost', mark:'×', badge:'Run lost · bank safe', title:'That prediction missed', phoneTitle:'Prediction missed', detail:runLost};
+  if (event.type === 'passed') return {tone:'ended', mark:'→', badge:'Turn ended · bank safe', title:'Disconnected turn ended', phoneTitle:'Turn ended', detail:runLost};
   return null;
+}
+
+function tellerMark(id) {
+  return `<svg class="bank-teller-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/bank/teller-marks.svg#${id}"></use></svg>`;
 }
 
 function scoreView(bank) {
   return `<dl class="bank-scores" aria-label="Current player’s score">
-    <div class="bank-saved"><dt>Banked</dt><dd data-bank-saved>${bank.bank}</dd></div>
-    <div class="bank-run"><dt>Run at risk</dt><dd data-bank-run>${bank.run}</dd></div>
-    <div class="bank-total"><dt>Combined</dt><dd><span data-bank-combined>${bank.combined}</span><small> / ${bank.target}</small></dd></div>
+    <div class="bank-saved"><dt>${tellerMark('vault')}Banked</dt><dd data-bank-saved>${bank.bank}</dd></div>
+    <div class="bank-run"><dt>${tellerMark('run')}Run at risk</dt><dd data-bank-run>${bank.run}</dd></div>
+    <div class="bank-total"><dt>${tellerMark('goal')}Combined</dt><dd><span data-bank-combined>${bank.combined}</span><small> / ${bank.target}</small></dd></div>
   </dl>`;
 }
 
@@ -117,8 +122,8 @@ function progressView(bank, compact=false) {
   // The top, solid layer is secured. The striped layer beneath it reaches
   // the combined score, so only the unsecured segment remains visible.
   const fill = field => `<i data-bank-fill="${field}" style="transform:scaleX(${scoreFraction(bank[field],bank.target)})"></i>`;
-  return `<div class="bank-progress${compact?' bank-phone-rule':''}" role="img" aria-label="${bank.bank} banked, ${bank.run} at risk. ${bank.combined} of ${bank.target} points. Last bank at ${bank.lastBankTotal}.${compact?' Ace low.':''}">
-    <div class="bank-progress-track" aria-hidden="true">${fill('combined')}${fill('bank')}<span style="left:${bank.lastBankTotal / bank.target * 100}%"></span></div>
+  return `<div class="bank-progress${compact?' bank-phone-rule':''}" role="img" style="--bank-lock:${bank.lastBankTotal / bank.target * 100}%" aria-label="${bank.bank} banked, ${bank.run} at risk. ${bank.combined} of ${bank.target} points. Last bank at ${bank.lastBankTotal}.${compact?' Ace low.':''}">
+    <div class="bank-progress-track" aria-hidden="true">${fill('combined')}${fill('bank')}<span class="bank-lock-tick"></span></div>
     <div class="bank-progress-labels" aria-hidden="true"><span>Last bank <b>${bank.lastBankTotal}</b></span>${compact?'<span>Ace low</span>':''}<span>Win at <b>${bank.target}</b></span></div>
   </div>`;
 }
@@ -138,13 +143,13 @@ function standings(bank, escape, final = false) {
   }).join('')}</ol>`;
 }
 
-function instruction(bank, own, active) {
+function instruction(bank, own) {
   if (bank.phase === 'opening' && bank.currentCard.suit === 'joker') return {title:'An opening Joker', detail:'You can replace this Joker once. Keeping it or drawing another Joker wipes your bank.'};
-  if (bank.phase === 'opening') return {title:own ? 'Opening card' : active.name + '’s turn', detail:own ? 'Replace once, or choose Higher or Lower to play this card.' : 'Choose on your phone. The opening card earns no points.'};
+  if (bank.phase === 'opening') return {title:own ? 'Opening card' : 'Play it or swap?', detail:own ? 'Replace once, or choose Higher or Lower to play this card.' : 'Keep this card and call higher or lower, or replace it once.'};
   if (bank.finalBankDecision) return {title:'Last chance to bank', detail:`Bank your run to save ${bank.combined}, or keep going to ${bank.target}. Banking locks after this point.`};
   if (bank.finalStretch) return {title:'Banking is locked', detail:`${points(bank.target - bank.combined)} to win. Keep predicting Higher or Lower.`};
-  if (!bank.run) return {title:own ? 'Higher or lower?' : active.name + '’s turn', detail:'Choose Higher or Lower. The first correct prediction earns 1 point.'};
-  return {title:own ? 'Bank or keep going?' : active.name + '’s turn', detail:'Each correct prediction adds 1 to the run. A Joker wipes the run and bank.'};
+  if (!bank.run) return {title:'Higher or lower?', detail:'Call the next card. A correct call starts the run.'};
+  return {title:'Bank or keep going?', detail:'Wrong or tied cards lose the run. A Joker also empties the bank.'};
 }
 
 function actionButtons(bank, pending) {
@@ -178,7 +183,7 @@ export function bankView(state, {host, canControl, escape, icons, pending = fals
     const winner = bank.players.find(player => player.id === bank.winnerId) ?? active;
     const won = state.player?.id === bank.winnerId;
     content = `<div class="bank-finale" data-bank-final>
-      <div class="bank-finale-heading"><span class="bank-victory-mark" aria-hidden="true">✦</span>
+      <div class="bank-finale-heading"><span class="bank-victory-mark" aria-hidden="true">${tellerMark('goal')}</span>
         <div><p class="bank-eyebrow">TARGET REACHED</p><h1>${!host && won ? 'You win!' : escape(winner.name) + ' wins!'}</h1>
           <p>${bank.combined} points · ${bank.bank} banked + ${bank.run} in the winning run</p>${predictionView(bank,escape,true)}</div></div>
       ${host ? trail : ''}
@@ -186,25 +191,24 @@ export function bankView(state, {host, canControl, escape, icons, pending = fals
       ${canControl ? `<div class="bank-replay actions">${replayButtons(state,icons)}</div>` : '<p class="bank-wait-note">Stay here for the next game.</p>'}
     </div>`;
   } else if (host) {
-    const hint = instruction(bank,false,active);
+    const hint = instruction(bank,false);
     const recovery = !result && bank.activeConnected === false ? `<div class="bank-disconnected" role="status"><div><p>${escape(active.name)} is reconnecting.</p>${host && bank.canPass ? `<p class="bank-pass-warning">${escape(bank.passWarning)}</p>` : '<p>The turn stays here while their phone reconnects.</p>'}</div>${host && bank.canPass ? `<button type="button" class="bank-pass" data-action="bank-pass" data-bank-action="pass"${pending ? ' disabled' : ''}>End disconnected turn</button>` : ''}</div>` : '';
     content = `<div class="bank-table">
       <div class="bank-table-card">${card}<span class="bank-card-note">ACE LOW · KING HIGH</span></div>
-      <div class="bank-table-play"><div class="bank-player-turn">${face(active)}<p class="bank-eyebrow">${escape(active.name)} · TURN ${bank.turnNumber}</p></div>
+      <div class="bank-table-play"><div class="bank-player-turn">${face(active)}<p class="bank-eyebrow">${escape(active.name)} · TURN ${bank.turnNumber}</p>${!result && !recovery ? '<span class="bank-phone-cue">On their phone</span>' : ''}</div>
         <div class="bank-headline${copy ? ' bank-event' : ''}"${copy ? ` data-bank-event="${escape(bank.latestEvent.type)}" data-bank-tone="${copy.tone}" role="status"` : ''}>
           ${copy ? `<div class="bank-outcome-heading"><span class="bank-outcome-mark" aria-hidden="true">${copy.mark}</span><div><span class="bank-outcome-label">${copy.badge}</span><h1>${escape(copy.title)}</h1></div></div>` : `<h1>${escape(hint.title)}</h1>`}<p>${escape(copy?.detail ?? hint.detail)}</p></div>
         ${call}${scoreView(bank)}${progressView(bank)}${trail}
-        ${!result && !recovery ? '<p class="bank-phone-cue">The active player chooses on their phone.</p>' : ''}
         ${result && bank.canAdvance && canControl ? '<button type="button" class="bank-next" data-action="advance" data-bank-action="advance">Next player <span aria-hidden="true">→</span></button>' : ''}
       </div></div><div class="bank-room-footer">${recovery}<div class="bank-banks"><span class="bank-eyebrow">SAVED BANKS</span>${standings(bank,escape)}</div></div>`;
   } else {
-    const hint = instruction(bank,own,active);
-    const title = copy?.phoneTitle ?? copy?.title ?? (own ? bank.finalBankDecision ? 'Last chance' : hint.title : active.name + '’s turn');
+    const hint = instruction(bank,own);
+    const title = copy?.phoneTitle ?? copy?.title ?? (own ? bank.finalBankDecision ? 'Last chance' : hint.title : 'Watch the draw');
     const detail = copy?.detail ?? (own ? bank.finalBankDecision ? `Bank now at ${bank.combined}, or risk the final five.` : bank.finalStretch ? `${points(bank.target-bank.combined)} to win. Keep going.` : hint.detail : bank.finalBankDecision ? 'They can bank now or risk the final five.' : bank.finalStretch ? 'They’re in the final stretch. Banking is locked.' : 'Watch their card on the TV. Your turn is coming.');
     const phoneCall = predictionView(bank,escape,Boolean(copy || bank.finalBankDecision || bank.finalStretch));
     content = `<div class="bank-controller"${own ? ' data-bank-own-turn' : ' data-bank-watching'}>
       <div class="bank-phone-cardline">${card}<div><p class="bank-eyebrow">${own ? 'YOUR TURN' : escape(active.name) + '’S TURN'}</p>
-        ${copy ? `<span class="bank-outcome-label"><span class="bank-outcome-mark" aria-hidden="true">${copy.mark}</span> ${copy.badge}</span>` : ''}<h1>${escape(title)}</h1>${!phoneCall || copy || bank.finalBankDecision || bank.finalStretch ? `<p class="bank-instruction">${escape(detail)}</p>` : ''}${phoneCall}</div></div>
+        ${copy ? `<span class="bank-outcome-label"><span class="bank-outcome-mark" aria-hidden="true">${copy.mark}</span> ${copy.badge}</span>` : ''}<h1>${escape(title)}</h1>${!phoneCall || copy || bank.finalBankDecision || bank.finalStretch ? `<p class="bank-instruction">${escape(detail)}</p>` : own ? '<p class="bank-instruction bank-joker-rule">A Joker wipes bank and run.</p>' : ''}</div>${phoneCall}</div>
       ${scoreView(bank)}
       ${own && !result ? actionButtons(bank,pending) : `<div class="bank-follow"${copy ? ` data-bank-event="${escape(bank.latestEvent.type)}" role="status"` : ''}>
         ${!own ? `<p>Your bank <strong>${personal?.bank ?? 0}</strong></p>` : ''}

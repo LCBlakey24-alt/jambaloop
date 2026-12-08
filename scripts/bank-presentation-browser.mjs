@@ -39,9 +39,9 @@ async function api(path,key,body,status=body===undefined?200:204) {
   assert.equal(response.status,status,path+': '+(response.ok?'':await response.clone().text()));
   return status===204 ? undefined : response.json();
 }
-async function prepare({name,prefix,bank=0,guesses=0,count=2}) {
+async function prepare({name,prefix,bank=0,guesses=0,count=2,target=20}) {
   const created = await api('',null,{mode:'bank',category:'mixed',format:'choice',count:1,seconds:0,
-    playStyle:'individual',bankTarget:20,bankJokerCount:2},201);
+    playStyle:'individual',bankTarget:target,bankJokerCount:2},201);
   const path = '/'+created.code;
   const seats = [];
   for (let index=0;index<count;index++) seats.push(await api(path+'/join',null,{name:'Player '+(index+1)},201));
@@ -51,7 +51,7 @@ async function prepare({name,prefix,bank=0,guesses=0,count=2}) {
   const {room} = openKept(seal,kept.room,kept.faces);
   const deck = createDeck({jokerCount:2});
   const ordered = [...prefix.map(id=>deck.find(card=>card.id===id)),...deck.filter(card=>!prefix.includes(card.id))];
-  let state = createGame({gameId:room.bank.gameId,players:[...room.players.values()],target:20,jokerCount:2},
+  let state = createGame({gameId:room.bank.gameId,players:[...room.players.values()],target,jokerCount:2},
     {deckFactory:()=>structuredClone(ordered)});
   state.players[0].bank = bank;
   for(let index=0;index<guesses;index++) {
@@ -111,6 +111,33 @@ async function fit(page,controls=false) {
   if(!okay)await shot(page,'layout-failure');
   assert.ok(okay,JSON.stringify(result));
 }
+async function checkRegisters(page, bank, host) {
+  const observed = await page.locator('.bank-stage').evaluate((stage, host) => {
+    const marker = stage.querySelector('.bank-lock-tick').getBoundingClientRect();
+    const labels = stage.querySelector('.bank-progress-labels');
+    const threshold = labels.firstElementChild.getBoundingClientRect();
+    const win = labels.lastElementChild.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(labels.firstElementChild);
+    const pocket = stage.querySelector('.bank-card-pocket');
+    const face = pocket.querySelector('img');
+    return {
+      thresholdError:Math.abs(threshold.right - (marker.left + marker.width / 2)),
+      labelsOverlap:text.getBoundingClientRect().right > win.left + 1,
+      face:face.getAttribute('src'),
+      stock:getComputedStyle(pocket,'::after').backgroundImage,
+      art:getComputedStyle(stage.querySelector(host ? '.bank-table-card' : '.bank-phone-cardline')).backgroundImage,
+      score:[...stage.querySelectorAll('.bank-scores dt')].map(label=>label.textContent),
+    };
+  },host);
+  assert.ok(observed.thresholdError < 2.5,'last-bank label must point to its tick: '+JSON.stringify(observed));
+  assert.equal(observed.labelsOverlap,false,'threshold and goal labels must stay readable');
+  assert.equal(observed.face,'/bank/cards/'+bank.currentCard.id+'.svg');
+  assert.match(observed.stock,/\/bank\/cards\/back\.svg/,'the stock shows only card backs');
+  assert.match(observed.art,host ? /counting-desk\.webp/ : /phone\/bank\.webp/);
+  assert.deepEqual(observed.score,['Banked','Run at risk','Combined']);
+}
+
 async function shot(page,name) {await page.screenshot({path:`${output}/bank-polish-${name}.png`,animations:'disabled'});}
 async function choose(fixture,phone,tv,action,direction) {
   const before=await api(fixture.path,fixture.host);
@@ -134,6 +161,7 @@ try {
   cases.push(await prepare({name:'joker',prefix:['clubs-2','hearts-8','joker-1'],bank:9,guesses:1}));
   cases.push(await prepare({name:'replacement',prefix:['joker-1','hearts-8','spades-5'],bank:9}));
   cases.push(await prepare({name:'last-bank',prefix:['clubs-1','clubs-2','clubs-3','clubs-4','clubs-5'],bank:12,guesses:3}));
+  for(const target of [30,40]) cases.push(await prepare({name:'target-'+target,prefix:['clubs-2'],target}));
   cases.push(await prepare({name:'win',prefix:['clubs-1','clubs-2','clubs-3','clubs-4','clubs-5','clubs-6'],bank:15,guesses:4}));
   await stopServer();
   await startServer();
@@ -158,10 +186,10 @@ try {
       assert.match(await tv.locator('.bank-trail-label').innerText(),/Last 6 of 9/);
       assert.equal(state.bank.trailTotal,9);
       for(const size of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
-        await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,'run-phone-'+size.width);
+        await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await checkRegisters(phone,state.bank,false);await shot(phone,'run-phone-'+size.width);
       }
-      for(const size of [{width:1280,height:720},{width:1920,height:1080}]) {
-        await tv.setViewportSize(size);await fit(tv);await shot(tv,'run-tv-'+size.width);
+      for(const size of [{width:1024,height:768},{width:1280,height:720},{width:1920,height:1080}]) {
+        await tv.setViewportSize(size);await fit(tv);await checkRegisters(tv,state.bank,true);await shot(tv,'run-tv-'+size.width);
       }
       await phone.emulateMedia({reducedMotion:'reduce'});
       const motions=await phone.evaluate(()=>window.bankStageMotions);
@@ -176,8 +204,9 @@ try {
       }
       assert.equal(await phone.evaluate(()=>window.bankStageMotions),motions,'reduced motion shows the settled outcome');
       await shot(tv,'banked-tv');
+      await phone.setViewportSize({width:390,height:844});await fit(phone,true);await shot(phone,'banked-phone-390');
     } else if(fixture.name==='replacement') {
-      for(const size of [{width:320,height:568},{width:568,height:320},{width:844,height:390}]) {
+      for(const size of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,'opening-joker-'+size.width);
       }
       state=await choose(fixture,phone,tv,'bank-replace');
@@ -185,6 +214,10 @@ try {
       assert.deepEqual(state.bank.turnTrail.map(entry=>entry.kind),['opening','replacement']);
       assert.equal(await phone.locator('[data-action="bank-replace"]').count(),0);
       await shot(tv,'replaced-tv');
+    } else if(fixture.name.startsWith('target-')) {
+      state=await api(fixture.path,fixture.host);
+      assert.equal(state.bank.lastBankTotal,state.bank.target-5);
+      for(const [page,host] of [[phone,false],[tv,true]]) await checkRegisters(page,state.bank,host);
     } else if(fixture.name==='last-bank') {
       assert.match(await phone.locator('.bank-instruction').innerText(),/Bank now at 15/);
       assert.equal(await phone.locator('[data-action="bank-save"]').isEnabled(),true);
@@ -210,7 +243,7 @@ try {
         assert.equal(state.phase,'finished');
         for(const page of [tv,phone]) assert.equal(await page.locator('.bank-finale .bank-ranks').getAttribute('aria-label'),'5 of clubs to 6 of clubs');
       }
-      for(const size of [{width:320,height:568},{width:568,height:320},{width:844,height:390}]) {
+      for(const size of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
         await phone.setViewportSize(size);await fit(phone);await fit(phone,true);await shot(phone,fixture.name+'-phone-'+size.width);
       }
       await fit(tv);await shot(tv,fixture.name+'-tv');

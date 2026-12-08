@@ -7,6 +7,7 @@ import { reviewedChoicesDepthOne } from './verified-choice-1-2026-12-01.js';
 import { reviewedChoicesSports } from './verified-choice-sports-2026-12-01.js';
 import { reviewedSportsChoicesDecember1 } from './verified-sports-2026-12-01.js';
 import { reviewedThinTopicsDecember8 } from './verified-thin-topics-2026-12-08.js';
+import { reviewedThinTopicsDecember8B } from './verified-thin-topics-2026-12-08b.js';
 
 // New authored multiple-choice questions: answer and distractors independently
 // reviewed against the primary reference URL on the listed verification date.
@@ -255,6 +256,11 @@ for (const [category, entries] of Object.entries(reviewedSportsChoicesDecember1)
 }
 // 8 December 2026: thin-topic depth pack, multiple choice only.
 for (const [category, entries] of Object.entries(reviewedThinTopicsDecember8)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+// 8 December 2026, round two: art, games, general, space, maths, history, food
+// and a broader entertainment set, multiple choice only.
+for (const [category, entries] of Object.entries(reviewedThinTopicsDecember8B)) {
   (catalogue[category] ??= []).push(...entries);
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);

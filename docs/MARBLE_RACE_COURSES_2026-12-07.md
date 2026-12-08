@@ -204,3 +204,95 @@ It also includes a room API test that takes the course choice through two crashe
 ## Words
 
 The written guide, home shelf, carousel and README now mention three courses and the course choice. There is no audio, and the withdrawn film stays withdrawn.
+
+## More chaos — 8 December 2026
+
+**Status:** built and tested on branch `work/chaos-fairness` (from `claude/marvel-race-continuation-ejnw29`). It has **not been pushed, reviewed, merged or deployed**, and no real group has played it.
+
+**Owner direction:** more chaos on every course, at least 4.5 lead changes per heat, with the field mixing more. The owner approved changing Switchback Circuit too, so its golden same-results test was updated deliberately (see below).
+
+### New features (all on the race clock or fixed in place)
+
+- **Spinners.** A striped bar turning about a post in the middle of a straight, like a turnstile. Its angle is a function of the race clock alone (`spinnerAngle`), so the server, every screen and the sealed handover agree. A marble on one side is swept forward and on the other side is batted back. The straight is widened (`widen`) so the bar's tips leave more than a marble's width at both curbs. The angles ride on slot 0 of the snapshot (`row.spinners`), as the clock gates do. The marshal never puts a marble back inside a spinner's sweep.
+- **More locks, each followed by a shuffle.** A lock gathers the front-runners abreast; a spinner, peg field or bumper field straight after it turns that restart into overtaking. Lock offsets were re-tuned from 30 seeded heats so each closes about 0.8–1 s before the leader usually arrives.
+- **A pegged inside lane on a hairpin** (Switchback's Hairpin Fork, Cascade's Bend Fork): the short inside lane has pegs, so the faster lane is the longer one.
+- **Timed shortcuts.** A one-sided shutter (`side`) guards only the short inside lane of a bend fork, open for part of its cycle.
+- **A single-file chicane** (`chicane`): a 0.72 m wide pinch that also weaves from side to side.
+- **Bigger peg fields** after the locks.
+- **Longer gate queues:** a marble up to 4 m behind a closed gate (was 2.5 m) is counted as waiting, so the marshal does not move it past the gate.
+- **Tried and dropped:** sprung "pinball" bumpers that fire a marble away at a minimum speed. They scattered the field, cut lead changes and slowed the race by up to 20 s.
+
+Nothing random happens after the start. A heat is still fully determined by its seed.
+
+### What each course has now
+
+- **Switchback Circuit:**
+  - Bumper Garden, Washboard, **Turnstile** spinner, Peg Thicket;
+  - **Hairpin Fork** with inside pegs;
+  - Fork Lock and Fork Bumpers, the Fork, **Funnel Lock**, Funnel and Swing Bar;
+  - Corkscrew;
+  - **Drop Lock**, **Drop Spinner**, Drop Pegs, Step Drop, Crosswind Fans, **Chicane**, Second Step, **Rumble Lock**, Rumble Strip;
+  - **Shortcut** on the Low Hairpin (timed inside lane);
+  - Gate Lock, Last Bumpers, **Gate Spinner**, Final Fork.
+  - The hillside is steeper (27.6 m to 1.45 m, was 16.2 m to 4.08 m) to keep the pace, and the outside cells start up to 0.15 m forward, as on the other two courses.
+- **Whirlpool Coil:** adds a **Slope Spinner**, a **Drain Spinner** after the Drain Gate, a **Coil Gate** and **Coil Pegs** in the Long Coil, a **Lock Spinner** after the Lock, and a **Chicane** in place of the Neck.
+- **Cascade Forks:** adds a **Sluice Spinner**, **Inside Pegs** on the Bend Fork, a **Stair Spinner**, a **Stair Lock** and **Stair Pegs**, a **Shortcut Bend** (timed inside lane) and a **Chute Spinner**. The hillside is steeper (13.5 m to 4.0 m, was 11.0 m to 5.2 m).
+
+Plans, lengths and footprints are unchanged.
+
+### Before and after (600 twelve-marble heats per course, seeds k × 104729)
+
+| | Switchback before | after | Whirlpool before | after | Cascade before | after |
+|---|---|---|---|---|---|---|
+| Lead changes per heat | 2.79 | **5.72** | 3.81 | **5.26** | 3.14 | **5.19** |
+| Lead changes per minute | 3.35 | 6.53 | 5.10 | 6.01 | 3.98 | 5.90 |
+| Marble contacts per heat | 108 | 149 | 136 | 161 | 117 | 165 |
+| Peg, bumper and spinner hits per heat | 66 | 216 | 120 | 171 | 67 | 163 |
+| Winner, mean | 50.0 s | 52.6 s | 44.9 s | 52.5 s | 47.3 s | 52.8 s |
+| Last finisher, mean | 69.1 s | 75.0 s | 64.2 s | 83.8 s | 77.5 s | 92.8 s |
+| χ² wins by slot (limit 19.68) | 7.7 | 10.0 | 10.6 | 11.0 | 17.6 | 8.5 |
+| χ² wins by grid cell (limit 19.68) | 18.4 | 5.1 | 7.2 | 7.6 | 8.0 | 8.5 |
+| Unfinished heats | 0 | 0 | 0 | 0 | 0 | 0 |
+| TV draw calls (budget 150) | 93 | 93 | 83 | 85 | 84 | 86 |
+| TV triangles (budget 240k) | 68,028 | 75,686 | 64,526 | 65,660 | 60,958 | 62,028 |
+| Phone POV draw calls | 26 | 41 | 29 | 32 | 39 | 47 |
+| Assets | 107 KB | 107 KB | 107 KB | 107 KB | 107 KB | 107 KB |
+
+`scripts/marble-fairness.mjs` (and its CI job) now also **fails below 4.5 lead changes per heat**. The unit test's quick 48-heat sample asks for at least 4 on every course, Switchback included.
+
+**Other checks:**
+
+- **Stuck recoveries per heat (all twelve marbles):**
+  - Switchback about 2.3, mostly at the pegged hairpin lane and the Turnstile;
+  - Whirlpool about 5;
+  - Cascade about 10.5 (it was 1), mostly in the queues before its sluices and where a spinner bats a marble back up its shallow slope.
+  - Every recovery is the existing marshal, and every one of 3 × 600 heats finished. Cascade's marshal count is the main thing to watch in a playtest.
+- **Small fields are slower.** Mean winner time with two marbles: Switchback 60.9 s, Whirlpool 63.8 s, Cascade 65.2 s. With four marbles: 58–62 s on the new courses. A lone leader meets more of the locks closed.
+- **Other seed sets.** Over seeds k × 7919 and k × 15485863 (600 heats each), Switchback's χ² by slot was 15.4 and 8.6, and by cell 20.2 and 4.9. Mean finishing place by cell stayed between 6.2 and 6.8 (6.5 is expected). One of these four values crossing the p = .05 line is what chance predicts. The CI seeds pass.
+
+### Switchback's golden test
+
+`test/marble-courses.test.js` still hashes 30 seeded Switchback heats and checks exact finish times. The expected values were replaced on 8 December 2026 with ones captured from the rebuilt course, with a note in the test explaining why. Any later change to Switchback's results will fail it again, as before.
+
+### Rendering
+
+- **3D view (`course.js`):** spinners are one instanced bar and one instanced post per course (two draw calls), turned from `row.spinners` each frame. A one-sided shutter uses the existing gate panels, with only its own half standing up.
+- **Flat map:** has glyphs for spinners and chicanes. Reduced motion and no-WebGL still get the flat map.
+
+### Verification (this branch, local, port 32093)
+
+**Browser scripts.** All of these passed:
+
+- `marble-course-budget-browser` (all courses);
+- `marble-preview-browser`;
+- `marble-room-browser` and `marble-room-browser --flat`;
+- `marble-room-layout` (44 layouts);
+- `marble-remote-browser`;
+- `marble-guide-browser`;
+- `room-restore-browser`;
+- `fire-tv-browser`;
+- `short-phone-browser`.
+
+`npm test` is recorded in the fairness record for this branch.
+
+**Not done:** a real-group playtest. Lock timings, spinner speeds and Cascade's recovery count are provisional.

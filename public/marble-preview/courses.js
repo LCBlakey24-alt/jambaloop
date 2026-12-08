@@ -49,7 +49,7 @@ export const switchback = {
     ['swing-bar', 'Swing Bar', 'hurdle', 67.9, 68.1],
     ['corkscrew', 'Corkscrew', 'helix', starts[4], starts[5]],
     ['drop-lock', 'Drop Lock', 'lock', 98.6, 98.8, {period:5100, closed:2000, offset:700, open:true}],
-    ['drop-spinner', 'Drop Spinner', 'spinner', 100, 101.2, {arm:.6, period:2400, widen:.35}],
+    ['drop-spinner', 'Drop Spinner', 'spinner', 100, 101.2, {arm:.6, period:2500, widen:.35}],
     ['drop-pegs', 'Drop Pegs', 'pegs', 102, 105.5, {rows:[[-.5,.5],[0]], spacing:1.0}],
     ['step-one', 'Step Drop', 'drop', 106, 106.3, {height:.42}],
     ['crosswind', 'Crosswind Fans', 'fan', 107.5, 112.5, {power:3.2, period:2300}],

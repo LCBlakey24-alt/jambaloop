@@ -33,20 +33,20 @@ test('Switchback Circuit keeps exactly the results recorded for its chaos rebuil
     if (seed <= 3) sample[seed] = world.racers.map(r => [r.id, r.body.finish]);
     assert.equal(world.course, 'switchback');
   }
-  assert.deepEqual(sample[1], [[0,64668.86773963292],
-    [1,59284.45926979287],
-    [2,63515.030655484596],
-    [3,54136.880797222984],
-    [4,54946.209470209935],
-    [5,64770.66405888636],
-    [6,70453.99739221968],
-    [7,70903.99739221968],
-    [8,78737.33072555302],
-    [9,74571.58152552483],
-    [10,55129.58505200932],
-    [11,62483.36487921102]]);
-  assert.deepEqual(sample[3], [[5,67687.33072555302],[0,67393.73591286577],[9,62370.66405888636],[2,66570.66405888635]]);
-  assert.equal(digest.digest('hex'), '4a5c260b538987c0fc6a2e270fe3d97151eb061c5a5c1ea98ca5d0681244b97c');
+  assert.deepEqual(sample[1], [[0,62369.792986206485],
+    [1,64520.66405888636],
+    [2,54047.31584466384],
+    [3,65862.84770815479],
+    [4,50436.584576832654],
+    [5,55384.804664983894],
+    [6,66662.13621107064],
+    [7,59422.36129285173],
+    [8,74101.08623355762],
+    [9,78782.38976420352],
+    [10,55234.21060465908],
+    [11,62252.84876420085]]);
+  assert.deepEqual(sample[3], [[5,68739.39396304757],[0,60808.00845316258],[9,65620.66405888635],[2,64835.482784222426]]);
+  assert.equal(digest.digest('hex'), '02815ead60dd28f9ee9c46cccf2f3501e72b522f8f85cf6e35fe4b4a483d4a8e');
 });
 
 test('course choices: Random first, every course named, unknown ids fall back to Switchback', () => {

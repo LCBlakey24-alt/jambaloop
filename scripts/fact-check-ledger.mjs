@@ -57,6 +57,7 @@ import {reviewedChoiceDepthOne} from '../verified-choice-1-2026-12-01.js';
 import {reviewedChoiceDepth2} from '../verified-choice-2-2026-12-01.js';
 import {reviewedChoiceSports} from '../verified-choice-sports-2026-12-01.js';
 import {reviewedSportsDecember1} from '../verified-sports-2026-12-01.js';
+import {reviewedThinTopicsDecember8} from '../verified-thin-topics-2026-12-08.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {comparisons} from '../more-less-bank.js';
@@ -135,6 +136,7 @@ function structuredRecords() {
   add(flat(reviewedChoiceDepthOne), 'verified-choice-1-2026-12-01.js');
   add(flat(reviewedChoiceDepth2), 'verified-choice-2-2026-12-01.js');
   add(flat(reviewedChoiceSports), 'verified-choice-sports-2026-12-01.js');
+  add(flat(reviewedThinTopicsDecember8), 'verified-thin-topics-2026-12-08.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');

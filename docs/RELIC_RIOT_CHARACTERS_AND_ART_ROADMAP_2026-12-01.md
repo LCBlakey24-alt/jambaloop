@@ -4,6 +4,8 @@
 
 **Owner direction:** 1 December 2026. **Status:** design roadmap for improving the existing Relic Riot game. The hero picker, additional personal cards and character-state artwork described below are proposals; this document does not implement them or add another game tile.
 
+**Illustrations, 4 December 2026 (PR #209), brought onto the 12-character game on 8 December 2026.** PR #209 painted the four original heroes (portraits and casting poses), their four signature cards (Lantern Lunge, Hedge Hammer, Cloud Cushion, Parcel Pounce) and five shared cards (Relic Rattle, Quick Jab, Pocket Ward, Campfire Snack, Bright Idea). In the current game those prints show on the phone's chosen card and the TV's last play, the painted portraits replace those four heroes' vector portraits, and a short silent spell travels from the acting seat to the seat it struck. The eight newer characters, their cards and the other named and shared cards have no paintings yet and keep their vector portraits and icon cards. PR #209's field guide and re-cut film described the old four-hero rules and were not brought in. See [the integration record](ART_PRS_INTEGRATION_2026-12-08.md).
+
 The owner wants an approachable fantasy card battle with characters worth choosing, individual abilities, attractive playing cards and a clear phone controller. Characters should visibly talk, attack, react to a hit and become knocked out. Build on Relic Riot's original characters and working room flow, with the TV staging the action and each phone holding its owner's cards.
 
 ## 1. What already exists, and what this plan adds

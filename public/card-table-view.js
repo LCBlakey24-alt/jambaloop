@@ -85,7 +85,7 @@ function tableCentre(table, escape, battle) {
   const card = battle ? played?.card : table.topCard;
   const caster = played && table.players.find(player=>player.id===played.playerId);
   return `<div class="ct-centre">
-    <div class="ct-turn-heading"><span class="ct-eyebrow">${battle ? 'MOONMOSS ARENA' : 'THE AFTERGLOW TABLE'}</span><h1>${escape(active?.name ?? 'Next player')}<small>is choosing a card</small></h1></div>
+    <div class="ct-turn-heading"><span class="ct-eyebrow">${battle ? 'MOONMOSS ARENA' : 'AFTERGLOW PRINTWORKS'}</span><h1>${escape(active?.name ?? 'Next player')}<small>is choosing a card</small></h1></div>
     <div class="ct-centre-play">${battle ? (caster ? `<div class="ct-relic-origin">${heroArt(caster,escape)}<small>Played by</small><strong>${escape(caster.name)}</strong></div>` : '') : `<div class="ct-draw-pile" aria-label="${cardCount(table.drawCount)} in draw pile"><span class="ct-deck-back" aria-hidden="true"><i class="ct-pips">${circuitPips}</i></span><small>${table.drawCount} to draw</small></div>`}
       <div class="ct-centre-card">${card ? cardFace(card,escape,false,caster?.heroId) : `<img src="/card-table/arena-mark.svg" width="140" height="180" alt="The Moonmoss Arena">`}</div>
       <div class="ct-table-detail">${battle ? `<strong>${table.playsRemaining ?? 1}</strong><span>${table.playsRemaining === 1 ? 'play left' : 'plays left'}</span><small>Up to 3 cards<br>per turn</small>`

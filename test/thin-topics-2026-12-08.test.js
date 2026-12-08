@@ -9,7 +9,7 @@ import {factsCheckedOn} from '../public/content-date.js';
 
 // Floors for the multiple-choice rows each deepened topic offers, counted the
 // way the content audit counts them (choiceRowsForAudit). They only go up.
-const floors = {christmas: 200, entertainment: 200, language: 200, technology: 200};
+const floors = {christmas: 200, entertainment: 200, language: 200, technology: 200, news: 200};
 const rows = Object.values(reviewedThinTopicsDecember8).flat();
 const bands = ['easy', 'medium', 'hard'];
 const bandOf = level => bands.find(band => inQuestionBand(level, band));
@@ -110,7 +110,10 @@ test('no record repeats a prompt already in any bank', () => {
 });
 
 test('Board Race level 1 and level 6 pools still fit inside one twelve-question board', () => {
-  for (const category of Object.keys(reviewedThinTopicsDecember8)) {
+  // News already had more than twelve level-6 rows before this pack (choice-depth-1
+  // skips it for the same reason), so the news rows here stay off levels 1 and 6.
+  assert.ok(reviewedThinTopicsDecember8.news.every(row => row.difficulty > 1 && row.difficulty < 6));
+  for (const category of Object.keys(reviewedThinTopicsDecember8).filter(id => id !== 'news')) {
     for (const level of [1, 6]) {
       const seen = new Set();
       for (let draw = 0; draw < 40; draw++) {

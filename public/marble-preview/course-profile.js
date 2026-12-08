@@ -169,7 +169,7 @@ const bowls=hazards.filter(h=>h.bank);
 // the road stays level so nothing is trapped where the bend ends.
 const berms=hazards.filter(h=>h.berm);
 // Slalom slants tip the whole road one way, then the other.
-const tilts=hazards.filter(h=>h.kind==='slant');
+const tilts=hazards.filter(h=>h.kind==='slant'||h.kind==='chicane');
 function tiltAt(d){
   let tilt=0;
   for(const t of tilts){
@@ -180,12 +180,18 @@ function tiltAt(d){
   }
   return tilt;
 }
+const spinnerZones=hazards.filter(h=>h.kind==='spinner'&&h.widen);
 function roadWidth(p){
   const d=p*courseLength;
   let width=road.width+road.hopper*(1-smooth(1.0,7.5,d));
   for(const s of splits){
     const a=s.from*courseLength,b=s.to*courseLength;
     width+=(s.widen??.55)*smooth(a-2.2,a-.4,d)*(1-smooth(b+.2,b+2,d));
+  }
+  // A spinner's straight is widened so the bar's tips leave room at the curbs.
+  for(const s of spinnerZones){
+    const a=s.from*courseLength,b=s.to*courseLength;
+    width+=s.widen*smooth(a-2,a-.3,d)*(1-smooth(b+.3,b+2,d));
   }
   for(const n of pinches){
     const a=n.from*courseLength,b=n.to*courseLength;

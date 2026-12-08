@@ -2,7 +2,8 @@
 // Runs 600 twelve-marble heats per course from fixed seeds and fails when wins
 // by registration slot or by grid cell are not uniform (chi-squared, 11
 // degrees of freedom, p = .05 critical value 19.68), when a heat does not
-// finish, or when the winner's mean time leaves the 40-70 s window.
+// finish, or when the winner's mean time leaves the 40-70 s window. Since the
+// chaos rebuild (8 December 2026) it also fails below 4.5 lead changes per heat.
 //
 //   node scripts/marble-fairness.mjs [heats] [course ...]
 //
@@ -12,6 +13,7 @@ import {advanceHeat, courseIds, courseModel, createHeatWorld, marbles, seededRan
 const heats = Number(process.argv[2]) || 600;
 const chosen = process.argv.slice(3).filter(id => courseIds.includes(id));
 const critical = 19.68;
+const minimumLeadChanges = 4.5;
 const ids = marbles.map(marble => marble.id);
 let failed = false;
 
@@ -55,6 +57,7 @@ for (const id of chosen.length ? chosen : courseIds) {
   if (row.chiSlot > critical) problems.push(`wins by slot not uniform (chi-squared ${row.chiSlot})`);
   if (row.chiCell > critical) problems.push(`wins by grid cell not uniform (chi-squared ${row.chiCell})`);
   if (row.winnerS < 40 || row.winnerS > 70) problems.push(`winner time ${row.winnerS} s is outside 40-70 s`);
+  if (row.leadChangesPerHeat < minimumLeadChanges) problems.push(`only ${row.leadChangesPerHeat} lead changes per heat (at least ${minimumLeadChanges})`);
   for (const problem of problems) { console.error(`${id}: ${problem}`); failed = true; }
 }
 if (failed) process.exitCode = 1;

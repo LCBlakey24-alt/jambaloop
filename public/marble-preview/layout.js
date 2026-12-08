@@ -58,7 +58,8 @@ export function buildLayout(course) {
   const layout = {
     course, planSegments, planLength, starts, sectors, hazards, pegs, pegRadius, dividerHalfWidth,
     splits:hazards.filter(h => h.kind === 'split'),
-    pinches:hazards.filter(h => h.kind === 'pinch'),
+    // A chicane (8 December 2026) is a single-file pinch that also weaves.
+    pinches:hazards.filter(h => h.kind === 'pinch' || h.kind === 'chicane'),
     drops:hazards.filter(h => h.kind === 'drop'),
     fans:hazards.filter(h => h.kind === 'fan'),
   };

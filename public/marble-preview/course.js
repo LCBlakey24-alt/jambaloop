@@ -589,13 +589,38 @@ function courseScene(model) {
       panels.instanceMatrix.needsUpdate=true;
     }
     setGates([]);
+    // Spinners (8 December 2026): a striped bar turning about a violet post,
+    // one instanced bar and one instanced post for the whole course. The angle
+    // comes from the heat (row.spinners) on the race clock, so every screen
+    // shows the sweep the simulation is using.
+    const turning=hazards.filter(h=>h.kind==='spinner');
+    let bars=null;
+    const barMatrix=new THREE.Matrix4();
+    if(turning.length){
+      bars=new THREE.InstancedMesh(cubes,new THREE.MeshStandardMaterial({color:'#ffc244',emissive:'#5a2d00',emissiveIntensity:.3,roughness:.45}),turning.length);
+      bars.frustumCulled=false;
+      const hubs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.09,.34,12),new THREE.MeshStandardMaterial({color:'#3a2f7d',roughness:.5}),turning.length);
+      turning.forEach((h,i)=>{const f=roadPlan(h.at),x=h.x??0;hubs.setMatrixAt(i,transform(f.x+f.dz*x,floorAt(h.at,x)+.17,f.z-f.dx*x,0,1));});
+      hubs.computeBoundingSphere();scene.add(bars,hubs);
+    }
+    function setSpinners(states){
+      if(!bars)return;
+      turning.forEach((h,i)=>{
+        const f=roadPlan(h.at),x=h.x??0,angle=Number(states?.find(state=>state.id===h.id)?.angle)||0;
+        const wx=Math.cos(angle)*f.dx+Math.sin(angle)*f.dz,wz=Math.cos(angle)*f.dz-Math.sin(angle)*f.dx;
+        barMatrix.copy(transform(f.x+f.dz*x,floorAt(h.at,x)+.2,f.z-f.dx*x,Math.atan2(-wz,wx),2*(h.arm??.6),.13,2*(h.thick??.045)));
+        bars.setMatrixAt(i,barMatrix);
+      });
+      bars.instanceMatrix.needsUpdate=true;
+    }
+    setSpinners([]);
     instances(scene,kit['banner-hanging-double'],flags);
     instances(scene,kit['banner-high'],gates);
     for(const {geometry,mat,parts} of batches.values()){
       const obj=new THREE.InstancedMesh(geometry,mat,parts.length);
       parts.forEach((m,i)=>obj.setMatrixAt(i,m));obj.computeBoundingSphere();scene.add(obj);
     }
-    return {spin:rotors.spin??(()=>{}),flaps,setGates};
+    return {spin:rotors.spin??(()=>{}),flaps,setGates,setSpinners};
   }
   const parts = {length, roadPlan, roadProfile, floorAt, gapAt, frame, centre, look,
     runningSurface, paintRoad, edgeGuards, obstacles, landscape, skyline, fixtures};
@@ -803,6 +828,7 @@ export async function mountCourse(element, options={}) {
       const flaps=latest.find(r=>r.gateAngles)?.gateAngles??[];
       furniture.flaps.forEach((hinge,i)=>{hinge.rotation.x=Number(flaps[i])||0;});
       furniture.setGates(latest.find(r=>r.gates)?.gates);
+      furniture.setSpinners(latest.find(r=>r.spinners)?.spinners);
       const lead=Math.max(0,...latest.map(r=>r.progress));
       furniture.spin(lead*158);
       if(cameraView==='pov'&&owner)driverFrame(owner);else tvFrame(latest,dt);

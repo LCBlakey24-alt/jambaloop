@@ -1128,6 +1128,266 @@ const language = [
     'Merriam-Webster: from Greek hypnos, from Hypnos, “the Greek god of sleep”.', 'Word origin'),
 ];
 
-export const reviewedThinTopicsDecember8 = {christmas, entertainment, language};
+
+// --------------------------------------------------------------- Technology
+// Computing history from the Computer History Museum's year-by-year timeline.
+const chm = year => `https://www.computerhistory.org/timeline/${year}/`;
+const chmScope = year => `Computer History Museum timeline, ${year}`;
+const tech = (id, difficulty, prompt, answer, distractors, year, evidence) =>
+  reviewed(`tech-${id}`, difficulty, prompt, answer, distractors, chm(year), `Computer History Museum: ${evidence}`, chmScope(year));
+
+const technology = [
+  // 1946
+  tech('eniac-tubes', 5, 'About how many vacuum tubes did ENIAC, unveiled in 1946, use?',
+    '18,000', ['5,000', '12,000', '25,000'], 1946, 'ENIAC used about 18,000 vacuum tubes, weighed 30 tons and filled over 1,000 square feet.'),
+  tech('eniac-weight', 5, 'Roughly how many tons did the ENIAC computer weigh?',
+    '30', ['45', '60', '80'], 1946, 'ENIAC weighed 30 tons.'),
+  tech('eniac-builders', 4, 'ENIAC was built by John Mauchly and which engineer?',
+    'J. Presper Eckert', ['John von Neumann', 'Howard Aiken', 'Alan Turing'], 1946, 'built by John Mauchly and J. Presper Eckert, starting in 1943.'),
+  tech('eniac-university', 4, 'ENIAC was unveiled in 1946 at the Moore School of which university?',
+    'University of Pennsylvania', ['Harvard University', 'Princeton University', 'Yale University'], 1946, 'public unveiling of ENIAC at the University of Pennsylvania’s Moore School.'),
+  tech('logic-joe', 5, 'Which 1946 short story imagined linked home computers called “Logics”?',
+    'A Logic Named Joe', ['The Machine Stops', 'The Last Question', 'Runaround'], 1946, 'Will F. Jenkins’s 1946 story A Logic Named Joe imagines interconnected computers called Logics.'),
+  tech('whirlwind-core', 5, 'MIT’s Project Whirlwind produced which kind of computer memory?',
+    'Magnetic core memory', ['Flash memory', 'Bubble memory', 'Optical disc memory'], 1946, 'Whirlwind produced Jay Forrester’s magnetic core memory, dominant until the mid-1970s.'),
+
+  // 1951
+  tech('csirac-tune', 5, 'Which march did Australia’s first computer, CSIRAC, play in 1951?',
+    'Colonel Bogey', ['Waltzing Matilda', 'Land of Hope and Glory', 'The Washington Post'], 1951, 'CSIRAC was programmed to play several songs, including Colonel Bogey.'),
+  tech('leo-lyons', 4, 'Which tea-shop company built LEO, England’s first commercial computer?',
+    'J. Lyons & Company', ['Marks & Spencer', 'Tate & Lyle', 'Sainsbury’s'], 1951, 'J. Lyons & Company introduced LEO-1, England’s first commercial computer.'),
+  tech('ferranti-manchester', 4, 'Ferranti sold its first Mark I computer in 1951 to which university?',
+    'Manchester', ['Cambridge', 'Oxford', 'Edinburgh'], 1951, 'Ferranti sold its first Mark I to Manchester University.'),
+  tech('nimrod-nim', 3, 'Ferranti’s Nimrod machine at the 1951 Festival of Britain played which game?',
+    'Nim', ['Noughts and crosses', 'Draughts', 'Chess'], 1951, 'Nimrod, Ferranti’s NIM-playing machine, debuted at the Festival of Britain.'),
+  tech('univac-maker', 5, 'Univac 1, first delivered in 1951, was sold by which company?',
+    'Remington Rand', ['IBM', 'General Electric', 'Burroughs'], 1951, 'Remington Rand’s Univac 1, designed by Presper Eckert and John Mauchly.'),
+  tech('uniservo-tape', 5, 'UNIVAC’s UNISERVO was the first storage device of which kind for a commercial computer?',
+    'A tape drive', ['A hard disk', 'A floppy drive', 'A punched-card reader'], 1951, 'the UNISERVO was the first tape storage device for a commercial computer.'),
+
+  // 1964
+  tech('basic-dartmouth', 4, 'The BASIC programming language was created in 1964 at which college?',
+    'Dartmouth College', ['Stanford University', 'MIT', 'Harvard University'], 1964, 'Thomas Kurtz and John Kemeny created BASIC at Dartmouth College.'),
+  tech('basic-purpose', 3, 'BASIC was designed to be easy to learn for which people?',
+    'Students new to programming', ['Military code breakers', 'Professional engineers', 'Bank accountants'], 1964, 'BASIC was designed for students with no programming experience.'),
+  tech('pdp8-mini', 4, 'DEC’s PDP-8 of 1964 is called the first commercially successful what?',
+    'Minicomputer', ['Supercomputer', 'Laptop', 'Pocket calculator'], 1964, 'the $18,000 PDP-8 was the first commercially successful minicomputer.'),
+  tech('cdc6600', 5, 'Which company’s 6600, introduced in 1964, was the fastest computer until 1968?',
+    'Control Data Corporation', ['Digital Equipment Corporation', 'Honeywell', 'Burroughs'], 1964, 'the Control Data CDC 6600 was the fastest computer until the CDC 7600 in 1968.'),
+  tech('sabre-airline', 4, 'The SABRE booking system, which took over reservations in 1964, was built for which airline?',
+    'American Airlines', ['Pan Am', 'British Airways', 'TWA'], 1964, 'IBM and American Airlines’ SABRE took over reservations in 1964.'),
+  tech('system360', 4, 'IBM announced which family of computers on 7 April 1964?',
+    'System/360', ['Deep Blue', 'ThinkPad', 'Personal Computer'], 1964, 'IBM announced System/360 on April 7, 1964, with five models.'),
+  tech('tact-dating', 4, 'Project TACT, launched in New York in 1964, used an IBM computer for what?',
+    'Matchmaking for dates', ['Weather forecasting', 'Horse-race betting', 'Tax returns'], 1964, 'Project TACT was a computer dating service for New York’s Upper East Side.'),
+
+  // 1969
+  tech('arpanet', 3, 'Which network, switched on in late 1969, was the first large general-purpose computer network?',
+    'ARPAnet', ['Ethernet', 'Minitel', 'JANET'], 1969, 'ARPAnet went online in late October 1969, the first large-scale, general-purpose network.'),
+  tech('unix', 3, 'Ken Thompson and Dennis Ritchie developed which operating system at Bell Labs in 1969?',
+    'UNIX', ['MS-DOS', 'CP/M', 'Linux'], 1969, 'Thompson and Ritchie of AT&T Bell Labs built UNIX on a spare DEC minicomputer.'),
+  tech('siggraph', 4, 'SIGGRAPH, founded in 1969, is a special interest group for which field?',
+    'Computer graphics', ['Computer security', 'Robotics', 'Video game sound'], 1969, 'Andy Van Dam founded the ACM Special Interest Group on Computer Graphics in 1969.'),
+  tech('rs232', 5, 'The RS-232-C standard, adopted in 1969, is for which kind of communication?',
+    'Serial, one bit at a time', ['Parallel, eight bits at once', 'Wireless radio', 'Light through fibre'], 1969, 'RS-232-C was adopted for serial communication, transmitting one bit at a time.'),
+  tech('apollo-rope', 5, 'How were the rope memories for the Apollo Guidance Computer made?',
+    'Woven by hand', ['Printed with ink', 'Etched by laser', 'Grown as crystals'], 1969, 'the Apollo Guidance Computer’s rope memories were hand-woven.'),
+
+  // 1973
+  tech('ethernet-parc', 4, 'Robert Metcalfe and Dave Boggs created Ethernet in 1973 at which research centre?',
+    'Xerox PARC', ['Bell Labs', 'IBM Research', 'CERN'], 1973, 'Metcalfe and Boggs created Ethernet at Xerox PARC.'),
+  tech('tcpip-sketch', 4, 'In 1973 Vint Cerf and Bob Kahn sketched out which networking protocol?',
+    'TCP/IP', ['HTTP', 'Bluetooth', 'Token Ring'], 1973, 'Vint Cerf and Bob Kahn sketched TCP/IP.'),
+  tech('tv-typewriter', 4, 'Don Lancaster’s 1973 TV Typewriter showed text on what?',
+    'An ordinary television', ['A paper roll', 'A row of light bulbs', 'A cinema screen'], 1973, 'Lancaster’s kit displayed text on a regular TV, 16 lines of 32 characters.'),
+
+  // 1975
+  tech('altair', 4, 'Which kit computer was featured in the January 1975 issue of Popular Electronics?',
+    'Altair 8800', ['Apple I', 'Commodore PET', 'TRS-80'], 1975, 'the MITS Altair 8800 was featured in the January issue of Popular Electronics.'),
+  tech('altair-basic', 4, 'The Altair 8800’s BASIC was licensed from Bill Gates and which partner?',
+    'Paul Allen', ['Steve Wozniak', 'Gary Kildall', 'Ed Roberts'], 1975, 'Altair 8800, invented by Ed Roberts, with a BASIC interpreter licensed from Bill Gates and Paul Allen.'),
+  tech('mos6502', 5, 'The cheap MOS 6502 chip of 1975 later powered which of these?',
+    'The Apple II', ['The IBM PC', 'The first Macintosh', 'The Amiga 1000'], 1975, 'the $25 MOS 6502 was later used in the Apple II, Commodore PET and Nintendo Entertainment System.'),
+  tech('community-memory', 5, 'Community Memory, a public message terminal in 1970s Berkeley, stood in which kind of shop?',
+    'A record shop', ['A bookshop', 'A café', 'A launderette'], 1975, 'Community Memory was a public terminal at Leopold’s Records in Berkeley.'),
+
+  // 1976
+  tech('cpm', 5, 'Gary Kildall created which early operating system for microcomputers?',
+    'CP/M', ['MS-DOS', 'UNIX', 'OS/2'], 1976, 'Gary Kildall created CP/M, the first commercially successful microcomputer OS.'),
+  tech('cray1-shape', 4, 'What shape was the Cray-1 supercomputer of 1976?',
+    'A letter C', ['A pyramid', 'A sphere', 'A cross'], 1976, 'Cray’s C-shaped supercomputer was cooled with Freon.'),
+  tech('cray1-cooling', 5, 'Which coolant kept the 1976 Cray-1 supercomputer from overheating?',
+    'Freon', ['Seawater', 'Liquid helium', 'Olive oil'], 1976, 'the Cray-1 was cooled with Freon.'),
+  tech('queen-email', 5, 'In which town did Queen Elizabeth II send her first email in 1976?',
+    'Malvern', ['Cheltenham', 'Harwell', 'Farnborough'], 1976, 'on March 26 the Queen sent an email from the Royal Signals and Radar Establishment in Malvern.'),
+  tech('byte-shop', 5, 'An order for 50 Apple-1 boards from which shop led to the founding of Apple?',
+    'The Byte Shop', ['RadioShack', 'ComputerLand', 'Fry’s'], 1976, 'an order of 50 from The Byte Shop in Mountain View led them to found Apple Computer.'),
+  tech('apple1-designer', 3, 'Who designed the Apple-1 computer of 1976?',
+    'Steve Wozniak', ['Steve Jobs', 'Ronald Wayne', 'Paul Allen'], 1976, 'Steve Wozniak designed the Apple-1 and Steve Jobs marketed it.'),
+  tech('z80', 5, 'The Zilog Z-80 could run programs written for which Intel chip?',
+    'The 8080', ['The 4004', 'The 8086', 'The Pentium'], 1976, 'the Z-80 ran 8080 programs and had twice as many built-in instructions.'),
+
+  // 1977
+  tech('apple2-breakout', 4, 'The Apple II came with a cassette of which game?',
+    'Breakout', ['Pong', 'Space Invaders', 'Tetris'], 1977, 'the Apple II was sold with game paddles and a cassette with Breakout.'),
+  tech('vcs-2600', 3, 'The Atari Video Computer System of 1977 was later renamed what?',
+    'Atari 2600', ['Atari ST', 'Atari Jaguar', 'Atari Lynx'], 1977, 'the Atari VCS was later renamed the Atari 2600.'),
+  tech('trs80', 5, 'Which 1977 computer sold 10,000 in its first month, against a forecast of 3,000 in a year?',
+    'Tandy TRS-80', ['Commodore PET', 'Apple II', 'Sinclair ZX80'], 1977, 'the TRS-80 sold 10,000 units in its first month, far above the 3,000-unit first-year projection.'),
+  tech('death-star-ilm', 4, 'Which company made the wire-frame Death Star animation for Star Wars in 1977?',
+    'Industrial Light & Magic', ['Pixar', 'Weta Digital', 'Digital Domain'], 1977, 'Industrial Light & Magic made the wire-frame Death Star briefing animation.'),
+  tech('pet-cpu', 5, 'Which processor ran the Commodore PET of 1977?',
+    'MOS 6502', ['Zilog Z80', 'Intel 8088', 'Motorola 68000'], 1977, 'the Commodore PET used a MOS 6502 at 1 MHz.'),
+  tech('atari-cartridges', 3, 'How did the Atari 2600 load its games?',
+    'From plug-in ROM cartridges', ['From floppy discs', 'Over a phone line', 'From CD-ROMs'], 1977, 'the Atari 2600 used interchangeable cartridges with factory-programmed ROM chips.'),
+
+  // 1981
+  tech('floppy-sony', 4, 'Which company introduced the first 3½-inch floppy drives in 1981?',
+    'Sony', ['IBM', 'Apple', 'Philips'], 1981, 'Sony introduced the first 3½-inch floppy drives and diskettes.'),
+  tech('ibm-pc-8088', 5, 'The IBM PC (Model 5150) of 1981 used which Intel processor?',
+    'The 8088', ['The 4004', 'The 8080', 'The 80386'], 1981, 'IBM’s PC used a 4.77 MHz Intel 8088 and MS-DOS.'),
+  tech('msdos', 3, 'Which Microsoft operating system shipped with the 1981 IBM PC?',
+    'MS-DOS', ['Windows 1.0', 'CP/M', 'UNIX'], 1981, 'Microsoft’s MS-DOS shipped with the IBM PC.'),
+  tech('osborne-portable', 4, 'The Osborne 1 of 1981 was the first mass-produced what?',
+    'Portable computer', ['Pocket calculator', 'Video game console', 'Laser printer'], 1981, 'the Osborne 1 was the first mass-produced portable computer.'),
+  tech('osborne-weight', 5, 'How many pounds did the “portable” Osborne 1 computer weigh?',
+    '24', ['11', '17', '32'], 1981, 'the Osborne 1 weighed 24 pounds and cost $1,795.'),
+  tech('bbc-acorn', 3, 'Which company made the BBC Microcomputer for the BBC’s Computer Literacy Project?',
+    'Acorn', ['Sinclair', 'Amstrad', 'Psion'], 1981, 'Acorn’s BBC Microcomputer System let viewers follow along at home.'),
+  tech('minitel', 3, 'In which country did the phone company give free Minitel terminals to subscribers?',
+    'France', ['Germany', 'Belgium', 'Japan'], 1981, 'France Telecom gave free Minitel terminals to every phone subscriber.'),
+
+  // 1984
+  tech('apple-1984-director', 4, 'Who directed Apple’s “1984” advert, shown during the Super Bowl?',
+    'Ridley Scott', ['Steven Spielberg', 'George Lucas', 'James Cameron'], 1984, 'the “1984” commercial aired once during Super Bowl XVIII and was directed by Ridley Scott.'),
+  tech('mac-68000', 5, 'Which processor powered the first Apple Macintosh of 1984?',
+    'Motorola 68000', ['Intel 8088', 'MOS 6502', 'Zilog Z80'], 1984, 'the Macintosh was based on the Motorola 68000.'),
+  tech('mac-bundle', 4, 'Which two programs came bundled with the first Macintosh?',
+    'MacPaint and MacWrite', ['Word and Excel', 'PageMaker and Photoshop', 'iTunes and iMovie'], 1984, 'the Macintosh bundled MacPaint and MacWrite.'),
+  tech('cdrom-philips', 4, 'Which company introduced the CD-ROM in 1984?',
+    'Philips', ['Toshiba', 'Panasonic', 'IBM'], 1984, 'Philips introduced the CD-ROM in 1984.'),
+  tech('flash-toshiba', 4, 'Fujio Masuoka invented flash memory while working at which company?',
+    'Toshiba', ['Sony', 'Hitachi', 'NEC'], 1984, 'flash memory was invented by Fujio Masuoka at Toshiba.'),
+  tech('cyberspace', 4, 'In which 1984 novel did William Gibson introduce the word “cyberspace”?',
+    'Neuromancer', ['Snow Crash', 'Ender’s Game', 'Ready Player One'], 1984, 'William Gibson introduced the term in his novel Neuromancer.'),
+  tech('matlab', 5, 'MATLAB was designed so that students could use maths libraries without knowing which language?',
+    'FORTRAN', ['COBOL', 'BASIC', 'Pascal'], 1984, 'Cleve Moler designed Matlab so students could use math libraries without knowing FORTRAN.'),
+
+  // 1985
+  tech('cpp', 4, 'Bjarne Stroustrup published a book on which programming language in 1985?',
+    'C++', ['Java', 'Python', 'Perl'], 1985, 'Bjarne Stroustrup released The C++ Programming Language.'),
+  tech('nes-famicom', 4, 'The Nintendo Entertainment System reached the US in 1985 after which 1983 launch in Japan?',
+    'The Famicom', ['The Game Boy', 'The Super Famicom', 'The Virtual Boy'], 1985, 'the NES was released in the US after Japan’s 1983 Famicom launch.'),
+  tech('amiga-warhol', 5, 'Which artist appeared at the launch of Commodore’s Amiga 1000 in 1985?',
+    'Andy Warhol', ['Roy Lichtenstein', 'David Hockney', 'Keith Haring'], 1985, 'the Amiga 1000 launched at a Lincoln Center event featuring Andy Warhol and Debbie Harry.'),
+  tech('dell-name', 5, 'Under what name did Michael Dell first sell PC-compatible computers?',
+    'PC’s Limited', ['Turbo Computers', 'Austin Micro', 'Lone Star PCs'], 1985, 'Michael Dell founded PC’s Limited in 1984 as a University of Texas student.'),
+  tech('pagemaker', 4, 'Aldus PageMaker, announced in 1985, was built for which task?',
+    'Desktop publishing', ['Spreadsheets', 'Photo editing', 'Video games'], 1985, 'Aldus announced its desktop publishing program for Macintosh.'),
+
+  // 1991
+  tech('difference-engine', 3, 'Which London museum completed Babbage’s Difference Engine No. 2 in 1991?',
+    'The Science Museum', ['The British Museum', 'The V&A', 'The Natural History Museum'], 1991, 'a Science Museum London team built Babbage’s second design.'),
+  tech('linux-finland', 3, 'Linus Torvalds was a university student from which country when he released Linux?',
+    'Finland', ['Sweden', 'Norway', 'Denmark'], 1991, 'the Finnish university student released Linux to several Usenet newsgroups in 1991.'),
+  tech('pgp', 4, 'PGP, released free online in 1991, is a program for what?',
+    'Encrypting messages', ['Editing photos', 'Making spreadsheets', 'Playing music'], 1991, 'Phil Zimmermann released the PGP public-key encryption program in 1991.'),
+  tech('powerbook-trackball', 5, 'Which pointing device was built into Apple’s first PowerBooks in 1991?',
+    'A trackball', ['A touchpad', 'A pointing stick', 'A light pen'], 1991, 'the PowerBook 100, 140 and 170 featured built-in trackballs.'),
+  tech('black-or-white', 5, 'Michael Jackson’s 1991 “Black or White” video featured which computer effect?',
+    'Morphing', ['Bullet time', 'Motion capture', 'Stop motion'], 1991, 'the video featured a morphing sequence by Pacific Data Images.'),
+
+  // 1993
+  tech('doom', 3, 'Which 1993 first-person shooter pioneered player “modding”?',
+    'Doom', ['Quake', 'Half-Life', 'GoldenEye 007'], 1993, 'Doom spread via USENET and pioneered player modding.'),
+  tech('myst-brothers', 5, 'Which brothers developed the 1993 game Myst?',
+    'Robyn and Ryan Miller', ['Tim and Chris Stamper', 'Philip and Andrew Oliver', 'Dan and Sam Houser'], 1993, 'Myst was developed by brothers Robyn and Ryan Miller.'),
+  tech('myst-cdrom', 4, 'The game Myst boosted sales of which computer hardware?',
+    'CD-ROM drives', ['Joysticks', 'Printers', 'Webcams'], 1993, 'Myst boosted CD-ROM drive sales.'),
+  tech('newton', 4, 'What was Apple’s first handheld device, shipped in 1993?',
+    'The Newton', ['The iPod', 'The Lisa', 'The Pippin'], 1993, 'the Apple Newton was Apple’s first handheld, a “Personal Digital Assistant”.'),
+  tech('pentium', 3, 'Which Intel chip of 1993 was the fifth generation of its x86 line?',
+    'Pentium', ['Celeron', 'Xeon', 'Itanium'], 1993, 'the Intel Pentium was the fifth generation of Intel’s x86 line.'),
+  tech('mosaic', 5, 'NCSA Mosaic was written by Marc Andreessen and which colleague?',
+    'Eric Bina', ['Brendan Eich', 'Jim Clark', 'Mark McCahill'], 1993, 'Mosaic was written by Marc Andreessen and Eric Bina at NCSA.'),
+  tech('pdf-adobe', 2, 'Which company released the PDF file format in 1993?',
+    'Adobe', ['Microsoft', 'Apple', 'IBM'], 1993, 'the PDF format was developed by Adobe Systems and shipped with Acrobat Reader 1.0.'),
+  tech('gopher', 5, 'The Gopher system for finding documents online was developed at which university?',
+    'University of Minnesota', ['University of Michigan', 'Stanford University', 'University of Illinois'], 1993, 'Gopher was developed at the University of Minnesota.'),
+  tech('wired', 5, 'In which year did Wired magazine first appear?',
+    '1993', ['1996', '1998', '2000'], 1993, 'Wired debuted in January 1993.'),
+
+  // 1995
+  tech('javascript', 5, 'Who developed JavaScript at Netscape in 1995?',
+    'Brendan Eich', ['James Gosling', 'Marc Andreessen', 'Bjarne Stroustrup'], 1995, 'Brendan Eich developed JavaScript at Netscape Communications.'),
+  tech('java-oak', 5, 'Java grew out of which earlier language by James Gosling?',
+    'Oak', ['Pine', 'Elm', 'Ash'], 1995, 'Java 1.0 was the successor to James Gosling’s 1991 Oak language.'),
+  tech('win95-song', 3, 'Which Rolling Stones song was used to advertise Windows 95?',
+    'Start Me Up', ['Satisfaction', 'Paint It Black', 'Brown Sugar'], 1995, 'TV ads for Windows 95 used the Rolling Stones’ “Start Me Up”.'),
+  tech('win95-start', 3, 'Which feature did Windows 95 introduce to Windows?',
+    'The Start menu', ['The mouse pointer', 'Colour screens', 'Email'], 1995, 'Windows 95 added Plug and Play, the Taskbar and the Start menu.'),
+  tech('dvd-twister', 5, 'Which film was the first commercial release on DVD?',
+    'Twister', ['Titanic', 'Jurassic Park', 'Toy Story'], 1995, 'Twister was the first commercial DVD release.'),
+  tech('playstation-nintendo', 4, 'The Sony PlayStation began as a CD-ROM project with which company?',
+    'Nintendo', ['Sega', 'Philips', 'Atari'], 1995, 'the PlayStation began as a Sony–Nintendo CD-ROM project for the Super Nintendo.'),
+  tech('thinkpad-butterfly', 5, 'What was the nickname of the fold-out keyboard on IBM’s ThinkPad 701C?',
+    'The Butterfly', ['The Accordion', 'The Fan', 'The Origami'], 1995, 'its Track Write keyboard was nicknamed “the Butterfly”.'),
+  tech('ie-mosaic', 4, 'Microsoft licensed which browser and renamed it Internet Explorer?',
+    'Mosaic', ['Netscape Navigator', 'Opera', 'Lynx'], 1995, 'Microsoft licensed Mosaic and rebranded it Internet Explorer.'),
+
+  // 1998
+  tech('furby', 2, 'Which 1998 toy robot at first spoke only its own language, “Furbish”?',
+    'Furby', ['Tamagotchi', 'Robosapien', 'Teddy Ruxpin'], 1998, 'Furby initially spoke only “Furbish”.'),
+  tech('imac-blue', 4, 'What colour was the first iMac of 1998?',
+    'Bondi Blue', ['Tangerine', 'Graphite', 'Lime'], 1998, 'the Bondi Blue iMac sold for about $1,300.'),
+  tech('maya', 5, 'Which 3D animation tool did Silicon Graphics release in 1998?',
+    'Maya', ['Blender', 'Cinema 4D', 'SketchUp'], 1998, 'SGI released Maya, built on code from Wavefront and Alias.'),
+
+  // 2001
+  tech('apple-stores', 5, 'The first Apple Stores opened in 2001 in Tysons Corner, Virginia, and which other place?',
+    'Glendale, California', ['Austin, Texas', 'Seattle, Washington', 'Boston, Massachusetts'], 2001, 'the first Apple Stores opened at Tysons Corner, Virginia, and Glendale, California, on the same day.'),
+  tech('genius-bar', 2, 'What is the help desk inside Apple Stores called?',
+    'The Genius Bar', ['The Fix Desk', 'The Help Hub', 'The Tech Counter'], 2001, 'Apple Stores dropped traditional cash registers and added the Genius Bar.'),
+  tech('bittorrent', 4, 'Bram Cohen created which peer-to-peer file-sharing system in 2001?',
+    'BitTorrent', ['Napster', 'LimeWire', 'Kazaa'], 2001, 'Bram Cohen launched BitTorrent.'),
+  tech('xbox', 2, 'What was Microsoft’s first games console, released in 2001?',
+    'Xbox', ['Zune', 'Kinect', 'Surface'], 2001, 'Microsoft entered gaming with the Xbox.'),
+  tech('xp-support', 4, 'In which year did Microsoft end support for Windows XP?',
+    '2014', ['2008', '2010', '2012'], 2001, 'Windows XP support ended April 8, 2014.'),
+  tech('itunes-store', 5, 'How many songs did the iTunes Music Store sell in its first week in 2003?',
+    'Over one million', ['About ten thousand', 'About fifty thousand', 'About two hundred'], 2001, 'the iTunes Music Store (2003) sold over one million songs in its first week.'),
+
+  // 2007
+  tech('portal', 3, 'Which 2007 Valve puzzle game features the robot GLaDOS?',
+    'Portal', ['Half-Life 2', 'Braid', 'Left 4 Dead'], 2007, 'Valve’s Portal features the robot GlaDOS and the player character Chell.'),
+  tech('checkers-solved', 4, 'Which game was shown in 2007 to end in a draw with perfect play?',
+    'Checkers (draughts)', ['Chess', 'Go', 'Backgammon'], 2007, 'Jonathan Schaeffer’s team published that perfect play in checkers leads to a draw.'),
+  tech('first-terabyte', 5, 'Which company made the first 1 TB hard disk drive, in 2007?',
+    'Hitachi', ['Seagate', 'Western Digital', 'Samsung'], 2007, 'Hitachi Global Storage Technologies’ Deskstar 7K1000 was the first 1 TB drive.'),
+  tech('scratch', 4, 'The block-based coding language Scratch was released by which lab?',
+    'MIT Media Lab', ['Xerox PARC', 'Bell Labs', 'Google X'], 2007, 'Scratch was released by MIT Media Lab’s Lifelong Kindergarten Group.'),
+  tech('kindle', 2, 'What is the name of Amazon’s e-reader, first released in 2007?',
+    'Kindle', ['Nook', 'Kobo', 'Echo'], 2007, 'Amazon’s Kindle e-reader offered wireless content access.'),
+  tech('cuda', 5, 'Nvidia’s CUDA, released in 2007, let which chips take on some CPU tasks?',
+    'Graphics processors (GPUs)', ['Sound cards', 'Memory chips', 'Network cards'], 2007, 'CUDA let GPUs perform some CPU tasks.'),
+
+  // 1990 and 2004
+  tech('photoshop-knolls', 4, 'Which brothers created Photoshop, released as version 1.0 in 1990?',
+    'Thomas and John Knoll', ['Robyn and Ryan Miller', 'Dan and Sam Houser', 'Tim and Chris Stamper'], 1990, 'Photoshop 1.0 was created by brothers Thomas and John Knoll and released on February 19, 1990.'),
+  tech('windows3', 4, 'Which version was Microsoft’s first commercially successful Windows?',
+    'Windows 3.0', ['Windows 1.0', 'Windows 2.0', 'Windows 95'], 1990, 'Windows 3.0 was Microsoft’s first commercially successful Windows release.'),
+  tech('video-toaster', 5, 'NewTek’s Video Toaster editing system of 1990 was built for which computer?',
+    'The Amiga', ['The Macintosh', 'The BBC Micro', 'The Atari ST'], 1990, 'NewTek’s Video Toaster had custom hardware and software for the Amiga.'),
+  tech('difference-engine-novel', 5, 'Which 1990 steampunk novel imagines Babbage’s Analytical Engine actually being built?',
+    'The Difference Engine', ['The Clockwork Man', 'Mortal Engines', 'The Time Machine'], 1990, 'William Gibson and Bruce Sterling’s The Difference Engine is set where Babbage’s Analytical Engine was built.'),
+  tech('wow-azeroth', 3, 'World of Warcraft, launched in 2004, is set in which fantasy world?',
+    'Azeroth', ['Tamriel', 'Hyrule', 'Middle-earth'], 2004, 'Blizzard’s World of Warcraft is set in the fantasy world of Azeroth.'),
+  tech('mars-rovers', 4, 'Which two NASA rovers landed on Mars in 2004?',
+    'Spirit and Opportunity', ['Curiosity and Perseverance', 'Sojourner and Pathfinder', 'Viking and Mariner'], 2004, 'the Opportunity and Spirit rovers landed and outlived their planned 90-day lifetimes about 20 times.'),
+  tech('web2', 5, 'Which publisher popularised the name “Web 2.0” at its 2004 conference?',
+    'O’Reilly', ['Wired', 'Microsoft Press', 'Penguin'], 2004, 'O’Reilly and Associates popularised the name at its 2004 conference.'),
+];
+
+export const reviewedThinTopicsDecember8 = {christmas, entertainment, language, technology};
 for (const entries of Object.values(reviewedThinTopicsDecember8)) Object.freeze(entries);
 Object.freeze(reviewedThinTopicsDecember8);

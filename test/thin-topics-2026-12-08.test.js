@@ -9,7 +9,7 @@ import {factsCheckedOn} from '../public/content-date.js';
 
 // Floors for the multiple-choice rows each deepened topic offers, counted the
 // way the content audit counts them (choiceRowsForAudit). They only go up.
-const floors = {christmas: 200, entertainment: 200, language: 200};
+const floors = {christmas: 200, entertainment: 200, language: 200, technology: 200};
 const rows = Object.values(reviewedThinTopicsDecember8).flat();
 const bands = ['easy', 'medium', 'hard'];
 const bandOf = level => bands.find(band => inQuestionBand(level, band));

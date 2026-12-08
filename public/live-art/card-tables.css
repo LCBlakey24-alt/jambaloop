@@ -13,6 +13,10 @@
     --stage-panel-art: var(--live-set);
     --stage-panel-wash: linear-gradient(#0d131b19, #0d131b0a 48%, #0d131b20);
   }
+  /* Relic Riot's pick grid and final standings cover the whole plate with text: dim the woodland there. */
+  .game.host-screen .ct-stage.rr-stage:is([data-card-phase="picking"],[data-card-phase="finished"]) {
+    --stage-panel-wash: linear-gradient(#17141fd6, #17141fb0 50%, #17141fd6);
+  }
   .game.host-screen .ct-stage:is(.ct-relic,.ct-circuit) .ct-arena {
     background: transparent;
   }

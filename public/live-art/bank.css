@@ -10,3 +10,128 @@
 .game.host-screen[data-mode="bank"] .game-panel {
   box-shadow: 0 16px 48px #0004;
 }
+
+/* Brass-edged counting desk. The only face-up card comes from the live deal. */
+.bank-stage {
+  --bank-paper:#fff3d7;
+  --bank-steel:#c4d7e2;
+  --bank-gold:#ffd27f;
+  background:#0b1b2b;
+  border-color:#b2915e;
+  border-radius:12px;
+}
+.bank-head {
+  border-bottom:3px double #b78e57;
+  background:linear-gradient(100deg,#12263a,#173347 58%,#0c1f30);
+}
+.bank-head::after {
+  content:"";height:5px;flex:1;order:1;
+  background:repeating-linear-gradient(to bottom,#a78c5d 0 1px,transparent 1px 4px);opacity:.6;
+}
+.bank-head > span:last-child {order:2;}
+.bank-head .bank-wordmark {margin-right:0;color:#ffe6b2;text-shadow:0 2px #623f24;}
+.bank-player-turn {border-bottom:1px solid #78919564;padding-bottom:.3em;}
+.bank-player-turn .bank-eyebrow {color:#e6dbbd;letter-spacing:.075em;}
+.bank-player-turn .bank-phone-cue {margin-inline-start:auto;font-size:clamp(13px,1.9vh,21px);white-space:nowrap;}
+.bank-stage .bank-scores {grid-template-columns:1fr 1fr 1.1fr;}
+.bank-scores > div {
+  position:relative;border:1px solid #688698;border-radius:5px;
+  background:linear-gradient(150deg,#244355,#102335 85%);
+  box-shadow:inset 0 3px #a9c8d5,inset 0 0 0 3px #10233480;
+}
+.bank-scores .bank-run {
+  background:linear-gradient(150deg,#59432a,#282820);
+  border-color:#ac8853;box-shadow:inset 0 3px #e7ac50,inset 0 0 0 3px #29271e80;
+}
+.bank-scores .bank-run dt,.bank-scores .bank-run dd {color:#ffe1a2;}
+.bank-scores .bank-total {background:#102335;border-color:#657789;box-shadow:inset 0 3px #4c6679;}
+.bank-scores .bank-total dt,.bank-scores .bank-total dd {color:var(--bank-paper);}
+.bank-scores dd small {color:#b8c4cb;}
+.bank-stage[data-bank-outcome="saved"] .bank-saved {background:#273f36;box-shadow:inset 0 3px #99cfb4;}
+.bank-stage[data-bank-outcome="joker"] :is(.bank-saved,.bank-run) {background:#4d282d;box-shadow:inset 0 3px #ebb3a7;}
+.bank-stage[data-bank-outcome="lost"] .bank-run {background:#432932;box-shadow:inset 0 3px #d39988;}
+.bank-stage :is(.bank-save,.bank-next) {background:linear-gradient(150deg,#ffe2a5,#f3ba63);border-color:#ffe6aa;color:#172537;box-shadow:inset 0 -3px #966e34;}
+.bank-choice {border-color:#829ca8;background:linear-gradient(160deg,#304f61,#193248);box-shadow:inset 0 -3px #0e2535;}
+.bank-choice > span {display:grid;place-items:center;min-width:1.15em;line-height:1;border-radius:3px;background:#ffcf77;color:#152637;}
+.bank-lower > span {background:#bed6df;}
+.bank-stage[data-bank-outcome="joker"] .bank-head {border-bottom-color:#e39481;}
+[data-bank-last-chance] .bank-save {outline:2px solid #fff1c0;outline-offset:1px;}
+.bank-stage .bank-progress-track {border:1px solid #536675;background:#0a1a27;}
+.bank-stage .bank-lock-tick {background:#fff1cb;}
+.bank-progress-labels {line-height:1.35;}
+.bank-progress-labels span:first-child::after {content:"";display:inline-block;width:.32em;height:.32em;background:#e8d5ab;margin-left:.3em;transform:rotate(45deg);}
+.bank-stage .bank-standings li {border-radius:4px;background:#132a3ae8;}
+.bank-stage .bank-standings [data-bank-active] {border-left:4px solid #edb86d;background:#264051;}
+.bank-stage .bank-victory-mark {
+  display:grid;place-items:center;border:3px double #e9bd76;border-radius:50%;padding:.14em;
+  background:radial-gradient(circle,#28475a,#132534 70%);box-shadow:0 0 0 4px #192d3d;
+}
+.bank-table-card {position:relative;isolation:isolate;}
+.bank-card-pocket::before,.bank-card-pocket::after {
+  content:"";position:absolute;inset:3% 4%;pointer-events:none;
+  border:1px solid #ccab75;border-radius:6.5%;background:#15283a url('/bank/cards/back.svg') center/100% 100% no-repeat;
+  transform-origin:50% 83%;
+}
+.bank-card-pocket::before {transform:translate(-21%,-2%) rotate(-13deg);}
+.bank-card-pocket::after {transform:translate(-10%,-1%) rotate(-6deg);}
+.bank-card-pocket img {z-index:1;}
+/* The host gets the full illustration; the handset has a smaller printed panel. */
+@media (min-width:761px) and (min-height:560px) {
+  .bank-tv .bank-body {background:linear-gradient(115deg,#102638,#0b1a27 78%);}
+  .bank-tv .bank-table {grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:clamp(22px,3vw,62px);}
+  .bank-tv .bank-table-card {
+    align-self:stretch;justify-content:flex-end;overflow:hidden;gap:6px;padding:6px 10px clamp(12px,2.6vh,32px);
+    border:1px solid #b99865;border-radius:7px;box-shadow:inset 0 0 0 3px #132636;
+    background:#12263c url('/bank/counting-desk.webp') center/cover no-repeat;
+  }
+  .bank-tv .bank-body:not(:has(.bank-table)) {
+    background:linear-gradient(100deg,#0b192be8 36%,#0b192ba8),url('/bank/counting-desk.webp') right 26%/cover;
+  }
+  .bank-tv .bank-card-pocket::before {
+    inset:3% 4%;border:1px solid #bcac91;border-radius:6.5%;box-shadow:0 4px 10px #0a152a;
+    background:#15283a url('/bank/cards/back.svg') center/100% 100% no-repeat;
+  }
+  .bank-tv .bank-card {gap:7px;filter:drop-shadow(0 3px 6px #091928);}
+  .bank-tv .bank-card img {height:clamp(152px,30.5vh,338px);filter:drop-shadow(0 4px 3px #07182788);}
+  .bank-tv .bank-card figcaption {
+    padding:.25em .85em;border:1px solid #b19464;border-radius:3px;background:#101f30f2;
+    color:var(--bank-paper);font-size:clamp(18px,2.45vh,30px);
+  }
+  .bank-tv .bank-card-note {color:#fff3d7;background:#102133ed;border-radius:3px;padding:2px 8px;}
+  .bank-tv .bank-room-footer {border-top:1px solid #75838b70;padding-top:7px;}
+  .bank-tv .bank-table-play {gap:clamp(7px,1.3vh,18px);}
+}
+.mobile-deck body.playing .game.player-only .bank-stage.bank-phone {padding:0;}
+.bank-phone .bank-phone-cardline > .bank-call {grid-column:1/-1;}
+.bank-phone .bank-card {align-self:center;}
+.bank-phone .bank-card-pocket {margin:2px 1px 0 11px;}
+.bank-phone .bank-phone-cardline {
+  padding:10px;border:1px solid #806d50;border-radius:7px;
+  background:linear-gradient(90deg,#10213040,#102234f3 36%,#102234 77%),url('/live-art/phone/bank.webp') left 38%/cover;
+}
+.bank-phone .bank-phone-cardline h1 {color:#fff2cf;}
+.bank-phone .bank-card figcaption {padding:2px 3px;border-radius:3px;background:#102030e6;color:#fff5dd;}
+.bank-phone .bank-actions button {border-radius:6px;}
+@media (max-width:360px), (orientation:landscape) and (max-height:440px) {
+  .bank-phone .bank-phone-cardline {padding:5px;gap:7px;}
+  .bank-phone .bank-card-pocket {margin:1px 1px 0 5px;}
+}
+@media (hover:hover) {
+  .bank-stage .bank-choice:enabled:hover {background:#39566c;border-color:#f9d594;}
+  .bank-stage .bank-save:enabled:hover,.bank-stage .bank-next:enabled:hover {background:#ffe4a8;}
+}
+
+@media (orientation:portrait) and (min-height:701px) {
+  .game.player-only .bank-phone .bank-head {display:none;}
+  .bank-phone .bank-body {justify-content:flex-start;}
+  .bank-phone .bank-controller {flex:1;gap:clamp(10px,1.65vh,18px);}
+  .bank-phone .bank-controller:has(.bank-actions) > .bank-phone-cardline {flex:1;align-content:center;}
+  .bank-phone .bank-phone-cardline {
+    min-height:clamp(158px,25vh,225px);grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);
+    padding:14px 12px;gap:12px;
+    background:linear-gradient(0deg,#0b1e2e 2%,#10223430 71%),linear-gradient(90deg,#10213012,#102234ce 45%,#102234e8),url('/live-art/phone/bank.webp') 35% center/cover;
+  }
+  .bank-phone .bank-card img {width:clamp(80px,22.5vw,114px);}
+  .bank-phone .bank-phone-cardline .bank-instruction {color:#e0e9e8;}
+  .bank-phone .bank-phone-cardline .bank-joker-rule {color:#faddb3;}
+}

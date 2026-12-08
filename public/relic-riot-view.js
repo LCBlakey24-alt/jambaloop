@@ -1,15 +1,29 @@
 // Relic Riot's own TV and phone screens: the pick phase, the arena for 2–12 characters, big-icon cards,
 // one-tap targets and the result. Everything shown comes from the server's whitelist view (relic-riot-game.js).
 import {replayButtons} from './game-night.js';
+import {animateRelicActions} from './relic-action-motion.js';
 
 const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ordinal = rank => rank + (rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
 const known = new Set(['lantern', 'brass', 'cloud', 'spore', 'wizard', 'kite', 'troll', 'slime', 'goblin', 'moth', 'golem', 'ghost']);
+// The Moonmoss illustrations (PR #209, 4 December 2026) drew the four original heroes, their signature cards and the
+// five classic shared cards. The other eight characters and the newer cards keep their vector portrait and the
+// plain icon card until they are illustrated: see docs/ART_PRS_INTEGRATION_2026-12-08.md.
+export const paintedHeroes = new Set(['lantern', 'brass', 'cloud', 'spore']);
+const movePrints = Object.freeze({rattle:'rattle', jab:'jab', ward:'ward', mend:'mend', idea:'idea',
+  lunge:'lantern', hammer:'brass', cushion:'cloud', pounce:'spore'});
+/** The Moonmoss print for a card, by its public key, or undefined when that card has not been drawn yet. */
+export const movePrint = card => typeof card?.key === 'string' && Object.hasOwn(movePrints, card.key) ? movePrints[card.key] : undefined;
 const colourOf = hero => /^#[0-9a-f]{6}$/i.test(hero?.colour ?? '') ? hero.colour : '#eecb85';
-const portrait = (hero, escape, size = 64) => hero && known.has(hero.id)
-  ? `<img class="rr-portrait" src="/card-table/${hero.id}.svg" alt="${escape(hero.name)}" width="${size}" height="${size}" style="--rr-size:${size}px;--rr-colour:${colourOf(hero)}">`
-  : `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
+function portrait(hero, escape, size = 64, casting = false) {
+  if (!hero || !known.has(hero.id)) return `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
+  const attributes = `class="rr-portrait${paintedHeroes.has(hero.id) ? ' rr-painted' : ''}" alt="${escape(hero.name)}" width="${size}" height="${size}" style="--rr-size:${size}px;--rr-colour:${colourOf(hero)}"`;
+  if (!paintedHeroes.has(hero.id)) return `<img ${attributes} src="/card-table/${hero.id}.svg">`;
+  const path = '/card-table/' + (casting ? `hero-poses/${hero.id}-cast` : hero.id);
+  return `<img ${attributes} src="${path}-small.webp" srcset="${path}-small.webp 144w, ${path}.webp ${casting ? 304 : 384}w" sizes="${size}px">`;
+}
+const printArt = (key, escape) => `<span class="rr-card-print" aria-hidden="true"><img src="/card-table/relic-moves/${escape(key)}-small.webp" srcset="/card-table/relic-moves/${escape(key)}-small.webp 256w, /card-table/relic-moves/${escape(key)}.webp ${paintedHeroes.has(key) ? 640 : 528}w" sizes="(max-width:600px) 72vw, 26vh" alt="" width="320" height="240" draggable="false"></span>`;
 
 /** The five icons, with numbers. A card with none of them shows a star: read its one line. */
 export function iconChips(card) {
@@ -20,8 +34,10 @@ export function iconChips(card) {
     icons.draw && chip('draw', '▤', icons.draw, `Draw ${icons.draw}`), icons.again && chip('again', '↻', 0, 'Go again')].filter(Boolean);
   return chips.join('') || chip('power', '✦', 0, 'Special card');
 }
-const cardFace = (card, escape, big = false) => `<span class="rr-card${card.power ? ' rr-card-power' : ''}${big ? ' rr-card-big' : ''}">
-  <span class="rr-card-name">${escape(card.label)}</span><span class="rr-card-icons">${iconChips(card)}</span>${big ? `<span class="rr-card-text">${escape(card.description)}</span>` : ''}</span>`;
+// Only the big card (the phone's chosen card and the TV's last play) shows a print: the hand stays icon-first so
+// seven cards, the rivals and Play still fit a 320 px phone.
+const cardFace = (card, escape, big = false) => `<span class="rr-card${card.power ? ' rr-card-power' : ''}${big ? ' rr-card-big' : ''}${big && movePrint(card) ? ' rr-card-printed' : ''}">
+  ${big && movePrint(card) ? printArt(movePrint(card), escape) : ''}<span class="rr-card-name">${escape(card.label)}</span><span class="rr-card-icons">${iconChips(card)}</span>${big ? `<span class="rr-card-text">${escape(card.description)}</span>` : ''}</span>`;
 
 function lastPlayed(table) {
   for (let index = (table.log?.length ?? 0) - 1; index >= 0; index--) if (table.log[index].type === 'played') return table.log[index];
@@ -75,7 +91,7 @@ function seat(table, player, escape) {
   const change = deltas(table, player.id);
   const teams = table.battle === 'teams';
   return `<article class="rr-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}${change ? ' is-changed' : ''}${teams ? ' rr-side-' + player.side : ''}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''} style="--rr-colour:${colourOf(player.hero)}">
-    ${portrait(player.hero, escape, 72)}
+    ${portrait(player.hero, escape, 72, active && !player.eliminated)}
     <div class="rr-seat-name"><h2 title="${escape(player.name)}">${escape(player.name)}</h2><p>${escape(player.hero?.name ?? '')}</p></div>
     <div class="rr-seat-stats"><span class="rr-health" aria-label="${player.health} health">♥ <b>${player.health}</b></span><span class="rr-shield" aria-label="${player.shield} shield">◇ <b>${player.shield}</b></span>${player.guard ? '<span class="rr-guard" aria-label="Will block the next hit">GUARD</span>' : ''}<span class="rr-cards" aria-label="${plural(player.handCount, 'card')}">▤ ${player.handCount}</span></div>
     <div class="rr-health-track" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, player.health / (player.maxHealth || 12) * 100))}%"></i></div>
@@ -97,7 +113,7 @@ function tvArena(table, escape) {
       <div class="rr-turn"><span class="ct-eyebrow">${table.battle === 'teams' ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
         <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
         <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
-      <div class="rr-last-card">${played ? cardFace(played.card, escape, true) : '<img src="/card-table/arena-mark.svg" width="120" height="154" alt="The Moonmoss Arena">'}</div>
+      <div class="rr-last-card">${played ? cardFace(played.card, escape, true) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">'}</div>
       <div class="rr-story"><p class="rr-story-now" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(rule)}</p></div>
     </div>
     <div class="rr-row">${table.players.slice(top).reverse().map(player => seat(table, player, escape)).join('')}</div>
@@ -244,6 +260,8 @@ export function relicRiotView(state, options = {}) {
 export function animateRelicChange(stage, previous, next, reducedMotion) {
   const moved = lastPlayed(previous)?.id !== lastPlayed(next)?.id;
   if (reducedMotion) return moved;
+  // Short, silent spells from the acting seat to the seats it struck (public/relic-action-motion.js, PR #209).
+  animateRelicActions(stage, previous, next);
   if (moved) stage.querySelector('.rr-last-card')?.animate?.([{transform:'translateY(-14px) rotate(-5deg)', opacity:.35}, {transform:'none', opacity:1}], {duration:320, easing:'ease-out'});
   for (const badge of stage.querySelectorAll('.rr-deltas')) badge.animate?.([{transform:'translateY(8px) scale(.8)', opacity:0}, {transform:'none', opacity:1}], {duration:380, easing:'ease-out'});
   if (previous.currentPlayerId !== next.currentPlayerId) stage.querySelector('.rr-seat.is-active')?.animate?.([{transform:'scale(.96)'}, {transform:'scale(1)'}], {duration:260, easing:'ease-out'});

@@ -239,3 +239,19 @@
 }
 .bank-finale-heading .bank-call { width:fit-content; max-width:100%; margin-top:8px; }
 .bank-phone .bank-finale-heading .bank-call { margin-top:4px; }
+
+/* Each printed register uses the same icon on the TV and the controller. */
+.bank-teller-mark {display:inline-block;width:1.2em;height:1.2em;vertical-align:-.2em;flex:none;}
+.bank-scores dt {display:flex;gap:.35em;align-items:center;}
+.bank-scores dt .bank-teller-mark {width:1.15em;height:1.15em;}
+.bank-progress .bank-lock-tick {left:var(--bank-lock);}
+.bank-progress-labels {position:relative;}
+.bank-progress-labels span:first-child {
+  position:absolute;right:calc(100% - var(--bank-lock));white-space:nowrap;
+  padding-inline-end:max(0px,calc(5.4em - (100% - var(--bank-lock))));
+}
+.bank-progress-labels span:last-child {margin-left:auto;}
+.bank-victory-mark .bank-teller-mark {width:.95em;height:.95em;}
+@media (max-width:360px), (orientation:landscape) and (max-height:440px) {
+  .bank-phone .bank-scores dt .bank-teller-mark {display:none;}
+}

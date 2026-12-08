@@ -56,6 +56,16 @@ body .game[data-mode] .game-panel {
 }
 body .game[data-mode] .game-top { color:var(--id-ink); }
 
+/* Carry the selected shelf print into the room. The printed badge follows the
+   lobby picker, even before the host has committed a new game. Active phone
+   controls retain their suit, role or game-specific control marks. */
+.game:is(.host-screen,[data-phase="lobby"]) .screen-mode-icon { position:relative; }
+.game:is(.host-screen,[data-phase="lobby"]) .screen-mode-icon::after {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:var(--id-cover-small) center 38% / cover no-repeat;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--id-accent) 65%,transparent);
+}
+
 /* ---------------------------------------------------------------- type -- */
 body .game[data-mode] :is(h1, .game-panel > h2, .eyebrow, .tv-clock .timer, .potato-timer, .timer,
   [class$="-brand"], [class*="-brand "], [class$="-kicker"], .spotlight-up-next h1, .so-close-actual, .room-code) {

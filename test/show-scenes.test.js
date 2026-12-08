@@ -47,6 +47,20 @@ test('every show has a panel scene and two sizes of illustrated cover', () => {
   assert.match(css, /\.lobby-tile \{[^}]*var\(--id-cover-small\)/, 'the lobby card shows the tile');
 });
 
+test('the card-table shelf exports fit the TV and compact poster budgets', () => {
+  for (const id of ['colourcircuit', 'relicriot']) {
+    for (const [suffix, size, maxBytes] of [['', 800, 96 * 1024], ['-small', 360, 26 * 1024]]) {
+      const filename = id + suffix + '.webp';
+      const image = readFileSync(new URL('../public/covers/' + filename, import.meta.url));
+      // These opaque shelf exports use WebP's lossy VP8 frame header.
+      assert.equal(image.toString('ascii', 12, 16), 'VP8 ', filename);
+      assert.equal(image.readUInt16LE(26) & 0x3fff, size, filename + ' width');
+      assert.equal(image.readUInt16LE(28) & 0x3fff, size, filename + ' height');
+      assert.ok(image.length <= maxBytes, filename + ' download budget');
+    }
+  }
+});
+
 test('tiles show only the game logo, with no tagline', () => {
   for (const mode of modes) {
     assert.doesNotMatch(launcherTile(mode), /tile-strap/);

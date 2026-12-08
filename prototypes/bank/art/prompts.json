@@ -1,11 +1,11 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-12-04",
   "method": "Built-in image generation",
-  "status": "Original Bank preparation artwork; not live",
+  "status": "Bank cover and counting desk updated for the live game interface. The original wide vault remains the TV studio backdrop.",
   "prompts": [
     {
       "key": "bank-cover",
-      "prompt": "Use case: stylized-concept. Create an original square 1:1 game cover illustration for BANK, a family higher-or-lower playing-card game in the Jambaloop collection. This is artwork only; no lettering or numbers anywhere. Match a premium illustrated board-game poster style: bold clean ink outlines, subtle engraved linework and halftone grain, large readable forms, warm ivory highlights. Palette: midnight navy, slate blue, cool steel, cyan glints and restrained warm amber. Main composition in upper two-thirds: a large circular steel vault door and beautifully designed radial combination dial, slightly open, protecting a compact upright stack of ivory-backed playing cards. The backs have a simple original diamond ornament with no letters, ranks or suit counts. A small playful jester silhouette in the shadow suggests a surprise Joker, friendly and mischievous rather than frightening. Two small opposing upward/downward arrow ornaments can be integrated into the vault architecture, clear simple shapes. Keep the lower 28 percent calm deep navy for a separately typeset game title. Strong square composition, artwork fills the canvas, no exterior frame, no rounded corners. The imagery must read well at 160 pixels. No cash, coins, casino chips, branded decks, human hands, existing logos, watermarks, mockup device or UI controls. Do not depict the actual rules or exact gameplay cards; those are separate code-rendered assets."
+      "prompt": "Square original Art Deco screenprint based on the earlier Bank cover and the Board and Rare Find prints. A riveted nickel-blue vault wheel with a brass diamond-shaped spindle opens towards three fanned facedown cards. Each back carries a jester crest. Dark navy, warm brass, ivory and steel blue; tonal stippling, a clear bottom band, no text, ranks or currency."
     },
     {
       "key": "bank-stage",
@@ -13,7 +13,11 @@
     },
     {
       "key": "bank-phone",
-      "prompt": "Use case: style-transfer. Create a compact landscape 5:3 header illustration for the phone controller of the family card game BANK, by recomposing the supplied square vault illustration. Preserve the exact visual family: midnight navy, cool steel-blue engraving, warm amber and ivory, bold dark ink outlines, fine halftone texture, friendly mischievous Joker silhouette and an ornate card back. Keep the main circular vault dial on the left, a small compact stack of cards toward the right, and the Joker as a tiny secondary silhouette. Reduce background clutter and avoid thin fragile details so this reads clearly at only480x288 pixels. The art fills the full rectangularcanvas with no border. No words, letters, numerals, card ranks, UIbuttons or icons that look interactive. This is a decorative controller illustration, not a gameplay-card image. Do not change the mood into a casino, and do not add money or humans."
+      "prompt": "Crop from the counting-desk illustration. A brass task lamp and an illuminated open vault frame the midnight-blue counting desk. Leave space for the actual face card, with no gameplay data painted on the plate."
+    },
+    {
+      "key": "bank-counting-desk",
+      "prompt": "Original square 2D blockprint. Steel-blue bank vault door, brass hardware and a jester silhouette caught in warm light occupy the upper left. A polished task lamp and a bank of deposit drawers appear on the right. A midnight-blue teller’s desk, with curving brass inlay, fills the lower half, ready for a live card. No text, card face, currency or people."
     }
   ]
 }

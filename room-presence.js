@@ -91,17 +91,44 @@ export function trackConnection(room, key, response) {
 // live stream is open, and otherwise from its first request or stream during the question. The reconnect grace is
 // deliberately not counted: a phone whose stream closed just before the question, and that never came back, was
 // away for all of it. Plain data (a Set of player keys), so it travels in the TV's sealed copy mid-question.
+//
+// A phone asleep with its stream still open (owner, 8 December 2026). A sleeping phone can leave its stream
+// half-open for minutes, so an open stream alone used to count as here however long the phone had done nothing.
+// `room.questionActivity` records who made a request or opened a stream since the question opened (an answer is a
+// request). When the next question opens, a player missing from it has sat through one more whole silent question
+// (`player.quietQuestions`); any sign of life sets the count back to 0. A phone is treated as away, despite its open
+// stream, only once it has sat through `dozingQuestions` whole silent questions, has not been heard from for
+// `dozingMs`, and has done nothing during this question either. Being wrongly thought away can only help a
+// player (a free miss, or not counting in a team's average). It never decides when a question closes:
+// responseTarget still waits for every connected phone, so a slow player is never locked out.
+export const dozingQuestions = 2;
+// DOZING_MS is for tests only; the live rule is a minute.
+export const dozingMs = /^\d+$/.test(process.env.DOZING_MS ?? '') ? Number(process.env.DOZING_MS) : 60_000;
+
 export function watchQuestionPresence(room) {
+  if (room.questionActivity instanceof Set) {
+    for (const [key, player] of room.players) player.quietQuestions = room.questionActivity.has(key) ? 0 : (player.quietQuestions ?? 0) + 1;
+  }
   room.questionPresence = new Set([...room.players.keys()].filter(key => liveConnection(room, key)));
+  room.questionActivity = new Set();
 }
 
 export function noteQuestionPresence(room, key) {
-  if (room.questionPresence instanceof Set && room.players.has(key)) room.questionPresence.add(key);
+  if (!room.players.has(key)) return;
+  if (room.questionPresence instanceof Set) room.questionPresence.add(key);
+  if (room.questionActivity instanceof Set) room.questionActivity.add(key);
+}
+
+function dozing(room, key, now) {
+  if (!(room.questionActivity instanceof Set) || room.questionActivity.has(key)) return false;
+  return (room.players.get(key)?.quietQuestions ?? 0) >= dozingQuestions && now - (room.lastSeen?.get(key) ?? 0) >= dozingMs;
 }
 
 // With no record (a copy from an older server), everyone counts as present: nobody is given a free miss on a guess.
-export function presentDuringQuestion(room, key) {
-  return Boolean(liveConnection(room, key)) || !(room.questionPresence instanceof Set) || room.questionPresence.has(key);
+export function presentDuringQuestion(room, key, now = Date.now()) {
+  if (!(room.questionPresence instanceof Set)) return true;
+  if (!liveConnection(room, key) && !room.questionPresence.has(key)) return false;
+  return !dozing(room, key, now);
 }
 
 // One free miss per game for a player whose phone was away for the whole question and who did not answer, in the

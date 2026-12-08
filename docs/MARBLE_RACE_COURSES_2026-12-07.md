@@ -293,6 +293,6 @@ Plans, lengths and footprints are unchanged.
 - `fire-tv-browser`;
 - `short-phone-browser`.
 
-`npm test` is recorded in the fairness record for this branch.
+`npm test` passed 1549 of 1549 on this branch.
 
 **Not done:** a real-group playtest. Lock timings, spinner speeds and Cascade's recovery count are provisional.

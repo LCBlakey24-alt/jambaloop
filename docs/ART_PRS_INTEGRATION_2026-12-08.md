@@ -72,3 +72,23 @@ All new phone images are WebP. Phone crops are under the 40 KiB budget (Relic 23
 
 ## Browser results
 
+All on port 32091 with Chromium at deviceScaleFactor 1, after the merges and legibility fixes. Every suite passed.
+
+| Suite | Result |
+| --- | --- |
+| `relic-riot-browser` | PASS: free-for-all 2, 6 and 12, Heroes v Monsters 12, from the pick through hits, knock-outs, storm, result and rematch, TV 1280/1920 and phones 320/390/844 |
+| `card-table-browser` (Colour Circuit) | PASS: 2 and 8 players, TV fit, private inspection, legal choices, pending lock, completed result |
+| `bank-browser` | PASS: full scored match (44 turns), twelve-player TV, captain/TV progression, host-only disconnected-Joker recovery |
+| `bank-presentation-browser` | PASS: trail, outcomes, 12-player TV, 320 px and landscape phones, once-per-action effects, reduced motion |
+| `bank-restore-browser` | PASS: changed-build restart keeps seats, bank, run, card and retries |
+| `film-library-browser` | PASS: 54 play/seek/caption/pause checks; Bank and Colour Circuit play the new cuts; Relic Riot shows "withdrawn film: written guide only" |
+| `tv-all-modes` | PASS for every mode at 1280 and 1920, including the single-painted card-table plates |
+| `short-phone-browser`, `fire-tv-browser`, `lazy-views-browser`, `lobby-picker-browser`, `faster-loading-browser` | PASS |
+| `screen-phases-browser` | PASS (the 9 quiz modes it covers; 6 findings already accepted in `scripts/screen-allowances.mjs`) |
+
+## Open
+
+- Re-record the Relic Riot film against the current rules, then re-cut it. That needs paintings of the eight newer characters first.
+- Commission or draw the missing character portraits and card prints listed under Gaps, then extend `paintedHeroes` and `movePrints` in `public/relic-riot-view.js`.
+- Physical Fire TV, iPhone and an in-person group playtest are still outstanding, as both PRs said.
+- `docs/previews/relic-illustrated/moonmoss-field-guide.webp` (from #209) pictures the old four-hero screens and the field guide. It is kept as a historical design reference, not a picture of the current game.

@@ -243,3 +243,41 @@
   body.playing .immersive .question-panel .answer,
   body.playing .immersive[data-mode] .question-panel .answers:not(.binary-answers) .answer { min-height: clamp(60px, 11dvh, 170px); }
 }
+
+/* A question too tall for the screen steps down until it fits (9 December 2026, public/question-fit.js). The
+   host's own quiz may use 300-character questions and 120-character answers, and a notice above the question (a
+   twist, an away player's free miss) takes room as well: the card used to hold up to 570px more than it showed,
+   with Pause timer, Reveal answer and Next question below the screen. `data-fit` is set only on a card that
+   overflows, so ordinary questions keep the sizes above. Text never goes under the TV floor (2.2dvh, 16px). */
+@media (min-width:761px) and (min-height:560px) {
+  body.playing .immersive .tv-round > .question-panel[data-fit="1"] { --fit:.86; }
+  body.playing .immersive .tv-round > .question-panel[data-fit="2"] { --fit:.74; }
+  body.playing .immersive .tv-round > .question-panel[data-fit="3"] { --fit:.64; }
+  body.playing .immersive .tv-round > .question-panel[data-fit="4"] { --fit:.55; }
+  body.playing .immersive .tv-round > .question-panel[data-fit="5"] { --fit:.47; }
+  body.playing .immersive .tv-round > .question-panel[data-fit="6"] { --fit:.4; }
+  body.playing .immersive .tv-round > .question-panel[data-fit] > h2 {
+    font-size:max(2.2dvh, 16px, calc(clamp(28px,5.6dvh,86px) * var(--fit))) !important; line-height:1.12;
+    margin-block:calc(clamp(8px,1.8dvh,34px) * var(--fit)) !important; max-width:100% !important; overflow-wrap:anywhere;
+  }
+  body.playing .immersive .tv-round > .question-panel[data-fit] .answers { gap:calc(clamp(10px,1.8dvh,22px) * var(--fit)) !important; margin-block:calc(clamp(7px,1.5dvh,16px) * var(--fit)) !important; }
+  body.playing .immersive .tv-round > .question-panel[data-fit] .answers .answer {
+    min-height:calc(clamp(60px,11dvh,170px) * var(--fit)) !important; padding-block:calc(10px * var(--fit)) !important;
+    font-size:max(2.2dvh, 16px, calc(clamp(22px,3.9dvh,50px) * var(--fit))) !important; line-height:1.1; overflow-wrap:anywhere;
+  }
+  body.playing .immersive .tv-round > .question-panel[data-fit] .answers .answer > strong {
+    width:calc(clamp(40px,6.4dvh,78px) * var(--fit)) !important; height:calc(clamp(40px,6.4dvh,78px) * var(--fit)) !important;
+    font-size:calc(clamp(20px,3.4dvh,42px) * var(--fit)) !important; flex:none;
+  }
+  body.playing .immersive .tv-round > .question-panel[data-fit] .order-list li {
+    font-size:max(2.2dvh, 16px, calc(clamp(20px,3.4dvh,44px) * var(--fit))) !important; line-height:1.12;
+    padding-block:calc(8px * var(--fit)) !important; margin-block:calc(6px * var(--fit)) !important; min-height:0 !important; overflow-wrap:anywhere;
+  }
+  /* A small window can still be too small for the longest quiz at the reading floor: then the card scrolls, so
+     the host's buttons can always be reached. */
+  body.playing .immersive .tv-round > .question-panel[data-fit="6"] { overflow-y:auto; }
+  /* From the second step the hint line gives its room to the question. */
+  body.playing .immersive .tv-round > .question-panel:is([data-fit="2"],[data-fit="3"],[data-fit="4"],[data-fit="5"],[data-fit="6"]) > .question-guide { display:none; }
+  /* While the card is measured, nothing in it is mid-animation. */
+  body.playing .immersive .question-panel.fit-measuring, body.playing .immersive .question-panel.fit-measuring * { animation:none !important; transition:none !important; }
+}

@@ -110,6 +110,9 @@
 @media (min-width:1100px) and (min-height:720px) {
   body.playing .host-screen[data-mode="classic"] .question-panel .answers {grid-template-columns:repeat(2,minmax(0,1fr));}
   body.playing .host-screen[data-mode="wheel"] .tv-round {grid-template-columns:minmax(0,1fr) minmax(190px,24%);}
+  /* The timer pill is centred on the question card, not on the stage: centred on the stage it lay over
+     Reveal answer at the card's right-hand end (9 December 2026). */
+  body.playing .immersive[data-mode="wheel"] .tv-round-hud {left:calc(50% - max(95px,12%));max-width:36%;}
   body.playing .host-screen[data-mode="knockout"] .question-panel .answers:not(.binary-answers) {
     grid-template-columns:minmax(0,1fr);
     gap:clamp(5px,1dvh,10px);

@@ -15,6 +15,7 @@ import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
+import { fitHostQuestion } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -1876,6 +1877,8 @@ function render(s) {
   celebrateMoment(s, host, enter, result, held);
   // Sofa distance: no in-game TV text below the height-relative floor.
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
+  // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
+  if (immersive && innerWidth > 760) fitHostQuestion(app);
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -2787,6 +2790,19 @@ function setEditorNumber(editor, value) {
   if(rows && context) rows.innerHTML=numberWheelRows(context.question,value);
 }
 
+// A resized window (or leaving fullscreen) changes what fits, and so does a display font that arrives after the
+// first draw (its letters are wider than the fallback's): measure the host's question card again.
+let questionRefit = 0;
+const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit = requestAnimationFrame(() => {
+  const game = app.querySelector('section.game.immersive');
+  if (!game || innerWidth <= 760) return;
+  // Text raised to the old screen's reading floor goes back to its own size first, then to the new floor.
+  for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
+  enforceTvLegibility(game);
+  fitHostQuestion(app);
+}); };
+addEventListener('resize', refitQuestion);
+document.fonts?.addEventListener?.('loadingdone', refitQuestion);
 document.addEventListener('input', event => {
   if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {

@@ -375,7 +375,9 @@
   /* The night's standings stay on screen as one compact row of names and stars. */
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings { display: flex; align-items: center; gap: clamp(8px, 1vw, 16px); margin: 0; padding: 0; border: 0; background: none; flex: 1 1 auto; min-width: 0; }
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings > div small { display: none; }
-  body.playing .host-screen[data-phase="finished"] .night-panel .night-standings > div .eyebrow { font-size: clamp(10px, 1.35dvh, 15px); max-width: 7em; display: block; line-height: 1.15; }
+  /* One line: at seven ems wide the label broke into three and ran over the bottom edge of the panel. */
+  body.playing .host-screen[data-phase="finished"] .night-panel .night-standings > div .eyebrow { font-size: clamp(10px, 1.35dvh, 15px); display: block; line-height: 1.15; white-space: nowrap; }
+  body.playing .host-screen[data-phase="finished"] .night-panel .night-standings > div { flex: none; }
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings ol { display: flex; flex-wrap: nowrap; gap: clamp(6px, .8vw, 12px); margin: 0; padding: 0; list-style: none; min-width: 0; overflow: hidden; }
   body.playing .host-screen[data-phase="finished"] .night-panel .night-standings li { display: flex; flex: 0 1 auto; align-items: baseline; gap: .35em; padding: .25em .6em; margin: 0; white-space: nowrap; font-size: clamp(12px, 1.8dvh, 20px); border-radius: 999px; }
   /* Each chip is as wide as its name and only shrinks when the row runs out of room, so a short name is never cut. */

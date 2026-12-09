@@ -1549,7 +1549,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>The current game is underway. Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
@@ -1897,8 +1897,11 @@ function render(s) {
   if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if((s.mode!=='quizrace'||!s.race)&&(race3d||race3dLoading)) disposeRace3d();
-  if(s.mode==='quizrace' && s.race){
+  // Someone who joined part-way through waits for the next lobby: their phone draws no race, and never fetched
+  // the race view's code, so there is no track to mount.
+  const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
+  if (!racing && (race3d || race3dLoading)) disposeRace3d();
+  if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
     const stageSelector=host ? '.race-track-wrap' : '.race-driver-view';

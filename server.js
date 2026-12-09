@@ -723,6 +723,8 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // TV only: everyone here has played or seen the welcome before.
     everyoneReturning: isHost && players.size > 0 && [...players.values()].every(entry => entry.returning) || undefined,
     connected: counts.connected, waitingCount: room.waiting.size, responseTarget: counts.target,
+    // Someone who joined part-way through is only told whether the game they are waiting on is over.
+    waitingAtResults: waiting && phase === 'finished' ? true : undefined,
     readyCount: phase === 'lobby' ? counts.ready : undefined, lobbyVersion: room.lobbyVersion,
     pausedAt: !waiting && room.pausedAt ? room.pausedAt : undefined, clockVersion: room.clockVersion,
     night: publicNightState(room), difficulty: room.difficulty, questionDifficulty: room.questionDifficulty, phaseTimers: room.phaseTimers, sketchDifficulty: room.sketchDifficulty, raceQuestionSeconds:room.raceQuestionSeconds, prediction: publicPrediction(room, key),

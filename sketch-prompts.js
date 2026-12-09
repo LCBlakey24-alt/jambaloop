@@ -6,6 +6,7 @@ import {sketchObjectsV4} from './creative-expansion-v4.js';
 import {sketchObjectsV5} from './creative-expansion-v5.js';
 import {backstageSketches} from './creative-expansion-v6.js';
 import {familyReplaySketches} from './family-replay-expansion.js';
+import {sketchDepthObjects, sketchDepthScenes} from './sketch-depth-2026-12-09.js';
 const objects=["bicycle","rainbow","ice cream cone","football","basketball","swimming goggles","sandcastle","lighthouse","telescope","volcano","treasure chest","pirate ship","hot air balloon","rocket","roller coaster","campfire","snowman","snowflake","treehouse","toothbrush","umbrella","teapot","alarm clock","train","backpack","camera","birthday cake","bookcase","guitar","piano","sunflower","wheelbarrow","scarecrow","waterfall","bridge","castle","dragon","wizard hat","robot","spaceship","moon","solar system","dinosaur","hedgehog","butterfly","octopus","jellyfish","penguin","giraffe","elephant","raincloud","toaster","skateboard","microscope","lifebuoy","traffic light","bowling pins","bus stop","bow tie","paintbrush"];
 const animals=["giraffe","penguin","elephant","octopus","hedgehog","kangaroo","fox","owl","panda","tiger","dog","cat","rabbit","dinosaur","dragon","monkey","hippo","crocodile","parrot","llama"];
 const situations=["riding a bicycle","playing basketball","wearing sunglasses","driving a bus","eating spaghetti","holding an umbrella","playing a guitar","building a sandcastle","flying a kite","carrying a birthday cake","sleeping in a hammock","wearing a superhero cape"];
@@ -26,6 +27,15 @@ export const sketchPrompts=Object.freeze([
   ...animals.flatMap((animal,i)=>situations.map((action,j)=>{
     const answer=animal+' '+action;
     return Object.freeze({id:'scene-'+i+'-'+j,answer,category:'Silly scenes',difficulty:j<4?'standard':'challenge',aliases:['a '+answer],historyId:questionHistoryId('sketch:'+answer)});
+  })),
+  // 9 December 2026 depth pack: hand-written Medium objects and Hard scenes. Appended last, so no earlier prompt moves.
+  ...sketchDepthObjects.map(([answer, ...aliases]) => Object.freeze({
+    id:'depth9-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, category:'Objects & places',
+    difficulty:'standard', historyId:questionHistoryId('sketch:'+answer),
+  })),
+  ...sketchDepthScenes.map(([category, answer, ...aliases]) => Object.freeze({
+    id:'depth9-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, category,
+    difficulty:'challenge', historyId:questionHistoryId('sketch:'+answer),
   })),
 ]);
 export function normaliseSketchGuess(value){return String(value??'').normalize('NFKD').toLocaleLowerCase('en-GB')

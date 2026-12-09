@@ -59,8 +59,10 @@ import {reviewedChoiceSports} from '../verified-choice-sports-2026-12-01.js';
 import {reviewedSportsDecember1} from '../verified-sports-2026-12-01.js';
 import {reviewedThinTopicsDecember8} from '../verified-thin-topics-2026-12-08.js';
 import {reviewedThinTopicsDecember8B} from '../verified-thin-topics-2026-12-08b.js';
+import {mixDepthDecember9} from '../verified-mix-depth-2026-12-09.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
+import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
 import {comparisons} from '../more-less-bank.js';
 import {comparisonsNovember29} from '../more-less-pack-2026-11-29.js';
 import {comparisonsEasyNovember29} from '../more-less-pack-easy-2026-11-29.js';
@@ -139,6 +141,8 @@ function structuredRecords() {
   add(flat(reviewedChoiceSports), 'verified-choice-sports-2026-12-01.js');
   add(flat(reviewedThinTopicsDecember8), 'verified-thin-topics-2026-12-08.js');
   add(flat(reviewedThinTopicsDecember8B), 'verified-thin-topics-2026-12-08b.js');
+  // Rows of the Family and Challenge mixes (difficulty-questions.js) that carry their own records.
+  add(flat(mixDepthDecember9), 'verified-mix-depth-2026-12-09.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');
@@ -179,9 +183,11 @@ export function liveFactRows() {
     put('trivia', 'choice', record.category, record.prompt, record.answer, 'grid-gambit-bank.js', record.source ? record : null);
   }
   const soCloseReviewed = new Set(measurementsNovember30.map(row => row.prompt));
+  const soCloseDepth9 = new Set(measurementsDecember09.map(row => row.prompt));
   for (const record of soCloseBank) {
     put('soclose', 'estimate', record.category, record.prompt, `${record.answer} ${record.unit}`,
-      soCloseReviewed.has(record.prompt) ? 'so-close-reviewed-2026-11-30.js' : 'so-close-bank.js', record);
+      soCloseReviewed.has(record.prompt) ? 'so-close-reviewed-2026-11-30.js'
+        : soCloseDepth9.has(record.prompt) ? 'so-close-depth-2026-12-09.js' : 'so-close-bank.js', record);
   }
   const comparisonFile = new Map([
     ...comparisonsNovember29.map(row => [row.id, 'more-less-pack-2026-11-29.js']),

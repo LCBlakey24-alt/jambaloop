@@ -119,6 +119,10 @@ function bindImmersiveChrome() {
     // The finale makes room for the controls instead of hiding the winner under them (tv-immersive.css).
     const bar = document.querySelector('.game.immersive > .game-top');
     if (bar) document.body.style.setProperty('--tv-chrome-space', bar.offsetHeight + 'px');
+    // Where a timer strip runs across the top of the screen (Catch Up, Top Answers, the party games), the controls
+    // come down beneath it. Over it, they covered Pause timer for as long as the mouse kept moving.
+    const strip = document.querySelector('.game.immersive > .phase-timer-bar');
+    document.body.style.setProperty('--tv-chrome-top', strip ? Math.round(strip.getBoundingClientRect().bottom + 6) + 'px' : '');
     document.body.classList.add('tv-chrome-visible');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => document.body.classList.remove('tv-chrome-visible'), 2600);

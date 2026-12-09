@@ -10,6 +10,7 @@ on:
       - 'scripts/host-lobby-fit-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
       - 'scripts/finale-shell-browser.mjs'
+      - 'scripts/host-pause-mouse-browser.mjs'
       - 'public/question-fit.js'
       - 'public/tv-immersive.css'
       - 'public/home-*'
@@ -288,7 +289,7 @@ jobs:
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

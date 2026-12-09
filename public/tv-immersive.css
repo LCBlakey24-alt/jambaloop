@@ -13,7 +13,7 @@
   }
   /* Host controls: hidden overlay, summoned on demand, always keyboard-reachable. */
   body.playing .immersive > .game-top {
-    position:fixed; z-index:60; top:clamp(6px,1vh,12px); left:50%;
+    position:fixed; z-index:60; top:var(--tv-chrome-top, clamp(6px,1vh,12px)); left:50%;
     width:min(1180px,calc(100% - 24px));
     transform:translate(-50%,calc(-100% - 24px)); opacity:0; pointer-events:none;
     transition:transform .35s cubic-bezier(.16,1,.3,1), opacity .25s;

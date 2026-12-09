@@ -271,16 +271,56 @@
   body.playing .host-screen[data-phase="lobby"] .roster-panel .players { min-height: clamp(40px, 11dvh, 130px); }
   body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game { flex: 0 1 auto; min-height: 0; overflow: hidden; }
 }
-/* Short TVs and laptops: the game summary keeps its first two lines. */
+/* Short TVs and laptops. */
 @media (min-width: 1000px) and (min-height: 560px) and (max-height: 860px) {
-  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small:nth-of-type(n+3) { display: none; }
-  /* The date the facts were checked stays on the TV: it is the line people need to see before a quiz. */
-  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small.facts-checked,
-  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small.content-updated,
-  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small.custom-quiz-note,
-  /* Which rules Spin the Wheel or Dice Rally plays (twist or classic) is as important as the facts date. */
-  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small.twist-rules-note { display: block; }
   body.playing .host-screen[data-phase="lobby"] .roster-panel :is(.captain-form label > span, .captain-form label) { font-size: clamp(11px, 1.6dvh, 15px); }
+}
+/* The host's lobby never scrolls, so everything in it is whole or absent (9 December 2026: the game summary's
+   lines were sliced through the middle, Board Race's Start button was cut off at 720p and the room code wrapped
+   on a 16:10 laptop). The room panel is compact, and the summary gives way a whole line at a time. */
+@media (min-width: 761px) and (min-height: 560px) {
+  /* The room code stays on one line. Its size also follows the width of its column: the show fonts differ in
+     width (six digits are 3 to 5.3 times the font size), and a 16:10 laptop has height to spare but not width. */
+  @supports (width: 1cqw) {
+    body.playing .host-screen[data-phase="lobby"] .lobby .join-network { container-type: inline-size; }
+    body.playing .host-screen[data-phase="lobby"] .lobby .room-code { white-space: nowrap; overflow-wrap: normal; font-size: clamp(30px, min(7.2dvh, 18.2cqw), 73px); }
+  }
+  /* The captain and who is connected share a line. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .roster-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; flex: none; margin: 0; min-width: 0; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .roster-status > * { margin: 0; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .roster-status > .ready-meter { flex: 1 1 150px; min-width: 0; padding-block: 2px; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .roster-status > .roster-counts { margin-left: auto; }
+  /* Four buttons share the last row; on a 16:10 or 4:3 screen their text follows the width as well. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .actions .button { font-size: clamp(12px, min(1.8dvh, 1.05vw), 20px); }
+  /* "Change captain" sits beside its list, and the three ways to switch game share a row. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .captain-form { align-items: center; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .captain-form label { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .captain-form select { flex: 1 1 auto; min-width: 0; width: auto; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-switcher { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); margin: 0; flex: none; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-switcher .lobby-browse { grid-column: auto; }
+  /* The summary takes the room that is left. Its lines stack in one column; a line that does not fit wraps into
+     a second column, which lies outside the card and is hidden, so no line is ever cut through. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game { flex: 0 100 auto; min-height: clamp(72px, 11.4dvh, 126px); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-tile { width: clamp(38px, 6.2dvh, 72px); }
+  /* The game's name is never smaller than the lines under it (an older, more specific rule held it at 14px). */
+  body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game-copy > strong { font-size: clamp(14px, 2.5dvh, 28px); }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy { align-self: stretch; display: flex; flex-flow: column wrap; justify-content: center; align-content: flex-start; gap: 2px 60px; min-height: 0; overflow: hidden; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > * { flex: none; width: 100%; order: 4; }
+  /* What a host must not miss comes first: the game, an adults-only or too-many-players warning, the length,
+     the date the facts were checked and which rules a twist game plays. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > strong { order: 0; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > :is(.lobby-after-dark, .lobby-capacity) { order: 1; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > small:first-of-type:not(.lobby-after-dark) { order: 2; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > .lobby-after-dark + small { order: 2; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > :is(.facts-checked, .twist-rules-note, .custom-quiz-note) { order: 3; }
+  body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > :is(.content-updated, .auto-reveal-note) { order: 5; }
+  /* A big party's two rows of faces give way before the Start button does. */
+  body.playing .host-screen[data-phase="lobby"] .roster-panel ul.players.face-wall.is-roster { flex: 0 1 auto; min-height: clamp(56px, 9dvh, 110px); }
+}
+@media (min-width: 1000px) and (min-height: 560px) {
+  @supports (width: 1cqw) {
+    body.playing .host-screen[data-phase="lobby"] .lobby .room-code { font-size: clamp(40px, min(12.5dvh, 18.2cqw), 150px); }
+  }
 }
 
 /* Final results on a TV: the winner, the awards and "what's next" share one

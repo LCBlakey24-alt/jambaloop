@@ -7,6 +7,7 @@ on:
       - 'public/content-*.js'
       - 'public/game-views.js'
       - 'public/host-viewport.css'
+      - 'scripts/host-lobby-fit-browser.mjs'
       - 'public/home-*'
       - 'public/index.html'
       - 'public/app.js'
@@ -287,7 +288,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide lazy-views
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

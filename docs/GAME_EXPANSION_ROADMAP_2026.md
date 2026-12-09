@@ -15,6 +15,8 @@ At the start of this work, remote `main` and the live build were both `380016518
 
 ## Historical creator addendum — 30 November 2026
 
+**New skill-game concepts:** Bowling and the creator's knock-off puck game are recorded in [the physical-games proposal](#physical-skill-game-ideas--30-november-2026). The suggested first prototype is Edge Slide, after the current game-finishing work.
+
 The older dated entries below are historical planning snapshots. Bank was implemented and merged in [PR #188](https://github.com/LCBlakey24-alt/jambaloop/pull/188); its current rules are in [the integration record](BANK_INTEGRATION_2026-11-29.md). The current card-table release candidate adds Relic Riot and Colour Circuit, bringing this branch to **30 registered games plus standalone Marble Race**. Verify merge and live deployment separately in [the new release and QA record](CARD_TABLES_GAMEPLAY_RELEASE_2026-11-30.md).
 
 The creator's two further **card-only games are now implemented in this release candidate**:
@@ -198,3 +200,45 @@ The earlier planning snapshots above are historical. Use the current code and da
 **Future startup ident:** the creator proposed a brief Jambaloop opening in which the two O letters become an infinity loop, swoosh and return to the complete logo. The [startup ident brief](JAMBALOOP_STARTUP_IDENT_BRIEF_2026-11-30.md) records the visual timing, exact-brand finish, available AI video/3D routes, reduced-motion and skip behavior, and the separate Fire TV icon/build work. This is a future presentation item; no new animation or AI generation is included in the Game Night release. It enhances the existing publisher opening rather than adding a second startup delay.
 
 Marble Race coverage and replay, followed by Brain Ladder private practice, remain the next recorded gameplay batches in [Replayability and show polish](REPLAYABILITY_AND_SHOW_POLISH_2026-11-29.md).
+
+## Physical skill-game ideas — 30 November 2026
+
+**Status: planned concepts only.** The creator requested bowling and a puck game in which the closest puck to the far edge wins, a puck going over the edge is out, and players can knock each other's pucks off. This entry records that request and proposed first-version rules. Neither game has been implemented, added to the launcher or deployed by this documentation change.
+
+### Bowling — working title: Party Bowling
+
+**Core experience:** aim a bowling ball, choose its power and knock down pins. The shared TV shows the lane, pins, current player, frame and scores; the active phone provides the shot controls.
+
+**Proposed first prototype:**
+
+- Use aim and power controls with a deliberate release action. Support drag-to-aim alongside buttons/sliders; no phone shaking or motion sensor is required. Consider optional curve only after the basic shot feels predictable.
+- Explore a short five-frame party match. If using ten-pin strike/spare scoring, adapt the final-frame bonus deliveries explicitly and verify them against an authoritative rules source before implementation. A later ten-frame option can reuse the validated scoring engine. If a simpler pins-only mode is chosen instead, label it clearly as a distinct party scoring mode.
+- Keep remaining pins between the first and second delivery when applicable; reset pins only when the scoring rules call for it. Pending bonus scores should be shown honestly, rather than briefly announcing an incorrect total.
+- The completed frame sequence determines the winner. Shared final scores can produce joint winners in the first version, avoiding an unbounded tie-break.
+- Choose the supported player limit from a timed prototype and the existing room constraints; long waits between shots are a playtest risk.
+
+**Acceptance focus:** gutter/zero shots, strikes, spares, consecutive bonuses, final-frame deliveries, pin resets, skipped/disconnected turns and a complete rematch. Pin collisions and score decisions must remain the same at different display frame rates. A convincing pin simulation is a separate engineering task from a correct scorecard.
+
+### Puck game — working title: Edge Slide
+
+**Creator's mechanics:** slide towards the far edge, finish closest to it, risk going over, and use collisions to knock opponents out. The following details are proposed defaults; the creator has not specified the exact elimination, scoring or match-length rules.
+
+1. Each player shoots one equal-sized puck per round. Pucks stay on the track and can be pushed by later shots.
+2. A fallen puck is out **for this round**, earns no round win and cannot re-enter the track. The player returns next round. Whole-match elimination is not the proposed default.
+3. Wait until all shots and resulting collisions settle. The surviving puck closest to the **far edge** wins one round win. A puck pushed closer by another player can still win.
+4. For the simple prototype, use side rails and an open far edge. A puck falls when its **centre crosses the far-edge line**. This is a deliberately simplified tipping rule; make the line, instructions and animation agree. Define the centre exactly on the line as still in.
+5. Measure closeness along the length of the track, rather than diagonally towards a corner. For equal-sized pucks the centre-to-line ordering is sufficient. Define one small distance tolerance in game coordinates; pucks within that tolerance of the best distance each receive one round win.
+6. If every puck falls, nobody scores. Proceed to the next scheduled round; do not invent a winner or replay indefinitely.
+7. Rotate the entire turn order each round. Prefer one complete rotation for the initial match so everyone shoots last once. Highest round-win total wins; tied totals produce joint winners. Rotation reduces systematic last-shot advantage, and group playtests must assess the remaining tactical advantage.
+
+**Controls and presentation:** the active phone chooses horizontal aim and power, then releases. Provide buttons/sliders as an alternative to dragging. The TV shows the full track, clear puck ownership, upcoming turn order and the danger edge. Any “currently closest” marker stays provisional until every puck has stopped. Colour is supplemented by player labels or symbols.
+
+**Acceptance focus:** gentle shots, overshoots, chain collisions, a previously leading puck being knocked off, tied distances, all pucks falling, deterministic settlement, skipped turns and rematches. Use a documented low-speed settlement threshold and bounded simulation duration; if the cap is reached, resolve and communicate that case consistently.
+
+### Shared implementation and queue
+
+After the existing game-finishing and content work, prototype **Edge Slide first**, then Bowling. This is an engineering recommendation: a track with equal-sized pucks offers a smaller first physics experiment than a bowling pin system. Both add a skill-based experience without needing a question bank.
+
+Use the existing authenticated room/TV/phone lifecycle. The server validates the active player and shot identifier, applies each shot once and owns physics, turn completion and scoring; clients render the result. Reconnects, double taps, stale actions and different phone frame rates must not grant extra shots or change power. Specify timeout/skip behaviour before the prototype and preserve room recovery. TV controls must remain usable with the existing remote flow, and reduced-motion or simpler graphics must preserve the same game result.
+
+Keep the first implementation bounded: original presentation, no paid service or runtime AI dependency, and no launcher tile until the game supports a full round, results, replay, disconnect handling and phone/TV review. Capture physics tests, scoring examples, turn-order comparisons and real-group playtest observations separately; this concept entry is not evidence that those checks have passed.

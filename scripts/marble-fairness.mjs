@@ -2,7 +2,10 @@
 // Runs 600 twelve-marble heats per course from fixed seeds and fails when wins
 // by registration slot or by grid cell are not uniform (chi-squared, 11
 // degrees of freedom, p = .05 critical value 19.68), when a heat does not
-// finish, or when the winner's mean time leaves the 40-70 s window.
+// finish, or when the winner's mean time leaves the 40-70 s window. Since the
+// chaos rebuild (8 December 2026) it also fails below 4.5 lead changes per heat,
+// and above 2.5 stuck or off-track recoveries per heat: each recovery is a
+// visible teleport back onto the track, so a course must not depend on them.
 //
 //   node scripts/marble-fairness.mjs [heats] [course ...]
 //
@@ -12,12 +15,14 @@ import {advanceHeat, courseIds, courseModel, createHeatWorld, marbles, seededRan
 const heats = Number(process.argv[2]) || 600;
 const chosen = process.argv.slice(3).filter(id => courseIds.includes(id));
 const critical = 19.68;
+const minimumLeadChanges = 4.5;
+const maximumRecoveries = 2.5;
 const ids = marbles.map(marble => marble.id);
 let failed = false;
 
 for (const id of chosen.length ? chosen : courseIds) {
   const bySlot = new Array(12).fill(0), byCell = new Array(12).fill(0);
-  let winnerMs = 0, lastMs = 0, leadChanges = 0, contacts = 0, pegHits = 0, unfinished = 0;
+  let winnerMs = 0, lastMs = 0, leadChanges = 0, contacts = 0, pegHits = 0, recoveries = 0, unfinished = 0;
   for (let k = 1; k <= heats; k++) {
     const world = createHeatWorld(seededRandom(k*104729), ids, id);
     // A lead change counts when a new marble is strictly ahead (by more than a
@@ -40,6 +45,7 @@ for (const id of chosen.length ? chosen : courseIds) {
     for (const racer of world.racers) {
       contacts += racer.body.marbleContacts ?? 0;
       pegHits += racer.body.pegContacts ?? 0;
+      recoveries += racer.body.recoveries ?? 0;
       if (racer.body.finish === first) { bySlot[racer.slot]++; byCell[racer.body.cell]++; }
     }
   }
@@ -47,7 +53,7 @@ for (const id of chosen.length ? chosen : courseIds) {
   const done = heats - unfinished;
   const row = {course:id, heats, winnerS:+(winnerMs/done/1000).toFixed(1), lastS:+(lastMs/done/1000).toFixed(1),
     leadChangesPerHeat:+(leadChanges/heats).toFixed(2), leadChangesPerMinute:+(leadChanges/(winnerMs/60000)).toFixed(2),
-    contactsPerHeat:+(contacts/2/done).toFixed(0), pegHitsPerHeat:+(pegHits/done).toFixed(0),
+    contactsPerHeat:+(contacts/2/done).toFixed(0), pegHitsPerHeat:+(pegHits/done).toFixed(0), recoveriesPerHeat:+(recoveries/done).toFixed(2),
     chiSlot:+chi(bySlot).toFixed(1), chiCell:+chi(byCell).toFixed(1), unfinished};
   console.log(JSON.stringify(row));
   const problems = [];
@@ -55,6 +61,8 @@ for (const id of chosen.length ? chosen : courseIds) {
   if (row.chiSlot > critical) problems.push(`wins by slot not uniform (chi-squared ${row.chiSlot})`);
   if (row.chiCell > critical) problems.push(`wins by grid cell not uniform (chi-squared ${row.chiCell})`);
   if (row.winnerS < 40 || row.winnerS > 70) problems.push(`winner time ${row.winnerS} s is outside 40-70 s`);
+  if (row.leadChangesPerHeat < minimumLeadChanges) problems.push(`only ${row.leadChangesPerHeat} lead changes per heat (at least ${minimumLeadChanges})`);
+  if (row.recoveriesPerHeat > maximumRecoveries) problems.push(`${row.recoveriesPerHeat} recoveries per heat (at most ${maximumRecoveries})`);
   for (const problem of problems) { console.error(`${id}: ${problem}`); failed = true; }
 }
 if (failed) process.exitCode = 1;

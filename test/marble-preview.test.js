@@ -36,7 +36,9 @@ test('physical starting grid fits all 12 on one line without overlap; the design
   const b = createHeat(randomSeed(72),[...allIds].reverse());
   const c = createHeat(randomSeed(678),allIds);
   assert.notDeepEqual(a.map(r=>[r.body.s,r.body.x]),c.map(r=>[r.body.s,r.body.x]));
-  assert.ok(a.every(r=>r.body.s===0),'one common start line');
+  // One start line, with the outside cells staggered up to .15 m forward (8 December 2026).
+  assert.ok(a.every(r=>r.body.s>=0 && r.body.s<=.15+1e-9),'one common start line');
+  assert.ok(Math.min(...a.map(r=>r.body.s))<.02,'the centre cells stand on the line');
   for (const [i,{body}] of a.entries()) {
     for (const {body:other} of a.slice(i+1)) {
       assert.ok(Math.hypot(body.s-other.s,body.x-other.x) >= body.radius+other.radius);
@@ -256,7 +258,10 @@ test('seeded twelve-marble heats: 40–75 s winners, every sector and obstacle, 
     const winner=Math.min(...field.map(r=>r.body.finish));
     assert.ok(winner>40000 && winner<75000,'winner in '+(winner/1000).toFixed(1)+' s');
     assert.equal(visited.size,sectors.length);
-    assert.equal(receipts.size,hazards.length);
+    // Every racer passes every feature in order. A feature nested inside another (pegs in a fork lane, a
+    // shortcut gate in its split) can be passed within one 200 ms sample, so receipts may skip one or two.
+    assert.ok(field.every(r=>r.body.nextFeature===hazards.length),'every feature passed');
+    assert.ok(receipts.size>=hazards.length-3,'receipts '+receipts.size+' of '+hazards.length);
     assert.ok(field.reduce((n,r)=>n+r.body.marbleContacts,0)>20,'the pack collides');
     assert.ok(field.some(r=>r.body.pegContacts>0));
     assert.ok(field.some(r=>r.body.railContacts>0));

@@ -217,10 +217,54 @@ const gateThickness = .04;
 function gateBlock(gate, timeMs) {
   const phase = ((timeMs + (gate.offset ?? 0)) % gate.period + gate.period) % gate.period;
   if (gate.kind === 'lock') return phase < gate.closed ? 'all' : null;
+  // A one-sided shutter (8 December 2026) guards a single lane: a timed
+  // shortcut that is open only for part of its cycle.
+  if (gate.side) return phase < gate.closed ? gate.side : null;
   const half = gate.period / 2;
   if (phase < gate.closed) return -1;
   if (phase >= half && phase < half + gate.closed) return 1;
   return null;
+}
+
+// Spinners (8 December 2026): a bar turning about a post in the middle of a
+// straight, like a turnstile. Its angle is a function of the race clock alone,
+// so every screen and the sealed handover see the same sweep. The angle is in
+// the local station/lateral plane: 0 lies along the road.
+const spinners = hazards.filter(h => h.kind === 'spinner')
+  .map(h => ({...h, s:h.at * courseLength, x:h.x ?? 0, arm:h.arm ?? .6, thick:h.thick ?? .045,
+    omega:(h.turn ?? 1) * 2 * Math.PI / ((h.period ?? 3000) / 1000)}));
+const spinnerAngle = (spinner, timeMs) => (spinner.phase ?? 0) + spinner.omega * timeMs / 1000;
+function spinnerContact(body, timeMs) {
+  if (!spinners.length || body.y > .36 || body.nextRecoveryAt !== null) return false;
+  let touched = false;
+  for (const spinner of spinners) {
+    const ds = body.s - spinner.s, dx = body.x - spinner.x, reach = body.radius + spinner.thick;
+    if (Math.abs(ds) > spinner.arm + reach || Math.abs(dx) > spinner.arm + reach) continue;
+    const angle = spinnerAngle(spinner, timeMs), us = Math.cos(angle), ux = Math.sin(angle);
+    const along = clamp(ds * us + dx * ux, -spinner.arm, spinner.arm);
+    const cs = along * us, cx = along * ux;
+    const ns0 = ds - cs, nx0 = dx - cx, distance = Math.hypot(ns0, nx0);
+    if (distance >= reach) continue;
+    // Dead on the bar: push the ball to the side the bar is sweeping towards.
+    const ns = distance > 1e-6 ? ns0 / distance : -ux * Math.sign(spinner.omega * (along || 1));
+    const nx = distance > 1e-6 ? nx0 / distance : us * Math.sign(spinner.omega * (along || 1));
+    body.s += ns * (reach - distance);
+    body.x += nx * (reach - distance);
+    // The bar's surface moves at omega × r where it touches the ball.
+    const ws = -spinner.omega * cx, wx = spinner.omega * cs;
+    const closing = (body.vs - ws) * ns + (body.vx - wx) * nx;
+    if (closing < 0) {
+      body.vs -= 1.5 * closing * ns;
+      body.vx -= 1.5 * closing * nx;
+      if (-closing > .25) body.pegContacts++;
+      receipt(body, 'hazard', timeMs, -closing * 1.5);
+      // The bar is padded on its uphill sweep: it can stop a marble and knock it sideways, but never throws it
+      // back up the course, where it would rock between the bar and the gate behind it (8 December 2026).
+      if (body.vs < 0) { body.vx += Math.sign(body.vx || nx || 1) * Math.min(.6, -body.vs * .5); body.vs = 0; }
+    }
+    touched = true;
+  }
+  return touched;
 }
 
 // A crosswind fan pair blows the pack from side to side on a fixed cycle. The
@@ -347,8 +391,8 @@ function gateContact(body, from, timeMs) {
 function queue(bodies, timeMs) {
   for (const gate of clockGates) {
     if (gateBlock(gate, timeMs) === null) continue;
-    const near = bodies.filter(b => b.finish === null && b.nextRecoveryAt === null && b.s > gate.s - 2.5 && b.s <= gate.s);
-    for (let pass = 0, grew = true; grew && pass < 4; pass++) {
+    const near = bodies.filter(b => b.finish === null && b.nextRecoveryAt === null && b.s > gate.s - 4 && b.s <= gate.s);
+    for (let pass = 0, grew = true; grew && pass < 8; pass++) {
       grew = false;
       for (const b of near) {
         if (b.heldAt === timeMs || Math.hypot(b.vs, b.vx) > .6) continue;
@@ -370,6 +414,7 @@ function restore(body, timeMs, reason) {
   body.s = Math.min(courseLength - .05, Math.max(body.s, body.furthest) + .25);
   for (const line of flapStations) if (body.s > line - .6 && body.s < line + .8) body.s = line + .8;
   for (const gate of clockGates) if (body.s > gate.s - .6 && body.s < gate.s + .5) body.s = gate.s + .5;
+  for (const spinner of spinners) if (body.s > spinner.s - spinner.arm - .5 && body.s < spinner.s + spinner.arm + .4) body.s = spinner.s + spinner.arm + .4;
   const half = track(body.s, 0).width / 2 - body.radius - .05;
   const lanes = [0, .3, -.3, .6, -.6, .9, -.9].filter(x => Math.abs(x) <= half);
   const split = inSplit(body.s), divider = body.radius + dividerHalfWidth + .04;
@@ -500,7 +545,7 @@ function stepWorld(bodies, elapsedMs, dtMs) {
       if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs)) {
         restore(body, timeMs, body.nextRecoveryAt !== null ? "fall" : "stuck");
       }
-      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs);
+      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs) | spinnerContact(body, timeMs);
       const hazard = hazards[body.nextFeature];
       if (hazard && hazard.kind !== 'gap' && !hinges.has(hazard.id)) {
         const a = hazard.from * courseLength, b = hazard.to * courseLength;
@@ -550,7 +595,7 @@ function stepWorld(bodies, elapsedMs, dtMs) {
     }
   }
 }
-const dynamics = {course, makeBody, stepWorld, crosswind, gateBlock, clockGates};
+const dynamics = {course, makeBody, stepWorld, crosswind, gateBlock, clockGates, spinners, spinnerAngle};
 built.set(course, dynamics);
 return dynamics;
 }

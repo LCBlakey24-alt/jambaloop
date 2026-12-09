@@ -79,6 +79,7 @@ function feature(parent,checkPattern,point,kind,name) {
     bumpers:'M-4 -12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M4 0m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M-4 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
     lock:'M-7 -19v38 M7 -19v38 M-7 -8h14 M-7 0h14 M-7 8h14', shutter:'M-7 -19v38 M7 -19v38 M-7 -10h14 M-7 6h14',
     funnel:'M-7 -18L-2 0L-2 18 M7 -18L2 0L2 18', bowl:'M-7 -18L-2 0L-2 18 M7 -18L2 0L2 18', slant:'M-6 -16l12 6 M-6 -2l12 6 M-6 12l12 6',
+    spinner:'M-8 -8L8 8 M-8 8L8 -8 M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0', chicane:'M-5 -18L5 -6L-5 6L5 18',
     hurdle:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19', barrier:'M-6 -18L6 -7 M-6 -5L6 6 M-6 8L6 19',
   };
   svg('path',{d:glyphs[kind] ?? glyphs.hurdle,fill:'none',stroke:'#ffe0a3','stroke-width':3,'stroke-linecap':'round'},mark);

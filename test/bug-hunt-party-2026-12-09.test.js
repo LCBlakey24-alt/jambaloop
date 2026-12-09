@@ -36,3 +36,20 @@ test("Bank's \"On their phone\" cue is readable from across the room on a TV", (
     assert.ok(clampAt(size, 1080) >= 24, `at least 24px at 1080p (${size})`);
   }
 });
+
+test('Marble Race phone labels keep to the 11px floor', () => {
+  // Seen at 320x568 (course names, 10.6px) and 844x390 (the "Whirlpool · Live" line, 10.4px).
+  const names = rulesWith('public/marble-preview/brand.css', /^\.marble-game \.course-picker button$/, 'font');
+  assert.ok(names.length, 'the course picker sizes its buttons');
+  for (const rule of names) assert.ok(Number(declaration(rule, 'font').match(/clamp\(([\d.]+)rem/)[1]) * 16 >= 11, declaration(rule, 'font'));
+  const labels = rulesWith('public/marble-preview/room.css', /main\[data-role=phone\] \.room-heading \.label/, 'font-size');
+  assert.ok(labels.length, 'the landscape phone sizes the heading label');
+  for (const rule of labels) assert.ok(parseFloat(declaration(rule, 'font-size')) * 16 >= 11, declaration(rule, 'font-size'));
+});
+
+test('a refused Marble Race tap does not stay on screen after the heat moves on', () => {
+  // scripts/marble-room-browser.mjs --flat plays this in a browser; this pins the code it depends on.
+  const client = read('public/marble-preview/room-client.js');
+  assert.match(client, /refused = error\.message/, 'the refused words are remembered');
+  assert.match(client, /current\.phase !== next\.phase\)\) \{\s*if \(\$\('notice'\)\.textContent === refused\) text\(\$\('notice'\), ''\);/, 'and cleared when the phase or heat changes');
+});

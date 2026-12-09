@@ -204,7 +204,7 @@ body.marble-game:has(main[data-phase="finished"]) {
 .marble-game .course-picker button {
   min-width:0; min-height:44px; display:grid; justify-items:center; align-content:center; gap:4px; padding:.32em .28em;
   border:1px solid #7a68c9; border-radius:10px; background:#241c55; color:#fff2d8;
-  font:700 clamp(.66rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif; text-align:center;
+  font:700 clamp(.6875rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif; text-align:center;
 }
 .marble-game .course-picker button[aria-pressed=true] { border-color:#ffc244; background:#33287a; box-shadow:inset 0 0 0 2px #ffc244; }
 .marble-game .course-picker button:disabled:not([aria-pressed=true]) { opacity:.6; }

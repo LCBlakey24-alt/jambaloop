@@ -135,7 +135,7 @@ main[data-role=phone][data-phase=finished] #rankings li b{
   main[data-role=phone] .room-heading{min-height:38px;margin:0 0 6px}
   main[data-role=phone] .room-grid{clear:both}
   main[data-role=phone] .room-heading h1{font-size:clamp(1.3rem,3.8vw,1.65rem)}
-  main[data-role=phone] .room-heading .label{font-size:.65rem}
+  main[data-role=phone] .room-heading .label{font-size:.6875rem}
   main[data-role=phone] #picks{gap:5px;margin-top:5px}
   main[data-role=phone] [data-pick]{padding:.25em .4em;min-height:44px}
   main[data-role=phone] #pick-pages,main[data-role=phone] #ranking-pages{margin-top:4px}

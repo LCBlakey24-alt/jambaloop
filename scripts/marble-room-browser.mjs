@@ -179,9 +179,29 @@ try {
   const courseWord = chosenCourse === 'cascade' ? 'Cascade' : 'Whirlpool';
   await phones[1].waitForFunction(word => document.querySelector('#phase-label').textContent.includes(word), courseWord, {timeout:5000});
   assert.ok(await phones[1].locator('#course-panel').isHidden(), 'Only the TV and captain choose the course');
+  // A phone whose tap lost the marble to someone else is told so. That message belongs to the starting grid
+  // and must not sit under the race it then watches (bug hunt, 9 December 2026).
+  let watcher;
+  if (fallbackOnly) {
+    watcher = await screen(true, true);
+    await watcher.goto(invite.href);
+    await watcher.locator('#join-name').fill('Wren');
+    await watcher.locator('#join-room').tap();
+    await watcher.locator('#picks').waitFor();
+    await watcher.route('**/marble/pick', route => route.fulfill({status:409, contentType:'application/json',
+      body:JSON.stringify({error:'This pick is no longer available.'})}));
+    await watcher.locator('#picks [data-pick]:visible:not([disabled])').first().tap();
+    await watcher.waitForFunction(() => document.querySelector('#notice').textContent.includes('no longer available'));
+    await tv.bringToFront();
+  }
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log(`All three entrants locked on ${chosenCourse}. Race started.`);
+  if (watcher) {
+    await watcher.locator('main[data-phase="racing"]').waitFor();
+    assert.equal((await watcher.locator('#notice').textContent()).trim(), '', 'A refused pick is not still on screen once the race is on');
+    await watcher.locator('#flat-course:not([hidden])').waitFor();
+  }
   for (const page of phones) await watching(page);
   console.log('Every phone is watching its own marble.');
   if (fallbackOnly) {

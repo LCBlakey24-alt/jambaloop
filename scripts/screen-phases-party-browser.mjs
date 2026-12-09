@@ -42,6 +42,10 @@ const jobs = Number(flags.find(flag => flag.startsWith('--jobs='))?.slice(7)) ||
 const roomSize = Number(flags.find(flag => flag.startsWith('--players='))?.slice(10)) || 0;
 const sheets = flags.includes('--sheets');
 const desktop = flags.includes('--desktop');
+// --edges: on each new screen a phone and the host refresh the page and must come back to the same screen; a
+// late joiner arrives in the middle of the game; and the finished game is replayed from the host's own button
+// (double-clicked), after which every screen must be back in the lobby and the next game must start.
+const edges = flags.includes('--edges');
 const out = 'browser-screenshots/party-phases';
 await mkdir(out, { recursive: true });
 const pause = ms => new Promise(done => setTimeout(done, ms));
@@ -612,6 +616,67 @@ async function play(name, { motion = false } = {}) {
         }),
         ...phones.filter(([seat]) => wanted.has(seat)).map(phone => shootPhone(phone, label)),
       ]);
+      if (edges) {
+        // What a person can read on the game's screen, without the clocks and counts that move by themselves.
+        const words = page => page.evaluate(() => (document.querySelector('section.game')?.innerText ?? '').replace(/[\d:]+/g, '#').replace(/\s+/g, ' ').trim());
+        const refresh = async (page, device) => {
+          const before = await words(page);
+          await page.reload();
+          await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 10000 })
+            .catch(() => record(`${label}-${device}-refresh`, 'error', 'after a refresh the page never showed ' + s.phase));
+          await page.waitForTimeout(1100);
+          const after = await words(page);
+          if (before !== after) {
+            let at = 0;
+            while (at < before.length && before[at] === after[at]) at++;
+            record(`${label}-${device}-refresh`, 'refresh', `before "${before.slice(Math.max(0, at - 30), at + 70)}" · after "${after.slice(Math.max(0, at - 30), at + 70)}"`);
+          }
+        };
+        if (!finished) await Promise.all([refresh(phones[0][1], 'phone-a'), refresh(tvs[0][1], 'tv1280'), ...(desktop ? [refresh(tvs[2][1], 'desk1366')] : [])]);
+        // A late joiner, once the game is under way.
+        if (shots === 3 && !c.memo.late && !finished) {
+          const joined = await request('/' + code + '/join', { body: { name: 'Late Arrival-Smythe' } });
+          if (joined.status !== 201) record(name, 'error', 'late join ' + JSON.stringify(joined.body));
+          else c.memo.late = [joined.body.key, await open(joined.body.key, { width: 390, height: 844 }, false)];
+        } else if (c.memo.late) {
+          const page = c.memo.late[1];
+          await page.waitForTimeout(600);
+          const report = await inspectScreen(page, { kind: 'phone', extra: true });
+          for (const field of ['overlaps', 'offscreen', 'clipped']) for (const item of report[field]) record(`${label}-phone-late`, field, item);
+          if (report.sideways) record(`${label}-phone-late`, 'sideways', 'the page scrolls sideways');
+          for (const item of report.short) record(`${label}-phone-late`, 'short', `${item.height}px tall ${item.where}`);
+          await page.screenshot({ path: `${out}/${label}-phone-late.png` });
+        }
+        if (finished) {
+          // Replay from the host's own button, double-clicked: one new lobby, and everyone is in it.
+          const host = tvs[desktop ? 2 : 0][1];
+          const replay = host.locator('[data-action="quick-replay"]').first();
+          if (!await replay.count()) record(name, 'error', 'no Replay this game button on the host finale');
+          else {
+            await host.evaluate(() => document.body.classList.add('tv-chrome-visible'));
+            await replay.dblclick({ timeout: 5000 }).catch(error => record(name, 'error', 'Replay this game could not be clicked: ' + error.message.split('\n')[0]));
+            const pages = [...tvs.map(([size, page]) => [size, page]), ...phones.map(([seat, page]) => ['phone-' + seat, page]), ...(c.memo.late ? [['phone-late', c.memo.late[1]]] : [])];
+            await Promise.all(pages.map(([device, page]) => page.waitForFunction(() => document.querySelector('section.game')?.dataset.phase === 'lobby' || document.querySelector('.lobby, [data-phase="lobby"]'), null, { timeout: 10000 })
+              .catch(() => record(`${name}-replay-${device}`, 'error', 'did not return to the lobby after Replay this game'))));
+            const lobby = await state(c.host);
+            if (lobby.phase !== 'lobby') record(name, 'error', 'Replay this game left the room in ' + lobby.phase);
+            if (lobby.game !== s.game + 1) record(name, 'error', `a double-clicked Replay moved the game number from ${s.game} to ${lobby.game}`);
+            if (c.memo.late && !lobby.players?.some(player => player.name === 'Late Arrival-Smythe')) record(name, 'error', 'the late joiner is not seated for the replay');
+            await pause(700);
+            await Promise.all(pages.map(async ([device, page]) => { await page.screenshot({ path: `${out}/${name}-replay-lobby-${device}.png` }); }));
+            // And the next game starts for everyone, the late joiner included.
+            const again = await request('/' + code + '/advance', { key: c.host, body: { game: lobby.game, phase: lobby.phase, index: lobby.index, lobbyVersion: lobby.lobbyVersion } });
+            if (again.status !== 204) record(name, 'error', 'the replay did not start: ' + JSON.stringify(again.body));
+            else {
+              const next = await state(c.host);
+              await Promise.all(pages.map(([device, page]) => page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, next.phase, { timeout: 10000 })
+                .catch(() => record(`${name}-replay-${device}`, 'error', 'the replayed game never showed ' + next.phase))));
+              await pause(900);
+              await Promise.all(pages.map(async ([device, page]) => { await page.screenshot({ path: `${out}/${name}-replay-start-${device}.png` }); }));
+            }
+          }
+        }
+      }
       // A screen that only exists after a tap on the phone itself (Shade's magnifier).
       await game.poke?.(c, { page: seat => phones.find(phone => phone[0] === seat)[1], shot: (seat, suffix) => shootPhone(phones.find(phone => phone[0] === seat), `${label}-${suffix}`) });
       manifest.push({ game: name, screen: label, phase: s.phase, stage, phoneA: roles[0] || 'ordinary', phoneB: roles[1] || 'ordinary', files: files.sort() });

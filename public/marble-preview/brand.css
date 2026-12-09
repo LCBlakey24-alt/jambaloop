@@ -18,6 +18,8 @@
 .marble-game [data-marble-guide]:disabled { opacity:.5; cursor:default; }
 .marble-guide-icon,.marble-safety-icon { display:none; }
 .marble-game :is(button,a,input):focus-visible { outline:4px solid var(--marble-mint); outline-offset:3px; }
+/* The title takes focus only so a screen reader announces the new phase. It is not a control, so it gets no box. */
+.marble-game #phase-heading:focus { outline:none; }
 .marble-game .room-link { border-color:#4a8e7d; color:var(--marble-mint); background:#123c41; }
 .marble-game .intro {
   background:linear-gradient(90deg,#082f35e8 0%,#082f35bb 34%,#082f3510 68%,transparent 85%),
@@ -204,7 +206,7 @@ body.marble-game:has(main[data-phase="finished"]) {
 .marble-game .course-picker button {
   min-width:0; min-height:44px; display:grid; justify-items:center; align-content:center; gap:4px; padding:.32em .28em;
   border:1px solid #7a68c9; border-radius:10px; background:#241c55; color:#fff2d8;
-  font:700 clamp(.66rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif; text-align:center;
+  font:700 clamp(.6875rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif; text-align:center;
 }
 .marble-game .course-picker button[aria-pressed=true] { border-color:#ffc244; background:#33287a; box-shadow:inset 0 0 0 2px #ffc244; }
 .marble-game .course-picker button:disabled:not([aria-pressed=true]) { opacity:.6; }
@@ -212,6 +214,11 @@ body.marble-game:has(main[data-phase="finished"]) {
 .marble-game .course-thumb { display:block; width:100%; max-width:132px; }
 .marble-game .course-thumb svg { display:block; width:100%; height:auto; }
 .marble-game .course-name { max-width:100%; overflow-wrap:break-word; }
+/* On the TV the names are read from across the room: 16px at 720p, 24px at 1080p (they were 11.5px). */
+@media (min-width:1100px) and (min-height:600px) {
+  .marble-game main[data-role="tv"] .course-picker button { font-size:clamp(16px,2.25vh,26px); }
+  .marble-game main[data-role="tv"] .course-picker-label { font-size:clamp(.72rem,1vw,1.12rem); }
+}
 @media (max-width:420px) { .marble-game .course-rest { display:none; } }
 @media (max-height:600px), (max-width:560px) {
   .marble-game .course-thumb { display:none; }

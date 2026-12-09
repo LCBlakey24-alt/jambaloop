@@ -10,6 +10,7 @@ import {punchlineV5,blankV5,cardV5} from './creative-expansion-v5.js';
 import {punchlineV6,blankV6,cardV6} from './creative-expansion-v6.js';
 import {familyReplayPunchlines, familyReplayBlanks, familyReplayReplies} from './family-replay-expansion.js';
 import {familyDepthPunchlines, familyDepthBlanks, familyDepthReplies} from './family-depth-2026-12-01.js';
+import {replyDepth9Family} from './reply-cards-depth-2026-12-09.js';
 import {afterHoursPunchlines, afterHoursBlanks, afterHoursCards} from './after-hours.js';
 
 const punchlines = Object.freeze([
@@ -71,6 +72,7 @@ const cards = Object.freeze([
   ...cardV6,
   ...familyReplayReplies,
   ...familyDepthReplies,
+  ...replyDepth9Family,
 ]);
 const dilemmas = [
   ['The town can fund one annual festival. Which track gets your vote?', 'A parade where all the floats are made of cake', 'A silent disco in the supermarket'],

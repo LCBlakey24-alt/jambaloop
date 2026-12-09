@@ -20,7 +20,8 @@ test('Switchback Circuit keeps exactly the results recorded for its chaos rebuil
   // lane, a chicane, a timed shortcut, a steeper hillside and a staggered start).
   // The figures before that were captured from main (64c3e88) before courses
   // became data; these are captured from the rebuilt course. Seeds k × 7919,
-  // twelve marbles except every third heat, which races four.
+  // twelve marbles except every third heat, which races four. Recaptured the same day after the
+  // recovery fix (padded spinners, shorter pegged lanes), which changed every Switchback race.
   const digest = createHash('sha256');
   const sample = {};
   for (let seed = 1; seed <= 30; seed++) {
@@ -33,20 +34,11 @@ test('Switchback Circuit keeps exactly the results recorded for its chaos rebuil
     if (seed <= 3) sample[seed] = world.racers.map(r => [r.id, r.body.finish]);
     assert.equal(world.course, 'switchback');
   }
-  assert.deepEqual(sample[1], [[0,62369.792986206485],
-    [1,64520.66405888636],
-    [2,54047.31584466384],
-    [3,65862.84770815479],
-    [4,50436.584576832654],
-    [5,55384.804664983894],
-    [6,66662.13621107064],
-    [7,59422.36129285173],
-    [8,74101.08623355762],
-    [9,78782.38976420352],
-    [10,55234.21060465908],
-    [11,62252.84876420085]]);
-  assert.deepEqual(sample[3], [[5,68739.39396304757],[0,60808.00845316258],[9,65620.66405888635],[2,64835.482784222426]]);
-  assert.equal(digest.digest('hex'), '02815ead60dd28f9ee9c46cccf2f3501e72b522f8f85cf6e35fe4b4a483d4a8e');
+  assert.deepEqual(sample[1], [[0,44823.75261462748],[1,57438.66117531892],[2,58730.940019481466],[3,59927.97781266043],
+    [4,59528.46742245854],[5,53224.16982952674],[6,60204.8447504727],[7,57078.826385822285],[8,58415.06728795579],
+    [9,55500.94266556438],[10,61132.19624922937],[11,62640.14471594039]]);
+  assert.deepEqual(sample[3], [[5,59504.25280981103],[0,60335.5397556605],[9,52165.45328249243],[2,63919.3373634681]]);
+  assert.equal(digest.digest('hex'), 'ca96e40fdab40ebb1f58a91617b884a3026bacf0776b46f6be27a35164a74f43');
 });
 
 test('course choices: Random first, every course named, unknown ids fall back to Switchback', () => {
@@ -87,10 +79,10 @@ for (const id of courseIds) {
     assert.notDeepEqual(run(2026, 'skip').map(r => r[0]), once.map(r => r[0]), 'different seeds give different races');
   });
 
-  test(`${model.name}: fair by cell and slot, winners in the 35–70 s window, every heat finishes, plenty of overtaking`, () => {
+  test(`${model.name}: fair by cell and slot, winners in the 35–70 s window, every heat finishes, plenty of overtaking, few recoveries`, () => {
     // A quick sample; scripts/marble-fairness.mjs runs 600 heats per course with a chi-squared test.
     const heats = 48, wins = new Array(12).fill(0), place = new Array(12).fill(0), slotPlace = new Array(12).fill(0);
-    let winner = 0, changes = 0;
+    let winner = 0, changes = 0, recoveries = 0;
     for (let seed = 1; seed <= heats; seed++) {
       const world = createHeatWorld(seededRandom(seed*104729), allIds, id);
       let leader = null;
@@ -104,6 +96,7 @@ for (const id of courseIds) {
       const order = [...world.racers].sort((a, b) => a.body.finish - b.body.finish);
       assert.ok(order.every(r => r.body.finish != null), `heat ${seed} finishes`);
       winner += order[0].body.finish;
+      recoveries += world.racers.reduce((sum, r) => sum + r.body.recoveries, 0);
       wins[order[0].body.cell]++;
       order.forEach((r, i) => { place[r.body.cell] += i + 1; slotPlace[r.slot] += i + 1; });
     }
@@ -113,6 +106,9 @@ for (const id of courseIds) {
     for (const totals of [place, slotPlace]) for (const total of totals) assert.ok(total/heats > 4.6 && total/heats < 8.4, 'mean place: ' + totals.map(v => (v/heats).toFixed(2)));
     // More chaos (8 December 2026): scripts/marble-fairness.mjs holds every course to 4.5 over 600 heats.
     assert.ok(changes/heats >= 4, `lead changes per heat ${(changes/heats).toFixed(2)}`);
+    // Each recovery is a visible teleport on the TV, so no course may rely on them (8 December 2026): the
+    // fairness script holds 600 heats to 2.5 per heat, the courses run at about 0.2-1.8.
+    assert.ok(recoveries/heats <= 2.5, `stuck or off-track recoveries per heat ${(recoveries/heats).toFixed(2)}`);
   });
 
   test(`${model.name}: the stuck marshal frees a wedged marble, and a marble off the track is put back`, () => {

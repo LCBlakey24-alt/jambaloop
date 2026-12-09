@@ -258,6 +258,9 @@ function spinnerContact(body, timeMs) {
       body.vx -= 1.5 * closing * nx;
       if (-closing > .25) body.pegContacts++;
       receipt(body, 'hazard', timeMs, -closing * 1.5);
+      // The bar is padded on its uphill sweep: it can stop a marble and knock it sideways, but never throws it
+      // back up the course, where it would rock between the bar and the gate behind it (8 December 2026).
+      if (body.vs < 0) { body.vx += Math.sign(body.vx || nx || 1) * Math.min(.6, -body.vs * .5); body.vs = 0; }
     }
     touched = true;
   }

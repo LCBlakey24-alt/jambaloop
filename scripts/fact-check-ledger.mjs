@@ -62,6 +62,7 @@ import {reviewedThinTopicsDecember8B} from '../verified-thin-topics-2026-12-08b.
 import {mixDepthDecember9} from '../verified-mix-depth-2026-12-09.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
+import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
 import {comparisons} from '../more-less-bank.js';
 import {comparisonsNovember29} from '../more-less-pack-2026-11-29.js';
 import {comparisonsEasyNovember29} from '../more-less-pack-easy-2026-11-29.js';
@@ -182,9 +183,11 @@ export function liveFactRows() {
     put('trivia', 'choice', record.category, record.prompt, record.answer, 'grid-gambit-bank.js', record.source ? record : null);
   }
   const soCloseReviewed = new Set(measurementsNovember30.map(row => row.prompt));
+  const soCloseDepth9 = new Set(measurementsDecember09.map(row => row.prompt));
   for (const record of soCloseBank) {
     put('soclose', 'estimate', record.category, record.prompt, `${record.answer} ${record.unit}`,
-      soCloseReviewed.has(record.prompt) ? 'so-close-reviewed-2026-11-30.js' : 'so-close-bank.js', record);
+      soCloseReviewed.has(record.prompt) ? 'so-close-reviewed-2026-11-30.js'
+        : soCloseDepth9.has(record.prompt) ? 'so-close-depth-2026-12-09.js' : 'so-close-bank.js', record);
   }
   const comparisonFile = new Map([
     ...comparisonsNovember29.map(row => [row.id, 'more-less-pack-2026-11-29.js']),

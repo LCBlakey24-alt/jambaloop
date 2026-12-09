@@ -97,6 +97,12 @@ async function rendered(page,state) {
 }
 async function fit(page,controls=false) {
   await page.evaluate(()=>document.fonts.ready);
+  // After a viewport change, let finite transitions and entrances settle before hit-testing:
+  // a control mid-transition can briefly sit under a neighbour and read as unreachable.
+  await page.evaluate(()=>Promise.all(document.getAnimations()
+    .filter(a=>a.effect?.getTiming?.().iterations!==Infinity)
+    .map(a=>a.finished.catch(()=>{})))
+    .then(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))));
   const result=await page.evaluate(controls=>{
     const root=document.scrollingElement;
     const selector=controls?'[data-bank-actions] button, .bank-next, .bank-replay button':'.bank-stage, .bank-head, .bank-card, .bank-trail, .bank-scores, .bank-standings, .bank-progress, .bank-call';

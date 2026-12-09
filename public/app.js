@@ -3858,6 +3858,16 @@ document.addEventListener('keydown', event => {
   const centre = app.querySelector('.carousel-card[aria-current="true"]');
   if (document.activeElement?.classList.contains('carousel-card')) centre?.focus({ preventScroll: true });
 });
+// The room’s game carousel turns with a laptop’s arrow keys too, like the shelf on the home screen. A TV remote’s
+// arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog, a text field or the welcome
+// show while one is up.
+document.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (isTvScreen() || !session || !state?.picker || welcome || guide || document.querySelector('dialog[open]')) return;
+  if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  event.preventDefault();
+  stepPicker(event.key === 'ArrowLeft' ? -1 : 1);
+});
 let carouselWheelAt = 0;
 document.addEventListener('wheel', event => {
   if (!event.target.closest?.('.carousel-stage') || !carouselInput(event)) return;

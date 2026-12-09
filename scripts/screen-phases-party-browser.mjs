@@ -627,11 +627,12 @@ async function play(name, { motion = false } = {}) {
         // What a person can read on the game's screen, without the clocks and counts that move by themselves.
         const words = page => page.evaluate(() => (document.querySelector('section.game')?.innerText ?? '').replace(/[\d:]+/g, '#').replace(/\s+/g, ' ').trim());
         // The screen has caught up with the room and stopped changing: the same words twice, 600ms apart.
-        const settled = async page => {
+        // The host's screens here share one seat, so all but one of them poll every five seconds: they get longer.
+        const settled = async (page, gap = 600) => {
           await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 10000 }).catch(() => {});
           let text = await words(page);
           for (let tries = 0; tries < 8; tries++) {
-            await page.waitForTimeout(600);
+            await page.waitForTimeout(gap);
             const next = await words(page);
             if (next === text) break;
             text = next;
@@ -639,13 +640,14 @@ async function play(name, { motion = false } = {}) {
           return text;
         };
         const refresh = async (page, device) => {
-          const before = await settled(page);
+          const gap = device === 'phone-a' ? 600 : 5600;
+          const before = await settled(page, gap);
           // Something that moves by itself (a timer running out, a staged reveal) is not the refresh's doing.
           if ((await state(host)).revision !== s.revision) return;
           await page.reload();
           await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 10000 })
             .catch(() => record(`${label}-${device}-refresh`, 'error', 'after a refresh the page never showed ' + s.phase));
-          const after = await settled(page);
+          const after = await settled(page, gap);
           if ((await state(host)).revision !== s.revision) return;
           if (before !== after) {
             let at = 0;

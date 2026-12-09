@@ -140,6 +140,14 @@ try {
         }
         await page.evaluate(()=>document.fonts.ready);
         await checkFit(page,label);
+        if (phase==='lobby' && key===host && width>=1280) {
+          // Read from across the room (bug hunt, 9 December 2026): the course names were 11.5px on a 720p TV.
+          // 16px there is the same share of a 1080p screen as 24px.
+          const floor=16*height/720;
+          const small=await page.locator('#course-choice .course-name').evaluateAll((names,floor)=>names
+            .map(name=>[name.textContent.trim(),parseFloat(getComputedStyle(name).fontSize)]).filter(([,size])=>size<floor-.25),floor);
+          assert.deepEqual(small,[],label+' course names are at least '+floor+'px on the TV');
+        }
         const table=page.locator('#table');
         if (key===spectator) {
           assert.ok(await table.isVisible(),label+' spectator has standings');

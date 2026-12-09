@@ -212,6 +212,11 @@ body.marble-game:has(main[data-phase="finished"]) {
 .marble-game .course-thumb { display:block; width:100%; max-width:132px; }
 .marble-game .course-thumb svg { display:block; width:100%; height:auto; }
 .marble-game .course-name { max-width:100%; overflow-wrap:break-word; }
+/* On the TV the names are read from across the room: 16px at 720p, 24px at 1080p (they were 11.5px). */
+@media (min-width:1100px) and (min-height:600px) {
+  .marble-game main[data-role="tv"] .course-picker button { font-size:clamp(16px,2.25vh,26px); }
+  .marble-game main[data-role="tv"] .course-picker-label { font-size:clamp(.72rem,1vw,1.12rem); }
+}
 @media (max-width:420px) { .marble-game .course-rest { display:none; } }
 @media (max-height:600px), (max-width:560px) {
   .marble-game .course-thumb { display:none; }

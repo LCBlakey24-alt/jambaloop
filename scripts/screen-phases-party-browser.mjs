@@ -41,6 +41,7 @@ const jobs = Number(flags.find(flag => flag.startsWith('--jobs='))?.slice(7)) ||
 // --players=8 plays the chosen games with a bigger room than the script's usual one.
 const roomSize = Number(flags.find(flag => flag.startsWith('--players='))?.slice(10)) || 0;
 const sheets = flags.includes('--sheets');
+const desktop = flags.includes('--desktop');
 const out = 'browser-screenshots/party-phases';
 await mkdir(out, { recursive: true });
 const pause = ms => new Promise(done => setTimeout(done, ms));
@@ -488,18 +489,29 @@ async function play(name, { motion = false } = {}) {
     .then(response => response.body.pipeTo(new WritableStream(), { signal: stream.signal })).catch(() => {});
   await pause(300);
   const contexts = [];
-  const open = async (key, viewport, tv) => {
+  let closing = false;
+  // `desk` opens the host in an ordinary desktop browser window: no ?tv address and no saved "this is a TV".
+  const open = async (key, viewport, tv, desk = false) => {
     const context = await browser.newContext({ viewport, reducedMotion: motion ? 'no-preference' : 'reduce', ...(tv ? {} : { isMobile: true, hasTouch: true }) });
     contexts.push(context);
-    await context.addInitScript(({ code, key, tv }) => {
+    await context.addInitScript(({ code, key, tv, desk }) => {
       sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: tv }));
       sessionStorage.setItem('jambaloop-welcomed', code);
-      if (tv) localStorage.setItem('jambaloop-screen', 'tv');
-    }, { code, key, tv });
+      if (tv && !desk) localStorage.setItem('jambaloop-screen', 'tv');
+    }, { code, key, tv, desk });
     const page = await context.newPage();
     streams.get(key)?.abort();
     page.on('pageerror', error => record(name, 'error', error.message));
-    await page.goto(site + (tv ? '/?tv' : '/'));
+    // A console error, a request that fails and a 4xx/5xx reply are problems too: a missing picture or module
+    // shows up here before it shows up on the screen.
+    const where = `${tv ? (desk ? 'desktop' : 'tv') : 'phone'} ${viewport.width}x${viewport.height}`;
+    page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) record(name, 'console', where + ': ' + message.text().slice(0, 300)); });
+    page.on('requestfailed', request => { if (!closing && !/ERR_ABORTED/.test(request.failure()?.errorText ?? '')) record(name, 'request', where + ': ' + request.url().replace(site, '') + ' ' + request.failure()?.errorText); });
+    // (Several screens share the host's seat here, and a seat has one live stream: the others are told 409 and poll.)
+    page.on('response', response => { if (response.status() >= 400 && !closing && !(response.status() === 409 && response.url().endsWith('/live'))
+      // Without ROOM_SEAL_KEY (a local server) there is no sealed copy for the TV to fetch.
+      && !(response.status() === 404 && response.url().includes('/keep?'))) record(name, 'request', where + ': ' + response.status() + ' ' + response.request().method() + ' ' + response.url().replace(site, '')); });
+    await page.goto(site + (tv && !desk ? '/?tv' : '/'));
     return page;
   };
   const state = async key => (await request('/' + code, { key })).body;
@@ -517,6 +529,8 @@ async function play(name, { motion = false } = {}) {
   const extras = game.extras?.(ps) ?? [];
   if (motion) await Promise.all(motionTvs.map(([size, page]) => checkIntro(page, `intro-${name}-${size}`)));
   const tvs = motion ? motionTvs : [['tv1280', await open(host, { width: 1280, height: 720 }, true)], ['tv1920', await open(host, { width: 1920, height: 1080 }, true)]];
+  // --desktop: the same host in a desktop browser window at two common laptop sizes.
+  if (!motion && desktop) tvs.push(['desk1366', await open(host, { width: 1366, height: 768 }, true, true)], ['desk1440', await open(host, { width: 1440, height: 900 }, true, true)]);
   const phones = motion ? [] : [['a', await open(keys[iA], { width: 320, height: 568 }, false), [568, 320], iA], ['b', await open(keys[iB], { width: 320, height: 568 }, false), [844, 390], iB]];
   if (!motion) for (const [role, index] of extras) phones.push([role, await open(keys[index], { width: 320, height: 568 }, false), undefined, index]);
   // Phone C, a 390x844 phone: the captain's seat when it is free (the captain's finale has the Game Night
@@ -583,7 +597,7 @@ async function play(name, { motion = false } = {}) {
       };
       await Promise.all([
         ...tvs.filter(() => wanted.has('tv')).map(async ([size, page]) => {
-          await capture(page, `${label}-${size}`, 'tv', s.phase); files.push(`${label}-${size}`);
+          await capture(page, `${label}-${size}`, size.startsWith('desk') ? 'desktop' : 'tv', s.phase); files.push(`${label}-${size}`);
           if (size !== 'tv1280') return;
           // A remote key press shows the TV's controls and puts the highlight on the main button.
           const focus = await inspectFocus(page);
@@ -615,6 +629,7 @@ async function play(name, { motion = false } = {}) {
     if (stalls > 3) await pause(500);
   }
   if (s.phase !== 'finished' && !motion) record(name, 'error', 'did not finish: ' + s.phase);
+  closing = true;
   connections.abort();
   for (const context of contexts) await context.close();
   log(motion ? 'motion pass done' : 'done: ' + shots + ' screens, ' + s.phase);

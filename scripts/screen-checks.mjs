@@ -37,7 +37,7 @@ export async function inspectScreen(page, { kind = 'tv', extra = false } = {}) {
     const onScreen = box => box.bottom > 1 && box.top < innerHeight - 1 && box.right > 1 && box.left < innerWidth - 1;
     const shown = element => { for (let node = element; node && node !== document.body; node = node.parentElement) { const style = getComputedStyle(node); if (style.opacity === '0' || style.visibility === 'hidden' || style.display === 'none') return false; } return true; };
     // Small text. A 720p TV is read from across a room: 16px there is the same share of a 1080p screen as 24px.
-    const floor = kind === 'phone' ? 11 : Math.round(16 * innerHeight / 720);
+    const floor = kind === 'phone' ? 11 : kind === 'desktop' ? 12 : Math.round(16 * innerHeight / 720);
     const small = new Map();
     const walker = document.createTreeWalker(game, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {

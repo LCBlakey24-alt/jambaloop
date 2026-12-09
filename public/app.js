@@ -15,6 +15,7 @@ import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
+import { fitHostQuestion } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -118,6 +119,10 @@ function bindImmersiveChrome() {
     // The finale makes room for the controls instead of hiding the winner under them (tv-immersive.css).
     const bar = document.querySelector('.game.immersive > .game-top');
     if (bar) document.body.style.setProperty('--tv-chrome-space', bar.offsetHeight + 'px');
+    // Where a timer strip runs across the top of the screen (Catch Up, Top Answers, the party games), the controls
+    // come down beneath it. Over it, they covered Pause timer for as long as the mouse kept moving.
+    const strip = document.querySelector('.game.immersive > .phase-timer-bar');
+    document.body.style.setProperty('--tv-chrome-top', strip ? Math.round(strip.getBoundingClientRect().bottom + 6) + 'px' : '');
     document.body.classList.add('tv-chrome-visible');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => document.body.classList.remove('tv-chrome-visible'), 2600);
@@ -1548,7 +1553,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>The current game is underway. Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
@@ -1876,6 +1881,8 @@ function render(s) {
   celebrateMoment(s, host, enter, result, held);
   // Sofa distance: no in-game TV text below the height-relative floor.
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
+  // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
+  if (immersive && innerWidth > 760) fitHostQuestion(app);
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -1894,8 +1901,11 @@ function render(s) {
   if (s.phase === 'lobby' && s.picker) bindPickerSwipe(app, direction => stepPicker(direction));
   // Hot Potato: the potato arcs from the old holder's seat to the new one.
   animatePotato(host?app:null, s.code+'/'+s.game, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if((s.mode!=='quizrace'||!s.race)&&(race3d||race3dLoading)) disposeRace3d();
-  if(s.mode==='quizrace' && s.race){
+  // Someone who joined part-way through waits for the next lobby: their phone draws no race, and never fetched
+  // the race view's code, so there is no track to mount.
+  const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
+  if (!racing && (race3d || race3dLoading)) disposeRace3d();
+  if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
     const stageSelector=host ? '.race-track-wrap' : '.race-driver-view';
@@ -2787,6 +2797,19 @@ function setEditorNumber(editor, value) {
   if(rows && context) rows.innerHTML=numberWheelRows(context.question,value);
 }
 
+// A resized window (or leaving fullscreen) changes what fits, and so does a display font that arrives after the
+// first draw (its letters are wider than the fallback's): measure the host's question card again.
+let questionRefit = 0;
+const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit = requestAnimationFrame(() => {
+  const game = app.querySelector('section.game.immersive');
+  if (!game || innerWidth <= 760) return;
+  // Text raised to the old screen's reading floor goes back to its own size first, then to the new floor.
+  for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
+  enforceTvLegibility(game);
+  fitHostQuestion(app);
+}); };
+addEventListener('resize', refitQuestion);
+document.fonts?.addEventListener?.('loadingdone', refitQuestion);
 document.addEventListener('input', event => {
   if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {
@@ -3838,6 +3861,16 @@ document.addEventListener('keydown', event => {
   stepCarousel(event.key === 'ArrowLeft' ? -1 : 1);
   const centre = app.querySelector('.carousel-card[aria-current="true"]');
   if (document.activeElement?.classList.contains('carousel-card')) centre?.focus({ preventScroll: true });
+});
+// The room’s game carousel turns with a laptop’s arrow keys too, like the shelf on the home screen. A TV remote’s
+// arrows move the highlight instead (tv-remote.js), and the keys stay with a dialog, a text field or the welcome
+// show while one is up.
+document.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (isTvScreen() || !session || !state?.picker || welcome || guide || document.querySelector('dialog[open]')) return;
+  if (!app.querySelector('[data-action="picker-step"]') || event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+  event.preventDefault();
+  stepPicker(event.key === 'ArrowLeft' ? -1 : 1);
 });
 let carouselWheelAt = 0;
 document.addEventListener('wheel', event => {

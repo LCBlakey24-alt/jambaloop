@@ -18,6 +18,8 @@
 .marble-game [data-marble-guide]:disabled { opacity:.5; cursor:default; }
 .marble-guide-icon,.marble-safety-icon { display:none; }
 .marble-game :is(button,a,input):focus-visible { outline:4px solid var(--marble-mint); outline-offset:3px; }
+/* The title takes focus only so a screen reader announces the new phase. It is not a control, so it gets no box. */
+.marble-game #phase-heading:focus { outline:none; }
 .marble-game .room-link { border-color:#4a8e7d; color:var(--marble-mint); background:#123c41; }
 .marble-game .intro {
   background:linear-gradient(90deg,#082f35e8 0%,#082f35bb 34%,#082f3510 68%,transparent 85%),

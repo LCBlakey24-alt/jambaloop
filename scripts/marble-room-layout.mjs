@@ -157,6 +157,9 @@ try {
         if (phase==='racing' || phase==='finished') {
           const focus=phase==='finished' && current.canControl ? 'rematch' : 'phase-heading';
           assert.equal(await page.evaluate(()=>document.activeElement.id),focus,label+' phase focus');
+          // The title takes focus so a screen reader announces the new phase. It is not a control: the browser's
+          // own focus box must not sit round "Downhill race" for the whole heat (bug hunt, 9 December 2026).
+          if (focus==='phase-heading') assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none',label+' no focus box round the title');
         }
         if (current.phase==='racing' && key!==host && key!==spectator) {
           if (current.racers.find(row=>row.id===current.own).finished) {

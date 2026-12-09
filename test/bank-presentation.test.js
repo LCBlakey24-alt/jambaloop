@@ -212,3 +212,12 @@ test('Bank score motion distinguishes securing a run, losing a run and wiping bo
     assert.deepEqual(meterEffects(failed,nextTurn),[],'a fresh turn never transfers the previous player’s money');
   }
 });
+
+test('a waiting phone names the active player in capitals, without a stray capital S', () => {
+  const {state} = fixture();
+  const bank = publicView(state,'p2');
+  const markup = bankView({game:1,phase:'bank-turn',player:{id:'p2'},night:{queue:[]},bank},
+    {host:false,canControl:true,escape,icons:()=>'',pending:false});
+  assert.match(markup,/<p class="bank-eyebrow">ALEX’S TURN<\/p>/);
+  assert.doesNotMatch(markup,/Alex’S TURN/);
+});

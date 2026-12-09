@@ -30,6 +30,7 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { queuedSettings } from '../public/night-settings.js';
 import { timerFieldsFor } from '../public/play-controls.js';
+import { afterHoursModes } from '../public/game-config.js';
 import { questionHistoryId, questionHistoryLimit } from '../public/question-history.js';
 import { hasProblem, inspectCovered, inspectFocus, inspectScreen } from './screen-checks.mjs';
 import { allowed } from './screen-allowances.mjs';
@@ -42,6 +43,8 @@ const jobs = Number(flags.find(flag => flag.startsWith('--jobs='))?.slice(7)) ||
 const roomSize = Number(flags.find(flag => flag.startsWith('--players='))?.slice(10)) || 0;
 const sheets = flags.includes('--sheets');
 const desktop = flags.includes('--desktop');
+// --after-hours: play the games that have the adults-only setting with it switched on (the 18+ labels are on every screen).
+const afterHours = flags.includes('--after-hours');
 // --edges: on each new screen a phone and the host refresh the page and must come back to the same screen; a
 // late joiner arrives in the middle of the game; and the finished game is replayed from the host's own button
 // (double-clicked), after which every screen must be back in the lobby and the next game must start.
@@ -356,6 +359,8 @@ const games = {
   } },
   colourcircuit: cardTable(),
 };
+// Heroes v Monsters: the same game in two sides (teammate cards, side colours, a shared win). Try --players=5, 7 or 12.
+games['relicriot-teams'] = { ...games.relicriot, mode: 'relicriot', players: 6, settings: { relicBattle: 'teams' } };
 
 function cardTable() {
   return {
@@ -474,13 +479,15 @@ async function play(name, { motion = false } = {}) {
     // (Not in the motion pass: the full-screen title cards only play while no clock is running.)
     phaseTimers: motion ? {} : Object.fromEntries(timerFieldsFor(mode).filter(field => field.optional).map(field => [field.id, 180])), ...game.settings };
   if (Array.isArray(settings.count)) settings.count = settings.count[0];
+  const adult = afterHours && afterHoursModes.includes(mode);
+  if (adult) Object.assign(settings, { afterDark: true, adultConfirmed: true });
   const created = await request('', { body: settings });
   if (created.status !== 201) return record(name, 'error', 'create ' + JSON.stringify(created.body));
   const { code, host } = created.body, keys = [];
   if (flags.includes('--verbose')) log('room', code, 'host key', host);
   const seen = (await seenFor[mode]?.()) ?? [];
   for (let i = 0; i < (roomSize || game.players); i++) {
-    const joined = await request('/' + code + '/join', { body: { name: names[i], seenQuestions: seen.slice(i * questionHistoryLimit, (i + 1) * questionHistoryLimit) } });
+    const joined = await request('/' + code + '/join', { body: { name: names[i], seenQuestions: adult ? [] : seen.slice(i * questionHistoryLimit, (i + 1) * questionHistoryLimit), ...(adult ? { adultConfirmed: true } : {}) } });
     if (joined.status !== 201) return record(name, 'error', 'join ' + JSON.stringify(joined.body));
     keys.push(joined.body.key);
   }
@@ -619,13 +626,27 @@ async function play(name, { motion = false } = {}) {
       if (edges) {
         // What a person can read on the game's screen, without the clocks and counts that move by themselves.
         const words = page => page.evaluate(() => (document.querySelector('section.game')?.innerText ?? '').replace(/[\d:]+/g, '#').replace(/\s+/g, ' ').trim());
+        // The screen has caught up with the room and stopped changing: the same words twice, 600ms apart.
+        const settled = async page => {
+          await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 10000 }).catch(() => {});
+          let text = await words(page);
+          for (let tries = 0; tries < 8; tries++) {
+            await page.waitForTimeout(600);
+            const next = await words(page);
+            if (next === text) break;
+            text = next;
+          }
+          return text;
+        };
         const refresh = async (page, device) => {
-          const before = await words(page);
+          const before = await settled(page);
+          // Something that moves by itself (a timer running out, a staged reveal) is not the refresh's doing.
+          if ((await state(host)).revision !== s.revision) return;
           await page.reload();
           await page.waitForFunction(phase => document.querySelector('section.game')?.dataset.phase === phase, s.phase, { timeout: 10000 })
             .catch(() => record(`${label}-${device}-refresh`, 'error', 'after a refresh the page never showed ' + s.phase));
-          await page.waitForTimeout(1100);
-          const after = await words(page);
+          const after = await settled(page);
+          if ((await state(host)).revision !== s.revision) return;
           if (before !== after) {
             let at = 0;
             while (at < before.length && before[at] === after[at]) at++;
@@ -635,7 +656,7 @@ async function play(name, { motion = false } = {}) {
         if (!finished) await Promise.all([refresh(phones[0][1], 'phone-a'), refresh(tvs[0][1], 'tv1280'), ...(desktop ? [refresh(tvs[2][1], 'desk1366')] : [])]);
         // A late joiner, once the game is under way.
         if (shots === 3 && !c.memo.late && !finished) {
-          const joined = await request('/' + code + '/join', { body: { name: 'Late Arrival-Smythe' } });
+          const joined = await request('/' + code + '/join', { body: { name: 'Late Arrival-Smythe', ...(afterHours ? { adultConfirmed: true } : {}) } });
           if (joined.status !== 201) record(name, 'error', 'late join ' + JSON.stringify(joined.body));
           else c.memo.late = [joined.body.key, await open(joined.body.key, { width: 390, height: 844 }, false)];
         } else if (c.memo.late) {

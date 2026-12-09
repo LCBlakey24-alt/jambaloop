@@ -169,6 +169,52 @@ try{
  assert.equal(second.party.prompt,undefined);
  await tv.locator('.bluff-game[data-bluff-phase="party-write"]').waitFor();
  assert.ok(!(await tv.locator('.bluff-game').innerText()).includes(second.party.prompt??'SECRET UNDEFINED'));
+ // Long names at the unmasking on a 1080p TV (bug hunt, 9 December 2026): a 24-letter bluffer's name wrapped
+ // to three lines in the banner and pushed the replies' text and vote counts out of sight below the stage.
+ {
+   // Whoever is dealt the bluff, the name is one that wraps; and the phones say they have seen every prompt
+   // but the longest three, so one of those comes up.
+   const names=['Persephone Wyndham-Hayes','Persephone Wyndham-Hayle','Persephone Wyndham-Hayne','Persephone Wyndham-Hayse'];
+   const {familyBluffPrompts}=await import('../party-games.js');
+   const {questionHistoryId,questionHistoryLimit}=await import('../public/question-history.js');
+   const seen=[...familyBluffPrompts].sort((a,b)=>b.length-a.length).slice(3).map(prompt=>questionHistoryId(prompt));
+   const room=await api('',undefined,{mode:'bluff',category:'mixed',format:'choice',count:3,seconds:0,playStyle:'individual'},201);
+   const at='/'+room.code,seats=[];
+   for(const [i,name] of names.entries())seats.push((await api(at+'/join',undefined,{name,
+     seenQuestions:seen.slice(i*questionHistoryLimit,(i+1)*questionHistoryLimit)},201)).key);
+   await keepTestSeatsOnline(base,room.code,seats.map(key=>({key})),connections.signal);
+   await api(at+'/advance',room.host,{phase:'lobby',game:1,index:0},204);
+   const views=await Promise.all(seats.map(key=>api(at,key)));
+   const liarId=views.find(view=>view.party.bluffing).player.id;
+   for(const key of seats)await api(at+'/party',key,{index:0,game:1,action:'write',
+     text:'Seventeen penguins in a trench coat pretending, quite convincingly, to be the regional sales manager'},204);
+   let now=await api(at,room.host);
+   if(now.phase!=='party-vote')await api(at+'/advance',room.host,{phase:now.phase,game:1,index:0},204);
+   for(const [i,key] of seats.entries())if(views[i].player.id!==liarId)await api(at+'/party',key,{index:0,game:1,action:'vote',id:liarId},204);
+   now=await api(at,room.host);
+   if(now.phase!=='party-reveal')await api(at+'/advance',room.host,{phase:now.phase,game:1,index:0},204);
+   const wide=await browser.newContext({viewport:{width:1920,height:1080},reducedMotion:'reduce'});
+   try{
+     await wide.addInitScript(({code,key})=>{
+       sessionStorage.setItem('quizmas-session',JSON.stringify({code,key,host:true}));
+       localStorage.setItem('jambaloop-screen','tv');
+     },{code:room.code,key:room.host});
+     const big=await wide.newPage();
+     big.on('pageerror',e=>errors.push('1080p TV: '+e.message));
+     await big.goto(base+'/?tv',{waitUntil:'domcontentloaded'});
+     await big.locator('.bluff-show-unmask').waitFor({timeout:15000});
+     await big.waitForTimeout(700);
+     await big.screenshot({path:'browser-screenshots/bluff-unmask-long-names-tv-1920x1080.png'});
+     const fit=await big.evaluate(()=>{
+       const stage=document.querySelector('.bluff-show-stage'),floor=stage.getBoundingClientRect().bottom;
+       return {hidden:stage.scrollHeight-stage.clientHeight,
+         votesBelow:[...document.querySelectorAll('.bluff-show-votes')].filter(line=>line.getBoundingClientRect().bottom>floor+1).length,
+         nameLines:Math.round(document.querySelector('.bluff-show-unmask strong').getBoundingClientRect().height/parseFloat(getComputedStyle(document.querySelector('.bluff-show-unmask strong')).lineHeight))};
+     });
+     assert.ok(fit.hidden<=1,'the unmasking fits a 1080p TV with long names: '+JSON.stringify(fit));
+     assert.equal(fit.votesBelow,0,'every reply shows its votes: '+JSON.stringify(fit));
+   }finally{await wide.close();}
+ }
  assert.deepEqual(errors,[]);
  console.log('PASS: Spot the Bluff private writing, genuine scoring and reveal, 720p/1080p TV and 390px phone');
 }finally{

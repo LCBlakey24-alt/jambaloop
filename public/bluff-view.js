@@ -44,7 +44,7 @@ export function bluffView(s,{host,canControl,escape,reply,icons}){
     const showTruth=revealing&&!counting;
     const liar=showTruth?(party.replies??[]).find(entry=>entry.id===party.liarId)??{id:party.liarId,name:party.liarName}:undefined;
     const most=Math.max(1,...(party.replies??[]).map(entry=>entry.votes??0));
-    body=`<div class="bluff-show-intro">
+    body=`<div class="bluff-show-intro${showTruth?' has-unmask':''}">
       <h1>${showTruth?(party.caught?'Caught!':'Got away with it!'):counting?'The votes are in…':discussing?'Make your case':'Who had no prompt?'}</h1>
       ${party.prompt?`<p class="bluff-show-prompt">${escape(party.prompt)}</p>`:discussing?'<p>Take turns explaining your replies. Keep the secret prompt to yourself.</p>':''}
       ${counting?`<p class="bluff-show-countdown" role="status">The room suspects ${(party.suspects??[]).length>1?'more than one of you':(party.suspects??[]).length?'one of you most of all':'nobody'}. The bluffer is about to be unmasked…</p><p class="bluff-show-count-note">Every vote but the bluffer’s own is counted.</p>`:''}

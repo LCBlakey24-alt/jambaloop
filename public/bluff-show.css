@@ -130,6 +130,11 @@
 .bluff-show-unmask strong {font-size:clamp(26px,4.6vw,64px);line-height:1.05;color:#fff;overflow-wrap:anywhere;}
 .bluff-show-unmask small {font-size:clamp(12px,1.4vw,19px);color:#c5f1e5;}
 .bluff-show-unmask b {flex:none;padding:6px 14px;border-radius:10px;font-size:clamp(16px,2.4vw,34px);letter-spacing:.06em;transform:rotate(-6deg);border:3px solid currentColor;}
+/* On the TV the banner may use the screen's width, so a 24-letter name stays on one or two lines instead of
+   three: at 1080p three lines pushed the replies' words and vote counts off the bottom of the stage. */
+.host-screen .bluff-show-intro.has-unmask {max-width:min(100%,1500px);}
+.host-screen .bluff-show-intro.has-unmask > h1,
+.host-screen .bluff-show-intro.has-unmask > .bluff-show-prompt {max-width:960px;margin-inline:auto;}
 .bluff-show-unmask.is-caught b {color:#ff8f7a;}
 .bluff-show-unmask.is-escaped b {color:#8ff0c9;}
 .bluff-show-titles {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0;}

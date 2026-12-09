@@ -41,6 +41,7 @@ on:
       - 'relic-riot-game.js'
       - 'public/card-table*'
       - 'public/card-table/**'
+      - 'public/relic-*.js'
       - 'scripts/card-table-browser.mjs'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'

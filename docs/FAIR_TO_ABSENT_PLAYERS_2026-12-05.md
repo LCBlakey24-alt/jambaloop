@@ -88,8 +88,7 @@ restore after reload, clear on send (320px), clear when the round moves on (390p
 
 - Catch Up sides do not rebalance when someone leaves (by design, above).
 - The team averaging also applies to Wheel and Dice teams and to private-question Showdown, since they share the
-  same scoring path; Board Race's `team.correct` count still uses the full team size.
-- A phone that sleeps with a half-open connection still counts as present until the stream closes.
+  same scoring path. (Board Race's `team.correct` and the half-open phone were closed on 8 December, below.)
 - A player with no live stream is only recorded as present on their first request during the question.
 - A Spotlight turn skipped mid-turn forfeits the expert's possible 40 points for that turn.
 - In the Knockout decider a free miss means the decider is replayed rather than settled.
@@ -97,3 +96,70 @@ restore after reload, clear on send (320px), clear when the round moves on (390p
   drops again before anyone presses, the next press (three or more seconds after the first) ends the match at once.
   Shade now shares that.
 - None of this has had a real-group playtest.
+
+## Leftovers closed — 8 December 2026
+
+Branch `work/chaos-fairness` (from `claude/marvel-race-continuation-ejnw29`). **Tested locally only: not pushed, not
+in a PR, not deployed.** Results are unchanged whenever everyone is here.
+
+### 8. Knockout teams
+
+**Rule:** a Knockout team's points for a question are divided by:
+
+- members who answered;
+- members who were here during the question;
+- members already **knocked out**.
+
+A member who is still in but whose phone was away for the whole question is left out. Being knocked out is part of
+the game: hearts decide Knockout, and Game Night's team stars follow the surviving team, so an out member still
+counts against their team. Being away is not part of the game, so an away member no longer halves their team's
+points. With everyone here, the average is the whole-team average, as before.
+
+### 9. Board Race tie-break
+
+**Rule:** right answers per player (`team.correct`, the tie-break after board position and points) is now
+`rights × questions scored ÷ members here summed over those questions`. The team keeps `presentTotal` and
+`questionsScored`, plain numbers that travel in the sealed copy. With everyone here every time, this is exactly
+`rights ÷ size`, as before.
+
+### 10. A phone asleep with its stream still open
+
+**Rule (conservative):** a phone with an open stream counts as away only when all of these hold:
+
+- it sat through **two whole questions** without a single request or new stream (`player.quietQuestions`, counted
+  when each question opens from `room.questionActivity`);
+- it has not been heard from for **a minute** (`room.lastSeen`, `dozingMs`);
+- it has done nothing during this question either.
+
+Any request or new stream (an answer is a request) brings it back at once and resets the count.
+
+**What it is used for:** `presentDuringQuestion` only, so it affects the free miss and team averages:
+
+- being wrongly thought away can only help a player or their team;
+- it does **not** touch `responseTarget`, so a question still waits for every connected phone, and a slow player is
+  never locked out;
+- a copy sealed by an older server, with no activity record, keeps everyone with an open stream as here;
+- `quietQuestions` is reset with the game and stripped from public player data.
+
+`DOZING_MS` exists for tests only.
+
+**Tests:** `test/fair-absent-leftovers.test.js`:
+
+- the engine rules for the asleep phone: two silent questions plus a silent minute; seconds alone are not enough; any
+  request brings it back; `responseTarget` is unchanged; an older copy is unchanged;
+- on a real server: Knockout teams with an away member, with everyone here, and with a knocked-out member;
+- on a real server: the Board Race tie-break.
+
+These tests failed before the fix.
+
+**Also run:**
+
+- `npm test`, 1549 of 1549;
+- the Knockout, Board Race, stuck-rooms and typing (fair-absent) browser scripts;
+- the room-restore, Fire TV and short-phone browser scripts.
+
+**Still left:**
+
+- A phone that is awake but not touched for two whole questions and a minute is treated as away on the third. That
+  spends its one free miss if it then misses an answer. The TV says so ("Away — free miss used").
+- No real-group playtest.

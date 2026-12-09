@@ -166,3 +166,28 @@
 
 @media (min-width:560px) and (max-width:999px) and (orientation:landscape){.ct-phone .rr-hand {grid-template-columns:repeat(4,minmax(0,1fr))}.ct-phone .rr-people {grid-template-columns:repeat(4,minmax(0,1fr))}.ct-phone .rr-pick-grid {grid-template-columns:repeat(3,minmax(0,1fr))}.ct-phone .rr-pick-sides {grid-template-columns:1fr 1fr}.rr-chosen-actions {grid-template-columns:2fr 1fr}}
 @media (prefers-reduced-motion:reduce){.rr-stage * {animation:none!important;transition:none!important}}
+
+/* Moonmoss illustrations (PR #209, brought onto the 12-character game on 8 December 2026). Only the four original
+   heroes have painted portraits and only nine cards have prints; everyone else keeps the vector portrait and the
+   plain icon card, in the same frames. */
+.rr-portrait.rr-painted {object-position:center 30%}
+.rr-card-print {display:block;width:100%;aspect-ratio:4/3;max-height:clamp(64px,15vh,170px);overflow:hidden;border-radius:9px;border:1px solid #d1b68e88;background:#302936}
+.rr-card-print img,.rr-last-card .rr-card-print img {display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;pointer-events:none}
+.rr-chosen .rr-card-print {max-height:clamp(64px,18vh,170px)}
+@media (max-height:420px){.rr-chosen .rr-card-print {max-height:30vh}}
+.rr-stage button .rr-card-print img {filter:none}
+.rr-last-card img.rr-deck-back {height:clamp(80px,15vh,170px);border-radius:8px}
+/* Short, silent spells for a play the server has already settled (public/relic-action-motion.js). */
+.rr-tv .rr-arena,.rr-tv .rr-finale {position:relative}
+.rr-action-layer {position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none}
+.rr-action-cel {position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.rr-action-cel > svg {position:absolute;width:clamp(40px,7.7vh,90px);height:auto;transform:translate(-50%,-50%)}
+.rr-action-wake {position:absolute;inset:0;color:#eab77b;z-index:-1}
+.rr-action-wake > svg {position:absolute;width:clamp(36px,8.8vh,100px);transform:translate(-100%,-50%)}
+.rr-action-cel[data-move="brass"] .rr-action-wake {color:#b8cd8f}
+.rr-action-cel[data-move="cloud"] .rr-action-wake {color:#aad3eb}
+.rr-action-cel[data-move="spore"] .rr-action-wake {color:#dda3c0}
+@media (prefers-reduced-motion:reduce){.rr-action-layer {display:none}}
+/* The painted arena and the phone crop sit behind live text: the turn panel and the phone's lap note keep an ink backing. */
+.rr-tv .rr-turn {padding:clamp(8px,1.3vh,16px) clamp(10px,1vw,18px);border-radius:12px;background:color-mix(in srgb,#17141f 80%,transparent)}
+.ct-phone.rr-stage .rr-note {padding:4px 8px;border-radius:6px;background:#1d1927;background:color-mix(in srgb,#1d1927 90%,transparent)}

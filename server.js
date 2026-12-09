@@ -222,7 +222,7 @@ function clampToQuestions(room) {
 }
 
 function resetPlayer(player) {
-  Object.assign(player, { score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, comebacks: 0, fastest: undefined, slowest: undefined, pace: undefined, rightTime: undefined, rights: undefined, rounds: [], freeMissUsed: undefined, freeMissAt: undefined });
+  Object.assign(player, { score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, comebacks: 0, fastest: undefined, slowest: undefined, pace: undefined, rightTime: undefined, rights: undefined, rounds: [], freeMissUsed: undefined, freeMissAt: undefined, quietQuestions: undefined });
 }
 
 // Everyone who will play the next game: current players plus anyone queued.
@@ -247,7 +247,7 @@ function resetGame(room, settings) {
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -650,7 +650,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const question = room.privateQuestions ? room.privateRound?.get(key) : questions[index];
   const visible = !waiting && (phase === 'question' || phase === 'reveal');
   const hiddenScores = room.scoreInterval !== 1 && !['lobby', 'finished'].includes(phase);
-  const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, ...entry }) => phase === 'lobby' && isHost
+  const publicPlayer = ({ rounds, fastest, slowest, misses, comebacks, lifeLostAt, outAt, returning, rightTime, rights, freeMissUsed, freeMissAt, quietQuestions, ...entry }) => phase === 'lobby' && isHost
     ? { ...entry, connected: counts.ids.has(entry.id) } : entry;
   const revealed = phase === 'reveal';
   const answer = answers.get(key);
@@ -1377,10 +1377,11 @@ function reveal(room) {
   if (twisting && room.mode === 'wheel' && room.motion?.twist === 'danger') room.twistResult = scoreDanger(room, question, tallies);
   // Each team's average is over the members who were here during the question or answered (owner, 5 December
   // 2026): a member whose phone is away no longer pulls their team down. A team with nobody here scores 0.
-  // Knockout teams keep the whole team: hearts decide that game, and a knocked-out member cannot answer at all.
+  // Knockout teams (8 December 2026): a knocked-out member still counts, since hearts decide that game and being out
+  // of play is not being away; a member still in who was away for the whole question no longer does.
   const present = room.teams.map(() => 0);
   for (const [key, player] of room.players) {
-    if (room.teams[player.team] && (room.mode === 'knockout' || room.answers.has(key) || presentDuringQuestion(room, key))) present[player.team]++;
+    if (room.teams[player.team] && ((room.mode === 'knockout' && !(player.lives > 0)) || room.answers.has(key) || presentDuringQuestion(room, key))) present[player.team]++;
   }
   for (const team of room.teams) team.roundPresent = present[team.id];
   if (rivalry) {
@@ -1391,7 +1392,14 @@ function reveal(room) {
       team.roundPoints = present[team.id] ? Math.round(precision * tallies[team.id] / present[team.id]) / precision : 0;
       // Never below zero: only the wheel's Danger twist takes points away.
       team.score = Math.max(0, Math.round(precision * (team.score + team.roundPoints)) / precision);
-      if (room.mode === 'board') { team.correct = (team.rights ?? 0) / team.size; team.pace = team.rights ? team.time / team.rights : Infinity; }
+      if (room.mode === 'board') {
+        // Right answers per player, the tie-break, counts only the members here for each question (8 December
+        // 2026). With everyone here every time this is exactly rights / size, as before.
+        team.presentTotal = (team.presentTotal ?? 0) + present[team.id];
+        team.questionsScored = (team.questionsScored ?? 0) + 1;
+        team.correct = team.presentTotal ? (team.rights ?? 0) * team.questionsScored / team.presentTotal : 0;
+        team.pace = team.rights ? team.time / team.rights : Infinity;
+      }
       else if (team.rights) team.pace = Math.round(team.time / team.rights);
     }
   }

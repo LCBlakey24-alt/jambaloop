@@ -9,6 +9,10 @@ import { duoRecordings } from './duo-recordings.js';
  * (docs/RELIC_RIOT_REVIEW_2026-12-05.md), so they play again. The game-guide film is still withdrawn: it was cut to
  * the earlier recording, which describes four heroes, two to four players, "Chain" cards, one starting shield and
  * a storm from lap nine. How to play shows the illustrated guide with the new recording instead.
+ *
+ * PR #209 (Moonmoss art, 4 December 2026) re-cut that film's pictures over the same withdrawn soundtrack. The re-cut
+ * was not brought in on 8 December 2026 (docs/ART_PRS_INTEGRATION_2026-12-08.md): it still says the old rules, so the
+ * earlier file stays and stays withdrawn. A new film needs a new recording against the current script first.
  */
 /**
  * Spin the Wheel and Dice Rally were given rules of their own on 6 December 2026

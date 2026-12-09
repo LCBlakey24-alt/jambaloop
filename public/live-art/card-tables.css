@@ -1,7 +1,46 @@
 .game[data-mode="relicriot"] { --live-set: url('/live-art/relicriot-set.webp'); --live-set-base:#1b1727; }
 .game[data-mode="colourcircuit"] { --live-set: url('/live-art/colourcircuit-set.webp'); --live-set-base:#091d2b; }
-.game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) { background:linear-gradient(#101221b8,#101221eb),var(--live-set) center/cover fixed; }
+
 .game.host-screen:is([data-mode="relicriot"],[data-mode="colourcircuit"]) .ct-stage { box-shadow:0 15px 60px #0005; }
+
+/* The full TV stage follows a widescreen plate. Its header, public seats and footer
+   share one horizon, even when a status bar or a longer name changes the arena height. */
+@media (forced-colors: none) {
+  body .game.host-screen.immersive:is([data-mode="relicriot"],[data-mode="colourcircuit"]) > .scene-backdrop {
+    background: var(--live-set-base);
+  }
+  .game.host-screen .ct-stage:is(.ct-relic,.ct-circuit) {
+    --stage-panel-art: var(--live-set);
+    --stage-panel-wash: linear-gradient(#0d131b19, #0d131b0a 48%, #0d131b20);
+  }
+  /* Relic Riot's pick grid and final standings cover the whole plate with text: dim the woodland there. */
+  .game.host-screen .ct-stage.rr-stage:is([data-card-phase="picking"],[data-card-phase="finished"]) {
+    --stage-panel-wash: linear-gradient(#17141fd6, #17141fb0 50%, #17141fd6);
+  }
+  .game.host-screen .ct-stage:is(.ct-relic,.ct-circuit) .ct-arena {
+    background: transparent;
+  }
+  .ct-tv:is(.ct-relic,.ct-circuit) .ct-arena::before { content: none; }
+  .ct-tv:is(.ct-relic,.ct-circuit) :is(.ct-stage-heading,.ct-table-footer,.ct-finale) {
+    background-color: color-mix(in srgb, var(--id-bg2) 85%, transparent);
+  }
+  .ct-tv.ct-circuit .ct-seat { background-color: #0b222feb; }
+  .ct-tv.ct-circuit .ct-seat.is-active { background-color: #193f4a; }
+
+  /* The bottom of a phone hand opens out into its own crop of the set.
+     Keep a solid ink field behind the hand; the visible scenery grows with spare height. */
+  .ct-phone:is(.ct-relic,.ct-circuit) .ct-controller-note {
+    border-radius: 5px;
+    background-color: var(--id-bg2);
+    background-color: color-mix(in srgb, var(--id-bg2) 88%, transparent);
+  }
+  html body.playing .game.player-only[data-mode] > .ct-phone:is(.ct-relic,.ct-circuit) {
+    background: linear-gradient(to bottom, var(--id-surface2), var(--id-surface) max(48%, calc(100% - 52vw)),
+      color-mix(in srgb, var(--id-surface) 80%, transparent) 81%,
+      color-mix(in srgb, var(--id-surface) 29%, transparent)),
+      var(--hand-scene) center bottom / 100% auto no-repeat, var(--id-surface) !important;
+  }
+}
 
 /* Four suits follow their cover colours and shapes around the circuit. */
 .ct-circuit .ct-pips {
@@ -83,21 +122,10 @@
 .ct-tv .ct-centre-card .ct-card-shape {display:none;}
 .game.host-screen .ct-stage .ct-centre-card .ct-card-label {max-width:100%;font-size:clamp(13px,1.75vh,20px);line-height:1.12;}
 
-/* Moonmoss uses the illustrated forest and the hero who cast the revealed card. */
-.game.host-screen[data-mode="relicriot"] .ct-arena {
-  background:linear-gradient(0deg,#17162366,#1b16254a),var(--live-set) center / 100% 100% no-repeat;
-}
 .ct-relic-origin {display:grid;justify-items:center;align-content:center;gap:.14em;width:clamp(54px,6.5vw,100px);text-align:center;}
 .ct-relic-origin .ct-hero-art {width:clamp(40px,6vh,75px);height:auto;aspect-ratio:1;border-radius:50%;border:1px solid #c7ac80;background:#292439;}
 .ct-relic-origin small,.ct-relic-origin strong {font:700 clamp(15px,2.25vh,23px)/1.15 var(--body),sans-serif;color:#f5e2b9;overflow-wrap:anywhere;max-width:100%;}
 .ct-relic-origin small {color:#d8c6b0;font-size:clamp(10px,1.25vh,15px);}
-.ct-relic .ct-card-mark.ct-illustrated {
-  display:grid;place-items:center;width:58%;aspect-ratio:1;margin:12% 0 5%;border-radius:50%;
-  border:1px solid currentColor;background:radial-gradient(ellipse at 30% 20%,#74576c,#382d40 78%);
-  box-shadow:0 0 0 2px #342638,0 0 0 3px #a8896a80;
-}
-.ct-trick-portrait {width:100%;height:100%;border-radius:50%;}
-.ct-relic-print {width:69%;height:69%;background:var(--card-colour);-webkit-mask:var(--ct-stamp) center/contain no-repeat;mask:var(--ct-stamp) center/contain no-repeat;}
 .ct-impact {--impact:#aacddd;display:block;line-height:1.2;margin-top:4px;border-inline-start:3px solid var(--impact);padding:.18em .45em;
   background:#181922;color:var(--impact);font-family:var(--body),sans-serif;font-weight:750;font-size:clamp(14px,1.85vh,22px);}
 .ct-impact::before {content:"";display:inline-block;width:1em;height:1em;margin-inline-end:.34em;vertical-align:-.13em;background:currentColor;
@@ -112,9 +140,6 @@
 .ct-phone-status[data-your-turn] .ct-eyebrow::before {content:'';width:.65em;height:.65em;transform:rotate(45deg);background:currentColor;}
 
 /* The open route uses the same four suits as the top card, plus a written direction. */
-.game.host-screen[data-mode="colourcircuit"] .ct-arena {
-  background:linear-gradient(0deg,#0818202e,#08192520),var(--live-set) center / 100% 100% no-repeat;
-}
 .ct-circuit-signal {display:grid;justify-items:center;align-items:center;gap:.3em;color:var(--signal);min-width:0;}
 .ct-signal-dial {position:relative;display:grid;place-items:center;flex:none;width:1.5em;aspect-ratio:1;
   color:var(--signal);background:#102631;border:2px solid currentColor;border-radius:50%;

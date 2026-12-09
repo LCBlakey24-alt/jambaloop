@@ -14,9 +14,14 @@ import {courseChoices, courses, defaultCourseId} from '../public/marble-preview/
 
 const allIds = marbles.map(marble => marble.id);
 
-test('Switchback Circuit keeps exactly the results it had before courses became data', () => {
-  // Captured from main (64c3e88) before the refactor: seeds k × 7919, twelve
-  // marbles except every third heat, which races four.
+test('Switchback Circuit keeps exactly the results recorded for its chaos rebuild', () => {
+  // Updated deliberately on 8 December 2026: the owner approved rebuilding
+  // Switchback for more lead changes (spinners, five locks, a pegged hairpin
+  // lane, a chicane, a timed shortcut, a steeper hillside and a staggered start).
+  // The figures before that were captured from main (64c3e88) before courses
+  // became data; these are captured from the rebuilt course. Seeds k × 7919,
+  // twelve marbles except every third heat, which races four. Recaptured the same day after the
+  // recovery fix (padded spinners, shorter pegged lanes), which changed every Switchback race.
   const digest = createHash('sha256');
   const sample = {};
   for (let seed = 1; seed <= 30; seed++) {
@@ -29,10 +34,11 @@ test('Switchback Circuit keeps exactly the results it had before courses became 
     if (seed <= 3) sample[seed] = world.racers.map(r => [r.id, r.body.finish]);
     assert.equal(world.course, 'switchback');
   }
-  assert.deepEqual(sample[1], [[0,47975.5119597922],[1,56775.98173342998],[2,53320.24731046859],[3,59535.00810472611],[4,71767.2030507702],
-    [5,44564.06720424168],[6,64876.089166468424],[7,54780.730670758894],[8,57200.88957602348],[9,54535.105680222936],[10,50668.51132407202],[11,53542.47271321072]]);
-  assert.deepEqual(sample[3], [[5,69340.49463162285],[0,49720.507560408805],[9,61930.534506412514],[2,66829.17006398701]]);
-  assert.equal(digest.digest('hex'), '087f0ec0ad3e84ff4d4360868d4c466200fc8ba24cff3e4c79e189dab538666c');
+  assert.deepEqual(sample[1], [[0,44823.75261462748],[1,57438.66117531892],[2,58730.940019481466],[3,59927.97781266043],
+    [4,59528.46742245854],[5,53224.16982952674],[6,60204.8447504727],[7,57078.826385822285],[8,58415.06728795579],
+    [9,55500.94266556438],[10,61132.19624922937],[11,62640.14471594039]]);
+  assert.deepEqual(sample[3], [[5,59504.25280981103],[0,60335.5397556605],[9,52165.45328249243],[2,63919.3373634681]]);
+  assert.equal(digest.digest('hex'), 'ca96e40fdab40ebb1f58a91617b884a3026bacf0776b46f6be27a35164a74f43');
 });
 
 test('course choices: Random first, every course named, unknown ids fall back to Switchback', () => {
@@ -52,9 +58,8 @@ test('course choices: Random first, every course named, unknown ids fall back to
   assert.equal(heatCourse(legacy.racers), 'switchback');
 });
 
-const newCourses = courseIds.filter(id => id !== 'switchback');
-
-for (const id of newCourses) {
+// Every course, Switchback included since its rebuild (8 December 2026).
+for (const id of courseIds) {
   const model = courseModel(id);
   const {courseLength, roadProfile} = model.profile;
 
@@ -74,10 +79,10 @@ for (const id of newCourses) {
     assert.notDeepEqual(run(2026, 'skip').map(r => r[0]), once.map(r => r[0]), 'different seeds give different races');
   });
 
-  test(`${model.name}: fair by cell and slot, winners in the 35–70 s window, every heat finishes, plenty of overtaking`, () => {
+  test(`${model.name}: fair by cell and slot, winners in the 35–70 s window, every heat finishes, plenty of overtaking, few recoveries`, () => {
     // A quick sample; scripts/marble-fairness.mjs runs 600 heats per course with a chi-squared test.
     const heats = 48, wins = new Array(12).fill(0), place = new Array(12).fill(0), slotPlace = new Array(12).fill(0);
-    let winner = 0, changes = 0;
+    let winner = 0, changes = 0, recoveries = 0;
     for (let seed = 1; seed <= heats; seed++) {
       const world = createHeatWorld(seededRandom(seed*104729), allIds, id);
       let leader = null;
@@ -91,6 +96,7 @@ for (const id of newCourses) {
       const order = [...world.racers].sort((a, b) => a.body.finish - b.body.finish);
       assert.ok(order.every(r => r.body.finish != null), `heat ${seed} finishes`);
       winner += order[0].body.finish;
+      recoveries += world.racers.reduce((sum, r) => sum + r.body.recoveries, 0);
       wins[order[0].body.cell]++;
       order.forEach((r, i) => { place[r.body.cell] += i + 1; slotPlace[r.slot] += i + 1; });
     }
@@ -98,7 +104,11 @@ for (const id of newCourses) {
     assert.ok(meanWinner > 35 && meanWinner < 70, `mean winner ${meanWinner.toFixed(1)} s`);
     assert.ok(Math.max(...wins) <= 13, 'no cell dominates: ' + wins);
     for (const totals of [place, slotPlace]) for (const total of totals) assert.ok(total/heats > 4.6 && total/heats < 8.4, 'mean place: ' + totals.map(v => (v/heats).toFixed(2)));
-    assert.ok(changes/heats >= 2.5, `lead changes per heat ${(changes/heats).toFixed(2)}`);
+    // More chaos (8 December 2026): scripts/marble-fairness.mjs holds every course to 4.5 over 600 heats.
+    assert.ok(changes/heats >= 4, `lead changes per heat ${(changes/heats).toFixed(2)}`);
+    // Each recovery is a visible teleport on the TV, so no course may rely on them (8 December 2026): the
+    // fairness script holds 600 heats to 2.5 per heat, the courses run at about 0.2-1.8.
+    assert.ok(recoveries/heats <= 2.5, `stuck or off-track recoveries per heat ${(recoveries/heats).toFixed(2)}`);
   });
 
   test(`${model.name}: the stuck marshal frees a wedged marble, and a marble off the track is put back`, () => {
@@ -128,7 +138,7 @@ for (const id of newCourses) {
 }
 
 test('clock gates hold the front-runners on the race clock alone, and a held queue is never marshalled', () => {
-  for (const id of newCourses) {
+  for (const id of courseIds) {
     const {dynamics, layout, profile} = courseModel(id);
     const locks = dynamics.clockGates.filter(g => g.kind === 'lock');
     assert.ok(locks.length >= 2, `${id} has locks`);
@@ -159,9 +169,51 @@ test('clock gates hold the front-runners on the race clock alone, and a held que
     assert.ok(heat.racers.every(r => r.body.finish != null));
     assert.ok(profile.courseLength > gate.s);
   }
-  // Switchback has no clock gates and no gate field in its snapshot.
-  const [row] = standings(createHeatWorld(seededRandom(3), [0, 1], 'switchback').racers, 5000);
-  assert.equal('gates' in row, false);
+});
+
+test('spinners turn on the race clock alone, ride on the first row, and the marshal never drops a marble into one', () => {
+  for (const id of courseIds) {
+    const {dynamics, layout, profile} = courseModel(id);
+    assert.ok(dynamics.spinners.length >= 2, `${id} has spinners`);
+    const world = createHeatWorld(seededRandom(6), allIds, id);
+    const rows = standings(world.racers, 7000);
+    const first = rows.find(r => r.slot === 0);
+    assert.deepEqual(first.spinners.map(s => s.id), dynamics.spinners.map(s => s.id));
+    assert.ok(rows.filter(r => r.slot !== 0).every(r => !('spinners' in r)));
+    for (const spinner of dynamics.spinners) {
+      const angle = first.spinners.find(s => s.id === spinner.id).angle;
+      assert.equal(angle, dynamics.spinnerAngle(spinner, world.tick * stepMs), 'the angle depends on the clock alone');
+      // The bar's tips leave a marble's width at both curbs.
+      const half = profile.roadProfile(spinner.at).width / 2;
+      assert.ok(half - Math.abs(spinner.x) - spinner.arm - spinner.thick > 2 * .17, `${id} ${spinner.id} leaves room at the curbs`);
+      assert.ok(layout.hazards.some(h => h.id === spinner.id));
+    }
+    // A marble stuck just before a spinner is put back clear of its sweep.
+    const spinner = dynamics.spinners[0];
+    const heat = createHeatWorld(seededRandom(9), [3, 7], id);
+    const {body} = heat.racers[0];
+    let t = 0;
+    while (!body.recoveries && t < 8000) {
+      Object.assign(body, {s:spinner.s - spinner.arm - .3, x:.3, vs:0, vx:0, vy:0, y:0});
+      t += stepMs;
+      advanceHeat(heat.racers, t);
+    }
+    assert.equal(body.lastRecovery?.reason, 'stuck');
+    assert.ok(Math.abs(body.s - spinner.s) > spinner.arm + .17, `${id}: restored clear of the spinner`);
+    assert.ok(standings(heat.racers, 150000).every(r => r.finished));
+  }
+});
+
+test('one-sided shutters guard a single lane: a timed shortcut', () => {
+  const shortcuts = courseIds.flatMap(id => courseModel(id).dynamics.clockGates.filter(g => g.side).map(g => [id, g]));
+  assert.ok(shortcuts.length >= 2, 'at least two timed shortcuts');
+  for (const [id, gate] of shortcuts) {
+    const {dynamics, layout} = courseModel(id);
+    const blocks = new Set();
+    for (let t = 0; t < gate.period; t += 50) blocks.add(dynamics.gateBlock(gate, t));
+    assert.deepEqual([...blocks].sort(), [gate.side, null].sort(), `${id} ${gate.id} closes only its own lane`);
+    assert.ok(layout.splits.some(split => split.from <= gate.from && split.to >= gate.to), `${id} ${gate.id} sits in a split`);
+  }
 });
 
 test('every new course fits one TV view and drops all the way down', () => {

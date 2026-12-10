@@ -3633,5 +3633,1351 @@
         "pre-raphaelites"
       ]
     }
+  },
+  {
+    "id": "panel-fraction",
+    "difficulty": 5,
+    "category": "Fraction",
+    "prompt": "Name a fraction.",
+    "counts": {
+      "3/341": 1,
+      "eighth": 9,
+      "eleven twelfths": 1,
+      "eleventh": 1,
+      "fifth": 10,
+      "five eighths": 2,
+      "five ninths": 1,
+      "five sevenths": 1,
+      "five sixths": 1,
+      "four eighths": 2,
+      "four fifths": 2,
+      "four sevenths": 1,
+      "four sixths": 1,
+      "fourteenth": 1,
+      "fourth": 1,
+      "half": 13,
+      "hundredth": 1,
+      "negative four-sevenths": 1,
+      "nine tenths": 1,
+      "ninth": 4,
+      "quarter": 13,
+      "seven eighths": 2,
+      "seven fifths": 1,
+      "seventh": 4,
+      "six eighths": 2,
+      "six sevenths": 2,
+      "six tenths": 1,
+      "sixteenth": 1,
+      "sixth": 6,
+      "tenth": 7,
+      "third": 10,
+      "thirteenth": 1,
+      "three eighths": 3,
+      "three fifths": 1,
+      "three quarters": 4,
+      "three sevenths": 1,
+      "three sixths": 1,
+      "twelfth": 2,
+      "two eighths": 4,
+      "two fifths": 3,
+      "two fourths": 1,
+      "two over one": 1,
+      "two quarters": 1,
+      "two sevenths": 2,
+      "two sixths": 2,
+      "two thirds": 6
+    },
+    "aliases": {
+      "half": [
+        "a half",
+        "one half",
+        "1/2"
+      ],
+      "quarter": [
+        "a quarter",
+        "one quarter",
+        "1/4"
+      ],
+      "third": [
+        "a third",
+        "one third",
+        "1/3"
+      ],
+      "eighth": [
+        "an eighth",
+        "one eighth",
+        "1/8"
+      ],
+      "fifth": [
+        "a fifth",
+        "one fifth",
+        "1/5"
+      ],
+      "tenth": [
+        "a tenth",
+        "one tenth",
+        "1/10"
+      ],
+      "sixth": [
+        "a sixth",
+        "one sixth",
+        "1/6"
+      ],
+      "seventh": [
+        "a seventh",
+        "one seventh",
+        "1/7"
+      ],
+      "ninth": [
+        "a ninth",
+        "one ninth",
+        "1/9"
+      ],
+      "two thirds": [
+        "2/3"
+      ],
+      "three quarters": [
+        "3/4"
+      ],
+      "three eighths": [
+        "3/8"
+      ],
+      "two fifths": [
+        "2/5"
+      ],
+      "two eighths": [
+        "2/8"
+      ],
+      "twelfth": [
+        "a twelfth",
+        "one twelfth",
+        "1/12"
+      ],
+      "hundredth": [
+        "a hundredth",
+        "one hundredth",
+        "1/100"
+      ],
+      "sixteenth": [
+        "1/16"
+      ]
+    }
+  },
+  {
+    "id": "panel-positive-personal-quality",
+    "difficulty": 5,
+    "category": "Positive Personal Quality",
+    "prompt": "Name a good personal quality.",
+    "counts": {
+      "ability to listen": 1,
+      "agreeableness": 1,
+      "approachable": 3,
+      "assertive": 1,
+      "beauty": 1,
+      "being able to take the long view": 1,
+      "being prosocial": 1,
+      "being willing to share": 1,
+      "bold": 1,
+      "careful": 1,
+      "caring": 7,
+      "charismatic": 1,
+      "charming": 1,
+      "chatty": 1,
+      "cheerful": 3,
+      "clemency": 1,
+      "commitment": 1,
+      "communicative": 1,
+      "compassionate": 1,
+      "confident": 4,
+      "conscientiousness": 1,
+      "creative": 1,
+      "dedication": 2,
+      "determined": 2,
+      "easygoing": 1,
+      "effective": 1,
+      "efficient": 1,
+      "emotional stability": 1,
+      "empathy": 2,
+      "energetic": 1,
+      "flexible around other people": 1,
+      "forgiveness": 1,
+      "forgiving": 1,
+      "fortitude": 1,
+      "friendly": 6,
+      "funny": 2,
+      "generous": 3,
+      "gentle": 2,
+      "genuine": 1,
+      "giving": 1,
+      "good under pressure": 1,
+      "happy": 6,
+      "hardworking": 2,
+      "helpful": 4,
+      "honest": 5,
+      "humble": 1,
+      "humility": 2,
+      "humour": 3,
+      "independent": 2,
+      "initiative": 1,
+      "inquisitiveness": 1,
+      "integrity": 1,
+      "intellect": 1,
+      "intelligent": 1,
+      "interestingness": 1,
+      "kind": 11,
+      "leader": 1,
+      "likeability": 1,
+      "literate": 1,
+      "loving": 4,
+      "loyal": 3,
+      "motivated": 3,
+      "non-judgemental": 2,
+      "open": 1,
+      "optimistic": 2,
+      "organised": 1,
+      "outgoing": 2,
+      "passionate": 1,
+      "patient": 2,
+      "polite": 2,
+      "positive": 2,
+      "quirky": 1,
+      "reassuring": 1,
+      "refreshing": 1,
+      "reliable": 2,
+      "self control": 1,
+      "sense of humour": 1,
+      "slightly relaxed": 1,
+      "smart": 1,
+      "smiling": 2,
+      "socialising": 1,
+      "strong": 1,
+      "strong interpersonal skills": 1,
+      "strong minded": 1,
+      "team player": 1,
+      "thoughtful": 2,
+      "trustworthy": 3,
+      "understanding": 1,
+      "unique": 1,
+      "warming": 1
+    },
+    "aliases": {
+      "kind": [
+        "kindness"
+      ],
+      "honest": [
+        "honesty"
+      ],
+      "loyal": [
+        "loyalty"
+      ],
+      "generous": [
+        "generosity"
+      ],
+      "patient": [
+        "patience"
+      ],
+      "confident": [
+        "confidence"
+      ],
+      "trustworthy": [
+        "trustworthiness"
+      ],
+      "reliable": [
+        "reliability"
+      ],
+      "polite": [
+        "politeness"
+      ]
+    }
+  },
+  {
+    "id": "panel-positive-emotion",
+    "difficulty": 5,
+    "category": "Positive Emotion",
+    "prompt": "Name a happy or positive feeling.",
+    "counts": {
+      "calm": 3,
+      "cheerful": 5,
+      "confident": 2,
+      "content": 2,
+      "delighted": 1,
+      "determined": 1,
+      "ecstatic": 4,
+      "empathetic": 1,
+      "enjoyment": 1,
+      "enthusiastic": 3,
+      "excitability": 1,
+      "excited": 9,
+      "forgiveness": 1,
+      "friendly": 2,
+      "grateful": 1,
+      "happy": 20,
+      "hopeful": 1,
+      "interested": 1,
+      "intrigued": 1,
+      "jolly": 1,
+      "joyful": 10,
+      "joyous": 1,
+      "mindful": 1,
+      "overjoyed": 2,
+      "peaceful": 1,
+      "pleasure": 1,
+      "positive": 1,
+      "proud": 1,
+      "radiant": 1,
+      "relaxed": 1,
+      "relieved": 2,
+      "self assured": 1,
+      "uplifting": 1,
+      "warm": 1,
+      "willingness": 1
+    },
+    "aliases": {
+      "happy": [
+        "happiness"
+      ],
+      "excited": [
+        "excitement"
+      ],
+      "joyful": [
+        "joy"
+      ],
+      "calm": [
+        "calmness"
+      ],
+      "proud": [
+        "pride"
+      ],
+      "grateful": [
+        "gratitude"
+      ],
+      "relieved": [
+        "relief"
+      ],
+      "hopeful": [
+        "hope"
+      ],
+      "content": [
+        "contentment"
+      ],
+      "enthusiastic": [
+        "enthusiasm"
+      ]
+    }
+  },
+  {
+    "id": "panel-social-relationship",
+    "difficulty": 5,
+    "category": "Social Relationship",
+    "prompt": "Name a kind of relationship between people.",
+    "counts": {
+      "acquaintance": 6,
+      "apprentice": 1,
+      "associates": 1,
+      "auntie": 1,
+      "best friends": 5,
+      "boss": 1,
+      "boyfriend": 11,
+      "brother": 3,
+      "child": 2,
+      "close friend": 1,
+      "coauthors": 1,
+      "colleague": 7,
+      "companions": 1,
+      "competitor": 1,
+      "cousin": 4,
+      "daughter": 1,
+      "employee": 1,
+      "employer": 1,
+      "enemy": 4,
+      "family": 5,
+      "father": 2,
+      "father-daughter": 1,
+      "fellow students": 1,
+      "fiance": 2,
+      "flatmate": 1,
+      "foes": 1,
+      "friend": 19,
+      "girlfriend": 11,
+      "grandfather": 1,
+      "grandma": 1,
+      "grandparents": 2,
+      "husband": 4,
+      "manager": 1,
+      "mother": 2,
+      "mother-daughter": 1,
+      "nemesis": 1,
+      "parent": 3,
+      "partner": 1,
+      "peers": 3,
+      "relative": 1,
+      "rivals": 1,
+      "sibling": 1,
+      "sister": 3,
+      "son": 1,
+      "student": 2,
+      "teacher": 3,
+      "teacher-student relationships": 1,
+      "teammate": 2,
+      "uncle": 1,
+      "wife": 4
+    },
+    "aliases": {
+      "friend": [
+        "friends",
+        "friendship"
+      ],
+      "colleague": [
+        "colleagues",
+        "co-worker",
+        "coworker"
+      ],
+      "acquaintance": [
+        "acquaintances"
+      ],
+      "best friends": [
+        "best friend"
+      ],
+      "teammate": [
+        "teammates",
+        "team mate"
+      ],
+      "peers": [
+        "peer"
+      ],
+      "rivals": [
+        "rival"
+      ],
+      "enemy": [
+        "enemies"
+      ],
+      "flatmate": [
+        "roommate",
+        "housemate"
+      ]
+    }
+  },
+  {
+    "id": "panel-time-of-day",
+    "difficulty": 5,
+    "category": "Time Of Day",
+    "prompt": "Name a time of day.",
+    "counts": {
+      "10am": 1,
+      "10pm": 1,
+      "11am": 1,
+      "11pm": 1,
+      "12am": 1,
+      "12pm": 1,
+      "1am": 1,
+      "1pm": 2,
+      "2am": 1,
+      "2pm": 2,
+      "3am": 1,
+      "3pm": 2,
+      "4am": 1,
+      "4pm": 2,
+      "5am": 1,
+      "5pm": 1,
+      "6am": 1,
+      "6pm": 1,
+      "7am": 1,
+      "7pm": 1,
+      "8am": 1,
+      "8pm": 1,
+      "9am": 1,
+      "9pm": 1,
+      "a.m.": 1,
+      "afternoon": 18,
+      "bedtime": 2,
+      "breakfast": 3,
+      "brunch": 1,
+      "coffee break": 1,
+      "dawn": 5,
+      "daytime": 2,
+      "dinner": 2,
+      "dusk": 4,
+      "early afternoon": 1,
+      "early hours": 1,
+      "early morning": 1,
+      "elevenses time": 1,
+      "evening": 19,
+      "five o'clock": 1,
+      "four o'clock": 1,
+      "high noon": 1,
+      "late afternoon": 1,
+      "late morning": 1,
+      "late night": 1,
+      "lauds": 1,
+      "lunchtime": 4,
+      "matins": 1,
+      "midday": 9,
+      "midnight": 6,
+      "morning": 19,
+      "night": 15,
+      "noon": 4,
+      "one o'clock": 2,
+      "p.m.": 1,
+      "rush hour": 1,
+      "small hours": 2,
+      "sunrise": 1,
+      "sunset": 1,
+      "suppertime": 1,
+      "teatime": 3,
+      "three o'clock": 2,
+      "two o'clock": 2,
+      "vespers": 1
+    },
+    "aliases": {
+      "night": [
+        "night time",
+        "nighttime"
+      ],
+      "lunchtime": [
+        "lunch time"
+      ],
+      "teatime": [
+        "tea time"
+      ],
+      "bedtime": [
+        "bed time"
+      ],
+      "dawn": [
+        "daybreak"
+      ],
+      "dusk": [
+        "twilight"
+      ],
+      "suppertime": [
+        "supper time"
+      ]
+    }
+  },
+  {
+    "id": "panel-healthcare-profession",
+    "difficulty": 5,
+    "category": "Healthcare Profession",
+    "prompt": "Name a job in healthcare.",
+    "counts": {
+      "cardiologist": 1,
+      "carer": 2,
+      "chiropodist": 1,
+      "chiropractor": 1,
+      "clinical nurse": 1,
+      "community nurse": 1,
+      "consultant": 3,
+      "dental nurse": 1,
+      "dentist": 9,
+      "dermatologist": 3,
+      "dietician": 1,
+      "doctor": 18,
+      "general surgeon": 1,
+      "geriatrician": 1,
+      "gp": 11,
+      "gynaecologist": 6,
+      "health visitor": 1,
+      "healthcare assistant": 3,
+      "heart surgeons": 1,
+      "infertility counsellor": 1,
+      "medical assistant": 2,
+      "mental health nurse": 1,
+      "mental health specialist": 1,
+      "mental wellbeing consultant": 1,
+      "midwife": 3,
+      "neurosurgeon": 1,
+      "nurse": 18,
+      "obgyn": 1,
+      "obstetrician": 1,
+      "oncologist": 1,
+      "operation specialists": 1,
+      "optician": 5,
+      "optometrist": 2,
+      "orthopaedic specialist": 1,
+      "osteopath": 1,
+      "outreach worker": 1,
+      "paediatrician": 8,
+      "pharmacist": 2,
+      "physician": 1,
+      "physio": 4,
+      "physiologist": 1,
+      "psychiatrist": 5,
+      "psychologist": 5,
+      "psychotherapist": 1,
+      "radiographer": 4,
+      "radiologist": 2,
+      "radiology technician": 1,
+      "reflexologist": 1,
+      "speech and language therapist": 2,
+      "support worker": 1,
+      "surgeon": 11,
+      "therapist": 4,
+      "ultrasound operative": 1
+    },
+    "aliases": {
+      "gp": [
+        "general practitioner",
+        "family doctor"
+      ],
+      "physio": [
+        "physiotherapist"
+      ],
+      "paediatrician": [
+        "pediatrician"
+      ],
+      "gynaecologist": [
+        "gynecologist"
+      ],
+      "dietician": [
+        "dietitian"
+      ],
+      "obgyn": [
+        "ob gyn"
+      ],
+      "orthopaedic specialist": [
+        "orthopaedic surgeon",
+        "orthopedic surgeon"
+      ],
+      "heart surgeons": [
+        "heart surgeon"
+      ]
+    }
+  },
+  {
+    "id": "panel-part-of-a-building",
+    "difficulty": 5,
+    "category": "Part Of A Building",
+    "prompt": "Name a part of a building.",
+    "counts": {
+      "air conditioning": 1,
+      "attic": 2,
+      "basement": 1,
+      "bathroom": 2,
+      "beams": 2,
+      "bedroom": 1,
+      "breeze block": 1,
+      "bricks": 7,
+      "ceiling": 8,
+      "cement": 1,
+      "chimney": 1,
+      "common room": 1,
+      "concrete": 1,
+      "conservatory": 1,
+      "corridor": 3,
+      "dining room": 1,
+      "door": 13,
+      "doorframe": 1,
+      "doorways": 1,
+      "double glazing": 1,
+      "elevators": 3,
+      "entrance": 5,
+      "escalator": 1,
+      "exit": 3,
+      "fire escapes": 1,
+      "fire exit": 1,
+      "fireplace": 1,
+      "first floor": 1,
+      "floor": 7,
+      "floorboards": 1,
+      "floors": 1,
+      "foundations": 3,
+      "foyer": 1,
+      "hall": 2,
+      "insulation": 3,
+      "internal walls": 1,
+      "joists": 1,
+      "kitchen": 1,
+      "landing": 1,
+      "laundry room": 1,
+      "living room": 1,
+      "lobby": 1,
+      "mortar": 2,
+      "mullion": 1,
+      "office": 1,
+      "outer wall": 2,
+      "pillar": 1,
+      "pipes": 1,
+      "plaster": 2,
+      "rafters": 1,
+      "reception": 2,
+      "roof": 12,
+      "rooms": 7,
+      "second floor": 1,
+      "slate": 1,
+      "staff quarters": 1,
+      "stairs": 6,
+      "stairwell": 1,
+      "stone": 1,
+      "storeys": 1,
+      "struts": 1,
+      "thatch": 1,
+      "tiles": 4,
+      "timber": 2,
+      "toilets": 1,
+      "wall": 10,
+      "washrooms": 1,
+      "window": 13,
+      "window frame": 2,
+      "window ledges": 1,
+      "window pane": 1,
+      "wood": 1
+    },
+    "aliases": {
+      "door": [
+        "doors"
+      ],
+      "window": [
+        "windows"
+      ],
+      "wall": [
+        "walls"
+      ],
+      "stairs": [
+        "staircase",
+        "steps"
+      ],
+      "ceiling": [
+        "ceilings"
+      ],
+      "bricks": [
+        "brick"
+      ],
+      "tiles": [
+        "tile"
+      ],
+      "elevators": [
+        "elevator",
+        "lift",
+        "lifts"
+      ],
+      "foundations": [
+        "foundation"
+      ],
+      "rafters": [
+        "rafter"
+      ],
+      "beams": [
+        "beam"
+      ],
+      "joists": [
+        "joist"
+      ],
+      "pillar": [
+        "pillars",
+        "column",
+        "columns"
+      ],
+      "chimney": [
+        "chimneys"
+      ]
+    }
+  },
+  {
+    "id": "panel-cosmetic",
+    "difficulty": 5,
+    "category": "Cosmetic",
+    "prompt": "Name a cosmetic or make-up product.",
+    "counts": {
+      "blusher": 8,
+      "body cream": 1,
+      "bronzer": 4,
+      "concealer": 5,
+      "conditioner": 2,
+      "contour": 3,
+      "cream": 2,
+      "deodorants": 1,
+      "eye cream": 1,
+      "eye glitter": 1,
+      "eyebrow pencil": 5,
+      "eyeliner": 10,
+      "eyeshadow": 9,
+      "fake eyelashes": 1,
+      "fake nails": 1,
+      "fake tan": 2,
+      "foundation": 9,
+      "hair cream": 1,
+      "hair dye": 1,
+      "hairspray": 1,
+      "highlighter": 3,
+      "lip gloss": 6,
+      "lip liner": 5,
+      "lipstick": 12,
+      "mascara": 9,
+      "moisturiser": 1,
+      "nail varnish": 6,
+      "perfume": 2,
+      "powder": 4,
+      "powder foundation": 1,
+      "primer": 2,
+      "setting powder": 1,
+      "setting spray": 1,
+      "shampoo": 2,
+      "shower gel": 1,
+      "soap": 1
+    },
+    "aliases": {
+      "eyeliner": [
+        "eye liner"
+      ],
+      "eyeshadow": [
+        "eye shadow"
+      ],
+      "blusher": [
+        "blush"
+      ],
+      "nail varnish": [
+        "nail polish"
+      ],
+      "lip gloss": [
+        "lipgloss"
+      ],
+      "fake eyelashes": [
+        "false eyelashes",
+        "false lashes"
+      ],
+      "moisturiser": [
+        "moisturizer"
+      ],
+      "deodorants": [
+        "deodorant"
+      ],
+      "fake tan": [
+        "self tan",
+        "tanning lotion"
+      ]
+    }
+  },
+  {
+    "id": "panel-social-gathering",
+    "difficulty": 5,
+    "category": "Social Gathering",
+    "prompt": "Name a kind of social gathering.",
+    "counts": {
+      "anniversary": 1,
+      "ball": 1,
+      "birthday": 3,
+      "birthday party": 3,
+      "board games": 1,
+      "book club": 1,
+      "celebration": 1,
+      "christenings": 1,
+      "christmas": 2,
+      "christmas party": 1,
+      "concert": 1,
+      "dance": 2,
+      "dinner": 2,
+      "dinner parties": 1,
+      "disco": 1,
+      "easter": 1,
+      "engagement party": 1,
+      "family reunions": 1,
+      "film viewing": 1,
+      "gathering": 1,
+      "get together": 1,
+      "going to the cinema": 1,
+      "graduations": 1,
+      "housewarming": 1,
+      "lunch": 1,
+      "marriage": 1,
+      "meal out": 1,
+      "meals": 2,
+      "meet and greet": 1,
+      "meeting": 2,
+      "meeting for coffee": 1,
+      "new year": 1,
+      "night in": 1,
+      "party": 14,
+      "prom": 1,
+      "proms": 1,
+      "retirement parties": 1,
+      "reunion": 1,
+      "social": 1,
+      "soiree": 2,
+      "sports clubs": 1,
+      "sports games": 1,
+      "study group": 1,
+      "wedding": 6
+    },
+    "aliases": {
+      "party": [
+        "parties"
+      ],
+      "wedding": [
+        "weddings"
+      ],
+      "dinner parties": [
+        "dinner party"
+      ],
+      "family reunions": [
+        "family reunion"
+      ],
+      "christenings": [
+        "christening"
+      ],
+      "graduations": [
+        "graduation"
+      ],
+      "retirement parties": [
+        "retirement party"
+      ],
+      "housewarming": [
+        "house warming",
+        "housewarming party"
+      ],
+      "concert": [
+        "gig"
+      ]
+    }
+  },
+  {
+    "id": "panel-building",
+    "difficulty": 5,
+    "category": "Building",
+    "prompt": "Name a kind of building.",
+    "counts": {
+      "airport": 1,
+      "apartment": 4,
+      "apartment block": 2,
+      "arena": 1,
+      "art gallery": 1,
+      "barn": 1,
+      "big ben": 1,
+      "buckingham palace": 1,
+      "bungalow": 6,
+      "bus depot": 1,
+      "bus station": 2,
+      "cabin": 1,
+      "cafe": 1,
+      "castle": 3,
+      "cathedral": 3,
+      "chalet": 2,
+      "chrysler building": 1,
+      "church": 7,
+      "cinema": 2,
+      "college": 1,
+      "community centres": 1,
+      "cottage": 2,
+      "department stores": 1,
+      "detached": 4,
+      "empire state building": 1,
+      "factory": 2,
+      "fire station": 1,
+      "flats": 12,
+      "garage": 1,
+      "gym": 1,
+      "hall": 1,
+      "homestead": 1,
+      "hospital": 5,
+      "hotels": 1,
+      "house": 14,
+      "ice rinks": 1,
+      "igloo": 1,
+      "library": 2,
+      "lodge": 1,
+      "mall": 1,
+      "mansion": 2,
+      "mosque": 3,
+      "museum": 3,
+      "nursery": 1,
+      "office flats": 1,
+      "offices": 9,
+      "palace": 1,
+      "police station": 1,
+      "post office": 2,
+      "prison": 1,
+      "pub": 1,
+      "public building": 1,
+      "residential building": 1,
+      "restaurant": 2,
+      "school": 7,
+      "semi-detached": 4,
+      "shed": 5,
+      "shop": 6,
+      "skyscraper": 4,
+      "sports centre": 1,
+      "storage container unit": 1,
+      "supermarket": 1,
+      "synagogue": 2,
+      "temple": 1,
+      "terrace": 4,
+      "theatre": 1,
+      "tower": 2,
+      "town hall": 1,
+      "train station": 3,
+      "university": 2,
+      "villa": 1,
+      "warehouses": 1,
+      "workplace": 1
+    },
+    "aliases": {
+      "house": [
+        "houses"
+      ],
+      "flats": [
+        "flat",
+        "block of flats"
+      ],
+      "bungalow": [
+        "bungalows"
+      ],
+      "offices": [
+        "office",
+        "office block"
+      ],
+      "skyscraper": [
+        "skyscrapers"
+      ],
+      "church": [
+        "churches"
+      ],
+      "school": [
+        "schools"
+      ],
+      "hospital": [
+        "hospitals"
+      ],
+      "shop": [
+        "shops"
+      ],
+      "shed": [
+        "sheds"
+      ],
+      "castle": [
+        "castles"
+      ],
+      "museum": [
+        "museums"
+      ],
+      "semi-detached": [
+        "semi detached house",
+        "semi"
+      ],
+      "detached": [
+        "detached house"
+      ],
+      "terrace": [
+        "terraced house",
+        "terraced"
+      ],
+      "warehouses": [
+        "warehouse"
+      ],
+      "hotels": [
+        "hotel"
+      ],
+      "train station": [
+        "railway station"
+      ]
+    }
+  },
+  {
+    "id": "panel-kitchen-appliance",
+    "difficulty": 5,
+    "category": "Kitchen Appliance",
+    "prompt": "Name a kitchen appliance.",
+    "counts": {
+      "blender": 7,
+      "bread maker": 2,
+      "coffee brewer": 1,
+      "coffee machine": 1,
+      "cupcake maker": 1,
+      "dishwasher": 4,
+      "dryer": 1,
+      "electric whisk": 1,
+      "extractor": 1,
+      "fan": 1,
+      "food processor": 3,
+      "freezer": 5,
+      "fridge": 8,
+      "grill": 4,
+      "grinder": 1,
+      "hand blender": 1,
+      "hob": 7,
+      "induction": 1,
+      "kettle": 13,
+      "liquidiser": 1,
+      "microwave": 14,
+      "mixer": 3,
+      "oven": 15,
+      "pasteuriser": 1,
+      "rice cooker": 1,
+      "sandwich maker": 3,
+      "slow cooker": 1,
+      "smoothie maker": 3,
+      "spiraliser": 1,
+      "stove": 3,
+      "toaster": 12,
+      "toastie maker": 2,
+      "washing machine": 2,
+      "weighing scales": 2
+    },
+    "aliases": {
+      "fridge": [
+        "refrigerator"
+      ],
+      "microwave": [
+        "microwave oven"
+      ],
+      "slow cooker": [
+        "crockpot",
+        "crock pot"
+      ],
+      "extractor": [
+        "extractor fan",
+        "cooker hood"
+      ],
+      "electric whisk": [
+        "hand mixer"
+      ],
+      "coffee machine": [
+        "coffee maker"
+      ]
+    }
+  },
+  {
+    "id": "panel-profession",
+    "difficulty": 5,
+    "category": "Profession",
+    "prompt": "Name a profession or job.",
+    "counts": {
+      "accountant": 1,
+      "actor": 2,
+      "actress": 2,
+      "air hostess": 1,
+      "ambulance crew": 1,
+      "analyst": 1,
+      "architect": 1,
+      "artist": 1,
+      "author": 1,
+      "babysitter": 2,
+      "baker": 2,
+      "banker": 1,
+      "barber": 1,
+      "bin man": 1,
+      "bookkeeper": 1,
+      "builder": 4,
+      "bus driver": 3,
+      "business analyst": 1,
+      "business owner": 1,
+      "businessman": 2,
+      "butcher": 1,
+      "cake decorator": 1,
+      "car mechanic": 1,
+      "carpenter": 2,
+      "cashier": 2,
+      "caterer": 1,
+      "ceo": 2,
+      "charity worker": 1,
+      "chef": 6,
+      "cleaner": 2,
+      "clinical psychologist": 1,
+      "clinician": 1,
+      "computer programmer": 1,
+      "counsellor": 1,
+      "customer assistant": 1,
+      "dancer": 2,
+      "data analyst": 1,
+      "dentist": 3,
+      "detective": 1,
+      "director": 1,
+      "dishwasher": 1,
+      "doctor": 16,
+      "document writer": 1,
+      "driver": 2,
+      "electrician": 1,
+      "engineer": 2,
+      "farmer": 1,
+      "firefighter": 7,
+      "forklift truck driver": 1,
+      "hairdresser": 2,
+      "hospitality worker": 1,
+      "it professional": 1,
+      "journalist": 1,
+      "landlord": 1,
+      "lawyer": 9,
+      "lecturer": 9,
+      "librarian": 2,
+      "manager": 6,
+      "mathematician": 1,
+      "midwife": 1,
+      "museum curator": 1,
+      "musician": 1,
+      "nurse": 13,
+      "occupational therapist": 1,
+      "office worker": 1,
+      "painter": 1,
+      "paramedic": 2,
+      "park manager": 1,
+      "park ranger": 1,
+      "physio": 2,
+      "pilot": 1,
+      "plumber": 2,
+      "policeman": 7,
+      "politician": 2,
+      "presenter": 1,
+      "professor": 4,
+      "project manager": 1,
+      "psychiatrist": 1,
+      "psychologist": 6,
+      "psychotherapist": 1,
+      "receptionist": 3,
+      "researcher": 1,
+      "restaurant manager": 1,
+      "scientist": 2,
+      "secretary": 3,
+      "security personnel": 1,
+      "shoemaker": 1,
+      "shop assistant": 4,
+      "shop manager": 1,
+      "singer": 2,
+      "soldier": 2,
+      "solicitor": 2,
+      "statistician": 1,
+      "surgeon": 1,
+      "tailor": 1,
+      "taxi driver": 1,
+      "teacher": 16,
+      "technician": 2,
+      "therapist": 1,
+      "traffic warden": 1,
+      "truck driver": 1,
+      "vet": 1,
+      "waitress": 7,
+      "writer": 2,
+      "zookeeper": 1
+    },
+    "aliases": {
+      "firefighter": [
+        "fireman",
+        "firewoman"
+      ],
+      "policeman": [
+        "police officer",
+        "policewoman"
+      ],
+      "waitress": [
+        "waiter"
+      ],
+      "chef": [
+        "cook"
+      ],
+      "air hostess": [
+        "flight attendant",
+        "cabin crew"
+      ],
+      "bin man": [
+        "refuse collector",
+        "binman"
+      ],
+      "physio": [
+        "physiotherapist"
+      ]
+    }
+  },
+  {
+    "id": "panel-reading-material",
+    "difficulty": 5,
+    "category": "Reading Material",
+    "prompt": "Name something people read.",
+    "counts": {
+      "article": 11,
+      "blog": 4,
+      "book": 19,
+      "comic": 2,
+      "cookery book": 1,
+      "cycling book": 1,
+      "diary": 3,
+      "electronic book": 1,
+      "electronic books": 1,
+      "email": 2,
+      "encyclopaedias": 1,
+      "fiction": 1,
+      "flyer": 2,
+      "handout": 1,
+      "instructions": 1,
+      "internet article": 2,
+      "journal": 10,
+      "journal article": 4,
+      "leaflets": 3,
+      "letter": 2,
+      "magazine": 14,
+      "manuscript": 1,
+      "news article": 1,
+      "newspaper": 14,
+      "non-fiction": 1,
+      "notes": 1,
+      "novel": 4,
+      "online articles": 1,
+      "pamphlet": 5,
+      "poetry": 2,
+      "poster": 3,
+      "report": 1,
+      "review": 1,
+      "revision material": 1,
+      "script": 3,
+      "story": 2,
+      "textbook": 4,
+      "transcript": 2,
+      "tv magazine": 1,
+      "website": 5
+    },
+    "aliases": {
+      "book": [
+        "books"
+      ],
+      "magazine": [
+        "magazines"
+      ],
+      "newspaper": [
+        "newspapers"
+      ],
+      "article": [
+        "articles"
+      ],
+      "journal": [
+        "journals"
+      ],
+      "blog": [
+        "blogs"
+      ],
+      "website": [
+        "websites"
+      ],
+      "novel": [
+        "novels"
+      ],
+      "pamphlet": [
+        "pamphlets"
+      ],
+      "leaflets": [
+        "leaflet"
+      ],
+      "comic": [
+        "comics",
+        "comic book"
+      ],
+      "textbook": [
+        "textbooks"
+      ],
+      "diary": [
+        "diaries"
+      ],
+      "encyclopaedias": [
+        "encyclopaedia",
+        "encyclopedia"
+      ],
+      "poster": [
+        "posters"
+      ],
+      "script": [
+        "scripts"
+      ],
+      "letter": [
+        "letters"
+      ],
+      "email": [
+        "emails",
+        "e-mail"
+      ]
+    }
   }
 ]

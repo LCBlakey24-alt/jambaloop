@@ -75,6 +75,27 @@ export function hasSeenTriviaFact(seen, prompt) {
   return family ? family.keys.some(key => seen.has(key)) : seen.has(prompt) || seen.has(questionHistoryId(prompt));
 }
 
+// Histories arrive oldest first, as opaque browser IDs or raw prompts from
+// older live rooms. A recent rewording makes its whole reviewed fact recent.
+// Build the index once per draw; selection itself never records unasked cards.
+export function triviaHistoryRank(seen = new Set()) {
+  const positions = new Map(Array.from(seen, (key, index) => [key, index]));
+  return prompt => {
+    const keys = byPrompt.get(prompt)?.keys ?? [prompt, questionHistoryId(prompt)];
+    return Math.max(-1, ...keys.map(key => positions.get(key) ?? -1));
+  };
+}
+
+// Call only when a question is issued, not when preparing a deck. Keep the
+// existing canonical ID and consolidate aliases so replay moves it to the end.
+export function rememberTriviaFact(seen, prompt) {
+  const keys = byPrompt.get(prompt)?.keys ?? [prompt, questionHistoryId(prompt)];
+  for (const key of keys) seen.delete(key);
+  const id = triviaFactId(prompt);
+  seen.add(id);
+  return id;
+}
+
 export function reviewedChessSourceFor(prompt) {
   return byPrompt.get(prompt)?.source === chessSource ? chessSource : undefined;
 }

@@ -1,7 +1,7 @@
 // Server-only question bank. Active questions are projected by grid-gambit.js.
 import { randomInt } from 'node:crypto';
 import { categories } from './public/game-config.js';
-import { hasSeenTriviaFact, triviaFactId } from './related-trivia-facts.js';
+import { triviaHistoryRank, triviaFactId } from './related-trivia-facts.js';
 import { levelled } from './questions.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
@@ -122,8 +122,10 @@ function assign(cells, freshOnly) {
 export function makeGridBoard(seen = new Set(), {includeChristmas = false} = {}) {
   // Resolve legacy phone hashes and raw room history once per board, before
   // comparing candidates or ranking genres. Corrected stems keep both keys.
-  const played = seen.size ? new Set(gridQuestionCatalogue.filter(row =>
-    hasSeenTriviaFact(seen, row.prompt) || (row.replaces && hasSeenTriviaFact(seen, row.replaces)))) : new Set();
+  const historyRank = triviaHistoryRank(seen);
+  const recency = new Map(gridQuestionCatalogue.map(row => [row,
+    Math.max(historyRank(row.prompt), row.replaces ? historyRank(row.replaces) : -1)]));
+  const played = new Set(gridQuestionCatalogue.filter(row => recency.get(row) >= 0));
   const usedAnswers = new Set(Array.from(played, row => answerKey(row.answer)));
   const genre = id => ['sports', 'football', 'nba', 'nfl', 'nhl', 'f1', 'olympics'].includes(id) ? 'sports'
     : ['entertainment', 'disney', 'superheroes'].includes(id) ? 'screen' : id;
@@ -138,11 +140,12 @@ export function makeGridBoard(seen = new Set(), {includeChristmas = false} = {})
   const selected = shuffle([...groups.values()]).sort((a, b) => b.freshLevels - a.freshLevels).slice(0, 6).map(item => item.topic);
   if (selected.length !== 6) throw new Error('Grid Gambit needs six complete topics.');
   const cells = selected.flatMap(topic => topic.tiers.map(tier => {
-    // A previously used answer is a softer penalty than a previously asked
-    // question. Different facts can legitimately have the same answer.
-    const rank = row => Number(played.has(row)) * 4 + Number(usedAnswers.has(answerKey(row.answer))) * 2 +
+    // Unseen facts lead; exhausted tiers prefer their oldest eligible fact.
+    // Answer reuse and source review remain tie-breakers, while the assignment
+    // below still enforces a different answer for every square on the board.
+    const rank = row => Number(usedAnswers.has(answerKey(row.answer))) * 2 +
       Number(row.reviewStatus !== 'source-reviewed');
-    const rows = shuffle(tier).sort((a, b) => rank(a) - rank(b));
+    const rows = shuffle(tier).sort((a, b) => recency.get(a) - recency.get(b) || rank(a) - rank(b));
     return {rows, fresh: rows.filter(row => !played.has(row))};
   }));
   const picks = assign(cells, true) ?? assign(cells, false);

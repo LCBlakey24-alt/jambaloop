@@ -81,7 +81,7 @@ main[data-role=phone] .leaderboard{padding-top:12px;padding-bottom:12px}
   main[data-role=phone][data-phase=lobby] .leaderboard{display:none}
 }
 @media(max-height:625px) and (orientation:landscape){
-  main{padding:5px 18px}header{margin:0}header img{width:93px}header a{min-height:33px}
+  main{padding:5px 18px}header{margin:0}header img{width:93px}header a{min-height:44px}
   .room-heading h1{font-size:1.95rem}.intro{min-height:0;padding:18px}.intro h1{font-size:3.4rem}
   .entry-controls section,.entry-controls form,.panel{padding:8px 12px}.entry-controls label{margin:.22em 0}
   main[data-role=phone] .room-grid{grid-template-columns:1.2fr 1fr;max-width:none}#rankings li{min-height:30px}
@@ -94,7 +94,7 @@ main[data-role=phone] #phone-lane{padding:clamp(10px,1.7vw,22px)}
 main[data-role=phone] .track-heading{top:5px}
 main[data-role=phone] #world,main[data-role=phone] #flat-course{top:29px}
 @media(max-height:660px) and (orientation:portrait){
-  main[data-role=phone] header{margin-bottom:3px}main[data-role=phone] header a{min-height:33px}
+  main[data-role=phone] header{margin-bottom:3px}main[data-role=phone] header a{min-height:44px}
   main[data-role=phone] #circuit{min-height:24svh}
   .progress-line{margin:.45em 0}#hazard{margin:.2em 0 .5em}
 }

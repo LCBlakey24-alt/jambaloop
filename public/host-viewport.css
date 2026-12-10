@@ -440,3 +440,33 @@
   body.playing .game.host-screen[data-phase="finished"] .results > p.status { font-size: clamp(16px, 2.3dvh, 20px); margin-block: .3em; }
   body.playing .game.host-screen[data-phase="finished"] .results > .review-details { margin-block: .4em 0; }
 }
+
+/* The host's finale, 10 December 2026.
+   "Review N questions" was a 22-26px strip (the phones' is 44px), and with a long winner's name or Board Race's team
+   cards the review box was partly or wholly below the bottom of the results panel. The strip is now a full-size
+   control, an opened review scrolls inside itself, and question-fit.js steps the panel down until it fits: the
+   headline first, then the tie-break note, then the winner banner (the headline already names the winner). */
+.game.host-screen[data-phase="finished"] .results > .review-details { flex: none; }
+.game.host-screen[data-phase="finished"] .results > .review-details > summary { min-height: max(44px, 4.6dvh); display: flex; align-items: center; gap: .5em; list-style: none; }
+.game.host-screen[data-phase="finished"] .results > .review-details > summary::-webkit-details-marker { display: none; }
+.game.host-screen[data-phase="finished"] .results > .review-details > summary::before { content: '▸'; flex: none; }
+.game.host-screen[data-phase="finished"] .results > .review-details[open] > summary::before { content: '▾'; }
+.game.host-screen[data-phase="finished"] .results > .review-details[open] > .review-list { max-height: 36dvh; overflow: auto; scrollbar-width: thin; }
+@media (min-width: 900px) {
+  .game.host-screen[data-phase="finished"] .results > .review-details { padding-block: 0; }
+  .game.host-screen[data-phase="finished"] .results > .review-details[open] { padding-bottom: 11px; }
+  .game.host-screen[data-phase="finished"] .results[data-fit="1"] > h1 { zoom: .88; }
+  .game.host-screen[data-phase="finished"] .results[data-fit="2"] > h1 { zoom: .78; }
+  .game.host-screen[data-phase="finished"] .results[data-fit="3"] > h1 { zoom: .7; }
+  .game.host-screen[data-phase="finished"] .results:is([data-fit="4"], [data-fit="5"], [data-fit="6"]) > h1 { zoom: .62; }
+  .game.host-screen[data-phase="finished"] .results:is([data-fit="5"], [data-fit="6"]) > p.status { display: none; }
+  .game.host-screen[data-phase="finished"] .results[data-fit="6"] > .results-winner-banner { display: none; }
+  /* Board Race (and every team game): the headline names the winning team, the list beside it ranks people by their
+     own points. The list says so, so the two orderings read as deliberate. */
+  .game.host-screen[data-phase="finished"] .results > h2.ranking-label {
+    position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+    grid-column: 2; grid-row: 1; align-self: end; margin: 0 0 .25em;
+    font: 800 clamp(16px, 2.3dvh, 26px)/1.2 var(--body), sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted, #c9c0cc);
+  }
+  .game.host-screen[data-phase="finished"] .results:has(> h2.ranking-label) > .ranking { grid-row: 2 / span 11; }
+}

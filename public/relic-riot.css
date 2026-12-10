@@ -25,8 +25,8 @@
 .rr-arena {flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(8px,1.4vh,18px);padding:clamp(8px,1.4vh,18px) clamp(12px,1.6vw,28px)}
 .rr-row {display:grid;grid-template-columns:repeat(var(--rr-cols),minmax(0,1fr));gap:clamp(6px,.8vw,14px);justify-content:center}
 .rr-arena[data-seat-count="2"] .rr-row,.rr-arena[data-seat-count="3"] .rr-row,.rr-arena[data-seat-count="4"] .rr-row {grid-template-columns:repeat(var(--rr-cols),minmax(0,30vw))}
-.rr-seat {position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art name" "art stats" "track track" "tag tag";align-items:center;gap:3px 9px;padding:clamp(6px,1vh,12px) clamp(7px,.8vw,13px);border-radius:14px;background:var(--rr-panel);border:2px solid var(--rr-line);min-width:0}
-.rr-seat .rr-portrait {grid-area:art;width:clamp(40px,6.4vh,72px);height:clamp(40px,6.4vh,72px)}
+.rr-seat {position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"art name deltas" "art stats stats" "track track track" "tag tag tag";align-items:center;gap:3px 0;padding:clamp(6px,1vh,12px) clamp(7px,.8vw,13px);border-radius:14px;background:var(--rr-panel);border:2px solid var(--rr-line);min-width:0}
+.rr-seat .rr-portrait {grid-area:art;margin-right:9px;width:clamp(40px,6.4vh,72px);height:clamp(40px,6.4vh,72px)}
 .rr-seat-name {grid-area:name;min-width:0}
 .rr-seat-name h2 {font-size:clamp(14px,2.3vh,26px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr-seat-name p {font-size:clamp(10px,1.6vh,16px);color:var(--rr-colour);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -41,7 +41,9 @@
 .rr-seat.is-active {border-color:var(--rr-gold);background:#3a3044;box-shadow:0 0 0 3px #eecb8555}
 .rr-seat.is-active .rr-seat-tag {color:var(--rr-gold)}
 .rr-seat.is-out {opacity:.48}.rr-seat.is-out .rr-health-track i {width:0!important}
-.rr-deltas {position:absolute;top:-9px;right:6px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:90%}
+/* The latest play's chips have their own column beside the name (only while there are chips), so they never sit over
+   a name shortened with an ellipsis. Two chips stack rather than squeeze the name. */
+.rr-deltas {grid-area:deltas;align-self:start;margin-left:6px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 .rr-delta {padding:2px 8px;border-radius:999px;font-size:clamp(11px,1.9vh,20px);font-weight:900;line-height:1.2;color:var(--rr-ink);white-space:nowrap}
 .rr-delta-hit {background:var(--rr-hit)}.rr-delta-block {background:var(--rr-shield)}.rr-delta-good {background:var(--rr-good)}
 .rr-centre {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.5fr);align-items:center;gap:clamp(12px,2vw,36px);min-height:0;padding:0 clamp(4px,1vw,18px)}
@@ -56,7 +58,8 @@
 .rr-story-now {font-size:clamp(17px,3.3vh,40px);font-weight:800;line-height:1.18}
 .rr-story-then {font-size:clamp(11px,1.75vh,20px);color:#b9b0a2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr-rule {font-size:clamp(11px,1.7vh,19px);color:var(--rr-gold);margin-top:4px!important}
-.rr-arena[data-seat-count="9"] .rr-seat,.rr-arena[data-seat-count="10"] .rr-seat,.rr-arena[data-seat-count="11"] .rr-seat,.rr-arena[data-seat-count="12"] .rr-seat {grid-template-areas:"art name" "stats stats" "track track" "tag tag";gap:2px 6px}
+.rr-arena[data-seat-count="9"] .rr-seat,.rr-arena[data-seat-count="10"] .rr-seat,.rr-arena[data-seat-count="11"] .rr-seat,.rr-arena[data-seat-count="12"] .rr-seat {grid-template-areas:"art name deltas" "stats stats stats" "track track track" "tag tag tag";gap:2px 0}
+.rr-arena[data-seat-count="9"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="10"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="11"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="12"] .rr-seat .rr-portrait {margin-right:6px}
 .rr-arena[data-seat-count="9"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="10"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="11"] .rr-seat .rr-portrait,.rr-arena[data-seat-count="12"] .rr-seat .rr-portrait {width:clamp(30px,5vh,56px);height:clamp(30px,5vh,56px)}
 
 /* Pick phase */

@@ -85,7 +85,8 @@ test('phone-only CSS: the launcher hides behind the phone home, the site header 
   assert.ok(block.length > 100, 'the phone home block is appended to phone-simple.css');
   // Everything is scoped to the phone layout, except keeping the phone home hidden everywhere else.
   for (const rule of block.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(text => text.trim()).filter(Boolean)) {
-    const selector = rule.split('{')[0].trim();
+    // A rule inside a media query (the sideways layout, 10 December 2026) is checked by its own selector.
+    const selector = rule.split('{').slice(-2)[0].trim();
     if (selector === '.phone-home') continue;
     for (const part of selector.split(/,(?![^(]*\))/)) assert.match(part.trim(), /^html\.mobile-deck /, `${part.trim()} is phone-only`);
   }

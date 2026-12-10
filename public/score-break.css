@@ -170,7 +170,8 @@
 .mobile-deck .score-break-player { gap: 4px; }
 .mobile-deck .score-break-player .player-avatar { width: 20px; height: 20px; flex-basis: 20px; font-size: .67rem; }
 .mobile-deck .score-break-player strong { font-size: .79rem; }
-.mobile-deck .score-break-player small { font-size: .64rem; }
+/* "Space 5 · 0 pts before" is read, not glanced at: the 11px phone floor (10 December 2026: it was 10.2px). */
+.mobile-deck .score-break-player small { font-size: .6875rem; }
 .mobile-deck .score-break-total { font-size: .79rem; }
 .mobile-deck .score-break-move { font-size: .65rem; padding: 2px; }
 .mobile-deck .score-break-foot { min-height: 0; margin-top: 5px; }

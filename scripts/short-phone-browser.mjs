@@ -77,6 +77,11 @@ try {
             }
           }
         }
+        // The order question's up/down arrows keep the 44px thumb floor (10 December 2026: they were 42x40).
+        for (const arrow of document.querySelectorAll('.order-actions button')) {
+          const box = arrow.getBoundingClientRect();
+          if (box.width < 43.5 || box.height < 43.5) { problems.push('small arrow ' + Math.round(box.width) + 'x' + Math.round(box.height)); break; }
+        }
         const captain = document.querySelector('.question-panel .captain-next');
         const team = document.querySelector('.question-panel .your-team');
         let teamLines = 0;

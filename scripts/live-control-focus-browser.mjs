@@ -9,7 +9,7 @@ const browser=await chromium.launch({
 });
 after(()=>browser.close());
 
-async function roomView(t, mode, hostView) {
+async function roomView(t, mode, hostView, settings = {}) {
   const context=await browser.newContext({viewport:hostView ? {width:1280,height:720} : {width:390,height:844},reducedMotion:'reduce'});
   const connections = new AbortController();
   t.after(async () => {
@@ -21,7 +21,7 @@ async function roomView(t, mode, hostView) {
     assert.ok(reply.ok(), 'Room request failed with '+reply.status());
     return reply.status()===204 ? undefined : reply.json();
   }
-  const {code,host}=await post('',null,{mode,count:3,seconds:0,category:'mixed',format:'choice',playStyle:'individual',rareScoring:'room'});
+  const {code,host}=await post('',null,{mode,count:3,seconds:0,category:'mixed',format:'choice',playStyle:'individual',rareScoring:'room',...settings});
   const path='/'+code;
   const players=[];
   for(const name of ['Lee','Cam','Ash']){
@@ -53,6 +53,44 @@ test('a second ballot leaves keyboard focus on the same unlocked choice', async 
   await page.locator('[data-action="top-guess"][data-option="2"]').waitFor();
   assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.action),'top-guess','a new phase needs a fresh choice');
 });
+
+test('More or Less keeps an unlocked answer focused when another phone votes', async t => {
+  const {page, players, party} = await roomView(t, 'moreless', false);
+  const pick=page.locator('[data-action="moreless-vote"][data-option="1"]');
+  await pick.focus();
+  const old=await pick.elementHandle();
+  await party(players[1],{action:'vote',option:0});
+  await page.waitForFunction(button=>!button.isConnected,old);
+  assert.equal(await pick.evaluate(button=>button===document.activeElement),true);
+  await page.keyboard.press('Enter');
+  await page.getByText('Answer locked. Watch the TV.',{exact:true}).waitFor();
+  await party(players[2],{action:'vote',option:1});
+  await page.locator('.game[data-phase="moreless-reveal"]').waitFor();
+  assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.action),'moreless-vote',
+    'the completed ballot must not leave a stale choice focused');
+});
+
+for (const action of ['advance','clock','tv-focus']) {
+  test('TV '+action+' stays focused during a live answer update', async t => {
+    const {page, players, party} = await roomView(t, 'topanswers', true, {phaseTimers:{poll:60}});
+    const control=page.locator('button[data-action="'+action+'"]:visible');
+    await control.focus();
+    const old=await control.elementHandle();
+    await party(players[1],{action:'poll',option:1});
+    await page.waitForFunction(button=>!button.isConnected,old);
+    assert.equal(await control.evaluate(button=>button===document.activeElement),true);
+    await page.keyboard.press('Enter');
+    if (action === 'advance') {
+      await page.locator('.game[data-phase="top-guess"]').waitFor();
+      assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.action),'advance',
+        'a new phase must not automatically focus its different advance action');
+    } else if (action === 'clock') {
+      await page.locator('.game[data-paused="true"]').waitFor();
+    } else {
+      await page.locator('.game.tv-focus').waitFor();
+    }
+  });
+}
 
 test('an unfinished host match survives another review and yields to a newer decision on its own row', async t => {
   const {page, players, host, party} = await roomView(t, 'rare', true);

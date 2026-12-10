@@ -1,5 +1,6 @@
 // These shows keep the same option order for the whole phase.
-const ballotModes = new Set(['brain', 'topanswers', 'debate', 'spotlight']);
+const ballotModes = new Set(['brain', 'topanswers', 'debate', 'spotlight', 'moreless']);
+const hostActions = new Set(['advance', 'clock', 'tv-focus']);
 
 function decisionFor(select) {
   return select.closest('.rare-review-row')?.querySelector('button[aria-pressed="true"]')?.dataset.action;
@@ -19,7 +20,12 @@ export function captureLiveControls(app, state, host) {
     const option = CSS.escape(focused.dataset.option);
     return { selector: 'button[data-action="' + action + '"][data-option="' + option + '"]:enabled' };
   }
-  if (!host || state.phase !== 'rare-review') return;
+  // Answer counts can redraw the TV without changing its phase. A remote's
+  // highlighted control must remain selected so the next Enter still works.
+  const hostSelector = host && app.contains(focused) && focused.matches('button[data-action]:enabled') &&
+    hostActions.has(focused.dataset.action)
+    ? 'button[data-action="' + CSS.escape(focused.dataset.action) + '"]:enabled:not([hidden])' : undefined;
+  if (!host || state.phase !== 'rare-review') return hostSelector && { selector: hostSelector };
 
   const drafts = new Map();
   for (const select of app.querySelectorAll('select[data-review-select]')) {
@@ -28,7 +34,7 @@ export function captureLiveControls(app, state, host) {
       drafts.set(select.dataset.reviewSelect, { value: select.value, saved, decision: decisionFor(select) });
     }
   }
-  let selector;
+  let selector = hostSelector;
   if (app.contains(focused) && focused.matches('select[data-review-select]')) {
     selector = 'select[data-review-select="' + CSS.escape(focused.dataset.reviewSelect) + '"]';
   } else if (app.contains(focused) && focused.matches('button[data-review-token][data-action]')) {

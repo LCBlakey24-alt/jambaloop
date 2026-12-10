@@ -67,3 +67,31 @@
 @media (pointer: coarse), (max-width: 700px) {
   .sketch-tools .button.small { min-height: 44px; min-width: 44px; }
 }
+
+/* Keep the artist's full tool tray close to the canvas, with 44px targets. */
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools{gap:4px}
+@media (max-width:359px){
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-artist-tools{padding:6px;gap:5px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools{gap:3px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools .button{padding-inline:6px;font-size:11px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-secret strong{font-size:19px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-hint{font-size:11px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-head{gap:8px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-head h1{font-size:20px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-head p{font-size:11px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px 10px;align-items:start;align-content:start}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head{grid-column:1;grid-row:1;gap:5px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head h1{font-size:18px;margin:0}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head p{font-size:11px;margin:2px 0}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:10px;letter-spacing:.06em}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-frame{grid-column:1;grid-row:2;max-height:40dvh;width:100%;height:auto;aspect-ratio:1000/680}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-artist-tools{grid-column:2;grid-row:1/span 3;padding:6px;gap:5px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-secret{font-size:12px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-secret strong{font-size:18px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-hint{font-size:11px;line-height:1.15}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-tools{gap:3px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-tools .button{padding-inline:6px;font-size:11px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-actions{grid-column:1;grid-row:3}
+}

@@ -127,6 +127,8 @@ on:
       - 'debate.js'
       - 'rare-panel-data.json'
       - 'scripts/game-night-browser.mjs'
+      - 'scripts/games-night-rehearsal-browser.mjs'
+      - 'scripts/games-recovery-simulation.mjs'
       - 'scripts/player-live-browser.mjs'
       - 'scripts/quiz-race-error-browser.mjs'
       - 'public/player-live.css'
@@ -138,6 +140,7 @@ on:
       - 'bloodmoon*.js'
       - 'public/bloodmoon*'
       - 'scripts/sketch-browser.mjs'
+      - 'scripts/sketch-phone-browser.mjs'
       - 'public/sketch-*'
       - 'sketch-*'
       - 'test/sketch-sprint.test.js'
@@ -328,6 +331,39 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: multiplayer-${{ matrix.group }}
+          path: browser-screenshots/
+          if-no-files-found: ignore
+
+  games-night-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install application and browser runner
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Rehearse full games, reconnects and a shared games night
+        env:
+          SITE: http://127.0.0.1:32000
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          PORT=32000 node server.js > /tmp/jambaloop-rehearsal.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
+          node scripts/games-recovery-simulation.mjs
+          node scripts/games-night-rehearsal-browser.mjs
+          node scripts/sketch-phone-browser.mjs
+      - name: Upload rehearsal screen captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-night-rehearsal
           path: browser-screenshots/
           if-no-files-found: ignore
 

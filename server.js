@@ -2582,7 +2582,17 @@ if (sealKey) {
   });
 }
 
-const server = app.listen(port, '0.0.0.0', () => console.log(`Quiz Club listening on http://localhost:${server.address().port}`));
+const server = app.listen(port, '0.0.0.0', error => {
+  // Express 5 also invokes this callback when binding fails. There is no
+  // address in that case, so report the actual cause instead of masking it
+  // with a TypeError or claiming that the service is ready.
+  if (error) {
+    console.error('Jambaloop could not listen:', error.code || 'UNKNOWN');
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`Quiz Club listening on http://localhost:${server.address().port}`);
+});
 // Keep idle connections open longer than a proxy in front of the server (Render's) or a client reusing them.
 // Node's default is 5 seconds: a request sent on a connection just as the server closed it failed with
 // "socket hang up" (seen in CI), and behind a proxy the same race shows as an occasional 502.

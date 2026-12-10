@@ -18,7 +18,15 @@ function drawSegment(ctx,stroke){
 }
 export function paintSketchBoard(p){
  const canvas=document.querySelector('#sketch-board');if(!canvas||!p)return;
- if(active?.canvas===canvas)return;
+ if(active?.canvas===canvas){
+  // The same live node may have moved through a DOM refresh. Re-establish
+  // capture after attachment so a finger can keep drawing outside its edge.
+  try{if(!canvas.hasPointerCapture(active.pointer))canvas.setPointerCapture(active.pointer);}catch{}
+  return;
+ }
+ // A reveal, new artist or new game replaces the board. The previous held
+ // gesture must stop rather than writing through a detached zero-size canvas.
+ if(active){try{active.canvas.releasePointerCapture(active.pointer);}catch{}active=null;}
  const key=p.strokes.length+':'+(p.inkVersion??0);
  if(canvas.dataset.sketchKey===key)return;
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -32,18 +40,20 @@ function pointAt(canvas,e){
 }
 function pushSegment(item){
  // Sequential delivery preserves stroke order if mobile connection is slow.
- queue=queue.catch(()=>{}).then(()=>send({action:'stroke',colour:item.colour,weight:item.weight,points:item.points}))
+ queue=queue.catch(()=>{}).then(()=>item.canvas.isConnected&&item.canvas.matches('canvas[data-sketch-interactive="true"]')
+  ?send({action:'stroke',colour:item.colour,weight:item.weight,points:item.points}):undefined)
   .catch(error=>{const message=document.querySelector('#game-error');if(message)message.textContent='Drawing connection issue: '+error.message;});
 }
 function flush(){
  if(!active)return;
  const points=active.points;
- if(points.length>1){pushSegment({colour:active.colour,weight:active.weight,points:[...points]});active.points=[points.at(-1)];active.flushed=true;}
+ if(points.length>1){pushSegment({canvas:active.canvas,colour:active.colour,weight:active.weight,points:[...points]});active.points=[points.at(-1)];active.flushed=true;}
 }
 // Clearing is queued behind pending lines, never before an outstanding brush request.
 export function clearSketch(){
  if(active)flush();
- queue=queue.catch(()=>{}).then(()=>send({action:'clear'}));
+ const canvas=document.querySelector('canvas[data-sketch-interactive="true"]');
+ queue=queue.catch(()=>{}).then(()=>canvas?.isConnected?send({action:'clear'}):undefined);
  return queue;
 }
 export function connectSketchPainter(sender){

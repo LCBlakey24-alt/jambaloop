@@ -1,6 +1,6 @@
 import {randomInt} from 'node:crypto';
 import {makeQuestions, verifiedSourceFor} from './questions.js';
-import {questionHistoryId} from './public/question-history.js';
+import {rememberTriviaFact, triviaFactId} from './related-trivia-facts.js';
 import {wheelCategories} from './public/game-config.js';
 import {isConnected} from './room-presence.js';
 
@@ -71,8 +71,7 @@ function beginSpotlightQuestion(room,publish) {
   p.category=category;
   p.question=makeQuestions(category.id,1,room.seen,'choice',false,'standard',room.questionDifficulty)[0];
   if (!p.question) throw new Error('No question is available for this Spotlight Wheel topic.');
-  room.seen.add(p.question.prompt);
-  room.seen.add(questionHistoryId(p.question.prompt));
+  rememberTriviaFact(room.seen, p.question.prompt);
   room.phase='spotlight-expert';
   publish(room);
 }
@@ -169,7 +168,7 @@ export function publicSpotlight(room,key) {
   const reveal=['spotlight-reveal','finished'].includes(room.phase);
   const asking=['spotlight-expert','spotlight-answer','spotlight-reveal','finished'].includes(room.phase);
   const question=asking && p.question ? {
-    category:p.category.id,historyId:questionHistoryId(p.question.prompt),
+    category:p.category.id,historyId:triviaFactId(p.question.prompt),
     prompt:p.question.prompt,options:p.question.options,difficulty:p.question.difficulty,
     ...(reveal?{correct:p.question.correct,source:verifiedSourceFor(p.question.prompt)}:{}),
   }:undefined;

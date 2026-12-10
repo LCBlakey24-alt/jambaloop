@@ -11,6 +11,7 @@ import { randomInt } from 'node:crypto';
 import { connectedPlayers } from './room-presence.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { makeQuestions } from './questions.js';
+import { rememberTriviaFact, triviaFactId } from './related-trivia-facts.js';
 
 export const CATCH_UP_SECONDS = Math.max(5, Number(process.env.CATCH_UP_SECONDS) || 60);
 export const CATCH_UP_FREEZE_MS = 2500;
@@ -35,9 +36,9 @@ const active = party => chasing(party) ? 1 - runner(party) : runner(party);
 
 function nextQuestion(room) {
   const party = room.party;
-  if (!party.pool.length) party.pool = shuffle(makeQuestions(room.category ?? 'mixed', 400, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty));
+  if (!party.pool.length) party.pool = makeQuestions(room.category ?? 'mixed', 400, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
   party.question = party.pool.shift();
-  room.seen.add(party.question.prompt);
+  rememberTriviaFact(room.seen, party.question.prompt);
   party.step++;
 }
 
@@ -182,7 +183,7 @@ export function publicCatchUp(room, key) {
   const turn = active(party);
   const playing = room.phase === 'catch-leg';
   // The question goes to everyone, never with its answer key.
-  const question = playing && party.question ? { prompt: party.question.prompt, options: party.question.options, category: party.question.category, difficulty: party.question.difficulty } : undefined;
+  const question = playing && party.question ? { prompt: party.question.prompt, options: party.question.options, category: party.question.category, difficulty: party.question.difficulty, historyId: triviaFactId(party.question.prompt) } : undefined;
   return {
     type: 'catchup', leg: party.leg, round: round(party), rounds: CATCH_UP_ROUNDS, seconds: phaseSeconds(room, 'turn', CATCH_UP_SECONDS),
     chasing: chasing(party), runner: runner(party), turn, step: party.step,

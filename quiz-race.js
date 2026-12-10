@@ -202,7 +202,13 @@ function issueQuestion(race, racer, at) {
   const symbols = race.style === 'symbols';
   const item = symbols ? symbolRound(symbolGridSize(race.difficulty, racer.distance / race.length), racer.lastTarget)
     : race.pool[(racer.questionIndex + racer.marker - 1) % race.pool.length];
-  if (symbols) racer.lastTarget = item.target; else race.issued.add(item.prompt);
+  if (symbols) racer.lastTarget = item.target;
+  else {
+    // The pool can loop during a long race. Carry its actual latest issue
+    // order into the next game's history, not each prompt's first occurrence.
+    race.issued.delete(item.prompt);
+    race.issued.add(item.prompt);
+  }
   racer.questionIndex++;
   racer.question = { id: racer.questionIndex, item, started: at, deadline: race.questionSeconds===0 ? 0 : at + (race.questionSeconds ?? (symbols?4:12))*1000 };
   return true;

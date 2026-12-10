@@ -5,6 +5,7 @@ import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { captainCovers, connectedPlayers, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
+import { rememberTriviaFact } from './related-trivia-facts.js';
 import {v2Bluff} from './creative-expansion-v2.js';
 import {bluffV4} from './creative-expansion-v4.js';
 import {bluffV5} from './creative-expansion-v5.js';
@@ -97,7 +98,7 @@ export function bluffReply(text) {
 function potatoQuestion(room) {
   if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', 600, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
   room.party.question = room.party.pool.shift();
-  room.seen.add(room.party.question.prompt);
+  rememberTriviaFact(room.seen, room.party.question.prompt);
   room.party.step++;
 }
 

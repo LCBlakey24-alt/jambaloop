@@ -2182,7 +2182,7 @@ function receive(next, current) {
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage' || next.mode === 'punchline' || next.mode === 'cards')
     rememberQuestion(next.party?.historyId);
-  if (['spotlight', 'brain', 'gridgambit'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
+  if (['spotlight', 'brain', 'gridgambit', 'catchup'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
   // The room is back after a "not found": the saved seat is an ordinary recent room again.

@@ -50,8 +50,10 @@ test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded
 test('every selected Easy topic and format now supports two fresh five-question games without difficulty escalation', () => {
   for (const [topic, type, before, added] of selectedPools) {
     const pool = live(topic, type);
-    assert.equal(pool.length, before + added, topic + '/' + type);
-    assert.equal(pool.filter(q => !newPrompts.has(q.prompt)).length, before);
+    // Later approved packs can extend this pool; retain the exact November
+    // additions and the minimum pre-existing supply, not a permanent cap.
+    assert.ok(pool.length >= before + added, topic + '/' + type);
+    assert.ok(pool.filter(q => !newPrompts.has(q.prompt)).length >= before);
     assert.equal(pool.filter(q => newPrompts.has(q.prompt)).length, added);
     assert.ok(pool.length >= 10);
     for (const historyKey of [prompt => prompt, questionHistoryId]) {

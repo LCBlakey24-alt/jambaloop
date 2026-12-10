@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as v5 from '../creative-expansion-v5.js';
 import * as v4 from '../creative-expansion-v4.js';
 import { boardQuestion, levelled, makeQuestions } from '../questions.js';
+import { triviaFactId } from '../related-trivia-facts.js';
+import { difficultyQuestions } from '../difficulty-questions.js';
 import { isSpecialist } from '../public/game-config.js';
 
 const norm = text => String(text).normalize('NFKC').toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
@@ -29,10 +31,20 @@ test('levelled trivia packs: 17 everyday and 8 specialist topics, six levels eac
 test('Board Race and Knockout draw levelled questions at the right level, unseen ones first', () => {
   // Board Race plays the everyday topics; the specialist packs are for the topic quizzes.
   for (const [category, formats] of Object.entries(levelled).filter(([id]) => !isSpecialist(id))) for (const format of ['choice', 'boolean']) for (const level of [1, 6]) {
-    const pool = new Set(formats[format][level].map(row => row[0]));
+    const pool = new Set(formats[format][level].map(row => triviaFactId(row[0])));
     const seen = new Set();
     const drawn = new Set();
-    for (let i = 0; i < 12; i++) { const question = boardQuestion(category, format, level, seen); seen.add(question.prompt); drawn.add(question.prompt); assert.equal(question.difficulty, level); }
+    // New approved packs may make a tier larger than twelve. Draw until its
+    // first repeat and still require every original fact before that point.
+    const bound = makeQuestions(category, Infinity, new Set(), format).length + difficultyQuestions.challenge.length + 1;
+    for (let i = 0; i <= bound; i++) {
+      const question = boardQuestion(category, format, level, seen);
+      assert.equal(question.difficulty, level);
+      const id = triviaFactId(question.prompt);
+      if (seen.has(id)) break;
+      seen.add(id);
+      drawn.add(id);
+    }
     assert.ok([...pool].every(prompt => drawn.has(prompt)), `${category} ${format} level ${level} reaches every levelled row before repeating`);
   }
 });

@@ -564,7 +564,7 @@ export const extraChoiceQuestions = Object.freeze({
     ])
   ],
   "music": [
-    graded(3, [
+    graded(1, [
       "How many strings does a standard violin have?",
       "4",
       "5",
@@ -705,7 +705,7 @@ export const extraChoiceQuestions = Object.freeze({
       "3",
       "4"
     ]),
-    graded(2, [
+    graded(3, [
       "Which chess piece moves in an L-shape?",
       "Knight",
       "Bishop",

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { questionHistoryId, validQuestionHistoryId } from '../public/question-history.js';
-import { hasSeenTriviaFact, triviaFactId } from '../related-trivia-facts.js';
+import { hasSeenTriviaFact, triviaFactId, reviewedFactSourceFor, reviewedChessSourceFor } from '../related-trivia-facts.js';
 import { boardQuestion, makeQuestions, makeRaceQuestions, verifiedSourceFor } from '../questions.js';
 import { extraChoiceQuestions } from '../question-expansion-v2.js';
 
@@ -39,10 +39,13 @@ test('each reviewed fact occupies one slot across choice and true/false, includi
   for (const deck of [
     makeQuestions('games', 1000, new Set(), 'choice'),
     makeQuestions('games', 1000, new Set(), 'choice+boolean'),
-    makeRaceQuestions('games', 'mixed', true),
   ]) {
     for (const prompts of families) assert.equal(deck.filter(q => prompts.includes(q.prompt)).length, 1);
   }
+  // A race samples at most 160 rows, so growing banks need not include every
+  // family on every draw. Any family that is sampled must still appear once.
+  const race = makeRaceQuestions('games', 'mixed', true);
+  for (const prompts of families) assert.ok(race.filter(q => prompts.includes(q.prompt)).length <= 1);
 });
 
 test('an old wording from a phone or a restored raw room history waits behind all available unseen questions', () => {
@@ -76,4 +79,59 @@ test('the revised bishop clue excludes the queen and recognises the retired word
   }
   assert.equal(verifiedSourceFor(revised), 'https://handbook.fide.com/chapter/E012023');
   assert.equal(verifiedSourceFor('An unreviewed chess question'), undefined);
+});
+
+const musicFamilies = [
+  ['How many strings does a standard violin have?', 'How many strings does a violin have?',
+    'A standard violin has how many strings?'],
+  ['Who composed The Four Seasons?', 'Which composer wrote The Four Seasons?',
+    'Which Italian composer wrote the set of violin concertos known as The Four Seasons?'],
+  ['Which singer fronted the rock band Queen until his death in 1991?', 'Who was the lead singer of Queen?'],
+  ['Which English city did the Beatles come from?', 'In which city were the Beatles formed?'],
+];
+
+test('reviewed music rewordings recognise every previously issued ID without grouping different facts', () => {
+  assert.equal(new Set(musicFamilies.map(([first]) => triviaFactId(first))).size, 4);
+  for (const prompts of musicFamilies) {
+    assert.match(reviewedFactSourceFor(prompts[0]), /^https:\/\//);
+    assert.equal(reviewedChessSourceFor(prompts[0]), undefined);
+    for (const earlier of prompts) {
+      for (const played of [earlier, questionHistoryId(earlier)]) {
+        for (const prompt of prompts) {
+          assert.equal(triviaFactId(prompt), questionHistoryId(prompts[0]));
+          assert.ok(hasSeenTriviaFact(new Set([played]), prompt));
+        }
+        // Same artist/answer/instrument does not mean the same fact.
+        for (const other of ['Which singer was originally named Farrokh Bulsara?',
+          'Which band was nicknamed “the Fab Four”?',
+          'Arrange a standard violin’s open strings from lowest pitch to highest.']) {
+          assert.equal(triviaFactId(other), questionHistoryId(other));
+          assert.ok(!hasSeenTriviaFact(new Set([played]), other));
+        }
+      }
+    }
+  }
+});
+
+test('music quizzes and races select each reviewed fact once, and old phone/room history survives mode changes', () => {
+  const full = makeQuestions('music', 10000, new Set(), 'choice');
+  for (const deck of [full, makeRaceQuestions('music', 'mixed', true)]) {
+    for (const prompts of musicFamilies) assert.equal(deck.filter(q => prompts.includes(q.prompt)).length, 1);
+  }
+  for (const prompts of musicFamilies) {
+    for (const earlier of prompts) {
+      for (const played of [earlier, questionHistoryId(earlier)]) {
+        const seen = new Set([played]);
+        const quiz = makeQuestions('music', full.length - 1, seen, 'choice');
+        assert.equal(quiz.length, full.length - 1);
+        assert.ok(quiz.every(q => !prompts.includes(q.prompt)));
+        // Board Race shares the history even though it chooses a dice difficulty.
+        for (const level of [1, 2, 3, 4, 5, 6]) {
+          assert.ok(!prompts.includes(boardQuestion('music', 'choice', level, seen).prompt));
+        }
+        const exhausted = makeQuestions('music', full.length, seen, 'choice');
+        assert.ok(prompts.includes(exhausted.at(-1).prompt));
+      }
+    }
+  }
 });

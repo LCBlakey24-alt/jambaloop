@@ -42,6 +42,7 @@ import {levels8} from '../trivia-levels-8.js';
 import {verifiedChoiceQuestions} from '../verified-questions.js';
 import {verifiedNewsNovember29} from '../verified-news-2026-11-29.js';
 import {verifiedNovember28} from '../verified-pack-2026-11-28.js';
+import {reviewedDepthDecember10} from '../verified-depth-2026-12-10.js';
 import {reviewedArtGames} from '../verified-art-games-2026-11-29.js';
 import {reviewedEasyReplay} from '../verified-easy-replay-2026-11-29.js';
 import {reviewedSupplyNovember30, reviewedChoicesNovember30} from '../verified-supply-2026-11-30.js';
@@ -125,6 +126,7 @@ function structuredRecords() {
   const add = (rows, file) => flat(rows).forEach(record => { if (!records.has(record.prompt)) records.set(record.prompt, {record, file}); });
   add(verifiedNewsNovember29, 'verified-news-2026-11-29.js');
   add(verifiedNovember28, 'verified-pack-2026-11-28.js');
+  add(flat(reviewedDepthDecember10), 'verified-depth-2026-12-10.js');
   add(flat(reviewedArtGames), 'verified-art-games-2026-11-29.js');
   add(flat(reviewedEasyReplay), 'verified-easy-replay-2026-11-29.js');
   add([...flat(reviewedSupplyNovember30), ...flat(reviewedChoicesNovember30)], 'verified-supply-2026-11-30.js');

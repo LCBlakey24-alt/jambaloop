@@ -90,3 +90,9 @@ button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:2px}
  #ball-picker{margin-top:3px;gap:3px}#ball-picker button{min-height:44px}.start{min-height:44px}.meter{margin:8px 0}
  #grid{grid-template-columns:1fr 1fr;gap:0 8px;margin:0}#grid li{min-height:24px;font-size:.68rem;grid-template-columns:1.4em minmax(0,1fr) auto;gap:3px}#grid strong{font-size:.72rem}.positions h2,.kicker,.series,.clock span,.strip-label{font-size:.61rem}
 }
+/* A TV-sized window (10 December 2026): practice put on a TV gets the room's TV reading floor for its small labels,
+   16px at 720p and the same share of a taller screen (they were 10.6-11.8px at 1280x720). */
+@media(min-width:1100px) and (min-height:600px){
+ .series,.kicker,.positions h2,.strip-label,.clock span,.charge-note,#skin-page,.marble-game .driver .course-picker-label{font-size:clamp(16px,2.223vh,26px)}
+ .series,.kicker,.positions h2,.strip-label,.clock span,.marble-game .driver .course-picker-label{letter-spacing:.09em}
+}

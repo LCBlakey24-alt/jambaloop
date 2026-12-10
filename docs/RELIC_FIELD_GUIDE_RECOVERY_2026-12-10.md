@@ -24,7 +24,7 @@ A three-player browser reproduction found that checking only the outer `card-tab
 
 - 42 focused Node tests passed: field guide, card-table presentation and lazy game views.
 - New guide browser check passed in a real twelve-player room. It loaded all nineteen entries and decoded their images, checked a 1280×720 TV and 320×568, 390×844, 568×320 and 844×390 phone viewports, and verified no sideways modal overflow, reachable 44px controls, focus retention, Escape, private-hand isolation, reload and delayed-load/game-end cleanup.
-- The existing full-game browser suite was still running when this reference was committed: the 2-player free-for-all had passed, with 6-player/12-player free-for-all and 12-player Heroes v Monsters remaining. During the lifecycle follow-up, the 6-player and 12-player free-for-all scenarios also passed; the team match and expanded final guide check were still running. The final PR report records the completed results. The suite covers picking, play, attacks, elimination, storm, results and rematch.
+- The existing complete-game browser suite passed all four matches: 2-player, 6-player and 12-player free-for-all, plus 12-player Heroes v Monsters. It covered picking, play, attacks, elimination, storm, results and rematch. The expanded guide browser regression and all 42 focused Node tests also passed after the picker-to-arena lifecycle fix. Full candidate CI and deployment status are recorded separately in the pull request.
 - Browser checks emulate viewport sizes in Chromium; they are not a real group playtest or a physical iOS/Android/Fire TV certification.
 
 ## Screenshots

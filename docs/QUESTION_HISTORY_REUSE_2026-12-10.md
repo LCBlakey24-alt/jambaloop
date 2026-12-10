@@ -1,0 +1,29 @@
+# Oldest-first trivia reuse — 10 December 2026
+
+The starting point is merged main `f3e4d2c`, after the games-night simulations in PR #225. This change addresses the documented exhausted-trivia limitation; it does not add factual content, change difficulty grades or advance the fact-check date.
+
+## Reproduction and selection changes
+
+The original selectors separated unseen questions from played questions, but shuffled the played group. A returning group could therefore receive its most recently encountered fact while many older eligible facts remained. Fourteen deterministic checks failed against the original selectors across multiple choice, true/false, estimation, ordering, combined formats, mixed topics, Family/Challenge editions, Quiz Race bands, Board Race and So Close. A strengthened specialist Knockout fixture also reproduces historical-order reuse. The tests use real authored pools and fixed randomness; they do not assert a favourable random draw.
+
+`related-trivia-facts.js` now provides two small shared operations:
+
+- `triviaHistoryRank(history)` builds one read-only recency index for a draw. Unseen facts rank first; otherwise the newest matching raw prompt, saved hash or reviewed family alias determines its age. Arrays and Sets preserve their existing oldest-to-newest ordering.
+- `rememberTriviaFact(seen, prompt)` is for actual issuance. It removes known aliases and appends the existing canonical ID once. Preparing a deck must not call it: an unused question is not a played question.
+
+`questions.js` keeps random ordering and topic/format balance among unseen questions. Once reuse is necessary, older eligible facts lead across topics and formats. Family/Challenge editions, Quiz Race, Board Race, specialist Knockout and So Close use the same recency rule. Knockout still avoids facts already asked in the current game when other tier-eligible questions exist. So Close still prefers its dedicated measurements among unseen candidates; reused candidates from either source are ordered by age. All difficulty filters run before selection. Imported histories and authored source arrays remain unchanged by a draw.
+
+Grid Gambit retains its six-genre selection, actual level 1–6 tiers and unique-answer assignment. Three additional deterministic tests failed against its original exhausted-tier ordering. Candidates now prefer older facts within the selected category and level, with source-review and previously used answer preferences retained as equal-recency tie-breakers. An older candidate may be displaced to preserve distinct answers elsewhere on the board. Corrected questions consider both their current stem and `replaces` stem. This is not a new global optimisation or permission to draw from another tier.
+
+Server issuance and mode-specific integrations are reviewed separately in the accompanying change. Those integrations must record only questions actually presented, including private questions and Quiz Race's issued set; they must not mark every prepared deck or unused Grid square as played.
+
+## Verification completed
+
+- **22 new shared-selector/history checks passed**: exhausted formats, mixed topics, editions, race tiers, Board/Knockout/So Close, unseen preference, full finite-bank rotation, mixed/retired aliases, explicit recording, fact-family deduplication, strict difficulty bands and read-only source/history behaviour.
+- **88 targeted tests passed** across the new checks and existing question history, related facts, levels, supply, formats, So Close, Quiz Race, Knockout, creative exhaustion and Brain exhaustion suites.
+- **18 Grid tests passed**, including the three new regressions, existing catalogue/board constraints, rules, privacy, scoring and sealed-room recovery.
+- No new content, question count, factual verification, physical-device performance result or production deployment is claimed by these tests. Full candidate tests, CI and release status belong in the pull request.
+
+## Limits
+
+Recency is relative to the history retained by the room or browser, not a calendar timestamp or an account shared across devices. The browser keeps its existing `jambaloop-question-history-v1` schema and 2,000-ID limit. Known reviewed fact families remain linked; unrelated or unreviewed rewordings are not automatically inferred to be the same fact. A finite eligible tier must eventually repeat, and a one-question tier has no alternative. The fallback is older-first reuse within the game's constraints, not unlimited unique questions.

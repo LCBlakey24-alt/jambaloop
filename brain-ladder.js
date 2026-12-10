@@ -2,10 +2,12 @@ import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
 import {isConnected,spendFreeMiss,watchQuestionPresence} from './room-presence.js';
 import {brainReplayPuzzles,balancedBrainChoices} from './brain-replay-expansion.js';
+import {brainDepthDecember10} from './brain-depth-2026-12-10.js';
 
 // Original, deterministic reasoning puzzles. Every answer is calculated rather
 // than asserted from a fictional survey or claimed population pass rate.
-// Ten levels, two reasoning structures and thirty-six calculated instances per level.
+// Ten levels, four reasoning structures and sixty calculated instances per level
+// (two structures until 10 December 2026; see brain-depth-2026-12-10.js).
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const colours=['Red','Blue','Green','Yellow','Purple'];
 const numberPuzzle=(level,variant,prompt,answer,explanation,step=1)=>
@@ -79,7 +81,7 @@ export const brainPuzzleBank=Object.freeze(
       if(new Set(entry.options).size!==4 || entry.options.length!==4 ||
         !entry.options.includes(entry.answer)) throw Error('Invalid brain puzzle choices');
       return Object.freeze({...entry,id:`brain-v1-${i+1}-${v}`,historyId:questionHistoryId(entry.prompt)});
-    }), ...brainReplayPuzzles.filter(entry=>entry.level===i+1).map(entry=>{
+    }), ...[...brainReplayPuzzles,...brainDepthDecember10].filter(entry=>entry.level===i+1).map(entry=>{
       if(new Set(entry.options).size!==4 || entry.options.length!==4 ||
         !entry.options.includes(entry.answer)) throw Error('Invalid brain puzzle choices');
       return Object.freeze({...entry,historyId:questionHistoryId(entry.prompt)});

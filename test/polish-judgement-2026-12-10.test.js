@@ -45,6 +45,20 @@ test('the host finale steps down until the results panel holds everything, and l
   assert.match(css, /\.review-details > summary \{ min-height: max\(44px/, 'the review control is a full-size target');
 });
 
+test('a long Punchline Party prompt steps down until the writing panel holds everything', async () => {
+  const { fitHostWriting, writingFitSteps } = await import('../public/question-fit.js');
+  const panel = { dataset: {}, getClientRects: () => [1], querySelector: selector => selector === ':scope > .bluff-prompt' ? {} : null,
+    get scrollHeight() { return 810 - 12 * Number(this.dataset.fit ?? 0); }, clientHeight: 803 };
+  const root = { querySelector: selector => selector.includes('[data-phase="party-write"]') ? panel : null };
+  assert.equal(fitHostWriting(root), 1, 'the 7px of 1440x900 is gone after one step');
+  assert.equal(fitHostWriting({ querySelector: () => null }), 0);
+  const css = source('public/tv-immersive.css');
+  for (let step = 1; step <= writingFitSteps; step++) assert.match(css, new RegExp(`\\.party-panel\\[data-fit="${step}"\\] > \\.bluff-prompt \\{ zoom:`));
+  const app = source('public/app.js');
+  assert.match(app, /s\.phase === 'party-write'\) fitHostWriting\(app\);/);
+  assert.match(app, /fitHostResults\(app\);\n  fitHostWriting\(app\);\n\}\); \};/, 'and again when the window or the font changes');
+});
+
 test('Board Race names its individual list: the headline ranks teams, the list ranks quiz points', () => {
   const app = source('public/app.js');
   assert.match(app, /<h2 class="ranking-label">\$\{board \? 'Individual quiz points' : 'Individual scores'\}<\/h2>/);

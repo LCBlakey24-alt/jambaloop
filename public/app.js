@@ -16,7 +16,7 @@ import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js'
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { webglAvailable } from './webgl-support.js';
-import { fitHostQuestion, fitHostResults } from './question-fit.js';
+import { fitHostQuestion, fitHostResults, fitHostWriting } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -1888,6 +1888,7 @@ function render(s) {
   if (immersive && innerWidth > 760) fitHostQuestion(app);
   // The same for the final results: the review box and team cards stay inside the results panel.
   if (immersive && innerWidth > 760 && s.phase === 'finished') fitHostResults(app);
+  if (immersive && innerWidth > 760 && s.phase === 'party-write') fitHostWriting(app);
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -2817,6 +2818,7 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
   enforceTvLegibility(game);
   fitHostQuestion(app);
   fitHostResults(app);
+  fitHostWriting(app);
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);

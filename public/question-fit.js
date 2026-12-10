@@ -65,6 +65,18 @@ export function fitResultsPanel(panel) {
   if (list && panel.scrollHeight > panel.clientHeight + 1) sizeList(64);
   return step;
 }
+// Punchline Party and Fill the Blank's writing screen (10 December 2026): a long prompt (four lines at 1440x900) made
+// the panel 7px taller than its box. The prompt steps down through tv-immersive.css's [data-fit="1"] to
+// [data-fit="4"] until the panel holds everything; an ordinary prompt is never touched.
+export const writingFitSteps = 4;
+export function fitHostWriting(root) {
+  const panel = root?.querySelector?.('.host-screen.immersive[data-phase="party-write"] .game-panel.party-panel');
+  if (!panel || !panel.querySelector(':scope > .bluff-prompt') || !panel.getClientRects().length) return 0;
+  delete panel.dataset.fit;
+  let step = 0;
+  while (step < writingFitSteps && panel.scrollHeight > panel.clientHeight + 1) panel.dataset.fit = String(++step);
+  return step;
+}
 export function fitHostResults(root) {
   return fitResultsPanel(root?.querySelector?.('.host-screen.immersive[data-phase="finished"] .game-panel.results'));
 }

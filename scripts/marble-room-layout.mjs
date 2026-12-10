@@ -58,12 +58,18 @@ async function checkFit(page,label) {
     const {scrollWidth,scrollHeight}=document.documentElement;
     const issues=[];
     if (scrollWidth>innerWidth+1 || scrollHeight>innerHeight+1) issues.push('document '+scrollWidth+'×'+scrollHeight);
-    const controls=document.querySelectorAll('main > header button, #room button, #room a[href]');
+    // Labels on phones are at least 11px (the "Course" eyebrow was 9.9px on short landscape phones).
+    for (const label of document.querySelectorAll('.course-picker-label, #room .label')) {
+      if (label.getClientRects().length && parseFloat(getComputedStyle(label).fontSize)<10.99) issues.push('tiny label '+label.textContent.trim()+' '+getComputedStyle(label).fontSize);
+    }
+    const controls=document.querySelectorAll('main > header button, main > header a, #room button, #room a[href]');
     for (const element of controls) {
       if (!element.getClientRects().length) continue;
       const {left,top,right,bottom,width,height}=element.getBoundingClientRect();
       if (left< -1 || top< -1 || right>innerWidth+1 || bottom>innerHeight+1) issues.push('offscreen '+element.outerHTML.slice(0,65));
       if (element.matches('button') && (width<43.99 || height<43.99)) issues.push('small '+element.id);
+      // The header's links are tap targets too (10 December 2026: they were 33px on short landscape phones).
+      if (element.matches('main > header a') && height<43.99) issues.push('small link '+(element.id||element.getAttribute('aria-label'))+' '+height.toFixed(1));
       const hit=document.elementFromPoint(left+width/2,top+height/2);
       if (hit!==element && !element.contains(hit)) issues.push('covered '+(element.id||element.dataset.pick));
     }
@@ -139,6 +145,7 @@ try {
           if (key===spectator) assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-next',label+' spectator focus stays put');
         }
         await page.evaluate(()=>document.fonts.ready);
+        if (process.env.MARBLE_SPACE) console.log(label,'race space',await page.evaluate(()=>{const c=document.querySelector('#circuit');return c&&c.getClientRects().length?Math.round(c.getBoundingClientRect().height)+'px tall, top '+Math.round(c.getBoundingClientRect().top):'none';}));
         await checkFit(page,label);
         if (phase==='lobby' && key===host && width>=1280) {
           // Read from across the room (bug hunt, 9 December 2026): the course names were 11.5px on a 720p TV.

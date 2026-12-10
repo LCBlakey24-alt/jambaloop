@@ -45,6 +45,8 @@ Vault-door shelf poster (`public/covers/bank*.webp`), the TV counting desk (`pub
 
 ## Gaps: no art yet (kept on a consistent fallback)
 
+> **Update, 10 December 2026:** the eight characters below now have a portrait, a casting pose and a signature print, and the field guide is back for all twelve characters: see [RELIC_RIOT_ART_2026-12-10.md](RELIC_RIOT_ART_2026-12-10.md). The other named cards, Shield Bash and Cheeky Swipe still have no print.
+
 Nothing was drawn to fill these. Each keeps the same frame as before: the vector portrait from `build-card-table-art.mjs`, the plain big-icon card, and the generic impact spark for its spell.
 
 - **Characters without paintings (8 of 12):** Pip Thimble, Captain Marigold (Heroes); Grumble Gus, Fizzwick, Snaggle, Madame Moth, Boulder Bob, Whoops (Monsters). No portrait, casting pose or card prints.

@@ -1,5 +1,6 @@
 import { graded } from './question-grade.js';
 import { mixDepthDecember9 } from './verified-mix-depth-2026-12-09.js';
+import { familyMixRound3 } from './verified-round3-2026-12-10.js';
 // Source-checked depth rows (9 December 2026) are appended, so the hand-written rows keep their positions.
 const depth = rows => rows.map(row => graded(row.difficulty, [row.category, row.prompt, row.answer, ...row.distractors]));
 // Each row contains a genre, prompt, correct choice and three distractors.
@@ -38,6 +39,8 @@ export const difficultyQuestions = {
     graded(1, ['general', 'Which direction is opposite to north?', 'South', 'East', 'West', 'North-east']),
     graded(1, ['general', 'How many corners does a square have?', 'Four', 'Three', 'Five', 'Six']),
     ...depth(mixDepthDecember9.family),
+    // Content round three (10 December 2026): language, maths and technology.
+    ...depth(familyMixRound3),
   ],
   challenge: [
     graded(5, ['history', 'Which empire did Mansa Musa rule?', 'Mali', 'Aksum', 'Benin', 'Kanem']),

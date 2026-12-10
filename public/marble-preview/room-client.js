@@ -3,6 +3,7 @@ import { mountFlatCourse } from './flat-course.js';
 import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
 import { prepareMarbleScreen } from './screen.js';
+import { webglAvailable } from '../webgl-support.js';
 import { createRoomKeeper, readRoomStream } from '../room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from '../room-recovery-notice.js';
 import { buildWatcher, noteBuild } from '../app-build.js';
@@ -143,7 +144,8 @@ async function selectScene(show, viewpoint) {
   if (sceneKey === key) return;
   clearScene();
   sceneKey = key;
-  if (reduced.matches) { paint(); return; }
+  // Reduced motion, or no WebGL: the flat course, and three.js is never loaded.
+  if (reduced.matches || !webglAvailable()) { paint(); return; }
   const version = sceneVersion;
   try {
     const {mountCourse} = await import('./course.js');

@@ -202,7 +202,7 @@ body.marble-game:has(main[data-phase="finished"]) {
 /* Course picker (7 December 2026): Random, then each course with a small plan
    of its road. One row of four; the plans give way to names on short screens. */
 .marble-game .course-picker { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:10px; }
-.marble-game .course-picker-label { grid-column:1/-1; color:var(--marble-mint); font:800 clamp(.62rem,.8vw,.95rem)/1.1 'House Sans',system-ui,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
+.marble-game .course-picker-label { grid-column:1/-1; color:var(--marble-mint); font:800 clamp(.6875rem,.8vw,.95rem)/1.1 'House Sans',system-ui,sans-serif; text-transform:uppercase; letter-spacing:.12em; }
 .marble-game .course-picker button {
   min-width:0; min-height:44px; display:grid; justify-items:center; align-content:center; gap:4px; padding:.32em .28em;
   border:1px solid #7a68c9; border-radius:10px; background:#241c55; color:#fff2d8;

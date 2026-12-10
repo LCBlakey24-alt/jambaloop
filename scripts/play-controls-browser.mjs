@@ -52,7 +52,11 @@ try{
  // The NBA Easy pool keeps growing as sourced estimates are added (5 since 30 November), so the expected size
  // comes from the same settings code the server uses rather than a fixed number.
  const nbaEasy=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
- await form.locator('[data-supply-note]').filter({hasText:`${nbaEasy.available} questions available`}).waitFor();
+ await estimate.phone.waitForFunction(counts=>JSON.stringify([...document.querySelectorAll('#configure-form [name="count"] option')].map(option=>option.value))===counts,
+   JSON.stringify(nbaEasy.counts.map(String)));
+ // The supply note is a low-stock warning: it names a number only under 15 questions.
+ if(nbaEasy.note)await form.locator('[data-supply-note]').filter({hasText:`${nbaEasy.available} questions available`}).waitFor();
+ else assert.equal(await form.locator('[data-supply-note]').textContent(),'','A pool of 15 or more carries no low-supply warning');
  assert.equal(await form.getByRole('button',{name:'Save settings',exact:true}).isDisabled(),false);
  assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),nbaEasy.counts.map(String),'The newly filled topic offers its real pool size');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy','No harder automatic fallback');

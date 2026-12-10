@@ -36,6 +36,10 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
   const errors = [];
   const requests = new Set();
   page.on('pageerror', error => errors.push(error.message));
+  // Without WebGL the flat map is drawn and three.js is never started, so nothing is written to the console
+  // (10 December 2026: three.js used to log "Error creating WebGL context" before the fallback took over).
+  const consoleErrors = [];
+  page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
   page.on('request', req => requests.add(new URL(req.url()).pathname));
   const capture = phase => page.screenshot({path: join(output, `${name}-${phase}.png`)});
   const tap = selector => mobile ? page.locator(selector).tap() : page.locator(selector).press('Enter');
@@ -52,6 +56,14 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     } else {
       await page.waitForFunction(() => document.querySelector('#map').hidden &&
         document.querySelector('#world canvas')?.getContext('webgl2'), null, {timeout: 25000});
+    }
+    if (width >= 1100 && height >= 600) {
+      // Practice in a TV-sized window reads like the room's TV: small labels 16px at 720p (10 December 2026).
+      const floor = 16 * height / 720;
+      const small = await page.locator('.series,.kicker,.positions h2,.strip-label,.clock span,#skin-page,.course-picker-label').evaluateAll((labels, floor) => labels
+        .filter(label => label.getClientRects().length).map(label => [label.textContent.trim(), parseFloat(getComputedStyle(label).fontSize)])
+        .filter(([, size]) => size < floor - .25), floor);
+      assert.deepEqual(small, [], `${name} labels are at least ${floor}px`);
     }
     const firstStyles = await page.locator('#ball-picker [data-ball]:visible').evaluateAll(nodes => nodes.map(n => n.dataset.ball));
     await tap('#skin-next');
@@ -136,6 +148,10 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
     await tap('#start');
     await page.locator('body[data-phase="racing"]').waitFor();
     if (reduced) assert.ok(!requests.has('/marble-preview/course.js'), 'Reduced motion fetched the 3D scene');
+    if (noWebGL) {
+      assert.ok(!requests.has('/marble-preview/course.js'), 'Without WebGL the 3D scene is not fetched');
+      assert.deepEqual(consoleErrors, [], 'Without WebGL nothing is written to the console');
+    }
     assert.deepEqual(errors, []);
     console.log(`PASS ${name}: ${chosenName} raced; ${results[0].name} won in ${results[0].time}; the replay started a fresh heat.`);
   } catch (error) {

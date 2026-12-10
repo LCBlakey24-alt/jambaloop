@@ -6,9 +6,11 @@ import {inQuestionBand} from '../public/play-controls.js';
 
 const raw = JSON.parse(readFileSync(new URL('../rare-panel-data.json', import.meta.url), 'utf8'));
 
-// The panel grew from 15 to 77 measured categories on 6 December 2026. These floors stop it shrinking.
+// The panel grew from 15 to 77 measured categories on 6 December 2026, and to 90 on
+// 10 December 2026 when 13 Hard categories were added. These floors stop it shrinking.
 test('the research panel keeps its depth in every difficulty band', () => {
-  assert.ok(panelBank.length >= 75, `${panelBank.length} panel categories`);
+  assert.ok(panelBank.length >= 90, `${panelBank.length} panel categories`);
+  assert.ok(panelBank.filter(row => inQuestionBand(row.difficulty, 'hard')).length >= 25, 'Hard panel tier');
   for (const band of ['easy', 'medium', 'hard']) {
     const rows = panelBank.filter(row => inQuestionBand(row.difficulty, band));
     assert.ok(rows.length >= 10, `${band} has ${rows.length} categories`);

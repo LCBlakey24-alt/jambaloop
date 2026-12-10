@@ -50,6 +50,8 @@ async function screen(phone, reduced = false) {
   const page = await context.newPage();
   if (!fallbackOnly) await page.clock.install();
   page.on('pageerror', error => errors.push(error.message));
+  // Without WebGL three.js is never started, so it writes nothing to the console (10 December 2026).
+  if (fallbackOnly) page.on('console', message => { if (message.type() === 'error' && /webgl|three/i.test(message.text())) errors.push('console: ' + message.text()); });
   return page;
 }
 async function reachable(page, selector) {

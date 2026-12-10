@@ -15,7 +15,8 @@ import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
-import { fitHostQuestion } from './question-fit.js';
+import { webglAvailable } from './webgl-support.js';
+import { fitHostQuestion, fitHostResults, fitHostWriting } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -335,6 +336,8 @@ function renderGraphics(s, previous, animateRoll) {
   boardDisplay?.dispose();
   boardDisplay = undefined;
   if (current?.id !== 'board-stage') return;
+  // No WebGL: the HTML board, without loading three.js (which would write errors to the console first).
+  if (!webglAvailable()) { current.dataset.flat = 'true'; return; }
   if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
   boardModule ??= import('./board.js');
   boardModule.then(({ mountTable }) => {
@@ -631,6 +634,7 @@ function openDialog(mode, value, gameMode, quizId) {
   practice = undefined;
   dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night', 'night-entry'].includes(mode));
   dialog.classList.toggle('night-recap-dialog', mode === 'night-recap');
+  dialog.classList.toggle('relic-guide-dialog', mode === 'relic-field-guide');
   if (['host', 'configure', 'rematch', 'night-entry'].includes(mode)) {
     const queued = mode === 'night-entry';
     const entry = queued ? playlistDraft?.entries.find(item => item.id === value) : undefined;
@@ -1084,6 +1088,11 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
+  } else if (mode === 'relic-field-guide') {
+    // Loaded on demand (the 'relic-guide' feature); the click handler waits for it before opening.
+    const guide = onDemand.module('relic-field-guide');
+    content.innerHTML = guide ? guide.relicFieldGuideView(value) : '<h2>Moonmoss field guide</h2><p role="alert">The field guide didn’t load. Check the connection, then open it again.</p>';
+    if (guide) guide.bindRelicFieldGuide(dialog);
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -1553,7 +1562,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished and its results are being shown.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
@@ -1641,7 +1650,7 @@ function render(s) {
       ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>'
         : speedBrokeTie(s.players) ? '<p class="status">Level on points? Whoever answered correctly faster on average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
-      ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
+      ${s.teams.length ? `<h2 class="ranking-label">${board ? 'Individual quiz points' : 'Individual scores'}</h2>` : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
       ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
@@ -1883,6 +1892,9 @@ function render(s) {
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
   // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
   if (immersive && innerWidth > 760) fitHostQuestion(app);
+  // The same for the final results: the review box and team cards stay inside the results panel.
+  if (immersive && innerWidth > 760 && s.phase === 'finished') fitHostResults(app);
+  if (immersive && innerWidth > 760 && s.phase === 'party-write') fitHostWriting(app);
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -1913,6 +1925,8 @@ function render(s) {
     const course=s.race.course??s.raceLength;
     const raceKey=[s.code,s.game,course,s.race.track,host?'broadcast':s.player?.id].join('/');
     if(!stage||race3d?.key!==raceKey&&race3dLoading!==raceKey) disposeRace3d();
+    // No WebGL: the SVG track, without loading three.js (which would write errors to the console first).
+    if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey&&!webglAvailable()) race3dFailed=raceKey;
     if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey){
       race3dLoading=raceKey;
       const loader=host ? import('./race-3d.js').then(module=>module.mountRace3D)
@@ -2018,6 +2032,8 @@ function updateCeremony() {
   if (index < 0) {
     frame.parentElement.hidden = true;
     document.querySelector('#post-ceremony').hidden = false;
+    // The results were drawn hidden behind the ceremony: measure them now they show.
+    if (innerWidth > 760) fitHostResults(app);
     return;
   }
   if (frame.dataset.index !== String(index)) {
@@ -2807,9 +2823,13 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
+  fitHostResults(app);
+  fitHostWriting(app);
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
+// Opening or closing the host's question review changes what the results panel holds.
+document.addEventListener('toggle', event => { if (event.target.matches?.('.host-screen .results > .review-details')) refitQuestion(); }, true);
 document.addEventListener('input', event => {
   if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {
@@ -3488,6 +3508,11 @@ document.addEventListener('click', async event => {
     dialog.close();
     releaseSiteGuide();
     return;
+  }
+  // Relic Riot's Moonmoss field guide: every character and shared card, from the pick screen or your own header.
+  if (action === 'relic-guide' && state?.mode === 'relicriot') {
+    const entry = button.dataset.relicEntry;
+    return onDemand.retry('relic-guide').then(() => openDialog('relic-field-guide', entry), () => openDialog('relic-field-guide', entry));
   }
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');

@@ -162,9 +162,11 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
 .mobile-deck .game .join-qr-frame .qr { width: min(110px,28dvh); height: auto; }
 .mobile-deck .game .join-panel { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
 .mobile-deck :is(.game,.dialog-inner) :is(.order-list,.number-editor) { margin-block: 4px; }
-.mobile-deck .order-list li { padding: 2px 5px; margin-top: 0; gap: 5px; min-height: 42px; }
+/* The up/down arrows keep the 44px thumb floor (10 December 2026: they were 42x40); the row's own padding gives way,
+   so each row is no taller than before. */
+.mobile-deck .order-list li { padding: 0 5px; margin-top: 0; gap: 5px; min-height: 44px; }
 .mobile-deck .order-list .item-rank { width: 23px; height: 23px; }
-.mobile-deck .order-actions button { width: 42px; height: 40px; }
+.mobile-deck .order-actions button { width: 44px; height: 44px; }
 .mobile-deck .number-scroller { gap: 4px; }
 .mobile-deck .number-scroller button { width: 44px; height: 41px; }
 .mobile-deck .game .bluff-replies { margin: 4px 0; gap: 6px; grid-template-columns: 1fr; }

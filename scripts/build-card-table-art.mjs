@@ -64,8 +64,8 @@ function thumbnail(stem, size) {
   ], art + stem + '-small.webp');
 }
 
-// Only the four original heroes have painted Moonmoss portraits, poses and signature prints (PR #209).
-// The other eight characters keep their vector portraits above until they are illustrated.
+// The four original heroes have painted Moonmoss portraits, poses and signature prints (PR #209), thumbnailed here.
+// The other eight are drawn and exported, with their thumbnails, by scripts/build-relic-cast-art.mjs (10 December 2026).
 const heroIds = ['lantern', 'brass', 'cloud', 'spore'];
 for (const hero of heroIds) {
   thumbnail(hero, '144x144');

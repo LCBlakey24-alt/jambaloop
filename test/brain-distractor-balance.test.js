@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {brainPuzzleBank, drawBrainPuzzle} from '../brain-ladder.js';
 
-const puzzles=brainPuzzleBank.flat();
+const all=brainPuzzleBank.flat();
+// The rank-balance figures below were measured on the 360 puzzles that existed before
+// the 10 December 2026 depth pack; that pack has its own balance test.
+const puzzles=all.filter(puzzle=>!puzzle.id.startsWith('brain-v3-'));
 const value=option=>/^\d{2}:\d{2}$/.test(option)
   ? Number(option.slice(0,2))*60+Number(option.slice(3)) : Number(option);
 const quantitative=puzzles.filter(puzzle=>puzzle.options.every(option=>Number.isFinite(value(option))));
@@ -55,7 +58,7 @@ test('always choosing the second-smallest displayed answer wins only 75 of all 3
 });
 
 test('every option remains distinct and bounded, with positive dimensions, actual listed cards and valid times',()=>{
-  for(const puzzle of puzzles){
+  for(const puzzle of all){
     assert.equal(puzzle.options.length,4,puzzle.id);
     assert.equal(new Set(puzzle.options).size,4,puzzle.id);
     assert.equal(puzzle.options.filter(option=>option===puzzle.answer).length,1,puzzle.id);

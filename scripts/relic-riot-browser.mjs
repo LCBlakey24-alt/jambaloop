@@ -85,6 +85,14 @@ async function fitTv(page, label) {
     // The results list must not run under the replay buttons either.
     const clipped = [...document.querySelectorAll('.rr-seat-stats,.rr-story-now,.rr-turn h1,.rr-last-card,.rr-finale-title h1,.rr-results')].filter(el => el.getClientRects().length)
       .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map(el => el.className);
+    // The latest play's chips ("♥ −2") have their own space: never over the seat's name (10 December 2026).
+    for (const chips of document.querySelectorAll('.rr-seat .rr-deltas')) {
+      const name = chips.closest('.rr-seat').querySelector('.rr-seat-name h2').getBoundingClientRect();
+      for (const chip of chips.querySelectorAll('.rr-delta')) {
+        const c = chip.getBoundingClientRect();
+        if (c.left < name.right - 0.5 && c.right > name.left + 0.5 && c.top < name.bottom - 0.5 && c.bottom > name.top + 0.5) clipped.push('rr-delta over the name ' + chip.textContent);
+      }
+    }
     const scrollers = [...document.querySelectorAll('.rr-picking,.rr-finale,.rr-arena')].filter(el => el.scrollHeight > el.clientHeight + 1).map(el => el.className + ' ' + el.scrollHeight + '>' + el.clientHeight);
     return {width:innerWidth, height:innerHeight, scrollWidth:root.scrollWidth, scrollHeight:root.scrollHeight, outside, clipped, scrollers};
   });
@@ -107,7 +115,7 @@ async function fitPhone(page, label) {
     await button.scrollIntoViewIfNeeded();
     const reachable = await button.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return Boolean(hit && (hit === el || el.contains(hit))); });
     if (!reachable) await shot(page, label + '-unreachable');
-    assert.ok(reachable, 'Reachable phone control ' + label);
+    assert.ok(reachable, 'Reachable phone control ' + label + ': ' + (await button.innerText()).trim());
   }
   await page.evaluate(() => { document.querySelector('.rr-phone,.rr-picking,.rr-finale')?.scrollTo(0, 0); scrollTo(0, 0); });
 }

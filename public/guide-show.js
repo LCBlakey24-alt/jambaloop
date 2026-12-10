@@ -38,7 +38,7 @@ const scenes = {
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),
-  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern.svg" alt="Luma Reed, a hero"><img src="/card-table/troll.svg" alt="Grumble Gus, a monster"></span>' + chip('♥ HEALTH · ◇ SHIELD')), phone('<span class="guide-button">⚔ HIT</span><span class="guide-button">CHOOSE RIVAL</span>')),
+  relicbattle: () => pair(tv('<span class="guide-relic-heroes"><img src="/card-table/lantern-small.webp" alt="Luma Reed, a hero"><img src="/card-table/troll-small.webp" alt="Grumble Gus, a monster"></span>' + chip('♥ HEALTH · ◇ SHIELD')), phone('<span class="guide-button">⚔ HIT</span><span class="guide-button">CHOOSE RIVAL</span>')),
   cardchain: () => solo(`<span class="guide-bank-totals">${chip('1 →')}${chip('2 →')}${chip('3')}</span>${chip('THREE CARDS MAX', 'is-big')}`),
   storm: () => solo(`<span class="guide-bank-totals">${chip('LATER LAPS · −1')}${chip('THEN −2')}${chip('THEN −3')}</span>${chip('EVERYONE STANDING · TOGETHER', 'is-big')}`),
   banksetup: () => solo(`<span class="guide-bank-table">${bankCard('spades-1', 'ACE · 1')}${bankCard('hearts-13', 'KING · 13')}</span><span class="guide-bank-totals">${chip('20')}${chip('30')}${chip('40')}</span>`),

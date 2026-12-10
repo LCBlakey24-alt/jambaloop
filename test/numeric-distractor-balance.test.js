@@ -162,7 +162,7 @@ test('each reviewed revision still matches its authored row and keeps one correc
   }
 });
 
-test('prompts, correct answers, levels and history identities of every revised question are unchanged', () => {
+test('numeric revisions preserve every identity apart from the exact reviewed violin-history migration', () => {
   const revised = new Set(numericDistractorRevisions.map(({prompt, answer}) => prompt + '\0' + answer));
   const identity = [
     ...served.filter(({question}) => revised.has(question.prompt + '\0' + question.options[question.correct]))
@@ -172,8 +172,14 @@ test('prompts, correct answers, levels and history identities of every revised q
       .map(row => ['grid', row.category, row.difficulty, row.prompt, row.answer, row.historyId, row.id ?? null]),
   ].map(entry => JSON.stringify(entry)).sort();
   assert.equal(identity.length, 204, 'revised rows as served: shared-bank occurrences plus Grid Gambit tiles');
-  // Captured from the served questions before the distractor change. Saved
-  // device histories and correct answers must survive; only wrong answers move.
-  assert.equal(createHash('sha256').update(JSON.stringify(identity)).digest('hex'),
+  // Compared all 204 identities with main 39e2bed. The only later change is
+  // Grid Gambit's violin row adopting its reviewed related-fact history ID.
+  // Preserve the original golden, permitting only this exact tuple migration.
+  const before = ['grid', 'music', 1, 'How many strings does a violin have?', 'Four', 'q1-c44731de', null];
+  const after = ['grid', 'music', 1, 'How many strings does a violin have?', 'Four', 'q1-6d0b3b05', null];
+  const afterKey = JSON.stringify(after);
+  assert.equal(identity.filter(entry => entry === afterKey).length, 1, 'the reviewed history migration must occur exactly once');
+  const originalIdentity = identity.map(entry => entry === afterKey ? JSON.stringify(before) : entry).sort();
+  assert.equal(createHash('sha256').update(JSON.stringify(originalIdentity)).digest('hex'),
     '601ed7d8fe281ee7ff378dd94c41840387762c08696be9c71d09b0c5ba88dc77');
 });

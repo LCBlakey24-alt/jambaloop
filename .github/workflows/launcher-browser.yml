@@ -96,6 +96,7 @@ on:
       - 'scripts/phone-ballot-browser.mjs'
       - 'scripts/phone-home-browser.mjs'
       - 'scripts/short-phone-browser.mjs'
+      - 'scripts/phone-shell-browser.mjs'
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
@@ -186,6 +187,7 @@ on:
       - 'public/show-identity.js'
       - 'scripts/so-close-browser.mjs'
       - 'scripts/so-close-ruler-browser.mjs'
+      - 'scripts/so-close-short-phone-browser.mjs'
       - 'scripts/question-types-browser.mjs'
       - 'scripts/question-level-browser.mjs'
       - 'public/question-level.js'
@@ -289,11 +291,11 @@ jobs:
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

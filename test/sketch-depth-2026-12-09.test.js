@@ -23,7 +23,7 @@ test('every 9 December prompt is served as written, after all earlier prompts', 
   const size = sketchDepthObjects.length + sketchDepthScenes.length;
   const live = sketchPrompts.filter(row => row.id.startsWith('depth9-'));
   assert.equal(live.length, size);
-  assert.deepEqual(sketchPrompts.slice(-size), live, 'the pack is appended, so no earlier prompt moves');
+  assert.deepEqual(sketchPrompts.slice(452, 452 + size), live, 'the pack keeps its original position after all 452 earlier prompts');
   assert.deepEqual(live.map(row => [row.difficulty, row.category, row.answer, ...row.aliases]), [
     ...sketchDepthObjects.map(row => ['standard', 'Objects & places', ...row]),
     ...sketchDepthScenes.map(([category, ...row]) => ['challenge', category, ...row]),

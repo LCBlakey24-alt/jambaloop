@@ -26,7 +26,8 @@ test('every 9 December word goes to a deck the actions round uses, exactly once,
   for (const [deck, words] of Object.entries(lookTopUpsDecember09)) {
     assert.ok(actDecks.includes(deck), `${deck} is mimed`);
     assert.ok(words.length >= 12, deck);
-    assert.deepEqual(lookDecks[deck].slice(-words.length), [...words], `${deck} is appended as written`);
+    const originalStart = {'Act it out':36, Animals:40, Jobs:40, 'Sport and games':36}[deck];
+    assert.deepEqual(lookDecks[deck].slice(originalStart, originalStart + words.length), [...words], `${deck} keeps its original position`);
   }
   const folded = Object.values(lookDecks).flat().map(fold);
   assert.deepEqual(folded.filter((word, at) => folded.indexOf(word) !== at), [], 'no word repeats in any deck');

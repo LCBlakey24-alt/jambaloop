@@ -7,10 +7,10 @@ const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ordinal = rank => rank + (rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
 const known = new Set(['lantern', 'brass', 'cloud', 'spore', 'wizard', 'kite', 'troll', 'slime', 'goblin', 'moth', 'golem', 'ghost']);
-// The Moonmoss illustrations (PR #209, 4 December 2026) drew the four original heroes, their signature cards and the
-// five classic shared cards. The other eight characters and the newer cards keep their vector portrait and the
-// plain icon card until they are illustrated: see docs/ART_PRS_INTEGRATION_2026-12-08.md.
-export const paintedHeroes = new Set(['lantern', 'brass', 'cloud', 'spore']);
+// Every character has a Moonmoss portrait. The original four also have separate casting poses.
+// Card prints are selected independently, so newer moves keep their accurate icon and text.
+export const paintedHeroes = new Set(known);
+export const castingHeroes = new Set(['lantern', 'brass', 'cloud', 'spore']);
 const movePrints = Object.freeze({rattle:'rattle', jab:'jab', ward:'ward', mend:'mend', idea:'idea',
   lunge:'lantern', hammer:'brass', cushion:'cloud', pounce:'spore'});
 /** The Moonmoss print for a card, by its public key, or undefined when that card has not been drawn yet. */
@@ -20,6 +20,7 @@ function portrait(hero, escape, size = 64, casting = false) {
   if (!hero || !known.has(hero.id)) return `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
   const attributes = `class="rr-portrait${paintedHeroes.has(hero.id) ? ' rr-painted' : ''}" alt="${escape(hero.name)}" width="${size}" height="${size}" style="--rr-size:${size}px;--rr-colour:${colourOf(hero)}"`;
   if (!paintedHeroes.has(hero.id)) return `<img ${attributes} src="/card-table/${hero.id}.svg">`;
+  casting = casting && castingHeroes.has(hero.id);
   const path = '/card-table/' + (casting ? `hero-poses/${hero.id}-cast` : hero.id);
   return `<img ${attributes} src="${path}-small.webp" srcset="${path}-small.webp 144w, ${path}.webp ${casting ? 304 : 384}w" sizes="${size}px">`;
 }

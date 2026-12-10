@@ -1,11 +1,90 @@
 /* The same illustrated sets as the five films, trimmed for a single TV decode.
    Their URLs are only painted on the host. Phone marks use solid ink. */
 .game[data-mode="gridgambit"] {
-  --live-set: url('/live-art/trivia-gridgambit.webp');
+  --live-set: url('/live-art/trivia-gridgambit-set.webp');
   --live-set-position: center;
   --live-set-base: #102c26;
   --trivia-ground: 16, 44, 38;
   --trivia-metal: #ffcd72;
+}
+/* The live cabinet has one playable board. The illustrated theatre supplies
+   its wings, footlights and brass trim, leaving the centre free of fake tiles. */
+@media (forced-colors: none) {
+  .game.host-screen[data-mode="gridgambit"] .gg-tv .gg-body {
+    padding-inline: clamp(28px, 5.8vw, 112px);
+    background: linear-gradient(#102c261a, #102c262e),
+      var(--live-set) center / cover no-repeat, var(--live-set-base);
+  }
+  .game.host-screen[data-mode="gridgambit"] .gg-tv .gg-body::before {
+    content: none;
+  }
+  .game:is(.host-screen,.player-only)[data-mode="gridgambit"] .gg-head {
+    background: linear-gradient(110deg, #0d2922, #234835 60%, #0d2922);
+    border-bottom-color: #a7955e;
+    box-shadow: inset 0 -3px #0e2b23, inset 0 -4px #d8b77045;
+  }
+  .game.host-screen[data-mode="gridgambit"] .gg-board {
+    border-color: #bd9e60;
+    background: #123528f5;
+    box-shadow: inset 0 0 0 2px #0f2a23, inset 0 0 0 3px #b49b61,
+      0 3px 0 #071b16, 0 5px 14px #061c1980;
+  }
+  .game.host-screen[data-mode="gridgambit"] .gg-board-intro {
+    background-color: #14382fee;
+    box-shadow: inset 0 1px #efd89a32, 0 2px 7px #061b174d;
+  }
+  .game.host-screen[data-mode="gridgambit"] :is(.gg-questionset,.gg-final) {
+    padding: clamp(14px, 2.2vw, 38px);
+    border: 1px solid #8e8f5b;
+    border-radius: 8px 3px 8px 3px;
+    background: #102c26f5;
+    box-shadow: inset 0 0 0 3px #294835, 0 5px 16px #071d1966;
+  }
+  /* The small handset print keeps the same set without decoding the TV plate.
+     No extra labels or controls compete with the player's current action. */
+  .game.player-only[data-mode="gridgambit"] .gg-phone .gg-body {
+    background: linear-gradient(#102c268c, #102c26 190px),
+      url('/live-art/phone/gridgambit.webp') center top / 100% auto no-repeat,
+      #102c26;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-follow::before {
+    background: linear-gradient(#102c268c, #102c26d9),
+      url('/live-art/phone/gridgambit.webp') center / cover no-repeat;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-topic:enabled {
+    box-shadow: inset 0 1px #fff7d2, inset 0 -2px #adc59b, 0 2px 0 #061d18;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-value:enabled {
+    box-shadow: inset 0 1px #fff5d1, inset 0 -2px #304d362e, 0 2px 0 #061d18;
+  }
+}
+/* Six compact rows give complete topic words the narrow handset's full width.
+   Keep all six actions in view instead of splitting names across narrow cards. */
+@media (max-width: 480px) {
+  .game.player-only[data-mode="gridgambit"] [data-gg-topics] .gg-picks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-topic {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    grid-template-rows: auto;
+    gap: 7px;
+    align-items: center;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-topic .gg-topic-mark {
+    grid-row: auto;
+    width: 18px;
+    height: 18px;
+  }
+  .game.player-only[data-mode="gridgambit"] .gg-topic small {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .game.player-only[data-mode="gridgambit"] .gg-topic strong {
+    font-size: 16px;
+    line-height: 1;
+  }
 }
 .game[data-mode="classic"] {
   --live-set: url('/live-art/trivia-classic-set.webp');

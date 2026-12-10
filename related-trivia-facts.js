@@ -3,7 +3,8 @@ import { questionHistoryId } from './public/question-history.js';
 // Reviewed against FIDE Laws of Chess, articles 3.2, 3.6 and 3.8.2.
 // Keep exact variants server-side. Each family designates an existing opaque
 // ID so older phones, live rooms and restored sessions need no migration.
-const families = [
+const chessSource = 'https://handbook.fide.com/chapter/E012023';
+const chessFamilies = [
   [
     'Which chess piece moves in an L shape?',
     'Which chess piece moves in an L-shape?',
@@ -23,10 +24,45 @@ const families = [
   ],
 ];
 
+// Bounded review, 10 December 2026: these are rewordings of the same fact,
+// not merely questions sharing a performer or instrument. Keep unrelated facts separate.
+const musicFamilies = [
+  {
+    source: 'https://philharmonia.co.uk/resources/instruments/violin/',
+    prompts: [
+      'How many strings does a standard violin have?',
+      'How many strings does a violin have?',
+      'A standard violin has how many strings?',
+    ],
+  },
+  {
+    source: 'https://www.britannica.com/topic/The-Four-Seasons-by-Vivaldi',
+    prompts: [
+      'Who composed The Four Seasons?',
+      'Which composer wrote The Four Seasons?',
+      'Which Italian composer wrote the set of violin concertos known as The Four Seasons?',
+    ],
+  },
+  {
+    source: 'https://www.queenonline.com/freddie_mercury',
+    prompts: [
+      'Which singer fronted the rock band Queen until his death in 1991?',
+      'Who was the lead singer of Queen?',
+    ],
+  },
+  {
+    source: 'https://www.britannica.com/biography/the-Beatles',
+    prompts: [
+      'Which English city did the Beatles come from?',
+      'In which city were the Beatles formed?',
+    ],
+  },
+];
+const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies];
 const byPrompt = new Map();
-for (const prompts of families) {
+for (const {prompts, source} of families) {
   const ids = prompts.map(questionHistoryId);
-  const family = { id: ids[0], keys: [...prompts, ...ids] };
+  const family = { id: ids[0], source, keys: [...prompts, ...ids] };
   for (const prompt of prompts) byPrompt.set(prompt, family);
 }
 
@@ -40,5 +76,9 @@ export function hasSeenTriviaFact(seen, prompt) {
 }
 
 export function reviewedChessSourceFor(prompt) {
-  return byPrompt.has(prompt) ? 'https://handbook.fide.com/chapter/E012023' : undefined;
+  return byPrompt.get(prompt)?.source === chessSource ? chessSource : undefined;
+}
+
+export function reviewedFactSourceFor(prompt) {
+  return byPrompt.get(prompt)?.source;
 }

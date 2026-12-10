@@ -180,6 +180,24 @@ html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answer:not(.is-c
 html body.playing .game[data-mode="brain"] .brain-puzzle .brain-answer.is-correct {border-color:#bcff76!important}
 body .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answers .brain-answer.is-chosen:not(.is-correct) {opacity:1!important;filter:none}
 .game.host-screen[data-mode="brain"] .brain-puzzle {gap:clamp(9px,2dvh,23px)}
+/* The TV's answer desk fills the lab stage; phones keep their compact controls. */
+@media(min-width:821px) and (min-height:600px) {
+  .game.host-screen[data-mode="brain"] .brain-round {
+    padding:6px 10px;border:1px solid #a9dc676b;border-radius:3px;
+    background:#b6ea6212;color:#d9f6ab;font-size:clamp(18px,1.7vw,28px);
+    letter-spacing:.035em;
+  }
+  body.playing .game.host-screen[data-mode="brain"][data-phase="brain-question"] .brain-readout {
+    min-height:clamp(132px,21dvh,212px);display:flex;flex-direction:column;justify-content:center;
+  }
+  body.playing .game.host-screen[data-mode="brain"][data-phase="brain-question"] .brain-readout h1 {
+    font-size:clamp(36px,3.45vw,62px);line-height:1.16;
+  }
+  html body.playing .game.host-screen[data-mode="brain"][data-phase="brain-question"] .brain-puzzle .brain-answer {
+    min-height:clamp(82px,12dvh,128px);font-size:clamp(26px,2.7vw,42px);
+  }
+  .game.host-screen[data-mode="brain"] .brain-explanation span {font-size:clamp(18px,1.7vw,25px)}
+}
 .game.player-only[data-mode="brain"] .brain-head {
   --brain-portrait:clamp(78px,26vw,112px);min-height:clamp(53px,8.5dvh,75px);
   display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:3px 8px;
@@ -200,6 +218,12 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
 .brain-game .brain-review p {margin:0 0 5px;font:650 16px/1.3 'House Sans',sans-serif;overflow-wrap:anywhere}
 .game.player-only[data-mode="brain"] .brain-status {font-size:clamp(12px,3.2vw,15px);line-height:1.25}
 @media(max-height:680px) {
+  /* Reserve space for the captain's advance control even with a long puzzle. */
+  html.mobile-deck body.playing .game.player-only[data-mode="brain"] > .game-panel.brain-game[data-brain-phase] {gap:6px;padding-block:8px}
+  .game.player-only[data-mode="brain"] .brain-head {min-height:36px}
+  .game.player-only[data-mode="brain"] .brain-head .brain-brand {display:none}
+  .game.player-only[data-mode="brain"] .brain-readout {padding-block:6px}
+  .game.player-only[data-mode="brain"] .brain-readout .brain-micro {margin-bottom:6px}
   .game.player-only[data-mode="brain"] .brain-game .brain-answers {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer {--brain-key:30px;min-height:46px;gap:7px;padding-right:6px;font-size:16px}
   .game.player-only[data-mode="brain"] .brain-explanation,.game.player-only[data-mode="brain"] .brain-verdict {padding:6px 8px}

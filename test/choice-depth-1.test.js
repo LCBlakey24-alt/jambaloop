@@ -5,6 +5,8 @@ import {boardQuestion, makeQuestions, questionCategories, questionLevelAudit, ve
 import {questionAudit, verifiedChoiceQuestions} from '../verified-questions.js';
 import {settingsOptions} from '../settings-options.js';
 import {questionHistoryId} from '../public/question-history.js';
+import {triviaFactId} from '../related-trivia-facts.js';
+import {difficultyQuestions} from '../difficulty-questions.js';
 import {inQuestionBand} from '../public/play-controls.js';
 
 const topics = ['general', 'history', 'news', 'christmas', 'entertainment', 'geography', 'science', 'food', 'music'];
@@ -128,18 +130,25 @@ test('no record repeats or rewords a prompt already in any bank', () => {
   for (const row of rows) assert.ok(!others.has(questionHistoryId(row.prompt)), `${row.id} duplicates an existing prompt`);
 });
 
-test('Board Race level 1 and level 6 pools still fit inside one twelve-question board', () => {
-  // content-v5 expects every levelled row to come up within twelve unseen draws,
-  // so the hardest additions use level 5 where a level-6 pool would overflow.
+test('Board Race serves every reviewed level 1 and 6 fact before repeating as its pools grow', () => {
   for (const category of Object.keys(reviewedChoiceDepthOne).filter(id => id !== 'news')) {
     for (const format of ['choice', 'boolean']) for (const level of [1, 6]) {
+      const expected = new Set((format === 'choice' ? verifiedChoiceQuestions[category] : reviewedChoiceDepthOne[category])
+        .filter(row => (row.type ?? 'choice') === format && row.difficulty === level).map(row => triviaFactId(row.prompt)));
+      // The shared topic bank plus all challenge rows and the expert fallback
+      // bound the draw without imposing a permanent twelve-question content cap.
+      const bound = makeQuestions(category, Infinity, new Set(), format).length + difficultyQuestions.challenge.length + 1;
       const seen = new Set();
-      for (let draw = 0; draw < 40; draw++) {
-        const {prompt} = boardQuestion(category, format, level, seen);
-        if (seen.has(prompt)) break;
-        seen.add(prompt);
+      let exhausted = false;
+      for (let draw = 0; draw <= bound; draw++) {
+        const question = boardQuestion(category, format, level, seen);
+        assert.equal(question.difficulty, level);
+        const id = triviaFactId(question.prompt);
+        if (seen.has(id)) { exhausted = true; break; }
+        seen.add(id);
       }
-      assert.ok(seen.size <= 12, `${category} ${format} level ${level}: ${seen.size} distinct rows`);
+      assert.ok(exhausted, `${category}/${format}/${level}: finite pool must eventually repeat`);
+      assert.ok([...expected].every(id => seen.has(id)), `${category}/${format}/${level}: every reviewed fact precedes repetition`);
     }
   }
 });

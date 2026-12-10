@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {familyForkGoodCards, familyForkBadCards} from '../fork-game.js';
+import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
 
 const site=process.env.SITE || 'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -110,6 +112,7 @@ try {
     for(let step=0;step<3;step++){
       assert.equal(await pickerPhone.page.locator('.fork-route-stops [aria-current="step"]').getAttribute('data-station'),String(step));
       await checkPhoneControls(pickerPhone.page,'.fork-card-pick',3);
+      if (step === 0) await pickerPhone.page.screenshot({path:`browser-screenshots/fork-hand-${width}.png`});
       if(step>0){
         const log=pickerPhone.page.locator('.fork-track-log');
         await log.locator('summary').click();
@@ -143,6 +146,47 @@ try {
     }
     await host.locator('.fork-game[data-fork-phase="party-judge"]').waitFor({timeout:15000});
     assert.equal(await host.locator('.fork-tile.filled').count(),6);
+    const boardFit = await host.locator('.fork-junction').evaluate(async junction => {
+      const board = junction.getBoundingClientRect();
+      const image = new Image();
+      image.src = '/live-art/tracks-junction.webp';
+      await image.decode();
+      return {
+        imageLoaded:image.naturalWidth > 1000,
+        squares:[...junction.querySelectorAll('.fork-slot')].map(slot => {
+          const rect = slot.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(slot.querySelector('strong'));
+          const text = range.getBoundingClientRect();
+          return {square:Math.abs(rect.width - rect.height) < 2,
+            readable:text.top >= rect.top && text.bottom <= rect.bottom + 1 && text.left >= rect.left && text.right <= rect.right + 1,
+            within:rect.left >= board.left && rect.right <= board.right && rect.bottom <= board.bottom};
+        }),
+      };
+    });
+    assert.ok(boardFit.imageLoaded, 'The original railway illustration decodes');
+    assert.equal(boardFit.squares.length,6);
+    assert.ok(boardFit.squares.every(slot => slot.square && slot.readable && slot.within), 'Square railway slots fit every public card: ' + JSON.stringify(boardFit));
+    await host.screenshot({path:`browser-screenshots/fork-junction-${width}x${height}.png`});
+    // Stress the same rendered public slots with the six longest authored phrases.
+    const longCards = [...familyForkGoodCards,...familyForkBadCards,...afterDarkGood,...afterDarkBad]
+      .sort((a,b) => b.length-a.length).slice(0,6);
+    const longFit = await host.locator('.fork-slot strong').evaluateAll((cards, phrases) => {
+      const original = cards.map(card => card.textContent);
+      cards.forEach((card,i) => {card.textContent = phrases[i];});
+      const fit = cards.every(card => {
+        const slot = card.closest('.fork-slot').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(card);
+        const text = range.getBoundingClientRect();
+        return text.top >= slot.top && text.bottom <= slot.bottom && text.left >= slot.left && text.right <= slot.right;
+      });
+      cards.forEach((card,i) => {card.textContent = original[i];});
+      return fit;
+    }, longCards);
+    assert.ok(longFit, 'The longest family and After Hours phrases remain inside their square slots');
+    await pickerPhone.page.screenshot({path:`browser-screenshots/fork-player-${width}.png`});
+    await driverPhone.page.screenshot({path:`browser-screenshots/fork-driver-${width}.png`});
     const sentences=(await host.locator('.fork-track-sentence').allInnerTexts()).map(v=>v.replace(/\s+/g,' ').trim());
     assert.equal(sentences.length,2);
     assert.ok(sentences.every(v=>/If the trolley takes Track [AB], it will hit .+, .+, and .+\./.test(v)));
@@ -155,6 +199,7 @@ try {
     assert.ok(metrics.scrollWidth<=width+2,'Host TV overflows horizontally: '+JSON.stringify(metrics));
     assert.equal(await host.locator('.fork-judge-choice').count(),0,'Host must not judge while Driver connected');
     await driverPhone.page.locator('.fork-judge-choice').first().waitFor();
+    assert.equal(await driverPhone.page.locator('.game-top .phase-caption').innerText(),'Driver chooses track', 'The phone uses the same Driver role name as the TV');
     await checkPhoneControls(driverPhone.page,'.fork-judge-choice',2);
     const publicCards=(await snap(hostKey)).party.placements.flat();
     const driverLog=await driverPhone.page.locator('.fork-driver-routes').innerText();

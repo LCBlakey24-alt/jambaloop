@@ -1,8 +1,9 @@
+import { reviewedDepthDecember10 } from './verified-depth-2026-12-10.js';
 import {inQuestionBand} from './public/play-controls.js';
 import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
 import { questionHistoryId } from './public/question-history.js';
-import { hasSeenTriviaFact as hasSeen, reviewedChessSourceFor, triviaFactId } from './related-trivia-facts.js';
+import { hasSeenTriviaFact as hasSeen, reviewedFactSourceFor, triviaFactId } from './related-trivia-facts.js';
 import { soCloseBank } from './so-close-bank.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { reviewedEasyReplay } from './verified-easy-replay-2026-11-29.js';
@@ -192,7 +193,7 @@ const banks = {
     ["Which fruit is traditionally preserved in salt and used in Moroccan tagines?", "Lemon", "Pear", "Orange", "Peach"],
   ],
   music: [
-    ["Which composer wrote The Four Seasons?", "Antonio Vivaldi", "Johann Sebastian Bach", "Wolfgang Amadeus Mozart", "Joseph Haydn"],
+    graded(3, ["Which composer wrote The Four Seasons?", "Antonio Vivaldi", "Johann Sebastian Bach", "Wolfgang Amadeus Mozart", "Joseph Haydn"]),
     ["Which instrument is Yo-Yo Ma best known for playing?", "Cello", "Viola", "Trumpet", "Piano"],
     ["Which musician was nicknamed the King of Pop?", "Michael Jackson", "Prince", "Elton John", "Stevie Wonder"],
     ["Which band released the album Rumours?", "Fleetwood Mac", "The Rolling Stones", "Queen", "The Who"],
@@ -202,7 +203,7 @@ const banks = {
     ["Which saxophonist recorded the album A Love Supreme?", "John Coltrane", "Miles Davis", "Duke Ellington", "Benny Goodman"],
     ["Which country won Eurovision in 1974 with Waterloo?", "Sweden", "Norway", "Denmark", "Finland"],
     ["Which composer wrote the opera The Magic Flute?", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Giuseppe Verdi", "Richard Wagner"],
-    ["A standard violin has how many strings?", "Four", "Three", "Five", "Six"],
+    graded(1, ["A standard violin has how many strings?", "Four", "Three", "Five", "Six"]),
     ["Which singer was originally named Farrokh Bulsara?", "Freddie Mercury", "David Bowie", "George Michael", "Mick Jagger"],
     ["Which instrument usually has a slide for changing pitch?", "Trombone", "Tuba", "Trumpet", "French horn"],
     ["Which group recorded “September”?", "Earth, Wind & Fire", "Kool & the Gang", "The Jackson 5", "The Supremes"],
@@ -562,7 +563,7 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
-for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedDepthDecember10, reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];
@@ -581,7 +582,7 @@ for (const [topic, entries] of Object.entries(reviewedChoiceDepth2)) {
     verifiedSources.set(entry.prompt, entry.source);
   }
 }
-export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedChessSourceFor(prompt);
+export const verifiedSourceFor = prompt => verifiedSources.get(prompt) ?? reviewedFactSourceFor(prompt);
 // Every authored multiple-choice row the shared selectors can serve, before any
 // reviewed wrong answers are applied. Read-only, for content audits and tests.
 export const choiceRowsForAudit = () => [
@@ -606,7 +607,7 @@ export function questionLevelAudit() {
     for (const [topic, rows] of Object.entries(topics)) {
       const grades = new Map();
       for (const row of rows) {
-        const id = questionHistoryId(row[0]);
+        const id = triviaFactId(row[0]);
         if (!Number.isInteger(row.difficulty) || row.difficulty < 1 || row.difficulty > 6) {
           errors.push(`Missing or invalid level: ${topic} / ${format} / ${row[0]}`);
         } else if (grades.has(id) && grades.get(id) !== row.difficulty) {
@@ -618,7 +619,7 @@ export function questionLevelAudit() {
       // a representative for a reviewed fact family.
       for (const [level, tier] of Object.entries(levelled[topic]?.[format] ?? {})) {
         for (const [prompt] of tier) {
-          if (grades.get(questionHistoryId(prompt)) !== Number(level)) {
+          if (grades.get(triviaFactId(prompt)) !== Number(level)) {
             errors.push(`Authored tier mismatch: ${topic} / ${format} / ${prompt}`);
           }
         }

@@ -34,6 +34,23 @@ test('player lobby offers optional rules without hiding the Ready control', () =
   assert.doesNotMatch(html, /<details class="player-game-guide" open/);
 });
 
+test('phone lobby keeps content dates in the optional guide and age/minimum notices in view', () => {
+  const base = { code: '654321', game: 1, total: 5, connected: 1, playerCount: 1, readyCount: 0,
+    isCaptain: true, playStyle: 'individual', player: { name: 'Maya', ready: false } };
+  const draw = mode => lobbyView({ ...base, mode, afterDark: mode === 'cards' },
+    { host: false, escape, icons, modeName: () => mode });
+  const quiz = draw('classic');
+  const guide = quiz.match(/<details class="player-game-guide">[\s\S]*?<\/details>/)?.[0];
+  assert.match(guide, /class="phone-content-notes"/);
+  assert.match(guide, /class="facts-checked"/);
+  assert.doesNotMatch(quiz.replace(guide, ''), /class="facts-checked"/);
+  const cards = draw('cards');
+  const visible = cards.replace(/<details class="player-game-guide">[\s\S]*?<\/details>/, '');
+  assert.match(visible, /After Hours · adults only \(18\+\)/);
+  assert.match(visible, /Needs at least \d+ players/);
+  assert.match(visible, /data-action="ready-toggle"/);
+});
+
 test('join screen collects only a room code and nickname as required fields', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   const section = app.split("} else if (mode === 'join') {")[1]?.split("} else {")[0];

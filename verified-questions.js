@@ -1,3 +1,4 @@
+import { reviewedDepthDecember10 } from './verified-depth-2026-12-10.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
@@ -262,6 +263,9 @@ for (const [category, entries] of Object.entries(reviewedThinTopicsDecember8)) {
 // and a broader entertainment set, multiple choice only.
 for (const [category, entries] of Object.entries(reviewedThinTopicsDecember8B)) {
   (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedDepthDecember10)) {
+  (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);
 

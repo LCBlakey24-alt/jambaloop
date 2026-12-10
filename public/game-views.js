@@ -240,10 +240,15 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const readyText = `${readyCount} of ${state.connected} ready`;
   const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
+  const contentNotes = [
+    asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
+    contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
+  ].filter(Boolean).join('');
   const playerGuide = steps.length ? `<details class="player-game-guide">
     <summary><span class="player-game-guide-label">How to play <strong>${game}</strong></span><span class="player-game-guide-count">${steps.length} steps <span aria-hidden="true">⌄</span></span></summary>
     <ol>${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     <p>Keep this phone open. The game will start when the captain is ready.</p>
+    ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
     ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">▶ Play the guide on the TV</button>' : ''}
   </details>` : '';
   if (!host) {
@@ -253,8 +258,6 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     // The game's name is in the bar at the top; here only what players need to know about this room.
     const notes = [state.afterDark ? '<span class="lobby-after-dark">After Hours · adults only (18+)</span>' : '',
       state.connected < minimum ? `<span>Needs at least ${minimum} players</span>` : '',
-      asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
-      contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
       customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
       twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';

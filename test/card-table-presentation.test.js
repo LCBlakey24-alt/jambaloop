@@ -276,10 +276,11 @@ test('the Relic Riot TV and phone say when the storm begins, how hard it hits an
   assert.ok(screen(eight, true).includes('STORM · 2 damage to everyone each lap · 3 from lap 12'));
 });
 
-test('Moonmoss art: the four illustrated heroes and nine illustrated cards use their prints, every other character and card keeps its frame', async () => {
+test('Moonmoss art: twelve portraits share the print style and available card illustrations match their real keys', async () => {
   const {readFileSync, existsSync} = await import('node:fs');
-  const {paintedHeroes, movePrint} = await import('../public/relic-riot-view.js');
-  assert.deepEqual([...paintedHeroes].sort(), ['brass', 'cloud', 'lantern', 'spore']);
+  const {paintedHeroes, castingHeroes, movePrint} = await import('../public/relic-riot-view.js');
+  assert.deepEqual([...paintedHeroes].sort(), relic.CHARACTERS.map(hero => hero.id).sort());
+  assert.deepEqual([...castingHeroes].sort(), ['brass', 'cloud', 'lantern', 'spore']);
   const state = make('relicriot', 'active');
   const table = state.cardTable;
   const [first, second] = table.players;
@@ -287,7 +288,14 @@ test('Moonmoss art: the four illustrated heroes and nine illustrated cards use t
   second.hero = {...second.hero, id:'troll', name:'Grumble Gus'};
   const tv = cardTableView(state, {...options, host:true});
   assert.match(tv, /class="rr-portrait rr-painted"[^>]*src="\/card-table\/(hero-poses\/)?lantern(-cast)?-small\.webp"/, 'a painted hero uses its Moonmoss portrait');
-  assert.match(tv, /class="rr-portrait"[^>]*src="\/card-table\/troll\.svg"/, 'a character without a painting keeps its vector portrait');
+  assert.match(tv, /class="rr-portrait rr-painted"[^>]*src="\/card-table\/troll-small\.webp"/, 'the troll uses the same illustrated portrait family');
+  for (const character of relic.CHARACTERS) {
+    first.hero = character;
+    const html = cardTableView({...state, cardTable:{...table, currentPlayerId:first.id}}, {...options, host:true});
+    const path = castingHeroes.has(character.id) ? 'hero-poses/'+character.id+'-cast' : character.id;
+    assert.ok(html.includes('src="/card-table/'+path+'-small.webp"'), character.id+' active portrait exists');
+  }
+  first.hero = {...first.hero, id:'lantern', name:'Luma Reed'};
   assert.match(tv, /class="rr-deck-back" src="\/card-table\/moonmoss-deck-back\.webp"/, 'the empty arena shows the Moonmoss deck back');
   // The TV's last play: an illustrated card shows its print, an undrawn card stays the plain icon card.
   const playedBy = (key, label) => {
@@ -307,7 +315,7 @@ test('Moonmoss art: the four illustrated heroes and nine illustrated cards use t
     const print = movePrint({key});
     for (const suffix of ['', '-small']) assert.ok(existsSync(new URL(`../public/card-table/relic-moves/${print}${suffix}.webp`, import.meta.url)), key + suffix);
   }
-  for (const hero of paintedHeroes) for (const path of [hero, 'hero-poses/' + hero + '-cast']) for (const suffix of ['', '-small']) {
+  for (const hero of paintedHeroes) for (const path of [hero, ...(castingHeroes.has(hero) ? ['hero-poses/' + hero + '-cast'] : [])]) for (const suffix of ['', '-small']) {
     const bytes = readFileSync(new URL(`../public/card-table/${path}${suffix}.webp`, import.meta.url));
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path + suffix);
     assert.ok(bytes.length <= (suffix ? 12 : 72) * 1024, path + suffix + ' stays phone-sized');

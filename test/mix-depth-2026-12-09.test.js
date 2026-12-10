@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mixDepthDecember9} from '../verified-mix-depth-2026-12-09.js';
 import {difficultyQuestions} from '../difficulty-questions.js';
-import {boardQuestion, makeQuestions, makeRaceQuestions, questionCategories, questionLevelAudit} from '../questions.js';
+import {boardQuestion, levelled, makeQuestions, makeRaceQuestions, questionCategories, questionLevelAudit} from '../questions.js';
 import {triviaFactId} from '../related-trivia-facts.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {factsCheckedOn} from '../public/content-date.js';
+import {verifiedChoiceQuestions} from '../verified-questions.js';
 import {buildLedger} from '../scripts/fact-check-ledger.mjs';
 
 // The Family and Challenge mixes are whole pools of their own: a room on
@@ -135,16 +136,26 @@ test('the four all-number rows put the right answer at each rank once, so no ran
   }
 });
 
-test('Board Race level-6 pools still fit one twelve-question board, and Quiz Race gains the rows by band', () => {
+test('Board Race serves its growing level-6 pool before repeating, and Quiz Race gains the rows by band', () => {
   assert.ok(mixDepthDecember9.challenge.every(row => row.difficulty < 6));
   for (const category of new Set(all.map(row => row.category))) {
+    const expected = new Set([
+      ...(levelled[category]?.choice?.[6] ?? []).map(([prompt]) => triviaFactId(prompt)),
+      ...(verifiedChoiceQuestions[category] ?? []).filter(row => row.difficulty === 6).map(row => triviaFactId(row.prompt)),
+    ]);
+    // A new hard question must not be downgraded to satisfy an old size cap.
+    const bound = makeQuestions(category, Infinity, new Set(), 'choice').length + difficultyQuestions.challenge.length + 1;
     const seen = new Set();
-    for (let turn = 0; turn < 40; turn++) {
-      const {prompt} = boardQuestion(category, 'choice', 6, seen);
-      if (seen.has(prompt)) break;
-      seen.add(prompt);
+    let exhausted = false;
+    for (let turn = 0; turn <= bound; turn++) {
+      const question = boardQuestion(category, 'choice', 6, seen);
+      assert.equal(question.difficulty, 6);
+      const id = triviaFactId(question.prompt);
+      if (seen.has(id)) { exhausted = true; break; }
+      seen.add(id);
     }
-    assert.ok(seen.size <= 12, `${category} level 6: ${seen.size} distinct rows`);
+    assert.ok(exhausted, `${category}: a finite tier must eventually repeat`);
+    assert.ok([...expected].every(id => seen.has(id)), `${category}: all authored/reviewed level-6 facts must precede repetition`);
   }
   for (const [mix, band] of [['family', 'easy'], ['challenge', 'hard']]) {
     const row = mixDepthDecember9[mix].find(item => item.difficulty === (mix === 'family' ? 1 : 5));

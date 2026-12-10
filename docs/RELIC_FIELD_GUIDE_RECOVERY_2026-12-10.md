@@ -8,7 +8,9 @@ The character picker on TV and phones gains a **Field guide** button. During pla
 
 The reference loads only on request. It contains static public rules, not live hands, draw order, targets, selected cards or another player's private data. Opening or browsing it sends no play command. All rules data are compared directly against `relic-riot-game.js` in automated tests, rather than inferred from artwork.
 
-The application integration checks that a delayed import still belongs to the same session, game and card-table instance before opening. Returning to the lobby or finishing closes an existing reference. A slow download therefore cannot reopen an old game's reference over the next screen.
+The application integration checks that a delayed import still belongs to the same session, game, card-table instance and card-table phase before opening. Dealing the cards, returning to the lobby or finishing closes an existing reference; ordinary live turns leave it open. A slow download therefore cannot reopen an old game's reference over the next screen.
+
+A three-player browser reproduction found that checking only the outer `card-table` phase was insufficient: an open TV picker guide stayed over the arena after the deal, and a delayed phone picker guide opened there too. Both were reproduced before the fix and both remained closed after adding the inner card-table phase check. The regression also checks that normal turns preserve the open reference.
 
 ## Files
 
@@ -22,7 +24,7 @@ The application integration checks that a delayed import still belongs to the sa
 
 - 42 focused Node tests passed: field guide, card-table presentation and lazy game views.
 - New guide browser check passed in a real twelve-player room. It loaded all nineteen entries and decoded their images, checked a 1280×720 TV and 320×568, 390×844, 568×320 and 844×390 phone viewports, and verified no sideways modal overflow, reachable 44px controls, focus retention, Escape, private-hand isolation, reload and delayed-load/game-end cleanup.
-- The existing full-game browser suite was still running when this reference was committed: the 2-player free-for-all had passed, with 6-player/12-player free-for-all and 12-player Heroes v Monsters remaining. The final PR report records the completed results. The suite covers picking, play, attacks, elimination, storm, results and rematch.
+- The existing full-game browser suite was still running when this reference was committed: the 2-player free-for-all had passed, with 6-player/12-player free-for-all and 12-player Heroes v Monsters remaining. During the lifecycle follow-up, the 6-player and 12-player free-for-all scenarios also passed; the team match and expanded final guide check were still running. The final PR report records the completed results. The suite covers picking, play, attacks, elimination, storm, results and rematch.
 - Browser checks emulate viewport sizes in Chromium; they are not a real group playtest or a physical iOS/Android/Fire TV certification.
 
 ## Screenshots

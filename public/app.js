@@ -2164,7 +2164,7 @@ function receive(next, current) {
     showCommentary(state, next);
   }
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
-  if (dialog.open && dialog.classList.contains('relic-guide-dialog') && (next.mode !== 'relicriot' || next.phase !== 'card-table')) dialog.close();
+  if (dialog.open && dialog.classList.contains('relic-guide-dialog') && (next.mode !== 'relicriot' || next.phase !== 'card-table' || state?.cardTable?.phase !== next.cardTable?.phase)) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   syncReplyDraft(next);
@@ -3502,10 +3502,10 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'relic-guide' && session && state?.mode === 'relicriot' && state.phase === 'card-table') {
-    const current = session, game = state.game, cardGame = state.cardTable?.gameId;
+    const current = session, game = state.game, cardGame = state.cardTable?.gameId, cardPhase = state.cardTable?.phase;
     const entry = button.dataset.relicEntry;
     const show = () => {
-      if (session !== current || state?.game !== game || state?.mode !== 'relicriot' || state.phase !== 'card-table' || state.cardTable?.gameId !== cardGame || dialog.open) return;
+      if (session !== current || state?.game !== game || state?.mode !== 'relicriot' || state.phase !== 'card-table' || state.cardTable?.gameId !== cardGame || state.cardTable?.phase !== cardPhase || dialog.open) return;
       openDialog('relic-field-guide', entry);
     };
     return onDemand.retry('relic-guide').then(show, show);

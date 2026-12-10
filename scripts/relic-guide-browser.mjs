@@ -99,11 +99,25 @@ try {
   await phone.keyboard.press('Escape');
   assert.equal(await phone.locator('#dialog').evaluate(el => el.open),false,'Escape closes the reference');
   assert.equal(posts.length,0,'reading the guide sends no play commands');
+  // Auto-dealing must dismiss a TV picker reference and ignore a late picker import.
+  await open(tv,'lantern');
+  const pickingPhone = await page();
+  const pickingRequest = pickingPhone.waitForRequest(request => new URL(request.url()).pathname === '/relic-field-guide.js');
+  const unblockPick = new Promise(resolve => { releaseLoad = resolve; });
+  await pickingPhone.route('**/relic-field-guide.js*',async route => { await unblockPick; await route.continue(); });
+  await mount(pickingPhone,room,room.seats[5]);
+  await pickingPhone.locator('.rr-guide-open').click(); await pickingRequest;
   const last = room.seats.at(-1), pickState = await api(room.path,last.key);
   await api(room.path+'/card-table',last.key,envelope(pickState,'pick',{characterId:ids.at(-1)}));
   let host = await api(room.path,room.host);
   if (host.cardTable.phase === 'picking') await api(room.path+'/card-table',room.host,envelope(host,'deal'));
   await tv.waitForSelector('.rr-arena'); await phone.waitForSelector('.rr-phone');
+  await pickingPhone.waitForSelector('.rr-phone');
+  const pickedLoad = pickingPhone.waitForResponse(response => new URL(response.url()).pathname === '/relic-field-guide.js');
+  releaseLoad(); await pickedLoad;
+  await pickingPhone.waitForTimeout(200);
+  for (const tab of [tv,pickingPhone]) assert.equal(await tab.locator('#dialog').evaluate(el => el.open),false,'picker guide cannot cover the newly dealt arena');
+  await pickingPhone.context().close();
   host = await api(room.path,room.host);
   console.log('Checking live hand, reconnect and delayed loading.');
   assert.deepEqual(host.cardTable.hand,[],'TV has no private hand');
@@ -117,6 +131,17 @@ try {
   assert.equal(await phone.locator('.rr-hand-card').count(),handBefore,'reference leaves hand intact');
   await phone.reload({waitUntil:'domcontentloaded'}); await phone.waitForSelector('.rr-phone');
   await open(phone,'wizard'); await shot(phone,'playing-phone');
+
+  // Ordinary turns still leave a player's reference and its selected entry intact.
+  const activeSeat = room.seats.find(seat => seat.id === host.cardTable.currentPlayerId);
+  const active = await api(room.path,activeSeat.key);
+  const card = active.cardTable.hand.find(item => !item.extraPlays) ?? active.cardTable.hand[0];
+  await api(room.path+'/card-table',activeSeat.key,envelope(active,'play',{cardId:card.id,...(card.requiresTarget ? {targetId:active.cardTable.targetIds[0]} : {})}));
+  const afterPlay = await api(room.path,activeSeat.key);
+  if (afterPlay.cardTable.turnId === active.cardTable.turnId && afterPlay.cardTable.canEnd) await api(room.path+'/card-table',activeSeat.key,envelope(afterPlay,'end'));
+  await phone.waitForFunction(turn => document.querySelector('.ct-stage')?.dataset.cardTurnId !== turn,active.cardTable.turnId);
+  assert.equal(await phone.locator('#dialog').evaluate(el => el.open),true,'normal turns leave the reference open');
+  assert.equal(await phone.locator('[data-relic-guide-index]').inputValue(),'wizard','normal turns preserve the selected reference');
 
   // Hold the first guide import on a fresh phone while the host ends the game.
   // Neither a pending import nor an already-open guide may cover the next lobby.
@@ -134,5 +159,5 @@ try {
   await delayed.waitForTimeout(200);
   for (const tab of [phone,delayed]) assert.equal(await tab.locator('#dialog').evaluate(el => el.open),false,'guide closes or stays closed after the game ends');
   assert.deepEqual(errors,[],'no page errors'); assert.deepEqual([...new Set(failedAssets)],[],'no missing assets');
-  console.log('PASS relic-guide: twelve current characters, nineteen public entries, TV and four phone sizes, keyboard, privacy, reconnect, delayed load and game-end cleanup.');
+  console.log('PASS relic-guide: twelve current characters, nineteen public entries, TV and four phone sizes, keyboard, privacy, reconnect, picker-to-arena transition, live-turn continuity, delayed load and game-end cleanup.');
 } finally { releaseLoad?.(); await browser.close(); }

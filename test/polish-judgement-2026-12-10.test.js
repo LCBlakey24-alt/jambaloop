@@ -65,6 +65,14 @@ test('Board Race names its individual list: the headline ranks teams, the list r
   assert.match(source('public/host-viewport.css'), /\.results > h2\.ranking-label \{\s*position: static;/);
 });
 
+test('phone floors: the order arrows are 44px and Board Race\'s checkpoint line is 11px', () => {
+  const deck = source('public/mobile-deck.css');
+  assert.match(deck, /\.mobile-deck \.order-actions button \{ width: 44px; height: 44px; \}/);
+  assert.match(deck, /\.mobile-deck \.order-list li \{ padding: 0 5px;[^}]*min-height: 44px; \}/, 'the row is no taller than before');
+  // .6875rem is 11px.
+  assert.match(source('public/score-break.css'), /\.mobile-deck \.score-break-player small \{ font-size: \.6875rem; \}/);
+});
+
 test('a late joiner at the results is told they are being shown', () => {
   assert.match(source('public/app.js'), /s\.waitingAtResults \? 'That game has just finished and its results are being shown\.'/);
 });

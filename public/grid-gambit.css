@@ -203,6 +203,12 @@
 @media(max-height:480px) and (min-aspect-ratio:1/1) {
  .gg-phone .gg-body {padding:6px 12px}.gg-phone .gg-head {min-height:28px;padding-block:3px}
  .gg-phone .gg-picks {grid-template-columns:repeat(3,minmax(0,1fr))}
+ /* Full-width topic words above the icon/count; landscape width must not inflate them to 24px. */
+ .gg-phone .gg-topic strong {grid-column:1/-1;font-size:clamp(17px,2.5vw,20px)}
+ .gg-phone .gg-topic .gg-topic-mark {grid-row:2;width:18px;height:18px}
+ .game.player-only[data-mode="gridgambit"] .gg-turn-call h1 {font-size:20px;line-height:1.05;margin:0}
+ .gg-phone .gg-turn-call .gg-instruction {line-height:1.15;margin:0}
+
  .gg-phone .gg-follow {padding:4px}.gg-phone .gg-player-seal {display:none}
  .gg-turn-call {--gg-portrait:80px;min-height:43px;gap:2px;padding-block:3px}
  .gg-phone .gg-questionset,.gg-menu section:not([hidden]) {gap:5px}

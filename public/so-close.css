@@ -160,6 +160,53 @@
 .ruler-wheel .ruler-rows { grid-column: 2; grid-row: 1; }
 .ruler-wheel .ruler-number.current { font-size: clamp(19px, 6vw, 27px); }
 
+/* Portrait controllers reserve the input and lock/captain buttons first.
+   A fixed five-row ruler pushed Lock below a 320×568 timed phone. Crop the
+   ruler to the remaining space, centred on the same 34px rows, so the drag
+   distance, step sizes and number-entry behaviour do not change. */
+@media (orientation: portrait) and (max-width: 760px) {
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover))[data-phase="question"]:has(.so-close-editor) {
+    height: 100%; min-height: 100%;
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .question-panel:has(.so-close-editor) {
+    flex: 1 1 0; min-height: min-content; gap: 6px;
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor {
+    flex: 1 1 auto; min-height: min-content; grid-template-rows: minmax(108px, 1fr) auto auto auto; gap: 6px; margin-block: 2px;
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .so-close-wheel {
+    height: 100%; min-height: 0; max-height: 184px;
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .ruler-wheel {
+    height: 100%; min-height: 0; max-height: 170px; grid-template-rows: minmax(0, 1fr);
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .ruler-wheel .ruler-rows {
+    position: absolute; grid-column: 1 / -1; left: 24%; right: 0; top: 50%; margin-top: calc(var(--pitch) * -4.5);
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .so-close-editor .ruler-ticks {
+    background-position: right 0 top calc(50% + var(--pitch) / 2 - 1.5px + var(--shift)), right 0 top calc(50% + var(--pitch) / 8 - 1px + var(--shift));
+  }
+  html.mobile-deck:not(.mobile-keyboard) #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):not(:has(.captain-cover)) .question-panel:has(.so-close-editor) > .round-footer:not(:has(> *)) { display: none; }
+}
+@media (orientation: portrait) and (max-width: 760px) and (max-height: 600px) {
+  /* The countdown already lives in the header. Repeating a time bar and
+     "Closest number" above this dedicated controller costs a full text row. */
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]):has(.player-timer) .question-panel:has(.so-close-editor) > .time-track { display: none; }
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .question-panel:has(.so-close-editor) .round-kicker > span:nth-child(3) {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-editor .so-close-precision { grid-template-columns: 38px minmax(0, 1fr); align-items: center; }
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-editor .so-close-precision > span { font-size: 12px; line-height: 1.1; letter-spacing: .02em; }
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-editor .estimate-precision { gap: 2px; }
+}
+/* In the existing three-column landscape editor, the five-row phone override
+   also displaced the captain's controls. Restore the three-row reading window
+   intended for this layout without changing its columns or gesture pitch. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-editor .ruler-wheel { height: calc(var(--pitch) * 3); }
+  html.mobile-deck #app .game.player-only:is([data-mode="soclose"], [data-mode="wayoff"]) .so-close-editor .ruler-wheel .ruler-rows { margin-top: calc(var(--pitch) * -3); }
+}
+
 /* ---- Live guesses on the TV: every player's number, turning as they scroll ---- */
 .live-guesses { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(150px, 15vw, 260px), 1fr)); gap: clamp(6px, 1.2vh, 14px); margin: clamp(6px, 1.4vh, 16px) 0; }
 .live-guess { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: .6rem; padding: clamp(6px, 1.2vh, 14px) clamp(8px, 1vw, 16px); border-radius: 12px;

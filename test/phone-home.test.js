@@ -46,6 +46,12 @@ test('the phone home offers Resume for this phone\'s last room and the QR scan w
   const view = await home({ rooms: rooms.slice(0, 1), scan: true });
   assert.match(view, /<button type="button" class="phone-resume" data-action="resume-room" data-code="482913">/);
   assert.match(view, /<strong>Play as Ada &#60;3<\/strong>/, 'the saved name is escaped');
+  assert.match(view, /src="\/covers\/quizrace-small\.webp" alt=""/);
+  for (const mode of [undefined, 'retired-mode', '../missing']) {
+    const legacy = await home({rooms:[{code:'222222', mode}]});
+    assert.match(legacy, /rotate-ccw/);
+    assert.doesNotMatch(legacy, /\/covers\//);
+  }
   assert.match(view, /<small>Quiz Race · Room 482913<\/small>/);
   assert.match(view, /id="home-player-name"[^>]*value="Ada &#60;3"/, 'the last name used on this phone is filled in');
   assert.doesNotMatch(view, /data-action="recent-rooms"/, 'one room: no list of rooms');

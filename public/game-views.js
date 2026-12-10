@@ -1,3 +1,4 @@
+import { assetUrl } from './asset-url.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
@@ -263,7 +264,9 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
     const phoneConfig = state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
       <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;
-    return `<div class="game-panel phone-lobby">
+    const scene = modes.some(([id]) => id === state.mode)
+      ? ` style="--welcome-scene:url('${assetUrl('/live-art/phone/' + state.mode + '.webp')}')"` : '';
+    return `<div class="game-panel phone-lobby"${scene}>
     <h2 class="phone-welcome">${avatarView(state.player, escape)}<span>${state.game > 1 ? 'Rematch ready, ' : 'You’re in, '}${escape(state.player.name)}!</span></h2>
     ${briefing}
     ${phoneGame}

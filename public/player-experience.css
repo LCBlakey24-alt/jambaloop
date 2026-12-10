@@ -134,3 +134,57 @@ body .game[data-mode] .phone-lobby .button[data-action="ready-toggle"][aria-pres
   .phone-lobby [data-action="ready-toggle"][aria-pressed="true"] { animation:ready-pop .45s cubic-bezier(.2,1.5,.4,1); }
 }
 @keyframes ready-pop { 0% { transform:scale(.92); } 60% { transform:scale(1.04); } 100% { transform:none; } }
+
+/* Short landscape controllers keep the room controls beside the join form. */
+@media (orientation: landscape) and (min-width: 550px) and (max-height: 490px) {
+  html.mobile-deck [data-home-shell].phone-home-on > section.phone-home {
+    display: grid; width: min(100%, 800px); gap: 6px 12px;
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-areas: "logo join" "resume join" "links join";
+    align-content: center; align-items: center;
+  }
+  html.mobile-deck .phone-home-on .phone-home-logo { grid-area: logo; margin: 0; }
+  html.mobile-deck .phone-home-on .phone-home-logo img { width: min(100%, 155px); }
+  html.mobile-deck .phone-home-on .phone-resume-wrap { grid-area: resume; }
+  html.mobile-deck .phone-home-on .phone-resume { padding: 6px; gap: 5px; }
+  html.mobile-deck .phone-home-on .phone-home-foot { grid-area: links; margin: 0; }
+  html.mobile-deck .phone-home-on .phone-home-foot .phone-home-link { padding-inline: 5px; }
+  html.mobile-deck .phone-home-on .phone-join {
+    grid-area: join; padding: 12px; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  html.mobile-deck .phone-join > :not(label) { grid-column: 1 / -1; }
+  html.mobile-deck .phone-home-on .phone-join label { min-width: 0; }
+  html.mobile-deck .phone-home-on .phone-join input { width: 100%; min-width: 0; }
+  html.mobile-deck .phone-home-on .phone-join #home-room-code { min-height: 52px; font-size: 21px; letter-spacing: .06em; }
+  html.mobile-deck .phone-home-on .phone-join .phone-join-submit { min-height: 46px; }
+}
+
+/* Keep the saved room identifiable in the narrower landscape sidebar. */
+@media (orientation: landscape) and (min-width: 550px) and (max-width: 680px) and (max-height: 490px) {
+  html.mobile-deck .phone-home-on .phone-resume-copy small { white-space: normal; overflow-wrap: anywhere; }
+  html.mobile-deck .phone-home-on .phone-resume-arrow { display: none; }
+  html.mobile-deck .phone-home-on .phone-resume { grid-template-columns: auto minmax(0, 1fr); }
+}
+
+@media (orientation: portrait) and (max-height: 660px) {
+  html.mobile-deck [data-home-shell].phone-home-on > section.phone-home {
+    gap: 5px; padding-block: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom));
+  }
+  html.mobile-deck .phone-home-on .phone-home-logo img { width: 140px; }
+  html.mobile-deck .phone-home-on .phone-join { padding: 10px; gap: 5px; }
+  html.mobile-deck .phone-home-on .phone-join label { gap: 2px; }
+  html.mobile-deck .phone-home-on .phone-join :is(#home-room-code, #home-player-name, .phone-join-submit, .phone-join-scan) { min-height: 44px; }
+  html.mobile-deck .phone-home-on .phone-join h2 { font-size: 22px; }
+  html.mobile-deck .phone-home-on .phone-resume { padding-block: 4px; min-height: 60px; }
+}
+
+/* Use the game's existing handset illustration in the welcome row. The art
+   yields width to a long player name and never covers the ready controls. */
+@media (min-width: 360px) and (orientation: portrait) and (forced-colors: none) {
+  html.mobile-deck .phone-lobby .phone-welcome::after {
+    content: ""; flex: 0 1 84px; height: 50px; margin-inline-start: auto;
+    border-radius: var(--hand-radius, 8px); background: var(--welcome-scene, none) center / cover no-repeat;
+  }
+}

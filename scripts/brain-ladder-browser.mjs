@@ -81,6 +81,41 @@ async function checkAnswerDesk(page, phone) {
   }
 }
 
+async function checkWholeBankLayout(page) {
+  // Use the real TV desk as a text-layout fixture; room state and answers stay unchanged.
+  // A five-line puzzle can spill from its inner readout even when the outer stage fits.
+  const result=await page.evaluate(puzzles=>{
+    const heading=document.querySelector('.brain-puzzle h1');
+    const choices=[...document.querySelectorAll('.brain-answer')];
+    const round=document.querySelector('.brain-round');
+    const original={prompt:heading.textContent,options:choices.map(el=>el.querySelector('span').textContent),round:round.textContent};
+    const failures=[];
+    for(const q of puzzles) {
+      heading.textContent=q.prompt;choices.forEach((el,i)=>el.querySelector('span').textContent=q.options[i]);
+      round.textContent='LEVEL '+q.level+' / 10';
+      const readout=document.querySelector('.brain-readout').getBoundingClientRect();
+      const micro=document.querySelector('.brain-micro').getBoundingClientRect();
+      const title=heading.getBoundingClientRect();
+      const glyphs=document.createRange();glyphs.selectNodeContents(heading);
+      const text=glyphs.getBoundingClientRect();
+      const stage=document.querySelector('.brain-stage').getBoundingClientRect();
+      const status=document.querySelector('.brain-status').getBoundingClientRect();
+      const advance=document.querySelector('.brain-next').getBoundingClientRect();
+      const choicesFit=choices.every(el=>{
+        const box=el.getBoundingClientRect(),text=el.querySelector('span').getBoundingClientRect();
+        return text.left>=box.left && text.right<=box.right+1 && text.top>=box.top && text.bottom<=box.bottom+1 && box.bottom<=stage.bottom+1;
+      });
+      if(micro.top<readout.top || text.top<micro.bottom || text.bottom>readout.bottom-1 || title.bottom>readout.bottom-1 || status.bottom>stage.bottom+1 || advance.bottom>innerHeight || !choicesFit) {
+        failures.push({id:q.id,level:q.level,prompt:q.prompt,titleHeight:title.height,readoutHeight:readout.height,choicesFit});
+      }
+    }
+    heading.textContent=original.prompt;choices.forEach((el,i)=>el.querySelector('span').textContent=original.options[i]);round.textContent=original.round;
+    return {count:puzzles.length,failures};
+  },brainPuzzleBank.flat().map(({id,level,prompt,options})=>({id,level,prompt,options})));
+  assert.deepEqual(result.failures,[],'Every generated puzzle and choice must fit inside the TV readout');
+  console.log('PASS: all '+result.count+' authored Brain Ladder puzzles fit the '+page.viewportSize().width+'px TV desk');
+}
+
 try {
   // Make sure users can reach the game and choose a short or long climb.
   const startCtx=await browser.newContext({viewport:{width:1366,height:768}});
@@ -165,6 +200,7 @@ try {
     await fit(host,width,height,'Brain Ladder question');
     await host.locator('.show-sting').waitFor({state:'hidden'});
     await checkAnswerDesk(host,false);
+    await checkWholeBankLayout(host);
     await checkAnswerDesk(phone,true);
     if(width===1280) {
       await phone.setViewportSize({width:844,height:390});

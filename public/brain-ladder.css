@@ -191,7 +191,7 @@ body .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-answ
     min-height:clamp(132px,21dvh,212px);display:flex;flex-direction:column;justify-content:center;
   }
   body.playing .game.host-screen[data-mode="brain"][data-phase="brain-question"] .brain-readout h1 {
-    font-size:clamp(36px,3.7vw,62px);line-height:1.16;
+    font-size:clamp(36px,3.45vw,62px);line-height:1.16;
   }
   html body.playing .game.host-screen[data-mode="brain"][data-phase="brain-question"] .brain-puzzle .brain-answer {
     min-height:clamp(82px,12dvh,128px);font-size:clamp(26px,2.7vw,42px);

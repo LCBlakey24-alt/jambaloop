@@ -46,6 +46,19 @@ async function send(page,button,endpoint,touch=false) {
   assert.ok(response.ok(),endpoint+' returned '+response.status());
 }
 
+// Playwright can finish resizing before mobile-deck's animation frame applies
+// the visual viewport to #app. Synchronize on that measurement before checking
+// the actual button geometry, including when returning to the original phone.
+async function resizePhone(page, viewport) {
+  await page.setViewportSize(viewport);
+  await page.waitForFunction(({width,height}) => {
+    const root = getComputedStyle(document.documentElement);
+    return innerWidth === width && innerHeight === height
+      && parseFloat(root.getPropertyValue('--phone-height')) === Math.round(visualViewport.height)
+      && parseFloat(root.getPropertyValue('--phone-top')) === Math.round(visualViewport.offsetTop);
+  }, viewport, {timeout:5000});
+}
+
 async function fit(page,selector,interactive=false) {
   await page.evaluate(()=>document.fonts.ready);
   // Measure each target at rest. Entrance transforms briefly change its box.
@@ -193,12 +206,12 @@ try {
       const originalViewport = driver.page.viewportSize();
       try {
         for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
-          await driver.page.setViewportSize({width,height});
+          await resizePhone(driver.page, {width,height});
           await fit(driver.page,'[data-action="grid-topic"]',true);
           await topicWords(driver.page);
           await capture(driver.page,`long-topics-${width}x${height}`);
         }
-      } finally { await driver.page.setViewportSize(originalViewport); }
+      } finally { await resizePhone(driver.page, originalViewport); }
 
     }
     const topic = driver.page.locator(`[data-action="grid-topic"][data-gg-topic="${pick.column}"]`);
@@ -213,7 +226,7 @@ try {
         // controls. Check that treatment, then exercise the same badge at 390px.
         if (compactHeader) {
           assert.equal(await badge.isVisible(), false, 'the compact live header hides its decorative badge');
-          await driver.page.setViewportSize({...handsetViewport, width:390});
+          await resizePhone(driver.page, {...handsetViewport, width:390});
         }
         await badge.waitFor({state:'visible'});
         const source = await badge.evaluate(async el=>{
@@ -228,7 +241,7 @@ try {
           style:'html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon { background-image:none !important; }'});
         assert.ok(!painted.equals(empty),'the studio mark must paint pixels inside the handset badge');
       } finally {
-        if (compactHeader) await driver.page.setViewportSize(handsetViewport);
+        if (compactHeader) await resizePhone(driver.page, handsetViewport);
       }
       if (compactHeader) await fit(driver.page,'[data-action="grid-topic"]',true);
       await capture(driver.page,'picker-'+driver.page.viewportSize().width);

@@ -69,7 +69,7 @@ test('the sole unseen new Brain structure wins over replay at every level and an
     const room = roomFor(level, new Set(brainPuzzleBank.flat().filter(puzzle => puzzle !== wanted).map(puzzle => puzzle.historyId)));
     startBrainGame(room, () => {});
     assert.equal(room.party.question.id, wanted.id);
-    assert.ok(wanted.id.startsWith('brain-v2-'));
+    assert.ok(wanted.id.startsWith('brain-v3-'), 'the newest structure is last in each tier');
     assert.equal(room.party.question.options[room.party.question.correct], wanted.answer);
     assert.equal(publicBrain(room, 'tv').question.correct, undefined);
     assert.equal(publicBrain(room, 'tv').question.explanation, undefined);

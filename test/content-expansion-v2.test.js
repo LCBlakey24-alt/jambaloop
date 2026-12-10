@@ -130,7 +130,7 @@ test('Finite Rare Find aliases remain conflict-free and algorithmic Brain Ladder
    assert.ok(answerMapFor(prompt).size>=prompt.answers.length);
  }
  assert.equal(brainPuzzleBank.length,10);
- assert.ok(brainPuzzleBank.every(level=>level.length===36));
+ assert.ok(brainPuzzleBank.every(level=>level.length===60));
  unique(brainPuzzleBank.flat().map(q=>q.prompt),'Brain Ladder puzzles');
  for(const puzzle of brainPuzzleBank.flat()){
    assert.equal(puzzle.options.length,4);

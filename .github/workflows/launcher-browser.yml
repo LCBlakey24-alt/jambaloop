@@ -48,6 +48,10 @@ on:
       - 'public/card-table*'
       - 'public/card-table/**'
       - 'public/relic-*.js'
+      - 'public/relic-riot.css'
+      - 'scripts/relic-guide-browser.mjs'
+      - 'public/tv-browse.css'
+      - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
@@ -258,6 +262,13 @@ jobs:
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
           node scripts/site-guide-browser.mjs
+      - name: Check TV browsing readability and the Relic rules guide
+        env:
+          SITE: http://127.0.0.1:32000
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+          node scripts/tv-browse-legibility-browser.mjs --report
+          node scripts/relic-guide-browser.mjs
       - name: Check every game at both TV sizes on a fresh room server
         env:
           SITE: http://127.0.0.1:32001

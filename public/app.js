@@ -631,6 +631,7 @@ function openDialog(mode, value, gameMode, quizId) {
   practice = undefined;
   dialog.classList.toggle('setup-dialog', ['host', 'configure', 'rematch', 'practice', 'library', 'night', 'night-entry'].includes(mode));
   dialog.classList.toggle('night-recap-dialog', mode === 'night-recap');
+  dialog.classList.toggle('relic-guide-dialog', mode === 'relic-field-guide');
   if (['host', 'configure', 'rematch', 'night-entry'].includes(mode)) {
     const queued = mode === 'night-entry';
     const entry = queued ? playlistDraft?.entries.find(item => item.id === value) : undefined;
@@ -1084,6 +1085,10 @@ function openDialog(mode, value, gameMode, quizId) {
       <button class="button outline" data-action="screen-choice" data-screen="auto">Work it out automatically</button>
     </div>
     <details class="screen-details"><summary>What this screen reports</summary><dl class="screen-report">${rows.map(([label, value]) => `<dt>${escape(label)}</dt><dd>${escape(String(value))}</dd>`).join('')}</dl></details>`;
+  } else if (mode === 'relic-field-guide') {
+    const guide = onDemand.module('relic-field-guide');
+    content.innerHTML = guide ? guide.relicFieldGuideView(value) : '<h2>Moonmoss field guide</h2><p role="alert">The field guide didn’t load. Check the connection, then open it again.</p>';
+    if (guide) guide.bindRelicFieldGuide(dialog);
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -2159,6 +2164,7 @@ function receive(next, current) {
     showCommentary(state, next);
   }
   if (dialog.open && state && (state.game !== next.game || state.phase === 'lobby' && next.phase !== 'lobby')) dialog.close();
+  if (dialog.open && dialog.classList.contains('relic-guide-dialog') && (next.mode !== 'relicriot' || next.phase !== 'card-table')) dialog.close();
   refreshPlaylistSize(next);
   if (state?.game !== next.game || state?.index !== next.index || next.phase === 'lobby') partyReply = '';
   syncReplyDraft(next);
@@ -3494,6 +3500,15 @@ document.addEventListener('click', async event => {
     dialog.close();
     releaseSiteGuide();
     return;
+  }
+  if (action === 'relic-guide' && session && state?.mode === 'relicriot' && state.phase === 'card-table') {
+    const current = session, game = state.game, cardGame = state.cardTable?.gameId;
+    const entry = button.dataset.relicEntry;
+    const show = () => {
+      if (session !== current || state?.game !== game || state?.mode !== 'relicriot' || state.phase !== 'card-table' || state.cardTable?.gameId !== cardGame || dialog.open) return;
+      openDialog('relic-field-guide', entry);
+    };
+    return onDemand.retry('relic-guide').then(show, show);
   }
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');

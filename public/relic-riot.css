@@ -167,9 +167,8 @@
 @media (min-width:560px) and (max-width:999px) and (orientation:landscape){.ct-phone .rr-hand {grid-template-columns:repeat(4,minmax(0,1fr))}.ct-phone .rr-people {grid-template-columns:repeat(4,minmax(0,1fr))}.ct-phone .rr-pick-grid {grid-template-columns:repeat(3,minmax(0,1fr))}.ct-phone .rr-pick-sides {grid-template-columns:1fr 1fr}.rr-chosen-actions {grid-template-columns:2fr 1fr}}
 @media (prefers-reduced-motion:reduce){.rr-stage * {animation:none!important;transition:none!important}}
 
-/* Moonmoss illustrations (PR #209, brought onto the 12-character game on 8 December 2026). Only the four original
-   heroes have painted portraits and only nine cards have prints; everyone else keeps the vector portrait and the
-   plain icon card, in the same frames. */
+/* Moonmoss illustrations: all twelve characters have painted portraits. The four original heroes also have
+   casting poses; nine cards have separate prints. Other cards keep their accurate icon and text in the same frames. */
 .rr-portrait.rr-painted {object-position:center 30%}
 .rr-card-print {display:block;width:100%;aspect-ratio:4/3;max-height:clamp(64px,15vh,170px);overflow:hidden;border-radius:9px;border:1px solid #d1b68e88;background:#302936}
 .rr-card-print img,.rr-last-card .rr-card-print img {display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center;pointer-events:none}
@@ -191,3 +190,58 @@
 /* The painted arena and the phone crop sit behind live text: the turn panel and the phone's lap note keep an ink backing. */
 .rr-tv .rr-turn {padding:clamp(8px,1.3vh,16px) clamp(10px,1vw,18px);border-radius:12px;background:color-mix(in srgb,#17141f 80%,transparent)}
 .ct-phone.rr-stage .rr-note {padding:4px 8px;border-radius:6px;background:#1d1927;background:color-mix(in srgb,#1d1927 90%,transparent)}
+
+/* The Moonmoss field guide (10 December 2026): a button on the pick screen and your own phone view, and the
+   reference itself in the page's dialog (public/relic-field-guide.js). */
+.rr-guide-open {flex:none;min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--rr-line,#6b5e70);background:#2b2433;color:#fff1d7;font-weight:800;font-size:14px;cursor:pointer}
+.rr-guide-open:focus-visible {outline:3px solid #aee5c2;outline-offset:2px}
+.rr-phone > .rr-guide-open {display:block;margin:10px auto 0}
+.rr-pick-heading .rr-guide-open {float:right;margin:0 0 4px 10px}
+.rr-tv .rr-pick-heading .rr-guide-open {font-size:clamp(13px,2vh,20px)}
+#dialog.relic-guide-dialog[open] {box-sizing:border-box;width:min(820px,calc(100% - 24px));max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;color:#fff3da;background:linear-gradient(120deg,#302939,#211d2a 70%);border:1px solid #b39c78;border-radius:14px}
+#dialog.relic-guide-dialog .dialog-inner {padding:clamp(14px,3vw,28px);display:block}
+#dialog.relic-guide-dialog #dialog-content {padding:0;overflow:visible}
+#dialog.relic-guide-dialog .icon-button img {filter:brightness(0) invert(1)}
+#dialog.relic-guide-dialog .icon-button {display:grid;place-items:center;width:44px;height:44px;top:6px;right:6px;color:#fff1cf;border:1px solid #897961;border-radius:50%;background:#322c39}
+.relic-field-guide {font-family:var(--body),sans-serif;line-height:1.35}
+#dialog.relic-guide-dialog #dialog-title {display:flex;align-items:center;min-height:44px;margin:0 46px 8px 0;color:#ffebbc;font:800 clamp(22px,3.4vw,34px)/1.1 'Show RelicRiot',serif}
+.rr-guide-index {display:flex;align-items:center;gap:12px;white-space:nowrap;margin:0 0 12px;color:#ebdabe;font:650 clamp(14px,1.8vw,17px)/1.25 var(--body),sans-serif}
+#dialog.relic-guide-dialog .rr-guide-index select {min-width:0;max-width:100%;min-height:44px;margin:0;padding:6px 30px 6px 12px;font:700 16px/1.2 var(--body),sans-serif;letter-spacing:normal;text-transform:none;border:1px solid #9e8766;border-radius:7px;color:#fff3d9;background-color:#312a37}
+.rr-guide-index select:focus-visible,#dialog.relic-guide-dialog .icon-button:focus-visible {outline:3px solid #aee5c2;outline-offset:2px}
+.relic-field-guide [data-relic-guide-entry] {padding-top:12px;border-top:1px solid #5e5260}
+.rr-guide-page {display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"plate move";gap:10px clamp(14px,2.6vw,26px)}
+.rr-guide-page.rr-hero-page {grid-template-areas:"plate cast" "move move"}
+.rr-guide-plate {grid-area:plate;margin:0;position:relative;overflow:hidden;width:100%;border:1px solid #aa916b;border-radius:12px;background:#231e2a;box-shadow:0 3px 9px #100d174a}
+.rr-guide-plate img {display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.rr-guide-plain {display:grid;place-items:center;aspect-ratio:4/3;background:radial-gradient(circle,#4a3d52,#231e2a);font:800 clamp(20px,3vw,30px)/1.1 'Show RelicRiot',serif;color:#f6deb0;text-align:center;padding:12px}
+.rr-guide-cast {grid-area:cast;min-width:0}
+.rr-guide-copy {grid-area:move;min-width:0;color:#fff1d7}
+.rr-guide-copy h3 {margin:.12em 0 .24em;font:800 clamp(21px,3vw,30px)/1.1 'Show RelicRiot',serif;color:#fff0cd}
+.rr-guide-copy p,.rr-guide-cast p {margin:0 0 .5em;font:500 clamp(14px,1.7vw,17px)/1.35 var(--body),sans-serif;color:#f7eddf}
+.rr-guide-hero {display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rr-guide-hero img {flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #e4c38b}
+.rr-guide-hero h3 {margin:0;font:800 clamp(19px,2.6vw,26px)/1.1 'Show RelicRiot',serif;color:#f6deb0}
+.rr-guide-hero span,.rr-guide-kind {display:block;font:650 clamp(13px,1.6vw,15px)/1.25 var(--body),sans-serif;color:#c9e9cc}
+.rr-guide-kind {margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.rr-guide-why b,.rr-guide-deck b {color:#f6deb0}
+.rr-guide-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:0 0 10px;padding:0;list-style:none}
+.rr-guide-cards li {padding:8px 10px;border:1px solid #6b5e70;border-radius:10px;background:#2a2431}
+.rr-guide-cards li.is-pictured {border-color:#e4c38b}
+.rr-guide-cards b {font-size:16px;color:#fff0cd}.rr-guide-cards small {color:#c9b99c;font-weight:700}
+.rr-guide-cards span {display:block;margin-top:2px;font-size:14.5px;color:#f1e6d4}
+.rr-guide-rule {font-weight:800!important;font-size:clamp(17px,2vw,20px)!important}
+.rr-guide-art {font-style:italic;color:#d9cbe0!important}
+@media (max-width:560px) {
+  .rr-guide-page,.rr-guide-page.rr-hero-page {grid-template-columns:1fr;grid-template-areas:"plate" "cast" "move";gap:8px}
+  .rr-guide-page:not(.rr-hero-page) {grid-template-areas:"plate" "move"}
+  .rr-guide-index {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+  #dialog.relic-guide-dialog .rr-guide-index select {width:100%;padding-right:15px}
+  .rr-guide-plate {width:min(100%,34vh);width:min(100%,34dvh);justify-self:center}
+  .rr-guide-cards {grid-template-columns:1fr}
+}
+@media (max-height:440px) and (orientation:landscape) {
+  .rr-guide-page.rr-hero-page {grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);grid-template-areas:"plate cast" "move move"}
+  .rr-guide-plate {max-width:40vh;max-width:40dvh}
+}
+
+.rr-guide-plate.rr-guide-portrait img {aspect-ratio:1;object-fit:contain}

@@ -15,6 +15,8 @@ const movePrints = Object.freeze({rattle:'rattle', jab:'jab', ward:'ward', mend:
   lunge:'lantern', hammer:'brass', cushion:'cloud', pounce:'spore'});
 /** The Moonmoss print for a card, by its public key, or undefined when that card has not been drawn yet. */
 export const movePrint = card => typeof card?.key === 'string' && Object.hasOwn(movePrints, card.key) ? movePrints[card.key] : undefined;
+// A public rules reference; it never receives the hand, targets or pending selections.
+const guideButton = (key, escape) => `<button type="button" class="rr-guide-open" data-action="relic-guide" data-relic-entry="${escape(key ?? '')}" aria-haspopup="dialog">Field guide</button>`;
 const colourOf = hero => /^#[0-9a-f]{6}$/i.test(hero?.colour ?? '') ? hero.colour : '#eecb85';
 function portrait(hero, escape, size = 64, casting = false) {
   if (!hero || !known.has(hero.id)) return `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
@@ -157,7 +159,7 @@ function pickView(state, {host, escape, pending}) {
   const rule = teams ? 'A hero puts you on the Heroes side, a monster on the Monsters side. The sides stay level.'
     : 'Everyone has their own deck. If two people ask for the same character, the draw decides.';
   return `<div class="rr-picking">
-    <div class="rr-pick-heading"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
+    <div class="rr-pick-heading">${guideButton(own?.id ?? table.lastCharacterId, escape)}<p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
       <p>${rule}</p></div>
     ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
@@ -210,7 +212,7 @@ function phoneView(state, {escape, pending, selection}) {
       <p class="rr-event" role="status">${escape(message(table))}</p>
       <h2 class="rr-subhead">Still in the arena</h2>
       <ul class="rr-standing">${standing.map(player => `<li class="${player.id === active?.id ? 'is-active' : ''}${table.battle === 'teams' ? ' rr-side-' + player.side : ''}" style="--rr-colour:${colourOf(player.hero)}">${portrait(player.hero, escape, 32)}<span>${escape(player.name)}${player.id === active?.id ? ' <em>playing</em>' : ''}</span><b>♥ ${player.health}</b><b>◇ ${player.shield}</b></li>`).join('')}</ul>
-      <p class="rr-note">Watch the battle on the TV. Everyone is back in for the rematch.</p></div>`;
+      <p class="rr-note">Watch the battle on the TV. Everyone is back in for the rematch.</p>${guideButton(me.heroId, escape)}</div>`;
   }
   const targets = table.players.filter(player => (table.targetIds ?? []).includes(player.id));
   const target = targets.find(player => player.id === selection?.targetId);
@@ -243,7 +245,7 @@ function phoneView(state, {escape, pending, selection}) {
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
   return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
     <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
-    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p></div>`;
+    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p>${me?.heroId ? guideButton(me.heroId, escape) : ''}</div>`;
 }
 
 export function relicRiotView(state, options = {}) {

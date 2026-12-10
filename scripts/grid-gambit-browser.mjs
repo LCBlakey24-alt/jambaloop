@@ -5,9 +5,15 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {chromium} from 'playwright';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {categories} from '../public/game-config.js';
+import {questionHistoryLimit} from '../public/question-history.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
-const output = 'browser-screenshots';
+const output = process.env.GRID_SCREENSHOTS || 'browser-screenshots';
+// A real returning group's shared history makes these six long-label topics unseen.
+// Entertainment must always be exercised, rather than relying on a random board.
+const longTopics = ['entertainment','general','space','science','language','books'];
+const seedHistory = gridQuestionCatalogue.filter(question => !longTopics.includes(question.category)).map(question => question.historyId);
+assert.ok(seedHistory.length <= questionHistoryLimit * 4, 'the host and three phones can seed the normal bounded history');
 const browser = await chromium.launch({
   executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',
   args:['--no-sandbox','--disable-dev-shm-usage'],
@@ -19,9 +25,14 @@ const action = (page,name) => page.locator(`[data-action="${name}"]:visible`).fi
 const session = page => page.evaluate(()=>JSON.parse(sessionStorage.getItem('quizmas-session')));
 const capture = (page,name) => page.screenshot({animations:'disabled',path:`${output}/grid-gambit-${name}.png`});
 
-async function screen(width,height,mobile=false) {
+async function screen(width,height,mobile=false,history=[]) {
   const context = await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,
     reducedMotion:mobile && width===320?'reduce':'no-preference'});
+  await context.addInitScript(({history,origin}) => {
+    if (location.origin !== origin) return; // The disconnect rehearsal visits about:blank.
+    const key = 'jambaloop-question-history-v1';
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(history));
+  },{history,origin:new URL(site).origin});
   const page = await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   return page;
@@ -71,8 +82,32 @@ async function fit(page,selector,interactive=false) {
   assert.ok(outlook.count>0 && !outlook.scroll && !outlook.bad.length,selector+' layout '+JSON.stringify(outlook));
 }
 
+async function topicWords(page) {
+  const splitWords = await page.locator('.gg-topic strong').evaluateAll(labels => labels.flatMap(label => {
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const broken = [];
+    for (let node; (node = walker.nextNode());) {
+      for (const match of node.textContent.matchAll(/\p{L}{4,}/gu)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (range.getClientRects().length > 1) broken.push(match[0]);
+      }
+    }
+    return broken;
+  }));
+  assert.deepEqual(splitWords, [], 'topic names remain whole words on narrow controllers');
+  const clipped = await page.locator('.gg-topic strong').evaluateAll(labels => labels.flatMap(label => {
+    const box = label.getBoundingClientRect(), button = label.closest('button').getBoundingClientRect();
+    const range = document.createRange(); range.selectNodeContents(label);
+    const outside = [...range.getClientRects()].some(rect => rect.left < box.left - 1 || rect.right > Math.min(box.right,button.right) + 1);
+    return outside ? [label.textContent] : [];
+  }));
+  assert.deepEqual(clipped, [], 'whole topic names also fit inside their buttons');
+}
+
 try {
-  const tv = await screen(1280,720);
+  const tv = await screen(1280,720,false,seedHistory.slice(0,questionHistoryLimit));
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   await tv.locator('#game-carousel .carousel-card, #mode-list .game-tile').first().waitFor();
   if (await action(tv,'carousel-view').isVisible()) await action(tv,'carousel-view').click();
@@ -94,7 +129,7 @@ try {
 
   const phones = new Map();
   for (const [name,width,height] of [['Ada',390,844],['Bo',320,568],['Cy',844,390]]) {
-    const page = await screen(width,height,true);
+    const page = await screen(width,height,true,seedHistory.slice((phones.size+1)*questionHistoryLimit,(phones.size+2)*questionHistoryLimit));
     await page.goto(site+'/?join='+host.code,{waitUntil:'domcontentloaded'});
     const form = page.locator('#join-form');
     await form.locator('input[name="name"]').fill(name);
@@ -137,6 +172,7 @@ try {
     const pick = open[(round*7)%open.length];
     const version = {game,index:state.index,turn:party.turn};
     if (round===0) {
+      assert.deepEqual(new Set(party.board.map(topic => topic.category)),new Set(longTopics),'the live room deterministically includes Entertainment and the longest multi-word topics');
       const expected = party.board.map(topic => categories.find(([id]) => id === topic.category)[3]);
       for (const marks of [tv.locator('.gg-column-label .gg-topic-mark'), driver.page.locator('.gg-topic .gg-topic-mark')]) {
         const drawn = await marks.evaluateAll(nodes => nodes.map(el => {
@@ -154,24 +190,21 @@ try {
       }
       await tv.setViewportSize({width:1280,height:720});
       await denied(watcher.key,{...version,action:'pick',tile:pick.id});
+      const originalViewport = driver.page.viewportSize();
+      try {
+        for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
+          await driver.page.setViewportSize({width,height});
+          await fit(driver.page,'[data-action="grid-topic"]',true);
+          await topicWords(driver.page);
+          await capture(driver.page,`long-topics-${width}x${height}`);
+        }
+      } finally { await driver.page.setViewportSize(originalViewport); }
+
     }
     const topic = driver.page.locator(`[data-action="grid-topic"][data-gg-topic="${pick.column}"]`);
     if (round<3) {
       await fit(driver.page,'[data-action="grid-topic"]',true);
-      const splitWords = await driver.page.locator('.gg-topic strong').evaluateAll(labels => labels.flatMap(label => {
-        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-        const broken = [];
-        for (let node; (node = walker.nextNode());) {
-          for (const match of node.textContent.matchAll(/\p{L}{4,}/gu)) {
-            const range = document.createRange();
-            range.setStart(node, match.index);
-            range.setEnd(node, match.index + match[0].length);
-            if (range.getClientRects().length > 1) broken.push(match[0]);
-          }
-        }
-        return broken;
-      }));
-      assert.deepEqual(splitWords, [], 'topic names remain whole words on narrow controllers');
+      await topicWords(driver.page);
       const badge = driver.page.locator('.game-top .screen-mode-icon');
       const handsetViewport = driver.page.viewportSize();
       const compactHeader = handsetViewport.width <= 359;

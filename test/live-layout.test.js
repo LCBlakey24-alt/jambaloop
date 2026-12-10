@@ -75,9 +75,9 @@ test('a live phone screen grows past the phone and scrolls instead of squeezing 
   assert.match(read('public/same-page.css'), /\.player-only \.samepage-matches \{[^}]*overflow:visible/, 'the reason: phone result rows draw outside a squeezed list');
   // The answers still grow into the spare room, so a normal four-answer question fits one screen.
   assert.match(read('public/player-live.css'), /\.question-panel > \.answers \{\s*flex:1 1 auto;[^}]*grid-auto-rows:minmax\(58px,1fr\)/);
-  // phone-simple.css is the last stylesheet, after player-live.css and same-page.css.
+  // phone-simple.css follows the game layers; only the TV-scoped browsing sheet follows it.
   const sheets = [...read('public/index.html').matchAll(/<link rel="stylesheet" href="\/([^"]+)"/g)].map(match => match[1]);
-  assert.equal(sheets.at(-1), 'phone-simple.css');
+  assert.deepEqual(sheets.slice(-2), ['phone-simple.css', 'tv-browse.css']);
 });
 
 test('So Close and Way Off keep "Lock in my guess" on screen: arrows beside a five-row ruler, the typed number on one line', () => {

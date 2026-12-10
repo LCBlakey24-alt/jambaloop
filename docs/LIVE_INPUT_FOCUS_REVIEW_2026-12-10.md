@@ -23,3 +23,11 @@ All **6 browser cases passed** in `scripts/live-control-focus-browser.mjs` again
 - Existing Rare Find unfinished host matches, another row's adjudication and a newer decision on the same row.
 
 Tests ran with Node 22 and headless Chromium at 1280×720 TV and 390×844 phone viewports. They establish browser keyboard/remote-key behaviour, not physical Fire Stick performance or a human group playtest. CI, merge and deployment are separate statuses recorded in the parent pull request.
+
+## More or Less browser measurement reliability
+
+The pending PR #224's Quiz browser job failed when its answer `boundingBox()` returned null. That symptom alone does not establish a broken game or clipped layout. The previous test waited for one answer, performed a separate label check, and then measured the last answer through an element handle; a live count redraw can detach that handle between operations.
+
+`scripts/more-less-browser.mjs` now measures both answers together in a single browser task. It requires exactly two controls, positive width/height and all four edges inside the viewport. The undefined-label assertion and real answer clicks remain. This strengthens the previous check, which measured only the final button's vertical edges, without changing gameplay or disabling a failure.
+
+The complete browser script passed after this change: Easy quick-start defaults, captain difficulty settings and persistence, Easy/Medium/Hard points games, elimination, actual submissions, final scores and TV/phone displays. PR #224 itself was not edited or merged, and this does not claim that its other changes have been integration-tested.

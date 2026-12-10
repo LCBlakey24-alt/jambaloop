@@ -65,8 +65,20 @@ try {
     const buttons=seat.page.locator('[data-action="moreless-vote"]');
     await buttons.first().waitFor();
     assert.equal(await seat.page.getByText('undefined',{exact:true}).count(),0,'Phone phase label is present');
-    const box=await buttons.last().boundingBox();
-    assert.ok(box.y>=0 && box.y+box.height<=844,'Both answers fit on the phone');
+    // A live answer-count update may replace the buttons between separate
+    // locator calls. Measure the complete pair in one browser task, without
+    // retaining a handle that can detach before its bounding box is read.
+    const fit=await buttons.evaluateAll(nodes=>({
+     width:innerWidth,height:innerHeight,
+     boxes:nodes.map(node=>{
+      const {left,top,right,bottom,width,height}=node.getBoundingClientRect();
+      return {left,top,right,bottom,width,height};
+     }),
+    }));
+    assert.equal(fit.boxes.length,2,'Both answer controls are present');
+    for(const box of fit.boxes) assert.ok(box.width>0 && box.height>0 &&
+     box.left>=0 && box.top>=0 && box.right<=fit.width && box.bottom<=fit.height,
+     'Each answer has a positive size and fits completely on the phone');
     if(i===0 && style==='points' && seatIndex===0)await seat.page.screenshot({path:`browser-screenshots/more-less-${tier}-phone.png`});
     await buttons.nth(style==='elimination'&&seatIndex>0?1-choice:choice).click();
    }

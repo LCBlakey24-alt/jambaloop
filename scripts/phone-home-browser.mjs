@@ -91,6 +91,19 @@ try{
     await page.locator('.phone-lobby').waitFor({timeout:15000});
     const players=(await call('/'+room.code,room.host)).players.length;
     assert.equal(players,1,'Resume reuses the same seat');
+    if (size.width === 390) {
+      // Change the selected game while the same phone stays in the lobby.
+      for (const [mode, motif] of [['tracks', 'rails'], ['bloodmoon', 'glints']]) {
+        const lobby = await call('/' + room.code, room.host);
+        await call('/' + room.code + '/configure', room.host, {
+          mode, category:'mixed', count:mode === 'tracks' ? 3 : 1, seconds:0,
+          game:lobby.game, lobbyVersion:lobby.lobbyVersion,
+        });
+        const game = page.locator('.game[data-mode="' + mode + '"]');
+        await game.locator('.phone-lobby').waitFor();
+        assert.equal(await game.locator('.scene-backdrop').getAttribute('data-motif'), motif);
+      }
+    }
     // 4. ?join=CODE (the TV's QR code): the join pop-up opens with the code filled in and joins.
     const guest=watch(await (await browser.newContext(phoneAt(size))).newPage(),'join link '+tag);
     await guest.goto(site+'/?join='+room.code,{waitUntil:'domcontentloaded'});

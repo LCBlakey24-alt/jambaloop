@@ -6,7 +6,7 @@ import { afterHoursModes, maximumPlayers } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
 import { carouselOffsets, wrapIndex, CAROUSEL_REACH } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
-import { modeVariables } from './mode-style.js';
+import { modeStyle, modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
 
 const pickerModes = homeLauncherModes();
@@ -158,6 +158,8 @@ export function themeTo(root, mode) {
   const view = root.querySelector('.game');
   if (!view || view.dataset.mode === mode) return;
   view.dataset.mode = mode;
+  const backdrop = view.querySelector('.scene-backdrop');
+  if (backdrop) backdrop.dataset.motif = modeStyle(mode).motif;
   view.setAttribute('style', mode === 'marble' ? launcherVariables(mode) : modeVariables(mode));
 }
 

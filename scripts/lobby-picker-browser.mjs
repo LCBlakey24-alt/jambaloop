@@ -2,6 +2,7 @@
 // captain swipes games on their phone, the TV and other phones follow, and
 // Play chooses the game.
 import assert from 'node:assert/strict';
+import {modeStyle} from '../public/mode-style.js';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 
@@ -59,6 +60,8 @@ try{
     await settle(mode);
     for(const screen of [tv,captain,guest]) {
       const badge = screen.locator(`.game[data-mode="${mode}"] .screen-mode-icon`);
+      assert.equal(await screen.locator(`.game[data-mode="${mode}"] .scene-backdrop`).getAttribute('data-motif'), modeStyle(mode).motif,
+        'browsing updates the background on both the TV and phones');
       const art = await badge.evaluate(el => getComputedStyle(el,'::after').backgroundImage);
       assert.ok(art.includes('/covers/'+mode+'-small.webp'), 'room header follows the browsed poster on every screen');
     }

@@ -1861,7 +1861,12 @@ function render(s) {
   if (tableFocus?.action) [...app.querySelectorAll('.ct-stage button')].find(button =>
     ['action','cardId','targetId','colour'].every(field => button.dataset[field] === tableFocus[field]))?.focus({preventScroll:true});
   switchAvatarSession.refresh();
-  if (backdrop) app.querySelector('.scene-backdrop').replaceWith(backdrop);
+  if (backdrop) {
+    const nextBackdrop = app.querySelector('.scene-backdrop');
+    // Presence updates keep the animation running. A different lobby game
+    // can share the same phase and still needs its own background.
+    if (backdrop.dataset.motif === nextBackdrop.dataset.motif) nextBackdrop.replaceWith(backdrop);
+  }
   renderGraphics(s, stage, animateRoll);
   // Bank's event effects follow accepted server revisions, never a receipt,
   // presence update or the first snapshot after opening/rejoining a room.

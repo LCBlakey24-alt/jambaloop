@@ -24,10 +24,17 @@ const longChoices = { title: 'World News', questions: [{type: 'choice', prompt: 
 for (const [phoneView, captainSeat] of [['answers', 0], ['full', 0], ['full', 1]]) games.push(['showdown', {
   format: 'choice', playStyle: 'teams', teamCount: 2, phoneView, customQuiz: longChoices,
 }, {captainSeat}]);
+games.push(['classic', {
+  format: 'order', phoneView: 'full', autoReveal: false,
+  customQuiz: { title: 'Ordering controls', questions: [{
+    type: 'order', prompt: 'Arrange these numbers from smallest to largest.',
+    options: ['One hundred', 'Two thousand', 'Three million', 'Four billion'],
+  }] },
+}, { orderControls: true }]);
 try {
   await mkdir('browser-screenshots', {recursive: true});
-  for (const [mode, extra, {captainSeat = 0} = {}] of games) {
-    const scenario = `${mode}-${extra.format}${extra.customQuiz ? '-juice-' + extra.phoneView + (captainSeat ? '-sapphire' : '') : ''}`;
+  for (const [mode, extra, {captainSeat = 0, orderControls = false} = {}] of games) {
+    const scenario = orderControls ? 'classic-order-controls' : `${mode}-${extra.format}${extra.customQuiz ? '-juice-' + extra.phoneView + (captainSeat ? '-sapphire' : '') : ''}`;
     const { code, host } = await call('', undefined, { mode, category: 'mixed', count: 5, seconds: 0, ...extra });
     assert.ok(code, mode + ' room');
     const keys = [];
@@ -48,7 +55,8 @@ try {
       await new Promise(done => setTimeout(done, 150));
     }
     assert.equal(state.phase, 'question', mode);
-    for (const [who, key] of [['captain', keys[captainSeat]], ['player', keys[1 - captainSeat]]]) for (const [width, height] of [[360, 640], [320, 568]]) {
+    const sizes = orderControls ? [[320, 568], [390, 844], [844, 390], [568, 320]] : [[360, 640], [320, 568]];
+    for (const [who, key] of [['captain', keys[captainSeat]], ['player', keys[1 - captainSeat]]]) for (const [width, height] of sizes) {
       const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true });
       const page = await context.newPage();
       await page.addInitScript(([code, key]) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, [code, key]);
@@ -91,11 +99,33 @@ try {
       if (found.problems.length || extra.customQuiz) await page.screenshot({path: `browser-screenshots/short-phone-${scenario}-${who}-${width}x${height}.png`});
       assert.ok(found.count >= 2, `${mode} ${extra.format}: answers are shown`);
       assert.deepEqual(found.problems, [], `${scenario} ${who} ${width}×${height}`);
-      if (extra.customQuiz && who === 'captain') assert.ok(found.captainBottom <= height + 1,
+      if (extra.customQuiz && !orderControls && who === 'captain') assert.ok(found.captainBottom <= height + 1,
         `${scenario} captain control fits at ${width}×${height}: ${found.captainBottom}`);
       if (captainSeat && who === 'captain' && width === 320) {
         assert.match(found.teamText, /Team Sapphire.*Captain Poppy/);
         assert.ok(found.teamLines >= 2, 'the long-caption regression must actually render more than one line');
+      }
+      if (orderControls) {
+        const controls = page.locator('[data-order] button, [data-action="submit-special"]');
+        const problems = await controls.evaluateAll(buttons => buttons.filter(button => {
+          const box = button.getBoundingClientRect();
+          return box.width < 44 || box.height < 44 || box.top < 0 || box.bottom > innerHeight
+            || box.left < 0 || box.right > innerWidth
+            || !button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }).map(button => button.getAttribute('aria-label') || button.textContent));
+        assert.equal(await controls.count(), 9);
+        assert.deepEqual(problems, [], 'every arrow and lock button fits and can be reached');
+        // Lock only at the last size so each player can exercise every layout.
+        if (width === 568) {
+          const labels = page.locator('[data-order] li > span:nth-child(2)');
+          const before = await labels.allTextContents();
+          await page.locator('[data-item="0"][data-move="1"]').press('Enter');
+          assert.deepEqual(await labels.allTextContents(), [before[1], before[0], ...before.slice(2)]);
+          assert.equal(await page.locator('[data-item="1"][data-move="1"]').evaluate(b => b === document.activeElement), true);
+          await page.getByRole('button', { name: 'Lock in order' }).tap();
+          await page.locator('[data-action="submit-special"]').waitFor({state: 'detached'});
+          assert.deepEqual((await call('/' + code, key)).selection, [1, 0, 2, 3]);
+        }
       }
       await context.close();
     }

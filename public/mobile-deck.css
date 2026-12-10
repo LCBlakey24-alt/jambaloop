@@ -164,7 +164,8 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
 .mobile-deck :is(.game,.dialog-inner) :is(.order-list,.number-editor) { margin-block: 4px; }
 .mobile-deck .order-list li { padding: 2px 5px; margin-top: 0; gap: 5px; min-height: 42px; }
 .mobile-deck .order-list .item-rank { width: 23px; height: 23px; }
-.mobile-deck .order-actions button { width: 42px; height: 40px; }
+.mobile-deck .order-actions { flex-shrink: 0; }
+.mobile-deck .order-actions button { width: 44px; height: 44px; }
 .mobile-deck .number-scroller { gap: 4px; }
 .mobile-deck .number-scroller button { width: 44px; height: 41px; }
 .mobile-deck .game .bluff-replies { margin: 4px 0; gap: 6px; grid-template-columns: 1fr; }
@@ -198,6 +199,13 @@ html.mobile-deck body:not(.playing) .header .nav, html.mobile-deck body.playing 
   .mobile-deck .game.player-only { max-width: min(700px,calc(100% - 16px)); }
   .mobile-deck body.playing .game .question-panel h2 { font-size: clamp(18px,5.6dvh,25px); }
   .mobile-deck .game .turn-panel { grid-template-columns: 1fr 1fr; }
+  .mobile-deck .player-only [data-editor="order"] { margin-block: 4px; }
+  .mobile-deck .player-only [data-order] {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 4px;
+  }
+  .mobile-deck .player-only [data-order] li > span:nth-child(2) { overflow-wrap: anywhere; }
+  .mobile-deck .player-only [data-editor="order"] > .button { margin-top: 2px; }
 }
 
 

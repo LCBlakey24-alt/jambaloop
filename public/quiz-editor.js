@@ -37,7 +37,7 @@ export function openLibrary(container, escape, onPlay) {
       detail = `<label>Correct answer<select data-field="correct">${options([[0, 'True'], [1, 'False']], question.correct)}</select></label>`;
     } else {
       const ordered = question.type === 'order';
-      detail = `${ordered ? '<p>Enter items in the correct order. Quiz Club shuffles them for players.</p>' : ''}
+      detail = `${ordered ? '<p>Enter items in the correct order. Jambaloop shuffles them for players.</p>' : ''}
         <div class="form-row">${question.options.map((entry, option) => `<label>${ordered ? 'Item ' + (option + 1) : 'Answer ' + 'ABCD'[option]}<input data-option="${option}" maxlength="120" value="${escape(entry)}" required></label>`).join('')}</div>
         ${ordered ? '' : `<label>Correct answer<select data-field="correct">${options([...('ABCD')].map((letter, position) => [position, 'Answer ' + letter]), question.correct)}</select></label>`}`;
     }
@@ -100,13 +100,13 @@ export function openLibrary(container, escape, onPlay) {
       container.querySelector(`[data-question="${row}"] [data-field="type"]`).focus();
     } else if (field.hasAttribute('data-import') && field.files.length) {
       try {
-        if (field.files[0].size > 131072) throw new Error('Choose a Quiz Club JSON export under 128 KB.');
+        if (field.files[0].size > 131072) throw new Error('Choose a Jambaloop JSON export under 128 KB.');
         const quiz = validateQuiz(JSON.parse(await field.files[0].text()));
         save({ ...quiz, id: newId() });
         notice = 'Quiz imported.';
         render();
       } catch (err) {
-        error(err instanceof SyntaxError ? 'That file is not a valid Quiz Club JSON quiz.' : err.message);
+        error(err instanceof SyntaxError ? 'That file is not a valid Jambaloop JSON quiz.' : err.message);
         field.value = '';
       }
     } else updateField(event);
@@ -145,7 +145,7 @@ export function openLibrary(container, escape, onPlay) {
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${quiz.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'quiz-club'}.json`;
+      link.download = `${quiz.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'jambaloop'}.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;

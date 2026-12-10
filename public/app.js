@@ -1756,6 +1756,11 @@ function render(s) {
   const backdrop = enter ? null : app.querySelector('.scene-backdrop');
   const focused = document.activeElement;
   const liveControls = !enter && captureLiveControls(app, s, host);
+  // A correct guess or presence change must not replace the artist's canvas
+  // mid-stroke: its bitmap, pointer capture and coordinate bounds belong to
+  // this same authorised drawing turn. A new round/role never reuses it.
+  const sketchCanvas = !enter && !host && s.mode === 'sketch' && s.phase === 'sketch-draw' && s.party?.drawing
+    ? app.querySelector('canvas[data-sketch-interactive="true"]') : null;
   const sketchDraft = !enter && s.phase === 'sketch-draw' && app.querySelector('#sketch-guess-input');
   const sketchCaret = sketchDraft && sketchDraft === focused
     ? [sketchDraft.selectionStart, sketchDraft.selectionEnd, sketchDraft.selectionDirection] : null;
@@ -1829,6 +1834,7 @@ function render(s) {
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+  if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
     if (guide) {

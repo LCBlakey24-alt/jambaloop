@@ -16,7 +16,7 @@ import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js'
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
 import { webglAvailable } from './webgl-support.js';
-import { fitHostQuestion } from './question-fit.js';
+import { fitHostQuestion, fitHostResults } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
 import { bindRoomAvatars } from './room-avatars.js';
@@ -1644,7 +1644,7 @@ function render(s) {
       ${['knockout','wayoff'].includes(s.mode) ? '<p class="status">Places follow survival. Later eliminations place higher; players eliminated together share a place.</p>'
         : speedBrokeTie(s.players) ? '<p class="status">Level on points? Whoever answered correctly faster on average places higher.</p>' : ''}
       ${board ? teamList(s, ownTeam?.id, true) : s.teams.length ? teamScoreboard(s.teams, ownTeam?.id) : ''}
-      ${s.teams.length ? '<h2>Individual scores</h2>' : ''}
+      ${s.teams.length ? `<h2 class="ranking-label">${board ? 'Individual quiz points' : 'Individual scores'}</h2>` : ''}
       ${host ? `<div class="podium">${standings(s.players)}</div>` : ''}
       ${!host ? `<dl class="personal-scorecard"><div><dt>Rounds won</dt><dd>${s.player.wins} / ${s.index + 1}</dd></div><div><dt>Best streak</dt><dd>${s.player.bestStreak}</dd></div><div><dt>${ownTeam ? 'Your own rank' : 'Final rank'}</dt><dd>#${s.rank}</dd></div></dl>` : ''}
       ${!host && s.playerCount > s.players.length ? '<h2>Top 10</h2>' : ''}${fullLeaderboard(s.players, 'Full standings')}${s.review.length ? reviewView(s.review, escape, formatNumber) : ''}<div class="actions">${canControl ? replayButtons(s, icons) : `<button class="button outline" data-action="leave">Back to home ${icons('arrow-right')}</button>`}</div>
@@ -1886,6 +1886,8 @@ function render(s) {
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
   // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
   if (immersive && innerWidth > 760) fitHostQuestion(app);
+  // The same for the final results: the review box and team cards stay inside the results panel.
+  if (immersive && innerWidth > 760 && s.phase === 'finished') fitHostResults(app);
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -2023,6 +2025,8 @@ function updateCeremony() {
   if (index < 0) {
     frame.parentElement.hidden = true;
     document.querySelector('#post-ceremony').hidden = false;
+    // The results were drawn hidden behind the ceremony: measure them now they show.
+    if (innerWidth > 760) fitHostResults(app);
     return;
   }
   if (frame.dataset.index !== String(index)) {
@@ -2812,9 +2816,12 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
+  fitHostResults(app);
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
+// Opening or closing the host's question review changes what the results panel holds.
+document.addEventListener('toggle', event => { if (event.target.matches?.('.host-screen .results > .review-details')) refitQuestion(); }, true);
 document.addEventListener('input', event => {
   if (event.target.matches('#bluff-form textarea')) { partyReply = event.target.value; keepReplyDraft(state, partyReply); }
   if (event.target.id === 'topic-search') {

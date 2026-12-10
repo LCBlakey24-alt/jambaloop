@@ -27,6 +27,34 @@ test('without WebGL, three.js is never loaded: the probe answers once and frees 
   }
 });
 
+test('the host finale steps down until the results panel holds everything, and leaves ordinary results alone', async () => {
+  const { fitResultsPanel, resultsFitSteps } = await import('../public/question-fit.js');
+  // A stand-in panel: each step takes 30px off what it holds.
+  const panel = (holds, room = 500) => ({ dataset: {}, getClientRects: () => [1], querySelector: selector => selector === ':scope > h1' ? {} : null,
+    get scrollHeight() { return holds - 30 * Number(this.dataset.fit ?? 0); }, clientHeight: room });
+  assert.equal(fitResultsPanel(panel(480)), 0, 'results that fit are not touched');
+  const tall = panel(569);
+  assert.equal(fitResultsPanel(tall), 3);
+  assert.equal(tall.dataset.fit, '3');
+  assert.equal(fitResultsPanel(panel(5000)), resultsFitSteps, 'it stops at the last step');
+  const fitted = panel(569); fitted.dataset.fit = '6';
+  assert.equal(fitResultsPanel(fitted), 3, 'a fresh measure starts from the full size');
+  assert.equal(fitResultsPanel({ ...panel(900), querySelector: () => null }), 0, 'a finale without a headline of its own is left to its game');
+  const css = source('public/host-viewport.css');
+  for (let step = 1; step <= resultsFitSteps; step++) assert.match(css, new RegExp(`\\.results(\\[data-fit="${step}"\\]|:is\\([^)]*\\[data-fit="${step}"\\])`), 'step ' + step + ' has a size');
+  assert.match(css, /\.review-details > summary \{ min-height: max\(44px/, 'the review control is a full-size target');
+});
+
+test('Board Race names its individual list: the headline ranks teams, the list ranks quiz points', () => {
+  const app = source('public/app.js');
+  assert.match(app, /<h2 class="ranking-label">\$\{board \? 'Individual quiz points' : 'Individual scores'\}<\/h2>/);
+  assert.match(source('public/host-viewport.css'), /\.results > h2\.ranking-label \{\s*position: static;/);
+});
+
+test('a late joiner at the results is told they are being shown', () => {
+  assert.match(source('public/app.js'), /s\.waitingAtResults \? 'That game has just finished and its results are being shown\.'/);
+});
+
 test('every three.js scene asks about WebGL before loading three.js, and keeps its flat fallback', () => {
   const app = source('public/app.js');
   const board = app.indexOf("import('./board.js')");

@@ -38,3 +38,33 @@ export function fitQuestionPanel(panel) {
 export function fitHostQuestion(root) {
   return fitQuestionPanel(root?.querySelector?.('.host-screen.immersive .tv-round > .question-panel'));
 }
+
+// The host's final results fit the screen too (10 December 2026). A long winner's name (three lines of headline) or
+// Board Race's team cards used to push the "Review N questions" box partly or wholly below the bottom of the results
+// panel. The panel steps down through host-viewport.css's [data-fit="1"] to [data-fit="6"]: the headline first, then
+// the tie-break note, then the winner banner that repeats the headline. Ordinary results are never touched.
+export const resultsFitSteps = 6;
+export function fitResultsPanel(panel) {
+  if (!panel || !panel.querySelector(':scope > h1') || !panel.getClientRects().length) return 0;
+  delete panel.dataset.fit;
+  // An opened review scrolls inside itself: it is the last thing in its column, so it reaches down to the panel's
+  // inner edge, and the panel only steps down when that would leave it less than a few questions' worth.
+  const list = panel.querySelector(':scope > .review-details[open] > .review-list');
+  const sizeList = least => {
+    if (!list) return;
+    list.style.maxHeight = '';
+    const style = getComputedStyle(panel), details = getComputedStyle(list.parentElement);
+    const floor = panel.getBoundingClientRect().bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth)
+      - parseFloat(details.paddingBottom) - parseFloat(details.borderBottomWidth) - parseFloat(details.marginBottom) - 2;
+    list.style.maxHeight = Math.max(least, Math.floor(floor - list.getBoundingClientRect().top)) + 'px';
+  };
+  sizeList(120);
+  let step = 0;
+  while (step < resultsFitSteps && panel.scrollHeight > panel.clientHeight + 1) { panel.dataset.fit = String(++step); sizeList(120); }
+  // Past the last step (Board Race's team cards on a 720p screen), the open review keeps at least one question.
+  if (list && panel.scrollHeight > panel.clientHeight + 1) sizeList(64);
+  return step;
+}
+export function fitHostResults(root) {
+  return fitResultsPanel(root?.querySelector?.('.host-screen.immersive[data-phase="finished"] .game-panel.results'));
+}

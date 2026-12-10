@@ -134,6 +134,61 @@ for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
   await phone.close();
 }
 
+// 4. The host's question review (10 December 2026): a full-size "Review N questions" control, wholly inside the
+//    results panel even with long names (a three-line headline) or Board Race's team cards; Board Race's list says
+//    it ranks people by their own quiz points, beside a headline that names the winning team.
+{
+  const long = ['Alexandria Greensborough', 'Bartholomew Winterbottom', 'Christopher Montgomery', 'Dorothea Wetherington'];
+  for (const [mode, settings] of [['classic', {}], ['knockout', {}], ['board', { playStyle: 'teams', teamCount: 2, count: 12, boardLength: 16 }]]) {
+    const created = await api('', { body: { mode, category: 'mixed', count: 5, seconds: 0, format: 'choice', seenQuestions: [], ...settings } });
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    const { code, host } = created.body;
+    const keys = [];
+    for (const name of long) { const joined = await api('/' + code + '/join', { body: { name, seenQuestions: [] } }); assert.equal(joined.status, 201); keys.push(joined.body.key); }
+    // Board Race counts connected phones before it starts.
+    const feeds = keys.map(key => fetch(site + '/api/rooms/' + code + '/live', { headers: { 'x-game-key': key } }).catch(() => null));
+    await pause(500);
+    for (let i = 0; i < 150; i++) {
+      const s = (await api('/' + code, { key: host })).body;
+      if (s.phase === 'finished') break;
+      const body = { game: s.game, index: s.index };
+      if (s.phase === 'ready') { if (mode === 'board') await api('/' + code + '/board-path', { key: host, body: { ...body, path: 'power' } }); await api('/' + code + '/roll', { key: host, body }); await pause(3400); }
+      else if (s.phase === 'rolling') await pause(1200);
+      else {
+        if (s.phase === 'question') for (const [seat, key] of keys.entries()) await api('/' + code + '/answer', { key, body: { ...body, option: seat % 4, questionVersion: s.questionVersion } });
+        await api('/' + code + '/advance', { key: host, body: { ...body, phase: s.phase, lobbyVersion: s.lobbyVersion } });
+      }
+      await pause(150);
+    }
+    for (const [width, height, tv] of sizes) {
+      const hostScreen = await open({ code }, host, { width, height, tv, host: true });
+      await hostScreen.page.locator('[data-action="ceremony-skip"]').click({ timeout: 4000 }).catch(() => {});
+      await hostScreen.page.locator('.host-screen[data-phase="finished"] .results > .review-details').waitFor({ timeout: 20000 });
+      await hostScreen.page.evaluate(() => document.fonts.ready);
+      await hostScreen.page.waitForTimeout(500);
+      const found = await hostScreen.page.evaluate(board => {
+        const out = [];
+        const panel = document.querySelector('.host-screen[data-phase="finished"] .game-panel.results').getBoundingClientRect();
+        const review = document.querySelector('.results > .review-details'), summary = review.querySelector('summary').getBoundingClientRect(), box = review.getBoundingClientRect();
+        if (summary.height < 43.5) out.push('the review control is ' + summary.height.toFixed(1) + 'px tall');
+        if (box.bottom > Math.min(panel.bottom, innerHeight) + 1) out.push('the review box is cut by ' + Math.round(box.bottom - Math.min(panel.bottom, innerHeight)) + 'px');
+        for (const control of document.querySelectorAll('.results > .actions button')) if (control.getBoundingClientRect().bottom > panel.bottom + 1) out.push('a replay button is cut');
+        if (board) {
+          const label = document.querySelector('.results > h2.ranking-label'), list = document.querySelector('.results > .ranking');
+          const l = label?.getBoundingClientRect(), r = list?.getBoundingClientRect();
+          if (!label || label.textContent !== 'Individual quiz points' || l.width < 2 || l.bottom > r.top + 1 || Math.abs(l.left - r.left) > 40) out.push('the individual list is not labelled above it: ' + label?.textContent);
+        }
+        return out;
+      }, mode === 'board');
+      const name = `${mode} finale review, ${tv ? 'TV' : 'laptop'} ${width}x${height}`;
+      if (hostScreen.errors.length) found.push('errors: ' + hostScreen.errors.join(' | ').slice(0, 300));
+      if (found.length) { problems.push({ label: name, found }); await hostScreen.page.screenshot({ path: `browser-screenshots/finale-review-${mode}-${width}x${height}.png` }); }
+      await hostScreen.close();
+    }
+    for (const feed of await Promise.all(feeds)) feed?.body?.cancel().catch(() => {});
+  }
+}
+
 await browser.close();
 for (const problem of problems) console.log('PROBLEM', problem.label + '\n   ' + problem.found.join('\n   '));
 assert.equal(problems.length, 0, 'the finale and the late joiner’s waiting screen are right');

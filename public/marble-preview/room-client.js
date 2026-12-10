@@ -25,6 +25,8 @@ let pollTimer;
 let epoch = 0;
 let pending = new Set();
 let goHome = false;
+// The words of the last refused tap ("This pick is no longer available."), while they are still on screen.
+let refused = '';
 // End a heat mid-race: the first tap arms the button for this heat, the second ends it (no pop-up, no paging).
 let endArmed;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -254,6 +256,11 @@ function render(next) {
     pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
   }
   if (reset) rankPage = 0;
+  // A refused tap belongs to the screen it happened on: it must not stay over the race or the next grid.
+  if (current && refused && (current.heat !== next.heat || current.phase !== next.phase)) {
+    if ($('notice').textContent === refused) text($('notice'), '');
+    refused = '';
+  }
   current = next;
   const lobby = next.phase === 'lobby';
   const racing = next.phase === 'racing';
@@ -427,7 +434,7 @@ async function sync() {
   }
 }
 
-function clearNotice() { clearRoomRecoveryNotice(); delete $('notice').dataset.connection; text($('notice'), ''); }
+function clearNotice() { clearRoomRecoveryNotice(); delete $('notice').dataset.connection; text($('notice'), ''); refused = ''; }
 
 async function perform(control, operation) {
   if (pending.has(control)) return;
@@ -435,7 +442,7 @@ async function perform(control, operation) {
   if (control === 'pick' && current) showPicks(current);
   else if ($(control)) $(control).disabled = true;
   try { await operation(); }
-  catch (error) { text($('notice'), error.message || 'Please try again.'); }
+  catch (error) { refused = error.message || 'Please try again.'; text($('notice'), refused); }
   finally {
     pending.delete(control);
     if (session && !goHome) await sync();

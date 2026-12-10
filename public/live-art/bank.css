@@ -32,7 +32,7 @@
 .bank-head .bank-wordmark {margin-right:0;color:#ffe6b2;text-shadow:0 2px #623f24;}
 .bank-player-turn {border-bottom:1px solid #78919564;padding-bottom:.3em;}
 .bank-player-turn .bank-eyebrow {color:#e6dbbd;letter-spacing:.075em;}
-.bank-player-turn .bank-phone-cue {margin-inline-start:auto;font-size:clamp(13px,1.9vh,21px);white-space:nowrap;}
+.bank-player-turn .bank-phone-cue {margin-inline-start:auto;font-size:clamp(16px,2.25vh,28px);white-space:nowrap;}
 .bank-stage .bank-scores {grid-template-columns:1fr 1fr 1.1fr;}
 .bank-scores > div {
   position:relative;border:1px solid #688698;border-radius:5px;

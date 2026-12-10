@@ -34,6 +34,23 @@ try{
   assert.equal(await guest.locator('[data-picker-phone][data-driver]').count(),0,'other phones watch');
   console.log('PASS: Host game night opens the carousel lobby');
 
+  // 1b. A laptop keyboard turns the room's carousel like the shelf on the home screen (9 December 2026: the
+  // arrow keys did nothing here, though the same shelf on the home screen says "← → to browse").
+  const turned=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await tv.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode,'the arrow keys turn the carousel');};
+  await tv.keyboard.press('ArrowRight'); await turned('wheel');
+  await tv.locator('[data-picker-tv] .carousel-card[aria-current="true"][data-mode="wheel"]').waitFor({timeout:5000});
+  await captain.locator('.game[data-mode="wheel"]').waitFor({timeout:5000});
+  await tv.keyboard.press('ArrowLeft'); await turned('classic');
+  // Not while a dialog is open: the keys belong to its fields then.
+  await tv.locator('[data-action="picker-settings"]').click();
+  await tv.locator('dialog[open]').waitFor();
+  await tv.keyboard.press('ArrowRight'); await tv.waitForTimeout(600);
+  assert.equal((await snap(host)).picker.mode,'classic','arrow keys inside the settings dialog do not turn the carousel');
+  await tv.keyboard.press('Escape');
+  await tv.locator('dialog[open]').waitFor({state:'detached',timeout:3000}).catch(()=>{});
+  assert.equal(await tv.locator('dialog[open]').count(),0,'Escape closes the settings');
+  console.log('PASS: a laptop keyboard turns the room carousel, and not from inside a dialog');
+
   // 2. Captain taps through Wheel, Board and the shared Marble Race entry,
   // then swipes once to Dice Rally: everyone follows.
   const settle=async mode=>{for(let t=0;t<40&&(await snap(host)).picker.mode!==mode;t++)await captain.waitForTimeout(150);assert.equal((await snap(host)).picker.mode,mode);};

@@ -1,4 +1,7 @@
 import { graded } from './question-grade.js';
+import { mixDepthDecember9 } from './verified-mix-depth-2026-12-09.js';
+// Source-checked depth rows (9 December 2026) are appended, so the hand-written rows keep their positions.
+const depth = rows => rows.map(row => graded(row.difficulty, [row.category, row.prompt, row.answer, ...row.distractors]));
 // Each row contains a genre, prompt, correct choice and three distractors.
 export const difficultyQuestions = {
   family: [
@@ -34,6 +37,7 @@ export const difficultyQuestions = {
     graded(2, ['history', 'What were the great pyramids at Giza built to be?', 'Tombs', 'Shipyards', 'Libraries', 'Stadiums']),
     graded(1, ['general', 'Which direction is opposite to north?', 'South', 'East', 'West', 'North-east']),
     graded(1, ['general', 'How many corners does a square have?', 'Four', 'Three', 'Five', 'Six']),
+    ...depth(mixDepthDecember9.family),
   ],
   challenge: [
     graded(5, ['history', 'Which empire did Mansa Musa rule?', 'Mali', 'Aksum', 'Benin', 'Kanem']),
@@ -64,5 +68,6 @@ export const difficultyQuestions = {
     graded(5, ['sports', 'In fencing, which weapon lets you score with both the edge and point of the blade?', 'Sabre', 'Épée', 'Foil', 'All three']),
     graded(5, ['general', 'Which number is the first perfect number greater than 6?', '28', '12', '24', '36']),
     graded(6, ['general', 'Which language family includes Finnish, Estonian and Hungarian?', 'Uralic', 'Slavic', 'Turkic', 'Germanic']),
+    ...depth(mixDepthDecember9.challenge),
   ],
 };

@@ -207,7 +207,7 @@ export function bankView(state, {host, canControl, escape, icons, pending = fals
     const detail = copy?.detail ?? (own ? bank.finalBankDecision ? `Bank now at ${bank.combined}, or risk the final five.` : bank.finalStretch ? `${points(bank.target-bank.combined)} to win. Keep going.` : hint.detail : bank.finalBankDecision ? 'They can bank now or risk the final five.' : bank.finalStretch ? 'They’re in the final stretch. Banking is locked.' : 'Watch their card on the TV. Your turn is coming.');
     const phoneCall = predictionView(bank,escape,Boolean(copy || bank.finalBankDecision || bank.finalStretch));
     content = `<div class="bank-controller"${own ? ' data-bank-own-turn' : ' data-bank-watching'}>
-      <div class="bank-phone-cardline">${card}<div><p class="bank-eyebrow">${own ? 'YOUR TURN' : escape(active.name) + '’S TURN'}</p>
+      <div class="bank-phone-cardline">${card}<div><p class="bank-eyebrow">${own ? 'YOUR TURN' : escape(String(active.name ?? '').toLocaleUpperCase('en-GB')) + '’S TURN'}</p>
         ${copy ? `<span class="bank-outcome-label"><span class="bank-outcome-mark" aria-hidden="true">${copy.mark}</span> ${copy.badge}</span>` : ''}<h1>${escape(title)}</h1>${!phoneCall || copy || bank.finalBankDecision || bank.finalStretch ? `<p class="bank-instruction">${escape(detail)}</p>` : own ? '<p class="bank-instruction bank-joker-rule">A Joker wipes bank and run.</p>' : ''}</div>${phoneCall}</div>
       ${scoreView(bank)}
       ${own && !result ? actionButtons(bank,pending) : `<div class="bank-follow"${copy ? ` data-bank-event="${escape(bank.latestEvent.type)}" role="status"` : ''}>

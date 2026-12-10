@@ -222,7 +222,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       ${state.scoring.doubles === 'final' ? ' · Double scheduled finale' : state.scoring.doubles === 'third' ? ' · Double every third question' : ''}</small>` : ''}
     ${boardPlan && state.boardSpeed ? `<small>Up to +${state.boardSpeed}% for speed · Difficulty follows the die</small>` : ''}
     ${boardPlan ? `<small>${state.boardLength} spaces · ${boardPlan.teams} ${boardPlan.teams === 1 ? 'piece' : 'pieces'} · About ${durationLabel(boardPlan)}${state.playerCount ? '' : ' with ' + state.teamCount + ' players'}</small>` : ''}
-    ${state.connected < minimum && party ? `<small>Needs at least ${minimum} players</small>` : ''}${capacityError(state.mode, state.playStyle, state.playerCount ?? 0) ? `<small class="lobby-capacity" role="status">${escape(capacityError(state.mode, state.playStyle, state.playerCount))}</small>` : ''}${groupingLine(state) ? `<small>${groupingLine(state)}</small>` : ''}</div></div>`;
+    ${state.connected < minimum && party ? `<small>Needs at least ${minimum} players</small>` : ''}${capacityError(state.mode, state.playStyle, state.playerCount ?? 0) ? `<small class="lobby-capacity" role="status">${escape(capacityError(state.mode, state.playStyle, state.playerCount))}</small>` : ''}${groupingLine(state) ? `<small>${groupingLine(state)}</small>` : ''}${state.autoReveal ? '<small class="auto-reveal-note">Auto-reveal is on</small>' : ''}</div></div>`;
 
   const teamPreview = state.teamPreview?.length ? `<div class="lobby-team-preview" aria-label="Automatic team allocation">
     ${state.teamPreview.map(t => `<div class="lobby-team" style="--team:${t.color}">
@@ -285,12 +285,12 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       <button class="button outline" data-action="copy">${icons('link')} Copy join link</button></div>
       <div class="join-qr-frame"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"></div></div>
     <div class="game-panel roster-panel"><div class="eyebrow">IN THE ROOM</div>
-      <h2>Players (${state.playerCount})</h2>${captain}
-      <div class="roster-counts"><span class="online-count"><i></i>${state.connected} connected</span>
-        ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div>
-      ${state.connected ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${state.connected}" aria-label="Players ready"></progress></div>` : ''}
+      <h2>Players (${state.playerCount})</h2>
+      <div class="roster-status">${captain}${state.connected ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${state.connected}" aria-label="Players ready"></progress></div>` : ''}
+        <div class="roster-counts"><span class="online-count"><i></i>${state.connected} connected</span>
+        ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div></div>
       ${state.players.length ? `<ul class="players face-wall is-roster" data-rows="${state.players.length > 10 ? 2 : 1}" style="--cols:${Math.max(4, state.players.length > 10 ? Math.ceil(state.players.length / 2) : state.players.length)}">${state.players.map(player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="wall-name">${escape(player.name)}${player.id === state.captainId ? '<span aria-label="Captain"> ★</span>' : ''}</span>${player.connected ? player.ready ? '<small class="ready-badge">Ready</small>' : '' : '<small>Away</small>'}</li>`).join('')}</ul>` : '<p>Waiting for players to join…</p>'}
-      ${transfer}${switcher}${summary}${teamPreview}${state.autoReveal ? '<p class="lobby-rule">Auto-reveal is on</p>' : ''}
+      ${transfer}${switcher}${summary}${teamPreview}
       <div class="actions">${config}${start}${practice}</div></div></div>`;
 }
 

@@ -36,8 +36,10 @@ for (const edition of editions) {
       [edition.good,edition.addedGood,edition.beforeGood],
       [edition.bad,edition.addedBad,edition.beforeBad],
     ].entries()) {
-      assert.equal(bank.length,200);
-      assert.deepEqual(bank.slice(before),[...added],'the additions enter their live bank exactly once');
+      // Later packs append after these, so the 1 December total is a floor and a position.
+      assert.ok(bank.length >= 200);
+      assert.equal(before + added.length,200);
+      assert.deepEqual(bank.slice(before,200),[...added],'the additions enter their live bank exactly once');
       assert.equal(createHash('sha256').update(JSON.stringify(bank.slice(0,before))).digest('hex'),edition.hashes[index],
         'all earlier text, IDs and choice positions stay byte-for-byte unchanged');
     }
@@ -84,7 +86,9 @@ for (const edition of editions) {
     const room = {mode:'tracks',afterDark:edition.afterDark,game:1,index:0,count:4,host:'tv',phase:'lobby',
       players:new Map(keys.map((key,index) => [key,{id:'p'+index,name:'Player '+index,score:0,wins:0}])),
       lastSeen:new Map(keys.map(key => [key,Date.now()])),liveConnections:new Map(),teams:[{id:0},{id:1}],
-      forkUsed:{good:new Set(edition.good.slice(0,edition.beforeGood)),bad:new Set(edition.bad.slice(0,edition.beforeBad))}};
+      // Everything except this pack counts as already dealt, including cards later packs appended after it.
+      forkUsed:{good:new Set([...edition.good.slice(0,edition.beforeGood),...edition.good.slice(200)]),
+        bad:new Set([...edition.bad.slice(0,edition.beforeBad),...edition.bad.slice(200)])}};
     try {
       startForkRound(room,() => {});
       for (const [step,added] of [[0,edition.addedGood],[1,edition.addedBad]]) {

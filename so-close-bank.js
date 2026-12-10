@@ -1,5 +1,6 @@
 import { graded } from './question-grade.js';
 import { measurementsNovember30 } from './so-close-reviewed-2026-11-30.js';
+import { measurementsDecember09 } from './so-close-depth-2026-12-09.js';
 /**
  * So Close: real-world measurement questions.
  *
@@ -111,7 +112,7 @@ const rows = [
 export const soCloseBank = Object.freeze([...rows.map(row => {
   const [category, prompt, answer, unit, min, max, source] = row;
   return Object.freeze({ category, prompt, answer, unit, min, max, source, difficulty: row.difficulty, status: 'sourced' });
-}), ...measurementsNovember30]);
+}), ...measurementsNovember30, ...measurementsDecember09]);
 
 const sources = new Map(soCloseBank.map(row => [row.prompt, row.source]));
 export const soCloseSourceFor = prompt => sources.get(prompt);

@@ -112,7 +112,9 @@
 }
 
 /* Estimates: no range is shown, so the player picks the step size instead. */
-.estimate-precision {display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none;}
+/* The chips wrap onto a second row when they do not fit: behind the old sideways scroll, which showed no
+   scrollbar, a 320px phone could not see or reach the 10k, 100k and 1m steps of a thousand-million estimate. */
+.estimate-precision {display:flex;flex-wrap:wrap;gap:4px;min-width:0;}
 .estimate-precision button {flex:1 0 auto;min-width:42px;min-height:40px;padding:0 6px;border-radius:8px;border:1px solid var(--edge,#659c98);
   background:transparent;color:inherit;font:800 14px/1 var(--head);font-variant-numeric:tabular-nums;}
 .estimate-precision button[aria-pressed="true"] {background:var(--pink,#ffbf68);border-color:transparent;color:#14111d;}

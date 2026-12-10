@@ -140,6 +140,14 @@ try {
         }
         await page.evaluate(()=>document.fonts.ready);
         await checkFit(page,label);
+        if (phase==='lobby' && key===host && width>=1280) {
+          // Read from across the room (bug hunt, 9 December 2026): the course names were 11.5px on a 720p TV.
+          // 16px there is the same share of a 1080p screen as 24px.
+          const floor=16*height/720;
+          const small=await page.locator('#course-choice .course-name').evaluateAll((names,floor)=>names
+            .map(name=>[name.textContent.trim(),parseFloat(getComputedStyle(name).fontSize)]).filter(([,size])=>size<floor-.25),floor);
+          assert.deepEqual(small,[],label+' course names are at least '+floor+'px on the TV');
+        }
         const table=page.locator('#table');
         if (key===spectator) {
           assert.ok(await table.isVisible(),label+' spectator has standings');
@@ -149,6 +157,9 @@ try {
         if (phase==='racing' || phase==='finished') {
           const focus=phase==='finished' && current.canControl ? 'rematch' : 'phase-heading';
           assert.equal(await page.evaluate(()=>document.activeElement.id),focus,label+' phase focus');
+          // The title takes focus so a screen reader announces the new phase. It is not a control: the browser's
+          // own focus box must not sit round "Downhill race" for the whole heat (bug hunt, 9 December 2026).
+          if (focus==='phase-heading') assert.equal(await page.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none',label+' no focus box round the title');
         }
         if (current.phase==='racing' && key!==host && key!==spectator) {
           if (current.racers.find(row=>row.id===current.own).finished) {

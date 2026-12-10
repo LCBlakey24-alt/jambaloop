@@ -1,0 +1,40 @@
+// The host's question card never grows past the screen. A long question (a host's own quiz allows 300 characters,
+// and 120 for each answer) used to push Pause timer, Reveal answer and Next question below the bottom of the TV,
+// where nobody could reach them. The card is measured after each draw and, when it holds more than it shows, steps
+// down through the sizes in tv-immersive.css ([data-fit="1"] to [data-fit="6"]) until everything is on the screen.
+// The same steps are taken while the timer pill at the foot of the screen lies over an answer.
+// An ordinary question is never touched: step 0 leaves the attribute off.
+export const fitSteps = 6;
+
+// Whether the timer pill (which sits over the foot of the card) lies over one of the answers.
+function pillOverAnswer(panel) {
+  const pill = panel.closest?.('.host-screen')?.querySelector('.tv-round-hud .tv-status');
+  if (!pill) return false;
+  const a = pill.getBoundingClientRect();
+  if (a.width < 2 || a.height < 2) return false;
+  for (const answer of panel.querySelectorAll('.answers .answer, .order-list li')) {
+    const b = answer.getBoundingClientRect();
+    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) return true;
+  }
+  return false;
+}
+
+export function fitQuestionPanel(panel) {
+  if (!panel) return 0;
+  // Entrance animations and transitions would be measured part-way through; hold them still while measuring.
+  panel.classList.add('fit-measuring');
+  delete panel.dataset.fit;
+  const set = step => { if (step) panel.dataset.fit = String(step); else delete panel.dataset.fit; };
+  let step = 0;
+  while (step < fitSteps && panel.scrollHeight > panel.clientHeight + 1) set(++step);
+  // Smaller answers also move clear of the timer pill. If no step clears it, keep the size that fitted.
+  const fitted = step;
+  while (step < fitSteps && pillOverAnswer(panel)) set(++step);
+  if (step > fitted && pillOverAnswer(panel)) set(step = fitted);
+  panel.classList.remove('fit-measuring');
+  return step;
+}
+
+export function fitHostQuestion(root) {
+  return fitQuestionPanel(root?.querySelector?.('.host-screen.immersive .tv-round > .question-panel'));
+}

@@ -180,6 +180,25 @@ const scenarios = {
     await check('board reveal', pages, { captain: '[data-action="advance"]' });
     await close(pages);
   },
+  async estimatesteps() {
+    // A quiz of the host's own may ask for a number up to a thousand million: every step-size chip stays on the
+    // screen (9 December 2026: 10k, 100k and 1m sat beyond the right edge, behind a scroll nothing showed).
+    const quiz = { title: 'Numbers', questions: [{ type: 'estimate', prompt: 'How many kilometres is it?', min: 0, max: 1000000000, correct: 123456789, unit: 'km' }] };
+    const r = await room({ mode: 'classic', category: 'mixed', count: 5, seconds: 60, format: 'choice', customQuiz: quiz }, ['Ada', 'Bo', 'Cy']);
+    const pages = await openAll(r);
+    await r.advance();
+    await waitPhase(pages, 'question');
+    for (const [who, p, size] of pages) {
+      await p.locator('.estimate-precision').waitFor({ timeout: 15000 });
+      const off = await p.evaluate(() => [...document.querySelectorAll('.estimate-precision button')]
+        .filter(b => { const r = b.getBoundingClientRect(); return r.width > 1 && (r.right > innerWidth + 1 || r.left < -1); }).map(b => b.textContent.trim()));
+      const name = `estimate steps ${who} ${size.width}x${size.height}`;
+      if (off.length) { failures.push(name); console.log(`FAIL ${name}: ${off.join(' ')} beyond the screen's edge`); await p.screenshot({ path: `${out}/estimate-steps-${who}-${size.width}.png` }); }
+      else console.log('ok   ' + name);
+    }
+    await check('estimate steps', pages, { player: '[data-action="submit-special"]' });
+    await close(pages);
+  },
   async soclose() { await estimate('soclose'); },
   async wayoff() { await estimate('wayoff'); },
   async samepage() {

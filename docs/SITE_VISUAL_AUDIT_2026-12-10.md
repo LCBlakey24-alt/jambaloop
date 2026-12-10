@@ -32,6 +32,8 @@ The 320px lobby retained a bright generic blue surface even when the selected sh
 
 The shared phone work in `public/app.js`, `public/game-views.js` and `public/phone-simple.css` gives the lobby the selected show's existing colours, border treatment and cover art. Source dates remain available inside the existing instructions disclosure. Minimum-player and After Hours notices remain visible. The utility buttons now use labelled icons with 44px targets, preserving more title width. This changes presentation and hierarchy, not room permissions or join behaviour.
 
+The focused phone-shell checks passed ten Node tests, the phone-home browser flow and a forced-colours check. The final short-phone browser pass is being rerun separately. One earlier navigation attempt ended with `ERR_ABORTED` during shared browser/resource activity; it was not a failed gameplay or layout assertion, and is not represented as a passing run here.
+
 ### Fork in the Tracks
 
 The specific request for one track splitting into two has been implemented as an original illustrated junction, with six square live card mounts. The three selection stages, private phone choices and rotating Driver remain in place. The new plate is confined to the TV; phones retain concise ticket controls. See [the Fork implementation and verification report](FORK_JUNCTION_REVIEW_2026-12-10.md), including before/after captures and long-card stress checks.
@@ -44,11 +46,15 @@ An intermediate integration check found that the new CSS requested both the old 
 
 ### Brain Ladder
 
-The puzzle and answer rows occupied a small band within a large dark TV panel. This was readable but weaker than the presentation of Top Answers or Spotlight Wheel. The Brain-specific change enlarges the TV clue and enamel answer pads, centres their grouping and gives the current level an instrument-style badge. The illustrated ladder and the phone layout are retained. `scripts/brain-ladder-browser.mjs` now checks readability and fit in addition to its existing gameplay flow.
+The puzzle and answer rows occupied a small band within a large dark TV panel. This was readable but weaker than the presentation of Top Answers or Spotlight Wheel. The Brain-specific change enlarges the TV clue and enamel answer pads, centres their grouping and gives the current level an instrument-style badge. The illustrated ladder is retained. A subsequent focused long-puzzle check reproduced a base-layout phone overflow to 573px on a 568px viewport, so the work also compacts the long-question phone layout. `scripts/brain-ladder-browser.mjs` now checks readability and fit in addition to its existing gameplay flow.
+
+### Relic Riot
+
+The twelve-character roster had eight new entries without the same complete painted-portrait treatment as its first four. Eight original portraits and their repeatable optimized derivatives now give all six heroes and six monsters a consistent illustrated identity. The TV picker and private phone choices retain the existing characters and abilities. The focused owner completed a real twelve-player full-game browser flow and 25 Node tests; these results do not imply a physical twelve-device playtest.
 
 ### Timed numerical answers on a short phone
 
-A fresh So Close room reproduced a clipped submit button at 320×568: with a 60-second timer, an ordinary answers-only player's button ended at **570.859px** while the viewport ended at 568px. The untimed equivalent ended at 545.969px and fitted. The extra answer-clock row consumed the remaining space above the fixed-height number ruler. At 390×844 the timed version fitted.
+A fresh So Close room on the shared working branch reproduced a clipped submit button at 320×568: with a 60-second timer, an ordinary answers-only player's button ended at **570.859px** while the viewport ended at 568px. The untimed equivalent ended at 545.969px and fitted. The extra answer-clock row consumed the remaining space above the fixed-height number ruler. At 390×844 the timed version fitted. This reproduction included the shared phone-shell changes; it is not evidence that the same geometry occurred on unmodified `main`.
 
 This is a confirmed layout defect rather than an inference from a thumbnail. The scoped estimator fix and new `scripts/so-close-short-phone-browser.mjs` cover timed/untimed, captain/player and full/answers-only views for So Close and Way Off. Final pass results belong in the branch test summary. The number input, ruler and server answer handling remain the existing implementation.
 

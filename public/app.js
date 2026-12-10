@@ -1556,7 +1556,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished and its results are being shown.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {

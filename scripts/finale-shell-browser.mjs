@@ -97,7 +97,7 @@ for (const mode of ['classic', 'knockout', 'wheel', 'dice']) {
     const text = (await panel.innerText()).replace(/\s+/g, ' ');
     const found = [];
     if (/underway/i.test(text)) found.push('still says the game is underway: ' + text);
-    if (!/finished/i.test(text) || !/next lobby/i.test(text)) found.push('does not say the game has finished and what happens next: ' + text);
+    if (!/finished/i.test(text) || !/results are being shown/i.test(text) || !/next lobby/i.test(text)) found.push('does not say the game has finished and what happens next: ' + text);
     if (phone.errors.length) found.push('errors: ' + phone.errors.join(' | ').slice(0, 300));
     if (found.length) { problems.push({ label: 'late joiner on the results', found }); await phone.page.screenshot({ path: 'browser-screenshots/finale-shell-late-results.png' }); }
     await phone.close();

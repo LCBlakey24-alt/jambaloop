@@ -2,6 +2,7 @@ import {courseModel, createHeat, marbles, practiceFieldIds, resolveCourse, stand
 import {mountFlatCourse} from './flat-course.js';
 import {mountCoursePicker} from './course-picker.js';
 import {prepareMarbleScreen} from './screen.js';
+import {webglAvailable} from '../webgl-support.js';
 
 prepareMarbleScreen();
 
@@ -101,7 +102,8 @@ async function chooseRenderer() {
   const view = phoneCamera.matches ? 'pov' : 'tv';
   world.dataset.view = view;
   restoreMap();
-  if (motion.matches) return;
+  // Reduced motion, or no WebGL: the flat map, and three.js is never loaded.
+  if (motion.matches || !webglAvailable()) return;
   try {
     const {mountCourse} = await import('./course.js');
     if (version !== generation) return;

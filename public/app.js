@@ -15,6 +15,7 @@ import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
 import { createScreenTransitions } from './screen-transitions.js';
 import { enforceTvLegibility } from './tv-legibility.js';
+import { webglAvailable } from './webgl-support.js';
 import { fitHostQuestion } from './question-fit.js';
 import { scoreBreakView, updateScoreBreak } from './score-break.js';
 import { winnerBanner, playerFinish } from './result-highlights.js';
@@ -335,6 +336,8 @@ function renderGraphics(s, previous, animateRoll) {
   boardDisplay?.dispose();
   boardDisplay = undefined;
   if (current?.id !== 'board-stage') return;
+  // No WebGL: the HTML board, without loading three.js (which would write errors to the console first).
+  if (!webglAvailable()) { current.dataset.flat = 'true'; return; }
   if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
   boardModule ??= import('./board.js');
   boardModule.then(({ mountTable }) => {
@@ -1913,6 +1916,8 @@ function render(s) {
     const course=s.race.course??s.raceLength;
     const raceKey=[s.code,s.game,course,s.race.track,host?'broadcast':s.player?.id].join('/');
     if(!stage||race3d?.key!==raceKey&&race3dLoading!==raceKey) disposeRace3d();
+    // No WebGL: the SVG track, without loading three.js (which would write errors to the console first).
+    if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey&&!webglAvailable()) race3dFailed=raceKey;
     if(stage&&!race3d&&race3dLoading!==raceKey&&race3dFailed!==raceKey){
       race3dLoading=raceKey;
       const loader=host ? import('./race-3d.js').then(module=>module.mountRace3D)

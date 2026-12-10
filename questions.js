@@ -19,6 +19,7 @@ import { reviewedChoiceDepth2 } from './verified-choice-2-2026-12-01.js';
 import { reviewedChoiceDepthOne } from './verified-choice-1-2026-12-01.js';
 import { reviewedChoiceSports } from './verified-choice-sports-2026-12-01.js';
 import { reviewedSportsDecember1 } from './verified-sports-2026-12-01.js';
+import { reviewedRound3December10 } from './verified-round3-2026-12-10.js';
 import { verifiedChoiceQuestions } from './verified-questions.js';
 import { reviewedDistractors } from './numeric-distractors-2026-11-30.js';
 import { extraChoiceQuestions, extraBooleanQuestions } from './question-expansion-v2.js';
@@ -562,7 +563,7 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
-for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1, reviewedRound3December10].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];

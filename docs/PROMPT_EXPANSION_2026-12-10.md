@@ -33,4 +33,8 @@ The preceding 18 content tests passed before editing and again after adding this
 
 Three dated tests previously required the 9 December additions to be the final entries forever. They now assert those complete packs at their original exact offsets. Every original content row and position remains asserted while later packs can be appended.
 
-The complete targeted suite covers Don't Look!, Sketch Sprint, reply-card depth and all After Hours packs. Its final result is recorded with the pull request.
+The complete targeted suite covers Don't Look!, Sketch Sprint, reply-card depth and all After Hours packs: **60 passed, zero failed, zero skipped** on Node 22. The run took approximately 390 seconds, including the existing repeated-deal and gameplay tests.
+
+```sh
+node --test test/party-depth-2026-12-10.test.js test/dont-look*.test.js test/sketch-*.test.js test/reply-cards-depth-2026-12-09.test.js test/after-hours*.test.js
+```

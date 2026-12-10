@@ -78,12 +78,32 @@ export function hasSeenTriviaFact(seen, prompt) {
 // Histories arrive oldest first, as opaque browser IDs or raw prompts from
 // older live rooms. A recent rewording makes its whole reviewed fact recent.
 // Build the index once per draw; selection itself never records unasked cards.
-export function triviaHistoryRank(seen = new Set()) {
-  const positions = new Map(Array.from(seen, (key, index) => [key, index]));
+export function triviaHistoryRank(seen = new Set(), candidatePrompts) {
+  if (seen.size === 0 || seen.length === 0) return () => -1;
+  // A room can combine many devices' histories. Keep only this draw's keys,
+  // while counting every entry so their original relative ages are unchanged.
+  // The default API still snapshots all keys for callers without a known pool.
+  const wanted = candidatePrompts === undefined ? undefined : new Set();
+  const promptKeys = new Map();
+  if (wanted) for (const prompt of candidatePrompts) {
+    if (promptKeys.has(prompt)) continue;
+    const keys = byPrompt.get(prompt)?.keys ?? [prompt, questionHistoryId(prompt)];
+    promptKeys.set(prompt, keys);
+    for (const key of keys) wanted.add(key);
+  }
+  const positions = new Map();
+  let index = 0;
+  if (!wanted || wanted.size) for (const key of seen) {
+    if (!wanted || wanted.has(key)) positions.set(key, index);
+    index++;
+  }
   if (!positions.size) return () => -1;
   // A draw compares the same prompts repeatedly while sorting. Their ranks
   // cannot change within this snapshot, so resolve each prompt's rank once.
   const ranks = new Map();
+  for (const [prompt, keys] of promptKeys) {
+    ranks.set(prompt, Math.max(-1, ...keys.map(key => positions.get(key) ?? -1)));
+  }
   return prompt => {
     if (ranks.has(prompt)) return ranks.get(prompt);
     const keys = byPrompt.get(prompt)?.keys ?? [prompt, questionHistoryId(prompt)];

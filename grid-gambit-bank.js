@@ -122,7 +122,7 @@ function assign(cells, freshOnly) {
 export function makeGridBoard(seen = new Set(), {includeChristmas = false} = {}) {
   // Resolve legacy phone hashes and raw room history once per board, before
   // comparing candidates or ranking genres. Corrected stems keep both keys.
-  const historyRank = triviaHistoryRank(seen);
+  const historyRank = triviaHistoryRank(seen, gridQuestionCatalogue.flatMap(row => row.replaces ? [row.prompt, row.replaces] : [row.prompt]));
   const recency = new Map(gridQuestionCatalogue.map(row => [row,
     Math.max(historyRank(row.prompt), row.replaces ? historyRank(row.replaces) : -1)]));
   const played = new Set(gridQuestionCatalogue.filter(row => recency.get(row) >= 0));

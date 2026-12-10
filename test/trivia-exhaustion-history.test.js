@@ -168,6 +168,48 @@ test('a rank snapshot remains stable when its original history changes', () => {
   assert.equal(latestSnapshot(other), 0);
 });
 
+test('candidate-filtered snapshots preserve absolute history positions and every reviewed alias', () => {
+  const current = 'Which chess piece slides diagonally and can never move along a rank or file?';
+  const retired = 'In chess, which piece can move diagonally any number of unobstructed squares?';
+  const ordinary = 'An unrelated eligible question';
+  const excluded = 'A question from another pool';
+  const history = ['unknown-game-id', questionHistoryId(current), questionHistoryId(excluded),
+    'q1-00000000', ordinary, 'q1-00000001', questionHistoryId(retired), 'q1-00000002'];
+  for (const seen of [history, new Set(history)]) {
+    const before = [...seen];
+    const rank = triviaHistoryRank(seen, [current, ordinary]);
+    assert.equal(rank(current), 6, 'ignored keys do not compress the original positions');
+    assert.equal(rank(retired), 6, 'candidate families include retired aliases and their hashes');
+    assert.equal(rank(ordinary), 4, 'raw room prompts retain their original age');
+    assert.equal(rank(excluded), -1, 'unrelated prompts are not retained in this candidate index');
+    assert.equal(rank('A completely new question'), -1);
+    assert.deepEqual([...seen], before, 'filtering the index never truncates saved history');
+    assert.equal(triviaHistoryRank(seen)(excluded), 2, 'the default snapshot still covers every key');
+    assert.equal(triviaHistoryRank(seen, [])(current), -1);
+  }
+  const duplicateHistory = [...history, questionHistoryId(ordinary)];
+  assert.equal(triviaHistoryRank(duplicateHistory, [ordinary])(ordinary), 8, 'the newest alias still wins');
+});
+
+test('combined-format and So Close draws share one scan of a room history', t => {
+  t.mock.method(Math, 'random', () => 0);
+  for (const draw of [
+    (count, seen) => makeQuestions('animals', count, seen, 'mixed'),
+    (count, seen) => makeQuestions('animals', count, seen, 'choice+boolean'),
+    (count, seen) => makeSoCloseQuestions('animals', count, seen),
+  ]) {
+    const all = draw(10_000, new Set());
+    let scans = 0;
+    class CountedHistory extends Set {
+      *[Symbol.iterator]() { scans++; yield* super[Symbol.iterator](); }
+    }
+    const seen = new CountedHistory(all.map(question => questionHistoryId(question.prompt)));
+    const chosen = draw(12, seen);
+    assert.deepEqual(ids(chosen), ids(all.slice(0, 12)));
+    assert.equal(scans, 1, 'eligible source pools reuse one history snapshot');
+  }
+});
+
 test('a recently replayed family waits behind every older fact across formats', t => {
   t.mock.method(Math, 'random', () => 0);
   const all = makeQuestions('games', 10_000, new Set(), 'choice+boolean');

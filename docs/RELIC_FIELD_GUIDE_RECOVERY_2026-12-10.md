@@ -27,6 +27,14 @@ A three-player browser reproduction found that checking only the outer `card-tab
 - The existing complete-game browser suite passed all four matches: 2-player, 6-player and 12-player free-for-all, plus 12-player Heroes v Monsters. It covered picking, play, attacks, elimination, storm, results and rematch. The expanded guide browser regression and all 42 focused Node tests also passed after the picker-to-arena lifecycle fix. Full candidate CI and deployment status are recorded separately in the pull request.
 - Browser checks emulate viewport sizes in Chromium; they are not a real group playtest or a physical iOS/Android/Fire TV certification.
 
+## Browser resize measurement correction
+
+A later CI failure came from our new browser harness measuring before the application's scheduled phone-viewport update. In 120 real guide resizes, one immediate 568×320 measurement still used `--phone-height: 844px`: the dialog bottom was 620.69px. On the next animation frame, the variable was 320px and the dialog bottom was 315px. There were zero persistent failures. This corrects premature test sampling; no application layout defect was reproduced and no production CSS changed.
+
+The harness now waits explicitly for the phone-height/top variables to match the actual visual viewport, then allows layout frames before measuring. It does not wait for the containment assertion to pass. The existing containment, horizontal-overflow and touch-size thresholds are unchanged. Failures now include the actual bounds/viewport values and a screenshot, and the full guide check repeats all four phone sizes three times.
+
+After that change, 120 resizes produced zero transient or persistent failures. An intentionally oversized dialog still failed containment (bottom 1005px in an 844px viewport), emitted geometry and saved a failure screenshot; restoring it passed. The complete guide browser check and all 42 focused Node tests passed again. These measurements remain browser simulations rather than physical-device certification.
+
 ## Screenshots
 
 - [TV reference](previews/relic-guide-2026-12-10/tv-1280.png)

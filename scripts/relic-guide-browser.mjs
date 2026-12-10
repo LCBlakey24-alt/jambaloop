@@ -43,19 +43,47 @@ async function images(tab) {
   })));
   assert.deepEqual(broken.filter(Boolean), [], 'all existing painted images decode');
 }
-async function fit(tab, label) {
-  await tab.evaluate(() => document.fonts.ready);
-  const result = await tab.evaluate(() => {
+async function guideLayout(tab) {
+  return tab.evaluate(() => {
     const dialog = document.querySelector('#dialog'), b = dialog.getBoundingClientRect();
     const controls = [...dialog.querySelectorAll('button,select')].filter(el => el.getClientRects().length).map(el => { const box = el.getBoundingClientRect(); return {height:box.height,width:box.width}; });
-    return {inside:b.left >= 0 && b.top >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1, sideways:dialog.scrollWidth > dialog.clientWidth + 1, small:controls.filter(c => c.height < 43.5 || c.width < 43.5)};
+    const root = getComputedStyle(document.documentElement);
+    return {inside:b.left >= 0 && b.top >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1,
+      sideways:dialog.scrollWidth > dialog.clientWidth + 1, small:controls.filter(c => c.height < 43.5 || c.width < 43.5),
+      bounds:{left:b.left,top:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height},
+      viewport:{width:innerWidth,height:innerHeight,visualHeight:visualViewport?.height,visualTop:visualViewport?.offsetTop},
+      phoneHeight:root.getPropertyValue('--phone-height'),phoneTop:root.getPropertyValue('--phone-top'),maxHeight:getComputedStyle(dialog).maxHeight};
   });
-  assert.deepEqual(result, {inside:true,sideways:false,small:[]}, label);
-  for (const button of await tab.locator('#dialog button:visible, #dialog select:visible').all()) {
-    await button.scrollIntoViewIfNeeded();
-    assert.ok(await button.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return Boolean(hit && (hit === el || el.contains(hit))); }), label + ' control is reachable');
+}
+async function fit(tab, label) {
+  let result;
+  try {
+    // mobile-deck updates these measurements in requestAnimationFrame. A protocol
+    // resize can return before that frame, while the dialog still uses the old height.
+    // Wait for that explicit app state, not for the containment assertion to pass.
+    await tab.waitForFunction(() => {
+      if (!document.documentElement.classList.contains('mobile-deck')) return true;
+      const root = getComputedStyle(document.documentElement);
+      return parseFloat(root.getPropertyValue('--phone-height')) === Math.round(visualViewport?.height ?? innerHeight)
+        && parseFloat(root.getPropertyValue('--phone-top')) === Math.round(visualViewport?.offsetTop ?? 0);
+    },null,{timeout:5000});
+    await tab.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+    result = await guideLayout(tab);
+    const {inside,sideways,small} = result;
+    assert.deepEqual({inside,sideways,small}, {inside:true,sideways:false,small:[]}, label + ': ' + JSON.stringify(result));
+    for (const button of await tab.locator('#dialog button:visible, #dialog select:visible').all()) {
+      await button.scrollIntoViewIfNeeded();
+      assert.ok(await button.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return Boolean(hit && (hit === el || el.contains(hit))); }), label + ' control is reachable');
+    }
+    await tab.evaluate(() => document.querySelector('#dialog').scrollTo(0,0));
+  } catch (error) {
+    console.error(label + ' geometry: ' + JSON.stringify(result ?? await guideLayout(tab).catch(() => null)));
+    await shot(tab,'failure-' + label.replace(/[^a-z0-9]+/gi,'-')).catch(() => {});
+    throw error;
   }
-  await tab.evaluate(() => document.querySelector('#dialog').scrollTo(0,0));
 }
 const shot = (tab, label) => tab.screenshot({path:`${output}/relic-guide-${label}.png`,animations:'disabled'});
 const close = tab => tab.locator('#dialog [data-action="close"]').click();
@@ -93,8 +121,9 @@ try {
     await images(phone);
   }
   await phone.selectOption('[data-relic-guide-index]','wizard');
-  for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
-    await phone.setViewportSize({width,height}); await fit(phone,`phone ${width}x${height}`); await shot(phone,`phone-${width}x${height}`);
+  for (let cycle=0;cycle<3;cycle++) for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
+    await phone.setViewportSize({width,height}); await fit(phone,`phone ${width}x${height} resize ${cycle+1}`);
+    if (!cycle) await shot(phone,`phone-${width}x${height}`);
   }
   await phone.keyboard.press('Escape');
   assert.equal(await phone.locator('#dialog').evaluate(el => el.open),false,'Escape closes the reference');

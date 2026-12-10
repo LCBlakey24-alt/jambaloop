@@ -7,14 +7,19 @@ const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ordinal = rank => rank + (rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
 const known = new Set(['lantern', 'brass', 'cloud', 'spore', 'wizard', 'kite', 'troll', 'slime', 'goblin', 'moth', 'golem', 'ghost']);
-// The Moonmoss illustrations (PR #209, 4 December 2026) drew the four original heroes, their signature cards and the
-// five classic shared cards. The other eight characters and the newer cards keep their vector portrait and the
-// plain icon card until they are illustrated: see docs/ART_PRS_INTEGRATION_2026-12-08.md.
-export const paintedHeroes = new Set(['lantern', 'brass', 'cloud', 'spore']);
+// The Moonmoss illustrations: PR #209 (4 December 2026) painted the four original heroes, their signature cards and
+// the five classic shared cards; the other eight characters' portraits, casting poses and signature prints followed
+// on 10 December 2026 (scripts/build-relic-cast-art.mjs, docs/RELIC_RIOT_ART_2026-12-10.md). Every character now has
+// a portrait and a casting pose. Cards without a print (the other named cards, Shield Bash, Cheeky Swipe) stay
+// plain icon cards and their spells use the generic impact spark.
+export const paintedHeroes = new Set(['lantern', 'brass', 'cloud', 'spore', 'wizard', 'kite', 'troll', 'slime', 'goblin', 'moth', 'golem', 'ghost']);
 const movePrints = Object.freeze({rattle:'rattle', jab:'jab', ward:'ward', mend:'mend', idea:'idea',
-  lunge:'lantern', hammer:'brass', cushion:'cloud', pounce:'spore'});
+  lunge:'lantern', hammer:'brass', cushion:'cloud', pounce:'spore',
+  wand:'wizard', loop:'kite', toll:'troll', splat:'slime', pocket:'goblin', nibble:'moth', landslide:'golem', boo:'ghost'});
 /** The Moonmoss print for a card, by its public key, or undefined when that card has not been drawn yet. */
 export const movePrint = card => typeof card?.key === 'string' && Object.hasOwn(movePrints, card.key) ? movePrints[card.key] : undefined;
+// Opens the Moonmoss field guide (public/relic-field-guide.js) in the page's dialog, on one character or card.
+const guideButton = (key, escape, label = 'Field guide') => `<button type="button" class="rr-guide-open" data-action="relic-guide" data-relic-entry="${escape(key ?? '')}" aria-haspopup="dialog">${escape(label)}</button>`;
 const colourOf = hero => /^#[0-9a-f]{6}$/i.test(hero?.colour ?? '') ? hero.colour : '#eecb85';
 function portrait(hero, escape, size = 64, casting = false) {
   if (!hero || !known.has(hero.id)) return `<span class="rr-portrait rr-unknown" aria-hidden="true" style="--rr-size:${size}px">?</span>`;
@@ -160,7 +165,7 @@ function pickView(state, {host, escape, pending}) {
       <p>${rule}</p></div>
     ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
-    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
+    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${guideButton(own?.id ?? table.lastCharacterId, escape, own ? `About ${own.name}` : 'Field guide')}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
   </div>`;
 }
 
@@ -209,7 +214,7 @@ function phoneView(state, {escape, pending, selection}) {
       <p class="rr-event" role="status">${escape(message(table))}</p>
       <h2 class="rr-subhead">Still in the arena</h2>
       <ul class="rr-standing">${standing.map(player => `<li class="${player.id === active?.id ? 'is-active' : ''}${table.battle === 'teams' ? ' rr-side-' + player.side : ''}" style="--rr-colour:${colourOf(player.hero)}">${portrait(player.hero, escape, 32)}<span>${escape(player.name)}${player.id === active?.id ? ' <em>playing</em>' : ''}</span><b>♥ ${player.health}</b><b>◇ ${player.shield}</b></li>`).join('')}</ul>
-      <p class="rr-note">Watch the battle on the TV. Everyone is back in for the rematch.</p></div>`;
+      <p class="rr-note">Watch the battle on the TV. Everyone is back in for the rematch.</p>${guideButton(me.heroId, escape)}</div>`;
   }
   const targets = table.players.filter(player => (table.targetIds ?? []).includes(player.id));
   const target = targets.find(player => player.id === selection?.targetId);
@@ -224,7 +229,7 @@ function phoneView(state, {escape, pending, selection}) {
   })() : 0;
   const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING FOR YOUR TURN'}</p>
     <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : `${escape(active?.name ?? 'The next player')} is playing`}</h1>
-    <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div></div>`;
+    <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div>${me?.heroId ? guideButton(me.heroId, escape, 'Guide') : ''}</div>`;
   const hint = own && table.firstTurn && !selected ? '<p class="rr-hint">Tap a card to read it, then play it. <b>↻</b> means go again: up to 3 cards a turn.</p>' : '';
   let body;
   if (selected) {

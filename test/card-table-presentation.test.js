@@ -276,10 +276,12 @@ test('the Relic Riot TV and phone say when the storm begins, how hard it hits an
   assert.ok(screen(eight, true).includes('STORM · 2 damage to everyone each lap · 3 from lap 12'));
 });
 
-test('Moonmoss art: the four illustrated heroes and nine illustrated cards use their prints, every other character and card keeps its frame', async () => {
+test('Moonmoss art: all twelve characters and seventeen illustrated cards use their prints, every other card keeps its frame', async () => {
   const {readFileSync, existsSync} = await import('node:fs');
   const {paintedHeroes, movePrint} = await import('../public/relic-riot-view.js');
-  assert.deepEqual([...paintedHeroes].sort(), ['brass', 'cloud', 'lantern', 'spore']);
+  const {CHARACTERS} = await import('../relic-riot-game.js');
+  // Every character on the roster has finished art: no one is left on a placeholder.
+  assert.deepEqual([...paintedHeroes].sort(), CHARACTERS.map(item => item.id).sort());
   const state = make('relicriot', 'active');
   const table = state.cardTable;
   const [first, second] = table.players;
@@ -287,7 +289,8 @@ test('Moonmoss art: the four illustrated heroes and nine illustrated cards use t
   second.hero = {...second.hero, id:'troll', name:'Grumble Gus'};
   const tv = cardTableView(state, {...options, host:true});
   assert.match(tv, /class="rr-portrait rr-painted"[^>]*src="\/card-table\/(hero-poses\/)?lantern(-cast)?-small\.webp"/, 'a painted hero uses its Moonmoss portrait');
-  assert.match(tv, /class="rr-portrait"[^>]*src="\/card-table\/troll\.svg"/, 'a character without a painting keeps its vector portrait');
+  assert.match(tv, /class="rr-portrait rr-painted"[^>]*src="\/card-table\/(hero-poses\/)?troll(-cast)?-small\.webp"/, 'a newer character uses its Moonmoss portrait too');
+  assert.doesNotMatch(tv, /src="\/card-table\/[a-z]+\.svg"/, 'no seat falls back to a vector placeholder');
   assert.match(tv, /class="rr-deck-back" src="\/card-table\/moonmoss-deck-back\.webp"/, 'the empty arena shows the Moonmoss deck back');
   // The TV's last play: an illustrated card shows its print, an undrawn card stays the plain icon card.
   const playedBy = (key, label) => {
@@ -297,20 +300,31 @@ test('Moonmoss art: the four illustrated heroes and nine illustrated cards use t
   assert.match(playedBy('lunge', 'Lantern Lunge'), /rr-card-printed[\s\S]*?\/card-table\/relic-moves\/lantern-small\.webp/);
   assert.match(playedBy('rattle', 'Relic Rattle'), /\/card-table\/relic-moves\/rattle-small\.webp/);
   assert.doesNotMatch(playedBy('bash', 'Shield Bash'), /relic-moves|rr-card-printed/);
-  assert.doesNotMatch(playedBy('toll', 'Troll Toll'), /relic-moves|rr-card-printed/);
+  assert.match(playedBy('toll', 'Toll, Please'), /rr-card-printed[\s\S]*?\/card-table\/relic-moves\/troll-small\.webp/);
+  assert.doesNotMatch(playedBy('stomp', 'Bridge Stomp'), /relic-moves|rr-card-printed/);
   // The private hand stays icon-first; the chosen card carries the print on the owner's phone only.
   table.hand = [{id:'h1', key:'ward', label:'Pocket Ward', description:'Gain 2 shield.', icons:{shield:2}}];
   table.legalCardIds = ['h1'];
   assert.doesNotMatch(cardTableView(state, options), /relic-moves/);
   assert.match(cardTableView(state, {...options, selection:{cardId:'h1'}}), /\/card-table\/relic-moves\/ward-small\.webp/);
-  for (const key of ['rattle', 'jab', 'ward', 'mend', 'idea', 'lunge', 'hammer', 'cushion', 'pounce']) {
-    const print = movePrint({key});
-    for (const suffix of ['', '-small']) assert.ok(existsSync(new URL(`../public/card-table/relic-moves/${print}${suffix}.webp`, import.meta.url)), key + suffix);
+  // Each character's signature print: the named card with three copies in their deck.
+  for (const item of CHARACTERS) {
+    const signature = item.own.find(card => card.copies === 3);
+    assert.equal(movePrint({key:signature.key}), item.id, item.name + ' has a signature print');
   }
+  for (const key of ['rattle', 'jab', 'ward', 'mend', 'idea', 'lunge', 'hammer', 'cushion', 'pounce', 'wand', 'loop', 'toll', 'splat', 'pocket', 'nibble', 'landslide', 'boo']) {
+    const print = movePrint({key});
+    for (const suffix of ['', '-small']) {
+      const bytes = readFileSync(new URL(`../public/card-table/relic-moves/${print}${suffix}.webp`, import.meta.url));
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', key + suffix);
+      assert.ok(bytes.length <= (suffix ? 24 : 130) * 1024, key + suffix + ' stays inside the print budget');
+    }
+  }
+  assert.ok(existsSync(new URL('../public/card-table/troll.svg', import.meta.url)), 'the vector portraits stay at their URLs for older clients');
   for (const hero of paintedHeroes) for (const path of [hero, 'hero-poses/' + hero + '-cast']) for (const suffix of ['', '-small']) {
     const bytes = readFileSync(new URL(`../public/card-table/${path}${suffix}.webp`, import.meta.url));
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', path + suffix);
     assert.ok(bytes.length <= (suffix ? 12 : 72) * 1024, path + suffix + ' stays phone-sized');
   }
-  for (const key of ['bash', 'swipe', 'flash', 'marsh', 'trellis', 'greenhouse']) assert.equal(movePrint({key}), undefined, key + ' has no drawing yet');
+  for (const key of ['bash', 'swipe', 'flash', 'marsh', 'trellis', 'greenhouse', 'brolly', 'stomp', 'chains']) assert.equal(movePrint({key}), undefined, key + ' has no drawing yet');
 });

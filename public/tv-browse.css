@@ -50,7 +50,8 @@
   /* The sentence under the welcome is for laptops ("host on a laptop plugged into the TV"): the TV is already the TV. */
   html.tv-screen body:not(.playing) .home-heading > p { display: none !important; }
   html.tv-screen body:not(.playing) .home-actions { max-width: none; gap: calc(var(--tv-floor) * .6); flex-wrap: nowrap; }
-  html.tv-screen body:not(.playing) .home-actions .button { font-size: var(--tv-body) !important; min-height: var(--tv-control) !important; padding-inline: var(--tv-floor) !important; border-radius: calc(var(--tv-floor) * .7) !important; white-space: nowrap; }
+  /* Host a party sits under the bar's "How to play", so a remote's ↓ from the bar lands on it (tv-home-remote-browser.mjs). */
+  html.tv-screen body:not(.playing) .home-actions .button { font-size: var(--tv-meta) !important; min-height: var(--tv-control) !important; padding-inline: calc(var(--tv-floor) * .85) !important; border-radius: calc(var(--tv-floor) * .7) !important; white-space: nowrap; }
   html.tv-screen body:not(.playing) .home-actions .button img { width: var(--tv-body) !important; height: var(--tv-body) !important; }
   html.tv-screen body:not(.playing) .home-actions .error { font-size: var(--tv-meta) !important; }
 
@@ -98,7 +99,7 @@
   html.tv-screen body:not(.playing) .home-preview .preview-steps :is(b, span) { font-size: inherit !important; }
   html.tv-screen body:not(.playing) .home-preview :is(.narrator-toggle, .narrator-mode, .narrator-script, .narrator-script summary, .narrator-script p, .narrator-credit) { font-size: var(--tv-meta) !important; }
   html.tv-screen body:not(.playing) .home-preview .narrator-toggle { min-height: calc(var(--tv-floor) * 2.4) !important; }
-  html.tv-screen body:not(.playing) .home-preview .narrator-toggle [data-narrator-symbol] { width: 1.4em !important; height: 1.4em !important; font-size: calc(var(--tv-floor) * .75) !important; }
+  html.tv-screen body:not(.playing) .home-preview .narrator-toggle [data-narrator-symbol] { width: 1.5em !important; height: 1.5em !important; font-size: var(--tv-meta) !important; }
   html.tv-screen body:not(.playing) .home-preview .narrator-script[open] { max-height: calc(var(--tv-floor) * 7) !important; }
   html.tv-screen body:not(.playing) .home-preview .preview-actions .button { font-size: var(--tv-body) !important; min-height: var(--tv-control) !important; padding-inline: var(--tv-floor) !important; }
   html.tv-screen body:not(.playing) .home-preview .preview-film-badge { font-size: var(--tv-meta) !important; }
@@ -112,4 +113,90 @@
   html.tv-screen body:not(.playing) #category-list .card p { font-size: var(--tv-meta) !important; line-height: 1.3 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-right: 0 !important; }
   html.tv-screen body:not(.playing) #category-list .card .category-icon { width: calc(var(--tv-floor) * 2.2); height: calc(var(--tv-floor) * 2.2); }
   html.tv-screen body:not(.playing) .category-empty { font-size: var(--tv-meta) !important; }
+
+  /* ---------- The room's lobby (the gathering screen, the game shelf and the game's lobby) ---------- */
+  /* The bar along the top: the screen's name, "Lobby open", the studio and the room's buttons. */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .game-top { padding: calc(var(--tv-floor) * .4) calc(var(--tv-floor) * .8) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .screen-mode-title { font-size: var(--tv-lead) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .screen-mode-icon { width: calc(var(--tv-floor) * 2.2) !important; height: calc(var(--tv-floor) * 2.2) !important; flex-basis: calc(var(--tv-floor) * 2.2) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .screen-status :is(.show-studio-label, .phase-caption, .studio-publisher, .captain-tag) { font-size: var(--tv-meta) !important; }
+  /* One line under the name: the studio and "Lobby open" first; the publisher's line follows when there is room
+     and otherwise wraps out of sight whole (the game status and the room's buttons take priority, as on a laptop). */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .screen-status { flex-wrap: wrap !important; align-content: flex-start; height: calc(var(--tv-floor) * 1.9); overflow: hidden; row-gap: calc(var(--tv-floor) * 2) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .game-controls { gap: calc(var(--tv-floor) * .4) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .game-controls .button { font-size: var(--tv-meta) !important; min-height: calc(var(--tv-floor) * 2.3) !important; padding: 0 calc(var(--tv-floor) * .6) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .game-controls .button :is(img, svg, .host-compact-icon) { width: var(--tv-floor) !important; height: var(--tv-floor) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .eyebrow { font-size: var(--tv-meta) !important; letter-spacing: .1em !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > :is(.connection-strip, .ended-early, .away-seats, #game-error) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > :is(.ended-early, .away-seats) :is(p, span, strong, small, button) { font-size: var(--tv-meta) !important; }
+
+  /* Before the party starts: how to join, and who is here. */
+  html.tv-screen body.playing [data-gather-tv] .eyebrow { font-size: var(--tv-body) !important; }
+  html.tv-screen body.playing [data-gather-tv] .gather-how { font-size: var(--tv-lead) !important; }
+  html.tv-screen body.playing [data-gather-tv] ul.gather-players.face-wall > li { font-size: var(--tv-body) !important; }
+  html.tv-screen body.playing [data-gather-tv] .gather-empty { font-size: var(--tv-lead) !important; }
+  html.tv-screen body.playing [data-gather-tv] .picker-hint { font-size: var(--tv-body) !important; }
+  html.tv-screen body.playing [data-gather-tv] .gather-skip { font-size: var(--tv-body) !important; }
+
+  /* The room's game shelf: a smaller shelf leaves the join code, the game and the room panel their room. */
+  html.tv-screen body.playing [data-picker-tv] .picker-carousel { --card: clamp(150px, min(29dvh, 24vw), 340px) !important; padding-top: calc(var(--tv-floor) * .4) !important; }
+  html.tv-screen body.playing [data-picker-tv] { gap: calc(var(--tv-floor) * .6) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-footer { gap: calc(var(--tv-floor) * .8) !important; min-height: 0; }
+  html.tv-screen body.playing [data-picker-tv] .picker-kind { font-size: var(--tv-meta) !important; letter-spacing: .08em !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-name { font-size: calc(var(--tv-floor) * 2.4) !important; overflow-wrap: anywhere; }
+  html.tv-screen body.playing [data-picker-tv] .picker-description { font-size: var(--tv-body) !important; line-height: 1.3 !important; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  html.tv-screen body.playing [data-picker-tv] :is(.picker-night-note, .picker-night-on) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-info { gap: calc(var(--tv-floor) * .35) !important; padding: calc(var(--tv-floor) * .8) var(--tv-floor) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-join .room-code { font-size: clamp(var(--tv-title), 7dvh, 90px) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-room { gap: calc(var(--tv-floor) * .4) !important; padding: calc(var(--tv-floor) * .7) !important; overflow: hidden; }
+  html.tv-screen body.playing [data-picker-tv] ul.face-wall.is-strip { height: clamp(48px, 9dvh, 120px) !important; flex: none; }
+  html.tv-screen body.playing [data-picker-tv] ul.face-wall.is-strip > li { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing [data-picker-tv] ul.face-wall.is-strip > li > span:not(.player-avatar) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-hint { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-room .button { font-size: var(--tv-meta) !important; min-height: calc(var(--tv-floor) * 2.4) !important; padding: .2em .6em !important; margin-top: 0 !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-room [data-action="picker-play"] { font-size: var(--tv-body) !important; margin-top: auto !important; }
+  html.tv-screen body.playing [data-picker-tv] .picker-night :is(strong, span) { font-size: var(--tv-meta) !important; }
+
+  /* The game's lobby: join, the room, the game and Game Night. */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby :is(.join-help, .join-url, .join-warning) { font-size: var(--tv-body) !important; line-height: 1.3 !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby .join-address-label { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby .join-address-label select { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby .join-panel .button { font-size: var(--tv-body) !important; min-height: var(--tv-control) !important; }
+  /* "IN THE ROOM" over "Players (3)" said the same thing twice: the heading stays. */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel > .eyebrow { display: none !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel h2 { font-size: var(--tv-title) !important; line-height: 1.1 !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel :is(.lobby-rule, .lobby-rule strong, .ready-meter, .ready-meter strong, .roster-counts, .roster-counts span, .online-count) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel ul.players.face-wall > li { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel ul.players.face-wall > li > small { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel :is(.captain-form label, .captain-form label > span, .captain-form select, .captain-form .button) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel :is(.captain-form select, .captain-form .button, .lobby-switcher .button) { min-height: calc(var(--tv-floor) * 2.3) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-switcher .button { font-size: var(--tv-meta) !important; padding-inline: .6em !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .actions { gap: calc(var(--tv-floor) * .4) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .actions .button { font-size: var(--tv-meta) !important; min-height: calc(var(--tv-floor) * 2.5) !important; padding-inline: .7em !important; flex: 1 1 auto; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .actions .button[data-action="advance"] { font-size: var(--tv-body) !important; }
+  /* The game's summary: its name, then its lines in priority order, whole or absent. On a TV the lines may use a
+     second column inside the card (a third column lies outside it, so a line that does not fit is still absent). */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .lobby .roster-panel .lobby-game-copy > strong { font-size: var(--tv-lead) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy small { font-size: var(--tv-meta) !important; line-height: 1.25 !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy { gap: calc(var(--tv-floor) * .15) calc(var(--tv-floor) * 1.5) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game-copy > * { width: calc(50% - var(--tv-floor) * .75) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-game { min-height: calc(var(--tv-floor) * 4.6) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] .roster-panel .lobby-team-preview :is(strong, small, span) { font-size: var(--tv-meta) !important; }
+  /* Game Night: still one slim strip along the foot. Its label, title and help share one line; the help line
+     wraps out of sight whole when the title needs the room. */
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel { padding-block: calc(var(--tv-floor) * .35) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .night-main { flex: 1 1 0; min-width: 0; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .night-main > div { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; column-gap: calc(var(--tv-floor) * .8); row-gap: calc(var(--tv-floor) * 2); height: calc(var(--tv-floor) * 1.7); overflow: hidden; flex: 1 1 0; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .night-main > div > * { margin: 0 !important; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .eyebrow { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel h2 { font-size: var(--tv-lead) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel :is(p, small, li, .night-preview, .night-settings-summary) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .button { font-size: var(--tv-meta) !important; min-height: calc(var(--tv-floor) * 2.4) !important; }
+  html.tv-screen body.playing .host-screen[data-phase="lobby"] > .night-panel .night-icon { width: calc(var(--tv-floor) * 2.4) !important; height: calc(var(--tv-floor) * 2.4) !important; }
+
+  /* After Hours for the night: the adults' declaration is read on the TV too. */
+  html.tv-screen body.playing .safety-confirmation :is(h2, .safety-title) { font-size: var(--tv-title) !important; }
+  html.tv-screen body.playing .safety-confirmation :is(p, label, span, .safety-kicker, .safety-button) { font-size: var(--tv-meta) !important; }
+  html.tv-screen body.playing .safety-confirmation .safety-button { min-height: calc(var(--tv-floor) * 2.5) !important; }
 }

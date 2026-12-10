@@ -289,6 +289,10 @@ html.mobile-deck .phone-resume {
 }
 html.mobile-deck .phone-resume-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--home-accent, #26dfb8); }
 html.mobile-deck .phone-resume-icon img { width: 20px; height: 20px; filter: none; }
+html.mobile-deck .phone-resume-icon:has(.phone-resume-cover) {
+  width: 52px; height: 52px; overflow: hidden; border-radius: 10px; border: 1px solid var(--paper-line, #34435f);
+}
+html.mobile-deck .phone-resume-icon .phone-resume-cover { width: 100%; height: 100%; object-fit: cover; }
 html.mobile-deck .phone-resume-copy { display: grid; gap: 1px; min-width: 0; }
 html.mobile-deck .phone-resume-copy strong { font-size: 18px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.mobile-deck .phone-resume-copy small { font-size: 13px; color: var(--home-muted, #b4c4de); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

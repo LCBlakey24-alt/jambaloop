@@ -11,12 +11,16 @@ import { assetUrl } from './asset-url.js';
  */
 export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons, modeName }) {
   const recent = rooms[0];
+  const gameName = recent && modeName(recent.mode);
+  const resumeIcon = gameName
+    ? `<img class="phone-resume-cover" src="${assetUrl('/covers/' + recent.mode + '-small.webp')}" alt="" width="52" height="52">`
+    : icons('rotate-ccw');
   const resume = recent ? `<div class="phone-resume-wrap">
       <button type="button" class="phone-resume" data-action="resume-room" data-code="${escape(recent.code)}">
-        <span class="phone-resume-icon" aria-hidden="true">${icons('rotate-ccw')}</span>
+        <span class="phone-resume-icon" aria-hidden="true">${resumeIcon}</span>
         <span class="phone-resume-copy"><small>Resume your game</small>
           <strong>${escape(recent.name ? 'Play as ' + recent.name : 'Room ' + recent.code)}</strong>
-          <small>${escape([modeName(recent.mode), 'Room ' + recent.code].filter(Boolean).join(' · '))}</small></span>
+          <small>${escape([gameName, 'Room ' + recent.code].filter(Boolean).join(' · '))}</small></span>
         <span class="phone-resume-arrow" aria-hidden="true">${icons('chevron-right')}</span>
       </button>
       ${rooms.length > 1 ? '<button type="button" class="text-button phone-home-link" data-action="recent-rooms">Other rooms</button>' : ''}
@@ -32,7 +36,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
           pattern="[0-9]{6}" maxlength="6" required>
       </label>
       <label for="home-player-name">Your name
-        <input id="home-player-name" name="name" placeholder="What should we call you?" autocomplete="nickname" maxlength="24"
+        <input id="home-player-name" name="name" placeholder="Nickname" autocomplete="nickname" maxlength="24"
           enterkeyhint="go" value="${escape(recent?.name ?? '')}" required>
       </label>
       <p class="error" role="alert"></p>

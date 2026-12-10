@@ -113,11 +113,13 @@ test('reviewed music rewordings recognise every previously issued ID without gro
   }
 });
 
-test('music quizzes and races select each reviewed fact once, and old phone/room history survives mode changes', () => {
+test('music decks do not repeat reviewed facts, and old phone/room history survives mode changes', () => {
   const full = makeQuestions('music', 10000, new Set(), 'choice');
-  for (const deck of [full, makeRaceQuestions('music', 'mixed', true)]) {
-    for (const prompts of musicFamilies) assert.equal(deck.filter(q => prompts.includes(q.prompt)).length, 1);
-  }
+  for (const prompts of musicFamilies) assert.equal(full.filter(q => prompts.includes(q.prompt)).length, 1);
+  // A growing Music bank may exceed the race's 160-row sample. Full quizzes
+  // exercise every family; sampled races must never repeat a sampled family.
+  const race = makeRaceQuestions('music', 'mixed', true);
+  for (const prompts of musicFamilies) assert.ok(race.filter(q => prompts.includes(q.prompt)).length <= 1);
   for (const prompts of musicFamilies) {
     for (const earlier of prompts) {
       for (const played of [earlier, questionHistoryId(earlier)]) {

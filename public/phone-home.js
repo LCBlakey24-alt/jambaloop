@@ -22,7 +22,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
       ${rooms.length > 1 ? '<button type="button" class="text-button phone-home-link" data-action="recent-rooms">Other rooms</button>' : ''}
     </div>` : '';
   return `<section class="phone-home" aria-labelledby="phone-home-title">
-    <h1 id="phone-home-title" class="phone-home-logo"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="1561" height="324"></h1>
+    <h1 id="phone-home-title" class="phone-home-logo"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="900" height="161"></h1>
     ${resume}
     <form id="home-join-form" class="phone-join" autocomplete="on" aria-labelledby="phone-join-title">
       <h2 id="phone-join-title">Join a game</h2>

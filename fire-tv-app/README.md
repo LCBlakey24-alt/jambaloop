@@ -51,10 +51,8 @@ python3 fire-tv-app/art/build_launcher_art.py
 python3 fire-tv-app/check/LauncherArtworkCheck.py
 ```
 
-The exporter requires Pillow and reuses `public/branding/fire-tv-home.webp`, `jambaloop-icon.png`, and the
-existing white Fredoka wordmark. It does not redraw the logo or alter the archived originals. The image is
-opaque RGB with no painted border or rounded corners. The emblem and lettering stay within the central
-882 × 448 content-safe area of the 1280 × 720 export.
+The exporter uses Pillow to centre the current Jambaloop wordmark on the existing Fire TV backdrop. The
+opaque RGB artwork fits inside the central 882 × 448 content-safe area of the 1280 × 720 export.
 
 The regression check follows both application and launch-activity icon/banner references and requires a 16:9
 opaque TV resource. It fails on the former square icon fallback. The same check runs before every CI build.

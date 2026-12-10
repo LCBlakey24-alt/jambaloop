@@ -2,7 +2,7 @@
 // ⋮ menu → Install app; Safari's Share → Add to Home Screen) and shows a friendly page when there is
 // no internet. It deliberately does nothing else: games are live, so pages, game files and the room
 // API always come straight from the server, never from a cache.
-const CACHE = 'jambaloop-offline-v1';
+const CACHE = 'jambaloop-offline-v2';
 const OFFLINE = '/offline.html';
 const KEEP = [OFFLINE, '/app-icons/icon-192.png'];
 

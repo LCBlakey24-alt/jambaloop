@@ -85,7 +85,7 @@ test('the room strip says plainly when the phone is offline, without suggesting 
 /** Run public/sw.js against stand-ins for the service worker globals. */
 function serviceWorker({ network }) {
   const listeners = {};
-  const stores = new Map([['jambaloop-offline-v0', new Map()], ['someone-elses-cache', new Map()]]);
+  const stores = new Map([['jambaloop-offline-v1', new Map()], ['someone-elses-cache', new Map()]]);
   const caches = {
     open: async name => {
       if (!stores.has(name)) stores.set(name, new Map());
@@ -120,8 +120,8 @@ test('the service worker stores only the offline page and never answers for the 
   } });
   await sw.run('install');
   await sw.run('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['jambaloop-offline-v1', 'someone-elses-cache'], 'an old Jambaloop cache is removed; others are left alone');
-  assert.deepEqual([...sw.stores.get('jambaloop-offline-v1').keys()].sort(), ['/app-icons/icon-192.png', '/offline.html']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['jambaloop-offline-v2', 'someone-elses-cache'], 'an old Jambaloop cache is removed; others are left alone');
+  assert.deepEqual([...sw.stores.get('jambaloop-offline-v2').keys()].sort(), ['/app-icons/icon-192.png', '/offline.html']);
   // The room API (with its private per-player state), the live stream, POSTs and game files are not touched.
   for (const request of [
     { url: '/api/rooms/123456', mode: 'cors', method: 'GET' },

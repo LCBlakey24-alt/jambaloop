@@ -48,9 +48,13 @@ try {
     // Pause through the actual host endpoint so slow CI can inspect the same
     // live countdown layout without a question expiring during screenshots.
     state = await call('/' + room.code, room.host);
-    if (state.deadline && !state.pausedAt) await call('/' + room.code + '/pause', room.host, {
-      game: state.game, phase: state.phase, index: state.index, clockVersion: state.clockVersion, paused: true,
-    });
+    if (state.ends && !state.pausedAt) {
+      await call('/' + room.code + '/pause', room.host, {
+        game: state.game, phase: state.phase, index: state.index, clockVersion: state.clockVersion, paused: true,
+      });
+      assert.ok((await call('/' + room.code, room.host)).pausedAt, 'the host paused the actual clock');
+      await page.waitForFunction(() => document.querySelector('.game')?.dataset.paused === 'true');
+    }
     for (const [width, height] of [[320, 568], [390, 844]]) {
       await page.setViewportSize({ width, height });
       const result = await page.evaluate(() => {

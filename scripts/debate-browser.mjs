@@ -54,8 +54,16 @@ try{
  }
  let s=await api(path,host);
  for(const page of [tv,...seats.map(seat=>seat.page)]){
+   // Phones keep editorial dates in their optional guide; the TV retains the
+   // full setup summary. Verify disclosure rather than requiring extra chrome.
+   if(page!==tv){
+     await page.locator('.player-game-guide').waitFor();
+     assert.equal(await page.getByText('Debates updated 1 December 2026',{exact:true}).isVisible(),false);
+     await page.locator('.player-game-guide summary').click();
+   }
    await page.getByText('Debates updated 1 December 2026',{exact:true}).waitFor();
    assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
+   if(page!==tv)await page.locator('.player-game-guide summary').click();
  }
  await tv.screenshot({path:captureDir+'/floor-time-updated-lobby.png'});
  await api(path+'/advance',host,{phase:'lobby',game:s.game,index:0,lobbyVersion:s.lobbyVersion});

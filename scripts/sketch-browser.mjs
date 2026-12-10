@@ -8,6 +8,7 @@ const phoneContext=await browser.newContext({viewport:{width:390,height:844},dev
 const guessContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 const otherConnection=new AbortController();
 const errors=[];
+let releaseDelayedStroke;
 await mkdir('browser-screenshots',{recursive:true});
 try{
  const api=async(path,key,data,status=200)=>{
@@ -98,7 +99,7 @@ try{
  // remain in the phone's queue while the host moves to another game instance.
  let releaseStroke, strokeAccepted;
  const accepted=new Promise(resolve=>{strokeAccepted=resolve;});
- const responseGate=new Promise(resolve=>{releaseStroke=resolve;});
+ const responseGate=new Promise(resolve=>{releaseStroke=resolve;releaseDelayedStroke=resolve;});
  let delayedStroke=false;
  const sentAfterDelayed=[];
  await phone.route(base+'/api/rooms'+path+'/party',async route=>{
@@ -198,4 +199,4 @@ try{
  assert.ok((await state()).party.strokes.length>0,'The artist can draw after leaving mid-gesture and restarting');
  assert.deepEqual(errors,[]);
  console.log('PASS: Sketch Sprint live phone drawing, TV pixels, secrets, scoring 720p/1080p/390px layouts, held strokes, delayed input, rematch and early-exit recovery');
-}finally{otherConnection.abort();await guessContext.close();await phoneContext.close();await tvContext.close();await browser.close();}
+}finally{releaseDelayedStroke?.();otherConnection.abort();await guessContext.close();await phoneContext.close();await tvContext.close();await browser.close();}

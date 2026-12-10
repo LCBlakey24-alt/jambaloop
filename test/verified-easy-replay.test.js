@@ -4,6 +4,7 @@ import { reviewedEasyReplay } from '../verified-easy-replay-2026-11-29.js';
 import { boardQuestion, makeQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from '../questions.js';
 import { questionHistoryId } from '../public/question-history.js';
 import { triviaFactId } from '../related-trivia-facts.js';
+import { reviewedRound3December10 } from '../verified-round3-2026-12-10.js';
 
 const entries = Object.values(reviewedEasyReplay).flat();
 const newPrompts = new Set(entries.map(row => row.prompt));
@@ -15,6 +16,9 @@ const selectedPools = [
   ['general', 'order', 2, 8], ['food', 'order', 2, 8], ['science', 'order', 2, 8],
   ['sports', 'order', 2, 8], ['games', 'order', 3, 11],
 ];
+// Later packs (content round three, 10 December 2026) add more Easy rows to
+// some of these cells; the pinned counts describe this edition alone.
+const later = new Set(Object.values(reviewedRound3December10).flat().map(row => row.prompt));
 const answerOf = q => q.type === 'order' ? q.correct.map(index => q.options[index]) : q.correct;
 
 test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded estimates and unambiguous four-card keys', () => {
@@ -49,7 +53,7 @@ test('Easy replay edition has 80 distinct reviewed rows with short copy, bounded
 
 test('every selected Easy topic and format now supports two fresh five-question games without difficulty escalation', () => {
   for (const [topic, type, before, added] of selectedPools) {
-    const pool = live(topic, type);
+    const pool = live(topic, type).filter(q => !later.has(q.prompt));
     assert.equal(pool.length, before + added, topic + '/' + type);
     assert.equal(pool.filter(q => !newPrompts.has(q.prompt)).length, before);
     assert.equal(pool.filter(q => newPrompts.has(q.prompt)).length, added);
@@ -61,10 +65,11 @@ test('every selected Easy topic and format now supports two fresh five-question 
       assert.equal(second.length, 5);
       assert.equal(new Set([...first, ...second].map(q => triviaFactId(q.prompt))).size, 10);
       assert.ok([...first, ...second].every(q => q.difficulty <= 2));
-      const exhausted = new Set(pool.map(q => historyKey(q.prompt)));
-      const replay = live(topic, type, exhausted, pool.length + 5);
-      assert.equal(replay.length, pool.length, 'exhaustion must not add harder questions');
-      assert.ok(replay.every(q => q.difficulty <= 2 && pool.some(item => item.prompt === q.prompt)));
+      const full = live(topic, type);
+      const exhausted = new Set(full.map(q => historyKey(q.prompt)));
+      const replay = live(topic, type, exhausted, full.length + 5);
+      assert.equal(replay.length, full.length, 'exhaustion must not add harder questions');
+      assert.ok(replay.every(q => q.difficulty <= 2 && full.some(item => item.prompt === q.prompt)));
     }
   }
 });

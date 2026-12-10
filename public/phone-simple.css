@@ -256,7 +256,8 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
   html.mobile-deck .game.player-only .game-top .game-controls {gap:4px}
 }
 @media (max-width:359px) {
-  html.mobile-deck .game.player-only .game-top:has(.player-timer) .screen-mode-icon {display:none}
+  /* On the narrowest live controller, the full title takes priority over its decorative badge. */
+  html.mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top .screen-mode-icon {display:none}
 }
 @media (forced-colors:active) {
   html.mobile-deck .game.player-only .game-top .phone-utility-icon {forced-color-adjust:none;background:ButtonText}

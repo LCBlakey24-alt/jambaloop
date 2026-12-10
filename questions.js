@@ -629,11 +629,12 @@ export function questionLevelAudit() {
 }
 
 export function makeQuestions(category, count, seen = new Set(), format = 'choice', includeChristmas = true, difficulty = 'standard', questionDifficulty = 'mixed') {
-  const rank = triviaHistoryRank(seen);
   const curated = difficultyQuestions[difficulty];
   if (curated) {
+    const eligible = curated.filter(row => inQuestionBand(row.difficulty, questionDifficulty));
+    const rank = triviaHistoryRank(seen, eligible.map(row => row[1]));
     const used = new Set();
-    const pool = shuffle(curated.filter(row => inQuestionBand(row.difficulty, questionDifficulty)))
+    const pool = shuffle(eligible)
       .sort((a, b) => rank(a[1]) - rank(b[1]))
       .filter(row => {
         const id = triviaFactId(row[1]);
@@ -647,7 +648,12 @@ export function makeQuestions(category, count, seen = new Set(), format = 'choic
   if (types.length > 1) {
     // Interleave unseen formats. Once they are exhausted, reuse the oldest
     // eligible fact across formats, never a recent one merely to alternate.
-    const draws = types.map(type => makeQuestions(category, count, seen, type, includeChristmas, difficulty, questionDifficulty));
+    // Share one bounded history scan across the eligible formats.
+    const topicIds = questionTopics(category, includeChristmas);
+    const eligible = types.map(type => new Map(topicIds.map(id => [id,
+      (sources[type]?.[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty))])));
+    const rank = triviaHistoryRank(seen, eligible.flatMap(topics => [...topics.values()].flat()).map(row => row[0]));
+    const draws = types.map((type, index) => drawFromTopics(category, count, seen, type, includeChristmas, id => eligible[index].get(id), rank));
     const picked = [];
     const used = new Set();
     for (const replay of [false, true]) {
@@ -682,14 +688,17 @@ export function makeRaceQuestions(category, difficulty, includeChristmas, seen =
     [...(banks[id] ?? []), ...(raceExtras[id] ?? [])].filter(row => row.difficulty >= min && row.difficulty <= max));
 }
 
-function drawFromTopics(category, count, seen, format, includeChristmas, rowsForTopic) {
-  const rank = triviaHistoryRank(seen);
-  // Mixed Bag keeps to the everyday topics; specialist packs are chosen on purpose.
-  const ids = category === 'mixed' ? questionCategories.filter(id => !isSpecialist(id) && (includeChristmas || id !== 'christmas')) : [category];
-  const groups = ids.map(id => {
-    // A topic without questions in this format contributes none, rather than
-    // passing its multiple-choice rows off as estimates or orders.
-    const rows = shuffle(rowsForTopic(id)).map(row => ({ id, row }));
+// Mixed Bag keeps to the everyday topics; specialist packs are chosen on purpose.
+const questionTopics = (category, includeChristmas) => category === 'mixed'
+  ? questionCategories.filter(id => !isSpecialist(id) && (includeChristmas || id !== 'christmas')) : [category];
+
+function drawFromTopics(category, count, seen, format, includeChristmas, rowsForTopic, sharedRank) {
+  const ids = questionTopics(category, includeChristmas);
+  // A topic without questions in this format contributes none, rather than
+  // passing its multiple-choice rows off as estimates or orders.
+  const pools = ids.map(id => shuffle(rowsForTopic(id)).map(row => ({ id, row })));
+  const rank = sharedRank ?? triviaHistoryRank(seen, pools.flat().map(({row}) => row[0]));
+  const groups = pools.map(rows => {
     return {
       fresh: rows.filter(({ row }) => rank(row[0]) < 0),
       used: rows.filter(({ row }) => rank(row[0]) >= 0),
@@ -747,9 +756,10 @@ function formatQuestion(id, format, row, difficulty = row.difficulty) {
 // Specialist Knockout games use the level of each authored question too.
 // Shuffling within a tier keeps the draw varied across rematches.
 export function specialistLevelQuestion(category, format, level, seen, previous = []) {
-  const rank = triviaHistoryRank(seen), lastAsked = triviaHistoryRank(previous);
-  const options = shuffle((sources[format]?.[category] ?? []).filter(row => row.difficulty === level))
-    .sort((a, b) => rank(a[0]) - rank(b[0]));
+  const options = shuffle((sources[format]?.[category] ?? []).filter(row => row.difficulty === level));
+  const prompts = options.map(row => row[0]);
+  const rank = triviaHistoryRank(seen, prompts), lastAsked = triviaHistoryRank(previous, prompts);
+  options.sort((a, b) => rank(a[0]) - rank(b[0]));
   const row = options.find(([prompt]) => lastAsked(prompt) < 0)
     ?? options.sort((a, b) => lastAsked(a[0]) - lastAsked(b[0]))[0];
   return row && formatQuestion(category, format, row);
@@ -767,7 +777,7 @@ export function boardQuestion(category, format, level, seen) {
     candidates.push(...reviewed.filter(item => item.difficulty === level).map(reviewedChoiceRow));
   }
   candidates.push(...(reviewedFormats[category]?.[format] ?? []).filter(row => row.difficulty === level));
-  const rank = triviaHistoryRank(seen);
+  const rank = triviaHistoryRank(seen, candidates.map(row => row[0]));
   const row = shuffle(candidates).sort((a, b) => rank(a[0]) - rank(b[0]))[0];
   return formatQuestion(category, format, row, level);
 }
@@ -780,11 +790,14 @@ for (const row of soCloseBank) {
 // Dedicated measurements take priority among unseen questions. Replays use the
 // oldest eligible fact across both sources, with no difficulty-band fallback.
 export function makeSoCloseQuestions(category, count, seen = new Set(), includeChristmas = true, questionDifficulty = 'mixed') {
-  const rank = triviaHistoryRank(seen);
-  const dedicated = drawFromTopics(category, count, seen, 'estimate', includeChristmas, id => (measurementRows[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty)));
   if (count === 0) return [];
+  const topicIds = questionTopics(category, includeChristmas);
+  const eligible = [measurementRows, sources.estimate].map(source => new Map(topicIds.map(id => [id,
+    (source[id] ?? []).filter(row => inQuestionBand(row.difficulty, questionDifficulty))])));
+  const rank = triviaHistoryRank(seen, eligible.flatMap(topics => [...topics.values()].flat()).map(row => row[0]));
+  const dedicated = drawFromTopics(category, count, seen, 'estimate', includeChristmas, id => eligible[0].get(id), rank);
   if (dedicated.length === count && rank(dedicated.at(-1).prompt) < 0) return dedicated;
-  const extra = makeQuestions(category, count + dedicated.length, seen, 'estimate', includeChristmas, 'standard', questionDifficulty);
+  const extra = drawFromTopics(category, count + dedicated.length, seen, 'estimate', includeChristmas, id => eligible[1].get(id), rank);
   const candidates = [...dedicated, ...extra].sort((a, b) => rank(a.prompt) - rank(b.prompt));
   const used = new Set();
   return candidates.filter(question => {

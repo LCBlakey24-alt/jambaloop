@@ -8,7 +8,7 @@ The original selectors separated unseen questions from played questions, but shu
 
 `related-trivia-facts.js` now provides two small shared operations:
 
-- `triviaHistoryRank(history)` builds one read-only recency index for a draw. Unseen facts rank first; otherwise the newest matching raw prompt, saved hash or reviewed family alias determines its age. Arrays and Sets preserve their existing oldest-to-newest ordering.
+- `triviaHistoryRank(history, candidatePrompts)` builds one read-only recency index for a draw. Production callers provide their eligible pool so only relevant raw/hash/family keys are retained. Unseen facts rank first; otherwise the newest matching alias determines its age. Arrays and Sets preserve their existing oldest-to-newest ordering. Omitting the optional pool retains the original full-snapshot API.
 - `rememberTriviaFact(seen, prompt)` is for actual issuance. It removes known aliases and appends the existing canonical ID once. Preparing a deck must not call it: an unused question is not a played question.
 
 `questions.js` keeps random ordering and topic/format balance among unseen questions. Once reuse is necessary, older eligible facts lead across topics and formats. Family/Challenge editions, Quiz Race, Board Race, specialist Knockout and So Close use the same recency rule. Knockout still avoids facts already asked in the current game when other tier-eligible questions exist. So Close still prefers its dedicated measurements among unseen candidates; reused candidates from either source are ordered by age. All difficulty filters run before selection. Imported histories and authored source arrays remain unchanged by a draw.
@@ -27,7 +27,7 @@ The existing browser history schema, storage limit and encounter-order update fu
 
 ## Verification completed
 
-- **23 new shared-selector/history checks passed**: exhausted formats, mixed topics, editions, race tiers, Board/Knockout/So Close, unseen preference, full finite-bank rotation, mixed/retired aliases, explicit recording, fact-family deduplication, strict difficulty bands, stable rank snapshots and read-only source/history behaviour.
+- **25 new shared-selector/history checks passed**: exhausted formats, mixed topics, editions, race tiers, Board/Knockout/So Close, unseen preference, full finite-bank rotation, mixed/retired aliases, explicit recording, fact-family deduplication, strict difficulty bands, stable candidate-filtered snapshots, shared history scans and read-only source/history behaviour.
 - **88 targeted tests passed** across the new checks and existing question history, related facts, levels, supply, formats, So Close, Quiz Race, Knockout, creative exhaustion and Brain exhaustion suites.
 - **18 Grid tests passed**, including the three new regressions, existing catalogue/board constraints, rules, privacy, scoring and sealed-room recovery.
 - The full candidate run exposed two failures in the numeric-distractor audit's forced-draw fixture, reproduced independently as **4 passed / 2 failed**. That fixture marked a target's reviewed alias as already asked while expecting the target wording to remain unasked. With the intentional family-aware Knockout selection, both wordings are the same played fact. The fixture now leaves the target family eligible and deterministically selects the exact authored wording within it. **All six numeric-distractor tests pass**, retaining every row/choice assertion, all **204 audited revision occurrences**, the original identity hash and the exact permitted violin-history migration. No production selector was relaxed and no count or golden assertion was reduced.
@@ -41,19 +41,34 @@ Recency is relative to the history retained by the room or browser, not a calend
 
 ## Bounded selector performance check
 
-A local before/after check found avoidable CPU overhead in the first recency implementation: sorting repeatedly recalculated the same prompt hashes. With 2,000 retained IDs, its Mixed 40 draw took a median 65.5ms and private 300 draw 62.8ms, compared with 27.0ms and 27.7ms on the original selector. The shared rank closure now caches ranks for its immutable snapshot and returns immediately when history is empty. No ordering, alias or eligibility rule changed. A regression verifies that both empty and populated rank snapshots remain stable after the source Set changes, while a new snapshot sees the updated history.
+A local before/after check found avoidable CPU overhead in the first recency implementation: sorting repeatedly recalculated the same prompt hashes. Caching those ranks improved the 2,000-ID case, but a subsequent aggregate-history check exposed another regression. At 600,000 valid IDs, repeated full-history Map copies took median wall times of 2,247ms for Mixed 40 and 1,217ms for private 300, with peak RSS of 382–388MiB. Release was held for this fix.
+
+The final implementation streams history once into a candidate-bounded index, without creating a temporary entry array. It preserves the original absolute positions and all relevant reviewed aliases, precomputes each candidate's rank once, and shares one snapshot across combined formats and both So Close sources. Every production caller supplies its complete eligible pool; Grid includes its corrected and replaced stems. No stored ID is removed or capped. Structural regressions verify stable snapshots, ignored IDs remaining in the original history, absolute positions, alias handling and a single history traversal for combined draws. No fragile timing threshold is used in CI.
 
 The follow-up used Node 22 in one process, eight warm-ups and 24 alternating samples for each version, using the same 2,000 distinct opaque IDs distributed across the catalogue. Setup/import time was excluded. The original selector files were confirmed byte-for-byte identical to `f3e4d2c`. Values below are local milliseconds, shown as **median / p95**:
 
-| Draw | History | Original | Cached recency |
+| Draw | History | Original | Bounded recency |
 | --- | --- | ---: | ---: |
-| Mixed 40 | Empty | 29.88 / 49.16 | 1.47 / 4.34 |
-| Mixed 40 | 2,000 IDs | 29.56 / 38.69 | 21.90 / 29.75 |
-| Private 300 | Empty | 28.32 / 47.01 | 4.88 / 13.03 |
-| Private 300 | 2,000 IDs | 30.65 / 43.45 | 20.24 / 28.44 |
-| Board level 3 | Empty | 0.020 / 0.075 | 0.019 / 0.051 |
-| Board level 3 | 2,000 IDs | 0.017 / 0.095 | 0.259 / 0.605 |
-| Grid board | Empty | 3.42 / 6.21 | 4.05 / 7.09 |
-| Grid board | 2,000 IDs | 14.50 / 17.37 | 13.99 / 22.25 |
+| Mixed 40 | Empty | 26.04 / 37.11 | 1.54 / 2.61 |
+| Mixed 40 | 2,000 IDs | 27.33 / 38.11 | 17.84 / 23.90 |
+| Private 300 | Empty | 25.24 / 37.36 | 3.71 / 6.15 |
+| Private 300 | 2,000 IDs | 24.56 / 35.52 | 15.96 / 24.20 |
+| Board level 3 | Empty | 0.020 / 0.044 | 0.018 / 0.044 |
+| Board level 3 | 2,000 IDs | 0.020 / 0.081 | 0.159 / 0.286 |
+| Grid board | Empty | 2.87 / 5.00 | 3.80 / 6.18 |
+| Grid board | 2,000 IDs | 13.47 / 17.46 | 14.45 / 23.16 |
 
-The extra Board history-index work remains below one millisecond in this sample. Grid's tail varied despite similar medians. This is a bounded selector CPU comparison, not a production-load, concurrency, latency or physical-device benchmark. After the optimisation, **113 targeted selector/history, Grid, race, Knockout and numeric-distractor tests passed**, with no skips or failures.
+The aggregate checks ran each selector/version in a separate Node 22 process with a 512MiB heap cap and 35-second timeout, two warm-ups and three measured draws. Both versions received the same 6,844 distinct catalogue IDs plus enough synthetic valid IDs to reach 20,000 or 600,000. The latter models the aggregate input shape of 300 devices contributing 2,000 IDs each; it is not a real group or an advertised player-capacity test. Setup/import and explicit pre-sample GC time were excluded from the measured draw; peak RSS covers the entire subprocess.
+
+| IDs | Draw | Original median wall / CPU ms | Bounded median wall / CPU ms | Peak RSS MiB, original → bounded |
+| ---: | --- | ---: | ---: | ---: |
+| 20,000 | Mixed 40 | 33.55 / 51.45 | 24.92 / 36.81 | 84.8 → 91.4 |
+| 20,000 | Private 300 | 33.01 / 52.16 | 25.77 / 40.56 | 85.5 → 88.3 |
+| 20,000 | Board level 3 | 0.21 / 0.36 | 2.31 / 6.01 | 84.4 → 84.2 |
+| 20,000 | Grid board | 20.58 / 41.43 | 21.00 / 43.22 | 85.8 → 87.0 |
+| 600,000 | Mixed 40 | 37.21 / 55.82 | 65.11 / 81.02 | 150.2 → 150.4 |
+| 600,000 | Private 300 | 34.72 / 62.89 | 72.47 / 113.52 | 150.8 → 149.8 |
+| 600,000 | Board level 3 | 0.24 / 0.27 | 29.07 / 40.97 | 151.4 → 149.7 |
+| 600,000 | Grid board | 23.45 / 40.95 | 51.68 / 75.02 | 150.6 → 149.7 |
+
+History is still scanned in order, so very large histories cost CPU even when only a small tier is eligible. Allocation now scales with eligible question keys instead of the whole room history, and the severe multi-second/large-allocation regression is removed. These are bounded local measurements, not production-load, concurrency, network-latency or physical-device benchmarks. Grid's tail and individual large-history samples varied. After the final optimisation, **121 targeted selector/history, Grid, race, Knockout, numeric-distractor and real-room recovery tests passed**, with no skips or failures.

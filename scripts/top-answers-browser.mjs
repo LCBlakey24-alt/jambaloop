@@ -187,7 +187,25 @@ try{
     await host.locator('.top-game[data-top-phase="finished"]').waitFor({timeout:15000});
     assert.equal(await host.locator('.top-final-scores li').count(),3);
     await fit(host,width,height,'Top Answers final');
+    // Every final score is whole: nothing cut by the list or its panel (10 December 2026: ~11px cut at 1280x720).
+    const cut=await host.evaluate(()=>{
+      const out=[];
+      for(const li of document.querySelectorAll('.top-final-scores li')){
+        const box=li.getBoundingClientRect();
+        for(let el=li.parentElement;el&&el!==document.body;el=el.parentElement){
+          const style=getComputedStyle(el);
+          if(!/hidden|clip|auto|scroll/.test(style.overflowY+style.overflow))continue;
+          const frame=el.getBoundingClientRect();
+          if(box.bottom>frame.bottom+1||box.top<frame.top-1)out.push(li.textContent.trim().slice(0,30)+' cut by '+el.className+' '+Math.round(box.bottom-frame.bottom)+'px');
+        }
+        if(box.bottom>innerHeight+1)out.push(li.textContent.trim().slice(0,30)+' below the screen');
+        const controls=document.querySelector('.top-final-controls')?.getBoundingClientRect();
+        if(controls&&box.bottom>controls.top+1)out.push(li.textContent.trim().slice(0,30)+' runs under the replay buttons');
+      }
+      return out;
+    });
     await host.screenshot({path:'browser-screenshots/top-final-tv-'+width+'x'+height+'.png'});
+    assert.deepEqual(cut,[],'Top Answers final scores are whole at '+width+'x'+height);
     assert.deepEqual(errors,[],'Host TV and private phone must run without JavaScript errors');
     console.log('PASS: Top Answers full poll/predict/reveal and standings at '+width+'x'+height);
     await Promise.all(feeds.map(feed=>feed.body.cancel()));

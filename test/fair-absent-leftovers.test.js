@@ -11,8 +11,12 @@ import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { dozingMs, dozingQuestions, presentDuringQuestion, responseTarget, spendFreeMiss, touchPlayer, watchQuestionPresence } from '../room-presence.js';
 import { makeRoom, openStream, startServer, until } from './fair-absent-helpers.js';
+import { choiceRowsForAudit } from '../questions.js';
 
 const trueQuiz = (title, count = 5) => ({ title, questions: Array.from({ length: count }, (_, i) => ({ type: 'boolean', prompt: `${title} statement ${i + 1} is true.`, correct: 0 })) });
+// Test-only answers from the authored catalogue. Board Race intentionally does
+// not accept custom quizzes, so exercise its real random draw without guessing.
+const boardAnswers = new Map(choiceRowsForAudit().map(({row}) => [row[0], row[1]]));
 const blankPlayer = name => ({ id: 'id-' + name, name, score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, rounds: [], lives: 3 });
 function engineRoom(names, here, lastSeenAgo = 0) {
   const players = new Map(names.map(name => [name, blankPlayer(name)]));
@@ -83,16 +87,24 @@ describe('Knockout and Board Race teams on a real server', { concurrency: true }
     return { g, members };
   }
 
-  // `plan[team][seat]`: 'answer' (option 0, right), 'wrong' (option 1), 'here' (awake, no answer) or 'away'.
+  // `plan[team][seat]`: 'answer' (known right), 'wrong', 'here' (awake, no answer) or 'away'.
   async function playQuestion(g, members, plan) {
     const at = await g.state();
     assert.equal(at.phase, 'question');
+    let correctOption = 0; // The Knockout fixtures use True statements.
+    if (at.mode === 'board') {
+      assert.equal(at.question.correct, undefined, 'the live TV does not receive the answer key');
+      assert.ok(boardAnswers.has(at.question.prompt), 'the authored catalogue covers this Board question');
+      correctOption = at.question.options.indexOf(boardAnswers.get(at.question.prompt));
+      assert.ok(correctOption >= 0, 'the authored answer appears in the actual shuffled options');
+    }
     const earned = new Map();
     for (const [team, keys] of members.entries()) {
       for (const [seat, key] of keys.entries()) {
         const part = plan[team][seat] ?? 'away';
         if (part === 'here') assert.equal((await g.state(key)).phase, 'question');
-        if (part === 'answer' || part === 'wrong') assert.equal((await g.answer(key, part === 'answer' ? 0 : 1, at)).status, 204);
+        if (part === 'answer' || part === 'wrong') assert.equal((await g.answer(key,
+          part === 'answer' ? correctOption : (correctOption + 1) % at.question.options.length, at)).status, 204);
       }
     }
     if ((await g.state()).phase === 'question') assert.equal((await g.press(g.host, at)).status, 204);
@@ -137,27 +149,24 @@ describe('Knockout and Board Race teams on a real server', { concurrency: true }
 
   test('Board Race: right answers per member who was here, and unchanged when everyone is', async () => {
     const { g, members } = await teamGame({ mode: 'board', teamCount: 2, category: 'mixed', count: 12, seconds: 0 }, ['Ada', 'Bo', 'Cy', 'Di']);
-    // Team 0 has one member here (the other's phone is away) and team 1 has both, every question, all answering
-    // option 0. Play until the lone member has been right at least once.
-    let tv;
-    for (let question = 0; question < 10; question++) {
-      const ready = await until(async () => { const now = await g.state(); return ['ready', 'question'].includes(now.phase) && now; }, 'the next Board Race turn');
-      if (ready.phase === 'ready') {
-        let rolled = await g.post('/roll', g.host, { game: ready.game, index: ready.index });
-        // At the junction the team chooses a lane first.
-        if (rolled.status === 409) {
-          assert.equal((await g.post('/board-path', g.host, { game: ready.game, index: ready.index, path: 'questions' })).status, 204);
-          rolled = await g.post('/roll', g.host, { game: ready.game, index: ready.index });
-        }
-        assert.equal(rolled.status, 204);
+    // One member is away on team 0; both members of team 1 answer. All three
+    // submit the known right answer, so the presence denominator is tested on
+    // the first question rather than hoping option 0 is right within ten rolls.
+    const ready = await until(async () => { const now = await g.state(); return ['ready', 'question'].includes(now.phase) && now; }, 'the next Board Race turn');
+    if (ready.phase === 'ready') {
+      let rolled = await g.post('/roll', g.host, { game: ready.game, index: ready.index });
+      // At the junction the team chooses a lane first.
+      if (rolled.status === 409) {
+        assert.equal((await g.post('/board-path', g.host, { game: ready.game, index: ready.index, path: 'questions' })).status, 204);
+        rolled = await g.post('/roll', g.host, { game: ready.game, index: ready.index });
       }
-      await until(async () => (await g.state()).phase === 'question', 'the Board Race question');
-      ({ tv } = await playQuestion(g, members, [['answer', 'away'], ['answer', 'answer']]));
-      if (tv.teams[0].rights) break;
-      assert.equal((await g.press(g.host, tv)).status, 204);
+      assert.equal(rolled.status, 204);
     }
+    await until(async () => (await g.state()).phase === 'question', 'the Board Race question');
+    const { tv } = await playQuestion(g, members, [['answer', 'away'], ['answer', 'answer']]);
     const [lone, full] = tv.teams;
-    assert.ok(lone.rights > 0, 'the lone member was right at least once');
+    assert.equal(lone.rights, 1, 'the lone member answered correctly');
+    assert.equal(full.rights, 2, 'both present members answered correctly');
     assert.equal(full.correct, (full.rights ?? 0) / full.size, 'everyone here: right answers per player, as before');
     assert.equal(lone.correct, lone.rights, 'one member here: their right answers per player, not halved');
     assert.ok(lone.correct > lone.rights / lone.size);

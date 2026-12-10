@@ -80,9 +80,16 @@ export function hasSeenTriviaFact(seen, prompt) {
 // Build the index once per draw; selection itself never records unasked cards.
 export function triviaHistoryRank(seen = new Set()) {
   const positions = new Map(Array.from(seen, (key, index) => [key, index]));
+  if (!positions.size) return () => -1;
+  // A draw compares the same prompts repeatedly while sorting. Their ranks
+  // cannot change within this snapshot, so resolve each prompt's rank once.
+  const ranks = new Map();
   return prompt => {
+    if (ranks.has(prompt)) return ranks.get(prompt);
     const keys = byPrompt.get(prompt)?.keys ?? [prompt, questionHistoryId(prompt)];
-    return Math.max(-1, ...keys.map(key => positions.get(key) ?? -1));
+    const rank = Math.max(-1, ...keys.map(key => positions.get(key) ?? -1));
+    ranks.set(prompt, rank);
+    return rank;
   };
 }
 

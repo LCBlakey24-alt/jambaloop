@@ -61,6 +61,13 @@ try {
   assert.equal(await tv.locator('.catch-options li').count(), 4);
   assert.equal(await tv.locator('.catch-options [data-correct], .catch-options .correct').count(), 0, 'the TV never marks the answer');
   assert.equal((await snap(host)).party.question.correct, undefined);
+  const firstHistoryId = (await snap(host)).party.question.historyId;
+  assert.match(firstHistoryId, /^q1-[0-9a-f]{8}$/);
+  for (const page of [tv, runPhone, chasePhone]) {
+    await page.waitForFunction(id => JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').at(-1) === id, firstHistoryId);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]'));
+    assert.ok(saved.every(id => /^q1-[0-9a-f]{8}$/.test(id)), 'Catch Up saves only opaque history IDs');
+  }
   // Measured once the screen's entry animation has settled (it scales the panel in).
   await runPhone.waitForFunction(() => document.querySelector('.catch-button')?.getBoundingClientRect().height >= 56, null, { timeout: 4000 })
     .catch(() => assert.fail('thumb-sized buttons'));
@@ -77,6 +84,18 @@ try {
   await tv.waitForFunction(step => true, before);
   await tv.locator('.catch-last[data-correct]').waitFor({ timeout: 8000 });
   assert.ok((await snap(host)).party.step > before, 'a fresh question follows every answer');
+  const secondHistoryId = (await snap(host)).party.question.historyId;
+  assert.notEqual(secondHistoryId, firstHistoryId);
+  for (const page of [tv, runPhone, chasePhone]) {
+    await page.waitForFunction(ids => {
+      const saved = JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]');
+      return saved.at(-2) === ids[0] && saved.at(-1) === ids[1];
+    }, [firstHistoryId, secondHistoryId]);
+  }
+  await runPhone.reload({waitUntil:'domcontentloaded'});
+  await runPhone.locator('.catch-button').first().waitFor();
+  assert.deepEqual(await runPhone.evaluate(() => JSON.parse(localStorage.getItem('jambaloop-question-history-v1') || '[]').slice(-2)), [firstHistoryId, secondHistoryId], 'Refresh preserves encounter order without duplicating the current question');
+  console.log('PASS: Catch Up records only encountered opaque IDs on TV and both sides’ phones; refresh preserves replay history');
   await tv.screenshot({ path: 'browser-screenshots/catch-up-run-tv.png' });
   await runPhone.screenshot({ path: 'browser-screenshots/catch-up-run-phone.png' });
   await advance();

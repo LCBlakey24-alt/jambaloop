@@ -15,13 +15,23 @@ The original selectors separated unseen questions from played questions, but shu
 
 Grid Gambit retains its six-genre selection, actual level 1–6 tiers and unique-answer assignment. Three additional deterministic tests failed against its original exhausted-tier ordering. Candidates now prefer older facts within the selected category and level, with source-review and previously used answer preferences retained as equal-recency tie-breakers. An older candidate may be displaced to preserve distinct answers elsewhere on the board. Corrected questions consider both their current stem and `replaces` stem. This is not a new global optimisation or permission to draw from another tier.
 
-Server issuance and mode-specific integrations are reviewed separately in the accompanying change. Those integrations must record only questions actually presented, including private questions and Quiz Race's issued set; they must not mark every prepared deck or unused Grid square as played.
+## Room, mode and phone integration
+
+The server records a question only when it opens. Replaying it refreshes its canonical fact at the end of the room's history; preparing the next deck does not mark unused questions as played. Team Showdown now selects one family-distinct choice/true-false batch through the shared selector before randomly assigning questions to players. Its previous raw-prompt-only sort did not recognise imported phone hashes or related facts.
+
+Quiz Race retains the latest actual issue order when its finite pool loops, and carries that order into the next race or game. Hot Potato and Spotlight Wheel also refresh shared fact history when issuing their questions. Spotlight exposes the existing canonical fact ID so future visits share the same reviewed-family identity.
+
+Catch Up previously shuffled an already prioritised deck, which discarded unseen/oldest ordering. It now retains the selected order, while unseen candidates remain randomised by the shared selector. Catch Up also omitted the opaque history ID from its public question and the browser's history recorder. Its TV and both sides' phones now remember visible questions across visits and refreshes; answer keys and queued questions remain private.
+
+The existing browser history schema, storage limit and encounter-order update function are retained. No accounts, timestamps or new personal data are introduced.
 
 ## Verification completed
 
 - **22 new shared-selector/history checks passed**: exhausted formats, mixed topics, editions, race tiers, Board/Knockout/So Close, unseen preference, full finite-bank rotation, mixed/retired aliases, explicit recording, fact-family deduplication, strict difficulty bands and read-only source/history behaviour.
 - **88 targeted tests passed** across the new checks and existing question history, related facts, levels, supply, formats, So Close, Quiz Race, Knockout, creative exhaustion and Brain exhaustion suites.
 - **18 Grid tests passed**, including the three new regressions, existing catalogue/board constraints, rules, privacy, scoring and sealed-room recovery.
+- The extended Catch Up browser scenario passed a complete game on a TV and two phones, saved only encountered opaque IDs in order, preserved that order on reload, and checked the existing 30-player compact captain layout.
+- **18 consumer/recovery tests passed** across Catch Up, Spotlight, party games and real sealed-room handover.
 - No new content, question count, factual verification, physical-device performance result or production deployment is claimed by these tests. Full candidate tests, CI and release status belong in the pull request.
 
 ## Limits

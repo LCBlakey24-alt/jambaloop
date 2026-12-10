@@ -45,7 +45,7 @@ import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
 import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestions, makeSoCloseQuestions, questionCategories, verifiedSourceFor } from './questions.js';
 import { soCloseSourceFor } from './so-close-bank.js';
-import {triviaFactId} from './related-trivia-facts.js';
+import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
 import { relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
@@ -239,7 +239,7 @@ const answerSourceFor = (mode, prompt) => verifiedSourceFor(prompt) ?? (isEstima
 
 function resetGame(room, settings) {
   // Carry already seen race prompts into the shared per-room history before replaying.
-  if (room.race?.issued) for (const prompt of room.race.issued) room.seen.add(prompt);
+  if (room.race?.issued) for (const prompt of room.race.issued) rememberTriviaFact(room.seen, prompt);
   for (const [key, player] of room.waiting) room.players.set(key, player);
   room.waiting.clear();
   stopDeadline(room);
@@ -1533,16 +1533,16 @@ function openQuestion(room, { replacement = false } = {}) {
   room.opened = Date.now();
   room.ends = room.seconds ? room.opened + room.seconds * 1000 : 0;
   if (room.privateQuestions) {
-    const pool = ['choice', 'boolean'].flatMap(type => makeQuestions('mixed', 560, room.seen, type, room.includeChristmas, 'standard', room.questionDifficulty));
-    const questions = [...new Map(pool.map(question => [question.prompt, question])).values()]
-      .sort((a, b) => Number(room.seen.has(a.prompt)) - Number(room.seen.has(b.prompt))).slice(0, room.players.size);
+    // Select unseen facts first, then oldest repeats across both formats.
+    // Keep player assignment random after selecting a family-distinct batch.
+    const questions = makeQuestions('mixed', room.players.size, room.seen, 'choice+boolean', room.includeChristmas, 'standard', room.questionDifficulty);
     for (let i = questions.length - 1; i > 0; i--) {
       const j = randomInt(i + 1);
       [questions[i], questions[j]] = [questions[j], questions[i]];
     }
     room.privateRound = new Map([...room.players.keys()].map((key, index) => [key, questions[index]]));
-    for (const question of questions) room.seen.add(question.prompt);
-  } else room.seen.add(room.questions[room.index].prompt);
+    for (const question of questions) rememberTriviaFact(room.seen, question.prompt);
+  } else rememberTriviaFact(room.seen, room.questions[room.index].prompt);
   room.phase = 'question';
   if (room.mode === 'board') {
     const result = room.motion.die >= 4 ? 'high' : 'low';
@@ -1579,7 +1579,7 @@ function startReplay(room) {
 
 function startRace(room) {
   room.replayShow = undefined;
-  if (room.race?.issued) for (const prompt of room.race.issued) room.seen.add(prompt);
+  if (room.race?.issued) for (const prompt of room.race.issued) rememberTriviaFact(room.seen, prompt);
   // The symbol race deals its own grids and needs no questions.
   const pool = room.raceStyle === 'symbols' ? [] : makeRaceQuestions(room.category, room.raceDifficulty, room.includeChristmas, room.seen);
   if (room.raceStyle !== 'symbols' && !pool.length) throw new Error('No questions available for Quiz Race.');

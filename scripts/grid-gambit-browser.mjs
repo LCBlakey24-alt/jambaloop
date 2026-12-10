@@ -51,11 +51,22 @@ async function fit(page,selector,interactive=false) {
     const root = document.scrollingElement;
     const metrics = [...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{
       const {x,y,right,bottom,width:w,height:h} = el.getBoundingClientRect();
-      return {x,y,right,bottom,w,h,label:el.getAttribute('aria-label')||el.textContent.slice(0,36)};
+      const clipped = [];
+      for (let parent=el.parentElement; parent; parent=parent.parentElement) {
+        const box=parent.getBoundingClientRect();
+        const css=getComputedStyle(parent);
+        const left=box.left+parent.clientLeft;
+        const top=box.top+parent.clientTop;
+        if ((/(hidden|clip|auto|scroll)/.test(css.overflowX) && (x<left-1 || right>left+parent.clientWidth+1)) ||
+            (/(hidden|clip|auto|scroll)/.test(css.overflowY) && (y<top-1 || bottom>top+parent.clientHeight+1))) {
+          clipped.push(parent.className);
+        }
+      }
+      return {x,y,right,bottom,w,h,clipped,label:el.getAttribute('aria-label')||el.textContent.slice(0,36)};
     });
     return {width,height,scroll:root.scrollWidth>width+1 || root.scrollHeight>height+1,
       count:metrics.length,bad:metrics.filter(m=>m.x < -1 || m.y < -1 || m.right > width+1 ||
-        m.bottom > height+1 || (interactive && (m.w<43.5 || m.h<43.5)))};
+        m.bottom > height+1 || m.clipped.length || (interactive && (m.w<43.5 || m.h<43.5)))};
   },{selector,interactive});
   assert.ok(outlook.count>0 && !outlook.scroll && !outlook.bad.length,selector+' layout '+JSON.stringify(outlook));
 }
@@ -147,6 +158,20 @@ try {
     const topic = driver.page.locator(`[data-action="grid-topic"][data-gg-topic="${pick.column}"]`);
     if (round<3) {
       await fit(driver.page,'[data-action="grid-topic"]',true);
+      const splitWords = await driver.page.locator('.gg-topic strong').evaluateAll(labels => labels.flatMap(label => {
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        const broken = [];
+        for (let node; (node = walker.nextNode());) {
+          for (const match of node.textContent.matchAll(/\p{L}{4,}/gu)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            if (range.getClientRects().length > 1) broken.push(match[0]);
+          }
+        }
+        return broken;
+      }));
+      assert.deepEqual(splitWords, [], 'topic names remain whole words on narrow controllers');
       const badge = driver.page.locator('.game-top .screen-mode-icon');
       const source = await badge.evaluate(async el=>{
         const image = new Image();

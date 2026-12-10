@@ -237,3 +237,9 @@ Pip Thimble, Captain Marigold, Grumble Gus, Fizzwick, Snaggle, Madame Moth, Boul
 The 384 px portraits live at `public/card-table/<character>.webp`. Their 144 px phone derivatives are rebuilt from those committed portraits by `scripts/build-card-table-art.mjs`. The eight new phone files total about 67 KiB, with each below 9 KiB. The original four casting portraits remain available. The newer eight use their neutral portrait during an active turn. The separate card-print map still selects only illustrations that have been authored for that particular card.
 
 The accurate written guide now uses the illustrated scout and troll. Relic Riot’s withdrawn old film remains subject to its existing rule-version guard.
+
+### Grid Gambit knowledge theatre, 10 December 2026
+
+`public/live-art/trivia-gridgambit-set.webp` is an original AI-assisted 2D illustration created for the live Grid Gambit set. It follows the existing cover, green-ink presenter and Classic Quiz print treatment: bottle-green theatre arches, engraved amber rails, a globe and books. Its quiet centre contains no printed board, answers, names or scores; the real 36-square board remains HTML. The earlier cover and film plates are retained.
+
+The 1440 px TV WebP is approximately 165 KiB. The 560 px handset derivative at `public/live-art/phone/gridgambit.webp` is approximately 21 KiB; it uses the same scenery without loading the TV image. Both are static, decorative backgrounds. Grid-specific rules in `public/live-art/trivia.css` keep questions on solid ink, preserve the existing fonts, leave the forced-colour UI intact and use six compact topic rows at widths of 480 px and below so topic words stay readable. No gameplay, audio, video or third-party artwork was changed.

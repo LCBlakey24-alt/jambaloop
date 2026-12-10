@@ -36,6 +36,37 @@ try{
     };
   });
 
+  // 0. A phone held sideways (10 December 2026): Join is reachable without scrolling, fresh and with Resume.
+  for(const size of [{width:844,height:390},{width:740,height:360},{width:667,height:375},{width:568,height:320}]){
+    const tag=size.width+'x'+size.height;
+    const context=await browser.newContext(phoneAt(size));
+    const page=watch(await context.newPage(),'phone '+tag);
+    const sideways=async label=>{
+      await page.evaluate(()=>document.fonts.ready);
+      const found=await measure(page);
+      const join=await page.locator('#home-join-form [type="submit"]').evaluate(el=>{const box=el.getBoundingClientRect();return {bottom:Math.round(box.bottom),height:innerHeight};});
+      assert.ok(join.bottom<=join.height,label+': Join is on the screen at '+tag+' '+JSON.stringify(join));
+      // All six digits of a code fit the narrower code box.
+      const code=await page.locator('#home-room-code').evaluate(input=>{const before=input.value;input.value='888888';const fits=input.scrollWidth<=input.clientWidth+1;input.value=before;return fits;});
+      assert.ok(code,label+': a six-digit code fits its box at '+tag);
+      assert.deepEqual([found.overflow,found.page,found.wide,found.offscreen,found.small,found.tinyText],[0,0,0,[],[],[]],label+': one screen at '+tag+' '+JSON.stringify(found));
+      await page.screenshot({path:`browser-screenshots/phone-home-${label}-${tag}.png`});
+    };
+    await page.goto(site,{waitUntil:'domcontentloaded'});
+    await page.locator('.phone-home #home-room-code').waitFor({timeout:15000});
+    await page.locator('.brand-intro').waitFor({state:'detached',timeout:8000});
+    await sideways('sideways');
+    const room=await newRoom();
+    await page.locator('#home-room-code').fill(room.code);
+    await page.locator('#home-player-name').fill('Ada');
+    await page.locator('#home-join-form [type="submit"]').tap();
+    await page.locator('.phone-lobby').waitFor({timeout:15000});
+    await page.locator('.game-top [data-action="leave"]').tap();
+    await page.locator('.phone-resume').waitFor({timeout:10000});
+    await sideways('sideways-resume');
+    await context.close();
+  }
+
   for(const size of [{width:390,height:844},{width:360,height:740}]){
     const tag=size.width+'x'+size.height;
     // 1. A fresh phone: one screen, nothing to page through, every button a thumb target.

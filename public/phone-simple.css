@@ -269,3 +269,28 @@ html.mobile-deck #app .game .game-top .game-controls > :is([data-action="leave"]
 
 /* The phone home's install offer sits above the hosting line, full width like the Join card. */
 html.mobile-deck .phone-home-install { width: 100%; }
+
+/* A phone held sideways (10 December 2026): Join needed a scroll at 844x390. The Join card takes the right-hand
+   side, with the code and the name side by side; the logo, Resume and the hosting line sit on the left. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.mobile-deck [data-home-shell].phone-home-on > .phone-home {
+    display: grid; width: min(880px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-areas: "logo join" "resume join" "foot join"; grid-template-rows: auto auto 1fr;
+    align-content: center; gap: 8px 18px;
+    padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  html.mobile-deck .phone-home-logo { grid-area: logo; margin: 0; }
+  html.mobile-deck .phone-home-logo img { width: min(28vw, 190px); }
+  html.mobile-deck .phone-resume-wrap { grid-area: resume; }
+  html.mobile-deck .phone-resume { min-height: 60px; padding-block: 6px; }
+  html.mobile-deck .phone-home-foot { grid-area: foot; margin-top: 0; align-self: start; }
+  html.mobile-deck .phone-join { grid-area: join; align-self: center; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 12px 14px; }
+  html.mobile-deck .phone-join > :not(label) { grid-column: 1 / -1; }
+  html.mobile-deck .phone-join h2 { font-size: 22px; }
+  html.mobile-deck .phone-join .phone-join-help { margin: -4px 0 0; font-size: 14px; }
+  /* All six digits show in the narrower box: a tighter spacing, and a size that follows the screen's width. */
+  html.mobile-deck .phone-join #home-room-code { min-height: 50px; font-size: clamp(18px, 3.5vw, 24px); letter-spacing: .2em; padding-inline: 8px; }
+  html.mobile-deck .phone-join #home-player-name { min-height: 50px; font-size: 17px; }
+  html.mobile-deck .phone-join .phone-join-submit { min-height: 50px; }
+  html.mobile-deck .phone-join .phone-join-scan { min-height: 44px; }
+}

@@ -147,6 +147,27 @@ test('recording an issued fact consolidates aliases and preserves unrelated hist
   assert.deepEqual([...seen], ['other-game', 'most-recent-other-game', id]);
 });
 
+test('a rank snapshot remains stable when its original history changes', () => {
+  const first = 'Which chess piece moves in an L shape?';
+  const alias = 'A knight in chess moves in an L shape.';
+  const other = 'An unrelated question';
+  const seen = new Set();
+  const emptySnapshot = triviaHistoryRank(seen);
+  rememberTriviaFact(seen, first);
+  const firstSnapshot = triviaHistoryRank(seen);
+  assert.equal(firstSnapshot(first), 0);
+  rememberTriviaFact(seen, other);
+  rememberTriviaFact(seen, alias);
+  const latestSnapshot = triviaHistoryRank(seen);
+  assert.equal(emptySnapshot(first), -1, 'an empty snapshot does not acquire later entries');
+  assert.equal(firstSnapshot(first), 0, 'an already-read rank keeps its original position');
+  assert.equal(firstSnapshot(alias), 0, 'an alias first read later still uses the original snapshot');
+  assert.equal(firstSnapshot(other), -1);
+  assert.equal(latestSnapshot(first), 1);
+  assert.equal(latestSnapshot(alias), 1);
+  assert.equal(latestSnapshot(other), 0);
+});
+
 test('a recently replayed family waits behind every older fact across formats', t => {
   t.mock.method(Math, 'random', () => 0);
   const all = makeQuestions('games', 10_000, new Set(), 'choice+boolean');

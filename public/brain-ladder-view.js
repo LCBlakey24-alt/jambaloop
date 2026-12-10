@@ -77,9 +77,9 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
     const answered=party.answered;
     const yourTurn=party.canAnswer;
     const response=host?'<p class="brain-status" role="status">'+party.submissions+' of '+party.responseTarget+' answers locked. Private answers reveal together.</p>'
-      : yourTurn?(answered?'<p class="brain-status brain-locked" role="status">Your answer is locked. Watch the big screen for the result.</p>'
-        :'<p class="brain-status">Choose one answer. A wrong answer costs a life.</p>')
-      :'<p class="brain-status brain-spectator" role="status">You are spectating this round. You can still watch the other players climb.</p>';
+      : yourTurn?(answered?'<p class="brain-status brain-locked" role="status">Answer locked. Watch the TV.</p>'
+        :'<p class="brain-status">A wrong answer costs one life.</p>')
+      :'<p class="brain-status brain-spectator" role="status">You’re watching the climb.</p>';
     const correctText=reveal?'<div class="brain-explanation"><b>THE SOLUTION</b><span>'+escape(question.explanation)+'</span></div>':'';
     // The room's tally is for the TV; a phone shows that player's own result instead.
     const outcomes=reveal?(host?'<div class="brain-outcomes"><b>'+party.remaining+' still climbing</b>'+

@@ -28,18 +28,35 @@ const fit=async(page,width,height,label)=>{
 };
 
 async function checkAnswerDesk(page, phone) {
+  // Measure the settled answer desk, not a frame partway through its entrance.
+  await page.locator('.game').evaluate(async el=>{
+    await document.fonts.ready;
+    await Promise.all(el.getAnimations({subtree:true})
+      .filter(animation=>{const end=animation.effect?.getComputedTiming().endTime;return Number.isFinite(end)&&end<=1500})
+      .map(animation=>animation.finished.catch(()=>{})));
+  });
   const desk=await page.evaluate(()=>{
-    const prompt=getComputedStyle(document.querySelector('.brain-puzzle h1'));
+    const heading=document.querySelector('.brain-puzzle h1');
+    const prompt=getComputedStyle(heading);
     const brand=getComputedStyle(document.querySelector('.brain-brand'));
     const keys=Array.from(document.querySelectorAll('.brain-answer'),el=>{
       const box=el.getBoundingClientRect();
       const key=el.querySelector('strong');
       const face=getComputedStyle(key);
       return {letter:key.textContent,colour:face.backgroundColor,w:box.width,h:box.height,
+        fontSize:parseFloat(getComputedStyle(el.querySelector('span')).fontSize),
         fits:box.x>=0 && box.y>=0 && box.right<=innerWidth+1 && box.bottom<=innerHeight+1};
     });
     const advance=document.querySelector('.brain-next')?.getBoundingClientRect();
+    const clock=document.querySelector('.phase-timer-bar')?.getBoundingClientRect();
+    const puzzle=document.querySelector('.brain-puzzle').getBoundingClientRect();
+    const stage=document.querySelector('.brain-stage').getBoundingClientRect();
     return {keys,type:prompt.fontFamily,brand:brand.fontFamily,caseStyle:prompt.textTransform,
+      promptSize:parseFloat(prompt.fontSize),levelSize:parseFloat(getComputedStyle(document.querySelector('.brain-round')).fontSize),
+      prompt:heading.textContent,advanceBottom:advance?.bottom,height:innerHeight,
+      width:innerWidth,active:document.querySelector('.game').dataset.phase==='brain-question',
+      puzzleFits:puzzle.top>=stage.top-1 && puzzle.bottom<=stage.bottom+1,
+      clockFits:!clock || (clock.y>=0 && clock.bottom<=innerHeight+1),clockBottom:clock?.bottom,
       advanceFits:!advance || (advance.y>=0 && advance.bottom<=innerHeight+1)};
   });
   assert.match(desk.type,/House Sans/);
@@ -47,9 +64,21 @@ async function checkAnswerDesk(page, phone) {
   assert.match(desk.brand,/Show Brain/);
   assert.deepEqual(desk.keys.map(x=>x.letter),['A','B','C','D']);
   assert.equal(new Set(desk.keys.map(x=>x.colour)).size,4,'the four physical letter keys keep their matching colours');
-  if(phone) assert.ok(desk.advanceFits,'the captain can also reach the solution control');
+  if(phone) {
+    if(!desk.advanceFits || !desk.clockFits) await page.screenshot({path:'browser-screenshots/brain-phone-overflow.png'});
+    assert.ok(desk.advanceFits,'the captain can also reach the solution control: '+JSON.stringify(desk));
+    if(desk.height>desk.width) assert.ok(desk.clockFits,'the answer clock stays visible on portrait phones: '+JSON.stringify(desk));
+  }
   assert.ok(desk.keys.every(k=>k.fits && (!phone || (k.w>=44 && k.h>=44))),
     'every answer fits and every phone has four touch targets: '+JSON.stringify(desk.keys));
+  if(!phone && desk.active) {
+    const minPrompt=desk.width>=1900?56:desk.width>=1280?44:36;
+    const minAnswer=desk.width>=1900?40:desk.width>=1280?32:26;
+    assert.ok(desk.promptSize>=minPrompt && desk.keys.every(k=>k.fontSize>=minAnswer),
+      'TV puzzle and answer labels are readable from the sofa: '+JSON.stringify(desk));
+    assert.ok(desk.levelSize>=18,'the current level is a visible part of the TV hierarchy');
+    assert.ok(desk.puzzleFits && desk.advanceFits,'enlarged TV content remains inside the stage');
+  }
 }
 
 try {
@@ -147,6 +176,7 @@ try {
 
     await host.screenshot({path:'browser-screenshots/brain-tv-question-'+width+'x'+height+'.png'});
     if(width===1280)await phone.screenshot({path:'browser-screenshots/brain-phone-answer.png'});
+    if(width===1920)await phone.screenshot({path:'browser-screenshots/brain-phone-answer-390.png'});
 
     const seen=new Set();
     for(let level=0;level<levelCount;level++){
@@ -158,7 +188,10 @@ try {
       seen.add(live.party.question.prompt);
       await phone.getByText(live.party.question.prompt,{exact:true}).waitFor();
       await fit(host,width,height,'Brain Ladder level '+(level+1)+' question');
-      if (level>0) await checkAnswerDesk(phone,true);
+      if (level>0) {
+        await checkAnswerDesk(host,false);
+        await checkAnswerDesk(phone,true);
+      }
       assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'New puzzles fit the phone width');
       if(level===9){
         await host.screenshot({path:'browser-screenshots/brain-tv-question-level-10.png'});

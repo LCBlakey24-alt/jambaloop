@@ -107,7 +107,7 @@ async function fitPhone(page, label) {
     await button.scrollIntoViewIfNeeded();
     const reachable = await button.evaluate(el => { const b = el.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return Boolean(hit && (hit === el || el.contains(hit))); });
     if (!reachable) await shot(page, label + '-unreachable');
-    assert.ok(reachable, 'Reachable phone control ' + label);
+    assert.ok(reachable, 'Reachable phone control ' + label + ': ' + (await button.innerText()).trim());
   }
   await page.evaluate(() => { document.querySelector('.rr-phone,.rr-picking,.rr-finale')?.scrollTo(0, 0); scrollTo(0, 0); });
 }

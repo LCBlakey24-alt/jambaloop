@@ -161,11 +161,11 @@ function pickView(state, {host, escape, pending}) {
   const rule = teams ? 'A hero puts you on the Heroes side, a monster on the Monsters side. The sides stay level.'
     : 'Everyone has their own deck. If two people ask for the same character, the draw decides.';
   return `<div class="rr-picking">
-    <div class="rr-pick-heading"><p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
+    <div class="rr-pick-heading">${guideButton(own?.id ?? table.lastCharacterId, escape)}<p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
       <p>${rule}</p></div>
     ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
-    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${guideButton(own?.id ?? table.lastCharacterId, escape, own ? `About ${own.name}` : 'Field guide')}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
+    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
   </div>`;
 }
 
@@ -229,7 +229,7 @@ function phoneView(state, {escape, pending, selection}) {
   })() : 0;
   const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING FOR YOUR TURN'}</p>
     <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : `${escape(active?.name ?? 'The next player')} is playing`}</h1>
-    <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div>${me?.heroId ? guideButton(me.heroId, escape, 'Guide') : ''}</div>`;
+    <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div></div>`;
   const hint = own && table.firstTurn && !selected ? '<p class="rr-hint">Tap a card to read it, then play it. <b>↻</b> means go again: up to 3 cards a turn.</p>' : '';
   let body;
   if (selected) {
@@ -247,7 +247,7 @@ function phoneView(state, {escape, pending, selection}) {
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
   return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
     <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
-    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p></div>`;
+    <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p>${me?.heroId ? guideButton(me.heroId, escape) : ''}</div>`;
 }
 
 export function relicRiotView(state, options = {}) {

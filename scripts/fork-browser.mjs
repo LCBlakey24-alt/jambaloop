@@ -199,6 +199,7 @@ try {
     assert.ok(metrics.scrollWidth<=width+2,'Host TV overflows horizontally: '+JSON.stringify(metrics));
     assert.equal(await host.locator('.fork-judge-choice').count(),0,'Host must not judge while Driver connected');
     await driverPhone.page.locator('.fork-judge-choice').first().waitFor();
+    assert.equal(await driverPhone.page.locator('.game-top .phase-caption').innerText(),'Driver chooses track', 'The phone uses the same Driver role name as the TV');
     await checkPhoneControls(driverPhone.page,'.fork-judge-choice',2);
     const publicCards=(await snap(hostKey)).party.placements.flat();
     const driverLog=await driverPhone.page.locator('.fork-driver-routes').innerText();

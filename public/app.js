@@ -1408,7 +1408,7 @@ function phaseCaption(s) {
     'score-break': 'Leaderboard checkpoint',
     'party-build': 'Build your track',
     'party-placed': 'Cards revealed on the tracks',
-    'party-judge': 'Judge chooses track',
+    'party-judge': 'Driver chooses track',
     'party-write': s.mode === 'cards' ? 'Choose a card' : s.mode === 'samepage' ? 'Write your matching answer' : 'Write a reply',
     'bluff-discuss': 'Discuss the replies',
     'party-vote': 'Voting open',

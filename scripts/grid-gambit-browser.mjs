@@ -173,17 +173,31 @@ try {
       }));
       assert.deepEqual(splitWords, [], 'topic names remain whole words on narrow controllers');
       const badge = driver.page.locator('.game-top .screen-mode-icon');
-      const source = await badge.evaluate(async el=>{
-        const image = new Image();
-        image.src = getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1] || '';
-        await image.decode();
-        return new URL(image.src).pathname;
-      });
-      assert.equal(source,'/scenes/gridgambit-mark.svg');
-      const painted = await badge.screenshot({animations:'disabled'});
-      const empty = await badge.screenshot({animations:'disabled',
-        style:'html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon { background-image:none !important; }'});
-      assert.ok(!painted.equals(empty),'the studio mark must paint pixels inside the handset badge');
+      const handsetViewport = driver.page.viewportSize();
+      const compactHeader = handsetViewport.width <= 359;
+      try {
+        // Live compact headers deliberately reserve space for the full title and
+        // controls. Check that treatment, then exercise the same badge at 390px.
+        if (compactHeader) {
+          assert.equal(await badge.isVisible(), false, 'the compact live header hides its decorative badge');
+          await driver.page.setViewportSize({...handsetViewport, width:390});
+        }
+        await badge.waitFor({state:'visible'});
+        const source = await badge.evaluate(async el=>{
+          const image = new Image();
+          image.src = getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1] || '';
+          await image.decode();
+          return new URL(image.src).pathname;
+        });
+        assert.equal(source,'/scenes/gridgambit-mark.svg');
+        const painted = await badge.screenshot({animations:'disabled'});
+        const empty = await badge.screenshot({animations:'disabled',
+          style:'html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon { background-image:none !important; }'});
+        assert.ok(!painted.equals(empty),'the studio mark must paint pixels inside the handset badge');
+      } finally {
+        if (compactHeader) await driver.page.setViewportSize(handsetViewport);
+      }
+      if (compactHeader) await fit(driver.page,'[data-action="grid-topic"]',true);
       await capture(driver.page,'picker-'+driver.page.viewportSize().width);
       await topic.tap();
       await driver.page.locator('[data-gg-topics-back]:visible').tap();

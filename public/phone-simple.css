@@ -211,6 +211,57 @@ html.mobile-deck .game.player-only .so-close-editor > label > input { min-height
 html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-special"] { min-height: 52px; margin-top: 2px; }
 /* ===== End of fix: live layout ===== */
 
+/* A show-specific lobby uses the shelf print already loaded for its badge. */
+@media (forced-colors:none) {
+  html.mobile-deck body.playing .game.player-only[data-phase="lobby"] .phone-lobby {
+    color:var(--id-ink);
+    border:1px solid color-mix(in srgb,var(--id-accent) 65%,var(--id-surface));
+    border-top-width:3px;
+    border-radius:var(--id-radius);
+    background:linear-gradient(110deg,var(--id-surface) 25%,color-mix(in srgb,var(--id-surface) 94%,transparent) 64%,color-mix(in srgb,var(--id-surface) 82%,transparent)),
+      var(--id-cover-small) right bottom / min(100%,360px) auto no-repeat,var(--id-surface);
+    box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--id-accent) 8%,transparent);
+  }
+  html.mobile-deck .phone-lobby .player-game-guide {
+    background:color-mix(in srgb,var(--id-surface2) 90%,transparent);
+    border-color:color-mix(in srgb,var(--id-accent) 45%,var(--id-surface));
+    border-radius:var(--id-radius);
+  }
+}
+.phone-content-notes {display:grid;gap:4px;color:var(--id-muted,var(--muted))}
+.phone-utility-icon {display:none}
+[data-action="leave"] .phone-utility-icon {--phone-utility-mask:url('/icons/house.svg')}
+[data-action="room-safety"] .phone-utility-icon {--phone-utility-mask:url('/icons/shield-check.svg')}
+@media (max-width:540px) {
+  /* Unsupported mask engines keep the original text labels. */
+  @supports (mask-image:url('/icons/house.svg')) or (-webkit-mask-image:url('/icons/house.svg')) {
+  /* Keep Home and safety directly accessible while leaving room for the game title. */
+  html.mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top .phone-utility-icon {
+    display:block;width:21px;height:21px;background:currentColor;-webkit-mask:center / contain no-repeat var(--phone-utility-mask);mask:center / contain no-repeat var(--phone-utility-mask);
+  }
+  html.mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top .game-controls > :is([data-action="leave"],[data-action="room-safety"]) {
+    position:relative;width:44px;height:44px;padding:0;flex:0 0 44px;justify-content:center;
+  }
+  html.mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top .game-controls > :is([data-action="leave"],[data-action="room-safety"]) > span:not(.phone-utility-icon) {
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  html.mobile-deck .game.player-only:not([data-phase="lobby"]):not([data-phase="waiting"]) .game-top [data-open-reports]::after {
+    content:attr(data-open-reports);position:absolute;right:1px;top:1px;min-width:16px;padding:1px 3px;border-radius:8px;
+    font:700 10px/1.2 sans-serif;background:var(--id-accent);color:var(--id-on-accent,#101626);border:1px solid currentColor;
+  }
+  }
+  html.mobile-deck .game.player-only .game-top .screen-mode-title {
+    font-size:clamp(15px,4.2vw,18px);white-space:normal;overflow-wrap:anywhere;line-height:1.3;
+  }
+  html.mobile-deck .game.player-only .game-top .game-controls {gap:4px}
+}
+@media (max-width:359px) {
+  html.mobile-deck .game.player-only .game-top:has(.player-timer) .screen-mode-icon {display:none}
+}
+@media (forced-colors:active) {
+  html.mobile-deck .game.player-only .game-top .phone-utility-icon {forced-color-adjust:none;background:ButtonText}
+}
+
 /* ===== Phone home and less chrome in the room (fix/phone-home, 28 November 2026) =====
    Before joining, a phone shows one simple screen: the logo, Resume, a big Join card and one line for whoever is
    hosting (phone-home.js). "See the games" brings back the full launcher. In a room the game's own bar is the only

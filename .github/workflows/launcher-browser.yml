@@ -96,6 +96,7 @@ on:
       - 'scripts/phone-ballot-browser.mjs'
       - 'scripts/phone-home-browser.mjs'
       - 'scripts/short-phone-browser.mjs'
+      - 'scripts/phone-shell-browser.mjs'
       - 'scripts/live-layout-browser.mjs'
       - 'scripts/bloodmoon-glance-browser.mjs'
       - 'scripts/fire-tv-browser.mjs'
@@ -293,7 +294,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

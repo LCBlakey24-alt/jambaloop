@@ -18,6 +18,7 @@ import { depthPunchlines, depthBlanks, depthCards, depthBluffs,
 import { depth2Punchlines, depth2Blanks, depth2Cards, depth2Bluffs,
   depth2SamePage, adultDebateDepth2 } from './after-hours-depth-2026-12-01.js';
 import {adultDebateDepth3} from './after-hours-depth-2026-12-01d.js';
+import {replyDepthDecember10AfterHours} from './party-depth-2026-12-10.js';
 import {replyDepth9AfterHours} from './reply-cards-depth-2026-12-09.js';
 
 /** Punchline Party: set-ups the room finishes. */
@@ -285,6 +286,7 @@ export const afterHoursCards = Object.freeze([
   ...depthCards,
   ...depth2Cards,
   ...replyDepth9AfterHours,
+  ...replyDepthDecember10AfterHours,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */

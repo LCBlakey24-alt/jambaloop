@@ -34,7 +34,8 @@ test('each new card is served once, after every earlier card, in its own edition
   ]) {
     assert.deepEqual([...texts], entries.map(row => row.text));
     entries.forEach((row, index) => assert.equal(row.id, `${prefix}-${String(index + 1).padStart(3, '0')}`));
-    assert.deepEqual(live.slice(-texts.length), [...texts], 'appended, so earlier cards keep their places');
+    const originalStart = prefix === 'fw-card' ? 445 : 327;
+    assert.deepEqual(live.slice(originalStart, originalStart + texts.length), [...texts], 'earlier cards keep their places');
     for (const text of texts) assert.ok(!other.includes(text), 'crossed editions: ' + text);
   }
 });

@@ -6,6 +6,7 @@ import {sketchObjectsV4} from './creative-expansion-v4.js';
 import {sketchObjectsV5} from './creative-expansion-v5.js';
 import {backstageSketches} from './creative-expansion-v6.js';
 import {familyReplaySketches} from './family-replay-expansion.js';
+import {sketchDepthDecember10} from './party-depth-2026-12-10.js';
 import {sketchDepthObjects, sketchDepthScenes} from './sketch-depth-2026-12-09.js';
 const objects=["bicycle","rainbow","ice cream cone","football","basketball","swimming goggles","sandcastle","lighthouse","telescope","volcano","treasure chest","pirate ship","hot air balloon","rocket","roller coaster","campfire","snowman","snowflake","treehouse","toothbrush","umbrella","teapot","alarm clock","train","backpack","camera","birthday cake","bookcase","guitar","piano","sunflower","wheelbarrow","scarecrow","waterfall","bridge","castle","dragon","wizard hat","robot","spaceship","moon","solar system","dinosaur","hedgehog","butterfly","octopus","jellyfish","penguin","giraffe","elephant","raincloud","toaster","skateboard","microscope","lifebuoy","traffic light","bowling pins","bus stop","bow tie","paintbrush"];
 const animals=["giraffe","penguin","elephant","octopus","hedgehog","kangaroo","fox","owl","panda","tiger","dog","cat","rabbit","dinosaur","dragon","monkey","hippo","crocodile","parrot","llama"];
@@ -35,6 +36,10 @@ export const sketchPrompts=Object.freeze([
   })),
   ...sketchDepthScenes.map(([category, answer, ...aliases]) => Object.freeze({
     id:'depth9-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, category,
+    difficulty:'challenge', historyId:questionHistoryId('sketch:'+answer),
+  })),
+  ...sketchDepthDecember10.map(([category, answer, ...aliases]) => Object.freeze({
+    id:'depth10-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, category,
     difficulty:'challenge', historyId:questionHistoryId('sketch:'+answer),
   })),
 ]);

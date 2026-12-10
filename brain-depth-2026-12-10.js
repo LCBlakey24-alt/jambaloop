@@ -134,7 +134,7 @@ function second(level,v) {
   if(level===7){
     const [a,b]=bellPairs[v],answer=lcm(a,b);
     return numeric(level,1,v,'bells-together',
-      `One bell rings every ${a} minutes and another every ${b} minutes. They have just rung together. How many minutes until they next ring together?`,answer,
+      `Two bells ring every ${a} and ${b} minutes. Both rang now. How many minutes until they next ring together?`,answer,
       `Find the smallest number in both times tables: the ${a} times table and the ${b} times table first meet at ${answer}.`,2);
   }
   if(level===8){

@@ -64,13 +64,10 @@ function thumbnail(stem, size) {
   ], art + stem + '-small.webp');
 }
 
-// Only the four original heroes have painted Moonmoss portraits, poses and signature prints (PR #209).
-// The other eight characters keep their vector portraits above until they are illustrated.
+// Every neutral portrait has a compact derivative. Four casting poses and signature prints are available.
 const heroIds = ['lantern', 'brass', 'cloud', 'spore'];
-for (const hero of heroIds) {
-  thumbnail(hero, '144x144');
-  thumbnail('hero-poses/' + hero + '-cast', '144x144');
-}
+for (const hero of Object.keys(heroes)) thumbnail(hero, '144x144');
+for (const hero of heroIds) thumbnail('hero-poses/' + hero + '-cast', '144x144');
 for (const move of [...heroIds, 'jab', 'ward', 'mend', 'idea', 'rattle']) {
   thumbnail('relic-moves/' + move, '256x192');
 }

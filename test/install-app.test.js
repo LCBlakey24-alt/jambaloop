@@ -120,7 +120,7 @@ test('with no internet, a page load gets the offline page; nothing else goes thr
     self: { addEventListener: (type, fn) => { listeners[type] = fn; }, skipWaiting: () => Promise.resolve(), clients: { claim: () => Promise.resolve() } },
     caches: {
       open: async () => ({ addAll: async paths => paths.forEach(path => store.set(path, path === '/offline.html' ? offline : {})) }),
-      keys: async () => ['jambaloop-offline-v0', 'jambaloop-offline-v1', 'someone-else'],
+      keys: async () => ['jambaloop-offline-v0', 'jambaloop-offline-v1', 'jambaloop-offline-v2', 'someone-else'],
       delete: async key => { sandbox.deleted.push(key); return true; },
       match: async path => store.get(path),
     },
@@ -134,7 +134,7 @@ test('with no internet, a page load gets the offline page; nothing else goes thr
   listeners.activate({ waitUntil: p => wait.push(p) });
   await Promise.all(wait);
   assert.deepEqual([...store.keys()].sort(), ['/app-icons/icon-192.png', '/offline.html']);
-  assert.deepEqual(sandbox.deleted, ['jambaloop-offline-v0'], 'old Jambaloop stores go, nobody else\'s');
+  assert.deepEqual(sandbox.deleted, ['jambaloop-offline-v0', 'jambaloop-offline-v1'], 'old Jambaloop stores go, nobody else\'s');
   const event = request => { let answer; listeners.fetch({ request, respondWith: p => { answer = p; } }); return answer; };
   assert.equal(await event({ mode: 'navigate', method: 'GET', url: '/?join=123456' }), offline, 'a page load with no internet shows the offline page');
   assert.equal(event({ mode: 'cors', method: 'GET', url: '/api/rooms/123456/live' }), undefined, 'the room API is left alone');

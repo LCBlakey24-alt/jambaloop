@@ -14,7 +14,7 @@ const pads = (answers = []) => ['A', 'B', 'C', 'D'].map((letter, i) =>
 const showcase = ['classic', 'quizrace', 'sketch', 'bluff', 'potato'];
 
 const scenes = {
-  hello: () => `<div class="welcome-logo"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="1561" height="324"><small>Welcome to game night</small></div>
+  hello: () => `<div class="welcome-logo"><img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop" width="900" height="161"><small>Welcome to game night</small></div>
     <div class="welcome-burst" aria-hidden="true">${pieces(12)}</div>`,
   devices: () => `<div class="welcome-devices"><span class="welcome-tv"><span class="welcome-tv-screen">${tile('classic')}</span></span>
     <span class="welcome-links">${'<i></i>'.repeat(3)}</span>

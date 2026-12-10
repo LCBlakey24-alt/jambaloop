@@ -48,3 +48,5 @@
 @media(max-height:660px) {
   .host-screen .studio-publisher {display:none;}
 }
+
+.brand-intro-publisher img { width: 24px; height: 24px; margin-inline-end: .35em; vertical-align: middle; }

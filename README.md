@@ -1,5 +1,7 @@
 # Jambaloop — a Rookie Quest Games production
 
+<img src="public/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="320">
+
 Jambaloop is an original multiplayer browser-game product within the planned **Rookie Quest Games** publishing label, part of the wider **Rookie Quest** family (Keeper, Forge, Worlds and the planned RPG). It remains its own game with distinct branding, code, domain and TV/phone experience. Other planned Games titles can share the publisher label later.
 
 This is an active development project. Draft pull requests are not necessarily deployed to the live website; always check the branch and GitHub Actions before assuming a feature is published. See [the publisher and brand guide](docs/ROOKIE_QUEST_GAMES_JAMBALOOP_BRAND.md).

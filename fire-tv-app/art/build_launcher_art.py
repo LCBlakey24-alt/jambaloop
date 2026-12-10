@@ -22,16 +22,9 @@ def build():
     tile = Image.open(BRAND / "fire-tv-home.webp").convert("RGBA")
     assert tile.size == (1280, 720)
 
-    symbol = Image.open(BRAND / "jambaloop-icon.png").convert("RGBA")
-    symbol = resized_to_width(symbol.crop(symbol.getbbox()), 296)
-    tile.alpha_composite(symbol, ((tile.width - symbol.width) // 2, 140))
-
-    # The current lockup has its emblem on the left. Reuse only its existing
-    # Fredoka wordmark below the same emblem, as in the prior TV banner.
     lockup = Image.open(BRAND / "jambaloop-logo-white.webp").convert("RGBA")
-    lettering = lockup.crop((350, 0, lockup.width, lockup.height))
-    lettering = resized_to_width(lettering.crop(lettering.getbbox()), 800)
-    tile.alpha_composite(lettering, ((tile.width - lettering.width) // 2, 420))
+    lockup = resized_to_width(lockup, 882)
+    tile.alpha_composite(lockup, ((tile.width - lockup.width) // 2, (tile.height - lockup.height) // 2))
 
     # RGB removes alpha entirely: no transparent margins, pale sidebars,
     # painted borders or rounded corners. Fire TV supplies its own tile mask.

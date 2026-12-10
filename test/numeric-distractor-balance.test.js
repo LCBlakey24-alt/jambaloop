@@ -5,6 +5,7 @@ import {boardQuestion, choiceRowsForAudit, makeQuestions, specialistLevelQuestio
 import {gridQuestionCatalogue, makeGridBoard} from '../grid-gambit-bank.js';
 import {numericDistractorRevisions, reviewedDistractors} from '../numeric-distractors-2026-11-30.js';
 import {questionHistoryId} from '../public/question-history.js';
+import {triviaFactId} from '../related-trivia-facts.js';
 
 // An option is numeric when it is a number (digits, optional £/%/unit such as
 // "10 feet" or "11th century") or a number word up to twenty. A question counts
@@ -35,21 +36,40 @@ const fixedRankWins = (questions, k) =>
 const audit = choiceRowsForAudit();
 const authoredNumeric = audit.filter(({row}) => numeric(row.slice(1)));
 
-// Force one authored row through the selector that really serves it: every
-// other row competing for that draw is already asked or seen.
+// Put one authored variant first in the selector's Fisher-Yates shuffle. This
+// only resolves the random choice between eligible wordings of the same fact;
+// history and tier eligibility still go through the actual selector.
+function firstInShuffle(length, index, draw) {
+  const original = Math.random;
+  let position = length - 1;
+  Math.random = () => {
+    const current = position--;
+    return current > 0 && current === index ? 0 : 1 - Number.EPSILON;
+  };
+  try { return draw(); }
+  finally { Math.random = original; }
+}
+
+// Force every authored row through the selector that really serves it. Mark
+// other fact families as played; marking an alias of the target also marks the
+// target as played. Retain every exact wording in this numeric-choices audit.
 function serve({from, category, edition, level, row}) {
   const [prompt] = row;
+  const otherFact = item => triviaFactId(item.row[0]) !== triviaFactId(prompt);
   if (from === 'bank') {
     const tier = audit.filter(item => item.from === 'bank' && item.category === category && item.level === level);
-    return specialistLevelQuestion(category, 'choice', level, new Set(),
-      tier.map(item => item.row[0]).filter(other => other !== prompt));
+    return firstInShuffle(tier.length, tier.findIndex(item => item.row[0] === prompt), () =>
+      specialistLevelQuestion(category, 'choice', level, new Set(), tier.filter(otherFact).map(item => item.row[0])));
   }
   if (from === 'edition') {
-    const others = audit.filter(item => item.from === 'edition' && item.edition === edition && item.row[0] !== prompt);
-    return makeQuestions(category, 1, new Set(others.map(item => item.row[0])), 'choice', true, edition)[0];
+    const pool = audit.filter(item => item.from === 'edition' && item.edition === edition);
+    return firstInShuffle(pool.length, pool.findIndex(item => item.row[0] === prompt), () =>
+      makeQuestions(category, 1, new Set(pool.filter(otherFact).map(item => item.row[0])), 'choice', true, edition)[0]);
   }
-  const others = audit.filter(item => item.category === category && item.level === 6 && item.row[0] !== prompt);
-  return boardQuestion(category, 'choice', 6, new Set(others.map(item => item.row[0])));
+  const others = audit.filter(item => item.category === category && item.level === 6 && otherFact(item));
+  // Board's authored expert row is its first candidate; keep that order when
+  // choosing between any eligible expert wording and a reviewed counterpart.
+  return firstInShuffle(0, 0, () => boardQuestion(category, 'choice', 6, new Set(others.map(item => item.row[0]))));
 }
 const served = authoredNumeric.map(item => ({item, question: serve(item)}));
 

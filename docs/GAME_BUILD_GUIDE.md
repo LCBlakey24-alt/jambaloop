@@ -51,6 +51,14 @@ Reference rules: [Bank](BANK_CARD_GAME_DESIGN.md), [Relic Riot (2–12 players, 
 
 **Marble Race draft, not live:** [#232](https://github.com/LCBlakey24-alt/jambaloop/pull/232) supports 2–24 racers in one heat and passed a full local test with 26 connections. At 24 racers, the front row still won 75–80% of heats across the three tracks. Rebalance the larger grid without changing 2–12 physics, then verify the exact candidate on a physical TV and phones. Do not claim the increased capacity is deployed.
 
+## Marble Race: 3D marble design rules
+
+**Planned cosmetic work, not shipped.** Use the existing lightweight 3D marble renderer and shared sphere geometry. Make three proof pieces before styling all 24 draft designs: **Lagoon** with a glass-like finish and a visible coloured ribbon, **Apricot** with broad ceramic stripes, and **Onyx** with a matte stone finish and bold flecks. Reuse the current geometry and surface patterns; no new model pipeline or paid tool is required. Preserve each marble's stable ID, name and mark.
+
+- **Close-up vs broadcast.** Judge the materials in a rotatable close-up. In the wide TV shot, keep the inexpensive patterned sphere, short nameplate and tether. Prefer broad, distinct patterns to fine detail or colour alone; try the similar-looking Comet/Dusk and Peach/Lime pairs in colour and greyscale during a 24-marble pile-up. Preserve the existing phone POV and 2D fallback.
+- **Same race, whatever the look.** The redesign calls for one shared track, never individual lanes. For Pinball Plunge, up to 24 marbles start side by side and roll freely across the full width, hitting pegs, bumpers and one another. Looks must not affect radius, mass, launch, grip, bounce, collision or finish. Swap only artwork in a fixed-seed run and check that the same finishing IDs and times come back. Keep the separate [starting-position fairness gate in draft #232](https://github.com/LCBlakey24-alt/jambaloop/pull/232); a good-looking prototype is not a fairness pass.
+- **Performance.** Run the [full-grid browser budget check](../scripts/marble-course-budget-browser.mjs), and check a moving pack and repeated rematches on an actual Fire Stick before calling it ready. Don't turn on every detailed shell in the wide TV view just because it looks good in a close-up.
+
 ## Verification and status
 
 1. Inspect main, open branches and exact deployed commit. For issues, note mode/phase, user role, device, setup and expected vs actual. Don't redo a fix already deployed or merge a broad older candidate to pick up one change.

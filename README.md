@@ -25,6 +25,8 @@ Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for 
 
 ## Development roadmap and coding handoff
 
+For marble art, follow [the 3D marble design rules](docs/GAME_BUILD_GUIDE.md#marble-race-3d-marble-design-rules): one shared track, three lightweight visual proofs first, and no changes to how the marbles race.
+
 **1 December, next game design and audio priorities:** the [updated roadmap](docs/GAME_EXPANSION_ROADMAP_2026.md#creator-planning-update--1-december-2026) records the creator's co-operative device-puzzle idea as the first detailed **Escape Together** mission, provisionally **Signal Panic**, with distinct phone clues and a 2D prototype first. The [Relic Riot character and artwork brief](docs/RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md) builds on the four existing heroes with a proposed picker, clearer cards and consistent expression/action states. Both are planning work; no new tile or rules change is implied. The [audio priority record](docs/AUDIO_PRIORITY_PLAN_2026-12-01E.md) separates the renewed allowance-spending instruction, actual access checks and prepared recordings from any audio that is genuinely saved and shipped.
 
 **1 December, party depth and recovery:** [Batch D](docs/PARTY_DEPTH_AND_RECOVERY_RELEASE_2026-12-01D.md) adds 187 original items: Floor Time reaches 200 scenes in each edition, and Fork in the Tracks reaches 400 cards in each edition. It also fixes Bloodmoon private night actions missing from the encrypted recovery copy, with later-phase restart and suspended-phone checks. Content dates distinguish these creative additions from the unchanged whole-library fact-check. The pull request records CI, merge and the verified live deployment separately.

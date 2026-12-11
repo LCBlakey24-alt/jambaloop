@@ -797,7 +797,7 @@ export async function mountCourse(element, options={}) {
         if(entry.tether)entry.tether.visible=false;
       }
       const owner=latest.find(r=>r.id===follow);
-      for(const racer of latest){
+      for(const [place,racer] of latest.entries()){
         if(!Number.isInteger(racer.id)||!Number.isFinite(racer.progress))continue;
         let entry=runners.get(racer.id);
         const mine=highlight&&racer.id===follow;
@@ -821,7 +821,8 @@ export async function mountCourse(element, options={}) {
         entry.head.visible=cameraView!=='pov'||racer.id!==follow;
         entry.ball.rotation.x=(p*length/r)%(2*Math.PI);
         entry.ball.rotation.z=-side/r;
-        entry.ring.visible=entry.head.visible&&!gapAt(p);
+        // Keep every marble and its nameplate; limit decorative rings on a crowded TV grid.
+        entry.ring.visible=entry.head.visible&&!gapAt(p)&&(cameraView!=='tv'||latest.length<=12||place<6||mine);
         entry.ring.position.set(entry.position.x,surface+.013,entry.position.z);
         entry.ring.material.opacity=clamp(.77-air*.45,.17,.77);
       }

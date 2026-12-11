@@ -19,6 +19,10 @@ lettering and teal/cream/mint/orange identity. Its practice and room pages offer
 an on-demand 61-second explanation film with Max/Poppy narration, English
 captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
 
+## Start here for Codex, Claude Code and contributors
+
+Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for how Jambaloop works, the next work to take on and the requirements to verify. [AGENTS.md](AGENTS.md) gives the contributor workflow; [CLAUDE.md](CLAUDE.md) preserves earlier implementation decisions. The dated notes below are history, not a competing priority list. Check the exact target branch and deployed build before calling a feature live.
+
 ## Development roadmap and coding handoff
 
 **1 December, next game design and audio priorities:** the [updated roadmap](docs/GAME_EXPANSION_ROADMAP_2026.md#creator-planning-update--1-december-2026) records the creator's co-operative device-puzzle idea as the first detailed **Escape Together** mission, provisionally **Signal Panic**, with distinct phone clues and a 2D prototype first. The [Relic Riot character and artwork brief](docs/RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md) builds on the four existing heroes with a proposed picker, clearer cards and consistent expression/action states. Both are planning work; no new tile or rules change is implied. The [audio priority record](docs/AUDIO_PRIORITY_PLAN_2026-12-01E.md) separates the renewed allowance-spending instruction, actual access checks and prepared recordings from any audio that is genuinely saved and shipped.

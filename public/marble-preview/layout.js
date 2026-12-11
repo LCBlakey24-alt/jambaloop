@@ -12,6 +12,18 @@ export const marbles = [
   {id:9, name:'Solar', color:'#ffd060', pattern:'sun', mark:'☀'},
   {id:10, name:'Petal', color:'#fc90d7', pattern:'blossom', mark:'✿'},
   {id:11, name:'Clover', color:'#88e98b', pattern:'clover', mark:'♣'},
+  {id:12, name:'Ember', color:'#e44f43', pattern:'spark', mark:'✶'},
+  {id:13, name:'Comet', color:'#5d80fd', pattern:'comet', mark:'↗'},
+  {id:14, name:'Honey', color:'#f9bc31', pattern:'hive', mark:'⬡'},
+  {id:15, name:'Orchid', color:'#b963df', pattern:'fan', mark:'✺'},
+  {id:16, name:'Mint', color:'#9df8bd', pattern:'sprig', mark:'❧'},
+  {id:17, name:'Berry', color:'#df4789', pattern:'berry', mark:'♥'},
+  {id:18, name:'Jet', color:'#e1e3ea', pattern:'cross', mark:'✚'},
+  {id:19, name:'Copper', color:'#c97f44', pattern:'spiral', mark:'↻'},
+  {id:20, name:'Reef', color:'#1eb5af', pattern:'shell', mark:'⌒'},
+  {id:21, name:'Dusk', color:'#8283dc', pattern:'moon', mark:'☾'},
+  {id:22, name:'Peach', color:'#ffc0a5', pattern:'grid', mark:'▦'},
+  {id:23, name:'Lime', color:'#badb3b', pattern:'arrow', mark:'»'},
 ];
 
 export const marbleRaceCapacity = marbles.length;

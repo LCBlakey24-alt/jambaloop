@@ -43,14 +43,14 @@ test('the shared picker includes Marble and offers its race setup to the captain
   for (const view of [pickerTv, pickerPhone]) {
     const chosen = view(state, {escape:String, canDrive:true});
     assert.match(chosen, /data-mode="marble"[^>]*aria-current="true"/);
-    assert.match(chosen, /2–12 racers · TV \+ phones/);
+    assert.match(chosen, /2–24 racers · TV \+ phones/);
     assert.match(chosen, /data-action="picker-play"/);
     assert.match(chosen, /data-action="picker-settings">Race setup/);
     assert.doesNotMatch(chosen, /playtest|trial|Unavailable in this version/i);
     const watching = view(state, {escape:String, canDrive:false});
     assert.doesNotMatch(watching, /data-action="picker-play"|data-action="picker-settings"/);
-    const full = view({...state, playerCount:13}, {escape:String, canDrive:true});
-    assert.match(full, /12 racing spots · other players watch/);
+    const full = view({...state, playerCount:25}, {escape:String, canDrive:true});
+    assert.match(full, /24 racing spots · other players watch/);
     assert.doesNotMatch(full, /data-action="picker-play" disabled/);
   }
   assert.equal(stepMode('board', 1), 'marble');

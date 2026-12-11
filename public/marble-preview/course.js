@@ -77,7 +77,7 @@ function marbleTexture(racer) {
     ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.lineJoin='round';ctx.beginPath();
     points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
   };
-  const pattern=racer.id%12;
+  const pattern=racer.id;
   if(pattern===0||pattern===4){
     for(let y=12;y<185;y+=45){
       const line=Array.from({length:81},(_,i)=>[i*4, y+(pattern===0?Math.sin(i*Math.PI/12)*8:[-8,3,10,2][Math.floor(i/3)%4])]);
@@ -93,8 +93,8 @@ function marbleTexture(racer) {
     ctx.font='bold 34px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let j=0;j<4;j++)for(let i=-1;i<7;i++){
       const x=i*64+(j%2?32:0),y=j*45+13;
-      ctx.fillStyle=shade;ctx.fillText(glyphs[pattern],x+2,y+2);
-      ctx.fillStyle=shine;ctx.fillText(glyphs[pattern],x,y);
+      ctx.fillStyle=shade;ctx.fillText(racer.mark || glyphs[pattern],x+2,y+2);
+      ctx.fillStyle=shine;ctx.fillText(racer.mark || glyphs[pattern],x,y);
     }
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;

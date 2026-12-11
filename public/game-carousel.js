@@ -2,6 +2,7 @@
 // centred one in front. The page behind takes on that game's identity, an
 // optional voice guide reads its introduction, and a TV remote (arrow keys),
 // swipe, scroll or click moves the shelf. Phones keep the tile grid.
+import { marbleRaceCapacity } from './marble-preview/layout.js';
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
 import { playerRange } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
@@ -71,7 +72,7 @@ export function carouselInfo([id, name, description], voiceOn) {
   const { kind } = launcherCopy(id);
   const steps = shelfSteps[id] ?? launcherCopy(id).steps.slice(0, 3);
   if (launcherRoute(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
-    <p class="carousel-kind">RACING · 2–12 players · 3 courses</p>
+    <p class="carousel-kind">RACING · 2–${marbleRaceCapacity} players · 3 courses</p>
     <h2 class="carousel-name">Marble Race</h2><p class="carousel-description">${escapeHtml(description)}</p>
     <ol class="carousel-steps">${steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
     <div class="carousel-actions"><a class="button primary" data-launcher-route href="${launcherRoute(id)}?host=1">Host game <span aria-hidden="true">→</span></a>

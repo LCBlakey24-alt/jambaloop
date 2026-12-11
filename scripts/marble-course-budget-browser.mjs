@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || 'browser-screenshots/marble-course';
+const fieldSize = Number(process.env.MARBLE_FIELD_SIZE) || 12;
 const measureOnly = process.argv.includes('--measure');
 // Budgets for one rendered frame (6 December 2026 gravity course). The shadow
 // map is drawn once at mount and is excluded from the per-frame count.
@@ -39,12 +40,12 @@ async function frame(browser, course, view, width, height) {
   tab.on('pageerror', error => errors.push(error.message));
   await tab.route('**/marble-preview/__budget.html', route => route.fulfill({contentType:'text/html', body:page}));
   await tab.goto(new URL('/marble-preview/__budget.html', site).href);
-  const result = await tab.evaluate(async ([view, courseId]) => {
+  const result = await tab.evaluate(async ([view, courseId, count]) => {
     const heat = await import('/marble-preview/heat.js');
     const {mountCourse} = await import('/marble-preview/course.js');
     let seed = 7;
     const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-    const world = heat.createHeatWorld(random, [0,1,2,3,4,5,6,7,8,9,10,11], courseId);
+    const world = heat.createHeatWorld(random, heat.marbles.slice(0,count).map(marble=>marble.id), courseId);
     const rows = heat.standings(world.racers, 9000);
     const element = document.querySelector('#world');
     const course = await mountCourse(element, {view, marbleId:rows[3].id, course:courseId});
@@ -70,7 +71,7 @@ async function frame(browser, course, view, width, height) {
       course.draw(rows, rows[3].id);
     }
     return counted;
-  }, [view, course]);
+  }, [view, course, fieldSize]);
   await tab.waitForTimeout(150);
   await tab.screenshot({path:join(output, `${course}-${view}-${width}x${height}.png`)});
   await tab.evaluate(() => window.__course.dispose());

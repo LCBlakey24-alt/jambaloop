@@ -196,9 +196,11 @@ function sample(rows, reset) {
   paint();
 }
 
+const pickPageSize = 4;
+
 function showPicks(state) {
   const owned = new Map(state.picks.map(p => [p.id, p.player]));
-  const pageSize = 4, pages = Math.ceil(marbles.length / pageSize);
+  const pages = Math.ceil(marbles.length / pickPageSize);
   $('pick-pages').hidden = pages <= 1;
   $('previous-picks').disabled = pickPage === 0;
   $('next-picks').disabled = pickPage === pages - 1;
@@ -206,8 +208,8 @@ function showPicks(state) {
   for (const button of $('picks').children) {
     const id = Number(button.dataset.pick);
     const occupant = owned.get(id);
-    button.hidden = Math.floor(marbles.findIndex(m => m.id === id) / pageSize) !== pickPage;
-    button.disabled = (id !== state.own && (occupant !== undefined || state.own !== null || state.picks.length >= marbleRaceCapacity)) || pending.has('pick');
+    button.hidden = Math.floor(marbles.findIndex(m => m.id === id) / pickPageSize) !== pickPage;
+    button.disabled = (id !== state.own && (occupant !== undefined || state.own !== null || state.picks.length >= (state.capacity ?? marbleRaceCapacity))) || pending.has('pick');
     button.setAttribute('aria-pressed', String(state.own === id));
     text(button.querySelector('small'), id === state.own ? 'Yours' : occupant ?? 'Available');
   }
@@ -253,7 +255,9 @@ function render(next) {
   const previousElapsed = current?.elapsed;
   const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
   if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
-    pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
+    const occupied = new Set(next.picks.map(pick => pick.id));
+    const index = marbles.findIndex(marble => next.own == null ? !occupied.has(marble.id) : marble.id === next.own);
+    pickPage = Math.max(0, Math.floor(index / pickPageSize));
   }
   if (reset) rankPage = 0;
   // A refused tap belongs to the screen it happened on: it must not stay over the race or the next grid.
@@ -330,7 +334,7 @@ function render(next) {
     }
   }
   const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') :
-    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
+    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= (next.capacity ?? marbleRaceCapacity) ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
     finished ? finishStatus : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';

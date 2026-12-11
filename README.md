@@ -19,7 +19,24 @@ lettering and teal/cream/mint/orange identity. Its practice and room pages offer
 an on-demand 61-second explanation film with Max/Poppy narration, English
 captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
 
+## Start here for Codex, Claude Code and contributors
+
+Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for how Jambaloop works, the next work to take on and the requirements to verify. [AGENTS.md](AGENTS.md) gives the contributor workflow; [CLAUDE.md](CLAUDE.md) preserves earlier implementation decisions. The dated notes below are history, not a competing priority list. Check the exact target branch and deployed build before calling a feature live.
+
+## Current priority: maintenance before new games
+
+- Fix Hot Potato so players already disconnected at match start cannot win or earn Game Night stars.
+- Fix abandoned Marble Race selections before a heat starts. Preserve a player's pick if they reconnect within the grace period, and don't change the entrants after launch.
+- Run a real Fire Stick and phone playtest with 4–6 people, including reconnect and rematch. Report the exact build and device; browser emulation is not a substitute.
+- Park new modes and keep the 24-racer draft unreleased until shared-track starts pass the fairness checks. No dedicated lanes.
+
 ## Development roadmap and coding handoff
+
+For the current project decision, see [the full Jambaloop catalogue audit and handoff checklist](docs/JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md). It separates known bugs, playtests and future ideas, and sets the gate for returning to Hardwood Dynasty.
+
+For gameplay changes, read [the game-specific rules and regression checks](docs/GAME_BUILD_GUIDE.md#game-specific-rules-to-preserve) for the game you are touching. They spell out what not to break and what to test before calling a fix done.
+
+For marble art, follow [the 3D marble design rules](docs/GAME_BUILD_GUIDE.md#marble-race-3d-marble-design-rules): one shared track, three lightweight visual proofs first, and no changes to how the marbles race.
 
 **1 December, next game design and audio priorities:** the [updated roadmap](docs/GAME_EXPANSION_ROADMAP_2026.md#creator-planning-update--1-december-2026) records the creator's co-operative device-puzzle idea as the first detailed **Escape Together** mission, provisionally **Signal Panic**, with distinct phone clues and a 2D prototype first. The [Relic Riot character and artwork brief](docs/RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md) builds on the four existing heroes with a proposed picker, clearer cards and consistent expression/action states. Both are planning work; no new tile or rules change is implied. The [audio priority record](docs/AUDIO_PRIORITY_PLAN_2026-12-01E.md) separates the renewed allowance-spending instruction, actual access checks and prepared recordings from any audio that is genuinely saved and shipped.
 

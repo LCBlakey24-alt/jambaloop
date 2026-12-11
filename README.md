@@ -23,6 +23,13 @@ captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART
 
 Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for how Jambaloop works, the next work to take on and the requirements to verify. [AGENTS.md](AGENTS.md) gives the contributor workflow; [CLAUDE.md](CLAUDE.md) preserves earlier implementation decisions. The dated notes below are history, not a competing priority list. Check the exact target branch and deployed build before calling a feature live.
 
+## Current priority: maintenance before new games
+
+- Fix Hot Potato so players already disconnected at match start cannot win or earn Game Night stars.
+- Fix abandoned Marble Race selections before a heat starts. Preserve a player's pick if they reconnect within the grace period, and don't change the entrants after launch.
+- Run a real Fire Stick and phone playtest with 4–6 people, including reconnect and rematch. Report the exact build and device; browser emulation is not a substitute.
+- Park new modes and keep the 24-racer draft unreleased until shared-track starts pass the fairness checks. No dedicated lanes.
+
 ## Development roadmap and coding handoff
 
 For the current project decision, see [the full Jambaloop catalogue audit and handoff checklist](docs/JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md). It separates known bugs, playtests and future ideas, and sets the gate for returning to Hardwood Dynasty.

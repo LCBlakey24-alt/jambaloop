@@ -25,6 +25,8 @@ Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for 
 
 ## Development roadmap and coding handoff
 
+For gameplay changes, read [the game-specific rules and regression checks](docs/GAME_BUILD_GUIDE.md#game-specific-rules-to-preserve) for the game you are touching. They spell out what not to break and what to test before calling a fix done.
+
 For marble art, follow [the 3D marble design rules](docs/GAME_BUILD_GUIDE.md#marble-race-3d-marble-design-rules): one shared track, three lightweight visual proofs first, and no changes to how the marbles race.
 
 **1 December, next game design and audio priorities:** the [updated roadmap](docs/GAME_EXPANSION_ROADMAP_2026.md#creator-planning-update--1-december-2026) records the creator's co-operative device-puzzle idea as the first detailed **Escape Together** mission, provisionally **Signal Panic**, with distinct phone clues and a 2D prototype first. The [Relic Riot character and artwork brief](docs/RELIC_RIOT_CHARACTERS_AND_ART_ROADMAP_2026-12-01.md) builds on the four existing heroes with a proposed picker, clearer cards and consistent expression/action states. Both are planning work; no new tile or rules change is implied. The [audio priority record](docs/AUDIO_PRIORITY_PLAN_2026-12-01E.md) separates the renewed allowance-spending instruction, actual access checks and prepared recordings from any audio that is genuinely saved and shipped.

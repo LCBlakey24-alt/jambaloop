@@ -25,6 +25,8 @@ Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for 
 
 ## Development roadmap and coding handoff
 
+For the current project decision, see [the full Jambaloop catalogue audit and handoff checklist](docs/JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md). It separates known bugs, playtests and future ideas, and sets the gate for returning to Hardwood Dynasty.
+
 For gameplay changes, read [the game-specific rules and regression checks](docs/GAME_BUILD_GUIDE.md#game-specific-rules-to-preserve) for the game you are touching. They spell out what not to break and what to test before calling a fix done.
 
 For marble art, follow [the 3D marble design rules](docs/GAME_BUILD_GUIDE.md#marble-race-3d-marble-design-rules): one shared track, three lightweight visual proofs first, and no changes to how the marbles race.

@@ -11,7 +11,8 @@ import { chromium } from 'playwright';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.SCREENSHOT_DIR || 'browser-screenshots/marble-course';
-const fieldSize = Number(process.env.MARBLE_FIELD_SIZE) || 12;
+const { marbleRaceCapacity } = await import('../public/marble-preview/layout.js');
+const fieldSize = Number(process.env.MARBLE_FIELD_SIZE) || marbleRaceCapacity;
 const measureOnly = process.argv.includes('--measure');
 // Budgets for one rendered frame (6 December 2026 gravity course). The shadow
 // map is drawn once at mount and is excluded from the per-frame count.

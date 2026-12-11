@@ -2,6 +2,7 @@
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
 // the carousel and the TV introduces it.
+import { marbleRaceCapacity } from './marble-preview/layout.js';
 import { afterHoursModes, maximumPlayers } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
 import { carouselOffsets, wrapIndex, CAROUSEL_REACH } from './game-carousel.js';
@@ -15,7 +16,7 @@ const info = id => pickerModes.find(([key]) => key === id);
 const indexOf = id => Math.max(0, ids.indexOf(id));
 
 const groupLabel = (mode, count) => mode === 'marble'
-  ? count > 12 ? '12 racing spots · other players watch' : '2–12 racers · TV + phones'
+  ? count > marbleRaceCapacity ? `${marbleRaceCapacity} racing spots · other players watch` : `2–${marbleRaceCapacity} racers · TV + phones`
   : queuedGameIssue(mode, count) || capacityLabel(mode);
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const settingsLabel = mode => mode === 'marble' ? 'Race setup' : 'Game settings';

@@ -1,4 +1,5 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
+import { marbleRaceCapacity } from './marble-preview/layout.js';
 import { modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
@@ -74,7 +75,7 @@ export function launcherModes(filter = 'all') {
 const marble = {
   mode: ['marble', 'Marble Race', 'Pick a marble, then watch gravity do the rest down one of three packed courses.'],
   href: '/marble-preview/room.html', lines: ['MARBLE', 'RACE'], kind: 'RACING',
-  steps: ['Host on the TV and pick a course, or Random. Two to twelve players join on phones and choose a marble.',
+  steps: [`Host on the TV and pick a course, or Random. Join on phones and race with 2 to ${marbleRaceCapacity} players.`,
     'Pick a marble, then watch gravity do the rest. Nobody steers: pegs, bumpers, funnels and the pack decide it.',
     'First across the line wins. Everyone gets to finish.'],
   theme: {title:'Switchback Circuit', display:'Marble Display', weight:800, scheme:'dark'},
@@ -114,7 +115,7 @@ export function launcherTile(mode) {
   const [id,name,description] = mode;
   if (launcherRoute(id)) return `<a class="game-tile" data-mode="marble" href="${marble.href}"
       style="${marbleVariables}" aria-label="Marble Race. Host a game on the TV or join on your phone.">
-    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">RACING</span><span class="tile-minimum">2–12<span class="tile-players-word"> players</span></span></span>
+    ${tileArt(id)}<span class="tile-info"><span class="tile-kind">RACING</span><span class="tile-minimum">2–${marbleRaceCapacity}<span class="tile-players-word"> players</span></span></span>
   </a>`;
   const {kind} = identity(id);
   const players = playerRange(id);

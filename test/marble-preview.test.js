@@ -12,10 +12,10 @@ import {courseLength, floorAt, roadPlan, roadProfile} from '../public/marble-pre
 import {crosswind, stuckCapMs, stuckMs} from '../public/marble-preview/dynamics.js';
 
 const randomSeed = seededRandom;
-const allIds = marbles.map(marble => marble.id);
+const allIds = marbles.slice(0, 12).map(marble => marble.id);
 
-test('all twelve distinct designs work in rooms; practice randomly seats three other racers', () => {
-  assert.equal(marbleRaceCapacity, 12);
+test('all 24 distinct designs work in rooms; practice randomly seats three other racers', () => {
+  assert.equal(marbleRaceCapacity, 24);
   for (const key of ['id','mark','pattern','color','name']) {
     assert.equal(new Set(marbles.map(marble => marble[key])).size, marbleRaceCapacity);
   }
@@ -26,7 +26,7 @@ test('all twelve distinct designs work in rooms; practice randomly seats three o
     assert.equal(new Set(ids).size,4);
     assert.deepEqual(createHeat(randomSeed(144),ids).map(racer => racer.id),ids);
   }
-  assert.deepEqual(createHeat(randomSeed(359),[11,-1,6,11,4,12,2]).map(r=>r.id),[11,6,4,2]);
+  assert.deepEqual(createHeat(randomSeed(359),[11,-1,6,11,4,24,2]).map(r=>r.id),[11,6,4,2]);
   assert.equal(createHeat(randomSeed(9)).length,4);
   assert.deepEqual(standings(createHeat(randomSeed(20),[]),0),[]);
 });

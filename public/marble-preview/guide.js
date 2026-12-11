@@ -3,6 +3,8 @@ import { outdatedFilms } from '../outdated-recordings.js';
 
 // Gravity edition (6 December 2026): the recorded film describes boosts and jumps, so it is withdrawn until
 // it is re-recorded and How to play opens the written guide instead.
+import { marbleRaceCapacity } from './layout.js';
+
 const filmWithdrawn = outdatedFilms.has('marble');
 
 // This is a local, optional guide. It never starts a race or changes room state.
@@ -42,8 +44,8 @@ function writtenGuide(unavailable = false) {
     <div class="marble-guide-copy" data-marble-text-guide>
       <p>${filmWithdrawn ? 'Pick a marble, then watch gravity do the rest.' : unavailable ? 'The film could not play. You can still use this written guide.' : 'A written guide is available for reduced motion.'}</p>
       <ol>
-        <li><strong>Choose your marble.</strong> Two to twelve people join on their phones and pick an available marble. The host or captain starts. Solo practice races you against three other marbles.</li>
-        <li><strong>Then watch gravity do the rest.</strong> There are no buttons during the race. Every marble leaves the same start line together.</li>
+        <li><strong>Choose your marble.</strong> 2 to ${marbleRaceCapacity} people join on their phones and pick an available marble. The host or captain starts. Solo practice races you against three other marbles.</li>
+        <li><strong>Then watch gravity do the rest.</strong> There are no buttons during the race. All marbles start together. Bigger groups get an extra row, and starting spots are shuffled.</li>
         <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
         <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>
         <li><strong>Nobody is knocked out.</strong> A marble that falls off or gets stuck is put back on the track a little further on.</li>

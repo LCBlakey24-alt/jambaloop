@@ -12,7 +12,7 @@ import {
 } from '../public/marble-preview/heat.js';
 import {courseChoices, courses, defaultCourseId} from '../public/marble-preview/courses.js';
 
-const allIds = marbles.map(marble => marble.id);
+const allIds = marbles.slice(0, 12).map(marble => marble.id);
 
 test('Switchback Circuit keeps exactly the results recorded for its chaos rebuild', () => {
   // Updated deliberately on 8 December 2026: the owner approved rebuilding

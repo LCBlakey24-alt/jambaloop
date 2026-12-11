@@ -77,7 +77,7 @@ function marbleTexture(racer) {
     ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.lineJoin='round';ctx.beginPath();
     points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
   };
-  const pattern=racer.id%12;
+  const pattern=racer.id;
   if(pattern===0||pattern===4){
     for(let y=12;y<185;y+=45){
       const line=Array.from({length:81},(_,i)=>[i*4, y+(pattern===0?Math.sin(i*Math.PI/12)*8:[-8,3,10,2][Math.floor(i/3)%4])]);
@@ -93,8 +93,8 @@ function marbleTexture(racer) {
     ctx.font='bold 34px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let j=0;j<4;j++)for(let i=-1;i<7;i++){
       const x=i*64+(j%2?32:0),y=j*45+13;
-      ctx.fillStyle=shade;ctx.fillText(glyphs[pattern],x+2,y+2);
-      ctx.fillStyle=shine;ctx.fillText(glyphs[pattern],x,y);
+      ctx.fillStyle=shade;ctx.fillText(racer.mark || glyphs[pattern],x+2,y+2);
+      ctx.fillStyle=shine;ctx.fillText(racer.mark || glyphs[pattern],x,y);
     }
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
@@ -797,7 +797,7 @@ export async function mountCourse(element, options={}) {
         if(entry.tether)entry.tether.visible=false;
       }
       const owner=latest.find(r=>r.id===follow);
-      for(const racer of latest){
+      for(const [place,racer] of latest.entries()){
         if(!Number.isInteger(racer.id)||!Number.isFinite(racer.progress))continue;
         let entry=runners.get(racer.id);
         const mine=highlight&&racer.id===follow;
@@ -821,7 +821,8 @@ export async function mountCourse(element, options={}) {
         entry.head.visible=cameraView!=='pov'||racer.id!==follow;
         entry.ball.rotation.x=(p*length/r)%(2*Math.PI);
         entry.ball.rotation.z=-side/r;
-        entry.ring.visible=entry.head.visible&&!gapAt(p);
+        // Keep every marble and its nameplate; limit decorative rings on a crowded TV grid.
+        entry.ring.visible=entry.head.visible&&!gapAt(p)&&(cameraView!=='tv'||latest.length<=12||place<6||mine);
         entry.ring.position.set(entry.position.x,surface+.013,entry.position.z);
         entry.ring.material.opacity=clamp(.77-air*.45,.17,.77);
       }

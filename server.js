@@ -28,6 +28,7 @@ import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTab
 import {moreLessDifficulties} from './public/more-less-settings.js';
 import express from 'express';
 import QRCode from 'qrcode';
+import { marbleRaceCapacity } from './public/marble-preview/layout.js';
 import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
@@ -1073,7 +1074,8 @@ app.post('/api/rooms/:code/join', (req, res) => {
   }
   if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch.
-  if (room.players.size + room.waiting.size >= maximumPlayers(room.mode)) return res.status(409).json({ error: 'This room is full.' });
+  const joinLimit = room.marble ? Math.max(maximumPlayers(room.mode), marbleRaceCapacity + 1) : maximumPlayers(room.mode);
+  if (room.players.size + room.waiting.size >= joinLimit) return res.status(409).json({ error: 'This room is full.' });
   if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
     return res.status(409).json({ error: 'That nickname is taken.' });
   }

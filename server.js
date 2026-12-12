@@ -5,6 +5,7 @@ import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicConte
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
+import { potatoCaughtId, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
@@ -838,10 +839,9 @@ const compareTeams = (mode, spaces) => mode === 'board' ? compareBoardTeams(spac
 
 // Hot Potato awards no points: whoever is caught holding it finishes last and
 // everyone else shares first. Ranking by score would tie the whole room, so the
-// caught player used to collect a win and three Game Night stars.
-const potatoMatch = room => room.mode === 'potato' && room.count > 1;
-const byCatches = room => (a, b) => (room.party?.catches?.get(a.id) ?? 0) - (room.party?.catches?.get(b.id) ?? 0);
-const caughtHolder = room => room.mode === 'potato' && room.potatoSeconds!==0 && !potatoMatch(room) ? room.players.get(room.party?.holder)?.id : undefined;
+// caught player used to collect a win and three Game Night stars. Its order and
+// places live in potato-results.js.
+const caughtHolder = potatoCaughtId;
 
 // A Quiz Race league: points for every placing over three races, one on each circuit. The table is ordered by
 // points, then by the most recent race, so there is always one champion.
@@ -879,7 +879,7 @@ function catchUpPlaces(room) {
 }
 
 function rankings(room) {
-  if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
+  if (room.mode === 'potato') return potatoOrder(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return [...room.players.values()].sort((a, b) => (sidePlaces.get(a.id) ?? 3) - (sidePlaces.get(b.id) ?? 3) || comparePlayers(a, b));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
@@ -889,8 +889,7 @@ function rankings(room) {
 
 function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
-  if(room.mode==='potato' && room.potatoSeconds===0)return new Map();
-  if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
+  if (room.mode === 'potato') return potatoPlacings(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return sidePlaces;
   return orderedFinishRanks(rows, ['knockout','wayoff'].includes(room.mode) ? survivalOrder(compare) : compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });

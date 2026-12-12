@@ -34,8 +34,12 @@ APK, and material web changes must remain consistent with the store listing, pri
   consume a cancellable `jambaloop-native-back` event. A stalled page gets at most 750 ms before native Back
   takes over. This needs physical-device verification.
 - **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.4
-  (version code 5), including the 1.2 recovery and 1.3 artwork changes. The new source has not been installed
-  on a real stick. A website deployment does not update that APK or an existing installation.
+  (version code 5), including the 1.2 recovery and 1.3 artwork changes. Since 12 December 2026 the 1.4 debug
+  test build from the `fire-tv-app` workflow is also served at `/tv-test.apk` for real-device checking; it has
+  not yet been installed on a real stick. Each debug build has a different signing key, so the old app must be
+  uninstalled first. Step-by-step Downloader instructions:
+  [installing with Downloader](../docs/FIRE_STICK_DOWNLOADER_INSTALL_2026-12-12.md). A website deployment does
+  not update an existing installation.
 
 ## Launcher artwork
 

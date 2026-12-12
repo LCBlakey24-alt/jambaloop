@@ -392,8 +392,8 @@ export const reviewedDepth2December1 = {
   ],
   f1: [
     // Estimates, easy
-    number('depth2-f1-2026-grand-prix-weekends', 2, 'How many Grand Prix weekends are on the 2026 Formula 1 calendar?', 24, 'weekends', 0, 40,
-      f1Basics, 'formula1.com: the 2026 season has 24 Grand Prix weekends, including six Sprint weekends.', '2026 Formula 1 World Championship calendar', edition),
+    number('depth2-f1-2026-grand-prix-weekends', 2, 'How many Grand Prix weekends were on the 2026 Formula 1 calendar when it was first published?', 24, 'weekends', 0, 40,
+      f1Basics, 'formula1.com: the 2026 calendar as published had 24 Grand Prix weekends, including six Sprint weekends. One round was later cancelled, so 23 were raced.', 'Original 2026 Formula 1 World Championship calendar', edition),
     number('depth2-f1-2026-sprint-weekends', 2, 'How many Sprint weekends are on the 2026 Formula 1 calendar?', 6, 'weekends', 0, 24,
       f1Basics, 'formula1.com: there are six Sprint weekends in 2026.', '2026 Formula 1 World Championship calendar', edition),
     number('depth2-f1-friday-practice-minutes', 2, 'On a standard 2026 Formula 1 weekend, how many minutes long is each Friday practice session?', 60, 'minutes', 0, 180,

@@ -552,8 +552,13 @@ app.get('/api/rooms/:code/marble', (_req,res) => sendMarble(res.locals.room,res.
 app.post('/api/rooms/:code/marble/:action', (req,res) => {
   const {room,key} = res.locals;
   const action = req.params.action;
+  const held = room.marble.picks.size;
   const issue = marbleAction(room,key,action,req.body);
-  if (issue) return res.status(issue[0]).json({error:issue[1]});
+  if (issue) {
+    // A refused command can still have released an abandoned pick on the way: keep the TV's copy current.
+    if (room.marble.picks.size !== held) room.revision++;
+    return res.status(issue[0]).json({error:issue[1]});
+  }
   if (action === 'exit') {
     room.lastMarbleHeat = room.marble.heat;
     delete room.marble;

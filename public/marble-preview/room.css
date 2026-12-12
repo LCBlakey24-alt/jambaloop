@@ -56,6 +56,9 @@ time,#place{font-variant-numeric:tabular-nums}
 #rankings{padding:0;list-style:none;margin:.7em 0 0}
 #rankings li{display:grid;align-items:center;grid-template-columns:1.5em 1.5em minmax(0,1fr) auto;gap:.4em;min-height:clamp(40px,6vh,68px);border-bottom:1px solid var(--line)}
 #rankings li:last-child{border-bottom:0}
+#rankings li.releasable{grid-template-columns:1.5em 1.5em minmax(0,1fr) auto auto}
+#rankings li.away small{font-style:italic}
+#rankings .free-pick{min-height:36px;padding:.2em .8em;font-size:.85em}
 #rankings li b{font-size:1em;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 #rankings small,#no-picks{font-size:.85em;color:var(--soft)}
 #rankings .ball{width:1.25em;height:1.25em;font-size:.9em}

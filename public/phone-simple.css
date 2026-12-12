@@ -71,6 +71,8 @@ html.mobile-deck #dialog-content #join-form .join-room-submit {
 .install-offer-help summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 750; cursor: pointer; }
 .install-offer-help p { margin: 0 0 10px; font-size: .9rem; line-height: 1.4; }
 .install-offer img { width: 18px; height: 18px; }
+/* The real app icon (current emblem on navy), so players see what lands on their home screen. */
+.install-offer .install-offer-icon { width: 32px; height: 32px; flex: none; border-radius: 8px; }
 .room-install-offer { width: 100%; margin-top: 8px; }
 .room-install-offer[hidden] { display: none; }
 

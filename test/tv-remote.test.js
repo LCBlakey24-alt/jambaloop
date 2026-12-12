@@ -160,6 +160,18 @@ test('the built app is served at /tv.apk, so a Fire TV can download it with Down
   assert.match(readFileSync(new URL('../fire-tv-app/README.md', import.meta.url), 'utf8'), /jambaloop-family-test\.onrender\.com\/tv\.apk/);
 });
 
+test('the 1.4 Fire TV test build is served at /tv-test.apk, matching its documented fingerprint', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const bytes = readFileSync(new URL('../public/tv-test.apk', import.meta.url));
+  assert.equal(bytes.subarray(0, 2).toString(), 'PK', 'an APK is a zip archive');
+  const sha = createHash('sha256').update(bytes).digest('hex');
+  const guide = readFileSync(new URL('../docs/FIRE_STICK_DOWNLOADER_INSTALL_2026-12-12.md', import.meta.url), 'utf8');
+  assert.ok(guide.includes(sha), 'the Downloader guide records the exact APK being served');
+  assert.match(guide, /jambaloop-family-test\.onrender\.com\/tv-test\.apk/);
+  assert.match(readFileSync(new URL('../fire-tv-app/README.md', import.meta.url), 'utf8'), /\/tv-test\.apk/);
+});
+
 test('the TV keeps its last ten page loads, so the screen check shows whether a flash was a reload', async () => {
   const { recordPageLoad, screenReport } = await import('../public/device.js');
   const store = new Map();

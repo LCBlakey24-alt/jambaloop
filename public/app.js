@@ -3934,7 +3934,7 @@ if (isTvScreen()) recordPageLoad();
 // Installing Jambaloop on a phone from the browser (no app store): any [data-install-slot] on screen shows
 // the offer this device supports, and updates when the browser makes or withdraws its offer.
 const fillInstallSlots = () => {
-  const offer = installOfferView(installKind({ isTv: isTvScreen }), icons);
+  const offer = installOfferView(installKind({ isTv: isTvScreen }));
   for (const slot of document.querySelectorAll('[data-install-slot]')) {
     if (slot.innerHTML !== offer) slot.innerHTML = offer;
     slot.hidden = !offer;

@@ -13,8 +13,23 @@ sources use the same artwork. An installed APK receives those resources on its n
 The site loads display-ready transparent WebP files:
 - `/branding/jambaloop-logo-navy.webp` on light backgrounds.
 - `/branding/jambaloop-logo-white.webp` on dark and Arcade backgrounds.
-- `/branding/jambaloop-icon.png` as the browser favicon / touch icon.
-- `/app-icons/` (28 November 2026): the home-screen icons for installing Jambaloop as an app on a phone (192 and 512 pixels, a 512-pixel maskable icon with extra margin, and a 180-pixel iPhone icon). They are the symbol from `jambaloop-logo-navy-original.png`, cut out at full resolution and centred on white, so the controller's dark half stays visible. No new artwork.
+- `/branding/jambaloop-icon.png`, the transparent emblem: the large browser icon and the source for the small ones below.
+- `/app-icons/` (28 November 2026; replaced 10 December 2026 by PR #230): the home-screen icons for installing Jambaloop as an app on a phone (192 and 512 pixels, a 512-pixel maskable icon with extra margin, and a 180-pixel iPhone icon). Since PR #230 they are the current two-player emblem on brand navy `#101226`. The maskable icon keeps the emblem within 178 px of the centre, inside the 205 px safe circle Android may crop to (checked by `scripts/build-phone-app-art.py` and `test/phone-app-brand.test.js`).
+
+### Installed phone app (12 December 2026)
+
+Built from the project's own emblem and wordmark above; nothing redrawn, generated or third-party. See
+`docs/PHONE_APP_BRANDING_2026-12-12.md`.
+
+- `public/app-icons/launch/iphone-<width>x<height>.png`: twelve portrait iPhone launch screens (navy `#101226`,
+  the emblem from `jambaloop-icon.png` centred, the lettering from `jambaloop-logo-white.webp` beneath, without its
+  second emblem). 64-colour PNGs of about 50–85 KB, linked from `public/index.html` as `apple-touch-startup-image`.
+  Rebuilt by `scripts/build-phone-app-art.py` (Pillow), which also writes the two tab icons below.
+- `public/favicon.ico` (16, 32 and 48 px) and `public/app-icons/favicon-32.png`: the transparent emblem at browser-tab sizes.
+- `public/app-icons/screenshots/phone-home.jpg` and `phone-lobby.jpg`: 780 × 1688 screenshots of the phone home
+  and a phone lobby (invented player names) for Chrome's install sheet, captured from the running site by
+  `scripts/capture-app-screenshots.mjs` (Playwright). Re-capture after a visible change to either screen.
+- `public/offline.html` shows `/branding/jambaloop-logo-white.webp`; the service worker stores it with the page.
 
 The wordmarks are shown in the global header and footer. `branding.css` chooses the correct variant based on the existing `body.playing` and `data-theme` switches. Do not apply CSS colour inversion to the colourful artwork.
 

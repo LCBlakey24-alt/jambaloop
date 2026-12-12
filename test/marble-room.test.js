@@ -11,8 +11,12 @@ function seeded(value = 17) {
   return () => ((value = Math.imul(value, 1664525) + 1013904223 >>> 0) / 4294967296);
 }
 
+// Every phone at this table has its live stream open, so presence never depends on the wall clock here.
+// Phones that leave are covered in marble-abandoned-picks.test.js.
+const everyoneHere = {get:() => ({destroyed:false, writableEnded:false})};
 function table() {
-  return {code:'543210', host:'tv', captain:'a', players:new Map(['a','b','c','d','e'].map(key => [key,{name:key.toUpperCase()}])), marble:newMarbleRoom(7)};
+  return {code:'543210', host:'tv', captain:'a', players:new Map(['a','b','c','d','e'].map(key => [key,{name:key.toUpperCase()}])),
+    lastSeen:new Map(), liveConnections:everyoneHere, marble:newMarbleRoom(7)};
 }
 
 test('four drivers can race high-ID skins while a fifth phone watches', () => {

@@ -29,7 +29,7 @@ import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTab
 import {moreLessDifficulties} from './public/more-less-settings.js';
 import express from 'express';
 import QRCode from 'qrcode';
-import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
+import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, releaseAbandonedPicks, resumeMarble } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
@@ -367,6 +367,8 @@ app.use('/api/rooms/:code', (req, res, next) => {
     // Catch Up: a player asleep when the sides were picked joins one as soon as their phone is back.
     if (room.mode === 'catchup') seatCatchUpArrival(room, key, publish);
     if (passCaptainIfAway(room)) publish(room);
+    // Marble: a pick whose phone has been away for a while is released before anyone acts on the grid.
+    if (room.marble && releaseAbandonedPicks(room)) publish(room);
   }
   if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve','/end-game'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
@@ -551,8 +553,13 @@ app.get('/api/rooms/:code/marble', (_req,res) => sendMarble(res.locals.room,res.
 app.post('/api/rooms/:code/marble/:action', (req,res) => {
   const {room,key} = res.locals;
   const action = req.params.action;
+  const held = room.marble.picks.size;
   const issue = marbleAction(room,key,action,req.body);
-  if (issue) return res.status(issue[0]).json({error:issue[1]});
+  if (issue) {
+    // A refused command can still have released an abandoned pick on the way: keep the TV's copy current.
+    if (room.marble.picks.size !== held) room.revision++;
+    return res.status(issue[0]).json({error:issue[1]});
+  }
   if (action === 'exit') {
     room.lastMarbleHeat = room.marble.heat;
     delete room.marble;
@@ -2427,11 +2434,13 @@ setInterval(() => {
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
     const handedOn = passCaptainIfAway(room);
+    // Marble: the same sweep releases abandoned picks, so the TV's sealed copy never keeps one.
+    const freed = Boolean(room.marble) && releaseAbandonedPicks(room);
     const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '')
       + (room.phase === 'lobby' ? '|away:' + longAwaySeats(room).map(seat => seat.id).join('/') : '');
-    if (room.presence === presence && !handedOn) return;
+    if (room.presence === presence && !handedOn && !freed) return;
     room.presence = presence;
-    publish(room, room.mode !== 'bank' && !handedOn);
+    publish(room, room.mode !== 'bank' && !handedOn && !freed);
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
   });

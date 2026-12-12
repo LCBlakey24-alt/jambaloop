@@ -52,7 +52,7 @@ const scenes = {
   handover: (mode, who) => solo(`<span class="guide-kicker">OVER TO</span><span class="guide-name is-host">${who ?? ''}</span><span class="guide-mic">${icon('character')}</span>`),
   setup: () => pair(tv(bar('Topic') + lines(3)), phone(`<span class="guide-list">${many(4, n => `<i class="${n === 1 ? 'is-picked' : ''}" style="--n:${n}"></i>`)}</span>`)),
   answer: () => pair(tv(bar('?') + lines(2)), phone(pads(2) + '<span class="guide-tap"></span>')),
-  order: () => pair(tv(bar('True or false?') + lines(1)), phone(`<span class="guide-order">${many(4, n => `<i style="--n:${n}">${n + 1}</i>`)}</span>`)),
+  order: () => pair(tv(bar('Put in order') + lines(1)), phone(`<span class="guide-order">${many(4, n => `<i style="--n:${n}">${n + 1}</i>`)}</span>`)),
   speed: () => pair(tv(ring('FAST') + chip('+ MORE', 'is-rise')), phone(pads(0) + '<span class="guide-tap is-quick"></span>')),
   scores: (mode, labels) => solo(scoreRows(labels)),
   win: () => solo(`<span class="guide-trophy">${icon('award')}</span><span class="guide-kicker">WINNER</span>` + faces(5, 'is-podium')),

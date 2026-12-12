@@ -243,7 +243,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
 test('After Hours covers Punchline, Fill the Blank, Spot the Bluff, Same Page and Floor Time: opt-in, labelled, never mixed',async()=>{
   const adult=await import('../after-hours.js');
   const {afterHoursModes}=await import('../public/game-config.js');
-  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','debate','punchline','samepage','tracks']);
+  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','debate','dontlook','punchline','samepage','tracks']);
   const pools={punchline:adult.afterHoursPunchlines,cards:adult.afterHoursBlanks,bluff:adult.afterHoursBluffs,samepage:adult.afterHoursSamePage};
   for(const [name,pool] of [...Object.entries(pools),['answer cards',adult.afterHoursCards]]){
     // Deep enough that a group can play many rounds without repeats (content round, 28 November 2026).

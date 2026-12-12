@@ -10,7 +10,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const api=async(path,key,data)=>{const r=await fetch(site+'/api/rooms'+path,{method:data?'POST':'GET',headers:{'content-type':'application/json',...(key&&{'x-game-key':key})},body:data&&JSON.stringify(data)});
   if(!r.ok)throw new Error(path+' '+r.status+' '+await r.text());return r.status===204?null:r.json();};
 const errors=[];
-const games=['tracks','punchline','cards','bluff','samepage','debate'];
+const games=['tracks','punchline','cards','bluff','samepage','debate','dontlook'];
 async function checkTagContrast(page,selector,mode,surfaceSelector) {
   const ratio = await page.locator(selector).first().evaluate((tag,surfaceSelector)=>{
     const luminance = color=>{

@@ -37,6 +37,11 @@ try {
   const cdp = await phone.newCDPSession(page);
   const manifest = await cdp.send('Page.getAppManifest');
   assert.deepEqual(manifest.errors, [], 'the app manifest has no errors');
+  // The richer install sheet (12 December 2026): shortcuts and phone screenshots, all of which load.
+  const declared = JSON.parse(manifest.data);
+  for (const src of [...declared.screenshots.map(shot => shot.src), ...declared.shortcuts.flatMap(shortcut => shortcut.icons.map(icon => icon.src))]) {
+    assert.equal((await page.request.get(new URL(src, site).href)).status(), 200, `${src} loads`);
+  }
   const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
   assert.deepEqual(installabilityErrors, [], 'Chrome can install Jambaloop');
   // Chrome makes its own offer to an installable site, and the phone home's button appears for it.
@@ -52,6 +57,8 @@ try {
     return response ? await response.text() : '';
   });
   assert.match(stored, /can.t be reached[\s\S]*nothing works offline/, 'the offline page is stored, and says live games need a connection');
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ['jambaloop-offline-v3'], 'the store from after the rebrand');
+  assert.equal(await page.evaluate(async () => Boolean(await caches.match('/branding/jambaloop-logo-white.webp'))), true, 'with the current wordmark for the offline page');
   assert.equal(await page.evaluate(async () => (await fetch('/api/rooms/000000')).status), 404, 'the room API goes to the server');
   console.log('PASS: the offline page is stored for when there is no internet; the room API is untouched');
 } finally {

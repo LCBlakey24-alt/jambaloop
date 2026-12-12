@@ -14,5 +14,15 @@
     { "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/app-icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/app-icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Join a game", "short_name": "Join", "description": "Type the room code from the TV, or go back to your last room.", "url": "/?join",
+      "icons": [{ "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "How to play", "short_name": "How to play", "description": "A quick guide to playing Jambaloop.", "url": "/?guide=welcome",
+      "icons": [{ "src": "/app-icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/app-icons/screenshots/phone-home.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Join a game with the room code from the TV" },
+    { "src": "/app-icons/screenshots/phone-lobby.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Your phone in the room, ready to play" }
   ]
 }

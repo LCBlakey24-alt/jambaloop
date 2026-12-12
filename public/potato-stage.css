@@ -22,6 +22,8 @@
 .potato-seat.is-holder .player-avatar { border-color:#ff5233; box-shadow:0 0 0 6px #ff523355, 0 0 calc(30px + var(--potato-heat,0) * 50px) #ff4a2a, 0 10px 26px #0007; }
 .potato-seat.is-holder .potato-seat-name { background:#d83a22; }
 .potato-seat.is-away { opacity:.42; filter:grayscale(1); }
+/* Away when the match started: watching this one, so dimmed like an away seat even once the phone is back. */
+.potato-seat.is-watching { opacity:.42; }
 .potato-centre { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(46cqw,720px); text-align:center; display:grid; gap:1cqh; z-index:1; }
 .potato-centre h1 { margin:0; font-size:clamp(26px,6cqh,78px); line-height:1.05; text-wrap:balance; overflow-wrap:anywhere; }
 .potato-centre p { margin:0; font-size:clamp(16px,2.8cqh,34px); color:#ffd9c2; }

@@ -5,7 +5,7 @@ import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicConte
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
-import { potatoCaughtId, potatoOrder, potatoPlacings } from './potato-results.js';
+import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
@@ -1857,7 +1857,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
     if (room.mode === 'gridgambit' && room.phase !== 'grid-reveal') return res.status(409).json({error:'Wait for the active player to finish this tile.'});
-    const shortBreak = room.phase === 'potato-break' && liveCounts(room).connected < 2;
+    // Counts entrants only: a seat that was away when the match started is watching it (potato-results.js).
+    const shortBreak = room.phase === 'potato-break' && potatoContenders(room).length < 2;
     advanceParty(room, publish);
     // Still at the break: the first press waits for a second phone; a later press ends the match (party-games.js).
     if (shortBreak && room.phase === 'potato-break')

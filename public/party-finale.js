@@ -10,10 +10,12 @@ export function partyFinale(state, { host, escape, variant = 'scores' }) {
     if (!holder) return '';
     const passes = state.party.passes ?? 0;
     const own = !host && state.player?.id === holder.id;
+    // Away when the potato started: this player watched, so they were neither caught nor safe.
+    const watching = !host && state.party.seats?.find(seat => seat.id === state.player?.id)?.watching === true;
     return `<div class="party-caught-banner" role="note">
       <span class="party-caught-icon" aria-hidden="true">!</span>
       <div><small>THE TIMER RAN OUT</small>
-        <strong>${host ? escape(holder.name) + ' was caught!' : own ? 'You got caught!' : 'You’re safe!'}</strong>
+        <strong>${host ? escape(holder.name) + ' was caught!' : own ? 'You got caught!' : watching ? 'You watched this one' : 'You’re safe!'}</strong>
         <span>${host || own ? '' : escape(holder.name) + ' got caught · '}${passes} successful ${passes === 1 ? 'pass' : 'passes'} before time ran out</span>
       </div>
     </div>`;

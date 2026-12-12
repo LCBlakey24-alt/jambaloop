@@ -142,18 +142,26 @@ const counted = (count, one, many = one + 's') => `${count} ${count === 1 ? one 
 /** What kind of thing the Start and Continue buttons start: a race, a party game or a quiz. */
 const gameNoun = mode => ['board', 'quizrace'].includes(mode) ? 'race' : partyModes.includes(mode) ? 'game' : 'quiz';
 
+/** A potato clock in words: 1 minute, 90 seconds, 2 minutes ("90-second" as an adjective, never "1.5-minute"). */
+const potatoClock = (seconds, adjective = false) => seconds % 60
+  ? (adjective ? `${seconds}-second` : counted(seconds, 'second'))
+  : (adjective ? `${seconds / 60}-minute` : counted(seconds / 60, 'minute'));
+
 /** One short line on how a party game runs. Voting is mentioned only where players really vote. */
 function partySummary(state) {
   const rounds = counted(state.total, 'round');
   switch (state.mode) {
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
+    // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
+    case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
+    case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
     case 'moreless': return `${rounds} · ${moreLessDifficultyLabel(state.moreLessDifficulty)} · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
     case 'topanswers': return `${counted(state.total, 'live room poll')} · choose then predict · 3+ players`;
     case 'brain': return `${counted(state.total, 'logic level')} · two lives each · points increase as you climb`;
-    case 'potato': return state.potatoSeconds===0?'Untimed practice · host ends each potato · no winner or stars':state.total > 1 ? `${state.total} potatoes · ${counted((state.potatoSeconds ?? 120) / 60, 'minute')} each · fewest catches wins` : `One shared ${(state.potatoSeconds ?? 120) / 60}-minute countdown`;
+    case 'potato': return state.potatoSeconds===0?'Untimed practice · host ends each potato · no winner or stars':state.total > 1 ? `${state.total} potatoes · ${potatoClock(state.potatoSeconds ?? 120)} each · fewest catches wins` : `One shared ${potatoClock(state.potatoSeconds ?? 120, true)} countdown`;
     case 'bluff': return `${rounds} · one secret bluff a round · ${state.bluffDiscussion ? 'discuss, then vote privately' : 'private voting'}`;
     case 'punchline': case 'cards': return `${rounds} · private voting`;
     case 'spotlight': return state.playerCount ? `${counted(state.playerCount * state.total, 'contestant round')} · ${counted(state.total, 'turn')} each` : `${counted(state.total, 'turn')} each as contestant`;

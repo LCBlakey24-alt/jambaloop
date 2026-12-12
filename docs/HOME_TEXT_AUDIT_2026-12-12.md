@@ -82,5 +82,5 @@ Nothing on the home screen was cut off, scrolled sideways or threw a page error.
   - each setup note and team help belongs to its own game
   - British topic spelling and Board Race's single die
 - **Browser suites run against the branch:** launcher, carousel-info, tv-home-remote, host-lobby-fit, game-guide, tv-browse-legibility, lobby-picker, marble-guide, site-guide, play-controls, big-group-tips, phone-captain and card-table. All passed.
-- **Full `npm test`:** see the final report for this branch's count.
+- **Full `npm test`** (Node 22, run without the inherited `NODE_OPTIONS`): **1,742 tests, all passed**. That is 1,735 before this branch, plus 7 new.
 - This was browser emulation, not a physical-device test.

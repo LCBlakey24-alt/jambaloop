@@ -1,6 +1,6 @@
 # Hot Potato: only entrants can win (12 December 2026)
 
-Status: **in branch `claude/hot-potato-absent-seats`**, based on `main` d8c1597. Not merged, not deployed. This
+Status: **merged in [#233](https://github.com/LCBlakey24-alt/jambaloop/pull/233) (merge `0f39ff7`) and deployed on 12 December 2026**; built from `main` d8c1597. Browser-tested in Chromium; not yet physical-tested. This
 closes P0 item 1 of [the handoff audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md) once it is reviewed and merged.
 
 ## The bug

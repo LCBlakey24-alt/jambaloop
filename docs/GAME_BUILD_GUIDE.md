@@ -51,6 +51,8 @@ Reference rules: [Bank](BANK_CARD_GAME_DESIGN.md), [Relic Riot (2–12 players, 
 
 **Marble Race draft, not live:** [#232](https://github.com/LCBlakey24-alt/jambaloop/pull/232) supports 2–24 racers in one heat and passed a full local test with 26 connections. At 24 racers, the front row still won 75–80% of heats across the three tracks. Rebalance the larger grid without changing 2–12 physics, then verify the exact candidate on a physical TV and phones. Do not claim the increased capacity is deployed.
 
+**Marble abandoned picks (audit P0 item 2), in branch only:** `claude/marble-abandoned-picks` frees a pre-start pick after its phone has been away for two minutes, or sooner when the TV host or captain frees an away player's marble. It requires two held picks to start and never changes a heat once started. See [the record](MARBLE_ABANDONED_PICKS_2026-12-12.md). It is not merged or deployed.
+
 ## Game-specific rules to preserve
 
 Use this as a pre-edit checklist, not as permission to redesign a game. Preserve the current server rules and treat gaps below as test cases or bugs, not features that already work.

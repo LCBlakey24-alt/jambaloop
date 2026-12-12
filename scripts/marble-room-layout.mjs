@@ -26,7 +26,10 @@ const draw=raceRandom();
 const first=standings(createHeat(draw,ids,resolveCourse('random',draw)),130000)[0];
 const winner=first.id;
 names[winner]='W'.repeat(24); // longest permitted unbroken wide-character name
-const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),marble:newMarbleRoom()};
+// Every phone here has its live stream open: the frozen heat never depends on the wall clock.
+const everyoneHere={get:()=>({destroyed:false,writableEnded:false})};
+const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),
+  lastSeen:new Map(),liveConnections:everyoneHere,marble:newMarbleRoom()};
 for (const id of ids) assert.equal(marbleAction(room,'p'+id,'pick',{heat:1,id},0),undefined);
 const host='host',captain='p0',driver='p11',spectator='p12';
 function snapshot(time) {

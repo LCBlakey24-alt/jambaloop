@@ -3,7 +3,7 @@
 import { attachHeatWorld, createHeatWorld, marbles, resolveCourse, standings } from './public/marble-preview/heat.js';
 import { isCourseChoice } from './public/marble-preview/courses.js';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
-import { captainCovers } from './room-presence.js';
+import { captainCovers, isConnected, longAway } from './room-presence.js';
 
 const controls = (room, key) => key === room.host || (room.captain !== undefined && key === room.captain);
 
@@ -27,6 +27,25 @@ function observe(race, now) {
   return rows;
 }
 
+// Abandoned picks (owner audit, 11 December 2026). A pick belongs to a phone that is still here. Before the
+// start, a pick is released once its phone has been away for a while: the room's longAwayMs (two minutes), the
+// same "away for a while" that moves the captain's role and lets a lobby seat be removed. A phone that comes back
+// inside that time keeps its pick, and races with it if the heat starts meanwhile. The TV host or captain may also
+// free an away player's marble sooner (the 'release' action below). Once the heat has started the entrants are
+// fixed in its world and nothing here touches them. `wall` is the wall clock presence uses, not the race clock.
+// Returns true when a pick was released, so the caller can publish and refresh the TV's sealed copy.
+export function releaseAbandonedPicks(room, wall = Date.now()) {
+  const race = room.marble;
+  if (race?.phase !== 'lobby') return false;
+  let released = false;
+  for (const owner of [...race.picks.keys()]) {
+    if (room.players.has(owner) && !longAway(room, owner, wall)) continue;
+    race.picks.delete(owner);
+    released = true;
+  }
+  return released;
+}
+
 export function checkpointMarble(race, now = performance.now()) {
   if (race.phase === 'racing') observe(race, now);
 }
@@ -43,10 +62,16 @@ export function marbleWinners(rows) {
   return finishers.filter(row => row.finish === first).map(row => row.id);
 }
 
-export function marbleSnapshot(room, key, now = performance.now()) {
+export function marbleSnapshot(room, key, now = performance.now(), wall = Date.now()) {
   const race = room.marble;
   const rows = observe(race, now);
-  const picks = [...race.picks].map(([owner,id]) => ({id, player:room.players.get(owner).name}));
+  // On the starting grid only, a pick whose phone is away (past the reconnect grace) says so, so the TV and
+  // captain can wait or free it. A heat in progress shows no presence: every viewer sees the same grid.
+  const picks = [...race.picks].map(([owner,id]) => {
+    const pick = {id, player:room.players.get(owner)?.name ?? ''};
+    if (race.phase === 'lobby' && !isConnected(room, owner, wall)) pick.away = true;
+    return pick;
+  });
   const member = room.players.has(key);
   const own = race.picks.get(key) ?? null;
   const canPick = member && own === null && race.phase === 'lobby' && race.picks.size < marbleRaceCapacity;
@@ -68,12 +93,24 @@ export function marbleSnapshot(room, key, now = performance.now()) {
 
 // Return a status/message only for a rejected command. The existing room
 // membership check has already run at the HTTP boundary.
-export function marbleAction(room, key, action, data, now = performance.now(), random = Math.random) {
+export function marbleAction(room, key, action, data, now = performance.now(), random = Math.random, wall = Date.now()) {
   const race = room.marble;
   if (!race || data?.heat !== race.heat) return [409, 'This heat has changed.'];
-  if (['start','rematch','exit','course'].includes(action) && !controls(room,key)) return [403, 'Only the TV host or captain can do that.'];
+  if (['start','rematch','exit','course','release'].includes(action) && !controls(room,key)) return [403, 'Only the TV host or captain can do that.'];
   observe(race, now); // settle a finished heat before acting on it
+  releaseAbandonedPicks(room, wall); // a pick, a release or a start only ever sees the picks still held
   if (action === 'exit') return;
+  if (action === 'release') {
+    // Free an away player's marble before the start. Retry-safe: a marble that is already free is left alone,
+    // and a marble someone has claimed since belongs to a connected phone, so it is refused, never taken.
+    if (race.phase !== 'lobby') return [409, 'The grid is set once the heat starts.'];
+    const held = [...race.picks].find(([, id]) => id === data.id);
+    if (!held) return;
+    const [owner] = held;
+    if (isConnected(room, owner, wall)) return [409, room.players.get(owner).name + '’s phone is connected or has only just gone. Only an away player’s marble can be freed.'];
+    race.picks.delete(owner);
+    return;
+  }
   if (action === 'rematch') {
     if (race.phase !== 'finished') return [409, 'Finish the current heat before starting another.'];
     room.marble = newMarbleRoom(race.heat + 1, race.courseChoice);

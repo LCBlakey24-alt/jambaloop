@@ -15,7 +15,10 @@
 // public/content-date.js is unchanged. Nothing is phrased as a current state:
 // anything that could change names its year or season, so every record is
 // mayChange: false. Ported record ids start with "r3-".
-
+//
+// Rows whose ids start with "new12-" are new Easy (level 2) estimates written
+// on 12 December 2026 for the thinnest Easy estimate cells, checked the same
+// way against the page each one cites.
 const checked = row => Object.freeze({...row, verifiedOn: '2026-12-12', reviewedOn: '2026-12-12', status: 'verified', mayChange: false});
 
 export const reviewedRound3December12 = Object.freeze({
@@ -31,6 +34,7 @@ export const reviewedRound3December12 = Object.freeze({
     checked({id:"r3-history-battle-of-britain",type:"estimate",difficulty:2,prompt:"In what year was the Battle of Britain fought in the skies over southern England?",answer:1940,unit:"year",min:1900,max:1990,source:"https://en.wikipedia.org/wiki/Battle_of_Britain",evidence:"The Battle of Britain was fought from July to October 1940.",factualScope:"The air campaign of summer and autumn 1940"}),
     checked({id:"r3-history-ancient-to-norman",type:"order",difficulty:2,prompt:"Put these moments in early British history in order, earliest first.",answer:["First stage of Stonehenge is built","Romans invade Britain under Claudius","Vikings raid Lindisfarne","Norman Conquest of England"],source:"https://en.wikipedia.org/wiki/Stonehenge",sources:["https://en.wikipedia.org/wiki/Roman_conquest_of_Britain","https://en.wikipedia.org/wiki/Norman_Conquest","https://en.wikipedia.org/wiki/Lindisfarne"],evidence:"Stonehenge’s first stage dates to about 3000 BC; the Claudian invasion was AD 43, the Lindisfarne raid 793 and the Norman Conquest 1066.",factualScope:"Dates of four events in British history"}),
     checked({id:"r3-history-1600s-to-1800s",type:"order",difficulty:2,prompt:"Put these events from the 1600s to the 1800s in order, earliest first.",answer:["Gunpowder Plot","Great Fire of London","Battle of Trafalgar","Battle of Waterloo"],source:"https://en.wikipedia.org/wiki/Battle_of_Waterloo",sources:["https://en.wikipedia.org/wiki/Gunpowder_Plot","https://en.wikipedia.org/wiki/Great_Fire_of_London","https://en.wikipedia.org/wiki/Battle_of_Trafalgar"],evidence:"The Gunpowder Plot was 1605, the Great Fire 1666, Trafalgar 1805 and Waterloo 1815.",factualScope:"Dates of four events in British history"}),
+    checked({id:"new12-history-tutankhamun-tomb",type:"estimate",difficulty:2,prompt:"In what year was Tutankhamun’s tomb discovered in Egypt’s Valley of the Kings?",answer:1922,unit:"year",min:1850,max:2000,source:"https://en.wikipedia.org/wiki/KV62",evidence:"Excavators led by Howard Carter discovered the tomb in November 1922.",factualScope:"Discovery of tomb KV62"}),
   ]),
   news: Object.freeze([
     checked({id:"r3-news-notre-dame-reopened",type:"estimate",difficulty:2,prompt:"In what year did Notre-Dame Cathedral in Paris reopen after the 2019 fire?",answer:2024,unit:"year",min:2019,max:2035,source:"https://en.wikipedia.org/wiki/Notre-Dame_de_Paris",evidence:"The cathedral reopened on 7 December 2024, five years after the fire of April 2019.",factualScope:"Reopening ceremony"}),
@@ -145,9 +149,12 @@ export const reviewedRound3December12 = Object.freeze({
     checked({id:"r3-geography-equator-brazil",type:"boolean",difficulty:3,prompt:"The Equator passes through Brazil.",answer:true,source:"https://en.wikipedia.org/wiki/Geography_of_Brazil",evidence:"Most of Brazil lies in the tropics, and the equator crosses the mouth of the Amazon in the north.",factualScope:"Countries on the Equator"}),
     checked({id:"r3-geography-iceland-eu-2026",type:"boolean",difficulty:3,prompt:"Iceland was a member of the European Union in 2026.",answer:false,source:"https://european-union.europa.eu/principles-countries-history/eu-countries_en",evidence:"The EU’s official list of its 27 member countries runs straight from Hungary to Ireland; Iceland is not a member.",factualScope:"EU membership in 2026"}),
     checked({id:"r3-geography-wales-bigger-than-scotland",type:"boolean",difficulty:2,prompt:"Wales is larger in area than Scotland.",answer:false,source:"https://en.wikipedia.org/wiki/Scotland",sources:["https://en.wikipedia.org/wiki/Wales"],evidence:"Scotland covers about 80,000 km²; Wales about 21,000 km².",factualScope:"Land area"}),
+    checked({id:"new12-geography-ireland-traditional-counties",type:"estimate",difficulty:2,prompt:"How many traditional counties are there on the island of Ireland?",answer:32,unit:"counties",min:0,max:60,source:"https://en.wikipedia.org/wiki/Counties_of_Ireland",evidence:"The island has 32 traditional counties; 26 are in the Republic of Ireland and six in Northern Ireland.",factualScope:"Traditional counties existing before 1838"}),
   ]),
   animals: Object.freeze([
     checked({id:"r3-animals-bee-wings",type:"estimate",difficulty:2,prompt:"How many wings does a honeybee have?",answer:4,unit:"wings",min:0,max:12,source:"https://en.wikipedia.org/wiki/Western_honey_bee",sources:["https://en.wikipedia.org/wiki/Bee"],evidence:"Honeybees have two pairs of wings, a larger front pair and a smaller back pair.",factualScope:"Adult worker honeybees"}),
+    checked({id:"new12-animals-housefly-wings",type:"estimate",difficulty:2,prompt:"How many wings does a housefly have?",answer:2,unit:"wings",min:0,max:8,source:"https://en.wikipedia.org/wiki/Housefly",sources:["https://en.wikipedia.org/wiki/Fly"],evidence:"Adult houseflies have a single pair of membranous wings; true flies are named Diptera, “two wings”, for it.",factualScope:"Adult housefly"}),
+    checked({id:"new12-animals-hen-egg-days",type:"estimate",difficulty:2,prompt:"About how many days does a fertile chicken egg take to hatch?",answer:21,unit:"days",min:0,max:60,source:"https://en.wikipedia.org/wiki/Chicken",evidence:"Fertile chicken eggs hatch at the end of an incubation period of about 21 days.",factualScope:"Typical incubation period"}),
   ]),
   football: Object.freeze([
     checked({id:"r3-football-goalposts",type:"estimate",difficulty:1,prompt:"How many goalposts stand on a full-size football pitch, counting both goals?",answer:4,unit:"goalposts",min:0,max:12,source:"https://www.theifab.com/laws/latest/the-field-of-play/",evidence:"Each goal has two upright posts joined by a crossbar, and there is a goal at each end.",factualScope:"IFAB Laws of the Game",answerMethod:"derived",derivation:"Two goals × two posts = 4"}),
@@ -156,6 +163,7 @@ export const reviewedRound3December12 = Object.freeze({
   ]),
   nba: Object.freeze([
     checked({id:"r3-nba-teams-per-conference-2025-26",type:"estimate",difficulty:2,prompt:"In the 2025–26 season, how many teams were in each NBA conference?",answer:15,unit:"teams",min:0,max:30,source:"https://en.wikipedia.org/wiki/National_Basketball_Association",sources:["https://en.wikipedia.org/wiki/Eastern_Conference_(NBA)","https://en.wikipedia.org/wiki/Western_Conference_(NBA)"],evidence:"The 30 NBA teams are split into the Eastern and Western Conferences of 15 teams each.",factualScope:"The 2025–26 season"}),
+    checked({id:"new12-nba-teams-per-division-2025-26",type:"estimate",difficulty:2,prompt:"In the 2025–26 season, how many teams were in each NBA division?",answer:5,unit:"teams",min:0,max:15,source:"https://en.wikipedia.org/wiki/Eastern_Conference_(NBA)",sources:["https://en.wikipedia.org/wiki/Western_Conference_(NBA)"],evidence:"Each conference had 15 teams organised into three divisions, so each division held five.",factualScope:"NBA divisions, 2025–26",answerMethod:"derived",derivation:"15 teams ÷ 3 divisions = 5"}),
   ]),
   nhl: Object.freeze([
     checked({id:"r3-nhl-points-for-win",type:"estimate",difficulty:1,prompt:"How many points does an NHL team earn in the standings for a win?",answer:2,unit:"points",min:0,max:8,source:"https://en.wikipedia.org/wiki/National_Hockey_League",evidence:"NHL teams earn two points for any win and one for a loss in overtime or a shootout.",factualScope:"NHL standings"}),
@@ -169,6 +177,7 @@ export const reviewedRound3December12 = Object.freeze({
   ]),
   olympics: Object.freeze([
     checked({id:"r3-olympics-relay-runners",type:"estimate",difficulty:1,prompt:"How many runners make up one team in an Olympic 4 × 100 metres relay?",answer:4,unit:"runners",min:0,max:10,source:"https://en.wikipedia.org/wiki/4_%C3%97_100_metres_relay",evidence:"Four athletes each run 100 metres.",factualScope:"Olympic athletics"}),
+    checked({id:"new12-olympics-team-gb-golds-2024",type:"estimate",difficulty:2,prompt:"How many gold medals did Team GB win at the Paris 2024 Olympic Games?",answer:14,unit:"gold medals",min:0,max:60,source:"https://en.wikipedia.org/wiki/Great_Britain_at_the_2024_Summer_Olympics",evidence:"Great Britain won 65 medals at Paris 2024, 14 of them gold.",factualScope:"Paris 2024 Summer Olympics"}),
   ]),
   disney: Object.freeze([
     checked({id:"r3-disney-frozen-release",type:"estimate",difficulty:1,prompt:"In what year was Disney’s Frozen released?",answer:2013,unit:"year",min:1990,max:2026,source:"https://en.wikipedia.org/wiki/Frozen_(2013_film)",evidence:"Frozen was released in November 2013.",factualScope:"First cinema release"}),
@@ -179,6 +188,14 @@ export const reviewedRound3December12 = Object.freeze({
     checked({id:"r3-heroes-homecoming",type:"estimate",difficulty:2,prompt:"In what year was the film Spider-Man: Homecoming released?",answer:2017,unit:"year",min:1990,max:2026,source:"https://en.wikipedia.org/wiki/Spider-Man:_Homecoming",evidence:"Spider-Man: Homecoming was released in July 2017.",factualScope:"First cinema release"}),
     checked({id:"r3-heroes-raimi-spider-man",type:"estimate",difficulty:2,prompt:"In what year was Sam Raimi’s first Spider-Man film released?",answer:2002,unit:"year",min:1980,max:2020,source:"https://en.wikipedia.org/wiki/Spider-Man_(2002_film)",evidence:"Spider-Man was released in May 2002.",factualScope:"First cinema release"}),
     checked({id:"r3-heroes-wolverine-claws",type:"estimate",difficulty:1,prompt:"How many claws come out of each of Wolverine’s hands?",answer:3,unit:"claws",min:0,max:10,source:"https://en.wikipedia.org/wiki/Wolverine_(character)",evidence:"Wolverine has three retractable claws in each hand.",factualScope:"Marvel comics and films"}),
+  ]),
+  space: Object.freeze([
+    checked({id:"new12-space-sharman-year",type:"estimate",difficulty:2,prompt:"In what year did Helen Sharman become the first British person in space?",answer:1991,unit:"year",min:1950,max:2030,source:"https://en.wikipedia.org/wiki/Helen_Sharman",evidence:"Helen Sharman became the first British person in space in May 1991, flying to the Mir space station.",factualScope:"First British person in space"}),
+    checked({id:"new12-space-peake-launch",type:"estimate",difficulty:2,prompt:"In what year did British astronaut Tim Peake launch to the International Space Station?",answer:2015,unit:"year",min:1980,max:2030,source:"https://en.wikipedia.org/wiki/Tim_Peake",evidence:"Tim Peake was launched to the International Space Station on 15 December 2015 for Expeditions 46 and 47.",factualScope:"Tim Peake’s 2015–16 mission"}),
+  ]),
+  nfl: Object.freeze([
+    checked({id:"new12-nfl-playoff-teams-per-conference-2025",type:"estimate",difficulty:2,prompt:"For the 2025 NFL season, how many teams from each conference qualified for the playoffs?",answer:7,unit:"teams",min:0,max:16,source:"https://en.wikipedia.org/wiki/2025%E2%80%9326_NFL_playoffs",evidence:"Within each conference, the four division winners and the three best other teams qualified: seven teams, seeded 1 to 7.",factualScope:"Playoffs after the 2025 regular season",answerMethod:"derived",derivation:"4 division winners + 3 wild cards = 7"}),
+    checked({id:"new12-nfl-officials-on-field",type:"estimate",difficulty:2,prompt:"How many officials work on the field during a professional American football game such as the NFL?",answer:7,unit:"officials",min:0,max:15,source:"https://en.wikipedia.org/wiki/Official_(American_football)",evidence:"Seven officials operate on the field during professional and most college football games.",factualScope:"Standard professional officiating crew"}),
   ]),
 });
 

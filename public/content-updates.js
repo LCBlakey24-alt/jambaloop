@@ -5,13 +5,15 @@
 const questionModes = ['classic','wheel','board','dice','knockout','showdown','quizrace',
   'potato','catchup','spotlight','gridgambit','soclose','wayoff','moreless','rare'];
 const promptModes = ['punchline','cards','bluff','samepage','topanswers','dontlook','sketch','tracks','debate','brain'];
-const adultModes = ['punchline','cards','bluff','samepage','tracks','debate'];
+const adultModes = ['punchline','cards','bluff','samepage','tracks','debate','dontlook'];
 const selectableFormats = ['classic','wheel','board','dice','knockout','showdown'];
 const dates = modes => Object.freeze(Object.fromEntries(modes.map(mode =>
   [mode, ['tracks','debate'].includes(mode) ? '2026-12-01' : '2026-11-30'])));
 // Spot the Bluff's family prompts gained a 145-prompt batch on 6 December 2026 (docs/POTATO_AND_BLUFF_PACING_2026-12-06.md);
-// its After Hours prompts did not change.
-export const contentUpdates = Object.freeze({family:Object.freeze({...dates([...questionModes,...promptModes]), bluff:'2026-12-06'}), afterHours:dates(adultModes)});
+// its After Hours prompts did not change then. Every After Hours edition gained the 12 December 2026 round, and
+// Don't Look! gained its first After Hours list (docs/AFTER_HOURS_ROUND_2026-12-12.md).
+export const contentUpdates = Object.freeze({family:Object.freeze({...dates([...questionModes,...promptModes]), bluff:'2026-12-06'}),
+  afterHours:Object.freeze(Object.fromEntries(adultModes.map(mode => [mode, '2026-12-12'])))});
 
 export function contentUpdatedOn(state) {
   if (!state || state.quizTitle || state.mode === 'quizrace' && state.raceStyle === 'symbols') return undefined;

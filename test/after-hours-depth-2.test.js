@@ -68,8 +68,10 @@ test('the second depth pack has stable unique IDs, reaches 300 per bank and is w
     assert.equal(entries.length, size, mode + ' pack size');
     assert.ok(live.length >= 300, `${mode} After Hours bank has ${live.length} prompts`);
     for (const {text} of entries) assert.equal(live.filter(item => item === text).length, 1, text);
-    // Appended after every earlier batch, so existing prompts keep their positions.
-    assert.deepEqual(live.slice(-entries.length), entries.map(row => row.text), mode + ' is appended at the end');
+    // Appended after every earlier batch, so existing prompts keep their positions. Later rounds
+    // (12 December 2026) append after this pack, so its fixed position is pinned instead of "the end".
+    const start = {punchline: 292, cards: 279, samepage: 266, bluff: 300}[mode];
+    assert.deepEqual(live.slice(start, start + entries.length), entries.map(row => row.text), mode + ' keeps its appended position');
   }
   assert.equal(pack.depth2CardEntries.length, 38);
   assert.ok(adult.afterHoursCards.length >= 320, 'the reply-card pool grows with the prompt bank');
@@ -214,7 +216,7 @@ test('After Hours Floor Time visits every matchup, new ones included, before rec
   const scenes = adult.afterHoursDebates;
   const newIds = new Set(pack.adultDebateDepth2.map(s => s.id));
   const capacity = pairs(scenes);
-  assert.equal(capacity, 540);
+  assert.equal(capacity, 578, 'includes the 12 December round’s 38 matchups');
   const historyIds = scenes.flatMap(s => s.choices.flatMap((_, left) => s.choices.slice(left + 1)
     .map((__, offset) => questionHistoryId('debate:pair:' + s.id + ':' + left + '-' + (left + 1 + offset)))));
   assert.equal(new Set(historyIds).size, capacity, 'every matchup has its own opaque history ID');

@@ -20,6 +20,8 @@ import { depth2Punchlines, depth2Blanks, depth2Cards, depth2Bluffs,
 import {adultDebateDepth3} from './after-hours-depth-2026-12-01d.js';
 import {replyDepthDecember10AfterHours} from './party-depth-2026-12-10.js';
 import {replyDepth9AfterHours} from './reply-cards-depth-2026-12-09.js';
+import {roundPunchlines, roundBlanks, roundCards, roundBluffs, roundSamePage,
+  adultDebateRound12} from './after-hours-round-2026-12-12.js';
 
 /** Punchline Party: set-ups the room finishes. */
 export const afterHoursPunchlines = Object.freeze([
@@ -130,6 +132,7 @@ export const afterHoursPunchlines = Object.freeze([
   ...adultLifePunchlines,
   ...depthPunchlines,
   ...depth2Punchlines,
+  ...roundPunchlines,
 ]);
 
 /** Fill the Blank: sentences with one gap for an answer card. */
@@ -232,6 +235,7 @@ export const afterHoursBlanks = Object.freeze([
   ...adultLifeBlanks,
   ...depthBlanks,
   ...depth2Blanks,
+  ...roundBlanks,
 ]);
 
 /** Answer cards for Fill the Blank: short noun phrases that fit any gap. */
@@ -287,6 +291,7 @@ export const afterHoursCards = Object.freeze([
   ...depth2Cards,
   ...replyDepth9AfterHours,
   ...replyDepthDecember10AfterHours,
+  ...roundCards,
 ]);
 
 /** Spot the Bluff: everyone answers the prompt except the bluffer, who has to blend in. */
@@ -395,6 +400,7 @@ export const afterHoursBluffs = Object.freeze([
   ...adultLifeBluffs,
   ...depthBluffs,
   ...depth2Bluffs,
+  ...roundBluffs,
 ]);
 
 /** Same Page: everyone tries to write the same answer as everyone else. */
@@ -487,6 +493,7 @@ export const afterHoursSamePage = Object.freeze([
   ...adultLifeSamePage,
   ...depthSamePage,
   ...depth2SamePage,
+  ...roundSamePage,
 ]);
 
 /**
@@ -525,4 +532,5 @@ export const afterHoursDebates = Object.freeze([
   ...adultDebateDepth,
   ...adultDebateDepth2,
   ...adultDebateDepth3,
+  ...adultDebateRound12,
 ]);

@@ -13,6 +13,7 @@ import { randomInt } from 'node:crypto';
 import { connectedPlayers } from './room-presence.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { lookDecks } from './dont-look-words.js';
+import { afterHoursLookDecks, afterHoursActDecks } from './dont-look-after-hours.js';
 
 export const LOOK_SECONDS = Math.max(5, Number(process.env.DONT_LOOK_SECONDS) || 60);
 export const LOOK_MAX_TURNS = 12;
@@ -31,17 +32,22 @@ function shuffle(values) {
   return copy;
 }
 const current = party => party.turns[party.turn];
-const allWords = () => Object.entries(lookDecks).flatMap(([deck, words]) => words.map(word => ({ deck, word })));
+// The adults-only After Hours list replaces the family decks when the host has switched it on;
+// the two are never mixed, and Actions only then draws from the After Hours mimes alone.
+const editionDecks = room => room.afterDark === true ? afterHoursLookDecks : lookDecks;
+const allWords = room => Object.entries(editionDecks(room)).flatMap(([deck, words]) => words.map(word => ({ deck, word })));
 
 function nextWord(room) {
   const party = room.party;
-  const decks = lookRounds[current(party).round].decks;
+  const roundDecks = lookRounds[current(party).round].decks;
+  const decks = roundDecks && room.afterDark === true ? afterHoursActDecks : roundDecks;
   const fits = entry => !decks || decks.includes(entry.deck);
   let at = party.pool.findIndex(fits);
   if (at < 0) {
     // Out of fresh words that suit this round: refill, unseen ones first.
-    const fresh = shuffle(allWords().filter(entry => fits(entry) && !room.seen?.has('look:' + entry.word)));
-    party.pool.push(...(fresh.length ? fresh : shuffle(allWords().filter(fits))));
+    const words = allWords(room);
+    const fresh = shuffle(words.filter(entry => fits(entry) && !room.seen?.has('look:' + entry.word)));
+    party.pool.push(...(fresh.length ? fresh : shuffle(words.filter(fits))));
     at = party.pool.findIndex(fits);
   }
   party.card = party.pool.splice(at, 1)[0];

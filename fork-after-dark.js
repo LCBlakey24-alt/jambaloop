@@ -12,6 +12,7 @@ import {adultLifeForkGood, adultLifeForkBad} from './fork-after-hours-life-2026-
 import {forkDepthAfterHoursGood, forkDepthAfterHoursBad} from './fork-depth-2026-11-30.js';
 import {afterHoursDepth3ForkGood, afterHoursDepth3ForkBad} from './after-hours-depth-2026-12-01d.js';
 import {forkDepth9AfterHoursGood, forkDepth9AfterHoursBad} from './fork-depth-2026-12-09.js';
+import {roundForkGood, roundForkBad} from './after-hours-round-2026-12-12.js';
 
 /** Things nobody wants on their conscience: played to protect your own track. */
 export const afterDarkGood = Object.freeze([
@@ -113,6 +114,7 @@ export const afterDarkGood = Object.freeze([
   ...forkDepthAfterHoursGood,
   ...afterHoursDepth3ForkGood,
   ...forkDepth9AfterHoursGood,
+  ...roundForkGood,
 ]);
 
 /** Things the world would not miss: played to sabotage the other track. */
@@ -215,6 +217,7 @@ export const afterDarkBad = Object.freeze([
   ...forkDepthAfterHoursBad,
   ...afterHoursDepth3ForkBad,
   ...forkDepth9AfterHoursBad,
+  ...roundForkBad,
 ]);
 
 /** Scene-setters for the After Dark deck. */

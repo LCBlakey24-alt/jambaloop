@@ -17,7 +17,7 @@ export const afterHoursLookDecks = Object.freeze(Object.fromEntries(Object.entri
   'Act it out': [
     'Doing the walk of shame', 'Holding back a mate’s hair', 'Sneaking in at 4am',
     'Hiding a hangover in a meeting', 'Carrying the bride to bed', 'Squeezing into control pants',
-    'Weeing behind a hedge', 'Blowing into a breathalyser', 'Dad dancing at a disco',
+    'Weeing behind a hedge', 'Blowing into a breathalyser', 'Doing the dad dance at a disco',
     'Waking up in the bath', 'Opening a bottle with your teeth', 'Downing a pint',
     'Doing a tequila slammer', 'Riding a mechanical bull', 'Climbing out of a bedroom window',
     'Hiding from the bailiffs', 'Crawling to the loo after curry', 'Wafting away a smell',
@@ -26,9 +26,9 @@ export const afterHoursLookDecks = Object.freeze(Object.fromEntries(Object.entri
     'Squeezing a spot in the mirror', 'Picking out a wedgie', 'Doing yoga with a hangover',
     'Hiding a love bite with a scarf', 'Putting on fake tan badly', 'Getting your back waxed',
     'Being seasick on a ferry', 'Faking sleep when the baby cries', 'Eating a kebab in a taxi',
-    'Carrying a passed-out mate home', 'Sniffing yesterday’s socks', 'Scratching an itchy bum in public',
+    'Carrying a passed-out mate home', 'Sniffing yesterday’s socks', 'Scratching your bum in public',
     'Burping the alphabet', 'Fainting at the sight of blood', 'Walking home carrying your heels',
-    'Texting your ex at midnight', 'Hoovering up the evidence', 'Skinny dipping in a cold sea',
+    'Texting your ex at midnight', 'Hoovering up the evidence', 'Going skinny dipping in the sea',
   ],
   'Night out': [
     'Hangover', 'Beer goggles', 'Last orders', 'Kebab shop', 'Lock-in', 'Pub crawl', 'Stag do', 'Hen do',
@@ -51,7 +51,7 @@ export const afterHoursLookDecks = Object.freeze(Object.fromEntries(Object.entri
   'Bodily functions': [
     'Burp', 'Fart', 'Bad breath', 'Body odour', 'Belly button fluff', 'Ingrowing toenail', 'Nose hair', 'Verruca',
     'Cold sore', 'Snoring', 'Sweaty armpits', 'Morning breath', 'Food baby', 'Projectile vomit', 'Heartburn',
-    'Earwax', 'Dandruff', 'Bogey', 'Stretch marks', 'Muffin top', 'Builder’s bum', 'Sweat patch', 'Athlete’s foot',
+    'Earwax', 'Dandruff', 'Bogey', 'Nosebleed', 'Pins and needles', 'Builder’s bum', 'Sweat patch', 'Athlete’s foot',
     'Piles', 'Laxative', 'Hairy back', 'Ear hair', 'Toe cheese',
   ],
   'Office misery': [

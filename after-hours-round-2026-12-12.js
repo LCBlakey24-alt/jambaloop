@@ -101,7 +101,7 @@ export const roundBlankEntries = numbered('ahr-blank', [
   'The cat walked in, looked at ____ and left the room in disgust.',
   // Love, marriage and innuendo.
   'My mother-in-law gave us ____ as a wedding present, with a wink.',
-  'Dad’s idea of “the talk” was twenty minutes on ____.',
+  'My partner’s idea of a romantic gesture is ____.',
   'My dating profile says I enjoy long walks and ____.',
   'The night bus home smelled of sick, chips and ____.',
   'Rumour has it the vicar’s wife was caught behind the marquee with ____.',
@@ -181,7 +181,7 @@ export const roundCardEntries = numbered('ahr-card', [
   'a vasectomy booked as an anniversary present',
   'a nudist beach on a cold day',
   'a man in a mankini at a christening',
-  'an ex who now teaches tantric yoga',
+  'an ex who became a wellness guru',
   'a wedding night spent in A&E',
   'the second wife’s side of the family',
   'a heavy-breathing phone call from the bank',
@@ -191,7 +191,7 @@ export const roundCardEntries = numbered('ahr-card', [
   'a hangover that needs a risk assessment',
   'the last of my dignity',
   'an emotional support ferret',
-  'a pensioner with nothing left to lose',
+  'a nan who has just discovered tequila',
   'a garlic burp in the middle of a job interview',
   'a bin bag full of evidence',
   'a sat nav that keeps taking me to my ex’s house',
@@ -209,7 +209,7 @@ export const roundCardEntries = numbered('ahr-card', [
   'a cardigan worn as a cry for help',
   'a loft conversion built on lies',
   'a pint of something that is definitely not cider',
-  'a grandad who has stopped pretending to hear anyone',
+  'a grandad who now says exactly what he thinks',
   'a colonic irrigation voucher from my mother-in-law',
   'the smell of a stag do minibus on day three',
 ]);
@@ -259,7 +259,6 @@ export const roundSamePageEntries = numbered('ahr-samepage', [
   'Name something people do at a funeral that they really should not.',
   'Name something you would want deleted from your phone before you die.',
   'Name a reason to fake your own death.',
-  // Lies and grown-up misery.
 ]);
 
 /** Spot the Bluff: the hint is the answer shape the bluffer is told (from bluff-hints.js). */
@@ -386,7 +385,7 @@ export const roundForkGoodEntries = numbered('ahr-fg', [
   'the stranger who lent you a charger at three in the morning',
   'the taxi driver who did not charge you for the sick',
   'the bloke who handed in your wallet with the cash still in it',
-  'a hangover cure that actually works',
+  'a stranger with jump leads in a frozen car park',
   'the last clean pair of pants in the house',
   'a funeral director who promises the coffin will not tip',
   'a pharmacist who asked no questions about the cream',
@@ -399,7 +398,7 @@ export const roundForkGoodEntries = numbered('ahr-fg', [
   'a priest who heard your confession and has already forgotten it',
   'the only toilet on the coach that still flushes',
   'a mate who deleted the photos before anyone else saw them',
-  'the nurse who said she has seen far worse than yours',
+  'the nurse who says she has seen far worse rashes',
   'a chip shop owner who knows your order and your shame',
   'the last paracetamol in the house on New Year’s Day',
   'the one bin man who takes the extra bags',
@@ -431,9 +430,9 @@ export const roundForkBadEntries = numbered('ahr-fb', [
   'a cousin contesting the will on his phone during the service',
   'a dentist who wants a chat with both hands in your mouth',
   'an ex who returns your things in a bin bag full of glitter',
-  'Rasputin refusing to leave the after-party',
+  'Mr Hyde gatecrashing the after-party',
   'Henry the Eighth planning wedding number seven',
-  'Vlad the Impaler opening a kebab shop',
+  'Ebenezer Scrooge running the office whip-round',
   'Ivan the Terrible doing the seating plan',
 ]);
 

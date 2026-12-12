@@ -108,7 +108,8 @@ test('a returning room is dealt every new helpful card before any earlier card c
     const room = {mode:'tracks', afterDark:edition.afterDark, game:1, index:0, count:rounds, host:'tv', phase:'lobby',
       players:new Map(keys.map((key, index) => [key, {id:'p' + index, name:'Player ' + index, score:0, wins:0}])),
       lastSeen:new Map(keys.map(key => [key, Date.now()])), liveConnections:new Map(), teams:[{id:0}, {id:1}],
-      forkUsed:{good:new Set(edition.good.slice(0, before)), bad:new Set()}};
+      // Every card outside this pack has been dealt, including cards later packs append after it.
+      forkUsed:{good:new Set(edition.good.filter(card => !added.includes(card))), bad:new Set()}};
     const dealt = [];
     const quiet = () => {};
     try {

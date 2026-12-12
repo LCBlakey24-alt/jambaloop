@@ -78,13 +78,15 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
     const heat = party.practice ? 'UNTIMED PRACTICE' : party.match ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
     if (state.phase === 'potato-break' || (finished && party.match)) {
       const caught = escape(party.holder.name);
-      const seats = party.seats;
+      // A seat that was away when the match started only watched it: never in the standings or named a winner.
+      const seats = party.seats.filter(seat => !seat.watching);
       const minimum = Math.min(...seats.map(seat => seat.catches));
       const leaders = seats.filter(seat => seat.catches === minimum);
-      const own = seats.find(seat => seat.id === state.player?.id);
+      const own = party.seats.find(seat => seat.id === state.player?.id);
+      const watching = own?.watching === true;
       const caption = n => n === 1 ? '1 catch' : `${n} catches`;
       const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
-        own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
+        !watching && own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
         : caught + ' got caught!';
       // With at most five potatoes there are at most six distinct catch totals. A TV cannot open a folded list,
       // so every name is written out up to twelve on one total; only a bigger crowd folds the rest away.
@@ -102,7 +104,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       return `<section class="game-panel party-panel potato-panel potato-match-result">
         <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
         <p class="potato-match-story">${story}</p>
-        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
+        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : watching ? 'You watched this match. You’re in the next game.' : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
         ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
     }
     if (finished) {
@@ -144,6 +146,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
         <button class="button outline" data-action="potato-skip">Skip question</button><p>Answer correctly to pass. Skip or miss and you keep it.</p></div>`
+        : party.seats?.find(seat => seat.id === state.player?.id)?.watching ? '<p>You’re watching this one: you were away when it started. You’re in the next game.</p>'
         : `<p>Watch the TV. Your question appears here when the potato reaches you.</p>`}
     </section>`;
   }

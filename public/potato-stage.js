@@ -22,9 +22,11 @@ const percent = value => value.toFixed(2) + '%';
 
 /**
  * Where a player stands in a potato match: fewest catches is first, and everyone on the same total shares the
- * place. Returns { place, shared, of } for the seat with this id, or undefined if they have no seat.
+ * place. Returns { place, shared, of } for the seat with this id, or undefined if they have no seat. A seat that
+ * is only watching this match (away when it started) has no standing and is not counted against anyone.
  */
 export function potatoStanding(seats, id) {
+  seats = seats?.filter(entry => !entry.watching);
   const seat = seats?.find(entry => entry.id === id);
   if (!seat) return undefined;
   return { place: 1 + seats.filter(other => other.catches < seat.catches).length,
@@ -53,7 +55,7 @@ export function potatoCircleView(party, escape, avatarView) {
   const crowded = seats.length > 20;
   const size = crowded ? 'crowd' : seats.length <= 6 ? 'large' : seats.length <= 12 ? 'medium' : 'small';
   return `<div class="potato-ring" data-seats="${size}" style="--seat-count:${seats.length}">
-    ${seats.map((seat, index) => `<div class="potato-seat${seat.id === party.holder.id ? ' is-holder' : ''}${seat.connected === false ? ' is-away' : ''}" style="--x:${percent(positions[index].x)};--y:${percent(positions[index].y)}">
+    ${seats.map((seat, index) => `<div class="potato-seat${seat.id === party.holder.id ? ' is-holder' : ''}${seat.connected === false ? ' is-away' : ''}${seat.watching ? ' is-watching' : ''}" style="--x:${percent(positions[index].x)};--y:${percent(positions[index].y)}">
       ${!crowded || seat.id === party.holder.id ? avatarView(seat, escape) : ''}<span class="potato-seat-name">${escape(seat.name)}</span>${
         // In a match each seat carries its catches so far, so the standings stay on screen during play.
         party.match && !crowded && seat.catches ? `<b class="potato-seat-catches" aria-label="${seat.catches === 1 ? '1 catch' : seat.catches + ' catches'}">${seat.catches}</b>` : ''}</div>`).join('')}

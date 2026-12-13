@@ -30,7 +30,7 @@ def background():
     canvas = Image.open(ROOT / "public/branding/fire-tv-home.webp").convert("RGBA").resize((1920, 1080), Image.Resampling.LANCZOS)
     cast = ["wizard", "goblin", "lantern", "slime", "brass", "troll", "cloud", "moth", "spore", "golem", "kite", "ghost"]
     rings = [(23, 199, 174), (255, 176, 32), (151, 71, 255), (255, 106, 85)]
-    size, gap = 230, 36
+    size, gap = 220, 26
     cols, rows = 4, 3
     width = cols * size + (cols - 1) * gap
     height = rows * size + (rows - 1) * gap
@@ -39,13 +39,13 @@ def background():
     safe_top, safe_bottom = 125, 955
     stagger = (size + gap) // 4
     left = safe_left + (safe_right - safe_left - width - stagger) // 2
-    top = safe_top + (safe_bottom - safe_top - height) // 2
+    top = safe_top + shadow_pad + (safe_bottom - safe_top - height - 2 * shadow_pad) // 2
     for index, name in enumerate(cast):
         row, col = divmod(index, cols)
         x = left + col * (size + gap) + (stagger if row % 2 else -stagger)
         y = top + row * (size + gap)
-        # Include the eight-pixel ring in the safe-area check, not just the portrait itself.
-        if x - 8 < safe_left or x + size + 8 > safe_right or y - 8 < safe_top or y + size + 8 > safe_bottom:
+        # The shadow canvas extends 20 px beyond the portrait; allow 10 px more for blur.
+        if x - shadow_pad < safe_left or x + size + shadow_pad > safe_right or y - shadow_pad < safe_top or y + size + shadow_pad > safe_bottom:
             raise ValueError(f"Portrait {name} falls outside Amazon's safe area")
         portrait = Image.open(ROOT / f"public/card-table/{name}.webp").convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
         mask = Image.new("L", (size, size), 0)

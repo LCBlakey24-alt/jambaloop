@@ -91,7 +91,7 @@ export function openRoomSafety({api, onChange = () => {}}) {
         const context = reportContext(report) + (report.game !== details.game ? ` · Earlier game; current game: ${details.game}` : '');
         return `<li><strong>${escape(target)}</strong><p class="safety-small" data-report-context>${escape(context)}</p><p>${escape(reasons[report.reason] ?? 'Something else')}</p><div class="safety-actions" data-report-id="${escape(report.id)}">${report.target === 'player' && player?.hasPhoto ? '<button type="button" class="safety-button" data-safety-action="remove-photo">Remove current photo</button>' : ''}${report.target === 'player' && player ? '<button type="button" class="safety-button" data-safety-action="remove-player">Remove player and reset</button>' : ''}<button type="button" class="safety-button" data-safety-action="clear-game">Clear current game</button><button type="button" class="safety-button" data-safety-action="dismiss">Dismiss report</button></div></li>`;
       }).join('')}</ul>` : '<p>No open reports in this room.</p>'}<p class="safety-small">Clearing the current game or removing a player ends the game now running and clears the current Game Night’s scores, lineup and recap. Everyone else returns to a family lobby.</p></section>` : ''}
-      <p class="safety-error" role="alert"></p><nav class="safety-links" aria-label="Help and privacy"><a href="/support.html">Help and support</a><a href="/privacy.html">Privacy</a></nav>`;
+      <p class="safety-error" role="alert"></p><nav class="safety-links" aria-label="Help and privacy"><a href="/support.html">Help and support</a><a href="/privacy.html">Privacy</a><a href="/terms">Terms</a></nav>`;
   }
 
   function showError(error) {

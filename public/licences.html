@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e1c">
+  <meta name="description" content="Credits and licences for the open-source software, typefaces, models, sounds and voices used in Jambaloop.">
+  <title>Credits and licences · Jambaloop</title>
+  <link rel="icon" href="/app-icons/icon-192.png">
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/service-pages.css">
+  <script type="module" src="/service-pages.js"></script>
+</head>
+<body>
+  <a class="skip-link service-button" href="#main">Skip to the credits</a>
+  <header class="service-header">
+    <div class="service-wrap service-header-inner">
+      <a class="service-brand" href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="900" height="161"></a>
+      <nav class="service-nav" aria-label="Main navigation">
+        <a href="/">Back to games</a>
+        <a href="/support">Help</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/licences" aria-current="page">Licences</a>
+      </nav>
+    </div>
+  </header>
+  <main class="service-wrap" id="main">
+    <div class="service-hero">
+      <p class="service-kicker">Rookie Quest · Jambaloop</p>
+      <h1>Credits and licences.</h1>
+      <p class="service-lead">Jambaloop’s games, questions, artwork, films and voices were made for Jambaloop. It also stands on the generous work of others. Here is everything we use that someone else made, and the licence that lets us use it.</p>
+      <p class="service-date">Credits · Updated 13 December 2026</p>
+      <p class="service-note" data-tv-reading-hint hidden>Select a section, then use Up and Down to read. Press Right to choose its controls, or Left to return to the sections.</p>
+    </div>
+    <div class="service-layout">
+      <nav class="service-toc" aria-label="Credits sections">
+        <h2>On this page</h2>
+        <ol>
+          <li><a href="#our-work">1. Made for Jambaloop</a></li>
+          <li><a href="#software">2. Software</a></li>
+          <li><a href="#fonts">3. Typefaces</a></li>
+          <li><a href="#models-sounds">4. Models, icons and sounds</a></li>
+          <li><a href="#voices-music">5. Voices and music</a></li>
+          <li><a href="#licence-texts">6. Licence texts</a></li>
+        </ol>
+      </nav>
+      <div class="service-content">
+        <section class="service-section" id="our-work" aria-labelledby="ours-title">
+          <span class="section-number">01 / ORIGINAL WORK</span>
+          <h2 id="ours-title">Made for Jambaloop</h2>
+          <p>The games and their rules, the questions and prompts, the characters, the illustrations, the how-to-play films and the scripts for every recorded line are original work made for Jambaloop by Rookie Quest Games. Some illustrations were made with the help of AI image tools, starting from Jambaloop’s own artwork. None of it copies another game show’s or publisher’s branded material.</p>
+          <p>Facts in the quizzes come from public sources, which are recorded alongside each question in the project’s records.</p>
+        </section>
+
+        <section class="service-section" id="software" aria-labelledby="software-title">
+          <span class="section-number">02 / OPEN-SOURCE SOFTWARE</span>
+          <h2 id="software-title">Software</h2>
+          <p>Jambaloop is built on these open-source packages. Thank you to everyone who maintains them.</p>
+          <dl class="service-detail-list">
+            <div data-dependency="express"><dt>Express 5.3.0</dt><dd>Runs the game server. MIT License. Copyright TJ Holowaychuk, Douglas Christopher Wilson and contributors.</dd></div>
+            <div data-dependency="three"><dt>three.js 0.187.0</dt><dd>Draws the 3D boards, race tracks and marbles on the TV, including the model-loading modules in <code>/three-addons/</code>. MIT License. Copyright the three.js authors. <a href="/three-addons/LICENSE-three-MIT.txt">Licence text</a>.</dd></div>
+            <div data-dependency="qrcode"><dt>node-qrcode (qrcode) 1.5.4</dt><dd>Makes each room’s QR code. MIT License. Copyright Ryan Day.</dd></div>
+            <div data-dependency="lucide-static"><dt>Lucide icons (lucide-static) 1.77.0</dt><dd>Interface icons. ISC License, copyright Lucide Icons and Contributors; some icons are derived from Feather, MIT License, copyright Cole Bemis. The ISC notice is reproduced below.</dd></div>
+            <div><dt>jsQR 1.4.0</dt><dd>Reads a room’s QR code with the phone camera on browsers without a built-in reader. Apache License 2.0. <a href="/qr/LICENSE-jsQR-Apache-2.0.txt">Licence text</a>.</dd></div>
+          </dl>
+          <h3 style="margin-top:26px">Packages these depend on</h3>
+          <p>The game server also uses 92 smaller packages that come with the ones above. Each is used under its own licence:</p>
+          <dl class="service-detail-list">
+              <div><dt>MIT (80)</dt><dd class="service-package-list"><code data-package="accepts">accepts</code> <code data-package="ansi-regex">ansi-regex</code> <code data-package="ansi-styles">ansi-styles</code> <code data-package="body-parser">body-parser</code> <code data-package="bytes">bytes</code> <code data-package="call-bind-apply-helpers">call-bind-apply-helpers</code> <code data-package="call-bound">call-bound</code> <code data-package="camelcase">camelcase</code> <code data-package="color-convert">color-convert</code> <code data-package="color-name">color-name</code> <code data-package="content-disposition">content-disposition</code> <code data-package="content-type">content-type</code> <code data-package="cookie">cookie</code> <code data-package="cookie-signature">cookie-signature</code> <code data-package="debug">debug</code> <code data-package="decamelize">decamelize</code> <code data-package="depd">depd</code> <code data-package="dijkstrajs">dijkstrajs</code> <code data-package="dunder-proto">dunder-proto</code> <code data-package="ee-first">ee-first</code> <code data-package="emoji-regex">emoji-regex</code> <code data-package="encodeurl">encodeurl</code> <code data-package="es-define-property">es-define-property</code> <code data-package="es-errors">es-errors</code> <code data-package="es-object-atoms">es-object-atoms</code> <code data-package="escape-html">escape-html</code> <code data-package="etag">etag</code> <code data-package="finalhandler">finalhandler</code> <code data-package="find-up">find-up</code> <code data-package="forwarded">forwarded</code> <code data-package="fresh">fresh</code> <code data-package="function-bind">function-bind</code> <code data-package="get-intrinsic">get-intrinsic</code> <code data-package="get-proto">get-proto</code> <code data-package="gopd">gopd</code> <code data-package="has-symbols">has-symbols</code> <code data-package="hasown">hasown</code> <code data-package="http-errors">http-errors</code> <code data-package="iconv-lite">iconv-lite</code> <code data-package="ipaddr.js">ipaddr.js</code> <code data-package="is-fullwidth-code-point">is-fullwidth-code-point</code> <code data-package="is-promise">is-promise</code> <code data-package="locate-path">locate-path</code> <code data-package="math-intrinsics">math-intrinsics</code> <code data-package="media-typer">media-typer</code> <code data-package="merge-descriptors">merge-descriptors</code> <code data-package="mime-db">mime-db</code> <code data-package="mime-types">mime-types</code> <code data-package="ms">ms</code> <code data-package="negotiator">negotiator</code> <code data-package="object-inspect">object-inspect</code> <code data-package="on-finished">on-finished</code> <code data-package="p-limit">p-limit</code> <code data-package="p-locate">p-locate</code> <code data-package="p-try">p-try</code> <code data-package="parseurl">parseurl</code> <code data-package="path-exists">path-exists</code> <code data-package="path-to-regexp">path-to-regexp</code> <code data-package="pngjs">pngjs</code> <code data-package="proxy-addr">proxy-addr</code> <code data-package="range-parser">range-parser</code> <code data-package="raw-body">raw-body</code> <code data-package="require-directory">require-directory</code> <code data-package="router">router</code> <code data-package="safer-buffer">safer-buffer</code> <code data-package="send">send</code> <code data-package="serve-static">serve-static</code> <code data-package="side-channel">side-channel</code> <code data-package="side-channel-list">side-channel-list</code> <code data-package="side-channel-map">side-channel-map</code> <code data-package="side-channel-weakmap">side-channel-weakmap</code> <code data-package="statuses">statuses</code> <code data-package="string-width">string-width</code> <code data-package="strip-ansi">strip-ansi</code> <code data-package="toidentifier">toidentifier</code> <code data-package="type-is">type-is</code> <code data-package="unpipe">unpipe</code> <code data-package="vary">vary</code> <code data-package="wrap-ansi">wrap-ansi</code> <code data-package="yargs">yargs</code></dd></div>
+              <div><dt>ISC (11)</dt><dd class="service-package-list"><code data-package="cliui">cliui</code> <code data-package="get-caller-file">get-caller-file</code> <code data-package="inherits">inherits</code> <code data-package="once">once</code> <code data-package="require-main-filename">require-main-filename</code> <code data-package="set-blocking">set-blocking</code> <code data-package="setprototypeof">setprototypeof</code> <code data-package="which-module">which-module</code> <code data-package="wrappy">wrappy</code> <code data-package="y18n">y18n</code> <code data-package="yargs-parser">yargs-parser</code></dd></div>
+              <div><dt>BSD-3-Clause (1)</dt><dd class="service-package-list"><code data-package="qs">qs</code></dd></div>
+          </dl>
+        </section>
+
+        <section class="service-section" id="fonts" aria-labelledby="fonts-title">
+          <span class="section-number">03 / LETTERING</span>
+          <h2 id="fonts-title">Typefaces</h2>
+          <p>Every typeface is served with the game, not loaded from another company, and is used under the SIL Open Font License 1.1. Each licence file below includes the typeface’s copyright notice and any reserved font names.</p>
+          <ul class="service-font-list">
+            <li data-font-licence="anton-OFL.txt">Anton · <a href="/fonts/anton-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="archivoblack-OFL.txt">Archivo Black · <a href="/fonts/archivoblack-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="baloo2-OFL.txt">Baloo 2 · <a href="/fonts/baloo2-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="bangers-OFL.txt">Bangers · <a href="/fonts/bangers-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="barlowcondensed-OFL.txt">Barlow Condensed · <a href="/fonts/barlowcondensed-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="bricolagegrotesque-OFL.txt">Bricolage Grotesque · <a href="/fonts/bricolagegrotesque-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="bungee-OFL.txt">Bungee · <a href="/fonts/bungee-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="caveat-OFL.txt">Caveat · <a href="/fonts/caveat-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="chakrapetch-OFL.txt">Chakra Petch · <a href="/fonts/chakrapetch-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="cinzel-OFL.txt">Cinzel · <a href="/fonts/cinzel-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="cormorantgaramond-OFL.txt">Cormorant Garamond · <a href="/fonts/cormorantgaramond-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="courierprime-OFL.txt">Courier Prime · <a href="/fonts/courierprime-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="dmsans-OFL.txt">DM Sans · <a href="/fonts/dmsans-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="dmserifdisplay-OFL.txt">DM Serif Display · <a href="/fonts/dmserifdisplay-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="fraunces-OFL.txt">Fraunces · <a href="/fonts/fraunces-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="fredoka-OFL.txt">Fredoka · <a href="/fonts/fredoka-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="grandstander-OFL.txt">Grandstander · <a href="/fonts/grandstander-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="ibmplexmono-OFL.txt">IBM Plex Mono · <a href="/fonts/ibmplexmono-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="lilitaone-OFL.txt">Lilita One · <a href="/fonts/lilitaone-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="limelight-OFL.txt">Limelight · <a href="/fonts/limelight-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="marcellussc-OFL.txt">Marcellus SC · <a href="/fonts/marcellussc-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="orbitron-OFL.txt">Orbitron · <a href="/fonts/orbitron-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="outfit-OFL.txt">Outfit · <a href="/fonts/outfit-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="paytoneone-OFL.txt">Paytone One · <a href="/fonts/paytoneone-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="rethinksans-OFL.txt">Rethink Sans · <a href="/fonts/rethinksans-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="righteous-OFL.txt">Righteous · <a href="/fonts/righteous-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="russoone-OFL.txt">Russo One · <a href="/fonts/russoone-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="sora-OFL.txt">Sora · <a href="/fonts/sora-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="spacegrotesk-OFL.txt">Space Grotesk · <a href="/fonts/spacegrotesk-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="titanone-OFL.txt">Titan One · <a href="/fonts/titanone-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="unbounded-OFL.txt">Unbounded · <a href="/fonts/unbounded-OFL.txt">licence and copyright</a></li>
+            <li data-font-licence="youngserif-OFL.txt">Young Serif · <a href="/fonts/youngserif-OFL.txt">licence and copyright</a></li>
+          </ul>
+        </section>
+
+        <section class="service-section" id="models-sounds" aria-labelledby="models-title">
+          <span class="section-number">04 / KENNEY</span>
+          <h2 id="models-title">Models, icons and sounds</h2>
+          <p>These packs are by Kenney (kenney.nl) and are released under Creative Commons Zero (CC0), which places them in the public domain. Credit is not required, but we are happy to give it.</p>
+          <dl class="service-detail-list">
+            <div><dt>Marble Kit 2.0</dt><dd>The Marble Race track pieces, fixtures and marbles. <a href="/marble-preview/assets/License.txt">Licence notice</a>.</dd></div>
+            <div><dt>Car Kit and Racing Kit 2.0</dt><dd>The karts and trackside buildings in Quiz Race. <a href="/models/cars/LICENCE-CC0.txt">Car Kit licence</a> · <a href="/models/racing/LICENCE-CC0.txt">Racing Kit licence</a>.</dd></div>
+            <div><dt>Graveyard Kit 5.0 and Train Kit</dt><dd>Props rendered into pictures for the Bloodmoon and Fork in the Tracks guides. <a href="/models/sprites/LICENCE-graveyard-kit-CC0.txt">Graveyard Kit licence</a> · <a href="/models/sprites/LICENCE-train-kit-CC0.txt">Train Kit licence</a>.</dd></div>
+            <div><dt>Board Game Icons</dt><dd>Game icons, recoloured to suit each game. <a href="/icons/kenney/LICENCE-CC0.txt">Licence</a>.</dd></div>
+            <div><dt>UI Pack 2.0 and Boardgame Pack</dt><dd>Interface clicks, dice rolls and card sounds on the TV. <a href="/audio/licences/kenney-ui-pack-CC0.txt">UI Pack licence</a> · <a href="/audio/licences/kenney-boardgame-pack-CC0.txt">Boardgame Pack licence</a>.</dd></div>
+          </dl>
+        </section>
+
+        <section class="service-section" id="voices-music" aria-labelledby="voices-title">
+          <span class="section-number">05 / SOUND</span>
+          <h2 id="voices-title">Voices and music</h2>
+          <p>Jambaloop’s presenters, narrators, game themes and most game sound effects were generated with ElevenLabs voice, music and sound-effect tools on a paid ElevenLabs plan, whose terms allow commercial use of what is generated. Every script and prompt is original: none names a real song, artist or show, and no recording imitates a real person.</p>
+          <p>The characters, such as Max, Poppy and Count Vesper, are Jambaloop’s own. Their voices come from the ElevenLabs voice library. Everything is recorded in advance and played from Jambaloop’s own files; nothing you type or say is sent to ElevenLabs.</p>
+          <p>Some guides and fallbacks use your own device’s built-in speech voice instead, which belongs to your device’s maker.</p>
+        </section>
+
+        <section class="service-section" id="licence-texts" aria-labelledby="texts-title">
+          <span class="section-number">06 / THE SMALL PRINT</span>
+          <h2 id="texts-title">Licence texts</h2>
+          <h3>MIT License (Express, three.js, node-qrcode and the MIT packages listed above)</h3>
+          <p class="service-licence-text">Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+          <h3>ISC License (Lucide and the ISC packages listed above)</h3>
+          <p class="service-licence-text">Copyright (c) Lucide Icons and Contributors. Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies. THE SOFTWARE IS PROVIDED “AS IS” AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.</p>
+          <h3>BSD 3-Clause License (qs)</h3>
+          <p class="service-licence-text">Copyright (c) 2014, Nathan LaFreniere and other contributors. All rights reserved. Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met: 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer. 2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution. 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</p>
+          <p>Full licence files for typefaces, jsQR, three.js and the Kenney packs are linked in the sections above. Each open-source package’s own licence file, with its copyright notice, is included in its published package.</p>
+          <div class="service-actions"><a class="service-button" href="/terms">Terms of use</a><a class="service-button" href="/privacy">Privacy notice</a><a class="service-button" href="/">Back to games</a></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="service-footer"><div class="service-wrap service-footer-inner"><span>Rookie Quest presents Jambaloop</span><nav aria-label="Footer navigation"><a href="/">Games</a><a href="/support">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="#main">Back to top</a></nav></div></footer>
+</body>
+</html>

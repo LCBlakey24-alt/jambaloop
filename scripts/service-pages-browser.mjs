@@ -8,11 +8,11 @@ const root=fileURLToPath(new URL('../public/', import.meta.url));
 const screenshots=fileURLToPath(new URL('../browser-screenshots/', import.meta.url));
 await mkdir(screenshots, {recursive:true});
 let info={supportEmail:'support@example.test',privacyContactEmail:'privacy@example.test',operatorName:'Test operator',roomIdleMinutes:240,recoveryEnabled:true};
-const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2'};
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.txt':'text/plain'};
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/api/public-info'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(info));return;}
- const route={'/privacy':'/privacy.html','/support':'/support.html','/':'/index.html'}[url.pathname]||url.pathname;
+ const route={'/privacy':'/privacy.html','/support':'/support.html','/terms':'/terms.html','/licences':'/licences.html','/':'/index.html'}[url.pathname]||url.pathname;
  try{const body=await readFile(path.join(root,route));res.setHeader('Content-Type',mime[path.extname(route)]||'application/octet-stream');res.end(body);}catch{res.statusCode=404;res.end('Not found');}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -23,10 +23,14 @@ try {
  for(const [width,height,tv] of [[320,640,false],[390,844,false],[1280,720,true],[1920,1080,true]]) {
   const context=await browser.newContext({viewport:{width,height},...(tv?{userAgent:'Mozilla/5.0 (Linux; Android 9; AFT) JambaloopTV/1.4'}:{})});
   const page=await context.newPage();page.on('pageerror',error=>problems.push(error.message));
-  for(const route of ['/privacy','/support']) {
+  // Terms and licences (13 December 2026) share the same reading layout; licences has no contact block.
+  for(const route of ['/privacy','/terms','/licences','/support']) {
    await page.goto(base+route,{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
-   assert.equal(await page.locator('[data-contact-address]').first().textContent(),route==='/privacy'?'privacy@example.test':'support@example.test');
-   assert.equal(await page.locator('[data-contact-email]').first().isVisible(),!tv);
+   if(route!=='/licences'){
+    assert.equal(await page.locator('[data-contact-address]').first().textContent(),route==='/privacy'?'privacy@example.test':'support@example.test');
+    assert.equal(await page.locator('[data-contact-email]').first().isVisible(),!tv);
+   }
+   for(const other of ['/privacy','/terms','/licences'].filter(item=>item!==route))assert.ok(await page.locator(`.service-nav a[href="${other}"]`).isVisible(),`${route} header reaches ${other}`);
    const layout=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
    assert.ok(layout.scroll<=layout.width+1,`${width} ${route} horizontal overflow ${JSON.stringify(layout)}`);
    if(width===390||width===1280)await page.screenshot({path:path.join(screenshots,`service-${route.slice(1)}-${width}.png`),fullPage:width===390});
@@ -67,6 +71,19 @@ try {
    });
    assert.equal(rapidFocus.beforeFrame,'SUMMARY','A rapid remote press enters the section controls');
    assert.equal(rapidFocus.afterFrame,'SUMMARY','A pending section focus cannot override the next remote action');
+   // The licences page is the longest: the remote can open a section, read down it and reach its links.
+   await page.goto(base+'/licences',{waitUntil:'networkidle'});
+   await page.locator('.service-toc a[href="#fonts"]').focus();
+   await page.keyboard.press('Enter');
+   await page.waitForFunction(()=>document.activeElement.id==='fonts');
+   await page.keyboard.press('ArrowRight');
+   assert.match(await page.evaluate(()=>document.activeElement.getAttribute('href')||''),/^\/fonts\/.+-OFL\.txt$/,'Remote reaches a typeface licence link');
+   await page.goto(base+'/terms',{waitUntil:'networkidle'});
+   await page.locator('.service-toc a[href="#hosts"]').focus();
+   await page.keyboard.press('Enter');
+   await page.waitForFunction(()=>document.activeElement.id==='hosts');
+   await page.keyboard.press('ArrowLeft');
+   assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'#hosts','Remote returns to the terms sections');
   }
   await context.close();
  }
@@ -91,5 +108,5 @@ try {
  await page.locator('[data-forget-start]').click();await page.locator('[data-forget-accept]').click();
  assert.match(await page.locator('[data-forget-status]').textContent(),/did not allow/);
  assert.deepEqual(problems,[]);
- console.log('PASS: 8 responsive phone/TV renders; native contact fallback; remote reading/navigation; confirmed/cancelled scoped room clearing; blocked-storage fallback; no JS errors.');
+ console.log('PASS: 16 responsive phone/TV renders (privacy, help, terms, licences); native contact fallback; remote reading/navigation; confirmed/cancelled scoped room clearing; blocked-storage fallback; no JS errors.');
 } finally {await browser.close();server.close();}

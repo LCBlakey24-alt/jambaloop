@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildQuestionTargetInventory, QUESTION_TARGET, LEVEL_TARGET, LEVELS, FORMATS } from '../scripts/question-target-inventory.mjs';
+
+test('question target inventory covers the 26 standard topics, excluding Mixed Bag', () => {
+  const report = buildQuestionTargetInventory();
+  assert.equal(report.rules.targetTopics, 26);
+  assert.equal(report.rules.everydayTopics, 18);
+  assert.equal(report.rules.specialistTopics, 8);
+  assert.equal(report.topics.some(topic => topic.id === 'mixed'), false);
+  assert.equal(report.rules.targetPerTopic, QUESTION_TARGET);
+  assert.equal(report.rules.targetPerLevel, LEVEL_TARGET);
+});
+
+test('four formats share one distinct-fact topic total and expose all six levels', () => {
+  const report = buildQuestionTargetInventory();
+  for (const topic of report.topics) {
+    assert.deepEqual(Object.keys(topic.byLevel).map(Number), LEVELS);
+    assert.deepEqual(Object.keys(topic.byFormat), FORMATS);
+    assert.equal(topic.total, Object.values(topic.byLevel).reduce((sum, count) => sum + count, 0) + topic.ungraded);
+  }
+});
+
+test('family and challenge editions are reported separately from standard target totals', () => {
+  const report = buildQuestionTargetInventory();
+  assert.ok(report.separateEditions);
+  assert.equal(report.rules.familyAndChallengeAreSeparateEditions, true);
+});
+
+test('grade audit is surfaced rather than silently treating invalid levels as ready', () => {
+  const report = buildQuestionTargetInventory();
+  assert.ok(Array.isArray(report.gradeAuditErrors));
+  assert.equal(report.summary.topicsFullyReady <= report.rules.targetTopics, true);
+});

@@ -4,7 +4,9 @@
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, asset or audio exists for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Offer, Over the Edge, Slam Deck. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
+**Update 13 December 2026: stage 1 (Classic, 3D alley) built on branch `claude/strike-night`; not merged, not deployed, not playtested.** See [the build record](STRIKE_NIGHT_BUILD_2026-12-13.md) for what was built, the decisions taken and the known limits. Pin Storm, Last Pin Standing, Final Pin and Teams (stage 2) are not built. The text below is the original brief.
+
+~~**Brief for owner approval. Not approved for build. Not built.**~~ (Superseded by the update above.) At the time of writing, no engine, view, tile, `released-games.js` entry, asset or audio existed for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Offer, Over the Edge, Slam Deck. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
 
 **Order note.** The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md#new-game-ideas-ranked-by-what-they-add) ranked Edge Slide (2) above Party Bowling (4), and the 30 November roadmap proposed Edge Slide first because pucks are a smaller physics problem. The owner has now chosen bowling first. The owner's update asks for a full 3D alley and two extra modes, so this is now a **Large** build; it can still teach what Edge Slide would need later.
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {questionHistoryId, validQuestionHistoryId, readQuestionHistory, rememberQuestion} from '../public/question-history.js';
+import {questionHistoryId, validQuestionHistoryId, readQuestionHistory, rememberQuestion, clearQuestionHistory} from '../public/question-history.js';
 import {makeQuestions} from '../questions.js';
 import {verifiedChoiceQuestions, questionAudit} from '../verified-questions.js';
 
@@ -61,4 +61,32 @@ test('successive room updates for the same question only write history once', ()
     if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
     else delete globalThis.localStorage;
   }
+});
+
+test('question history can be cleared without affecting other browser storage',()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  let value,writes=0,removals=0;
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:()=>value,
+    setItem:(_key,next)=>{value=next;writes++;},
+    removeItem:()=>{value=null;removals++;},
+  }});
+  try {
+    const id=questionHistoryId('A remembered question');
+    rememberQuestion(id);
+    assert.deepEqual(readQuestionHistory(),[id]);
+    assert.equal(clearQuestionHistory(),true);
+    assert.deepEqual(readQuestionHistory(),[]);
+    assert.equal(removals,1);
+    assert.equal(writes,1);
+  } finally {
+    if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;
+  }
+});
+
+test('history clear reports unavailable storage without throwing',()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem(){throw Error('disabled');},setItem(){throw Error('disabled');},removeItem(){throw Error('disabled');}}});
+  try { assert.equal(clearQuestionHistory(),false); }
+  finally { if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage; }
 });

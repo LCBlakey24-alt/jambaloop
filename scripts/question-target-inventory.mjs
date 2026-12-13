@@ -7,6 +7,7 @@ import { categories } from '../public/game-config.js';
 import { formatRowsForAudit, choiceRowsForAudit, questionLevelAudit } from '../questions.js';
 import { triviaFactId } from '../related-trivia-facts.js';
 import { gridQuestionCatalogue } from '../grid-gambit-bank.js';
+import { boardExpert } from '../board-questions.js';
 import { pathToFileURL } from 'node:url';
 
 export const QUESTION_TARGET = 300;
@@ -29,18 +30,19 @@ function makeTopicRows() {
       source: 'shared-bank',
     });
   }
-  // Board-expert questions are served by Board Race and are not part of the
-  // shared selector's formatRowsForAudit() output. Include them as choice rows.
-  for (const entry of choiceRowsForAudit()) {
-    if (entry.from !== 'board-expert') continue;
-    rows.push({
-      category: entry.category,
-      format: 'choice',
-      level: Number.isInteger(entry.level) ? entry.level : null,
-      prompt: entry.row[0],
-      factId: triviaFactId(entry.row[0]),
-      source: 'board-expert',
-    });
+  // Board Expert can serve all four formats in Board Race. Include every
+  // authored format, not just the multiple-choice rows exposed by the audit helper.
+  for (const [category, formats] of Object.entries(boardExpert)) {
+    for (const [format, row] of Object.entries(formats)) {
+      rows.push({
+        category,
+        format,
+        level: 6,
+        prompt: row[0],
+        factId: triviaFactId(row[0]),
+        source: 'board-expert',
+      });
+    }
   }
   // Grid Gambit has a dedicated six-level catalogue. Count any genuinely new
   // facts it contributes to the standard topic pool, but deduplicate those

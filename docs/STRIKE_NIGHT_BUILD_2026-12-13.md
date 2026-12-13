@@ -84,7 +84,7 @@ All original: the "Starlight Lanes" identity (plum night `#140a24`/`#22123a`, ta
 | --- | --- |
 | Rules approval | Owner approved stage 1 on 13 December 2026 |
 | Engine and privacy tests | Written and passing on this branch |
-| UI and browser test | Written and passing locally on this branch |
+| UI and browser test | `scripts/strike-night-browser.mjs` passing locally; full `npm test` 1,811/1,811 (main: 1,774); existing browser suites re-run locally and passing (tv-all-modes, launcher, show-title-layout, film-library, film-picture, site-guide, tv-browse-legibility, lobby-picker, tv-home-remote, fire-tv, lazy-views, game-guide, carousel-info, phone-shell, game-night, card-table, bank, stuck-rooms, phone-captain, host-lobby-fit, screen-transitions). Not yet run in GitHub CI |
 | Reviewed PR | None yet (branch committed locally, not pushed) |
 | Deployed | No |
 | Real-group playtest | No |

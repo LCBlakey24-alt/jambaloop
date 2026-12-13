@@ -5,7 +5,8 @@
 // standard topic target. Mixed Bag is a derived draw, not a separate topic.
 import { categories } from '../public/game-config.js';
 import { formatRowsForAudit, choiceRowsForAudit, questionLevelAudit } from '../questions.js';
-import { triviaFactId } from '../public/question-history.js';
+import { triviaFactId } from '../related-trivia-facts.js';
+import { gridQuestionCatalogue } from '../grid-gambit-bank.js';
 import { pathToFileURL } from 'node:url';
 
 export const QUESTION_TARGET = 300;
@@ -39,6 +40,24 @@ function makeTopicRows() {
       prompt: entry.row[0],
       factId: triviaFactId(entry.row[0]),
       source: 'board-expert',
+    });
+  }
+  // Grid Gambit has a dedicated six-level catalogue. Count any genuinely new
+  // facts it contributes to the standard topic pool, but deduplicate those
+  // already present in the shared quiz bank or Board Expert.
+  const known = new Set(rows.map(row => `${row.category}:${row.factId}`));
+  for (const entry of gridQuestionCatalogue) {
+    const factId = triviaFactId(entry.prompt);
+    const key = `${entry.category}:${factId}`;
+    if (known.has(key)) continue;
+    known.add(key);
+    rows.push({
+      category: entry.category,
+      format: 'choice',
+      level: Number.isInteger(entry.difficulty) ? entry.difficulty : null,
+      prompt: entry.prompt,
+      factId,
+      source: 'grid-gambit',
     });
   }
   return rows;

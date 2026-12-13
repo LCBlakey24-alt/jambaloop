@@ -37,3 +37,13 @@ export function rememberQuestion(id) {
     localStorage.setItem(storageKey, JSON.stringify(old.slice(-questionHistoryLimit)));
   } catch { /* Privacy modes can disable local storage; the live game still works. */ }
 }
+
+/** Clear this browser's replay history without affecting other devices or rooms. */
+export function clearQuestionHistory() {
+  try {
+    localStorage.removeItem(storageKey);
+    return true;
+  } catch {
+    return false;
+  }
+}

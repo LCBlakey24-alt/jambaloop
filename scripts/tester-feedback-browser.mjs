@@ -175,14 +175,27 @@ try {
       const element = document.activeElement;
       return { inDialog: Boolean(element?.closest('dialog.tester-feedback-dialog')), name: element?.name || element?.textContent.trim() };
     });
-    // The arrows move only between the form's controls, and reach the choices, both text boxes and Send.
+    // The arrows move only between the form's controls and reach the choices, both text boxes and Send. Each route
+    // is checked by pressing until the target is reached (within a few presses), so small font differences between
+    // browsers don't change the result.
     const seen = new Set();
-    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowLeft']) {
-      await press(key);
-      const now = await where();
-      assert.ok(now.inDialog, 'the remote stays in the form after ' + key);
-      seen.add(now.name);
-    }
+    const pressUntil = async (key, name, most = 6) => {
+      for (let i = 0; i < most; i += 1) {
+        await press(key);
+        const now = await where();
+        assert.ok(now.inDialog, 'the remote stays in the form after ' + key);
+        seen.add(now.name);
+        if ([].concat(name).includes(now.name)) return now.name;
+      }
+      assert.fail(`${key} reaches ${name} within ${most} presses: ${[...seen]}`);
+    };
+    // The buttons row: Down lands on Send or Cancel depending on exact layout; either way Left/Right reach both.
+    if (await pressUntil('ArrowDown', ['Send report', 'Cancel'], 8) === 'Cancel') await pressUntil('ArrowLeft', 'Send report', 1);
+    await pressUntil('ArrowUp', 'device');
+    if (await pressUntil('ArrowDown', ['Send report', 'Cancel'], 8) === 'Send report') await pressUntil('ArrowRight', 'Cancel', 1);
+    await pressUntil('ArrowRight', 'whatHappened', 1); // straight across from Cancel to the text boxes
+    await pressUntil('ArrowUp', 'didWhat', 2);
+    await pressUntil('ArrowDown', 'whatHappened', 2);
     for (const name of ['device', 'whatHappened', 'didWhat', 'Send report']) assert.ok(seen.has(name), `the remote reaches ${name}: ${[...seen]}`);
     // Left and right on a choice change the choice (native radio keys), as on any TV form.
     await dialog(page).locator('input[name="playAgain"][value="yes"]').focus();

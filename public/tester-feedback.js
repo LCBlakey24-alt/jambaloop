@@ -162,6 +162,18 @@ export async function openTesterFeedback({ game, trigger, doc = globalThis.docum
       rememberDraft(form);
     });
     form.addEventListener('change', () => rememberDraft(form));
+    // On the TV the two text boxes sit in a column to the right. The shared remote handler would send Right from
+    // Cancel (the last button) up to the nearest choice, which is barely to the right, so take Right from it
+    // straight to "What happened?" when that really is beside it. Send → Cancel is left to the shared handler.
+    form.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowRight' || event.defaultPrevented) return;
+      const buttons = [...form.querySelectorAll('.feedback-actions button')];
+      if (event.target !== buttons.at(-1)) return;
+      const box = form.elements.whatHappened;
+      if (box.getBoundingClientRect().left < event.target.getBoundingClientRect().right) return;
+      event.preventDefault();
+      box.focus();
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       event.stopPropagation();

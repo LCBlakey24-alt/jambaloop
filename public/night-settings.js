@@ -1,9 +1,8 @@
 import {
   cardTableModes, defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes,
   isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
-  supportsScoreCheckpoints,
+  supportsScoreCheckpoints, defaultStrikeFrames,
 } from './game-config.js';
-import {defaultStrikeFrames} from './strike-score.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
 import {DEFAULT_OFFER_RULES, offerSummary, readOfferRules} from './offer-rules.js';

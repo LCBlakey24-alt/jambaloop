@@ -82,6 +82,10 @@ export const defaultBankJokerCount = 2;
 export const slamMatches = Object.freeze(['timed', 'title']);
 // Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
 export const slamBells = Object.freeze(['standard', 'relaxed']);
+// Strike Night's match lengths (frames). Kept here with the other host settings so the home screen does not load
+// the scorecard module; public/strike-score.js re-exports them for the server and the alley.
+export const strikeFrameOptions = Object.freeze([3, 5, 10]);
+export const defaultStrikeFrames = 5;
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],

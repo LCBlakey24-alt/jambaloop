@@ -6,7 +6,7 @@ The owner approved [the Over the Edge brief](BRIEF_OVER_THE_EDGE_2026-12-13.md) 
 
 ## What was built
 
-A trivia coin-pusher for 1–12 individual players, registered as game id `edge` (the 31st registered game; 32 tiles with Marble Race).
+A trivia coin-pusher for 1–12 individual players, registered as game id `edge` (the 31st registered game on its own branch; 32 tiles with Marble Race). On the integration branch `claude/new-games-integration` it is one of four new games, making 34 registered games (35 tiles), and its handset badge moved to its own cell, (128 320), because Grid Gambit's crop still points at the cell it first used.
 
 **Rules (the brief's defaults)**
 

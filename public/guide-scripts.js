@@ -21,6 +21,16 @@ export const gameGuides = {
     ['max', 'Later, a storm hits everyone still standing at the end of each lap. It grows, and shield cannot stop it.', 'storm'],
     ['poppy', 'The last character standing wins, or in a team battle the last side. Let the riot begin!', 'go'],
   ],
+  slamdeck: [
+    ['max', 'Welcome to Slam Deck. A card battle of cartoon wrestlers, two to eight players.', 'title'],
+    ['poppy', 'Your phone holds a secret pile. Only your top wrestler is in the bout, and nobody else can see it.', 'secret'],
+    ['max', 'The bell rings and one quick-fire question appears on the TV. Answer it on your phone.', 'answer'],
+    ['poppy', 'The fastest right answer picks the stat: Power, Speed, Agility, Stamina or Crowd. A wrong answer takes ten off your wrestler.', 'speed'],
+    ['max', 'Got a lightning charge? Play your wrestler’s Signature move. You earn another charge for every three right answers.', 'cardhand'],
+    ['poppy', 'Every card is revealed. The highest stat wins all the cards in the bout. A tie with no right answer goes ringside.', 'scores'],
+    ['max', 'Run out of cards and you are pinned, so you watch. Most cards after fifteen bouts wins, or play a Title match to the last card.', 'win'],
+    ['poppy', 'Ding ding! Let us wrestle!', 'go'],
+  ],
   colourcircuit: [
     ['max', 'Welcome to Colour Circuit. Keep your hand on your phone, and follow the shared table on the TV.', 'title'],
     ['poppy', 'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.', 'circuitmatch'],

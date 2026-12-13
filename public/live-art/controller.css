@@ -2,6 +2,7 @@
 .game.player-only[data-mode="bank"] { --hand-scene: url('/live-art/phone/bank.webp'); --hand-mark: 60% 100%; --hand-radius: 12px 5px 12px 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 9px); }
 .game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:80% 100%; --hand-radius:16px; }
 .game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 100%; --hand-radius:12px; }
+.game.player-only[data-mode="slamdeck"] { --hand-scene: url('/live-art/phone/slamdeck.webp'); --hand-mark:40% 100%; --hand-radius:14px 6px; }
 
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */

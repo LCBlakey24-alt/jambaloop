@@ -15,6 +15,11 @@ const identities = {
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
+  slamdeck: {lines:['SLAM','DECK'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
+    'Every phone holds a secret pile of cartoon wrestler cards. 2–8 players; only you see your top card.',
+    'A quick-fire bell question opens each bout. The fastest right answer picks Power, Speed, Agility, Stamina or Crowd; a wrong answer costs your wrestler 10.',
+    'Spend a lightning charge on your Signature move, then the highest stat takes every card in the bout. Most cards after 15 bouts wins.',
+  ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',
     'Play one legal card, or draw one. You may play only that drawn card immediately, or keep it and pass.',

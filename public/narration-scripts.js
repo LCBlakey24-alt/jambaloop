@@ -2,6 +2,7 @@
 // 'recorded' identifies only audio files already committed to this branch.
 export const narration = {
   relicriot: 'Welcome to Relic Riot, for two to twelve players. Pick a hero or a monster, and keep your cards on your phone. Hit, shield, heal or draw. A go again card lets you play another, up to three in a turn. Battle everyone, or Heroes against Monsters. The last one standing wins, and a growing storm keeps it moving. Ready for a little trouble?',
+  slamdeck: 'Welcome to Slam Deck, for two to eight players. Your phone holds a secret pile of cartoon wrestlers. Answer the bell question fastest to pick the stat, play your Signature move, and the highest stat takes every card in the bout.',
   colourcircuit: 'Welcome to Colour Circuit. Match the centre card by colour, number or symbol. Play a card, or draw one and decide whether to use it. Watch the direction, plan your next colour and be the first to empty your hand. Your final card is announced automatically. Let the cards fly!',
   bank: "Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone. Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank. Your last Bank chance is five points short of the target. After that, push on. Reach your chosen target to win. No questions, just cards and nerve.",
   moreless: "Welcome to More or Less. Compare the two choices and lock in your answer. Play for points, or see who survives elimination.",

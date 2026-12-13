@@ -155,6 +155,7 @@ function partySummary(state) {
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
     case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
+    case 'slamdeck': return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;

@@ -4,7 +4,9 @@
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, card, portrait or audio exists. Building happens one game at a time after the physical test night; this is **build position 4 of 4**.
+**Update, 13 December 2026: the owner approved the build and a first version now exists on the `claude/slam-deck` branch only** (not merged, not deployed, not playtested). See [the build record](SLAM_DECK_BUILD_2026-12-13.md) for what was built, the decisions taken on the open questions below, balance results and known gaps. The text below is the original brief, kept as written.
+
+~~Brief for owner approval. Not approved for build. Not built.~~ (Original status line.) Building was planned one game at a time after the physical test night; this was **build position 4 of 4**.
 
 **Genre, not brand.** The owner asked for "a wrestling-themed card game like Top Trumps style". This brief borrows only the general stat-comparison mechanic (compare one stat, higher wins the cards). It does **not** use the Top Trumps name, its card layout (photo panel over a list of numbered rows with a brand bar) or its wording. It uses **no real wrestlers, promotions, belts, logos, catchphrases or entrance music**: every wrestler is an original, family-friendly cartoon character.
 

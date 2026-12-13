@@ -41,6 +41,20 @@ const scenes = {
     poly([[217,128],[244,180],[190,180]],'#79e4ce'),rect(246,127,43,43,'#c9adff',{rx:3}),
     path('M63 314q135 70 272-8m-19-4 20 3-7 20',{fill:'none',stroke:c.accent,'stroke-width':5,'stroke-linecap':'round'}),
   ],
+  slamdeck: c => [
+    `<defs>${radial('slam-glow',[[0,c.bg[0]],[1,c.bg[1]]],[.5,.3,.85])}</defs>`,rect(0,0,400,400,'url(#slam-glow)'),
+    ...range(9).map(i=>poly([[200,-20],[i*50-20,400],[i*50+6,400]],c.accent2,{opacity:.07})),
+    poly([[40,262],[360,262],[392,352],[8,352]],c.surface2,{stroke:c.accent2,'stroke-width':3}),
+    poly([[8,352],[392,352],[392,372],[8,372]],c.accent),
+    ...[[56,122],[344,122]].map(([x,y])=>rect(x-7,y,14,148,c.ink,{rx:5})),
+    ...[[56,122],[344,122]].map(([x,y])=>rect(x-11,y-8,22,16,c.accent,{rx:4})),
+    ...[150,186,222].map((y,i)=>line(56,y,344,y,i===1?c.accent2:c.accent,5,{'stroke-linecap':'round'})),
+    rect(110,150,92,128,c.ink,{rx:10,stroke:c.accent,'stroke-width':5,transform:'rotate(-12 156 214)'}),
+    rect(198,150,92,128,c.ink,{rx:10,stroke:'#2f6bff','stroke-width':5,transform:'rotate(12 244 214)'}),
+    circle(156,198,22,c.accent,{transform:'rotate(-12 156 214)'}),circle(244,198,22,'#2f6bff',{transform:'rotate(12 244 214)'}),
+    poly([[208,118],[186,176],[204,176],[190,232],[226,162],[206,162],[222,118]],c.accent2,{stroke:c.bg[1],'stroke-width':3,'stroke-linejoin':'round'}),
+    ...[[70,64],[330,58],[104,96],[300,100]].map(([x,y])=>sparkle(x,y,7,c.accent2,.8)),
+  ],
   bank: c => [
     `<defs>${radial('bank-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .12, .9])}</defs>`,
     rect(0, 0, 400, 400, 'url(#bank-glow)'),
@@ -369,6 +383,7 @@ export const sceneModes = Object.keys(scenes);
 const inkDetails = {
   relicriot: 'M132 97l14-4 M265 261l-7 14 M72 276q16-11 28-6 M302 307l17 5',
   colourcircuit: 'M58 68h51l14 14 M286 320h38l14-14 M159 51h23m9 0h7',
+  slamdeck: 'M24 44h36m-30 8h22 M340 44h36m-30 8h22 M66 330h40m188 0h40 M118 120l12-8',
   bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',

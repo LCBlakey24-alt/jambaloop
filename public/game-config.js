@@ -65,6 +65,7 @@ export const modes = [
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
   ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
+  ['slamdeck', 'Slam Deck', 'Secret cartoon wrestler cards. Answer the bell question fastest to pick the stat; the highest stat wins the cards.', 'bell-ring', '#ff5a36'],
 ];
 
 export const defaultTheme = 'club';
@@ -74,6 +75,10 @@ export const bankJokerCounts = Object.freeze([1, 2]);
 export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
+// Slam Deck: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
+export const slamMatches = Object.freeze(['timed', 'title']);
+// Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
+export const slamBells = Object.freeze(['standard', 'relaxed']);
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
@@ -138,7 +143,7 @@ export const wheelCategories = includeChristmas => categories.filter(([id]) =>
 export const categoryName = id => categories.find(category => category[0] === id)?.[1] ?? '';
 
 export function questionCounts(mode, format, category) {
-  if (cardTableModes.includes(mode)) return [1];
+  if (cardTableModes.includes(mode) || mode === 'slamdeck') return [1];
   if (mode === 'bank' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
   if (mode === 'wayoff') return [5];
@@ -178,11 +183,11 @@ export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
 export const cardTableModes = Object.freeze(['relicriot', 'colourcircuit']);
-export const partyModes = [...cardTableModes,'bank','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = [...cardTableModes,'bank','slamdeck','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
-export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
+export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','slamdeck','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5
   : mode === 'catchup' ? 2
@@ -196,7 +201,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'slamdeck' ? 8
   : ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

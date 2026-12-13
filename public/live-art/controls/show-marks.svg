@@ -123,6 +123,12 @@
     </g>
   </g>
   <!-- The four shapes on the Afterglow deck stay distinct in monochrome. -->
+  <g id="slamdeck" transform="translate(128 256)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="4" y="4" width="56" height="56" rx="10" fill="#22145a" stroke="none"/>
+    <path d="M10 14v40M54 14v40" stroke="#ffd23f" stroke-width="3"/>
+    <path d="M10 22h44M10 32h44M10 42h44" stroke="#ff6a45"/>
+    <g transform="rotate(-8 32 36)"><rect x="21" y="22" width="22" height="30" rx="3" fill="#fffaf0" stroke="#241e29"/><path d="m33 26-5 9h5l-3 9 8-11h-5l3-7z" fill="#ff6a45" stroke="#241e29" stroke-width="1"/></g>
+  </g>
   <g id="colourcircuit" transform="translate(320 256)" stroke-width="2.1" stroke-linejoin="round">
     <g transform="rotate(-18 17 33)"><rect x="5" y="16" width="21" height="32" rx="3" fill="#102b3b" stroke="#ff998e"/><circle cx="12" cy="27" r="4" fill="#ff998e"/></g>
     <g transform="rotate(-7 26 31)"><rect x="17" y="13" width="21" height="32" rx="3" fill="#102b3b" stroke="#ffd477"/><path d="m23 20 4 5-4 5-4-5z" fill="#ffd477"/></g>

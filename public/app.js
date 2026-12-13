@@ -79,6 +79,7 @@ const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
 const bankView = viewCall('bank-view', 'bankView');
 const cardTableView = viewCall('card-table-view', 'cardTableView');
+const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const shadeLens = viewCall('shade-view', 'shadeLens');
@@ -104,6 +105,8 @@ const animateCardTableChange = (...args) => gameViews.module('card-table-view')?
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
 const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
+const animateSlamChange = (...args) => gameViews.module('slam-deck-view')?.animateSlamChange(...args);
+const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Slam Deck';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and uses the same protected photos.
@@ -171,6 +174,10 @@ let bankSending;
 let bankNotice;
 let bankActionNumber = 0;
 let tableSending;
+// Slam Deck: one action in flight per bout and step, keyed like the card tables' tokens.
+let slamSending;
+let slamNotice;
+let renderedSlam;
 let tableNotice;
 let tableSelection;
 // The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
@@ -705,6 +712,10 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    <fieldset id="slam-setup" hidden><legend>Slam Deck</legend><div class="form-row">
+      <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
+      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
+    </div><small>2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
@@ -787,6 +798,9 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#bank-setup').disabled = !bank;
       form.querySelector('#relic-setup').hidden = game !== 'relicriot';
       form.querySelector('#relic-setup').disabled = game !== 'relicriot';
+      form.querySelector('#slam-setup').hidden = game !== 'slamdeck';
+      form.querySelector('#slam-setup').disabled = game !== 'slamdeck';
+      if (game === 'slamdeck') { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
@@ -803,7 +817,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable || game === 'slamdeck' ? 'choice' : formatId(ticked);
       if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
@@ -861,7 +875,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable;
+      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable || game === 'slamdeck';
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -933,7 +947,9 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = cardTable
+      form.querySelector('#scoring-note').textContent = game === 'slamdeck'
+        ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
+        : cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
@@ -1286,6 +1302,12 @@ document.addEventListener('submit', async event => {
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
+    if (mode === 'slamdeck') Object.assign(settings, partySettings(mode, theme), {
+      slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
+      questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
     if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
       ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value} : {}),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
@@ -1431,6 +1453,7 @@ function phaseCaption(s) {
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
+    slam: s.slam ? escape(slamRoundLabel(s)) : 'Slam Deck',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1578,6 +1601,8 @@ function render(s) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
+  } else if (s.mode === 'slamdeck' && s.slam) {
+    body = slamDeckView(s, {host, canControl, escape, icons, pending:slamActionIsPending(s)});
   } else if (s.party) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
@@ -1841,7 +1866,7 @@ function render(s) {
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
-    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError || slamError(s))}</p></section>`;
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
@@ -1879,6 +1904,10 @@ function render(s) {
   const previousTable = renderedCardTable?.code === s.code && renderedCardTable.game === s.game ? renderedCardTable.table : undefined;
   const tableMoved = animateCardTableChange(app.querySelector('.ct-stage'),previousTable,s.cardTable);
   renderedCardTable = s.cardTable ? {code:s.code,game:s.game,table:s.cardTable} : undefined;
+  const previousSlam = renderedSlam?.code === s.code && renderedSlam.game === s.game ? renderedSlam.slam : undefined;
+  const slamMoment = animateSlamChange(app.querySelector('.sd-stage'), previousSlam, s.slam);
+  renderedSlam = s.slam ? {code:s.code, game:s.game, slam:s.slam} : undefined;
+  if (host && soundEnabled && slamMoment) playSfx(sound, 'card-slide', {volume:0.2});
   if (host && soundEnabled && tableMoved) playSfx(sound,'card-slide',{volume:0.18});
   if (host && soundEnabled && bankMoment?.cardChanged && ['correct', 'replaced'].includes(bankMoment.kind))
     playSfx(sound, 'card-slide', {volume:0.2});
@@ -3004,6 +3033,44 @@ function selectTableCard(button) {
   render(state);
 }
 
+const slamToken = s => s?.slam ? [s.game, s.slam.gameId, s.slam.boutId, s.slam.phase].join('|') : '';
+const slamActionIsPending = s => Boolean(slamSending && slamSending.session === session && slamSending.token === slamToken(s));
+const slamError = s => s?.mode === 'slamdeck' && slamNotice?.session === session && slamNotice.token === slamToken(s) ? slamNotice.message : '';
+
+// Slam Deck sends the bout id with a fresh action id; a retried tap is answered from the server's receipt.
+async function sendSlam(button) {
+  const stage = button.closest('.sd-stage');
+  if (!session || !state?.slam || !stage || button.disabled || slamActionIsPending(state)) return;
+  const kind = button.dataset.action.slice('slam-'.length);
+  const withdrawing = kind === 'withdraw';
+  if (withdrawing && !confirm('Withdraw this away player? Their cards go to the ringside pile and they leave the placings.')) return;
+  const activeSession = session;
+  const token = slamToken(state);
+  const command = {game:Number(stage.dataset.slamGame), gameId:stage.dataset.slamGameId, boutId:stage.dataset.slamBout,
+    actionId:globalThis.crypto?.randomUUID?.() ?? 'slam-' + Date.now().toString(36) + '-' + (++bankActionNumber),
+    ...(kind === 'answer' && {type:'answer', choice:Number(button.dataset.choice)}),
+    ...(kind === 'choose' && {type:'choose', stat:button.dataset.stat}),
+    ...(kind === 'peek' && {type:'peek', targetId:button.dataset.targetId}),
+    ...(kind === 'signature' && {type:'signature', use:button.dataset.use === 'true'}),
+    ...(withdrawing && {playerId:button.dataset.playerId, confirm:true}),
+  };
+  slamSending = {session:activeSession, token};
+  slamNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (withdrawing ? '/slam-withdraw' : '/slam'), command, activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* Keep the useful message while offline. */ }
+      if (slamToken(state) === token) slamNotice = {session:activeSession, token, message:error.message};
+    }
+  } finally {
+    if (slamSending?.token === token) slamSending = undefined;
+    if (session === activeSession && state?.slam) render(state);
+  }
+}
+
 async function sendCardTable(button) {
   const stage = button.closest('.ct-stage');
   if (!session || !state?.cardTable || !stage || button.disabled || tableActionIsPending(state)) return;
@@ -3194,6 +3261,7 @@ document.addEventListener('click', async event => {
   if (['table-select','table-target','table-colour','table-back'].includes(action)) return selectTableCard(button);
   if (['table-play','table-draw','table-keep','table-end','table-pass','table-pick','table-deal'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
+  if (['slam-answer','slam-choose','slam-peek','slam-signature','slam-withdraw'].includes(action)) return sendSlam(button);
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;

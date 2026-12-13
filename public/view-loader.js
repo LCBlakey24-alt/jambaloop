@@ -18,6 +18,7 @@
 export const viewImporters = Object.freeze({
   'bank-view': () => import('./bank-view.js'),
   'card-table-view': () => import('./card-table-view.js'),
+  'slam-deck-view': () => import('./slam-deck-view.js'),
   'quiz-race-view': () => import('./quiz-race-view.js'),
   'quiz-race-track': () => import('./quiz-race-track.js'),
   'grid-gambit-view': () => import('./grid-gambit-view.js'),
@@ -52,6 +53,7 @@ export const viewImporters = Object.freeze({
 export const viewExports = Object.freeze({
   'bank-view': ['bankView', 'animateBankChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
+  'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],
@@ -83,6 +85,7 @@ export const modeViews = Object.freeze({
   bank: ['bank-view'],
   relicriot: ['card-table-view'],
   colourcircuit: ['card-table-view'],
+  slamdeck: ['slam-deck-view'],
   quizrace: ['quiz-race-view', 'quiz-race-track'],
   gridgambit: ['grid-gambit-view'],
   moreless: ['more-less-view'],

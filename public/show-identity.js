@@ -7,6 +7,8 @@
 const marks = Object.freeze({
   relicriot: '<path d="m60 10 12 27 30 9-23 21 4 30-23-15-23 15 4-30L18 46l30-9z"/><path d="m60 30 15 24-15 24-15-24z" fill="currentColor" fill-opacity=".25"/><circle cx="60" cy="54" r="6" fill="currentColor"/>',
   colourcircuit: '<rect x="18" y="20" width="40" height="64" rx="8" transform="rotate(-12 38 52)"/><rect x="62" y="22" width="40" height="64" rx="8" transform="rotate(12 82 54)"/><circle cx="37" cy="49" r="9"/><path d="m82 40 11 21H71z" fill="currentColor"/><path d="M28 96h65"/>',
+  // A ring corner post and ropes with a stat card slammed down on the canvas.
+  slamdeck: '<path d="M16 22v72M104 22v72"/><path d="M16 34h88M16 50h88M16 66h88" stroke-width="2.5"/><rect x="40" y="40" width="40" height="54" rx="6" transform="rotate(-8 60 67)" fill="currentColor" fill-opacity=".18"/><path d="m60 50-6 13h9l-5 14 13-18h-9l5-9z" fill="currentColor"/><path d="M10 100h100"/>',
   // Two playing cards, a rank arrow and a protected stack: Bank's card-only table.
   bank: '<rect x="18" y="26" width="42" height="62" rx="6" transform="rotate(-12 39 57)"/><rect x="54" y="16" width="44" height="62" rx="6" transform="rotate(9 76 47)" fill="currentColor" fill-opacity=".12"/><path d="m73 55 0-23m-9 9 9-9 9 9M26 97h67M33 90h53"/><path d="m36 43 8 11-8 11-8-11z" fill="currentColor"/>',
   gridgambit: '<rect x="20" y="15" width="80" height="78" rx="7"/><path d="M20 40h80M20 67h80M47 15v78M74 15v78"/><path d="m60 40 13 13-13 13-13-13z" fill="currentColor"/><path d="m81 82 5 4 8-9"/>',
@@ -62,6 +64,7 @@ const marks = Object.freeze({
 const shows = Object.freeze({
   relicriot: Object.freeze({studio:'THE MOONMOSS ARENA',finale:'THE ARENA CHAMPION',mark:marks.relicriot}),
   colourcircuit: Object.freeze({studio:'THE AFTERGLOW TABLE',finale:'CIRCUIT COMPLETE',mark:marks.colourcircuit}),
+  slamdeck: Object.freeze({studio:'THE LIGHTNING RING',finale:'THE CHAMPION’S BELT',mark:marks.slamdeck}),
   bank: Object.freeze({studio:'THE MIDNIGHT CARD ROOM',finale:'THE WINNING HAND',mark:marks.bank}),
   gridgambit: Object.freeze({studio:'THE BRASS EXCHANGE',finale:'THE FINAL TALLY',mark:marks.gridgambit}),
   classic: Object.freeze({ studio: 'THE GRAND QUIZ STUDIO', finale: 'THE CHAMPIONS’ PODIUM', mark: marks.classic }),

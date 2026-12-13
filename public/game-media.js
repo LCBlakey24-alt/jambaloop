@@ -10,6 +10,11 @@ const cardShows = ['bank', 'relicriot', 'colourcircuit'];
 export const themedShowIds = Object.freeze([...recordedShowIds, ...cardShows]);
 export const filmModeIds = Object.freeze([...recordedShowIds, ...cardShows, 'marble']);
 const films = new Set(filmModeIds);
+// Released games with no recorded voice, theme, title sting or film yet (Slam Deck, 13 December 2026: its brief
+// promises no new voice audio). They play text-first: captions and the device voice read the introduction and
+// guide, the lobby music and a synthesised cue stand in for a theme and sting, and How to play shows the
+// illustrated guide. Nothing here is described as recorded; take a game out once its audio really exists.
+export const awaitingRecording = Object.freeze(new Set(['slamdeck']));
 const themedShows = new Set(themedShowIds);
 
 // A film whose words are no longer true stays on disk but is not offered; the illustrated guide plays instead.

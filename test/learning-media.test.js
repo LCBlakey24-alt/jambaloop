@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { modes } from '../public/game-config.js';
 import { explainer, demoView } from '../public/learning.js';
-import { filmModeIds, hasFilm, musicFor, titleStingFor } from '../public/game-media.js';
+import { awaitingRecording, filmModeIds, hasFilm, musicFor, titleStingFor } from '../public/game-media.js';
 import {duoRecordings} from '../public/duo-recordings.js';
 import {outdatedFilms} from '../public/outdated-recordings.js';
 import {filmPlayer} from '../public/game-film.js';
@@ -17,6 +17,8 @@ test('every setup has written rules and only published films advertise playable 
     assert.match(html, /<ol>/);
     // A film whose words are no longer true stays on disk, but How to play shows the illustrated guide instead.
     if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide/); continue; }
+    // A game awaiting its recording has no film yet: the illustrated guide with the device voice.
+    if (awaitingRecording.has(mode)) { assert.equal(hasFilm(mode), false); assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide · captions and optional device voice/); continue; }
     assert.ok(hasFilm(mode), mode + ' has a released how-to film');
     assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {

@@ -34,8 +34,13 @@ test('every reaction take is recorded, mastered and captioned line for line', ()
 
 test('every game, including the card games, has a recorded introduction and guide', () => {
   // Except games awaiting a first recording (game-media.js awaitingRecording): text and the device voice only, never a take.
-  for (const mode of awaitingRecording) assert.ok(!duoRecordings[mode] && !duoRecordings['guide-' + mode], mode + ' is not marked as recorded');
-  for (const [mode] of modes.filter(([id]) => !awaitingRecording.has(id))) {
+  for (const [mode] of modes) {
+    // A game awaiting its recording must not claim one: the device voice reads its script instead.
+    if (awaitingRecording.has(mode)) {
+      assert.equal(duoRecordings[mode], undefined, `${mode} has no recorded intro yet`);
+      assert.equal(duoRecordings['guide-' + mode], undefined, `${mode} has no recorded guide yet`);
+      continue;
+    }
     assert.ok(duoRecordings[mode], `${mode} intro`);
     assert.ok(duoRecordings['guide-' + mode], `${mode} guide`);
   }

@@ -61,6 +61,8 @@ on:
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
+      - 'public/slam-deck*'
+      - 'scripts/slam-deck-browser.mjs'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
       - 'scripts/stuck-rooms-browser.mjs'
@@ -321,7 +323,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation the-offer stuck-rooms computer-players strike-night
+            suites: card-table bank bank-presentation the-offer stuck-rooms computer-players strike-night slam-deck
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

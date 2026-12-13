@@ -5,6 +5,7 @@
 .game.player-only[data-mode="offer"] { --hand-scene: url('/live-art/phone/offer.webp'); --hand-mark: 20% 100%; --hand-radius: 10px 4px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 11px); }
 .game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 80%; --hand-radius:12px; }
 .game.player-only[data-mode="edge"] { --hand-scene: url('/live-art/phone/edge.webp'); --hand-mark: 40% 100%; --hand-radius: 14px 6px; --hand-trim: radial-gradient(circle,currentColor 0 2px,transparent 2.5px) 0 0/8px 8px; }
+.game.player-only[data-mode="slamdeck"] { --hand-scene: url('/live-art/phone/slamdeck.webp'); --hand-mark:60% 100%; --hand-radius:14px 6px; }
 
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */

@@ -10,12 +10,13 @@ const cardShows = ['bank', 'relicriot', 'colourcircuit'];
 /**
  * Released games with a complete written guide, captions and illustrations but no recorded media yet: no film, no
  * music bed, no title sting and no recorded introduction or guide. Their scripts are read from captions (and the
- * device voice where offered), the lobby plays the house music and How to play shows the illustrated guide.
- * Nothing here is described as recorded. Strike Night, The Offer and Over the Edge (13 December 2026) are
- * text-only so far. Record against the current script, then take the game out of this list and add it to the
- * recorded lists above.
+ * device voice where offered), the lobby plays the house music, a synthesised cue stands in for a title sting and
+ * How to play shows the illustrated guide. Nothing here is described as recorded. Strike Night, The Offer, Over the
+ * Edge and Slam Deck (13 December 2026) are text-only so far; Slam Deck's brief promises no new voice audio. Record
+ * against the current script, then take the game out of this list and add it to the recorded lists above. This is
+ * the one shared list: the guide, lobby music, duo intros, learning page, tests and the film-library check read it.
  */
-export const awaitingRecording = Object.freeze(new Set(['strike', 'offer', 'edge']));
+export const awaitingRecording = Object.freeze(new Set(['strike', 'offer', 'edge', 'slamdeck']));
 export const themedShowIds = Object.freeze([...recordedShowIds, ...cardShows]);
 export const filmModeIds = Object.freeze([...recordedShowIds, ...cardShows, 'marble']);
 const films = new Set(filmModeIds);

@@ -13,6 +13,7 @@ body.playing:has(.game[data-mode="offer"]) { background:#071a1e; }
 body.playing:has(.game[data-mode="relicriot"]) { background:#1b1727; }
 body.playing:has(.game[data-mode="colourcircuit"]) { background:#091d2b; }
 body.playing:has(.game[data-mode="strike"]) { background:#140a24; }
+body.playing:has(.game[data-mode="slamdeck"]) { background:#150b3a; }
 body.playing:has(.game[data-mode="moreless"]) { background:#191528; }
 body.playing:has(.game[data-mode="debate"]) { background:#0d2426; }
 body.playing:has(.game[data-mode="classic"]) { background:#040b30; }

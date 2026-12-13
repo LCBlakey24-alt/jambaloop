@@ -3,9 +3,9 @@ import {
   isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
   supportsScoreCheckpoints,
 } from './game-config.js';
+import {defaultStrikeFrames} from './strike-score.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
-import {defaultStrikeFrames} from './strike-score.js';
 import {DEFAULT_OFFER_RULES, offerSummary, readOfferRules} from './offer-rules.js';
 
 export const playlistLimit = 12;
@@ -21,7 +21,7 @@ export const publicNightSettingFields = Object.freeze([
   'teamCount', 'boardLength', 'playStyle', 'privateQuestions', 'phoneView', 'difficulty',
   'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
-  'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle',
+  'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle', 'slamMatch', 'slamBell',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames', 'offerRules',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));
@@ -41,7 +41,7 @@ export function queuedSettings(mode, theme) {
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',
-    seconds: estimate || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike'].includes(mode),
+    seconds: estimate || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty: 'easy'} : {}),
@@ -51,6 +51,7 @@ export function queuedSettings(mode, theme) {
     ...(mode === 'bank' ? {bankTarget: defaultBankTarget, bankJokerCount: defaultBankJokerCount, phoneView: 'full'} : {}),
     ...(mode === 'strike' ? {strikeFrames: defaultStrikeFrames, phoneView: 'full'} : {}),
     ...(mode === 'offer' ? {offerRules: {...DEFAULT_OFFER_RULES}, phoneView: 'full'} : {}),
+    ...(mode === 'slamdeck' ? {slamMatch: 'timed', slamBell: 'standard', phoneView: 'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
     difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',
@@ -128,6 +129,11 @@ export function currentNightEntry(state) {
 export function applyNightPace(settings, pace = 'game') {
   const next = {...settings};
   if (settings.phaseTimers) next.phaseTimers = {...settings.phaseTimers};
+  // Slam Deck's bell is its only clock: a relaxed night gives it the relaxed bell.
+  if (settings.mode === 'slamdeck') {
+    if (pace === 'relaxed') next.slamBell = 'relaxed';
+    return next;
+  }
   if (!['relaxed', 'brisk'].includes(pace) || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike'].includes(settings.mode)) return next;
   if (settings.mode === 'quizrace') {
     next.raceQuestionSeconds = pace === 'relaxed' ? 0 : settings.raceStyle === 'symbols' ? 4 : 12;
@@ -176,6 +182,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   else if (mode === 'strike') parts.push(`${settings.strikeFrames ?? defaultStrikeFrames} frames`, 'No turn timer');
   else if (mode === 'offer') parts.push(offerSummary(settings.offerRules).split(' · ').slice(0, 3).join(' · '));
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
+  else if (mode === 'slamdeck') parts.push(settings.slamMatch === 'title' ? 'Title match' : 'Timed match · 15 bouts', settings.slamBell === 'relaxed' ? 'Relaxed 15s bell' : '8s bell');
   else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, (settings.potatoSeconds ?? 120) ? `${settings.potatoSeconds ?? 120}s catch timer` : 'Untimed practice');
   else if (mode === 'quizrace') parts.push(settings.raceStyle === 'symbols' ? 'Symbol Dash' : 'Quiz race', `${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');
   else if (entry?.hasQuiz || settings.customQuiz) parts.push(entry.quizTitle || settings.customQuiz?.title || 'Saved quiz');
@@ -184,7 +191,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
     const band = settings.questionDifficulty ?? 'mixed';
     parts.push(`${band[0].toUpperCase() + band.slice(1)} difficulty`);
   }
-  if (![...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike'].includes(mode)) {
+  if (![...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike', 'slamdeck'].includes(mode)) {
     const fields = timerFieldsFor(mode);
     if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? (settings.raceStyle === 'symbols' ? 4 : 12)}s answers`);
     else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');

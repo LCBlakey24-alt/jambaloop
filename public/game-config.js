@@ -68,6 +68,7 @@ export const modes = [
   ['strike', 'Strike Night', 'Stop the swinging arrow, stop the power bar in the perfect zone, and watch your ball crash into the pins on the TV.', 'circle-dot', '#ff7a45'],
   ['offer', 'The Offer', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
   ['edge', 'Over the Edge', 'Answer to earn counters, pick a chute and let the moving shelf shove counters over the edge for you.', 'coins', '#e9b64f'],
+  ['slamdeck', 'Slam Deck', 'Secret cartoon wrestler cards. Answer the bell question fastest to pick the stat; the highest stat wins the cards.', 'bell-ring', '#ff5a36'],
 ];
 
 export const defaultTheme = 'club';
@@ -77,6 +78,10 @@ export const bankJokerCounts = Object.freeze([1, 2]);
 export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
+// Slam Deck: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
+export const slamMatches = Object.freeze(['timed', 'title']);
+// Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
+export const slamBells = Object.freeze(['standard', 'relaxed']);
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
@@ -141,7 +146,7 @@ export const wheelCategories = includeChristmas => categories.filter(([id]) =>
 export const categoryName = id => categories.find(category => category[0] === id)?.[1] ?? '';
 
 export function questionCounts(mode, format, category) {
-  if (cardTableModes.includes(mode)) return [1];
+  if (cardTableModes.includes(mode) || mode === 'slamdeck') return [1];
   if (mode === 'bank' || mode === 'strike' || mode === 'offer' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
   // Over the Edge: Short, Standard and Long games (owner approval, 13 December 2026).
@@ -183,11 +188,11 @@ export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
 export const cardTableModes = Object.freeze(['relicriot', 'colourcircuit']);
-export const partyModes = [...cardTableModes,'bank','strike','offer','edge','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = [...cardTableModes,'bank','strike','offer','edge','slamdeck','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
-export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','offer','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
+export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','offer','slamdeck','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5
   : mode === 'catchup' ? 2
@@ -202,7 +207,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'strike' ? 8
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'strike' || mode === 'slamdeck' ? 8
   : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

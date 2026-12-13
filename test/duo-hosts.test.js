@@ -6,7 +6,7 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
-import { recordedShowIds, filmModeIds, hasFilm, musicFor, awaitingRecording } from '../public/game-media.js';
+import { awaitingRecording, recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
 
 test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());

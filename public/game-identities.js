@@ -17,6 +17,8 @@ export const identities = {
     bg: ['#4a2a6e', '#140a24'], surface: '#22123a', surface2: '#2f1a4c', ink: '#fff4ea', muted: '#e3d2ee', accent: '#ff8a4c', accent2: '#5fe0ff', radius: '14px' },
   offer: { title: 'The Left-Luggage Hall', display: 'Show Offer', weight: 700, question: 'body', upper: true, scheme: 'dark',
     bg: ['#456f6c', '#071a1e'], surface: '#0e2a30', surface2: '#173a40', ink: '#fff4dc', muted: '#c9dcd8', accent: '#e8b04a', accent2: '#7fd8cf', radius: '10px' },
+  slamdeck: { title: 'The Lightning Ring', display: 'Show SlamDeck', weight: 400, question: 'body', upper: true, scheme: 'dark',
+    bg: ['#4a2fc0', '#150b3a'], surface: '#22145a', surface2: '#311f78', ink: '#fffaf0', muted: '#dcd3ff', accent: '#ff6a45', accent2: '#ffd23f', radius: '14px' },
   bank: { title: 'The Midnight Card Room', display: 'Show Bank', weight: 400, question: 'body', upper: true, scheme: 'dark',
     bg: ['#506a85', '#081625'], surface: '#10263b', surface2: '#20364c', ink: '#fff1d1', muted: '#c9d9e6', accent: '#f2d88f', accent2: '#8de7f3', radius: '12px' },
   gridgambit: { title: 'The Brass Exchange', display: 'Show GridGambit', weight: 400, question: 'body', upper: false, scheme: 'dark',

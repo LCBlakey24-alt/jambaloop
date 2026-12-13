@@ -44,6 +44,12 @@ export const duoIntros = {
     ['max', '[dramatic] Battle everyone, or Heroes against Monsters. The last one standing wins, and a storm keeps it moving.'],
     ['poppy', '[mischievously] Two to twelve players. Ready for a little trouble?'],
   ],
+  slamdeck: [
+    ['max', '[excited] Welcome to Slam Deck! Your phone holds a secret pile of cartoon wrestlers.'],
+    ['poppy', '[playfully] Answer the bell question fastest and you pick the stat. Get it wrong and your wrestler loses ten.'],
+    ['max', '[cheerfully] Spend a lightning charge on a Signature move to twist the bout.'],
+    ['poppy', '[warmly] The highest stat takes every card. Ding ding!'],
+  ],
   colourcircuit: [
     ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
     ['poppy', '[warmly] Play a card, or draw one and decide whether to use it.'],

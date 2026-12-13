@@ -38,6 +38,8 @@ def background():
     safe_left, safe_right = 353, 1567
     safe_top, safe_bottom = 125, 955
     stagger = (size + gap) // 4
+    # 20 px shadow canvas margin plus 10 px for the blur radius.
+    shadow_pad = 30
     left = safe_left + (safe_right - safe_left - width - stagger) // 2
     top = safe_top + shadow_pad + (safe_bottom - safe_top - height - 2 * shadow_pad) // 2
     for index, name in enumerate(cast):

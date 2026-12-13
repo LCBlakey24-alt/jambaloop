@@ -221,10 +221,10 @@ test('Fork in the Tracks: the captain moves on after each placement and verdict 
 test('every partyView game: each captain button moves the game on and each end screen lets the captain play again', async () => {
   await withServer(async ({ room }) => {
     const problems = [];
-    // Hot Potato runs on its countdown. Retained-hand tables and Bank use their
+    // Hot Potato runs on its countdown. Retained-hand tables, Bank and Strike Night use their
     // own renderers and authenticated actions. The dedicated tests below and
-    // card-table-http/bank-http cover their start/turn/result/rematch controls.
-    for (const mode of partyModes.filter(id => !['potato', 'bank', ...cardTableModes].includes(id))) {
+    // card-table-http/bank-http/strike-http cover their start/turn/result/rematch controls.
+    for (const mode of partyModes.filter(id => !['potato', 'bank', 'strike', ...cardTableModes].includes(id))) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));
       const stepLimit = mode === 'gridgambit' ? 36 * 3 + 1 : 60;
       for (let step = 0; step < stepLimit; step++) {

@@ -33,7 +33,9 @@ test('every reaction take is recorded, mastered and captioned line for line', ()
 });
 
 test('every game, including the card games, has a recorded introduction and guide', () => {
-  for (const [mode] of modes) {
+  // Strike Night (13 December 2026) has written, unrecorded lines: text and the device voice only, never a take.
+  for (const mode of ['strike']) assert.ok(!duoRecordings[mode] && !duoRecordings['guide-' + mode], mode + ' is not marked as recorded');
+  for (const [mode] of modes.filter(([id]) => id !== 'strike')) {
     assert.ok(duoRecordings[mode], `${mode} intro`);
     assert.ok(duoRecordings['guide-' + mode], `${mode} guide`);
   }
@@ -158,7 +160,8 @@ test('game-specific effects exist, are mastered, licensed and follow public even
       assert.ok(branding.includes(file.split('/')[1]), `${file} is recorded in BRANDING_ASSETS.md`);
     }
   }
-  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).sort(), 'every game now has its own theme');
+  // Strike Night has no recorded music or sting yet (13 December 2026): it plays the lobby bed.
+  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).filter(id => id !== 'strike').sort(), 'every recorded game has its own theme');
   const names = (before, next) => gameSfxFor(before, next).map(([name]) => name);
   const bank = type => names(state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 1 } }), state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2, latestEvent: { type } } }));
   assert.deepEqual(bank('banked'), ['bank-coins']);

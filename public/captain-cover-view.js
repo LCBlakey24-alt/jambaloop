@@ -18,8 +18,9 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
   if (cover.kind === 'board-path') {
     controls = `<div class="captain-cover-actions">${(cover.options ?? []).map(option =>
       `<button type="button" class="button primary" data-action="board-path" data-path="${escape(option.value)}">${escape(option.label)}</button>`).join('')}</div>`;
-  } else if (cover.kind === 'fork-verdict') {
-    // The levers are on this screen already (the Fork view gives them to the covering captain).
+  } else if (cover.kind === 'fork-verdict' || cover.kind === 'strike-absent') {
+    // The levers are on this screen already (the Fork view gives them to the covering captain; Strike Night's
+    // Bowl later and Finish without them sit under the scorecard).
     controls = '';
   } else if (cover.confirm && confirming) {
     controls = `<p class="captain-cover-warning" role="alert">${escape(cover.warning ?? '')}</p>
@@ -31,7 +32,7 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
       <div class="captain-cover-actions"><button type="button" class="button primary" data-action="${action}">${escape(cover.label)}</button></div>`;
   }
   return `<section class="captain-cover" role="region" aria-label="Covering for the TV" data-cover-kind="${escape(cover.kind)}">${intro}
-    ${cover.kind === 'fork-verdict' ? `<p>${escape(cover.label)}: choose a track below.</p>` : ''}${controls}</section>`;
+    ${cover.kind === 'fork-verdict' ? `<p>${escape(cover.label)}: choose a track below.</p>` : cover.kind === 'strike-absent' ? `<p>${escape(cover.label)}: choose below.</p>` : ''}${controls}</section>`;
 }
 
 const lowerFirst = text => String(text).charAt(0).toLowerCase() + String(text).slice(1);

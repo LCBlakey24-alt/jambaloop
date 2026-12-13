@@ -36,6 +36,7 @@ function card([id, name], offset) {
 export const shelfSteps = {
   relicriot: ['Pick a hero or a monster. Each has their own deck.', 'Hit, shield, heal, draw and go again.', 'Last one standing, or last side, wins.'],
   colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
+  strike: ['Stop the arrow to aim from the start spot.', 'Stop the power bar in the perfect zone.', 'Strikes and spares score bonus pins.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
   wheel: ['Spin for a topic and a twist.', 'Double, Steal, Danger or Straight.', 'Answer on your phone.'],

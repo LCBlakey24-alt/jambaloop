@@ -260,3 +260,12 @@ The accurate written guide now uses the illustrated scout and troll. Relic Riotâ
 The 1440 px TV WebP is approximately 165 KiB. The 560 px handset derivative at `public/live-art/phone/gridgambit.webp` is approximately 21 KiB; it uses the same scenery without loading the TV image. Both are static, decorative backgrounds. Grid-specific rules in `public/live-art/trivia.css` keep questions on solid ink, preserve the existing fonts, leave the forced-colour UI intact and use six compact topic rows at widths of 480 px and below so topic words stay readable. No gameplay, audio, video or third-party artwork was changed.
 
 The computer player robot face (`public/computer-player.svg`, 13 December 2026) is original vector art drawn for Jambaloop, with no third-party source. It marks a computer player everywhere it appears ([build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md)).
+
+## Strike Night
+
+*13 December 2026, branch `claude/strike-night` (stage 1, Classic; not merged or deployed).*
+
+- **Display face:** Shrikhand Regular by Jonny Pinhorn, SIL Open Font License 1.1. Taken from the Google Fonts repository (`ofl/shrikhand`), cut to the Latin range and self-hosted at `public/fonts/shrikhand.woff2` as the family `Show Strike`; the licence and copyright notice are in `public/fonts/shrikhand-OFL.txt`. Body text stays on the house fonts.
+- **Artwork, all original and drawn for Jambaloop:** the "Starlight Lanes" cover (`public/covers/strike.webp`, `strike-small.webp`), TV set (`public/live-art/strike-set.webp`, styled by `public/live-art/strike.css`) and phone scene (`public/live-art/phone/strike.webp`) were hand-written as SVG (lane, pins, ball, stars and neon) and rasterised in headless Chromium; the handset badge is a new cell in `public/live-art/controls/show-marks.svg`; the panel scene is `public/scenes/strike.svg` from `public/show-scenes.js`; the emblem is in `public/show-identity.js`. No third-party art pack, photograph or AI image is used.
+- **3D alley:** every texture (maple boards, arrows, pin stripes, ball swirl, masking panel, back wall, overhead scoreboard) is drawn in code in `public/strike-alley.js`; the pins are a lathe of an original outline. "Starlight Lanes" is a fictional venue, not a real bowling chain.
+- **Audio:** none. The introduction and guide lines are written only and are not recorded; no music, sting, sound effect or film exists for Strike Night.

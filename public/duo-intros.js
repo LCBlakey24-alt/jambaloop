@@ -50,6 +50,12 @@ export const duoIntros = {
     ['max', '[playfully] Watch the direction, plan your next colour and be the first to empty your hand.'],
     ['poppy', '[excited] Your final card is announced automatically. Let the cards fly!'],
   ],
+  // Strike Night (13 December 2026): written only. Not recorded; the device reads it aloud if Sound is on.
+  strike: [
+    ['max', '[warmly] Welcome to Strike Night. Your phone is the ball, and the TV is the alley.'],
+    ['poppy', '[playfully] Tap Stop to aim from wherever the ball starts, then stop the power bar in the perfect zone.'],
+    ['max', '[excited] Strikes and spares earn bonus pins. The highest total wins!'],
+  ],
   bank: [
     ['max', '[warmly] Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
     ['poppy', '[playfully] Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],

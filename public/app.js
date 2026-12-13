@@ -3522,6 +3522,7 @@ document.addEventListener('click', async event => {
     siteGuideTrigger = button;
     return;
   }
+  if (action === 'question-history') return openDialog('question-history');
   if (['host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);

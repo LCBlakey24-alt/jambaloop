@@ -33,8 +33,15 @@ APK, and material web changes must remain consistent with the store listing, pri
   configurable HTTPS website origin, and native Back handling for web dialogs. Website-specific screens can
   consume a cancellable `jambaloop-native-back` event. A stalled page gets at most 750 ms before native Back
   takes over. This needs physical-device verification.
-- **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.4
-  (version code 5), including the 1.2 recovery and 1.3 artwork changes. Since 12 December 2026 the 1.4 debug
+- **Launch screen (source version 1.5, 13 December 2026):** the app shows the Jambaloop logo on navy from
+  the moment it opens, instead of a plain navy screen while the page engine starts and the server wakes. The
+  window background is `res/drawable-nodpi/launch_splash.png`, exported from the website's own splash markup
+  (`art/build_launch_splash.mjs`), and the page engine stays see-through until the page has painted its
+  identical splash (the app asks with `evaluateJavascript`; still no JavaScript bridge). Then it returns to
+  plain navy and lets the picture go. See [the launch splash record](../docs/LAUNCH_SPLASH_2026-12-13.md).
+  Source only: not built into a served APK and not yet tried on a real stick.
+- **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.5
+  (version code 6), including the 1.2 recovery, 1.3 artwork and 1.5 launch screen changes. Since 12 December 2026 the 1.4 debug
   test build from the `fire-tv-app` workflow is also served at `/tv-test.apk` for real-device checking; it has
   not yet been installed on a real stick. Each debug build has a different signing key, so the old app must be
   uninstalled first. Step-by-step Downloader instructions:
@@ -60,6 +67,15 @@ opaque RGB artwork fits inside the central 882 × 448 content-safe area of the 1
 
 The regression check follows both application and launch-activity icon/banner references and requires a 16:9
 opaque TV resource. It fails on the former square icon fallback. The same check runs before every CI build.
+
+The launch screen (`res/drawable-nodpi/launch_splash.png`, 1920 × 1080, opaque RGB, the theme's window
+background) is drawn from the website's splash markup and inline style in `public/index.html`, so the two stay
+the same picture. Rebuild it after changing the website splash (needs Playwright with Chromium, and Pillow):
+
+```sh
+node fire-tv-app/art/build_launch_splash.mjs
+python3 fire-tv-app/check/LauncherArtworkCheck.py
+```
 
 References:
 
@@ -134,7 +150,7 @@ This Android package targets compatible Fire OS devices. Actual support must fol
 device selection. Vega OS requires a separate VPKG build; no Vega version or browser fallback is verified here.
 
 The project notes identify the owner's device as a Fire TV Stick HD (1st generation) on Fire OS 7.7.
-That identifies a Fire OS test target; it does not establish acceptance of the current 1.4 source.
+That identifies a Fire OS test target; it does not establish acceptance of the current 1.5 source.
 
 1. Install the free **Downloader** app from the Amazon Appstore (search for "Downloader"). It has to be installed
    first, or it is missing from the list in step 3.

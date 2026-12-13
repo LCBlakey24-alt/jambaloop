@@ -18,8 +18,11 @@ const chosen = modes.filter(([id]) => !selection || selection.includes(id));
 assert.ok(chosen.length && (!selection || chosen.length === selection.length), 'Unknown FILM_MODES value');
 // A film withdrawn because its narration no longer matches the rules must not
 // play anywhere; the preview falls back to the written guide instead.
-const games = chosen.filter(([id]) => !outdatedFilms.has(id));
-const withdrawn = chosen.filter(([id]) => outdatedFilms.has(id));
+// A game added after the films were made (Strike Night, 13 December 2026) has no film yet and shows the
+// illustrated written guide the same way; it is never described as filmed.
+const unfilmed = new Set(['strike']);
+const games = chosen.filter(([id]) => !outdatedFilms.has(id) && !unfilmed.has(id));
+const withdrawn = chosen.filter(([id]) => outdatedFilms.has(id) || unfilmed.has(id));
 const browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage']});
 const devices = [
   {name:'720p TV',viewport:{width:1280,height:720}},
@@ -73,7 +76,7 @@ async function checkDevice({name, ...options}) {
         return {video: !!slot.querySelector('video'), text: slot.textContent.trim().length};
       }, id);
       assert.ok(!hasFilm(id) && !shown.video && shown.text > 40, id + ' withdrawn film falls back to the written guide');
-      console.log('PASS',name,id,'withdrawn film: written guide only');
+      console.log('PASS',name,id,unfilmed.has(id) ? 'no film yet: written guide only' : 'withdrawn film: written guide only');
     }
     for (const [id, title] of games) {
       const resource = '/videos/' + id + '.mp4';

@@ -1,6 +1,6 @@
 # Bloodmoon Council — original vampire social deduction game
 
-**Status (26 November 2026):** implemented as `bloodmoon` on the draft branch `feature/bloodmoon` at the owner's request. NOT merged, NOT deployed, NOT playtested with a real group. See "What was built" at the end; where it differs from the proposal below, the code is the record.  
+**Status (updated 13 December 2026):** implemented as `bloodmoon`, merged and live in the November release stack (narrator and fixes #125, private night recovery #202). NOT yet playtested with a real group, so role balance and timings are provisional. The original 26 November status said draft branch `feature/bloodmoon`, not merged. See "What was built" at the end; where it differs from the proposal below, the code is the record.  
 **Working title:** Bloodmoon Council (commercial name clearance not yet completed).  
 **Tracking:** [GitHub #43](https://github.com/LCBlakey24-alt/jambaloop/issues/43).
 

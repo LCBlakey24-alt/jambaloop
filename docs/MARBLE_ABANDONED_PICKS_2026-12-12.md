@@ -1,6 +1,6 @@
 # Marble Race: abandoned picks (12 December 2026)
 
-**Status: in branch `claude/marble-abandoned-picks`, based on `main` d8c1597. Not reviewed, merged or deployed.** This fixes P0 item 2 of the [handoff audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md) for the live 2–12 racer build. The 24-racer draft ([#232](https://github.com/LCBlakey24-alt/jambaloop/pull/232)) is untouched.
+**Status (updated 13 December 2026): merged as #234 (`7f143e4`) and deployed on 12 December 2026. Not yet tested on real devices.** This fixes P0 item 2 of the [handoff audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md) for the live 2–12 racer build. The 24-racer draft ([#232](https://github.com/LCBlakey24-alt/jambaloop/pull/232)) is untouched.
 
 ## The bug
 

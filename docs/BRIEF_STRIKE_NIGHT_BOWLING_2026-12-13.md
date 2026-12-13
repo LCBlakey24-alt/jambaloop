@@ -1,6 +1,6 @@
 # Strike Night (working title): bowling brief
 
-**13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, two wacky modes, **Pin Storm** (about 100 pins, everyone's ball rolls at once) and **Last Pin Standing** (one pin, everyone's ball rolls at once and they crash into each other, bumpers up, first to touch the pin wins), and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
+**13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, two wacky modes, **Pin Storm** (about 100 pins, everyone's ball rolls at once) and **Last Pin Standing** (one pin, everyone's ball rolls at once and they crash into each other, bumpers up, first to touch the pin wins), a strategic tournament mode, **Final Pin** (about 100 pins, turns in a random order, pins never reset, whoever knocks down the last pin wins), and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
 
 ## Status
 
@@ -65,11 +65,22 @@ The owner asked for these changes after reading the first brief. They replace th
 - The TV follows the pack down the lane in slow motion for the last few metres and shows a photo-finish of the winning touch.
 - 2–8 players.
 
-### 6. Teams
+### 6. Final Pin (tournament mode)
+- About **100 pins** stand in one big rack on an extra-wide lane. Players take turns, one ball each, in a **random order** drawn by the server at the start of each rack (shown on the TV so everyone knows who is next).
+- **Pins never reset.** Fallen pins are swept away after each ball and the standing pins stay exactly where they settled, so the rack slowly breaks up.
+- **Whoever knocks down the final pin wins the rack.** That makes it a game of strategy as much as skill: you can go for a big hit to clear lots of pins, or deliberately clip just one or two at the edge so the next player is left a horrible spread to deal with, and you don't hand anyone an easy finish. Where you aim matters as much as how hard.
+- **No hiding:** a ball must knock down at least one pin. A ball that touches nothing (deliberately or not) costs a **strike-out mark**, and three marks put you out of that rack, so nobody can stall the game with gutter balls. The TV shows each player's marks.
+- If you knock down the last pin together with others in the same ball, you still win: what counts is that the rack is empty after your ball.
+- **Tournament:** a rack is one game. Small groups play **first to 3 rack wins**, with the order reshuffled every rack so nobody keeps the same position. Bigger groups (6+) can play **heats and a final**: heats of 3–4 players, each heat winner goes through to a final rack, and the final's winner takes the tournament. The TV shows a simple bracket.
+- The TV shows the remaining pin count large ("37 pins left"), a top-down mini map of the standing pins for planning, and the aim line only after the ball is thrown.
+- 2–8 players per rack (heats allow up to 16).
+
+### 7. Teams
 - 2–4 teams, picked automatically and fairly, or by the host. Works for normal bowling and Pin Storm.
 - **Normal bowling:** team members take turns bowling a whole frame each (the "Baker" format used in real leagues), and the team shares one scorecard. Uneven teams stay fair because every team bowls the same number of frames; members of a smaller team simply bowl more often.
 - **Pin Storm:** everyone still throws at once, and pins count for your team.
 - **Last Pin Standing:** everyone throws at once; the round goes to the team whose ball touches the pin first. Team-mates can knock rivals out of the way.
+- **Final Pin:** teams alternate turns (team-mates take turns within the team); the team that knocks down the last pin wins the rack.
 - The TV shows team colours on the scorecard and on each ball.
 
 ## Players and length
@@ -77,7 +88,7 @@ The owner asked for these changes after reading the first brief. They replace th
 - **1–8 players, individual.** A solo human can play with computer players (see Bots). Suggested human minimum for a scored game: 2, or 1 human plus at least 1 bot.
 - **Default match: 5 frames** (about 8 minutes for 4 players, 15 minutes for 8, at roughly 15 seconds per ball including the replay).
 - Host options: **Quick (3 frames)**, **Party (5 frames, default)**, **Full (10 frames)**.
-- **Modes:** Classic (frames, default), **Pin Storm** (about 100 pins, everyone throws at once), **Last Pin Standing** (one pin, bumpers up, first to touch it wins) and **Teams** (any of these in 2–4 teams). Teams also lifts the cap to 16 players.
+- **Modes:** Classic (frames, default), **Pin Storm** (about 100 pins, everyone throws at once), **Last Pin Standing** (one pin, bumpers up, first to touch it wins), **Final Pin** (about 100 pins, turns in a random order, last pin wins, played as a tournament) and **Teams** (any of these in 2–4 teams). Teams also lifts the cap to 16 players.
 
 ## TV screen
 
@@ -191,6 +202,7 @@ There is little private data. The server never logs throw values with player nam
 13. **Teams:** Baker format (members take turns bowling whole frames) for Classic? Up to 16 players in Teams?
 14. **Build in stages?** Recommended: Classic with the 3D alley first, then Pin Storm and Teams as a second release, so the physics is proven on ten pins before a hundred.
 15. **Last Pin Standing:** first to 3 round wins by default? Should the pin move a little each round? Should Pin Storm and Last Pin Standing be separate tiles in the lobby or modes inside Strike Night (recommended: modes inside one game, so the count of games stays honest)?
+16. **Final Pin:** about 100 pins? Three strike-out marks for balls that hit nothing, or a different anti-stalling rule? First to 3 racks for small groups and heats plus a final for 6 or more? Should heat losers get a consolation rack?
 ## Tests to write when built
 
 - Scorecard engine: gutter game, all spares, perfect game (150 in 5 frames, 300 in 10), strike then spare, consecutive strikes, final-frame bonus balls, pending-bonus display, and the 3/5/10 frame variants. Cross-check against worked examples from the cited rulebook.
@@ -203,10 +215,11 @@ There is little private data. The server never logs throw values with player nam
 - Moving spot and perfect zone: the seeded sequence gives every player the same spot and zone for the same ball; the zone and spot are applied on the server, not trusted from the phone.
 - Pin Storm: all throws are locked before the roll; a late throw after the window is refused; pin credit follows the ball that started each fall, including chains; same-step hits are shared; totals and ties; up to 8 simultaneous balls settle within the cap.
 - Last Pin Standing: bumpers return every ball to the lane; ball-to-ball collisions are deterministic; the first touch by simulation step wins; same-step touches share the round; a round where nobody reaches the pin is replayed; start spots rotate fairly; first-to-N match scoring.
+- Final Pin: the order is drawn by the server and shown; pins never reset and standing pins keep their settled positions between balls; the player whose ball leaves the rack empty wins; a ball that hits nothing adds a mark and three marks remove the player from that rack; first-to-3 and heats-plus-final brackets advance the right players; reshuffled order each rack.
 - Teams: Baker rotation gives every team the same number of frames with uneven sizes; team totals; Pin Storm team pooling.
 - 3D: every TV ends on the server's pin result; replay matches stored pin resting places; the flat fallback shows the same result.
 - Browser: 320px portrait, short landscape, TV 1280×720 with D-pad only, reduced motion and no-WebGL fallback.
 
 ## Rough build size and order
 
-**Large** after the owner update (the 3D alley, pin simulation and Pin Storm's many-ball simulation are most of the work). Recommended in two stages: **Classic in the 3D alley**, then **Pin Storm, Last Pin Standing and Teams**. **Build position 1 of 4**, after the physical test night.
+**Large** after the owner update (the 3D alley, pin simulation and Pin Storm's many-ball simulation are most of the work). Recommended in two stages: **Classic in the 3D alley**, then **Pin Storm, Last Pin Standing, Final Pin and Teams**. **Build position 1 of 4**, after the physical test night.

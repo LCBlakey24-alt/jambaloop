@@ -65,10 +65,10 @@ export const modes = [
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
   ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
-  ['strike', 'Strike Night', 'Stop the swinging arrow, stop the power bar in the perfect zone, and watch your ball crash into the pins on the TV.', 'circle-dot', '#ff7a45'],
-  ['offer', 'The Offer', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
-  ['edge', 'Over the Edge', 'Answer to earn counters, pick a chute and let the moving shelf shove counters over the edge for you.', 'coins', '#e9b64f'],
-  ['slamdeck', 'Slam Deck', 'Secret cartoon wrestler cards. Answer the bell question fastest to pick the stat; the highest stat wins the cards.', 'bell-ring', '#ff5a36'],
+  ['strike', 'Pinfall Party', 'Stop the swinging arrow, stop the power bar in the perfect zone, and watch your ball crash into the pins on the TV.', 'circle-dot', '#ff7a45'],
+  ['offer', 'The Night Broker', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
+  ['edge', 'Tumble Tray', 'Answer to earn counters, pick a chute and let the moving shelf shove counters off the front for you.', 'coins', '#e9b64f'],
+  ['slamdeck', 'Turnbuckle Tussle', 'Secret cartoon wrestler cards. Answer the bell question fastest to pick the stat; the highest stat wins the cards.', 'bell-ring', '#ff5a36'],
 ];
 
 export const defaultTheme = 'club';
@@ -78,14 +78,52 @@ export const bankJokerCounts = Object.freeze([1, 2]);
 export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
-// Slam Deck: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
+// Turnbuckle Tussle: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
 export const slamMatches = Object.freeze(['timed', 'title']);
 // Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
 export const slamBells = Object.freeze(['standard', 'relaxed']);
-// Strike Night's match lengths (frames). Kept here with the other host settings so the home screen does not load
+// Pinfall Party's match lengths (frames). Kept here with the other host settings so the home screen does not load
 // the scorecard module; public/strike-score.js re-exports them for the server and the alley.
 export const strikeFrameOptions = Object.freeze([3, 5, 10]);
 export const defaultStrikeFrames = 5;
+// The Night Broker's host rules, shared by the server (offer-game.js), the setup form and the lobby summary. Kept here
+// with the other host settings so the home screen loads no extra module; public/offer-rules.js re-exports them.
+// Defaults follow the brief's recommendations (docs/BRIEF_THE_OFFER_2026-12-13.md, built 13 December 2026).
+export const OFFER_FORMATS = Object.freeze(['auto', 'everyone', 'teams', 'draw']);
+export const DEFAULT_OFFER_RULES = Object.freeze({size:'full', finalSwap:true, ranking:'total', spot:false, format:'auto', teams:3, draw:4});
+/** "auto" plays Teams from this many players up (the brief's recommendation for 9+), otherwise everyone plays. */
+export const AUTO_TEAMS_FROM = 9;
+
+/** Normalised host rules, or undefined when anything is out of range. Missing keys take their defaults. */
+export function readOfferRules(input) {
+  if (input === undefined || input === null) return {...DEFAULT_OFFER_RULES};
+  if (typeof input !== 'object' || Array.isArray(input)) return undefined;
+  if (Object.keys(input).some(key => !Object.hasOwn(DEFAULT_OFFER_RULES, key))) return undefined;
+  const rules = {...DEFAULT_OFFER_RULES, ...input};
+  if (!['full', 'quick'].includes(rules.size) || typeof rules.finalSwap !== 'boolean' || !['total', 'best'].includes(rules.ranking)
+    || typeof rules.spot !== 'boolean' || !OFFER_FORMATS.includes(rules.format)
+    || ![2, 3, 4].includes(rules.teams) || !Number.isInteger(rules.draw) || rules.draw < 2 || rules.draw > 6) return undefined;
+  return {size:rules.size, finalSwap:rules.finalSwap, ranking:rules.ranking, spot:rules.spot, format:rules.format, teams:rules.teams, draw:rules.draw};
+}
+
+/** The format a room of this size actually plays. */
+export const resolvedOfferFormat = (rules, playerCount) => rules.format === 'auto'
+  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone' : rules.format;
+
+const formatLabel = (rules, players) => {
+  const format = resolvedOfferFormat(rules, players ?? 0);
+  if (format === 'teams') return `${rules.teams} teams take a turn each`;
+  if (format === 'draw') return `${rules.draw} contestants drawn`;
+  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : 'Everyone takes a turn';
+};
+
+/** One short lobby line describing the chosen rules. */
+export function offerSummary(input, players) {
+  const rules = readOfferRules(input) ?? DEFAULT_OFFER_RULES;
+  return [rules.size === 'quick' ? 'Quick hall · 12 lockers · 4 offers' : 'Full hall · 20 lockers · 6 offers',
+    rules.ranking === 'best' ? 'Best result wins' : 'Result + tips', rules.finalSwap ? 'Final swap on' : 'No final swap',
+    formatLabel(rules, players), 'Fictional points only'].join(' · ');
+}
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
@@ -153,7 +191,7 @@ export function questionCounts(mode, format, category) {
   if (cardTableModes.includes(mode) || mode === 'slamdeck') return [1];
   if (mode === 'bank' || mode === 'strike' || mode === 'offer' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
-  // Over the Edge: Short, Standard and Long games (owner approval, 13 December 2026).
+  // Tumble Tray: Short, Standard and Long games (owner approval, 13 December 2026).
   if (mode === 'edge') return [6, 10, 15];
   if (mode === 'wayoff') return [5];
   if (mode === 'gridgambit') return [36];
@@ -203,7 +241,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
   : mode === 'shade' ? 3
   : mode === 'dontlook' ? 2
   : mode === 'tracks' ? 3 : ['potato', 'showdown'].includes(mode) ? 2 : 1;
-// Over the Edge is 1–12 individual players: solo is a score chase on the same tray.
+// Tumble Tray is 1–12 individual players: solo is a score chase on the same tray.
 // One shared rule for how many players a game supports. `playStyle` matters
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.

@@ -1,4 +1,4 @@
-// Original artwork for The Offer (13 December 2026): a seaside railway station's left-luggage hall after midnight.
+// Original artwork for The Night Broker (13 December 2026): a seaside railway station's left-luggage hall after midnight.
 // Teal-and-brass lockers with round number tags, a departure-style flip board, a pneumatic tube with a printed
 // ticket and the Broker as an unseen figure behind frosted glass. No text, no red boxes, no telephone, no studio.
 // Drawn here as vector shapes and exported to WebP through Chromium's canvas encoder:

@@ -1,4 +1,4 @@
-// The Offer through the real server: setup validation, a complete Quick game for three phones with every
+// The Night Broker through the real server: setup validation, a complete Quick game for three phones with every
 // snapshot and the TV stream checked for leaks, a sealed handover in the middle of Ask the room, and clean logs.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -19,7 +19,7 @@ async function startServer(t) {
   let output = '';
   child.stderr.on('data', chunk => { output += String(chunk); });
   const [line] = await Promise.race([once(child.stdout, 'data'),
-    once(child, 'exit').then(([status]) => { throw new Error('The Offer test server exited ' + status + ': ' + output); })]);
+    once(child, 'exit').then(([status]) => { throw new Error('The Night Broker test server exited ' + status + ': ' + output); })]);
   output += String(line);
   child.stdout.on('data', chunk => { output += String(chunk); });
   const origin = String(line).match(/http:\/\/localhost:\d+/)?.[0];
@@ -112,7 +112,7 @@ async function assertPrivate(g, truth, keyById) {
   return snapshots;
 }
 
-test('The Offer setup accepts its rules and refuses bad rules, teams play style, quizzes and After Hours', async t => {
+test('The Night Broker setup accepts its rules and refuses bad rules, teams play style, quizzes and After Hours', async t => {
   const server = await startServer(t);
   for (const invalid of [{offerRules:{size:'huge'}}, {offerRules:{teams:9}}, {offerRules:{extra:1}}, {offerRules:'full'},
     {playStyle:'teams'}, {format:'estimate'}, {privateQuestions:true}, {afterDark:true}]) {

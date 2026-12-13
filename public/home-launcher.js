@@ -15,7 +15,7 @@ const identities = {
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
-  slamdeck: {lines:['SLAM','DECK'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
+  slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
     'Every phone holds a secret pile of cartoon wrestler cards. 2–8 players; only you see your top card.',
     'A quick-fire bell question opens each bout. The fastest right answer picks Power, Speed, Agility, Stamina or Crowd; a wrong answer costs your wrestler 10.',
     'Spend a lightning charge on your Signature move, then the highest stat takes every card in the bout. Most cards after 15 bouts wins.',
@@ -25,7 +25,7 @@ const identities = {
     'Play one legal card, or draw one. You may play only that drawn card immediately, or keep it and pass.',
     'Skip, reverse, draw cards or choose a colour. Penalties do not stack. Empty your hand first to win.',
   ]},
-  offer: {lines:['THE','OFFER'],strap:'TAKE IT OR PLAY ON',kind:'DEAL GAME',steps:[
+  offer: {lines:['THE NIGHT','BROKER'],strap:'TAKE IT OR PLAY ON',kind:'DEAL GAME',steps:[
     'Take turns as the contestant. Pick one sealed locker to keep, then open the others a few at a time. Fictional points only.',
     'Everyone else privately knows one locker and is a secret Helper or Spoiler. When asked, they claim Low, Middle or High, truthfully or not.',
     'After each round take the Broker’s offer or play on, then keep or swap at the end. Your result plus tipster earnings is your score.',
@@ -35,7 +35,7 @@ const identities = {
     'On your turn, choose Higher or Lower on your phone. Each correct prediction adds one point to your run. Bank the run or continue.',
     'Wrong guesses and pairs lose the run; a Joker also wipes the bank. Your last Bank chance is five points short of the target. Reach the target to win.',
   ]},
-  strike: {lines:['STRIKE','NIGHT'],strap:'STOP. STOP. STRIKE!',kind:'BOWLING',steps:[
+  strike: {lines:['PINFALL','PARTY'],strap:'STOP. STOP. STRIKE!',kind:'BOWLING',steps:[
     'One to eight bowlers take turns in a shuffled order over 3, 5 or 10 frames. The ball starts somewhere different each time, the same spot for everyone.',
     'On your phone, tap Stop to aim the swinging arrow, then Stop again with the power bar in the perfect zone. Watch the ball roll on the TV.',
     'Standard ten-pin scoring: a strike scores 10 plus your next two balls, a spare 10 plus your next ball. Highest total wins; equal totals share.',
@@ -74,7 +74,7 @@ const identities = {
   shade: {lines:['SHADE'],strap:'ONE WORD. ONE COLOUR.',kind:'COLOUR CLUES',steps:['One player is shown a secret square on a giant colour board and describes it out loud in a single word.','Everyone else places a guess on their phone. Then a second word and a second guess, then a third: three words, three guesses.','The exact square scores 3, one away 2, two away 1. The clue-giver scores for every guess on or beside the target, up to 9 a round.']},
   dontlook: {lines:['DON’T','LOOK!'],strap:'BACK TO THE TELLY',kind:'DESCRIBE IT',steps:['One player turns their back to the TV. A word appears on the screen behind them.','Their team describes it without saying it, and taps Correct or Pass on their phones.','Three rounds of sixty-second turns: speaking only, actions only, then anything goes. The most correct answers across all three rounds wins.']},
   catchup: {lines:['CATCH','UP'],strap:'SET IT. THEN BEAT IT.',kind:'TEAM CHASE',steps:['The room splits into two sides. One side has 60 seconds to answer as many questions as it can. The question is on the TV; anyone on the side can answer on their phone.','The other side then gets 60 seconds and fresh questions to beat that number. A wrong answer freezes your side for a moment.','Then the sides swap. Win a round by setting a target nobody catches, or by beating the one you were set.']},
-  edge: {lines:['OVER THE','EDGE'],strap:'ANSWER. DROP. TIP IT OVER.',kind:'COIN PUSHER',steps:['Everyone answers the same question on their phone at once. A right answer wins a counter, or two for a hard question.','Take turns to drop each counter down one of four chutes. A moving brass shelf shoves the tray forward.','Counters that fall off the front during your drop score for you; side gutters score nobody. The gold Lighthouse token is worth 15. Most points wins.']},
+  edge: {lines:['TUMBLE','TRAY'],strap:'ANSWER. DROP. TIP IT OVER.',kind:'COIN PUSHER',steps:['Everyone answers the same question on their phone at once. A right answer wins a counter, or two for a hard question.','Take turns to drop each counter down one of four chutes. A moving brass shelf shoves the tray forward.','Counters that fall off the front during your drop score for you; side gutters score nobody. The gold Lighthouse token is worth 15. Most points wins.']},
   sketch: {lines:['SKETCH','SPRINT'],strap:'DRAW FAST. GUESS FASTER.',kind:'DRAWING',steps:['Choose 3, 5 or 7 rounds; artists rotate across the group.','One artist draws a private prompt on their phone, live on the TV.','The other players get five guesses each. Earn 150 points for the first correct guess, 100 for second, 75 thereafter, and 50 for the artist when somebody guesses correctly.']},
 };
 

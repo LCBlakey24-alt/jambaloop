@@ -25,7 +25,7 @@ const file = path => readFileSync(new URL(path, root));
 const game = modes.find(([id]) => id === 'bank');
 
 test('Bank remains registered alongside the original private-hand card tables and standalone Marble', () => {
-  // Strike Night, The Offer, Over the Edge and Slam Deck (13 December 2026) are the newest tiles, after the card tables.
+  // Pinfall Party, The Night Broker, Tumble Tray and Turnbuckle Tussle (13 December 2026) are the newest tiles, after the card tables.
   assert.deepEqual([...releasedGameIds], [...recordedShowIds, 'bank', 'relicriot', 'colourcircuit', 'strike', 'offer', 'edge', 'slamdeck']);
   assert.deepEqual(modes.map(([id]) => id), [...releasedGameIds]);
   assert.equal(modes.length, releasedGameIds.length);

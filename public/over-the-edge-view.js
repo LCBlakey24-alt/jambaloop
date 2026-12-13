@@ -1,4 +1,4 @@
-// Over the Edge on the TV and phones. The TV carries the show: the question strip, then the drop order, the tray
+// Tumble Tray on the TV and phones. The TV carries the show: the question strip, then the drop order, the tray
 // itself (3D, or flat for reduced motion and screens without WebGL) and the scoreboard. A phone does one thing at a
 // time: answer, see what you earned, choose a chute when it is your drop, or watch.
 import {questionLevelBadge} from './question-level.js';
@@ -96,7 +96,7 @@ function finishedView(state, party, {host, canControl, escape, icons}) {
   const mine = party.you;
   const place = mine ? party.scores.findIndex(row => row.id === mine.id) + 1 : 0;
   return `<section class="game-panel edge-game edge-finished" data-edge="finished">
-    <header class="edge-final-head"><span class="edge-kicker">OVER THE EDGE · FINAL SCORES</span><h1>${title}</h1>
+    <header class="edge-final-head"><span class="edge-kicker">TUMBLE TRAY · FINAL SCORES</span><h1>${title}</h1>
       <p>${party.lighthouse ? `★ ${escape(party.lighthouse.by.name)} tipped the Lighthouse token over in round ${party.lighthouse.round}.` : 'The Lighthouse token held on all game.'}</p></header>
     ${!host && mine ? `<p class="edge-note" role="status">${party.watching?.includes(mine.id) ? 'You did not answer this game, so you are not placed.' : `You finished ${ordinal(place)} with ${plural(mine.points, 'point')}.`}</p>` : ''}
     ${scoreboard(party, escape, {compact: !host})}

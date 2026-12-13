@@ -1,4 +1,4 @@
-// Strike Night's 3D bowling alley for the TV. Purely presentational: it draws the playback that strike-view.js
+// Pinfall Party's 3D bowling alley for the TV. Purely presentational: it draws the playback that strike-view.js
 // works out from the server's stored throw (the same deterministic simulation, re-run), and at rest it shows the
 // server's stored pins. If WebGL is missing or the context is lost, the flat lane underneath stays in view.
 import * as THREE from '/vendor/three.module.js';
@@ -215,7 +215,7 @@ export function mountStrikeAlley({key}) {
     rest.position.set(x, 0.6, 7.45); scene.add(rest);
   }
   let boardLines = ['', ''];
-  const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['STRIKE NIGHT', 'READY'])});
+  const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['PINFALL PARTY', 'READY'])});
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), boardMaterial);
   board.position.set(0, 2.75, -3.2); board.rotation.x = 0.18; scene.add(board);
 
@@ -285,7 +285,7 @@ export function mountStrikeAlley({key}) {
   function scoreboard(view, play) {
     const card = view.cards?.find(row => row.name === view.title);
     const lines = play.stage === 'aim' || !play.last
-      ? [`FRAME ${view.frame} OF ${view.frames}`, (view.title || 'STRIKE NIGHT').toUpperCase().slice(0, 16)]
+      ? [`FRAME ${view.frame} OF ${view.frames}`, (view.title || 'PINFALL PARTY').toUpperCase().slice(0, 16)]
       : [`${(play.last.name ?? '').toUpperCase().slice(0, 14)} · FRAME ${play.last.frame}`, play.stage === 'live' ? 'ROLLING…' : play.last.call === 'strike' ? 'STRIKE!' : play.last.call === 'spare' ? 'SPARE!' : `${play.last.knocked} ${play.last.knocked === 1 ? 'PIN' : 'PINS'}`];
     if (card && play.stage === 'aim') lines[1] += `  ${card.total}`;
     if (lines[0] === boardLines[0] && lines[1] === boardLines[1]) return;

@@ -1,4 +1,4 @@
-// Over the Edge: the TV's tray stage. One persistent canvas that survives every screen redraw (presence updates,
+// Tumble Tray: the TV's tray stage. One persistent canvas that survives every screen redraw (presence updates,
 // counts, focus changes): the screen calls attach() with the new container after each render and update() with
 // the latest public state. It never decides anything:
 //  - between drops it draws the server's frozen tray exactly as stored;

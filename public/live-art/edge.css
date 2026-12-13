@@ -1,4 +1,4 @@
-/* Over the Edge: the harbour arcade at dusk, rendered from the game's own 3D cabinet (scripts/build-edge-art.mjs).
+/* Tumble Tray: the harbour arcade at dusk, rendered from the game's own 3D cabinet (scripts/build-edge-art.mjs).
    Only the TV paints the large set; phones get their compact scene from controller.css. */
 .game[data-mode="edge"] {
   --live-set: url('/live-art/edge-harbour.webp');

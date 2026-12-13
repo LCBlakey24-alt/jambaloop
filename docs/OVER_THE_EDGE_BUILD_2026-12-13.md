@@ -1,8 +1,8 @@
-# Over the Edge: build record
+# Tumble Tray: build record
 
 **13 December 2026 · branch `claude/over-the-edge` · branch only, not merged, not deployed, not playtested with a real group**
 
-The owner approved [the Over the Edge brief](BRIEF_OVER_THE_EDGE_2026-12-13.md) for build with its recommended defaults. This record says what was built, the decisions taken where the brief left room, and what is still missing. "Over the Edge" is still a working title: a name-clearance check is needed before any public release.
+The owner approved [the Tumble Tray brief](BRIEF_OVER_THE_EDGE_2026-12-13.md) for build with its recommended defaults. This record says what was built, the decisions taken where the brief left room, and what is still missing. It was built as "Over the Edge" and renamed **Tumble Tray** on 13 December 2026 after the name-clearance check (display names only; the game id `edge` and file names are unchanged). The official register searches are still needed before any public release.
 
 ## What was built
 
@@ -113,7 +113,7 @@ A trivia coin-pusher for 1–12 individual players, registered as game id `edge`
 - **No drop timer.** A dropper who is connected but idle holds the game until the host presses "Let them drop later". A timer that drops for them was not added, because the brief asks that absent players are skipped without penalty, not that a drop is made on their behalf.
 - **No recorded voice, film, theme or sting.** These would need the owner's approval for ElevenLabs use. No credits were spent.
 - **Tuning.** The window length, counters per correct answer, the Lighthouse's 15 points and the starting tray are the brief's defaults. Whether a group scores enough, or too much, needs a real playtest.
-- **Name clearance** is still needed. The name also sits close to the planned "Edge Slide".
+- **Official register searches** for the name Tumble Tray are still needed.
 
 ## Status
 

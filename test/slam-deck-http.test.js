@@ -1,4 +1,4 @@
-// Slam Deck through the real server: setup validation, privacy of hands and answers in every snapshot,
+// Turnbuckle Tussle through the real server: setup validation, privacy of hands and answers in every snapshot,
 // authenticated actions with retries, a full short match, and a sealed handover mid-bout.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -92,7 +92,7 @@ function assertPrivate(state, keys, viewerId) {
   }
 }
 
-test('Slam Deck setup validates its own settings and caps the match at eight players', async t => {
+test('Turnbuckle Tussle setup validates its own settings and caps the match at eight players', async t => {
   const server = await startServer(t);
   for (const invalid of [{slamMatch:'belt'}, {slamMatch:1}, {slamBell:'slow'}, {format:'estimate'}, {playStyle:'teams'},
     {privateQuestions:true}, {afterDark:true}, {category:'history'}]) {
@@ -121,7 +121,7 @@ test('Slam Deck setup validates its own settings and caps the match at eight pla
   assertPrivate(started, [g.host, ...g.keys]);
 });
 
-test('a short Slam Deck match keeps hands and answers private, refuses stale or second answers and ends with ranks', async t => {
+test('a short Turnbuckle Tussle match keeps hands and answers private, refuses stale or second answers and ends with ranks', async t => {
   const server = await startServer(t, {SLAM_TIME_SCALE:'0.25'});
   const g = await makeRoom(server);
   await g.advance(g.host, await g.state());

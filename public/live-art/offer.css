@@ -1,4 +1,4 @@
-/* The Offer's original left-luggage hall artwork (scripts/build-offer-art.mjs). Only the TV paints the large set. */
+/* The Night Broker's original left-luggage hall artwork (scripts/build-offer-art.mjs). Only the TV paints the large set. */
 .game[data-mode="offer"] {
   --live-set: url('/live-art/offer-set.webp');
   --live-set-position: center;

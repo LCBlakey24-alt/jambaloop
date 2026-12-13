@@ -1,4 +1,4 @@
-// Strike Night scorecard: standard ten-pin scoring applied to a match of 3, 5 or 10 frames.
+// Pinfall Party scorecard: standard ten-pin scoring applied to a match of 3, 5 or 10 frames.
 //
 // Checked against the USBC Playing Rules, Chapter 2 (General Playing Rules), Rules 2a and 3a–3f: two balls a
 // frame unless a strike is scored; the last frame gets three balls when a strike or spare is scored there; a

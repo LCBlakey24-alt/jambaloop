@@ -140,12 +140,12 @@
     <g transform="rotate(17 46 29)"><rect x="40" y="11" width="19" height="32" rx="3" fill="#102b3b" stroke="#c9adff"/><rect x="46" y="22" width="7" height="7" rx=".7" fill="#c9adff"/></g>
     <path d="M12 51q18 10 37-1m-6 0 7-1-2 6" fill="none" stroke="#75e3cd" stroke-linecap="round"/>
   </g>
-  <!-- Strike Night: a bowling ball rolling into a striped pin, in the Starlight Lanes neon. -->
+  <!-- Pinfall Party: a bowling ball rolling into a striped pin, in the Starlight Lanes neon. -->
   <g id="strike" transform="translate(0 320)" style="--ground:#140a24;--foil:#ff8a4c;--second:#5fe0ff;--paper:#fff4ea">
     <path d="M3 15V4h12m46 43v13H48" fill="none" stroke="#ff8a4c" opacity=".62"/>
     <g stroke="#ff8a4c" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" fill="none"><path class="p" d="M43 9c-3 0-4.5 2.6-3.6 5.8l1 3.6c-4.6 4.4-6 10.6-4 18.2L38 52h10l1.6-15.4c2-7.6.6-13.8-4-18.2l1-3.6C47.5 11.6 46 9 43 9z"/><path d="M39.6 19.6h6.8" stroke="#ff8a4c"/><circle class="b" cx="21" cy="40" r="13"/><circle class="dark" cx="17" cy="35" r="2"/><circle class="dark" cx="23" cy="34" r="2"/><circle class="dark" cx="20" cy="41" r="2.2"/><path d="M5 56h50" opacity=".7"/></g>
   </g>
-  <!-- The Offer: a left-luggage locker with a round brass number tag beside the Broker's printed ticket. -->
+  <!-- The Night Broker: a left-luggage locker with a round brass number tag beside the Broker's printed ticket. -->
   <g id="offer" transform="translate(64 320)" style="--ground:#071a1e;--foil:#e8b04a;--second:#7fd8cf;--paper:#fff4dc">
     <path d="M3 15V4h12m46 43v13H48" fill="none" stroke="#e8b04a" opacity=".62"/>
     <g stroke="#e8b04a" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" fill="none"><rect class="b" x="9" y="10" width="26" height="44" rx="3"/><path d="M9 32h26"/><circle class="a" cx="27" cy="21" r="4"/><circle class="p" cx="27" cy="43" r="4"/><path class="p" d="M39 18h17v30l-3-2-3 2-3-2-3 2-3-2-2 2z"/><path d="M43 26h9M43 33h9M43 40h5"/></g>

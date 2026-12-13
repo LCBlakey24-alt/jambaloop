@@ -1,8 +1,8 @@
-# Slam Deck build record — 13 December 2026
+# Turnbuckle Tussle build record — 13 December 2026
 
-**Status: built on branch `claude/slam-deck` only.** Not merged, not deployed, **not playtested with a real group**. The owner approved the build on 13 December 2026 from [the brief](BRIEF_SLAM_DECK_2026-12-13.md). "Slam Deck" is still a working title and needs a name-clearance check before any public release.
+**Status: built on branch `claude/slam-deck` only.** Not merged, not deployed, **not playtested with a real group**. The owner approved the build on 13 December 2026 from [the brief](BRIEF_SLAM_DECK_2026-12-13.md). It was built as "Slam Deck" and renamed **Turnbuckle Tussle** on 13 December 2026 after the name-clearance check (display names only; the game id `slamdeck` and file names are unchanged). The official register searches are still needed before any public release.
 
-Slam Deck (`slamdeck`) is an original wrestling stat-card trivia game for 2–8 players. Each player holds a secret pile of cartoon wrestler cards. A quick-fire bell question goes to everyone; the fastest correct answer picks the stat; Signature moves twist the bout; the highest stat takes every card in the bout.
+Turnbuckle Tussle (`slamdeck`) is an original wrestling stat-card trivia game for 2–8 players. Each player holds a secret pile of cartoon wrestler cards. A quick-fire bell question goes to everyone; the fastest correct answer picks the stat; Signature moves twist the bout; the highest stat takes every card in the bout.
 
 ## What was built
 
@@ -46,7 +46,7 @@ Slam Deck (`slamdeck`) is an original wrestling stat-card trivia game for 2–8 
 8. Cap at 8; no Tag teams.
 9. Relaxed bell included.
 10. Art: first-pass code-drawn SVG (below).
-11. Name: still "Slam Deck" (working title).
+11. Name: renamed Turnbuckle Tussle on 13 December 2026 (formerly "Slam Deck").
 
 Further interpretation choices: Jam Tomorrow gains its charge on a loss (net +1 after spending); a stand-off counts as a loss for result effects; a reversal also inverts bonuses and penalties for the comparison; Curious Cat peeks during the choose step (only the chooser's phone sees the rival card), spends its charge at the reveal and cannot be cancelled by Shh! because it has already happened; the TV host's Next skips the rest of a reveal; quick-start difficulty is mixed; no bots and no pause control.
 
@@ -127,7 +127,7 @@ The 20 portraits, card frame, stat icons, ring, cover and phone art are **origin
 ## Audio and films
 
 - Reuses the existing `bell.mp3` (new bout) and `card-slide.mp3` (reveal). No new sound files.
-- **No narrator voice, theme, sting or guide film was recorded.** Narration, duo and guide scripts exist as text only. `awaitingRecording` in `public/game-media.js` lists `slamdeck`, so the app falls back to captions and the illustrated guide, and the media tests check this explicitly. Do not describe Slam Deck audio as shipped until recordings exist.
+- **No narrator voice, theme, sting or guide film was recorded.** Narration, duo and guide scripts exist as text only. `awaitingRecording` in `public/game-media.js` lists `slamdeck`, so the app falls back to captions and the illustrated guide, and the media tests check this explicitly. Do not describe Turnbuckle Tussle audio as shipped until recordings exist.
 
 ## TV and phone presentation
 
@@ -139,11 +139,11 @@ The 20 portraits, card frame, stat icons, ring, cover and phone art are **origin
 | Check | Result |
 | --- | --- |
 | `npm test` baseline on clean `origin/main` 6941396 | 1774 tests, 1772 pass, 2 fail (`idle room expires…`, `wayoff restored reveal clocks…`: timing flakes under load) |
-| `npm test` with Slam Deck before the rebalance | 1798 tests, 1798 pass, 0 fail. An earlier run under heavier load had 3 timing failures (`idle room expires…`, a baseline flake; `a player who leaves for good mid-phase…` and `Floor Time preserves a paused second speech…`, which passed 9/9 when re-run on their own) |
+| `npm test` with Turnbuckle Tussle before the rebalance | 1798 tests, 1798 pass, 0 fail. An earlier run under heavier load had 3 timing failures (`idle room expires…`, a baseline flake; `a player who leaves for good mid-phase…` and `Floor Time preserves a paused second speech…`, which passed 9/9 when re-run on their own) |
 | `npm test` after the rebalance, rebased onto `origin/main` a3355d5 | **1800 tests, 1800 pass, 0 fail** |
 | `test/slam-deck-game.test.js`, `test/slam-deck-http.test.js` | 23/23 pass (20 engine, including the balance band and three-player ringside regression; 3 HTTP) |
 | `scripts/slam-deck-browser.mjs` (after the rebalance) | Pass: three players to the end of a 15-bout match (phones 320×568 portrait, 568×320 landscape, 375×667 reduced motion; Fire TV 1280×720 with D-pad), privacy and fit checks, the "3 from the bout + 2 from ringside" note and ring-edge notes, then an eight-player reveal fit check. A new check swaps all 20 wrestlers into a revealed card at 3 and 8 cards and fails if a name breaks mid-word or spills past its card (proved by forcing an oversized title). A probe found "Thunderwool" breaking mid-word in a five-card reveal; five-card reveals now stack the portrait above the name, like six to eight |
-| `scripts/tv-all-modes-browser.mjs`, filtered locally to Slam Deck | Pass at TV 1280×720, 1920×1080 and phone 390×844 |
+| `scripts/tv-all-modes-browser.mjs`, filtered locally to Turnbuckle Tussle | Pass at TV 1280×720, 1920×1080 and phone 390×844 |
 | Other browser suites against a local server (before the rebalance; the rebalance did not touch the launcher, guide or carousel): `launcher`, `tv-home-remote`, `game-guide`, `lobby-picker`, `carousel-info`, `play-controls`, `card-table` | All pass (31 game previews, 31 guides, 32 home/carousel tiles) |
 
 Count-asserting tests were updated deliberately: `test/bank-discovery.test.js`, `test/elevenlabs-batch.test.js`, `test/show-scenes.test.js`, `test/duo-hosts.test.js`, `test/learning-media.test.js` and `test/captain-controls.test.js`.
@@ -154,5 +154,5 @@ Count-asserting tests were updated deliberately: `test/bank-discovery.test.js`, 
 - Balance meets the targets in simulation only (above); the ring-size edge is a rule change awaiting the owner's approval, and the simulated players use specials at random, half the time.
 - Belt match, Tag teams, bots and a pause control were not built.
 - No recorded voice, theme, sting or film.
-- Art is first pass; name clearance outstanding.
+- Art is first pass; official register searches for the name are outstanding.
 - The 250 ms band uses server receipt time, so a player on a slow connection is at a disadvantage outside the band; Relaxed bell is the mitigation.

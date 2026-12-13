@@ -1,4 +1,4 @@
-// Over the Edge end to end: three players play a six-question game to the final scores on a 1280×720 TV,
+// Tumble Tray end to end: three players play a six-question game to the final scores on a 1280×720 TV,
 // one phone at 320px portrait and one in landscape (the third answers through the API). It checks the answer key
 // and the tray seed stay off every screen until the reveal, that only the dropper gets chute buttons, that the TV's
 // tray replays a drop and lands on the stored result, the TV remote (D-pad) moves the show on, and a reduced-motion
@@ -210,5 +210,5 @@ try {
   await shot(calm, 'reduced-motion-tv');
   console.log('PASS: a reduced-motion TV draws the flat tray and shows the drop’s result at once');
   assert.deepEqual(errors, [], 'no page errors');
-  console.log('PASS: Over the Edge on a TV, a 320px phone and a landscape phone');
+  console.log('PASS: Tumble Tray on a TV, a 320px phone and a landscape phone');
 } finally { await browser.close(); }

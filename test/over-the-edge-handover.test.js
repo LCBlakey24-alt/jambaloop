@@ -1,4 +1,4 @@
-// Over the Edge across a server handover (13 December 2026): real servers, the sealed copy the TV holds, and a
+// Tumble Tray across a server handover (13 December 2026): real servers, the sealed copy the TV holds, and a
 // replacement server. Mid-question the answer timer runs on; mid-drop the replay hold re-arms, the receipt still
 // refuses a second drop, and the TV can still replay the stored drop. The key belongs to this test only.
 import assert from 'node:assert/strict';

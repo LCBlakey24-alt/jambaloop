@@ -1,4 +1,4 @@
-// Strike Night (bowling), stage 1: Classic. The authoritative room adapter.
+// Pinfall Party (bowling), stage 1: Classic. The authoritative room adapter.
 //
 // The server owns the bowling order, the active bowler, every throwId, the start spot and perfect zone, the lane
 // simulation, the pins, the scorecard and the winner. A phone sends only {throwId, aim, power, style}: the values
@@ -101,7 +101,7 @@ function visibleCard(state, id) { return scoreCard(visibleRolls(state, id), stat
  */
 export function startStrike(room, publish, {seed = randomInt(0, 2 ** 31), gameId = 'strike-' + randomUUID(), seatRandomInt = randomInt, now = Date.now()} = {}) {
   if (room.mode !== 'strike' || room.playStyle !== 'individual' || room.players.size < STRIKE_MIN_PLAYERS || room.players.size > STRIKE_MAX_PLAYERS) {
-    throw new TypeError('Strike Night needs 1–8 individual players.');
+    throw new TypeError('Pinfall Party needs 1–8 individual players.');
   }
   const frames = strikeFrameOptions.includes(room.strikeFrames) ? room.strikeFrames : defaultStrikeFrames;
   // The order is shuffled once and kept for the match (as Bank shuffles its seats).
@@ -135,8 +135,8 @@ function validNumber(value, low, high) {
  */
 export function submitStrike(room, key, body, publish, {now = Date.now()} = {}) {
   const player = room.players.get(key);
-  if (!player) return [403, 'Join Strike Night as a player to bowl.'];
-  if (!liveStrike(room) || body?.game !== room.game) return [409, 'This Strike Night match has moved on.'];
+  if (!player) return [403, 'Join Pinfall Party as a player to bowl.'];
+  if (!liveStrike(room) || body?.game !== room.game) return [409, 'This Pinfall Party match has moved on.'];
   const state = room.strike;
   const throwId = body?.throwId;
   if (typeof throwId !== 'string' || !TOKEN.test(throwId)) return [400, 'Send the throw with its throw ID.'];
@@ -238,7 +238,7 @@ function absentChoices(room) {
  */
 export function strikeAbsent(room, key, body, publish, {now = Date.now()} = {}) {
   if (!mayDecideAbsent(room, key)) return [403, 'Only the TV host can move an absent bowler.'];
-  if (!liveStrike(room) || body?.game !== room.game) return [409, 'This Strike Night match has moved on.'];
+  if (!liveStrike(room) || body?.game !== room.game) return [409, 'This Pinfall Party match has moved on.'];
   const state = room.strike;
   const actionId = body?.actionId;
   if (typeof actionId !== 'string' || !TOKEN.test(actionId)) return [400, 'Send the choice with an action ID.'];

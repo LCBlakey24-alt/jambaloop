@@ -1,4 +1,4 @@
-# Strike Night: stage 1 (Classic) build record
+# Pinfall Party: stage 1 (Classic) build record
 
 **13 December 2026 · owner-approved build · branch `claude/strike-night` only.** Not merged, not deployed, **not playtested with a real group.** Physics feel, meter speeds, zone widths and replay timings are provisional until the physical test night.
 
@@ -45,7 +45,7 @@ The brief left sixteen owner questions open (fourteen when this build started; L
 5. **Styles:** Standard, Pro, Steady and Pick rank together, with an icon.
 6. **Idle players:** no automatic throw; Bowl later and Finish without them only.
 7. **Waiting players:** phones stay quiet (no "Call it").
-8. **Name:** "Strike Night" kept as the working title. **A name-clearance check is still needed before public release.**
+8. **Name:** built as "Strike Night"; renamed **Pinfall Party** on 13 December 2026 after the name-clearance check (display names only; the game id `strike` and file names are unchanged). **The official register searches are still needed before public release.**
 10. **Moving start spot:** the ball's start spot moves (nine seeded spots across the lane); the Stop button stays put.
 11. **Perfect zone:** moves each ball (seeded, centre 0.55–0.85 of the bar). Pro is included.
 14. **Stages:** Classic first; Pin Storm, Last Pin Standing, Final Pin and Teams later.
@@ -56,7 +56,7 @@ Other choices: the bowling order is shuffled once per match; the overhead scoreb
 
 All original: the "Starlight Lanes" identity (plum night `#140a24`/`#22123a`, tangerine `#ff8a4c`, cyan `#5fe0ff`, cream `#fff4ea`; not Marble Race's yellow and purple), the cover (`public/covers/strike.webp`, `-small.webp`), the TV set (`public/live-art/strike-set.webp`), the phone scene (`public/live-art/phone/strike.webp`), the handset badge (a new sixth row in `public/live-art/controls/show-marks.svg`), the panel scene (`public/scenes/strike.svg`), the emblem, and every 3D texture (drawn in code). The display face is **Shrikhand** (SIL Open Font License 1.1, `public/fonts/shrikhand-OFL.txt`), recorded in [BRANDING_ASSETS.md](BRANDING_ASSETS.md#strike-night).
 
-**No audio.** The host introduction, guide and narration lines are written only (`public/duo-intros.js`, `public/guide-scripts.js`, `public/narration-scripts.js`); they are **not recorded**, are not listed in `duo-recordings.js`, and How to play shows the illustrated guide with the optional device voice. There is no theme, title sting, game sound or film. Tests that asserted every game has recordings, a theme, a sting or a film now name Strike Night as the one exception, so nothing unrecorded is described as shipped.
+**No audio.** The host introduction, guide and narration lines are written only (`public/duo-intros.js`, `public/guide-scripts.js`, `public/narration-scripts.js`); they are **not recorded**, are not listed in `duo-recordings.js`, and How to play shows the illustrated guide with the optional device voice. There is no theme, title sting, game sound or film. Tests that asserted every game has recordings, a theme, a sting or a film now name Pinfall Party as the one exception, so nothing unrecorded is described as shipped.
 
 ## Tests
 

@@ -1,4 +1,4 @@
-// Over the Edge (working title): answer questions to earn counters, choose one of four chutes, and let the moving
+// Tumble Tray: answer questions to earn counters, choose one of four chutes, and let the moving
 // shelf shove counters over the edge for you (owner approval, 13 December 2026; brief: docs/BRIEF_OVER_THE_EDGE_2026-12-13.md).
 //
 // The server owns everything that matters: the questions and answer keys, deadlines, who was right, how many counters

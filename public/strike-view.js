@@ -1,4 +1,4 @@
-// Strike Night views: the TV alley and scorecard, and the phone's aim and power meters.
+// Pinfall Party views: the TV alley and scorecard, and the phone's aim and power meters.
 //
 // Nothing here decides an outcome. The phone reads its two meters from its own clock at the moment Stop is
 // pressed and sends {throwId, aim, power, style}; the server applies the start spot and perfect zone, rolls the
@@ -488,7 +488,7 @@ export function strikeView(state, ctx) {
     return `<section class="strike-stage strike-tv" data-strike-game="${safe(strike.gameId)}" data-strike-phase="${safe(strike.phase)}" data-strike-revision="${strike.revision}">
       <header class="strike-hud">
         <div class="strike-now">${bowler ? face(bowler) : ''}<div><p class="strike-eyebrow">FRAME ${bowler?.frame ?? strike.round} OF ${strike.frames} · BALL ${bowler?.ball ?? 1}</p>
-          <h1>${bowler ? safe(bowler.name) : 'Strike Night'}</h1></div></div>
+          <h1>${bowler ? safe(bowler.name) : 'Pinfall Party'}</h1></div></div>
         <div class="strike-callout" data-strike-call ${shownCall ? '' : 'hidden'} role="status">${rolling ? `<strong class="call-${safe(last.call)}">${safe(call)}</strong><span>${safe(pinSummary(last))}${last.launch.perfect ? ' · Perfect power' : ` · ${safe(last.word)}`}</span>` : ''}</div>
         <div class="strike-hud-side">${!rolling && last ? `<p class="strike-lastball" data-strike-last><span>LAST BALL</span> ${safe(last.name)}: ${safe(pinSummary(last))}</p>` : ''}
         ${strike.upNext?.length ? `<p class="strike-upnext"><span>UP NEXT</span> ${strike.upNext.map(row => safe(row.name)).join(' · ')}</p>` : ''}</div>
@@ -545,7 +545,7 @@ export function strikeView(state, ctx) {
 
 /** The ball and frame the TV caption names. */
 export function strikeCaption(strike) {
-  if (!strike) return 'Strike Night';
+  if (!strike) return 'Pinfall Party';
   if (strike.phase === 'roll') return 'Ball rolling';
   if (strike.phase === 'finished') return 'Final scores';
   return strike.active ? `${strike.active.name} to bowl` : 'Next ball';

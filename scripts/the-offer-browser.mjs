@@ -1,4 +1,4 @@
-// The Offer in real browsers: a TV at 1280×720 driven with the remote's arrow keys and OK, and three phones
+// The Night Broker in real browsers: a TV at 1280×720 driven with the remote's arrow keys and OK, and three phones
 // (320×568 portrait, 568×320 landscape, 390×844) completing a Quick game through their own buttons. Every
 // step checks that a tipster's secret locker and lean appear on their phone alone, that nothing unopened is
 // drawn on the TV or another phone, that no screen scrolls sideways and that reduced motion stays still.
@@ -108,7 +108,7 @@ try {
     phones.push({name, page, key:seat.key, id:personal.player.id, width, isCaptain:personal.isCaptain});
   }
   await capture(tv, 'tv-lobby');
-  // The captain's settings form carries The Offer's own rules and none of the quiz settings.
+  // The captain's settings form carries The Night Broker's own rules and none of the quiz settings.
   const captainSeat = phones.find(phone => phone.isCaptain);
   assert.ok(captainSeat, 'one phone is the captain');
   const captainPage = captainSeat.page;
@@ -264,7 +264,7 @@ try {
   }
   assert.deepEqual(errors, []);
   assert.deepEqual([...new Set(failedAssets)], []);
-  console.log('PASS: The Offer, three phones and a remote-driven TV complete a Quick game; secrets stay on their own phones; layouts fit at 320 portrait, 568 landscape, 390 and 1280×720; reduced motion is still.');
+  console.log('PASS: The Night Broker, three phones and a remote-driven TV complete a Quick game; secrets stay on their own phones; layouts fit at 320 portrait, 568 landscape, 390 and 1280×720; reduced motion is still.');
 } finally {
   await browser.close();
 }

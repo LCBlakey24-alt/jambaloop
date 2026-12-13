@@ -1,4 +1,4 @@
-// The Offer: a left-luggage hall of sealed lockers. Everything here is drawn from the server's per-viewer
+// The Night Broker: a left-luggage hall of sealed lockers. Everything here is drawn from the server's per-viewer
 // whitelist (offer-room.js publicOffer). An unopened value only appears once the server's reveal stage
 // shows it, and a tipster's secret locker and lean only ever reach that tipster's own phone.
 import {face} from './player-face.js';
@@ -244,7 +244,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
     </div>`;
   }
   return `<section class="game-panel offer-stage ${host ? 'offer-tv' : 'offer-phone'}" data-offer-stage-name="${escape(turn?.stage ?? offer.phase)}" data-offer-game="${state.game}" data-offer-game-id="${escape(offer.gameId)}" data-offer-turn-id="${escape(offer.turnId ?? '')}" data-offer-revision="${offer.revision}" data-offer-round="${turn?.ask?.round ?? turn?.round ?? 0}" data-offer-offer-number="${turn?.offers.length ?? 0}"${turn?.reveal ? ` data-offer-reveal="${turn.reveal.stage}"` : ''}>
-    <header class="offer-head"><span class="offer-wordmark">THE OFFER</span><span>${sizeLabel}</span><span class="offer-fictional">Fictional points only</span></header>
+    <header class="offer-head"><span class="offer-wordmark">THE NIGHT BROKER</span><span>${sizeLabel}</span><span class="offer-fictional">Fictional points only</span></header>
     <div class="offer-body">${content}</div>
   </section>`;
 }

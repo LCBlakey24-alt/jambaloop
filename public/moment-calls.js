@@ -289,7 +289,7 @@ export const gameSfx = Object.freeze({
   bank: ['bank-coins', 'bank-joker', 'bank-bust'],
   relicriot: ['relic-hit', 'relic-shield', 'relic-heal', 'relic-storm', 'relic-down'],
   colourcircuit: ['circuit-play', 'circuit-turn', 'circuit-surge', 'circuit-last'],
-  // The house ring bell (public/audio/sfx/bell.mp3) opens each Slam Deck bout; no Slam Deck audio was recorded.
+  // The house ring bell (public/audio/sfx/bell.mp3) opens each Turnbuckle Tussle bout; no Turnbuckle Tussle audio was recorded.
   slamdeck: ['bell'],
   shade: ['shade-drop', 'shade-reveal'],
   dontlook: ['look-correct', 'look-buzzer'],

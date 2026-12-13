@@ -1,4 +1,4 @@
-// The Offer's room adapter (offer-room.js): per-viewer projections, authentication, the away-contestant
+// The Night Broker's room adapter (offer-room.js): per-viewer projections, authentication, the away-contestant
 // pass, the single re-armable timer and a sealed-handover round trip in the middle of a claim window.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';

@@ -1,11 +1,10 @@
 import {
   cardTableModes, defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes,
   isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
-  supportsScoreCheckpoints, defaultStrikeFrames,
+  supportsScoreCheckpoints, defaultStrikeFrames, DEFAULT_OFFER_RULES, offerSummary, readOfferRules,
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
-import {DEFAULT_OFFER_RULES, offerSummary, readOfferRules} from './offer-rules.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([
@@ -73,7 +72,7 @@ export function publicNightSettings(settings = {}) {
       safe.phaseTimers = Object.fromEntries(Object.entries(value)
         .filter(([id, seconds]) => allowed.has(id) && Number.isInteger(seconds)));
     } else if (field === 'offerRules') {
-      // The Offer's host rules: only a valid, normalised rules object travels.
+      // The Night Broker's host rules: only a valid, normalised rules object travels.
       const rules = readOfferRules(value);
       if (rules) safe.offerRules = rules;
     } else if (['string', 'number', 'boolean'].includes(typeof value)) safe[field] = value;
@@ -128,7 +127,7 @@ export function currentNightEntry(state) {
 export function applyNightPace(settings, pace = 'game') {
   const next = {...settings};
   if (settings.phaseTimers) next.phaseTimers = {...settings.phaseTimers};
-  // Slam Deck's bell is its only clock: a relaxed night gives it the relaxed bell.
+  // Turnbuckle Tussle's bell is its only clock: a relaxed night gives it the relaxed bell.
   if (settings.mode === 'slamdeck') {
     if (pace === 'relaxed') next.slamBell = 'relaxed';
     return next;

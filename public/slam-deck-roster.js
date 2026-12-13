@@ -1,4 +1,4 @@
-// Slam Deck's starter roster: 20 original, family-friendly cartoon wrestlers.
+// Turnbuckle Tussle's starter roster: 20 original, family-friendly cartoon wrestlers.
 // Source: docs/BRIEF_SLAM_DECK_2026-12-13.md (owner approved the build on 13 December 2026).
 // Every wrestler's five stats add up to 350, so no card beats another on everything.
 // Shared by the server engine and the phone/TV view: it holds only public card faces.

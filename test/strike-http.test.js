@@ -51,7 +51,7 @@ async function makeRoom(server, settings = {}, names = ['Alex', 'Sam']) {
 
 const keyFor = (room, views, id) => room.keys[views.findIndex(view => view.player?.id === id)];
 
-test('Strike Night setup accepts 3, 5 or 10 frames and refuses quiz and team settings', async t => {
+test('Pinfall Party setup accepts 3, 5 or 10 frames and refuses quiz and team settings', async t => {
   const server = await startServer(t);
   for (const invalid of [{strikeFrames: 4}, {strikeFrames: '5'}, {playStyle: 'teams'}, {format: 'estimate'}, {privateQuestions: true}]) {
     await server.api('', undefined, {...setup, ...invalid}, 400);

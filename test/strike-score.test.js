@@ -5,7 +5,7 @@ import {defaultStrikeFrames, perfectScore, scoreCard, strikeFrameOptions} from '
 // Running totals of the frames bowled so far (a frame not yet started is listed empty).
 const totals = card => card.frames.filter(frame => frame.rolls.length).map(frame => frame.score);
 
-test('Strike Night offers 3, 5 or 10 frames, 5 by default', () => {
+test('Pinfall Party offers 3, 5 or 10 frames, 5 by default', () => {
   assert.deepEqual(strikeFrameOptions, [3, 5, 10]);
   assert.equal(defaultStrikeFrames, 5);
   assert.deepEqual(strikeFrameOptions.map(perfectScore), [90, 150, 300]);

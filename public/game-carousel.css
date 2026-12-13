@@ -718,7 +718,7 @@ body.playing .host-screen[data-phase="finished"] .results .actions [data-action=
 html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-block:6px; }
 #app .picker-night-note { color:#fff; }
 #app .picker-night-note.is-adult { color:#ffe1e4; }
-/* The Offer's guide lockers: teal steel with brass plates, one kept, opened ones dark. */
+/* The Night Broker's guide lockers: teal steel with brass plates, one kept, opened ones dark. */
 .guide-offer-lockers { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.3em; width:min(100%,22em); }
 .guide-offer-lockers.is-small { grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; }
 .guide-offer-lockers i { display:flex; align-items:center; justify-content:center; aspect-ratio:1/1.1; border-radius:4px; font:900 clamp(10px,1.6dvh,18px)/1 var(--head,inherit); font-style:normal; color:#2a1c05; background:linear-gradient(160deg,#8fbab6,#5e8f8d 55%,#477472); box-shadow:inset 0 2px #d8efec; }

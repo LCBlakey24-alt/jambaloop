@@ -19,7 +19,7 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
     controls = `<div class="captain-cover-actions">${(cover.options ?? []).map(option =>
       `<button type="button" class="button primary" data-action="board-path" data-path="${escape(option.value)}">${escape(option.label)}</button>`).join('')}</div>`;
   } else if (cover.kind === 'fork-verdict' || cover.kind === 'strike-absent') {
-    // The levers are on this screen already (the Fork view gives them to the covering captain; Strike Night's
+    // The levers are on this screen already (the Fork view gives them to the covering captain; Pinfall Party's
     // Bowl later and Finish without them sit under the scorecard).
     controls = '';
   } else if (cover.confirm && confirming) {

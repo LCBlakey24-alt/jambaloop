@@ -7,9 +7,9 @@
 const marks = Object.freeze({
   relicriot: '<path d="m60 10 12 27 30 9-23 21 4 30-23-15-23 15 4-30L18 46l30-9z"/><path d="m60 30 15 24-15 24-15-24z" fill="currentColor" fill-opacity=".25"/><circle cx="60" cy="54" r="6" fill="currentColor"/>',
   colourcircuit: '<rect x="18" y="20" width="40" height="64" rx="8" transform="rotate(-12 38 52)"/><rect x="62" y="22" width="40" height="64" rx="8" transform="rotate(12 82 54)"/><circle cx="37" cy="49" r="9"/><path d="m82 40 11 21H71z" fill="currentColor"/><path d="M28 96h65"/>',
-  // A bowling ball rolling up to three pins: Strike Night's lane.
+  // A bowling ball rolling up to three pins: Pinfall Party's lane.
   strike: '<circle cx="38" cy="72" r="22"/><circle cx="32" cy="64" r="3" fill="currentColor"/><circle cx="42" cy="62" r="3" fill="currentColor"/><circle cx="40" cy="73" r="3" fill="currentColor"/><path d="M80 92c-5-12-3-24 2-32-3-6-3-12 0-16 3-4 9-4 12 0 3 4 3 10 0 16 5 8 7 20 2 32z"/><path d="M102 92c-4-10-2-20 2-27-2-5-2-10 0-13 2-3 7-3 9 0 2 3 2 8 0 13 4 7 6 17 2 27z" fill="currentColor" fill-opacity=".2"/><path d="M80 54h16M12 100h100"/>',
-  // A left-luggage locker with a round brass number tag, and the Broker's printed ticket: The Offer.
+  // A left-luggage locker with a round brass number tag, and the Broker's printed ticket: The Night Broker.
   offer: '<rect x="16" y="14" width="56" height="84" rx="5"/><path d="M16 56h56M24 24h14M24 66h14"/><circle cx="58" cy="35" r="7" fill="currentColor" fill-opacity=".3"/><circle cx="58" cy="77" r="7"/><path d="M78 30h28v48l-5-4-4 4-5-4-5 4-4-4-5 4z"/><path d="M85 42h14M85 52h14M85 62h8"/>',
   // A ring corner post and ropes with a stat card slammed down on the canvas.
   slamdeck: '<path d="M16 22v72M104 22v72"/><path d="M16 34h88M16 50h88M16 66h88" stroke-width="2.5"/><rect x="40" y="40" width="40" height="54" rx="6" transform="rotate(-8 60 67)" fill="currentColor" fill-opacity=".18"/><path d="m60 50-6 13h9l-5 14 13-18h-9l5-9z" fill="currentColor"/><path d="M10 100h100"/>',

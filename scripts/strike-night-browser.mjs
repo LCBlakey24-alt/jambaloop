@@ -1,4 +1,4 @@
-// Strike Night in real rooms: a TV at 1280×720 driven by the D-pad, a 320px portrait phone and a landscape phone,
+// Pinfall Party in real rooms: a TV at 1280×720 driven by the D-pad, a 320px portrait phone and a landscape phone,
 // a full two-bowler, three-frame match to the final scores, and the flat lane for reduced motion and no WebGL.
 // Real room APIs throughout: the phones press Stop on their own clocks, the server rolls every ball.
 import assert from 'node:assert/strict';
@@ -230,7 +230,7 @@ try {
   }
   assert.deepEqual(errors, []);
   assert.deepEqual([...new Set(failedAssets)], []);
-  console.log(`PASS: Strike Night ${balls}-ball match on a 1280×720 TV (D-pad start and skip) with 320px portrait and landscape phones, Pick and Steady styles, final scores, reduced-motion and no-WebGL flat lanes.`);
+  console.log(`PASS: Pinfall Party ${balls}-ball match on a 1280×720 TV (D-pad start and skip) with 320px portrait and landscape phones, Pick and Steady styles, final scores, reduced-motion and no-WebGL flat lanes.`);
 } finally {
   await browser.close();
 }

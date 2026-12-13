@@ -41,7 +41,7 @@ const scenes = {
     poly([[217,128],[244,180],[190,180]],'#79e4ce'),rect(246,127,43,43,'#c9adff',{rx:3}),
     path('M63 314q135 70 272-8m-19-4 20 3-7 20',{fill:'none',stroke:c.accent,'stroke-width':5,'stroke-linecap':'round'}),
   ],
-  // Strike Night: a lane in perspective under neon, ten pins at the far end, a ball rolling in on the arrows.
+  // Pinfall Party: a lane in perspective under neon, ten pins at the far end, a ball rolling in on the arrows.
   strike: c => [
     `<defs>${radial('strike-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}${linear('strike-lane', [[0, '#7a4a2c'], [1, '#d99a5b']])}</defs>`,
     rect(0, 0, 400, 400, 'url(#strike-glow)'),
@@ -86,7 +86,7 @@ const scenes = {
     ...[291, 301, 311].map(y => line(176, y, 224, y, c.accent, 3)),
     ...[[44,65],[350,55],[52,350],[350,342]].map(([x,y]) => sparkle(x,y,7,c.accent2,.7)),
   ],
-  // The Offer: a teal-and-brass wall of left-luggage lockers after midnight, one locker set apart on a porter's
+  // The Night Broker: a teal-and-brass wall of left-luggage lockers after midnight, one locker set apart on a porter's
   // trolley, a round brass tag on every door and the Broker's printed ticket curling out of a pneumatic tube.
   offer: c => [
     `<defs>${radial('offer-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}</defs>`,

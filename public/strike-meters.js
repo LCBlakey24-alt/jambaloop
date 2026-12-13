@@ -1,4 +1,4 @@
-// Strike Night: the two timed meters, the seeded start spot and perfect zone, the control styles, and how a
+// Pinfall Party: the two timed meters, the seeded start spot and perfect zone, the control styles, and how a
 // stopped aim and power become a launch. Shared by the phone (to draw and stop the meters), the server (which
 // applies the spot and zone itself and works out the launch) and the TV.
 import {BALL_MASS, LANE} from './strike-sim.js';

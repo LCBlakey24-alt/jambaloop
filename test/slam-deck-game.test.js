@@ -1,4 +1,4 @@
-// Slam Deck rules engine: roster, deal, strike order, the fixed special order, charges, endings,
+// Turnbuckle Tussle rules engine: roster, deal, strike order, the fixed special order, charges, endings,
 // privacy of the public view and authority over actions. Pure functions with injected time and randomness.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';

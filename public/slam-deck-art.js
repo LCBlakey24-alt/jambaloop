@@ -1,4 +1,4 @@
-// Slam Deck portraits: one original cartoon medallion per wrestler, drawn in code as inline SVG.
+// Turnbuckle Tussle portraits: one original cartoon medallion per wrestler, drawn in code as inline SVG.
 // First-pass art for owner review (13 December 2026). No third-party art, real people or promotions.
 // Every portrait shares one style: a 200×200 round medallion, a spotlight backdrop, a thick ink outline,
 // flat colours with one soft shade, and a head-and-shoulders pose.

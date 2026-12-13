@@ -70,7 +70,7 @@ const scenes = {
   twists: () => pair(tv(wheel), phone(`<span class="guide-powers">${chip('×2 DOUBLE')}${chip('STRAIGHT')}</span>`)),
   steal: () => solo(`${faces(1)}${chip('STEAL →', 'is-big is-rise')}${faces(1, 'is-podium')}`),
   danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? PASS'))),
-  // The Offer: steel lockers with brass plates; one kept on the trolley; a tipster's private card.
+  // The Night Broker: steel lockers with brass plates; one kept on the trolley; a tipster's private card.
   offerhall: () => pair(tv(offerLockers(12, [], 7)), phone(`${offerLockers(6, [], 3, 'is-small')}<span class="guide-button">KEEP LOCKER 7</span><span class="guide-tap"></span>`)),
   offertip: () => pair(tv(offerLockers(12, [], 7) + chip('THE ROOM KNOWS SOMETHING')), phone(`${chip('ONLY ON YOUR PHONE')}${chip('LOCKER 4 · LOW')}${chip('HELPER', 'is-big')}`)),
   offeropen: () => solo(`${offerLockers(12, [1, 4, 9], 7)}<span class="guide-bank-totals">${chip('25')}${chip('5,000', 'is-bad')}${chip('150')}</span>`),
@@ -122,9 +122,9 @@ const scenes = {
   turned: () => solo(`<span class="guide-turned">${tv(bar('PENGUIN'))}<i></i></span>`),
   mime: () => solo(`${faces(3, 'is-miming')}<span class="guide-hush">SHHH</span>`),
   mark: () => pair(tv(bar('PENGUIN')), phone('<span class="guide-button is-good">✓ CORRECT</span><span class="guide-button is-pass">PASS</span><span class="guide-tap"></span>')),
-  // Over the Edge: the four chutes on a phone, the moving shelf pushing counters over the front, and the gold token.
+  // Tumble Tray: the four chutes on a phone, the moving shelf pushing counters over the front, and the gold token.
   chutes: () => pair(tv(edgeTray(true)), phone(`<span class="guide-edge-chutes">${[['●', '#e8574a'], ['▲', '#f2b33d'], ['■', '#3fb8a7'], ['★', '#6f8cf0']].map(([mark, colour], n) => `<i class="${n === 2 ? 'is-picked' : ''}" style="--chute:${colour}">${mark}<b>${n + 1}</b></i>`).join('')}</span><span class="guide-tap"></span>`)),
-  shelf: () => solo(edgeTray(false) + chip('OVER THE EDGE · YOURS', 'is-rise')),
+  shelf: () => solo(edgeTray(false) + chip('OFF THE FRONT · YOURS', 'is-rise')),
   lighthouse: () => solo(`<svg class="guide-edge-token" viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="56" rx="30" ry="12" fill="#9c6f27"/><ellipse cx="40" cy="50" rx="30" ry="12" fill="#f6c945" stroke="#fff3b8" stroke-width="2"/><path d="M34 50 37 22h6l3 28z" fill="#fff6e3"/><path d="M35.5 38h9l.6 5h-10.2z" fill="#e8574a"/><path d="M36 22h8l-4-6z" fill="#e8574a"/><path d="M44 20 70 12v14z" fill="#ffd36b" opacity=".55"/></svg>${chip('+15', 'is-rise')}`),
   draw: () => pair(tv('<svg class="guide-doodle" viewBox="0 0 120 80"><path d="M10 60 Q30 10 50 50 T90 40 Q105 30 110 55"/></svg>'), phone('<svg class="guide-doodle" viewBox="0 0 120 80"><path d="M10 60 Q30 10 50 50 T90 40 Q105 30 110 55"/></svg><span class="guide-tap is-draw"></span>')),
 };

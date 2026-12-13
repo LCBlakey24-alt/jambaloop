@@ -10,7 +10,6 @@ import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
-import { DEFAULT_OFFER_RULES } from './offer-rules.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -70,7 +69,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions } from './game-config.js';
+import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -113,7 +112,7 @@ const syncEdgeStage = (...args) => gameViews.module('over-the-edge-view')?.syncE
 const edgeDropIds = { slot: '', id: '' };
 const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
 const animateSlamChange = (...args) => gameViews.module('slam-deck-view')?.animateSlamChange(...args);
-const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Slam Deck';
+const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Turnbuckle Tussle';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and uses the same protected photos.
@@ -180,11 +179,11 @@ let raceSending;
 let bankSending;
 let bankNotice;
 let bankActionNumber = 0;
-// The Offer: one request in flight per phone, and the notice from a refused one, keyed to the screen it came from.
+// The Night Broker: one request in flight per phone, and the notice from a refused one, keyed to the screen it came from.
 let offerSending;
 let offerNotice;
 let tableSending;
-// Slam Deck: one action in flight per bout and step, keyed like the card tables' tokens.
+// Turnbuckle Tussle: one action in flight per bout and step, keyed like the card tables' tokens.
 let slamSending;
 let slamNotice;
 let renderedSlam;
@@ -727,10 +726,10 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
-    <fieldset id="strike-setup" hidden><legend>Strike Night</legend><div class="form-row">
+    <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
       <label>Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
     </div><small>1–8 bowlers. Standard ten-pin scoring with strikes, spares and bonus balls in the last frame.</small></fieldset>
-    <fieldset id="offer-setup" hidden><legend>The Offer</legend><div class="form-row">
+    <fieldset id="offer-setup" hidden><legend>The Night Broker</legend><div class="form-row">
       <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
       <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
       <label>Teams<select name="offerTeams">${selected([[2,'2 teams'],[3,'3 teams'],[4,'4 teams']], offerSetup.teams)}</select></label>
@@ -739,7 +738,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
       <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
     </div><small>2–12 players. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
-    <fieldset id="slam-setup" hidden><legend>Slam Deck</legend><div class="form-row">
+    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend><div class="form-row">
       <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
       <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
     </div><small>2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
@@ -937,7 +936,7 @@ function openDialog(mode, value, gameMode, quizId) {
       form.elements.difficulty.disabled = !supportsCustom || custom || race;
       form.querySelector('#difficulty-field').hidden = form.elements.difficulty.disabled;
       const curated = !form.elements.difficulty.disabled && form.elements.difficulty.value !== 'standard';
-      // Over the Edge asks questions from one topic, or Mixed Bag, like a quiz.
+      // Tumble Tray asks questions from one topic, or Mixed Bag, like a quiz.
       categoryField.hidden = (!supportsCustom && !race && !soClose && game !== 'edge') || custom || curated;
       const formatField = form.querySelector('#format-field');
       formatField.hidden = custom || party || privateQuiz || curated || race || soClose;
@@ -1515,7 +1514,7 @@ function phaseCaption(s) {
     'offer-turn': s.offer?.turn?.stage === 'reveal' ? 'Opening the hall' : s.offer?.turn?.stage === 'offer' ? 'The Broker’s offer' : 'Contestant’s turn',
     'offer-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
-    slam: s.slam ? escape(slamRoundLabel(s)) : 'Slam Deck',
+    slam: s.slam ? escape(slamRoundLabel(s)) : 'Turnbuckle Tussle',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -2020,7 +2019,7 @@ function render(s) {
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
   if(s.mode==='sketch')paintSketchBoard(s.party);
-  // Over the Edge: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
+  // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
   if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
   if (welcome && s.phase !== 'lobby') closeWelcome();
@@ -2032,7 +2031,7 @@ function render(s) {
   // the race view's code, so there is no track to mount.
   const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
   if (!racing && (race3d || race3dLoading)) disposeRace3d();
-  // Strike Night: the TV's alley and animation, the phone's meters (public/strike-view.js).
+  // Pinfall Party: the TV's alley and animation, the phone's meters (public/strike-view.js).
   gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset});
   if (racing) {
     raceTrackView?.dispose();
@@ -3119,7 +3118,7 @@ const slamToken = s => s?.slam ? [s.game, s.slam.gameId, s.slam.boutId, s.slam.p
 const slamActionIsPending = s => Boolean(slamSending && slamSending.session === session && slamSending.token === slamToken(s));
 const slamError = s => s?.mode === 'slamdeck' && slamNotice?.session === session && slamNotice.token === slamToken(s) ? slamNotice.message : '';
 
-// Slam Deck sends the bout id with a fresh action id; a retried tap is answered from the server's receipt.
+// Turnbuckle Tussle sends the bout id with a fresh action id; a retried tap is answered from the server's receipt.
 async function sendSlam(button) {
   const stage = button.closest('.sd-stage');
   if (!session || !state?.slam || !stage || button.disabled || slamActionIsPending(state)) return;
@@ -3189,7 +3188,7 @@ async function sendCardTable(button) {
   }
 }
 
-// Strike Night: Bowl later or Finish without them, for a bowler whose phone is away past the reconnect grace.
+// Pinfall Party: Bowl later or Finish without them, for a bowler whose phone is away past the reconnect grace.
 // The TV host decides (or the captain while the TV is gone); the server checks the waiting throw is unchanged.
 let strikeAbsentNumber = 0;
 async function sendStrikeAbsent(type) {
@@ -3238,7 +3237,7 @@ async function sendCoverPass(current) {
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
-// The Offer: one tap is one action ID carrying the exact tokens printed on the stage. A claim or team vote
+// The Night Broker: one tap is one action ID carrying the exact tokens printed on the stage. A claim or team vote
 // carries its own round or offer number instead, so concurrent answers from other phones do not refuse it.
 async function sendOffer(button) {
   const stage = button.closest('.offer-stage');
@@ -3647,7 +3646,7 @@ document.addEventListener('click', async event => {
   if (action === 'look-start') return sendParty({ action: 'start' }, button);
   if (action === 'look-mark') return sendParty({ action: 'mark', step: state.party?.step, result: button.dataset.result }, button);
   if (action === 'catch-answer') return sendParty({ action: 'answer', step: state.party?.step, option: Number(button.dataset.option) }, button);
-  // Over the Edge: one receipt per drop, kept for retries, so a resent drop can never drop a second counter.
+  // Tumble Tray: one receipt per drop, kept for retries, so a resent drop can never drop a second counter.
   if (action === 'edge-answer') return sendParty({ action: 'answer', option: Number(button.dataset.option) }, button);
   if (action === 'edge-drop') {
     const slot = [state.code, state.game, state.party?.drop].join('/');

@@ -22,7 +22,7 @@ export const gameGuides = {
     ['poppy', 'The last character standing wins, or in a team battle the last side. Let the riot begin!', 'go'],
   ],
   slamdeck: [
-    ['max', 'Welcome to Slam Deck. A card battle of cartoon wrestlers, two to eight players.', 'title'],
+    ['max', 'Welcome to Turnbuckle Tussle. A card battle of cartoon wrestlers, two to eight players.', 'title'],
     ['poppy', 'Your phone holds a secret pile. Only your top wrestler is in the bout, and nobody else can see it.', 'secret'],
     ['max', 'The bell rings and one quick-fire question appears on the TV. Answer it on your phone.', 'answer'],
     ['poppy', 'The fastest right answer picks the stat: Power, Speed, Agility, Stamina or Crowd. A wrong answer takes ten off your wrestler.', 'speed'],
@@ -42,7 +42,7 @@ export const gameGuides = {
     ['poppy', 'Used cards reshuffle. If nobody can draw, or four hundred turns pass, fewest cards wins. Equal counts share places. Let us play!', 'go'],
   ],
   strike: [
-    ['poppy', 'This is Strike Night. Ten-pin bowling on the big screen, with your phone as the ball.', 'title'],
+    ['poppy', 'This is Pinfall Party. Ten-pin bowling on the big screen, with your phone as the ball.', 'title'],
     ['max', 'One to eight bowlers take turns in a shuffled order. Choose three, five or ten frames.', 'setup'],
     ['poppy', 'Every ball starts from a different spot on the line. Everyone gets the same spot for the same ball.', 'target'],
     ['max', 'On your phone, an arrow swings from that spot. Tap Stop to aim.', 'answer'],
@@ -53,7 +53,7 @@ export const gameGuides = {
     ['poppy', 'Watch every ball crash into the pins on the TV. Let us bowl!', 'go'],
   ],
   offer: [
-    ['poppy', 'This is The Offer, a sealed-locker game in a railway left-luggage hall after midnight. Fictional points only.', 'title'],
+    ['poppy', 'This is The Night Broker, a sealed-locker game in a railway left-luggage hall after midnight. Fictional points only.', 'title'],
     ['max', 'Each player takes a turn as the contestant. On your phone, pick one locker to keep. Nobody knows what is inside.', 'offerhall'],
     ['poppy', 'Everyone else is a tipster. Your phone secretly shows one other locker, and whether you are a Helper or a Spoiler.', 'offertip'],
     ['max', 'The contestant opens lockers a few at a time. Each value that comes out leaves the board on the TV.', 'offeropen'],
@@ -328,7 +328,7 @@ export const gameGuides = {
     ['poppy', '[excited] Sixty seconds on the clock. Go!', 'go'],
   ],
   edge: [
-    ['poppy', '[excited] This is Over the Edge. Answer questions, win counters, and push them off a moving shelf.', 'title'],
+    ['poppy', '[excited] This is Tumble Tray. Answer questions, win counters, and push them off a moving shelf.', 'title'],
     ['max', '[conversational] Everyone answers the same question on their phone, all at once. Speed does not matter.', 'answer'],
     ['poppy', '[cheerfully] A right answer wins you a counter. A hard question wins you two.', 'scores', ['RIGHT +1', 'HARD +2', 'WRONG 0']],
     ['max', '[playfully] Then you take turns to drop. Pick one of four chutes on your phone, and your counter slides onto the shelf.', 'chutes'],

@@ -1,4 +1,4 @@
-// Over the Edge: the flat, top-down tray (no WebGL, reduced motion, and the phone thumbnail's big sibling).
+// Tumble Tray: the flat, top-down tray (no WebGL, reduced motion, and the phone thumbnail's big sibling).
 // Pure drawing: it shows whatever tray it is given and never decides anything.
 import {CHUTES, TRAY, radiusOf, shelfFace} from './pusher.js';
 

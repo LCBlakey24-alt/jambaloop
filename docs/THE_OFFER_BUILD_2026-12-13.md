@@ -1,4 +1,4 @@
-# The Offer: build record
+# The Night Broker: build record
 
 **13 December 2026 · owner-approved build · branch `claude/the-offer` only**
 
@@ -13,7 +13,7 @@
 | Deployed | **No.** Not merged, not on Render. |
 | Playtested with a real group | **No.** Offer pacing, the Broker's factors and tipster earnings are provisional until a group plays it. |
 
-"The Offer" is a working title (it is also the name of an unrelated TV drama) and needs a name-clearance check before any public release. All values are **fictional points only**: no money, prize, purchase or wager, and no currency symbol anywhere.
+Built as "The Offer"; renamed **The Night Broker** on 13 December 2026 after the name-clearance check (display names only; the game id `offer` and file names are unchanged). The official register searches are still needed before any public release. All values are **fictional points only**: no money, prize, purchase or wager, and no currency symbol anywhere.
 
 ## What was built
 
@@ -57,7 +57,7 @@ Locker values, each tipster's told locker and lean, the seed, wobble and tempera
 9. Big groups: Teams from 9 players by default; Contestant draw and Quick hall are host settings.
 10. A contestant who leaves for good: did not play.
 11. Broker voice: text only.
-12. Name: kept as the working title; clearance still needed.
+12. Name: renamed The Night Broker on 13 December 2026 (formerly "The Offer"); official register searches still needed.
 
 Further build decisions: claims are revealed together when the window closes (not one by one); the Spot the Spoiler bonus counts in Total only; a team turn's spoiler guess is the team captain's; tipster earnings in Teams go to the individual player, whose place is their team's result plus their own tips.
 

@@ -1,5 +1,5 @@
 /**
- * Slam Deck's authoritative rules engine (owner approved the build on 13 December 2026).
+ * Turnbuckle Tussle's authoritative rules engine (owner approved the build on 13 December 2026).
  * Rules: docs/BRIEF_SLAM_DECK_2026-12-13.md and docs/SLAM_DECK_BUILD_2026-12-13.md.
  *
  * Pure functions over plain data. The room adapter (slam-room.js) authenticates the actor, supplies the
@@ -78,7 +78,7 @@ export function createGame({gameId, players, match = 'timed', bell = 'standard',
   if (typeof gameId !== 'string' || !TOKEN.test(gameId)) throw new TypeError('Supply a fresh non-secret gameId.');
   if (!MATCHES.includes(match) || !BELLS.includes(bell)) throw new TypeError('Choose a supported match and bell.');
   if (typeof randomInt !== 'function') throw new TypeError('Supply a trusted randomInt(maxExclusive).');
-  if (!Array.isArray(players) || players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new TypeError('Slam Deck needs 2–8 players.');
+  if (!Array.isArray(players) || players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) throw new TypeError('Turnbuckle Tussle needs 2–8 players.');
   const ids = new Set();
   for (const player of players) {
     if (!player || typeof player.id !== 'string' || !TOKEN.test(player.id) || ids.has(player.id)

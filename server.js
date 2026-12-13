@@ -180,7 +180,7 @@ function readSettings(body = {}) {
   const classicRules = body?.classicRules ?? false;
   if (twistModes.includes(mode) && typeof classicRules !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
-  // Over the Edge asks multiple-choice questions from the shared banks, on any topic, to individual players.
+  // Tumble Tray asks multiple-choice questions from the shared banks, on any topic, to individual players.
   if (mode === 'edge' && (format !== 'choice' || privateQuestions || customQuiz !== null || difficulty !== 'standard' || playStyle !== 'individual')) return;
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
@@ -196,15 +196,15 @@ function readSettings(body = {}) {
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
   const relicBattle = body?.relicBattle ?? 'ffa';
-  // Strike Night: an individual bowling match of 3, 5 (default) or 10 frames. No questions, timer or teams yet.
+  // Pinfall Party: an individual bowling match of 3, 5 (default) or 10 frames. No questions, timer or teams yet.
   const strikeFrames = body?.strikeFrames ?? defaultStrikeFrames;
   if (mode === 'strike' && (!strikeFrameOptions.includes(strikeFrames) || playStyle !== 'individual' || format !== 'choice'
     || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
-  // The Offer: its host rules travel as one plain object (offer-game.js readOfferRules).
+  // The Night Broker: its host rules travel as one plain object (offer-game.js readOfferRules).
   const offerRules = mode === 'offer' ? readOfferRules(body?.offerRules) : undefined;
   if (mode === 'offer' && (!offerRules || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'relicriot' && !relicBattles.includes(relicBattle)) return;
-  // Slam Deck: Timed (15 bouts) or Title match, and the Relaxed bell accessibility setting.
+  // Turnbuckle Tussle: Timed (15 bouts) or Title match, and the Relaxed bell accessibility setting.
   const slamMatch = body?.slamMatch ?? 'timed';
   const slamBell = body?.slamBell ?? 'standard';
   if (mode === 'slamdeck' && (!slamMatches.includes(slamMatch) || !slamBells.includes(slamBell)
@@ -949,7 +949,7 @@ function rankings(room) {
 
 function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
-  // Strike Night: finishers by total; a bowler who did not finish has no place (as Hot Potato's watchers).
+  // Pinfall Party: finishers by total; a bowler who did not finish has no place (as Hot Potato's watchers).
   if (room.mode === 'strike') return strikeRanks(room);
   if (room.mode === 'offer') return offerRanks(room);
   if (room.mode === 'slamdeck') return slamRanks(room);
@@ -1004,7 +1004,7 @@ function nightPlacings(room) {
     }
     return places;
   }
-  // Over the Edge places only players who answered at least one question (eligible entrants).
+  // Tumble Tray places only players who answered at least one question (eligible entrants).
   const entrants = edgeEntrants(room);
   if (entrants) return finishRanks(room, rankings(room).filter(player => entrants.has(player.id)), comparePlayers);
   return finishRanks(room, rankings(room), comparePlayers);
@@ -1220,14 +1220,14 @@ app.post('/api/rooms/:code/bank', (req, res) => {
   res.sendStatus(status);
 });
 
-// Strike Night: a phone's throw ({game, throwId, aim, power, style}). A retried throwId answers with the stored result.
+// Pinfall Party: a phone's throw ({game, throwId, aim, power, style}). A retried throwId answers with the stored result.
 app.post('/api/rooms/:code/strike', (req, res) => {
   const [status, body] = submitStrike(res.locals.room, res.locals.key, req.body, publish);
   if (typeof body === 'string') return res.status(status).json({error:body});
   return body ? res.status(status).json(body) : res.sendStatus(status);
 });
 
-// Strike Night: Bowl later / Finish without them, for a bowler away past the reconnect grace.
+// Pinfall Party: Bowl later / Finish without them, for a bowler away past the reconnect grace.
 app.post('/api/rooms/:code/strike-absent', (req, res) => {
   const [status, message] = strikeAbsent(res.locals.room, res.locals.key, req.body, publish);
   if (message) return res.status(status).json({error:message});
@@ -2606,11 +2606,11 @@ setInterval(() => {
     if (room.presence === presence && !handedOn && !freed) return;
     room.presence = presence;
     publish(room, !['bank', 'strike', 'slamdeck'].includes(room.mode) && !handedOn && !freed);
-    // Slam Deck: a phone going away can complete a bell (everyone still here has answered) or hand over a choice.
+    // Turnbuckle Tussle: a phone going away can complete a bell (everyone still here has answered) or hand over a choice.
     if (room.mode === 'slamdeck') tickSlam(room, publish);
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
-    // The Offer: a claim window or team vote can complete when an away phone's grace runs out.
+    // The Night Broker: a claim window or team vote can complete when an away phone's grace runs out.
     offerPresence(room, publish);
   });
 }, 3000).unref();
@@ -2690,10 +2690,10 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
-  // Strike Night: a replay part-way through keeps the time it had left, and the idle nudge its own count.
+  // Pinfall Party: a replay part-way through keeps the time it had left, and the idle nudge its own count.
   if (room.strike?.last) { room.strike.last.rolledAt += gap; room.strike.last.replayUntil += gap; }
   if (room.strike?.active) room.strike.active.issuedAt += gap;
-  // Over the Edge's drop replay is held on the wall clock too (party.replayStarted / replayUntil); 0 means none.
+  // Tumble Tray's drop replay is held on the wall clock too (party.replayStarted / replayUntil); 0 means none.
   for (const field of ['unmaskAt', 'frozenUntil', 'placedAt', 'replayStarted', 'replayUntil']) if (Number.isFinite(room.party?.[field]) && room.party[field] > 0) room.party[field] += gap;
   reviveOffer(room, gap);
   room.clockVersion = (room.clockVersion ?? 0) + 1;
@@ -2723,9 +2723,9 @@ function resumeTimers(room, now = Date.now()) {
   if (room.mode === 'tracks') armForkReveal(room, publish);
   armBluffUnmask(room, publish);
   planComputers(room, computerHooks, now);
-  // Strike Night: a replay part-way through ends on time, and the idle nudge still comes (strike-room.js).
+  // Pinfall Party: a replay part-way through ends on time, and the idle nudge still comes (strike-room.js).
   if (room.mode === 'strike') armStrike(room, publish, now);
-  // The Offer's claim window or staged reveal, from its stored deadline (offer-room.js).
+  // The Night Broker's claim window or staged reveal, from its stored deadline (offer-room.js).
   armOfferTimer(room, publish);
   armEdge(room, publish, now);
   armSlam(room, publish);

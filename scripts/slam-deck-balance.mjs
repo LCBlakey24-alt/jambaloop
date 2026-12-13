@@ -1,4 +1,4 @@
-// Slam Deck balance probe (docs/BRIEF_SLAM_DECK_2026-12-13.md, "Balance notes"; results in docs/SLAM_DECK_BUILD_2026-12-13.md).
+// Turnbuckle Tussle balance probe (docs/BRIEF_SLAM_DECK_2026-12-13.md, "Balance notes"; results in docs/SLAM_DECK_BUILD_2026-12-13.md).
 // Usage: node scripts/slam-deck-balance.mjs [bouts]   (default 300,000 per row, about a minute)
 // - stats: two players, the chooser picks their own card's best stat, no specials or stun (the brief's rough probe;
 //   the ring-size Guard still applies because it is part of resolveBout).

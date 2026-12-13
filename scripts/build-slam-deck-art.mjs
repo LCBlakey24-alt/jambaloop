@@ -1,4 +1,4 @@
-// Slam Deck's raster artwork, drawn in code and exported offline: the TV ring set, the two shelf covers
+// Turnbuckle Tussle's raster artwork, drawn in code and exported offline: the TV ring set, the two shelf covers
 // and the compact phone scene. Everything here is original vector art (no third-party pack, no real
 // wrestlers, promotions, belts or logos); the wrestlers are the same code-drawn portraits the cards use.
 // Chromium (Playwright) rasterises the SVG and ImageMagick writes the WebP files.
@@ -105,4 +105,4 @@ try {
   await browser.close();
   if (!process.argv.includes('--keep-svg')) rmSync(scratch, {recursive:true, force:true});
 }
-console.log('Wrote the Slam Deck set, covers and phone scene.');
+console.log('Wrote the Turnbuckle Tussle set, covers and phone scene.');

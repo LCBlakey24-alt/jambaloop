@@ -129,7 +129,7 @@ test('an unsupported game sets the bots aside with a clear lobby state, and they
 
 // Integration of 13 December 2026: the four games added the same day are outside phase 1, so each one benches the
 // bots, refuses a new one and hands them back for a supported game.
-test('Strike Night, The Offer, Over the Edge and Slam Deck bench the bots and refuse new ones', { timeout: 90_000 }, async t => {
+test('Pinfall Party, The Night Broker, Tumble Tray and Turnbuckle Tussle bench the bots and refuse new ones', { timeout: 90_000 }, async t => {
   const server = await startServer(t, fast);
   const room = await lobby(t, server, { mode: 'classic', ...quiz });
   await add(server, room); await add(server, room);

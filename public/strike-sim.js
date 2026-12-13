@@ -1,4 +1,4 @@
-// Strike Night lane simulation, shared by the server (which runs every throw once and stores the result) and
+// Pinfall Party lane simulation, shared by the server (which runs every throw once and stores the result) and
 // the TV (which re-runs the same throw to animate it, then always ends on the server's stored pins).
 //
 // Determinism rules (brief, 13 December 2026):

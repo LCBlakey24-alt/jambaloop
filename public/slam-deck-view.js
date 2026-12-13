@@ -1,4 +1,4 @@
-// Slam Deck's TV ring and phone controller. It draws only the server's whitelist projection (state.slam):
+// Turnbuckle Tussle's TV ring and phone controller. It draws only the server's whitelist projection (state.slam):
 // the TV never receives a hand or an unrevealed card, and each phone only its own current card.
 import {face} from './player-face.js';
 import {replayButtons} from './game-night.js';
@@ -58,11 +58,11 @@ function countdown(slam) {
 
 const nameOf = (slam, id) => slam.players.find(player => player.id === id)?.name ?? 'A player';
 const phaseTitle = slam => ({deal:'Cards dealt', bell:'Bell question', choose:'First strike', signature:'Signature window',
-  reveal:'Bout result', finished:'Final bell'})[slam.phase] ?? 'Slam Deck';
+  reveal:'Bout result', finished:'Final bell'})[slam.phase] ?? 'Turnbuckle Tussle';
 
 export function slamRoundLabel(state) {
   const slam = state.slam;
-  if (!slam) return 'Slam Deck';
+  if (!slam) return 'Turnbuckle Tussle';
   if (slam.phase === 'finished') return 'Final bell';
   return `Bout ${Math.max(1, slam.bout)} of ${slam.maxBouts} · ${phaseTitle(slam)}`;
 }
@@ -157,7 +157,7 @@ function tvView(state, ctx) {
   else if (slam.phase === 'signature') centre = `${strikeLine(slam, escape)}${statBanner(slam, escape, icons)}<div class="sd-signature-call">${icons('sparkles')}<span>Signature window: players may spend ⚡ charges on their wrestler’s special (Crowd Roar and Rain Delay cost two). Choices stay hidden until the reveal.</span></div>`;
   else if (slam.phase === 'reveal') centre = revealCards(slam, escape, icons);
   const skip = slam.phase === 'reveal' && canControl ? `<button type="button" class="button primary sd-next" data-action="advance">${icons('bell-ring')} Next bell</button>` : '';
-  return `<div class="sd-tv"><header class="sd-top"><span class="sd-logo">${icons('bell-ring')} SLAM DECK</span>
+  return `<div class="sd-tv"><header class="sd-top"><span class="sd-logo">${icons('bell-ring')} TURNBUCKLE TUSSLE</span>
       <span class="sd-bout">${escape(slamRoundLabel(state))}</span>${countdown(slam)}</header>
     <div class="sd-arena"><div class="sd-ring"><span class="sd-rope r1"></span><span class="sd-rope r2"></span><span class="sd-rope r3"></span>
       <div class="sd-ring-centre" aria-live="polite">${centre}</div></div>

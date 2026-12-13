@@ -221,10 +221,10 @@ test('Fork in the Tracks: the captain moves on after each placement and verdict 
 test('every partyView game: each captain button moves the game on and each end screen lets the captain play again', async () => {
   await withServer(async ({ room }) => {
     const problems = [];
-    // Hot Potato runs on its countdown. Retained-hand tables, Bank and Strike Night use their
+    // Hot Potato runs on its countdown. Retained-hand tables, Bank and Pinfall Party use their
     // own renderers and authenticated actions. The dedicated tests below and
-    // card-table-http/bank-http/strike-http cover their start/turn/result/rematch controls; The Offer's contestant acts on
-    // their phone too, and the-offer-http covers its captain Next and rematch. Slam Deck's bouts run on the server's
+    // card-table-http/bank-http/strike-http cover their start/turn/result/rematch controls; The Night Broker's contestant acts on
+    // their phone too, and the-offer-http covers its captain Next and rematch. Turnbuckle Tussle's bouts run on the server's
     // bell and its own authenticated actions (test/slam-deck-http.test.js).
     for (const mode of partyModes.filter(id => !['potato', 'bank', 'strike', 'offer', 'slamdeck', ...cardTableModes].includes(id))) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));

@@ -249,5 +249,5 @@ test('a sealed handover mid-replay carries the throw, drops the timers and re-ar
   const handover = readFileSync(new URL('../room-handover.js', import.meta.url), 'utf8');
   assert.match(handover, /'strikeTimer', 'strikeIdle'/);
   const server = readFileSync(new URL('../server.js', import.meta.url), 'utf8');
-  assert.match(server, /armStrike\(room, publish, now\)/, 'resumeTimers re-arms Strike Night');
+  assert.match(server, /armStrike\(room, publish, now\)/, 'resumeTimers re-arms Pinfall Party');
 });

@@ -204,7 +204,7 @@ html body .carousel-card[aria-hidden="true"] .tile-art[data-show] .tile-wordmark
 html body .tile-art[data-show] .tile-wordmark > span:last-child {
   color:var(--id-accent); text-shadow:none; filter:none;
 }
-html body .tile-art:is([data-show="tracks"],[data-show="spotlight"],[data-show="bluff"],[data-show="showdown"]) { --cover-type:10.8cqw; }
+html body .tile-art:is([data-show="tracks"],[data-show="spotlight"],[data-show="bluff"],[data-show="showdown"],[data-show="slamdeck"]) { --cover-type:10.8cqw; }
 html body .tile-art:is([data-show="knockout"],[data-show="sketch"],[data-show="shade"]) { --cover-type:15cqw; }
 html body .tile-art:is([data-show="cards"],[data-show="sketch"],[data-show="punchline"])::after {
   background:linear-gradient(to top,var(--id-surface) 10%,var(--id-surface) 19%,transparent 64%);

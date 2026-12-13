@@ -1,4 +1,4 @@
-// Slam Deck in real browsers: a TV (Fire TV agent, 1280×720, remote D-pad) and three phones (320px portrait,
+// Turnbuckle Tussle in real browsers: a TV (Fire TV agent, 1280×720, remote D-pad) and three phones (320px portrait,
 // short landscape, and a reduced-motion phone) play a whole Timed match on a real room server. The first bouts
 // are played by tapping the phones; the rest are answered through the same authenticated API so the match
 // finishes quickly. Hands stay private: no page is given another seat's key, and no snapshot is inspected for
@@ -255,7 +255,7 @@ try {
       for (const [index, page] of phones.entries()) { await drawn(page, await seatState(index)); await shot(page, labels[index] + '-reveal'); }
       // The full-motion TV animates the reveal; the reduced-motion phone never does.
       assert.ok(await tv.evaluate(() => window.slamAnimations) > 0, 'the TV animates the card reveal');
-      assert.equal(await phones[2].evaluate(() => window.slamAnimations), 0, 'reduced motion: no Slam Deck animation');
+      assert.equal(await phones[2].evaluate(() => window.slamAnimations), 0, 'reduced motion: no Turnbuckle Tussle animation');
     }
     // The remote: arrows reach Next bell and OK presses it.
     if (bout >= 2 && !remoteChecked) {
@@ -306,7 +306,7 @@ try {
   assert.ok(state.slam.bout <= 15, 'a Timed match lasts at most 15 bouts');
   assert.equal(state.slam.results.length, 3);
   assert.equal(state.slam.results[0].rank, 1);
-  // The TV plays the shared score ceremony first (skipped under reduced motion), then the Slam Deck finish.
+  // The TV plays the shared score ceremony first (skipped under reduced motion), then the Turnbuckle Tussle finish.
   if (await tv.locator('#ceremony-frame').isVisible().catch(() => false)) await shot(tv, 'tv-ceremony');
   await tv.waitForSelector('.sd-finish', {timeout:60000});
   await settle(tv);
@@ -363,7 +363,7 @@ try {
 
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(failedAssets, [], 'every asset loads');
-  console.log(`Slam Deck browser check passed${summary}; screenshots in ${output}/slam-deck-*.png`);
+  console.log(`Turnbuckle Tussle browser check passed${summary}; screenshots in ${output}/slam-deck-*.png`);
 } finally {
   await browser.close();
   if (server.exitCode === null) { server.kill('SIGTERM'); await once(server, 'exit'); }

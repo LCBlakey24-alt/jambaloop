@@ -4,8 +4,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
-import { offerSummary } from './offer-rules.js';
-import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES } from './game-config.js';
+import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';

@@ -1,4 +1,4 @@
-// Over the Edge (13 December 2026): the shared pusher simulation and the authoritative room adapter.
+// Tumble Tray (13 December 2026): the shared pusher simulation and the authoritative room adapter.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHash} from 'node:crypto';

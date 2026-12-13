@@ -1,4 +1,4 @@
-// Over the Edge: the shared two-tier counter pusher (owner approval, 13 December 2026).
+// Tumble Tray: the shared two-tier counter pusher (owner approval, 13 December 2026).
 //
 // One module, run by the server (which owns every result) and by the TV (which replays the server's stored drop
 // for smooth animation and always ends on the server's recorded tray). Everything here is deterministic:

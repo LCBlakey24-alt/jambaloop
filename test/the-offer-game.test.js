@@ -1,4 +1,4 @@
-// The Offer's authoritative engine (offer-game.js): ladders, the Broker's published formula, the opening
+// The Night Broker's authoritative engine (offer-game.js): ladders, the Broker's published formula, the opening
 // schedule, decisions, Helper/Spoiler shares, ranking, the per-viewer whitelist and action authority.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';

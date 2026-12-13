@@ -1,4 +1,4 @@
-// Renders Over the Edge's still artwork from the game's own 3D tray (public/over-the-edge/tray-3d.js), so the
+// Renders Tumble Tray's still artwork from the game's own 3D tray (public/over-the-edge/tray-3d.js), so the
 // covers, the phone scene and the TV set are original drawings made in code, in the game's own palette.
 // Needs a running Jambaloop server (SITE) and Chromium; writes PNG frames that are then converted to WebP:
 //   SITE=http://127.0.0.1:32000 node scripts/build-edge-art.mjs

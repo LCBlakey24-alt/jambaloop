@@ -1,4 +1,4 @@
-// The Offer's authenticated room adapter. Locker values, tips, leans and the Broker's seed stay in room.offer on
+// The Night Broker's authenticated room adapter. Locker values, tips, leans and the Broker's seed stay in room.offer on
 // the server; publicOffer is the only client projection. Nothing here is logged.
 import {randomBytes, randomInt, randomUUID} from 'node:crypto';
 import {act, createGame, nextDeadline, publicView, ranks, resolvedOfferFormat, scores, shiftDeadlines, tick} from './offer-game.js';
@@ -107,7 +107,7 @@ export function drawContestants(room, count, trustedRandomInt = randomInt) {
 }
 
 export function startOffer(room, publish, {trustedRandomInt = randomInt, gameId = 'offer-' + randomUUID(), seed = randomBytes(16).toString('hex'), now = Date.now()} = {}) {
-  if (room.mode !== 'offer' || room.players.size < 2 || room.players.size > 12) throw new TypeError('The Offer needs 2–12 players.');
+  if (room.mode !== 'offer' || room.players.size < 2 || room.players.size > 12) throw new TypeError('The Night Broker needs 2–12 players.');
   const players = [...room.players.values()].map(({id, name}) => ({id, name}));
   const rules = room.offerRules;
   const contestants = resolvedOfferFormat(rules, players.length) === 'draw' ? drawContestants(room, rules.draw, trustedRandomInt) : undefined;
@@ -118,8 +118,8 @@ export function startOffer(room, publish, {trustedRandomInt = randomInt, gameId 
 
 /** Called with the authenticated x-game-key, never an actor named in the body. */
 export function submitOffer(room, key, body, publish, {trustedRandomInt = randomInt, now = Date.now()} = {}) {
-  if (!room.players.has(key)) return [403, 'Join The Offer as a player to take an action.'];
-  if (!live(room) || body?.game !== room.game) return [409, 'This game of The Offer has moved on.'];
+  if (!room.players.has(key)) return [403, 'Join The Night Broker as a player to take an action.'];
+  if (!live(room) || body?.game !== room.game) return [409, 'This game of The Night Broker has moved on.'];
   if (!playerActions.includes(body?.type)) return [400, 'Choose one of the buttons on your phone.'];
   const result = act(room.offer, {role:'player', playerId:room.players.get(key).id}, body,
     {randomInt:trustedRandomInt, now, present:presentIds(room, now)});
@@ -128,8 +128,8 @@ export function submitOffer(room, key, body, publish, {trustedRandomInt = random
 
 /** The existing /advance has already bound this request to its room game, phase and index. */
 export function advanceOffer(room, key, publish, {trustedRandomInt = randomInt, now = Date.now()} = {}) {
-  if (!controls(room, key)) return [403, 'Only the captain or TV host can move The Offer on.'];
-  if (!live(room)) return [409, 'This game of The Offer has moved on.'];
+  if (!controls(room, key)) return [403, 'Only the captain or TV host can move The Night Broker on.'];
+  if (!live(room)) return [409, 'This game of The Night Broker has moved on.'];
   const offer = room.offer;
   return apply(room, act(offer, {role:'host'}, {gameId:offer.gameId, turnId:offer.turnId, revision:offer.revision,
     actionId:'advance-' + offer.revision, type:'advance'}, {randomInt:trustedRandomInt, now}), publish);
@@ -138,7 +138,7 @@ export function advanceOffer(room, key, publish, {trustedRandomInt = randomInt, 
 /** Move on from an away contestant (their turn waits, kept as it is), or finish without them. */
 export function passOffer(room, key, body, publish, {trustedRandomInt = randomInt, now = Date.now()} = {}) {
   if (!mayPass(room, key)) return [403, 'Only the TV host can move on from an away contestant.'];
-  if (!live(room) || body?.game !== room.game) return [409, 'This game of The Offer has moved on.'];
+  if (!live(room) || body?.game !== room.game) return [409, 'This game of The Night Broker has moved on.'];
   if (body?.confirm !== true) return [400, 'Confirm before moving on from the away contestant.'];
   return apply(room, act(room.offer, {role:'host'}, {...body, type:'pass'}, {
     randomInt:trustedRandomInt, now, allowDisconnectedPass:offerContestantAway(room, now),

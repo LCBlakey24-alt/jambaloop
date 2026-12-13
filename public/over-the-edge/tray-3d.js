@@ -1,4 +1,4 @@
-// Over the Edge on the TV: a clockwork harbour arcade cabinet at three-quarter view. Purely presentational: it
+// Tumble Tray on the TV: a clockwork harbour arcade cabinet at three-quarter view. Purely presentational: it
 // draws whatever tray the stage hands it (the server's stored tray, or the shared simulation replaying a stored
 // drop) and never decides a result. Original artwork built from simple shapes; its own palette, not Marble Race's.
 import * as THREE from '/vendor/three.module.js';

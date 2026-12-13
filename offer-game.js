@@ -1,5 +1,5 @@
 /**
- * The Offer (working title): the authoritative sealed-locker rules engine.
+ * The Night Broker: the authoritative sealed-locker rules engine.
  * Rules: docs/BRIEF_THE_OFFER_2026-12-13.md, built with the brief's recommended defaults
  * (docs/THE_OFFER_BUILD_2026-12-13.md). Fictional points only: no money, prize or wager.
  *
@@ -106,8 +106,8 @@ export function createGame({gameId, players, rules, contestants}, {randomInt, se
   if (typeof gameId !== 'string' || !TOKEN.test(gameId)) throw new TypeError('Supply a fresh non-secret gameId.');
   if (typeof randomInt !== 'function') throw new TypeError('Supply a trusted randomInt.');
   const settled = readOfferRules(rules);
-  if (!settled) throw new TypeError('Check The Offer rules.');
-  if (!Array.isArray(players) || players.length < 2 || players.length > 30) throw new TypeError('The Offer needs 2–30 player slots.');
+  if (!settled) throw new TypeError('Check The Night Broker rules.');
+  if (!Array.isArray(players) || players.length < 2 || players.length > 30) throw new TypeError('The Night Broker needs 2–30 player slots.');
   const ids = new Set();
   const roster = players.map(player => {
     if (!player || typeof player.id !== 'string' || !TOKEN.test(player.id) || ids.has(player.id)

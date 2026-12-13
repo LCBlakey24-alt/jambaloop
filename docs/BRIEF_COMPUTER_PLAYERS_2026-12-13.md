@@ -50,7 +50,7 @@ A game suits bots when every bot decision can be made from structured data (answ
 | Floor Time (`debate`) | **Not suitable** | Speaking for up to 60 seconds and private ballots on the speeches. |
 | Shade (`shade`) | **Not suitable** | Clue-givers give word clues for colours; guessing depends on understanding a person's clue. |
 | Fork in the Tracks (`tracks`) | **Not suitable** | Choosing cards to build a persuasive or funny track, then the Driver's judgement. |
-| New: Strike Night, The Offer, Over the Edge, Slam Deck | Built bot-ready | Each brief has its own Bots section. |
+| New: Pinfall Party, The Night Broker, Tumble Tray, Turnbuckle Tussle | Built bot-ready | Each brief has its own Bots section. |
 
 ## Difficulty model
 
@@ -120,7 +120,7 @@ A wrong answer is chosen from the other options, weighted towards the closest di
 3. **Phase 3:** `relicriot`, `rare`; consider a computer side in Catch Up and a computer team in Team Showdown; revisit Hot Potato with a group.
 4. **Never (by design):** the social, creative and deduction games listed as not suitable.
 
-Bots should come after the physical test night and need not block the new games: the shared core can land with Strike Night or separately.
+Bots should come after the physical test night and need not block the new games: the shared core can land with Pinfall Party or separately.
 
 ## Risks and open questions for the owner
 

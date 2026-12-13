@@ -1,4 +1,4 @@
-# Slam Deck (working title): wrestling stat-card brief
+# Turnbuckle Tussle: wrestling stat-card brief
 
 **13 December 2026 · owner request · documentation only**
 
@@ -10,7 +10,7 @@
 
 **Genre, not brand.** The owner asked for "a wrestling-themed card game like Top Trumps style". This brief borrows only the general stat-comparison mechanic (compare one stat, higher wins the cards). It does **not** use the Top Trumps name, its card layout (photo panel over a list of numbered rows with a brand bar) or its wording. It uses **no real wrestlers, promotions, belts, logos, catchphrases or entrance music**: every wrestler is an original, family-friendly cartoon character.
 
-**Name.** "Slam Deck" is a working title; a name-clearance check is needed before any public release. Alternatives: **Ring Cards**, **Turnbuckle Tussle**, **Bell to Bell**. (Avoid "Rumble" and "Royale", which are associated with existing wrestling brands.)
+**Name.** The owner chose **Turnbuckle Tussle** on 13 December 2026 after the name-clearance check of 13 December 2026 (`docs/NAME_CLEARANCE_2026-12-13.md`, branch `claude/name-clearance`). The former working title was "Slam Deck", which sat too close to existing wrestling card products. The official register searches listed in that record are still to be run before any public release. (Avoid "Rumble" and "Royale", which are associated with existing wrestling brands.)
 
 ## One-line pitch
 
@@ -27,7 +27,7 @@ Everyone holds a secret wrestler; the fastest correct answer to a quick-fire que
 | Original look and terms | A bright cartoon arena; cards shaped like a championship belt plate, with a round portrait medallion, five stat bars with icons and a special-move ribbon; terms "bout", "bell question", "first strike", "Signature", "pinned", "ringside pile". |
 | Content upkeep | The roster (fixed, original) plus existing trivia banks with no-repeat history. |
 
-**How it differs from Relic Riot** (12 original fantasy characters, 2–12 players, private hands of action cards, turns, health, shield, storm, protected first lap, no trivia): in Slam Deck the wrestlers *are* the cards; there are no turns or action cards; every bout is simultaneous; trivia decides who chooses; cards change hands; nobody has health in the default mode. Art and setting are different too (cartoon wrestling arena, not a fantasy bog), and no Relic Riot character, card name or art is reused.
+**How it differs from Relic Riot** (12 original fantasy characters, 2–12 players, private hands of action cards, turns, health, shield, storm, protected first lap, no trivia): in Turnbuckle Tussle the wrestlers *are* the cards; there are no turns or action cards; every bout is simultaneous; trivia decides who chooses; cards change hands; nobody has health in the default mode. Art and setting are different too (cartoon wrestling arena, not a fantasy bog), and no Relic Riot character, card name or art is reused.
 
 **How it differs from Quiz Race:** speed only grants the first strike in a bout; a slow but lucky or clever player can still win the cards.
 
@@ -175,7 +175,7 @@ Moves are playful and non-violent in presentation (no weapons, injuries, chairs 
 8. **Big groups:** cap at 8, or add Tag teams for 9+?
 9. **Relaxed bell** accessibility setting: include?
 10. **Art route:** how will the 20 portraits be produced, and by whom, with what licence record?
-11. **Name:** keep "Slam Deck" (needs clearance) or Ring Cards, Turnbuckle Tussle, Bell to Bell?
+11. **Name:** decided 13 December 2026: **Turnbuckle Tussle** (formerly "Slam Deck").
 
 ## Tests to write when built
 

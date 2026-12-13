@@ -1,4 +1,4 @@
-// Authenticated room adapter for Slam Deck. Piles, the bell question's answer key, answers and
+// Authenticated room adapter for Turnbuckle Tussle. Piles, the bell question's answer key, answers and
 // Signature choices stay in room.slam on the server; publicSlam is the only client projection.
 // The one timer (room.slamTimer) is process-only: room-handover.js lists it as TRANSIENT and
 // server.js re-arms it from the stored deadline in resumeTimers.
@@ -79,7 +79,7 @@ export function tickSlam(room, publish, now = Date.now()) {
 
 export function startSlam(room, publish, {trustedRandomInt = randomInt, gameId = 'slam-' + randomUUID(), now = Date.now()} = {}) {
   if (room.mode !== 'slamdeck' || room.playStyle !== 'individual' || room.players.size < slam.MIN_PLAYERS || room.players.size > slam.MAX_PLAYERS) {
-    throw new TypeError('Slam Deck needs 2–8 individual players.');
+    throw new TypeError('Turnbuckle Tussle needs 2–8 individual players.');
   }
   room.slamQuestions = questionPool(room);
   if (!room.slamQuestions.length) throw new Error('No bell questions are available at this difficulty.');
@@ -91,7 +91,7 @@ export function startSlam(room, publish, {trustedRandomInt = randomInt, gameId =
 
 /** Called with the authenticated x-game-key, never an actor sent in the body. */
 export function submitSlam(room, key, body, publish, now = Date.now()) {
-  if (!room.players.has(key)) return [403, 'Join Slam Deck as a player to take part.'];
+  if (!room.players.has(key)) return [403, 'Join Turnbuckle Tussle as a player to take part.'];
   if (!liveSlam(room) || body?.game !== room.game) return [409, 'This match has moved on.'];
   if (!['answer', 'choose', 'peek', 'signature'].includes(body?.type)) return [400, 'Choose one of the actions on your controller.'];
   // Server receipt time is the answer time (the brief's photo finish is measured here, never on the phone).

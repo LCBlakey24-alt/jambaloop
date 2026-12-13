@@ -195,7 +195,7 @@ All in [`docs/appstore/images/`](images/). Screenshots were captured on 13 Decem
 | File | Amazon slot | Size / format | Shows |
 |---|---|---|---|
 | `fire-tv-app-icon-1280x720.png` | Fire TV app icon | 1280 × 720 PNG, RGB, no transparency | Existing native TV tile; logo lockup within the 882 × 448 safe area |
-| `fire-tv-background-1920x1080.jpg` | Fire TV background | 1920 × 1080 JPG | Home-screen colour arcs with the twelve Relic Riot portraits on the right, inside the 1214 × 830 safe area; no logo or title |
+| `fire-tv-background-1920x1080.jpg` | Fire TV background | 1920 × 1080 JPG | Home-screen colour arcs with the twelve Relic Riot portraits wholly inside the centred 1214 × 830 safe area (portraits, rings and shadows); no logo or title |
 | `screenshot-1-home-shelf.jpg` | Screenshot 1 | 1920 × 1080 JPG | TV home: the game shelf, Host a party |
 | `screenshot-2-lobby-qr.jpg` | Screenshot 2 | 1920 × 1080 JPG | Lobby: room code, QR code and six joined players |
 | `screenshot-3-quiz-question.jpg` | Screenshot 3 | 1920 × 1080 JPG | Classic Quiz question with timer and answer count |

@@ -79,4 +79,3 @@ if __name__ == "__main__":
     for path in sorted(OUT.iterdir()):
         if not path.name.startswith("screenshot"):
             print(path.relative_to(ROOT), Image.open(path).size, Image.open(path).mode)
-}

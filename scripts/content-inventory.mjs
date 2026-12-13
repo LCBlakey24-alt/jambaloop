@@ -77,6 +77,6 @@ const report={
     authoredGradeErrors:questionLevelAudit(),
   },
   catalogue:modes.map(([id,name])=>({id,name})).concat({id:'marble',name:'Marble Race'}),
-  gameplayWithoutQuestionQuota:['bank','relicriot','colourcircuit','shade','bloodmoon','marble'],
+  gameplayWithoutQuestionQuota:['bank','offer','relicriot','colourcircuit','shade','bloodmoon','marble'],
 };
 console.log(JSON.stringify(report,null,2));

@@ -4,7 +4,9 @@
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, art or audio exists. Building happens one game at a time after the physical test night; this is **build position 2 of 4** (after Strike Night).
+**Built on branch `claude/the-offer` (13 December 2026) with the recommended defaults; not merged, not deployed, not playtested.** The owner approved the build on 13 December 2026. What was built, the decisions taken for the open questions below and the known limits are in [the build record](THE_OFFER_BUILD_2026-12-13.md). Registered as `offer` (31 registered games plus Marble Race on that branch). There is no audio and no film; computer players and the optional 30-second decision clock are not built.
+
+*Original status (kept for the record):* Brief for owner approval. Not approved for build. Not built. Building happens one game at a time after the physical test night; this is **build position 2 of 4** (after Strike Night).
 
 **Genre, not show.** The owner asked for "a Deal or No Deal kind of game". This brief borrows only the genre mechanic (pick a sealed container, open the others, weigh offers). It uses **none** of that show's name, catchphrases ("Deal or no deal?" and similar), red boxes, banker's telephone silhouette, studio set, money board styling or presenter. Players press **Take the offer** or **Play on**; the offer comes from an original unseen character, **the Broker**.
 

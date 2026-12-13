@@ -9,6 +9,7 @@
 /* ---------------------------------------------------------------- page -- */
 /* The page behind each show (generated from game-identities.js; a test keeps them in step). */
 body.playing:has(.game[data-mode="bank"]) { background:#081625; }
+body.playing:has(.game[data-mode="offer"]) { background:#071a1e; }
 body.playing:has(.game[data-mode="relicriot"]) { background:#1b1727; }
 body.playing:has(.game[data-mode="colourcircuit"]) { background:#091d2b; }
 body.playing:has(.game[data-mode="strike"]) { background:#140a24; }

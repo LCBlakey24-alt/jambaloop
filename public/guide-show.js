@@ -31,6 +31,7 @@ const scale = (out = false) => `<span class="guide-scale">${many(5, n => `<i cla
 const board = `<span class="guide-board">${many(12, n => `<i class="${[0, 3, 6, 9].includes(n) ? 'is-corner' : ''}" style="--n:${n}"></i>`)}<b></b></span>`;
 const scoreRows = (labels = ['1st', '2nd', '3rd']) => `<span class="guide-rows">${labels.map((label, n) => `<i style="--n:${n}"><u></u><em>${label}</em></i>`).join('')}</span>`;
 const ring = text => `<span class="guide-ring"><em>${text}</em></span>`;
+const offerLockers = (count, opened = [], kept = -1, extra = '') => `<span class="guide-offer-lockers ${extra}">${many(count, n => `<i class="${opened.includes(n + 1) ? 'is-open' : n + 1 === kept ? 'is-kept' : ''}" style="--n:${n}">${n + 1}</i>`)}</span>`;
 const bankCard = (id, label) => `<span class="guide-bank-card"><img src="/bank/cards/${id}.svg" alt=""><small>${label}</small></span>`;
 
 /** Every scene: (mode, detail) => HTML. Words on screen are labels, not rules text. */
@@ -63,6 +64,13 @@ const scenes = {
   twists: () => pair(tv(wheel), phone(`<span class="guide-powers">${chip('×2 DOUBLE')}${chip('STRAIGHT')}</span>`)),
   steal: () => solo(`${faces(1)}${chip('STEAL →', 'is-big is-rise')}${faces(1, 'is-podium')}`),
   danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? PASS'))),
+  // The Offer: steel lockers with brass plates; one kept on the trolley; a tipster's private card.
+  offerhall: () => pair(tv(offerLockers(12, [], 7)), phone(`${offerLockers(6, [], 3, 'is-small')}<span class="guide-button">KEEP LOCKER 7</span><span class="guide-tap"></span>`)),
+  offertip: () => pair(tv(offerLockers(12, [], 7) + chip('THE ROOM KNOWS SOMETHING')), phone(`${chip('ONLY ON YOUR PHONE')}${chip('LOCKER 4 · LOW')}${chip('HELPER', 'is-big')}`)),
+  offeropen: () => solo(`${offerLockers(12, [1, 4, 9], 7)}<span class="guide-bank-totals">${chip('25')}${chip('5,000', 'is-bad')}${chip('150')}</span>`),
+  offerask: () => pair(tv(`<span class="guide-bank-totals">${chip('LOCKER 4 · LOW')}${chip('LOCKER 9 · HIGH')}</span>${chip('TRUE?  BLUFF?', 'is-big')}`), phone('<span class="guide-button">LOW</span><span class="guide-button">MIDDLE</span><span class="guide-button">HIGH</span><span class="guide-button">NO COMMENT</span>')),
+  offerticket: () => pair(tv(`${chip('THE BROKER')}${chip('1,800 PTS', 'is-big')}`), phone('<span class="guide-button">TAKE THE OFFER</span><span class="guide-button">PLAY ON</span><span class="guide-tap"></span>')),
+  offerscore: () => solo(`<span class="guide-bank-totals">${chip('HELPER · 10% OF RESULT')}${chip('SPOILER · 10% OF THE MISS')}</span>${chip('FICTIONAL POINTS ONLY', 'is-big')}`),
   bankride: () => pair(tv(`<span class="guide-dice">${die(3)}${die(4)}</span>`), phone('<span class="guide-button">BANK ×1</span><span class="guide-button">RIDE</span><span class="guide-tap"></span>')),
   ride: () => solo(`<span class="guide-dice">${die(5)}${die(6)}</span><span class="guide-powers">${chip('7–10 ×2')}${chip('11–12 ×3', 'is-rise')}</span>`),
   bust: () => solo(`<span class="guide-dice">${die(1)}${die(3)}</span>${chip('6 OR UNDER · ×0', 'is-bad is-big')}`),

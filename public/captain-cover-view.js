@@ -5,7 +5,7 @@
 // player points asks once more on the same panel before it is sent: no pop-up and no paging.
 
 const coverActions = Object.freeze({
-  'bank-pass': 'cover-pass', 'card-pass': 'cover-pass', 'grid-skip': 'cover-grid-skip',
+  'bank-pass': 'cover-pass', 'offer-pass': 'cover-pass', 'card-pass': 'cover-pass', 'grid-skip': 'cover-grid-skip',
   'potato-rescue': 'potato-rescue', 'board-roll': 'roll', advance: 'advance', resume: 'clock',
 });
 

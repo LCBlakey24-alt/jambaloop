@@ -9,6 +9,8 @@ const marks = Object.freeze({
   colourcircuit: '<rect x="18" y="20" width="40" height="64" rx="8" transform="rotate(-12 38 52)"/><rect x="62" y="22" width="40" height="64" rx="8" transform="rotate(12 82 54)"/><circle cx="37" cy="49" r="9"/><path d="m82 40 11 21H71z" fill="currentColor"/><path d="M28 96h65"/>',
   // A bowling ball rolling up to three pins: Strike Night's lane.
   strike: '<circle cx="38" cy="72" r="22"/><circle cx="32" cy="64" r="3" fill="currentColor"/><circle cx="42" cy="62" r="3" fill="currentColor"/><circle cx="40" cy="73" r="3" fill="currentColor"/><path d="M80 92c-5-12-3-24 2-32-3-6-3-12 0-16 3-4 9-4 12 0 3 4 3 10 0 16 5 8 7 20 2 32z"/><path d="M102 92c-4-10-2-20 2-27-2-5-2-10 0-13 2-3 7-3 9 0 2 3 2 8 0 13 4 7 6 17 2 27z" fill="currentColor" fill-opacity=".2"/><path d="M80 54h16M12 100h100"/>',
+  // A left-luggage locker with a round brass number tag, and the Broker's printed ticket: The Offer.
+  offer: '<rect x="16" y="14" width="56" height="84" rx="5"/><path d="M16 56h56M24 24h14M24 66h14"/><circle cx="58" cy="35" r="7" fill="currentColor" fill-opacity=".3"/><circle cx="58" cy="77" r="7"/><path d="M78 30h28v48l-5-4-4 4-5-4-5 4-4-4-5 4z"/><path d="M85 42h14M85 52h14M85 62h8"/>',
   // Two playing cards, a rank arrow and a protected stack: Bank's card-only table.
   bank: '<rect x="18" y="26" width="42" height="62" rx="6" transform="rotate(-12 39 57)"/><rect x="54" y="16" width="44" height="62" rx="6" transform="rotate(9 76 47)" fill="currentColor" fill-opacity=".12"/><path d="m73 55 0-23m-9 9 9-9 9 9M26 97h67M33 90h53"/><path d="m36 43 8 11-8 11-8-11z" fill="currentColor"/>',
   gridgambit: '<rect x="20" y="15" width="80" height="78" rx="7"/><path d="M20 40h80M20 67h80M47 15v78M74 15v78"/><path d="m60 40 13 13-13 13-13-13z" fill="currentColor"/><path d="m81 82 5 4 8-9"/>',
@@ -66,6 +68,7 @@ const shows = Object.freeze({
   colourcircuit: Object.freeze({studio:'THE AFTERGLOW TABLE',finale:'CIRCUIT COMPLETE',mark:marks.colourcircuit}),
   strike: Object.freeze({studio:'THE STARLIGHT LANES',finale:'THE HIGH SCORE',mark:marks.strike}),
   bank: Object.freeze({studio:'THE MIDNIGHT CARD ROOM',finale:'THE WINNING HAND',mark:marks.bank}),
+  offer: Object.freeze({studio:'THE LEFT-LUGGAGE HALL',finale:'THE LAST TICKET',mark:marks.offer}),
   gridgambit: Object.freeze({studio:'THE BRASS EXCHANGE',finale:'THE FINAL TALLY',mark:marks.gridgambit}),
   classic: Object.freeze({ studio: 'THE GRAND QUIZ STUDIO', finale: 'THE CHAMPIONS’ PODIUM', mark: marks.classic }),
   wheel: Object.freeze({ studio: 'THE CATEGORY CARNIVAL', finale: 'THE GRAND FINALE', mark: marks.wheel }),

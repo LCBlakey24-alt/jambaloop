@@ -42,6 +42,16 @@ export const gameGuides = {
     ['max', 'A strike or spare in the last frame earns bonus balls. Highest total wins, and equal totals share.', 'win'],
     ['poppy', 'Watch every ball crash into the pins on the TV. Let us bowl!', 'go'],
   ],
+  offer: [
+    ['poppy', 'This is The Offer, a sealed-locker game in a railway left-luggage hall after midnight. Fictional points only.', 'title'],
+    ['max', 'Each player takes a turn as the contestant. On your phone, pick one locker to keep. Nobody knows what is inside.', 'offerhall'],
+    ['poppy', 'Everyone else is a tipster. Your phone secretly shows one other locker, and whether you are a Helper or a Spoiler.', 'offertip'],
+    ['max', 'The contestant opens lockers a few at a time. Each value that comes out leaves the board on the TV.', 'offeropen'],
+    ['poppy', 'Before opening, the contestant can Ask the room. Tipsters tap Low, Middle, High or No comment. Truth or bluff.', 'offerask'],
+    ['max', 'After each round the Broker sends an offer. Take the offer, or play on. At the very end you may keep or swap.', 'offerticket'],
+    ['poppy', 'Helpers earn a tenth of the result. Spoilers earn a tenth of what the contestant missed. Leans are shown after each turn.', 'offerscore'],
+    ['max', 'Your own result plus your tipster earnings make your score. Highest total wins. Let us open the hall!', 'go'],
+  ],
   bank: [
     ['poppy', 'This is Bank. A card game of Higher or Lower, and knowing when to stop.', 'title'],
     ['max', 'Choose a target of twenty, thirty or forty. Ace is one, and King is thirteen.', 'banksetup'],

@@ -5,7 +5,7 @@ import { bloodmoonCalls, boardCalls, catchupCalls, closeCalls, hosts, knockoutRe
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { finaleModes, gameSfx, gameSfxFor, momentFor } from '../public/moment-calls.js';
 import { modes } from '../public/game-config.js';
-import { musicFor, themedShowIds, titleStingFor } from '../public/game-media.js';
+import { musicFor, themedShowIds, titleStingFor, awaitingRecording } from '../public/game-media.js';
 
 const ledger = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url)));
 const source = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
@@ -33,9 +33,9 @@ test('every reaction take is recorded, mastered and captioned line for line', ()
 });
 
 test('every game, including the card games, has a recorded introduction and guide', () => {
-  // Strike Night (13 December 2026) has written, unrecorded lines: text and the device voice only, never a take.
-  for (const mode of ['strike']) assert.ok(!duoRecordings[mode] && !duoRecordings['guide-' + mode], mode + ' is not marked as recorded');
-  for (const [mode] of modes.filter(([id]) => id !== 'strike')) {
+  // Except games awaiting a first recording (game-media.js awaitingRecording): text and the device voice only, never a take.
+  for (const mode of awaitingRecording) assert.ok(!duoRecordings[mode] && !duoRecordings['guide-' + mode], mode + ' is not marked as recorded');
+  for (const [mode] of modes.filter(([id]) => !awaitingRecording.has(id))) {
     assert.ok(duoRecordings[mode], `${mode} intro`);
     assert.ok(duoRecordings['guide-' + mode], `${mode} guide`);
   }
@@ -160,8 +160,8 @@ test('game-specific effects exist, are mastered, licensed and follow public even
       assert.ok(branding.includes(file.split('/')[1]), `${file} is recorded in BRANDING_ASSETS.md`);
     }
   }
-  // Strike Night has no recorded music or sting yet (13 December 2026): it plays the lobby bed.
-  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).filter(id => id !== 'strike').sort(), 'every recorded game has its own theme');
+  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).filter(id => !awaitingRecording.has(id)).sort(), 'every recorded game has its own theme');
+  for (const id of awaitingRecording) { assert.equal(musicFor(id), 'lobby', id + ' plays the shared lobby bed until it has its own'); assert.equal(titleStingFor(id), null, id + ' has no recorded sting'); }
   const names = (before, next) => gameSfxFor(before, next).map(([name]) => name);
   const bank = type => names(state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 1 } }), state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2, latestEvent: { type } } }));
   assert.deepEqual(bank('banked'), ['bank-coins']);

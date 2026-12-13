@@ -223,8 +223,9 @@ test('every partyView game: each captain button moves the game on and each end s
     const problems = [];
     // Hot Potato runs on its countdown. Retained-hand tables, Bank and Strike Night use their
     // own renderers and authenticated actions. The dedicated tests below and
-    // card-table-http/bank-http/strike-http cover their start/turn/result/rematch controls.
-    for (const mode of partyModes.filter(id => !['potato', 'bank', 'strike', ...cardTableModes].includes(id))) {
+    // card-table-http/bank-http/strike-http cover their start/turn/result/rematch controls; The Offer's contestant acts on
+    // their phone too, and the-offer-http covers its captain Next and rematch.
+    for (const mode of partyModes.filter(id => !['potato', 'bank', 'strike', 'offer', ...cardTableModes].includes(id))) {
       const g = await room({ ...partySettings(mode), count: questionCounts(mode, 'choice', 'mixed')[0], seconds: 0 }, Math.max(4, minimumPlayers(mode)));
       const stepLimit = mode === 'gridgambit' ? 36 * 3 + 1 : 60;
       for (let step = 0; step < stepLimit; step++) {

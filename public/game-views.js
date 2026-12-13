@@ -4,6 +4,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
+import { offerSummary } from './offer-rules.js';
 import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
@@ -157,6 +158,7 @@ function partySummary(state) {
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
+    case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
@@ -184,6 +186,7 @@ function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
   if (state.mode === 'strike') return '1–8 bowlers · the bowler whose turn it is aims on their phone';
   if (state.mode === 'bank') return '2–12 individuals · the active player chooses on their phone';
+  if (state.mode === 'offer') return '2–12 players · one contestant at a time · everyone else tips privately';
   if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';

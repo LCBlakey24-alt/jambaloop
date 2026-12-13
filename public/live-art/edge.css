@@ -1,0 +1,13 @@
+/* Over the Edge: the harbour arcade at dusk, rendered from the game's own 3D cabinet (scripts/build-edge-art.mjs).
+   Only the TV paints the large set; phones get their compact scene from controller.css. */
+.game[data-mode="edge"] {
+  --live-set: url('/live-art/edge-harbour.webp');
+  --live-set-position: center 30%;
+  --live-set-base: #071a29;
+}
+.game.host-screen[data-mode="edge"] {
+  background: linear-gradient(#071a29c4, #071a29ee), var(--live-set) var(--live-set-position) / cover no-repeat fixed;
+}
+.game.host-screen[data-mode="edge"] .game-panel {
+  box-shadow: 0 16px 48px #0005;
+}

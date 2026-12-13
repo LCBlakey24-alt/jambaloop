@@ -7,6 +7,13 @@ export const recordedShowIds = Object.freeze([
   'catchup', 'shade', 'dontlook', 'sketch', 'moreless', 'gridgambit', 'debate',
 ]);
 const cardShows = ['bank', 'relicriot', 'colourcircuit'];
+/**
+ * Released games with no recorded voice, film, theme or title sting yet (Over the Edge, 13 December 2026). Their
+ * written scripts are complete: the device voice reads the introduction and the illustrated guide, the lobby plays
+ * the house music, and nothing claims a recording that does not exist. Record against the current scripts, then
+ * take the game out of this list and add it to the recorded lists above.
+ */
+export const awaitingRecording = Object.freeze(['edge']);
 export const themedShowIds = Object.freeze([...recordedShowIds, ...cardShows]);
 export const filmModeIds = Object.freeze([...recordedShowIds, ...cardShows, 'marble']);
 const films = new Set(filmModeIds);

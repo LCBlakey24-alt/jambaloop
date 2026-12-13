@@ -32,6 +32,7 @@ body.playing:has(.game[data-mode="rare"]) { background:#1e1107; }
 body.playing:has(.game[data-mode="sketch"]) { background:#ebe6d8; }
 body.playing:has(.game[data-mode="dontlook"]) { background:#6d0b38; }
 body.playing:has(.game[data-mode="catchup"]) { background:#0b0d52; }
+body.playing:has(.game[data-mode="edge"]) { background:#071a29; }
 body.playing:has(.game[data-mode="shade"]) { background:#16161b; }
 body.playing:has(.game[data-mode="wayoff"]) { background:#1b2006; }
 body.playing:has(.game[data-mode="gridgambit"]) { background:#102c26; }

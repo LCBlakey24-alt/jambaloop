@@ -14,7 +14,7 @@ Jambaloop is an original Rookie Quest Games party collection, not the parent sit
 
 ## Current game map
 
-30 registered IDs from [released-games.js](../released-games.js), plus the separate Marble Race entry. [Game configuration](../public/game-config.js) and the actual engines outrank the summaries below for limits and edge cases. This is a source inventory, not 31 independent device playthroughs.
+30 registered IDs from [released-games.js](../released-games.js), plus the separate Marble Race entry. The `claude/over-the-edge` branch (13 December 2026) adds a 31st, `edge` ([build record](OVER_THE_EDGE_BUILD_2026-12-13.md)); it is not summarised below until it is merged. [Game configuration](../public/game-config.js) and the actual engines outrank the summaries below for limits and edge cases. This is a source inventory, not 31 independent device playthroughs.
 
 | Family | Existing experiences | Regression worth protecting |
 | --- | --- | --- |

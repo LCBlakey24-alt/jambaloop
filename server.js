@@ -25,6 +25,7 @@ import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
+import {armEdge, edgeAdvanceRefusal, edgeEntrants} from './edge-room.js';
 import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTableRanks} from './card-table-room.js';
 import {moreLessDifficulties} from './public/more-less-settings.js';
 import express from 'express';
@@ -169,6 +170,8 @@ function readSettings(body = {}) {
   const classicRules = body?.classicRules ?? false;
   if (twistModes.includes(mode) && typeof classicRules !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
+  // Over the Edge asks multiple-choice questions from the shared banks, on any topic, to individual players.
+  if (mode === 'edge' && (format !== 'choice' || privateQuestions || customQuiz !== null || difficulty !== 'standard' || playStyle !== 'individual')) return;
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
   const potatoRounds = body?.potatoRounds ?? 1;
@@ -220,7 +223,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -955,6 +958,9 @@ function nightPlacings(room) {
     }
     return places;
   }
+  // Over the Edge places only players who answered at least one question (eligible entrants).
+  const entrants = edgeEntrants(room);
+  if (entrants) return finishRanks(room, rankings(room).filter(player => entrants.has(player.id)), comparePlayers);
   return finishRanks(room, rankings(room), comparePlayers);
 }
 
@@ -1874,6 +1880,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
     if (room.mode === 'gridgambit' && room.phase !== 'grid-reveal') return res.status(409).json({error:'Wait for the active player to finish this tile.'});
+    const edgeWait = edgeAdvanceRefusal(room);
+    if (edgeWait) return res.status(409).json({error:edgeWait});
     // Counts entrants only: a seat that was away when the match started is watching it (potato-results.js).
     const shortBreak = room.phase === 'potato-break' && potatoContenders(room).length < 2;
     advanceParty(room, publish);
@@ -2531,7 +2539,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
-  for (const field of ['unmaskAt', 'frozenUntil', 'placedAt']) if (Number.isFinite(room.party?.[field])) room.party[field] += gap;
+  // Over the Edge's drop replay is held on the wall clock too (party.replayStarted / replayUntil); 0 means none.
+  for (const field of ['unmaskAt', 'frozenUntil', 'placedAt', 'replayStarted', 'replayUntil']) if (Number.isFinite(room.party?.[field]) && room.party[field] > 0) room.party[field] += gap;
   room.clockVersion = (room.clockVersion ?? 0) + 1;
   // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
   if (room.race) room.race.lastWall = performance.now();
@@ -2556,6 +2565,7 @@ function resumeTimers(room, now = Date.now()) {
   armWelcome(room);
   if (room.mode === 'tracks') armForkReveal(room, publish);
   armBluffUnmask(room, publish);
+  armEdge(room, publish, now);
 }
 
 // Hand every room over: give each TV a final copy down its live stream, close every stream so the phones
@@ -2566,7 +2576,7 @@ function moveOut(reason) {
   console.log('Handing rooms over:', reason);
   for (const room of rooms.values()) roomTask(room, 'hand over', () => {
     stopDeadline(room);
-    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
+    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer, room.edgeTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
     const line = JSON.stringify({ $keep: keepBody(room, currentKeep(room, true)) }) + '\n';
     for (const [client, key] of room.clients) {

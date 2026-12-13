@@ -25,7 +25,8 @@ const file = path => readFileSync(new URL(path, root));
 const game = modes.find(([id]) => id === 'bank');
 
 test('Bank remains registered alongside the original private-hand card tables and standalone Marble', () => {
-  assert.deepEqual([...releasedGameIds], [...recordedShowIds, 'bank', 'relicriot', 'colourcircuit']);
+  // Over the Edge (13 December 2026) follows the card games; it has no recorded film or voice yet.
+  assert.deepEqual([...releasedGameIds], [...recordedShowIds, 'bank', 'relicriot', 'colourcircuit', 'edge']);
   assert.deepEqual(modes.map(([id]) => id), [...releasedGameIds]);
   assert.equal(modes.length, releasedGameIds.length);
   const home = homeLauncherModes();

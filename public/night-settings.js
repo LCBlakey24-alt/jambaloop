@@ -35,7 +35,7 @@ export function queuedSettings(mode, theme) {
   const estimate = isEstimateShow(mode);
   const format = estimate ? 'estimate' : 'choice';
   const counts = questionCounts(mode, format, category);
-  const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : 5;
+  const preferred = mode === 'rare' || mode === 'topanswers' ? 3 : mode === 'edge' ? 10 : 5;
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',

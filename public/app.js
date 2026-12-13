@@ -103,6 +103,8 @@ const closeRoomSafety = () => onDemand.module('room-safety')?.closeRoomSafety();
 const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
+const syncEdgeStage = (...args) => gameViews.module('over-the-edge-view')?.syncEdgeStage(...args);
+const edgeDropIds = { slot: '', id: '' };
 const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
@@ -885,11 +887,12 @@ function openDialog(mode, value, gameMode, quizId) {
       form.elements.difficulty.disabled = !supportsCustom || custom || race;
       form.querySelector('#difficulty-field').hidden = form.elements.difficulty.disabled;
       const curated = !form.elements.difficulty.disabled && form.elements.difficulty.value !== 'standard';
-      categoryField.hidden = (!supportsCustom && !race && !soClose) || custom || curated;
+      // Over the Edge asks questions from one topic, or Mixed Bag, like a quiz.
+      categoryField.hidden = (!supportsCustom && !race && !soClose && game !== 'edge') || custom || curated;
       const formatField = form.querySelector('#format-field');
       formatField.hidden = custom || party || privateQuiz || curated || race || soClose;
       formatField.disabled = formatField.hidden;
-      form.elements.count.closest('label').hidden = custom || (party && !matching && !spotlight && !brain && !topAnswers && !rare && !moreLess && !creativeRounds) || race;
+      form.elements.count.closest('label').hidden = custom || (party && !matching && !spotlight && !brain && !topAnswers && !rare && !moreLess && !creativeRounds && game !== 'edge') || race;
       form.elements.seconds.closest('label').hidden = party || race;
       form.elements.autoReveal.closest('label').hidden = party || race;
       form.elements.phoneView.closest('label').hidden = party || privateQuiz || race;
@@ -1428,6 +1431,7 @@ function phaseCaption(s) {
     'grid-pick': 'Choose a square',
     'grid-question': 'Question in play',
     'grid-reveal': 'Square resolved',
+    'edge-question': 'Question live', 'edge-reveal': 'Answer revealed', 'edge-drop': 'Choosing a chute', 'edge-watch': 'Counter dropping',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
@@ -1914,6 +1918,8 @@ function render(s) {
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
   if(s.mode==='sketch')paintSketchBoard(s.party);
+  // Over the Edge: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
+  if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
   if (welcome && s.phase !== 'lobby') closeWelcome();
   if (guide && (s.phase !== 'lobby' || !s.briefing)) closeGuide();
@@ -2196,7 +2202,7 @@ function receive(next, current) {
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage' || next.mode === 'punchline' || next.mode === 'cards')
     rememberQuestion(next.party?.historyId);
-  if (['spotlight', 'brain', 'gridgambit', 'catchup'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
+  if (['spotlight', 'brain', 'gridgambit', 'catchup', 'edge'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
   // The room is back after a "not found": the saved seat is an ordinary recent room again.
@@ -3428,6 +3434,14 @@ document.addEventListener('click', async event => {
   if (action === 'look-start') return sendParty({ action: 'start' }, button);
   if (action === 'look-mark') return sendParty({ action: 'mark', step: state.party?.step, result: button.dataset.result }, button);
   if (action === 'catch-answer') return sendParty({ action: 'answer', step: state.party?.step, option: Number(button.dataset.option) }, button);
+  // Over the Edge: one receipt per drop, kept for retries, so a resent drop can never drop a second counter.
+  if (action === 'edge-answer') return sendParty({ action: 'answer', option: Number(button.dataset.option) }, button);
+  if (action === 'edge-drop') {
+    const slot = [state.code, state.game, state.party?.drop].join('/');
+    if (edgeDropIds.slot !== slot) Object.assign(edgeDropIds, { slot, id: 'drop-' + Math.random().toString(36).slice(2, 12) + '-' + Date.now().toString(36) });
+    return sendParty({ action: 'drop', drop: state.party?.drop, chute: Number(button.dataset.chute), dropId: edgeDropIds.id }, button);
+  }
+  if (action === 'edge-later') return sendParty({ action: 'later', drop: state.party?.drop }, button);
   if (action === 'blood-predict') {
     const ballot = button.closest('.blood-prediction');
     if (ballot && predictions.choose(state, button.dataset.id, Number(ballot.dataset.game), Number(ballot.dataset.night))) {

@@ -185,7 +185,7 @@ function groupingLine(state) {
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';
   if (state.mode === 'catchup') return 'Two sides · players split automatically';
-  if (state.mode === 'edge') return 'Everyone answers · droppers take turns, starting one seat later each round';
+  if (state.mode === 'edge') return 'Everyone plays individually · droppers take turns, starting one seat later each round · Teams suits 9 or more';
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 

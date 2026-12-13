@@ -170,8 +170,8 @@ function readSettings(body = {}) {
   const classicRules = body?.classicRules ?? false;
   if (twistModes.includes(mode) && typeof classicRules !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
-  // Over the Edge asks multiple-choice questions from the shared banks, on any topic, to individual players.
-  if (mode === 'edge' && (format !== 'choice' || privateQuestions || customQuiz !== null || difficulty !== 'standard' || playStyle !== 'individual')) return;
+  // Over the Edge asks multiple-choice questions from the shared banks, on any topic, to individuals or 2–4 teams.
+  if (mode === 'edge' && (format !== 'choice' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
   const potatoRounds = body?.potatoRounds ?? 1;

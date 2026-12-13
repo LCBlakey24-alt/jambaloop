@@ -230,11 +230,16 @@ export function publicFinal(room, key, now) {
       if (sideIn(state, side) && side !== state.active?.card) upcoming.push(side);
     }
   }
+  // While the ball rolls, the marks board still shows the marks from before it, so a miss is not given away
+  // before the ball reaches the pins (as Classic's scorecard waits for its ball).
+  const rollingMiss = state.phase === 'roll' && state.last?.kind === 'final' && ['mark', 'out'].includes(state.last.call) ? state.last : null;
+  const marksOf = id => (rack.marks[id] ?? 0) - (rollingMiss?.id === id ? 1 : 0);
+  const outOf = id => rack.out.includes(id) && !(rollingMiss?.id === id && rollingMiss.call === 'out');
   return {
     lane: state.lane, pins: state.pins, active,
     rack: rack ? {no: rack.no, stage: rack.stage, heat: rack.heat, balls: rack.balls, left: state.pins.length,
-      order: rack.order.map(side => ({side, in: sideIn(state, side), members: membersOf(state, side).map(id => ({id, name: nameOf(id),
-        marks: rack.marks[id] ?? 0, out: rack.out.includes(id)}))})),
+      order: rack.order.map(side => ({side, in: sideIn(state, side) || (rollingMiss?.call === 'out' && rollingMiss.side === side),
+        members: membersOf(state, side).map(id => ({id, name: nameOf(id), marks: marksOf(id), out: outOf(id)}))})),
       upNext: upcoming, winner: rack.winner, forfeit: rack.forfeit} : null,
     format: state.format, target: state.target, wins: {...state.wins},
     heats: state.heats, finalists: [...state.finalists], champion: state.champion,

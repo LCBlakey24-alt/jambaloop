@@ -168,6 +168,11 @@
 .strike-lockins li b {font-weight:600;color:var(--sn-muted)}
 .strike-lockins li.locked b {color:#7bf1a8}
 .strike-lockins li.away {opacity:.6}
+.strike-bracket {list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:clamp(12px,1.7vh,18px);color:var(--sn-muted)}
+.strike-bracket li {display:flex;gap:8px;min-width:0;padding:2px 8px;border-radius:7px}
+.strike-bracket li span {font-weight:800;color:var(--sn-cyan);flex:none}
+.strike-bracket li b {color:var(--sn-gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strike-bracket li.now {background:#2f1a4ccc;color:var(--sn-ink)}
 .strike-window {position:relative;display:block;width:clamp(90px,12vw,180px);height:10px;border-radius:5px;background:#140a24;overflow:hidden;flex:none}
 .strike-window span {position:absolute;inset:0;background:var(--sn-gold);transform-origin:left center;animation-name:strike-window;animation-timing-function:linear;animation-fill-mode:both}
 .strike-phone > .strike-window {width:100%}

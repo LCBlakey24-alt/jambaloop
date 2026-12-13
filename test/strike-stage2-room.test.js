@@ -259,7 +259,10 @@ test('Final Pin: pins never reset, a ball that hits nothing costs a mark, three 
     assert.equal(state.last.knocked, 0);
     assert.equal(state.rack.marks[id], marks + 1);
     assert.equal(state.last.call, marks + 1 >= 3 ? 'out' : 'mark');
+    const shown = () => view(room, room.host).rack.order.flatMap(row => row.members).find(member => member.id === id);
+    assert.deepEqual([shown().marks, shown().out], [marks, false], 'the board waits for the ball before showing the mark');
     endStrikeReplay(room, publish);
+    if (state.rack.no === rackNo) assert.deepEqual([shown().marks, shown().out], [marks + 1, marks + 1 >= 3]);
   }
   const won = state.racks[0];
   assert.equal(won.forfeit, true);

@@ -242,7 +242,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   let boardLines = ['', ''];
   const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['STARLIGHT LANES', 'READY'])});
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), boardMaterial);
-  board.position.set(0, 2.75 + (wide ? 1.2 : 0), -3.2); board.rotation.x = 0.18; scene.add(board);
+  board.position.set(0, wide ? 3.95 : 2.2, -3.2); board.rotation.x = 0.18; scene.add(board);
 
   // Pins (one instanced mesh) and the balls.
   const pinGeo = pinGeometry();

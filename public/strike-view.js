@@ -736,10 +736,16 @@ function wideBoard(strike) {
   const left = rolling ? strike.last.before.length : strike.pins.length;
   const stage = rack.stage === 'heat' ? `HEAT ${rack.heat + 1} OF ${strike.heats.length}` : rack.stage === 'final' ? 'THE FINAL' : `FIRST TO ${strike.target}`;
   const activeSide = strike.active?.side ?? strike.last?.side;
+  // Heats and a final (6+ bowlers): a simple bracket under the rack.
+  const bracket = strike.format !== 'heats' ? '' : `<ol class="strike-bracket">${strike.heats.map((sides, index) => {
+    const done = strike.racks.find(entry => entry.stage === 'heat' && entry.heat === index);
+    const now = rack.stage === 'heat' && rack.heat === index;
+    return `<li class="${now ? 'now' : ''}"><span>Heat ${index + 1}</span> ${done ? `<b>${safe(sideLabel(strike, done.winner))}</b>` : now ? 'playing now' : `${sides.length} bowlers`}</li>`;
+  }).join('')}<li class="${rack.stage === 'final' ? 'now' : ''}"><span>Final</span> ${strike.finalists.length ? safe(listNames(strike.finalists.map(side => sideLabel(strike, side)))) : 'the heat winners'}</li></ol>`;
   return `<p class="strike-pins-left"><strong data-pins-left>${left}</strong> <span>${left === 1 ? 'pin' : 'pins'} left</span></p>
     <p class="strike-board-head">RACK ${rack.no} · ${stage}</p>
     ${miniMap(strike, rolling ? strike.last.before : strike.pins)}
-    <ol class="strike-board-list order">${rack.order.map(row => `<li class="${row.side === activeSide ? 'now' : ''}${row.in ? '' : ' out'}"><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${row.members.map(member => `${safe(member.name)} ${marksPips(member.marks, member.out)}`).join(' ')}</small>` : ''}</span>${strike.teams.length ? '' : marksPips(row.members[0].marks, row.members[0].out)}${rack.stage === 'race' ? `<b class="wins">${strike.wins[row.side] ?? 0}</b>` : ''}</li>`).join('')}</ol>`;
+    <ol class="strike-board-list order">${rack.order.map(row => `<li class="${row.side === activeSide ? 'now' : ''}${row.in ? '' : ' out'}"><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${row.members.map(member => `${safe(member.name)} ${marksPips(member.marks, member.out)}`).join(' ')}</small>` : ''}</span>${strike.teams.length ? '' : marksPips(row.members[0].marks, row.members[0].out)}${rack.stage === 'race' ? `<b class="wins">${strike.wins[row.side] ?? 0}</b>` : ''}</li>`).join('')}</ol>${bracket}`;
 }
 /** Final Pin's top-down mini map of the standing pins, for planning the next ball. */
 function miniMap(strike, pins) {

@@ -37,7 +37,7 @@ export function slamCard(wrestlerId, {escape, icons, compact = false, stat, valu
     aria-label="${escape(label ?? item.name + '. ' + STATS.map(key => STAT_LABELS[key] + ' ' + item.stats[key]).join(', ') + '. Special: ' + item.special.name + ', ' + item.special.text)}">
     <div class="sd-card-plate">
       <div class="sd-card-medallion">${portraitSvg(item.id, {label:item.name})}</div>
-      <div class="sd-card-title"><h3>${escape(item.name)}</h3>${compact ? '' : `<p>${escape(item.gimmick)}</p>`}</div>
+      <div class="sd-card-title"><h3${item.name.split(' ').some(word => word.length >= 10) ? ' class="is-long"' : ''}>${escape(item.name)}</h3>${compact ? '' : `<p>${escape(item.gimmick)}</p>`}</div>
     </div>
     <ul class="sd-stats">${bars}</ul>
     <div class="sd-special"><span>${icons('sparkles')} ${escape(item.special.name)}${item.special.chooserOnly ? ' · first striker' : ''}</span><small>${escape(item.special.text)}</small></div>

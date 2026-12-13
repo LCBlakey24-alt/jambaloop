@@ -139,11 +139,12 @@ The 20 portraits, card frame, stat icons, ring, cover and phone art are **origin
 | Check | Result |
 | --- | --- |
 | `npm test` baseline on clean `origin/main` 6941396 | 1774 tests, 1772 pass, 2 fail (`idle room expires…`, `wayoff restored reveal clocks…`: timing flakes under load) |
-| `npm test` with Slam Deck (final run on the committed tree) | **1798 tests, 1798 pass, 0 fail.** An earlier run under heavier load had 3 timing failures (`idle room expires…`, a baseline flake; `a player who leaves for good mid-phase…` and `Floor Time preserves a paused second speech…`, which passed 9/9 when re-run on their own) |
-| `test/slam-deck-game.test.js`, `test/slam-deck-http.test.js` | 21/21 pass |
-| `scripts/slam-deck-browser.mjs` | Pass: three players to the end of a 15-bout match (phones 320×568 portrait, 568×320 landscape, 375×667 reduced motion; Fire TV 1280×720 with D-pad), privacy and fit checks, then an eight-player reveal fit check |
+| `npm test` with Slam Deck before the rebalance | 1798 tests, 1798 pass, 0 fail. An earlier run under heavier load had 3 timing failures (`idle room expires…`, a baseline flake; `a player who leaves for good mid-phase…` and `Floor Time preserves a paused second speech…`, which passed 9/9 when re-run on their own) |
+| `npm test` after the rebalance, rebased onto `origin/main` a3355d5 | **1800 tests, 1800 pass, 0 fail** |
+| `test/slam-deck-game.test.js`, `test/slam-deck-http.test.js` | 23/23 pass (20 engine, including the balance band and three-player ringside regression; 3 HTTP) |
+| `scripts/slam-deck-browser.mjs` (after the rebalance) | Pass: three players to the end of a 15-bout match (phones 320×568 portrait, 568×320 landscape, 375×667 reduced motion; Fire TV 1280×720 with D-pad), privacy and fit checks, the "3 from the bout + 2 from ringside" note and ring-edge notes, then an eight-player reveal fit check. A new check swaps all 20 wrestlers into a revealed card at 3 and 8 cards and fails if a name breaks mid-word or spills past its card (proved by forcing an oversized title). A probe found "Thunderwool" breaking mid-word in a five-card reveal; five-card reveals now stack the portrait above the name, like six to eight |
 | `scripts/tv-all-modes-browser.mjs`, filtered locally to Slam Deck | Pass at TV 1280×720, 1920×1080 and phone 390×844 |
-| Other browser suites against a local server: `launcher`, `tv-home-remote`, `game-guide`, `lobby-picker`, `carousel-info`, `play-controls`, `card-table` | All pass (31 game previews, 31 guides, 32 home/carousel tiles) |
+| Other browser suites against a local server (before the rebalance; the rebalance did not touch the launcher, guide or carousel): `launcher`, `tv-home-remote`, `game-guide`, `lobby-picker`, `carousel-info`, `play-controls`, `card-table` | All pass (31 game previews, 31 guides, 32 home/carousel tiles) |
 
 Count-asserting tests were updated deliberately: `test/bank-discovery.test.js`, `test/elevenlabs-batch.test.js`, `test/show-scenes.test.js`, `test/duo-hosts.test.js`, `test/learning-media.test.js` and `test/captain-controls.test.js`.
 

@@ -96,6 +96,58 @@ async function until(read, predicate, label, ms = 20000) {
     await pause(80);
   }
 }
+/** Wrestler names on the TV cards may wrap between words but never break inside one ("Thunderwoo / l"). */
+async function titlesWhole(page, label) {
+  // A word is broken when its own text range spans more than one line box.
+  const splitWords = () => {
+    window.slamSplitWords = h3 => {
+      const text = h3.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) return [];
+      const broken = [];
+      const pattern = /\S+/g;
+      for (let match; (match = pattern.exec(text.data));) {
+        const range = document.createRange();
+        range.setStart(text, match.index);
+        range.setEnd(text, match.index + match[0].length);
+        const tops = new Set([...range.getClientRects()].filter(rect => rect.width > 0.5).map(rect => Math.round(rect.top)));
+        if (tops.size > 1) broken.push(`${match[0]} (${getComputedStyle(h3).fontSize} in ${h3.clientWidth}px)`);
+      }
+      // Nor may the name, or the plate it sits on, spill past the card's edge.
+      const whole = document.createRange();
+      whole.selectNodeContents(h3);
+      const card = (h3.closest('.sd-card') ?? h3.parentElement).getBoundingClientRect();
+      const plate = h3.closest('.sd-card-plate')?.getBoundingClientRect();
+      const spill = [...whole.getClientRects(), ...(plate ? [plate] : [])].some(rect => rect.left < card.left - 0.5 || rect.right > card.right + 0.5);
+      if (spill) broken.push(`${text.data} spills past its card (${getComputedStyle(h3).fontSize})`);
+      return broken;
+    };
+  };
+  await page.evaluate(splitWords);
+  const broken = await page.evaluate(() => [...document.querySelectorAll('.sd-bout-card .sd-card-title h3')].flatMap(h3 => window.slamSplitWords(h3)));
+  assert.deepEqual(broken, [], `${label}: a wrestler's name breaks mid-word`);
+  // Deals are random, so also swap every wrestler in turn into the first revealed card and measure it there.
+  const rosterBroken = await page.evaluate(async () => {
+    const [{slamCard}, {ROSTER}] = await Promise.all([import('/slam-deck-view.js'), import('/slam-deck-roster.js')]);
+    const first = document.querySelector('.sd-bout-card .sd-card');
+    const saved = first.outerHTML;
+    const keep = [...first.classList].filter(name => !name.startsWith('sd-c-'));
+    const wide = [];
+    for (const item of ROSTER) {
+      const holder = document.createElement('div');
+      holder.innerHTML = slamCard(item.id, {escape:value => value, icons:() => '', compact:true, stat:'power', values:'<div class="sd-bout-value"></div>'});
+      const fresh = holder.firstElementChild;
+      fresh.classList.add(...keep);
+      document.querySelector('.sd-bout-card .sd-card').replaceWith(fresh);
+      wide.push(...window.slamSplitWords(fresh.querySelector('.sd-card-title h3')).map(word => `${item.name}: ${word}`));
+    }
+    const holder = document.createElement('div');
+    holder.innerHTML = saved;
+    document.querySelector('.sd-bout-card .sd-card').replaceWith(holder.firstElementChild);
+    return wide;
+  });
+  assert.deepEqual(rosterBroken, [], `${label}: every wrestler's name fits its card without breaking mid-word`);
+}
+
 /** Only the viewer's own card (or its private Curious Cat peek) may be named before the reveal. */
 async function privateOnPage(page, own, label) {
   const html = await page.evaluate(() => document.querySelector('.sd-stage')?.outerHTML ?? '');
@@ -199,6 +251,7 @@ try {
       const revealFit = await tv.evaluate(() => ({ring:document.querySelector('.sd-ring').getBoundingClientRect().bottom,
         cards:Math.max(...[...document.querySelectorAll('.sd-bout-card')].map(card => card.getBoundingClientRect().bottom)), height:innerHeight}));
       assert.ok(revealFit.ring <= revealFit.height + 2 && revealFit.cards <= revealFit.ring, `the reveal fits 1280×720 (${JSON.stringify(revealFit)})`);
+      await titlesWhole(tv, 'TV reveal');
       for (const [index, page] of phones.entries()) { await drawn(page, await seatState(index)); await shot(page, labels[index] + '-reveal'); }
       // The full-motion TV animates the reveal; the reduced-motion phone never does.
       assert.ok(await tv.evaluate(() => window.slamAnimations) > 0, 'the TV animates the card reveal');
@@ -302,6 +355,7 @@ try {
     return {ring:ring.bottom, cards:Math.max(...cards.map(card => card.bottom)), right:Math.max(...cards.map(card => card.right)), ringRight:ring.right, height:innerHeight};
   });
   assert.equal(await bigTv.locator('.sd-bout-card').count(), 8);
+  await titlesWhole(bigTv, 'eight-player TV reveal');
   if (!(bigFit.ring <= bigFit.height + 2)) await shot(bigTv, 'tv-reveal-eight-overflow');
   assert.ok(bigFit.ring <= bigFit.height + 2 && bigFit.cards <= bigFit.ring, `eight cards fit the 1280×720 ring (${JSON.stringify(bigFit)})`);
   assert.ok(bigFit.right <= bigFit.ringRight, 'no card spills out of the ring');

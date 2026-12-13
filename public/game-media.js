@@ -7,6 +7,13 @@ export const recordedShowIds = Object.freeze([
   'catchup', 'shade', 'dontlook', 'sketch', 'moreless', 'gridgambit', 'debate',
 ]);
 const cardShows = ['bank', 'relicriot', 'colourcircuit'];
+/**
+ * Games with a written guide, captions and illustrations but no recorded media yet: no film, no music bed, no title
+ * sting and no recorded introduction or guide. The Offer (13 December 2026) is text-only by design; its intro and
+ * guide scripts are read from captions (and the device voice where offered). Record against the current script
+ * before taking a game out of this list.
+ */
+export const unrecordedShowIds = Object.freeze(['offer']);
 export const themedShowIds = Object.freeze([...recordedShowIds, ...cardShows]);
 export const filmModeIds = Object.freeze([...recordedShowIds, ...cardShows, 'marble']);
 const films = new Set(filmModeIds);

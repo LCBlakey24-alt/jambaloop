@@ -10,6 +10,7 @@ import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
+import { DEFAULT_OFFER_RULES } from './offer-rules.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
 import { bindTilt, celebrate, countUp, prefersReducedMotion } from './motion.js';
@@ -78,6 +79,7 @@ const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
 const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
 const bankView = viewCall('bank-view', 'bankView');
+const offerView = viewCall('offer-view', 'offerView');
 const cardTableView = viewCall('card-table-view', 'cardTableView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
@@ -90,6 +92,7 @@ const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
+const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
 const shatterPhoneHeart = (...args) => gameViews.module('knockout-ladder')?.shatterPhoneHeart(...args);
 const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnockout(...args);
 const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
@@ -170,6 +173,9 @@ let raceSending;
 let bankSending;
 let bankNotice;
 let bankActionNumber = 0;
+// The Offer: one request in flight per phone, and the notice from a refused one, keyed to the screen it came from.
+let offerSending;
+let offerNotice;
 let tableSending;
 let tableNotice;
 let tableSelection;
@@ -190,6 +196,9 @@ const tableSelectionFor = s => tableSelection?.session === session && tableSelec
 const bankActionIsPending = s => Boolean(bankSending && bankSending.session === session
   && bankSending.game === s.game && bankSending.gameId === s.bank?.gameId && bankSending.turnId === s.bank?.turnId
   && bankSending.revision === s.bank?.revision);
+const offerActionIsPending = s => Boolean(offerSending && offerSending.session === session
+  && offerSending.game === s.game && offerSending.gameId === s.offer?.gameId && offerSending.turnId === s.offer?.turnId
+  && offerSending.revision === s.offer?.revision);
 const answerIsPending = s => Boolean(submittingAnswer && submittingAnswer.session === session
   && submittingAnswer.game === s.game && submittingAnswer.index === s.index && submittingAnswer.questionVersion === (s.questionVersion ?? 0));
 const raceAnswerIsPending = s => Boolean(raceSending && raceSending.session === session
@@ -242,6 +251,7 @@ let boardDisplay;
 let boardModule;
 let renderedPhase;
 let renderedBank;
+let renderedOffer;
 let renderedCardTable;
 /** True while the screen shows the holding frame for a game whose view code is still on its way (renderHolding). */
 let holdingShown = false;
@@ -650,6 +660,7 @@ function openDialog(mode, value, gameMode, quizId) {
     // From the lobby carousel, settings open on the game being browsed.
     const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
+    const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
     const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
     const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
     const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
@@ -705,6 +716,15 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    <fieldset id="offer-setup" hidden><legend>The Offer</legend><div class="form-row">
+      <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
+      <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
+      <label>Teams<select name="offerTeams">${selected([[2,'2 teams'],[3,'3 teams'],[4,'4 teams']], offerSetup.teams)}</select></label>
+      <label>Contestants drawn<select name="offerDraw">${selected([2,3,4,5,6].map(n => [n, n + ' contestants']), offerSetup.draw)}</select></label>
+      <label>Ranking<select name="offerRanking">${selected([['total','Total · result plus tips'],['best','Best result only']], offerSetup.ranking)}</select></label>
+      <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
+      <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
+    </div><small>2–12 players. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
@@ -785,6 +805,14 @@ function openDialog(mode, value, gameMode, quizId) {
       const cardTable = cardTableModes.includes(game);
       form.querySelector('#bank-setup').hidden = !bank;
       form.querySelector('#bank-setup').disabled = !bank;
+      const offer = game === 'offer';
+      form.querySelector('#offer-setup').hidden = !offer;
+      form.querySelector('#offer-setup').disabled = !offer;
+      if (offer) {
+        form.elements.offerTeams.closest('label').hidden = form.elements.offerFormat.value !== 'teams' && form.elements.offerFormat.value !== 'auto';
+        form.elements.offerDraw.closest('label').hidden = form.elements.offerFormat.value !== 'draw';
+        form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard';
+      }
       form.querySelector('#relic-setup').hidden = game !== 'relicriot';
       form.querySelector('#relic-setup').disabled = game !== 'relicriot';
       if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
@@ -803,7 +831,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || offer || cardTable ? 'choice' : formatId(ticked);
       if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
@@ -861,7 +889,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable;
+      form.querySelector('#team-play-setup').hidden = grid || bank || offer || cardTable;
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -935,6 +963,8 @@ function openDialog(mode, value, gameMode, quizId) {
         : 'Faster correct answers earn more.';
       form.querySelector('#scoring-note').textContent = cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        : offer
+        ? 'Keep one sealed locker, open the rest in rounds and weigh the Broker’s offers. Helpers earn 10% of the result; Spoilers earn 10% of what the contestant misses below their best offer. Fictional points only.'
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
@@ -1163,6 +1193,8 @@ function startSession(next) {
   raceSending = undefined;
   bankSending = undefined;
   bankNotice = undefined;
+  offerSending = undefined;
+  offerNotice = undefined;
   tableSending = undefined;
   tableNotice = undefined;
   tableSelection = undefined;
@@ -1283,6 +1315,13 @@ document.addEventListener('submit', async event => {
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
+    if (mode === 'offer') Object.assign(settings, partySettings(mode, theme), {
+      offerRules:{size:form.elements.offerSize.value, format:form.elements.offerFormat.value, teams:Number(form.elements.offerTeams.value),
+        draw:Number(form.elements.offerDraw.value), ranking:form.elements.offerRanking.value,
+        finalSwap:form.elements.offerFinalSwap.value === 'on', spot:form.elements.offerSpot.value === 'on'},
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
@@ -1430,6 +1469,8 @@ function phaseCaption(s) {
     'grid-reveal': 'Square resolved',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
+    'offer-turn': s.offer?.turn?.stage === 'reveal' ? 'Opening the hall' : s.offer?.turn?.stage === 'offer' ? 'The Broker’s offer' : 'Contestant’s turn',
+    'offer-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
@@ -1556,6 +1597,8 @@ function render(s) {
     ? raceNotice.message : '';
   const bankError = s.mode === 'bank' && bankNotice?.session === session && bankNotice.gameId === s.bank?.gameId
     && bankNotice.turnId === s.bank?.turnId && bankNotice.revision === s.bank?.revision ? bankNotice.message : '';
+  const offerError = s.mode === 'offer' && offerNotice?.session === session && offerNotice.gameId === s.offer?.gameId
+    && offerNotice.turnId === s.offer?.turnId && offerNotice.revision === s.offer?.revision ? offerNotice.message : '';
   const tableError = tableNotice?.session === session && tableNotice.gameId === s.cardTable?.gameId
     && tableNotice.turnId === s.cardTable?.turnId && tableNotice.revision === s.cardTable?.revision ? tableNotice.message : '';
   if (s.phase === 'waiting') {
@@ -1576,6 +1619,8 @@ function render(s) {
     </section>`;
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
+  } else if (s.mode === 'offer' && s.offer) {
+    body = offerView(s, {host, canControl, escape, icons, pending:offerActionIsPending(s)});
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
   } else if (s.party) {
@@ -1841,7 +1886,7 @@ function render(s) {
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
-    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError)}</p></section>`;
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
@@ -1876,6 +1921,9 @@ function render(s) {
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
   const bankMoment = animateBankChange(app.querySelector('.bank-stage'), previousBank, s.bank);
   renderedBank = s.bank ? {code:s.code, game:s.game, bank:s.bank} : undefined;
+  const previousOffer = renderedOffer?.code === s.code && renderedOffer.game === s.game ? renderedOffer.offer : undefined;
+  animateOfferChange(app.querySelector('.offer-stage'), previousOffer, s.offer);
+  renderedOffer = s.offer ? {code:s.code, game:s.game, offer:s.offer} : undefined;
   const previousTable = renderedCardTable?.code === s.code && renderedCardTable.game === s.game ? renderedCardTable.table : undefined;
   const tableMoved = animateCardTableChange(app.querySelector('.ct-stage'),previousTable,s.cardTable);
   renderedCardTable = s.cardTable ? {code:s.code,game:s.game,table:s.cardTable} : undefined;
@@ -3044,20 +3092,21 @@ async function sendCardTable(button) {
 // own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
 // on is refused, and a retried one does nothing more.
 function coverToken(s) {
-  const table = s?.bank ?? s?.cardTable;
+  const table = s?.bank ?? s?.offer ?? s?.cardTable;
   return [s?.game, s?.captainCover?.kind, table?.gameId, table?.turnId, table?.revision].join('/');
 }
 
 async function sendCoverPass(current) {
   const cover = state?.captainCover;
-  const table = state?.bank ?? state?.cardTable;
+  const table = state?.bank ?? state?.offer ?? state?.cardTable;
   if (!cover?.confirm || !table || coverConfirm?.session !== current || coverConfirm.token !== coverToken(state)) return;
   coverConfirm = undefined;
   const command = { game: state.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision,
     actionId: globalThis.crypto?.randomUUID?.() ?? 'cover-' + Date.now().toString(36) + '-' + (++bankActionNumber), confirm: true,
     ...(cover.kind === 'card-pass' ? { type: 'pass' } : {}) };
+  const path = { 'bank-pass': '/bank-pass', 'offer-pass': '/offer-pass' }[cover.kind] ?? '/card-table-pass';
   try {
-    await api('/' + current.code + (cover.kind === 'bank-pass' ? '/bank-pass' : '/card-table-pass'), command, current.key);
+    await api('/' + current.code + path, command, current.key);
   } finally {
     if (session === current) await refresh();
   }
@@ -3066,6 +3115,49 @@ async function sendCoverPass(current) {
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
+// The Offer: one tap is one action ID carrying the exact tokens printed on the stage. A claim or team vote
+// carries its own round or offer number instead, so concurrent answers from other phones do not refuse it.
+async function sendOffer(button) {
+  const stage = button.closest('.offer-stage');
+  if (!session || state?.mode !== 'offer' || !state.offer || !stage || button.disabled || offerActionIsPending(state)) return;
+  const action = button.dataset.action;
+  const passing = action === 'offer-pass';
+  const offer = state.offer;
+  if (passing && (!session.host || !offer.canPass || !confirm(offer.pass.warning + '\n\n' + offer.pass.label + '?'))) return;
+  const voting = action === 'offer-decide' && offer.availableActions.includes('vote');
+  const type = passing ? 'pass' : voting ? 'vote' : {'offer-pick':'pick', 'offer-open':'open', 'offer-ask':'ask', 'offer-decide':'decide', 'offer-claim':'claim', 'offer-spot':'spot'}[action];
+  if (!type) return;
+  const activeSession = session;
+  const command = {
+    game:Number(stage.dataset.offerGame), gameId:stage.dataset.offerGameId, turnId:stage.dataset.offerTurnId,
+    revision:Number(stage.dataset.offerRevision),
+    actionId:globalThis.crypto?.randomUUID?.() ?? 'offer-' + Date.now().toString(36) + '-' + (++bankActionNumber), type,
+    ...(passing ? {confirm:true} : {}),
+    ...(['pick', 'open'].includes(type) ? {locker:Number(button.dataset.offerLocker) - 1} : {}),
+    ...(['decide', 'vote'].includes(type) ? {choice:button.dataset.offerChoice} : {}),
+    ...(type === 'vote' ? {offerNumber:Number(stage.dataset.offerOfferNumber), stage:stage.dataset.offerStageName} : {}),
+    ...(type === 'claim' ? {band:button.dataset.offerBand, round:Number(stage.dataset.offerRound)} : {}),
+    ...(type === 'spot' ? {target:button.dataset.offerTarget} : {}),
+  };
+  const submission = {session:activeSession, ...command};
+  offerSending = submission;
+  offerNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (passing ? '/offer-pass' : '/offer'), command, activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* Keep the useful action error while offline. */ }
+      if (state?.offer?.gameId === command.gameId && state.offer.turnId === command.turnId && state.offer.revision === command.revision)
+        offerNotice = {session:activeSession, gameId:command.gameId, turnId:command.turnId, revision:command.revision, message:error.message};
+    }
+  } finally {
+    if (offerSending === submission) offerSending = undefined;
+    if (session === activeSession && state?.mode === 'offer' && state.offer?.gameId === command.gameId) render(state);
+  }
+}
+
 async function sendBank(button) {
   const stage = button.closest('.bank-stage');
   if (!session || state?.mode !== 'bank' || !state.bank || !stage || button.disabled || bankActionIsPending(state)) return;
@@ -3194,6 +3286,7 @@ document.addEventListener('click', async event => {
   if (['table-select','table-target','table-colour','table-back'].includes(action)) return selectTableCard(button);
   if (['table-play','table-draw','table-keep','table-end','table-pass','table-pick','table-deal'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
+  if (['offer-pick','offer-open','offer-ask','offer-decide','offer-claim','offer-spot','offer-pass'].includes(action)) return sendOffer(button);
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;

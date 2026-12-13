@@ -26,6 +26,8 @@ import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
 import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTableRanks} from './card-table-room.js';
+import {startOffer, submitOffer, advanceOffer, passOffer, publicOffer, offerRanks, armOfferTimer, clearOfferTimer, offerPresence, reviveOffer} from './offer-room.js';
+import {readOfferRules} from './offer-game.js';
 import {moreLessDifficulties} from './public/more-less-settings.js';
 import express from 'express';
 import QRCode from 'qrcode';
@@ -183,6 +185,9 @@ function readSettings(body = {}) {
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
   const relicBattle = body?.relicBattle ?? 'ffa';
+  // The Offer: its host rules travel as one plain object (offer-game.js readOfferRules).
+  const offerRules = mode === 'offer' ? readOfferRules(body?.offerRules) : undefined;
+  if (mode === 'offer' && (!offerRules || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'relicriot' && !relicBattles.includes(relicBattle)) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
@@ -220,8 +225,8 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
-    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, offerRules, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'offer' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'offer', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'offer', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
 
@@ -255,10 +260,11 @@ function resetGame(room, settings) {
   room.waiting.clear();
   stopDeadline(room);
   clearEstimateTimers(room);
+  clearOfferTimer(room);
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, offer: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -448,6 +454,7 @@ function clearReportedGame(room, removePlayerId) {
   stopDeadline(room);
   for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
   clearEstimateTimers(room);
+  clearOfferTimer(room);
   const players = new Map([...room.players, ...room.waiting]);
   const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
   if (removedKey) {
@@ -631,6 +638,7 @@ function captainCover(room, key, state) {
   if (!captainCovers(room, key) || state.phase === 'waiting' || state.pausedAt && room.mode !== 'debate') return undefined;
   const name = list => list?.find(player => player.id === (state.bank ?? state.cardTable)?.currentPlayerId)?.name ?? 'The player';
   if (state.bank?.canPass) return { kind: 'bank-pass', label: 'End ' + name(state.bank.players) + '’s turn', warning: state.bank.passWarning, confirm: true };
+  if (state.offer?.canPass) return { kind: 'offer-pass', label: state.offer.pass.label + ': ' + state.offer.turn.contestant.name, warning: state.offer.pass.warning, confirm: true };
   if (state.cardTable?.canPass) return { kind: 'card-pass', label: 'Pass ' + name(state.cardTable.players) + '’s turn', warning: state.cardTable.passWarning, confirm: true };
   if (room.mode === 'board' && room.phase === 'ready') {
     const team = room.teams[room.index % room.teams.length];
@@ -723,6 +731,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
     bank: waiting ? undefined : publicBank(room, key),
     cardTable: waiting ? undefined : publicCardTable(room, key),
+    offer: waiting ? undefined : publicOffer(room, key), offerRules: room.mode === 'offer' ? room.offerRules : undefined,
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     wayLevel: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayLevel : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? holdOutcome ? heldRemaining : room.remaining : undefined,
@@ -906,6 +915,7 @@ function rankings(room) {
 
 function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
+  if (room.mode === 'offer') return offerRanks(room);
   if (room.mode === 'potato') return potatoPlacings(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return sidePlaces;
@@ -915,6 +925,7 @@ function finishRanks(room, rows, compare) {
 // Every returned place is keyed by the stable player ID, including team awards.
 function nightPlacings(room) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
+  if (room.mode === 'offer') return offerRanks(room);
   if (room.mode === 'bloodmoon') {
     const places = new Map();
     const {winner, roles} = room.party ?? {};
@@ -1167,6 +1178,18 @@ app.post('/api/rooms/:code/bank', (req, res) => {
 
 app.post('/api/rooms/:code/bank-pass', (req, res) => {
   const [status, message] = passBank(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/offer', (req, res) => {
+  const [status, message] = submitOffer(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/offer-pass', (req, res) => {
+  const [status, message] = passOffer(res.locals.room, res.locals.key, req.body, publish);
   if (message) return res.status(status).json({error:message});
   res.sendStatus(status);
 });
@@ -1641,6 +1664,7 @@ function startGame(room) {
   }
   if (room.mode === 'quizrace') return startRace(room);
   if (room.mode === 'bank') return startBank(room, publish);
+  if (room.mode === 'offer') return startOffer(room, publish);
   if (cardTableModes.includes(room.mode)) return startCardTable(room, publish);
   if (partyModes.includes(room.mode)) return startParty(room, publish);
   if (room.privateQuestions) for (const key of room.players.keys()) room.privateReview.set(key, []);
@@ -1867,6 +1891,9 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     startGame(room);
   } else if (room.mode === 'bank') {
     const [status, message] = advanceBank(room, key, publish);
+    if (message) return res.status(status).json({error:message});
+  } else if (room.mode === 'offer') {
+    const [status, message] = advanceOffer(room, key, publish);
     if (message) return res.status(status).json({error:message});
   } else if (cardTableModes.includes(room.mode)) {
     return res.status(409).json({error:'The active player chooses on their phone. A disconnected turn can only be passed explicitly on the TV.'});
@@ -2355,6 +2382,7 @@ app.post('/api/rooms/:code/end-game', (req, res) => {
   for (const timer of [room.timer, room.autoTimer, room.forkTimer]) clearTimeout(timer);
   room.timer = room.autoTimer = room.forkTimer = undefined;
   clearEstimateTimers(room);
+  clearOfferTimer(room);
   room.endedEarly = { game: room.game, mode };
   room.game++;
   resetGame(room, room.settings);
@@ -2432,6 +2460,7 @@ setInterval(() => {
       clearTimeout(room.timer);
       clearTimeout(room.autoTimer);
       clearEstimateTimers(room);
+      clearOfferTimer(room);
       rooms.delete(code);
     }
   }
@@ -2453,6 +2482,8 @@ setInterval(() => {
     publish(room, room.mode !== 'bank' && !handedOn && !freed);
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
+    // The Offer: a claim window or team vote can complete when an away phone's grace runs out.
+    offerPresence(room, publish);
   });
 }, 3000).unref();
 setInterval(() => {
@@ -2532,6 +2563,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
   for (const field of ['unmaskAt', 'frozenUntil', 'placedAt']) if (Number.isFinite(room.party?.[field])) room.party[field] += gap;
+  reviveOffer(room, gap);
   room.clockVersion = (room.clockVersion ?? 0) + 1;
   // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
   if (room.race) room.race.lastWall = performance.now();
@@ -2556,6 +2588,8 @@ function resumeTimers(room, now = Date.now()) {
   armWelcome(room);
   if (room.mode === 'tracks') armForkReveal(room, publish);
   armBluffUnmask(room, publish);
+  // The Offer's claim window or staged reveal, from its stored deadline (offer-room.js).
+  armOfferTimer(room, publish);
 }
 
 // Hand every room over: give each TV a final copy down its live stream, close every stream so the phones
@@ -2568,6 +2602,7 @@ function moveOut(reason) {
     stopDeadline(room);
     for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
+    clearOfferTimer(room);
     const line = JSON.stringify({ $keep: keepBody(room, currentKeep(room, true)) }) + '\n';
     for (const [client, key] of room.clients) {
       if (client.destroyed || client.writableEnded) continue;

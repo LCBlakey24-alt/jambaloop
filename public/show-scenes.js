@@ -55,6 +55,27 @@ const scenes = {
     ...[291, 301, 311].map(y => line(176, y, 224, y, c.accent, 3)),
     ...[[44,65],[350,55],[52,350],[350,342]].map(([x,y]) => sparkle(x,y,7,c.accent2,.7)),
   ],
+  // The Offer: a teal-and-brass wall of left-luggage lockers after midnight, one locker set apart on a porter's
+  // trolley, a round brass tag on every door and the Broker's printed ticket curling out of a pneumatic tube.
+  offer: c => [
+    `<defs>${radial('offer-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#offer-glow)'),
+    rect(28, 40, 236, 236, c.surface, {rx:6, stroke:c.accent, 'stroke-width':3}),
+    ...range(4).flatMap(row => range(4).map(col => {
+      const x = 38 + col * 56, y = 50 + row * 56, open = (row * 4 + col) % 5 === 2;
+      return open
+        ? rect(x, y, 48, 48, c.bg[1], {rx:3, stroke:c.accent2, 'stroke-width':2, 'stroke-opacity':.6})
+        : rect(x, y, 48, 48, c.surface2, {rx:3, stroke:c.accent2, 'stroke-width':2}) + circle(x + 36, y + 13, 6, c.accent);
+    })),
+    path('M300 300h70M308 300l-8 24m62-24 8 24', {fill:'none', stroke:c.accent2, 'stroke-width':5, 'stroke-linecap':'round'}),
+    circle(306, 330, 9, c.bg[1], {stroke:c.accent2, 'stroke-width':4}), circle(364, 330, 9, c.bg[1], {stroke:c.accent2, 'stroke-width':4}),
+    rect(296, 214, 80, 84, c.surface2, {rx:5, stroke:c.accent, 'stroke-width':4}), circle(354, 234, 9, c.accent),
+    rect(304, 62, 30, 116, c.surface, {rx:15, stroke:c.accent, 'stroke-width':3}),
+    path('M319 178v10c0 8 18 4 22 14l8 22-36 6z', {fill:c.ink, stroke:c.accent, 'stroke-width':2}),
+    ...[198, 208].map(y => line(326, y + 6, 342, y + 2, c.bg[1], 2.5)),
+    `<ellipse cx="146" cy="322" rx="122" ry="24" fill="${c.surface}" stroke="${c.accent}" stroke-width="2" stroke-opacity=".5"/>`,
+    ...[[58, 352], [212, 350], [374, 44]].map(([x, y]) => sparkle(x, y, 7, c.accent2, .75)),
+  ],
   gridgambit: c => [
     rect(0,0,400,400,c.bg[1]),
     rect(14,14,372,372,c.bg[0],{rx:14,stroke:c.accent,'stroke-width':2}),
@@ -370,6 +391,7 @@ const inkDetails = {
   relicriot: 'M132 97l14-4 M265 261l-7 14 M72 276q16-11 28-6 M302 307l17 5',
   colourcircuit: 'M58 68h51l14 14 M286 320h38l14-14 M159 51h23m9 0h7',
   bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
+  offer: 'M28 26h66 M198 26h66 M20 290h44 M300 352h70 M318 54h-12 M283 348q14 8 28 0',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',
   classic: 'M34 76V34H78 M40 60V40H60 M322 34h44v42 M340 40h20v20 M65 338Q200 304 335 338',

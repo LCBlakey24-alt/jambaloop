@@ -1,7 +1,8 @@
-.game.player-only[data-mode="gridgambit"] { --hand-scene: url('/live-art/phone/gridgambit.webp'); --hand-mark: 40% 100%; --hand-radius: 10px 3px 10px 3px; }
-.game.player-only[data-mode="bank"] { --hand-scene: url('/live-art/phone/bank.webp'); --hand-mark: 60% 100%; --hand-radius: 12px 5px 12px 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 9px); }
-.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:80% 100%; --hand-radius:16px; }
-.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 100%; --hand-radius:12px; }
+.game.player-only[data-mode="gridgambit"] { --hand-scene: url('/live-art/phone/gridgambit.webp'); --hand-mark: 40% 80%; --hand-radius: 10px 3px 10px 3px; }
+.game.player-only[data-mode="bank"] { --hand-scene: url('/live-art/phone/bank.webp'); --hand-mark: 60% 80%; --hand-radius: 12px 5px 12px 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 9px); }
+.game.player-only[data-mode="relicriot"] { --hand-scene: url('/live-art/phone/relicriot.webp'); --hand-mark:80% 80%; --hand-radius:16px; }
+.game.player-only[data-mode="offer"] { --hand-scene: url('/live-art/phone/offer.webp'); --hand-mark: 0% 100%; --hand-radius: 10px 4px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 11px); }
+.game.player-only[data-mode="colourcircuit"] { --hand-scene: url('/live-art/phone/colourcircuit.webp'); --hand-mark:100% 80%; --hand-radius:12px; }
 
 /* The camera and the CSS road occupy the same box. A stalled WebGL load never
    shifts the controls or removes the static cockpit. */
@@ -68,26 +69,26 @@
 .game.player-only[data-mode="dice"]     { --hand-scene: url('/live-art/phone/dice.webp'); --hand-mark: 60% 0%;  --hand-radius: 4px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 1px,transparent 1px 5px,currentColor 5px 7px,transparent 7px 15px); }
 .game.player-only[data-mode="knockout"] { --hand-scene: url('/live-art/phone/knockout.webp'); --hand-mark: 80% 0%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(120deg,currentColor 0 7px,transparent 7px 13px); }
 .game.player-only[data-mode="punchline"]{ --hand-scene: url('/live-art/phone/punchline.webp'); --hand-mark: 100% 0%; --hand-radius: 4px 13px 4px 13px; --hand-trim: radial-gradient(circle,currentColor 0 1.5px,transparent 2px) 0 0/5px 5px; }
-.game.player-only[data-mode="cards"]    { --hand-scene: url('/live-art/phone/cards.webp'); --hand-mark: 0% 25%;   --hand-radius: 10px; --hand-trim: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 7px); }
-.game.player-only[data-mode="tracks"]   { --hand-scene: url('/live-art/phone/tracks.webp'); --hand-mark: 20% 25%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px); }
-.game.player-only[data-mode="bluff"]    { --hand-scene: url('/live-art/phone/bluff.webp'); --hand-mark: 40% 25%;  --hand-radius: 2px 8px 2px 8px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 13px,currentColor 13px 15px,transparent 15px 19px); }
-.game.player-only[data-mode="samepage"] { --hand-scene: url('/live-art/phone/samepage.webp'); --hand-mark: 60% 25%;  --hand-radius: 22px 10px; --hand-trim: radial-gradient(ellipse at 50% 115%,transparent 44%,currentColor 47% 57%,transparent 61%) 0 0/13px 6px; }
-.game.player-only[data-mode="debate"]   { --hand-scene: url('/live-art/phone/debate.webp'); --hand-mark: 80% 25%;  --hand-radius: 10px 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px,currentColor 11px 12px,transparent 12px 18px); }
-.game.player-only[data-mode="quizrace"] { --hand-scene: url('/live-art/phone/quizrace.webp'); --hand-mark: 100% 25%; --hand-radius: 4px 12px; --hand-trim: conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px; }
-.game.player-only[data-mode="showdown"] { --hand-scene: url('/live-art/phone/showdown.webp'); --hand-mark: 0% 50%;   --hand-radius: 9px 4px; --hand-trim: repeating-linear-gradient(-55deg,currentColor 0 5px,transparent 5px 12px); }
-.game.player-only[data-mode="catchup"]  { --hand-scene: url('/live-art/phone/catchup.webp'); --hand-mark: 20% 50%;  --hand-radius: 16px 4px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
-.game.player-only[data-mode="sketch"]   { --hand-scene: url('/live-art/phone/sketch.webp'); --hand-mark: 40% 50%;  --hand-radius: 4px 13px 7px 3px; --hand-trim: repeating-linear-gradient(127deg,currentColor 0 1px,transparent 1px 4px); }
-.game.player-only[data-mode="potato"]   { --hand-scene: url('/live-art/phone/potato.webp'); --hand-mark: 60% 50%;  --hand-radius: 22px; --hand-trim: radial-gradient(ellipse,currentColor 0 23%,transparent 27%) 0 0/12px 8px; }
-.game.player-only[data-mode="bloodmoon"]{ --hand-scene: url('/live-art/phone/bloodmoon.webp'); --hand-mark: 80% 50%;  --hand-radius: 11px 2px; --hand-trim: repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 6px); }
-.game.player-only[data-mode="shade"]    { --hand-scene: url('/live-art/phone/shade.webp'); --hand-mark: 100% 50%; --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 9px); }
-.game.player-only[data-mode="dontlook"] { --hand-scene: url('/live-art/phone/dontlook.webp'); --hand-mark: 0% 75%;   --hand-radius: 18px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
-.game.player-only[data-mode="brain"]    { --hand-scene: url('/live-art/phone/brain.webp'); --hand-mark: 20% 75%;  --hand-radius: 3px 10px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 13px,transparent 13px 17px); }
-.game.player-only[data-mode="spotlight"]{ --hand-scene: url('/live-art/phone/spotlight.webp'); --hand-mark: 40% 75%;  --hand-radius: 18px 18px 6px 6px; --hand-trim: repeating-linear-gradient(65deg,currentColor 0 2px,transparent 2px 8px); }
-.game.player-only[data-mode="rare"]     { --hand-scene: url('/live-art/phone/rare.webp'); --hand-mark: 60% 75%;  --hand-radius: 6px 13px; --hand-trim: repeating-linear-gradient(55deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 9px,transparent 9px 14px); }
-.game.player-only[data-mode="topanswers"]{ --hand-scene: url('/live-art/phone/topanswers.webp'); --hand-mark: 80% 75%; --hand-radius: 22px 7px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 4px); }
-.game.player-only[data-mode="soclose"]  { --hand-scene: url('/live-art/phone/soclose.webp'); --hand-mark: 100% 75%; --hand-radius: 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px); }
-.game.player-only[data-mode="wayoff"]   { --hand-scene: url('/live-art/phone/wayoff.webp'); --hand-mark: 0% 100%;  --hand-radius: 15px 5px; --hand-trim: repeating-radial-gradient(circle at center bottom,currentColor 0 1px,transparent 1px 5px); }
-.game.player-only[data-mode="moreless"] { --hand-scene: url('/live-art/phone/moreless.webp'); --hand-mark: 20% 100%; --hand-radius: 13px 5px; --hand-trim: repeating-linear-gradient(130deg,currentColor 0 3px,transparent 3px 9px); }
+.game.player-only[data-mode="cards"]    { --hand-scene: url('/live-art/phone/cards.webp'); --hand-mark: 0% 20%;   --hand-radius: 10px; --hand-trim: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 7px); }
+.game.player-only[data-mode="tracks"]   { --hand-scene: url('/live-art/phone/tracks.webp'); --hand-mark: 20% 20%;  --hand-radius: 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px); }
+.game.player-only[data-mode="bluff"]    { --hand-scene: url('/live-art/phone/bluff.webp'); --hand-mark: 40% 20%;  --hand-radius: 2px 8px 2px 8px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 9px,transparent 9px 13px,currentColor 13px 15px,transparent 15px 19px); }
+.game.player-only[data-mode="samepage"] { --hand-scene: url('/live-art/phone/samepage.webp'); --hand-mark: 60% 20%;  --hand-radius: 22px 10px; --hand-trim: radial-gradient(ellipse at 50% 115%,transparent 44%,currentColor 47% 57%,transparent 61%) 0 0/13px 6px; }
+.game.player-only[data-mode="debate"]   { --hand-scene: url('/live-art/phone/debate.webp'); --hand-mark: 80% 20%;  --hand-radius: 10px 3px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px,currentColor 11px 12px,transparent 12px 18px); }
+.game.player-only[data-mode="quizrace"] { --hand-scene: url('/live-art/phone/quizrace.webp'); --hand-mark: 100% 20%; --hand-radius: 4px 12px; --hand-trim: conic-gradient(currentColor 25%,transparent 0 50%,currentColor 0 75%,transparent 0) 0 0/10px 10px; }
+.game.player-only[data-mode="showdown"] { --hand-scene: url('/live-art/phone/showdown.webp'); --hand-mark: 0% 40%;   --hand-radius: 9px 4px; --hand-trim: repeating-linear-gradient(-55deg,currentColor 0 5px,transparent 5px 12px); }
+.game.player-only[data-mode="catchup"]  { --hand-scene: url('/live-art/phone/catchup.webp'); --hand-mark: 20% 40%;  --hand-radius: 16px 4px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="sketch"]   { --hand-scene: url('/live-art/phone/sketch.webp'); --hand-mark: 40% 40%;  --hand-radius: 4px 13px 7px 3px; --hand-trim: repeating-linear-gradient(127deg,currentColor 0 1px,transparent 1px 4px); }
+.game.player-only[data-mode="potato"]   { --hand-scene: url('/live-art/phone/potato.webp'); --hand-mark: 60% 40%;  --hand-radius: 22px; --hand-trim: radial-gradient(ellipse,currentColor 0 23%,transparent 27%) 0 0/12px 8px; }
+.game.player-only[data-mode="bloodmoon"]{ --hand-scene: url('/live-art/phone/bloodmoon.webp'); --hand-mark: 80% 40%;  --hand-radius: 11px 2px; --hand-trim: repeating-linear-gradient(58deg,currentColor 0 1px,transparent 1px 6px); }
+.game.player-only[data-mode="shade"]    { --hand-scene: url('/live-art/phone/shade.webp'); --hand-mark: 100% 40%; --hand-radius: 6px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 7px,transparent 7px 9px); }
+.game.player-only[data-mode="dontlook"] { --hand-scene: url('/live-art/phone/dontlook.webp'); --hand-mark: 0% 60%;   --hand-radius: 18px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 1px,transparent 1px 3px); }
+.game.player-only[data-mode="brain"]    { --hand-scene: url('/live-art/phone/brain.webp'); --hand-mark: 20% 60%;  --hand-radius: 3px 10px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 13px,transparent 13px 17px); }
+.game.player-only[data-mode="spotlight"]{ --hand-scene: url('/live-art/phone/spotlight.webp'); --hand-mark: 40% 60%;  --hand-radius: 18px 18px 6px 6px; --hand-trim: repeating-linear-gradient(65deg,currentColor 0 2px,transparent 2px 8px); }
+.game.player-only[data-mode="rare"]     { --hand-scene: url('/live-art/phone/rare.webp'); --hand-mark: 60% 60%;  --hand-radius: 6px 13px; --hand-trim: repeating-linear-gradient(55deg,currentColor 0 2px,transparent 2px 8px,currentColor 8px 9px,transparent 9px 14px); }
+.game.player-only[data-mode="topanswers"]{ --hand-scene: url('/live-art/phone/topanswers.webp'); --hand-mark: 80% 60%; --hand-radius: 22px 7px; --hand-trim: repeating-linear-gradient(0deg,currentColor 0 2px,transparent 2px 4px); }
+.game.player-only[data-mode="soclose"]  { --hand-scene: url('/live-art/phone/soclose.webp'); --hand-mark: 100% 60%; --hand-radius: 5px; --hand-trim: repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 4px,currentColor 4px 6px,transparent 6px 8px); }
+.game.player-only[data-mode="wayoff"]   { --hand-scene: url('/live-art/phone/wayoff.webp'); --hand-mark: 0% 80%;  --hand-radius: 15px 5px; --hand-trim: repeating-radial-gradient(circle at center bottom,currentColor 0 1px,transparent 1px 5px); }
+.game.player-only[data-mode="moreless"] { --hand-scene: url('/live-art/phone/moreless.webp'); --hand-mark: 20% 80%; --hand-radius: 13px 5px; --hand-trim: repeating-linear-gradient(130deg,currentColor 0 3px,transparent 3px 9px); }
 
 @media (forced-colors: none) {
   /* A small print of the show's scenery fills spare space below the controls.
@@ -121,7 +122,7 @@
     box-shadow: inset 0 -1px color-mix(in srgb, var(--id-accent) 65%, transparent);
   }
   html body .game.player-only[data-mode] .game-top .screen-mode-icon {
-    background: var(--hand-mark) / 600% 500% no-repeat url('/live-art/controls/show-marks.svg'), var(--id-bg2) !important;
+    background: var(--hand-mark) / 600% 600% no-repeat url('/live-art/controls/show-marks.svg'), var(--id-bg2) !important;
     --hand-icon-size: clamp(35px, 10dvw, 44px);
     width: var(--hand-icon-size); height: var(--hand-icon-size);
     flex: 0 0 var(--hand-icon-size); align-self: center;
@@ -280,8 +281,8 @@
     content: ""; pointer-events: none; position: absolute;
     top: 5px; inset-inline-end: 6px; width: clamp(23px, 7.4vw, 31px); aspect-ratio: 1;
     background-color: currentColor; opacity: .18;
-    -webkit-mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 500% no-repeat;
-    mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 500% no-repeat;
+    -webkit-mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 600% no-repeat;
+    mask: url('/live-art/controls/show-marks.svg') var(--hand-mark) / 600% 600% no-repeat;
   }
 
   .game.player-only[data-mode] :is(.fork-locked, .blood-locked, .rare-locked, .top-progress-locked,

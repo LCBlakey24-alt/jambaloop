@@ -50,6 +50,13 @@ export const duoIntros = {
     ['max', '[playfully] Watch the direction, plan your next colour and be the first to empty your hand.'],
     ['poppy', '[excited] Your final card is announced automatically. Let the cards fly!'],
   ],
+  // The Offer (13 December 2026): written and captioned only. Not recorded (game-media.js unrecordedShowIds).
+  offer: [
+    ['poppy', '[warmly] Welcome to The Offer. It is after midnight in the station’s left-luggage hall.'],
+    ['max', '[playfully] Keep one sealed locker, open the others, and weigh up the Broker’s offer on your phone.'],
+    ['poppy', '[mischievously] Everyone else secretly knows one locker. They can help you, or bluff.'],
+    ['max', '[confidently] Take the offer, or play on. Fictional points only. Ready?'],
+  ],
   bank: [
     ['max', '[warmly] Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
     ['poppy', '[playfully] Each correct call earns one point. Bank your run or keep going, but a Joker wipes your run and saved bank.'],

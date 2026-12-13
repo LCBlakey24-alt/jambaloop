@@ -20,6 +20,11 @@ const identities = {
     'Play one legal card, or draw one. You may play only that drawn card immediately, or keep it and pass.',
     'Skip, reverse, draw cards or choose a colour. Penalties do not stack. Empty your hand first to win.',
   ]},
+  offer: {lines:['THE','OFFER'],strap:'TAKE IT OR PLAY ON',kind:'DEAL GAME',steps:[
+    'Take turns as the contestant. Pick one sealed locker to keep, then open the others a few at a time. Fictional points only.',
+    'Everyone else privately knows one locker and is a secret Helper or Spoiler. When asked, they claim Low, Middle or High, truthfully or not.',
+    'After each round take the Broker’s offer or play on, then keep or swap at the end. Your result plus tipster earnings is your score.',
+  ]},
   bank: {lines:['BANK'],strap:'BANK IT OR RISK IT',kind:'CARD GAME',steps:[
     'Choose a target of 20, 30 or 40. Keep your starter or replace it once; neither earns points.',
     'On your turn, choose Higher or Lower on your phone. Each correct prediction adds one point to your run. Bank the run or continue.',

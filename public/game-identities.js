@@ -13,6 +13,8 @@ export const identities = {
     bg: ['#5c5352', '#1b1727'], surface: '#251f35', surface2: '#352b46', ink: '#fff6e6', muted: '#dfcfdf', accent: '#eecb85', accent2: '#abdfbb', radius: '20px' },
   colourcircuit: { title: 'The Afterglow Table', display: 'Show ColourCircuit', weight: 800, question: 'body', upper: true, scheme: 'dark',
     bg: ['#316f79', '#091d2b'], surface: '#102b3b', surface2: '#183b4d', ink: '#f1fbff', muted: '#c3dee7', accent: '#75e3cd', accent2: '#e8b6ff', radius: '16px' },
+  offer: { title: 'The Left-Luggage Hall', display: 'Show Offer', weight: 700, question: 'body', upper: true, scheme: 'dark',
+    bg: ['#456f6c', '#071a1e'], surface: '#0e2a30', surface2: '#173a40', ink: '#fff4dc', muted: '#c9dcd8', accent: '#e8b04a', accent2: '#7fd8cf', radius: '10px' },
   bank: { title: 'The Midnight Card Room', display: 'Show Bank', weight: 400, question: 'body', upper: true, scheme: 'dark',
     bg: ['#506a85', '#081625'], surface: '#10263b', surface2: '#20364c', ink: '#fff1d1', muted: '#c9d9e6', accent: '#f2d88f', accent2: '#8de7f3', radius: '12px' },
   gridgambit: { title: 'The Brass Exchange', display: 'Show GridGambit', weight: 400, question: 'body', upper: false, scheme: 'dark',

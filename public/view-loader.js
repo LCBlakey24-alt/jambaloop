@@ -17,6 +17,7 @@
 /** Every lazily loaded module, by name. The addresses must stay written out: the import map is built from them. */
 export const viewImporters = Object.freeze({
   'bank-view': () => import('./bank-view.js'),
+  'offer-view': () => import('./offer-view.js'),
   'card-table-view': () => import('./card-table-view.js'),
   'quiz-race-view': () => import('./quiz-race-view.js'),
   'quiz-race-track': () => import('./quiz-race-track.js'),
@@ -51,6 +52,7 @@ export const viewImporters = Object.freeze({
  */
 export const viewExports = Object.freeze({
   'bank-view': ['bankView', 'animateBankChange'],
+  'offer-view': ['offerView', 'animateOfferChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
@@ -81,6 +83,7 @@ export const viewExports = Object.freeze({
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
 export const modeViews = Object.freeze({
   bank: ['bank-view'],
+  offer: ['offer-view'],
   relicriot: ['card-table-view'],
   colourcircuit: ['card-table-view'],
   quizrace: ['quiz-race-view', 'quiz-race-track'],

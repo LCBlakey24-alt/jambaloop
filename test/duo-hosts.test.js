@@ -6,7 +6,7 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
-import { recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
+import { recordedShowIds, filmModeIds, hasFilm, musicFor, unrecordedShowIds } from '../public/game-media.js';
 
 test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
@@ -31,8 +31,9 @@ test('all published cast introductions keep their recordings and complete line t
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
   // The three card-game introductions were recorded on 1 December 2026, so every game now has one.
-  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), []);
-  for (const [game, lines] of Object.entries(duoIntros)) assert.equal(duoRecordings[game].length, lines.length, game);
+  // The Offer (13 December 2026) is written and captioned but deliberately not recorded (game-media.js).
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), [...unrecordedShowIds]);
+  for (const [game, lines] of Object.entries(duoIntros)) if (!unrecordedShowIds.includes(game)) assert.equal(duoRecordings[game].length, lines.length, game);
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {

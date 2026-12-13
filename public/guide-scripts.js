@@ -31,6 +31,17 @@ export const gameGuides = {
     ['max', 'Your last card is announced automatically. Empty your hand to win; a final draw penalty still resolves.', 'win'],
     ['poppy', 'Used cards reshuffle. If nobody can draw, or four hundred turns pass, fewest cards wins. Equal counts share places. Let us play!', 'go'],
   ],
+  strike: [
+    ['poppy', 'This is Strike Night. Ten-pin bowling on the big screen, with your phone as the ball.', 'title'],
+    ['max', 'One to eight bowlers take turns in a shuffled order. Choose three, five or ten frames.', 'setup'],
+    ['poppy', 'Every ball starts from a different spot on the line. Everyone gets the same spot for the same ball.', 'target'],
+    ['max', 'On your phone, an arrow swings from that spot. Tap Stop to aim.', 'answer'],
+    ['poppy', 'Then the power bar slides. Stop it in the perfect zone for the ideal speed. Too soft drifts, too hard skids.', 'speed'],
+    ['max', 'A strike scores ten plus your next two balls. A spare scores ten plus your next ball.', 'scores'],
+    ['poppy', 'Prefer it slower? Choose Steady for half speed, or Pick to choose an arrow and a power with no timing.', 'setup'],
+    ['max', 'A strike or spare in the last frame earns bonus balls. Highest total wins, and equal totals share.', 'win'],
+    ['poppy', 'Watch every ball crash into the pins on the TV. Let us bowl!', 'go'],
+  ],
   bank: [
     ['poppy', 'This is Bank. A card game of Higher or Lower, and knowing when to stop.', 'title'],
     ['max', 'Choose a target of twenty, thirty or forty. Ace is one, and King is thirteen.', 'banksetup'],

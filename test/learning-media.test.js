@@ -16,7 +16,8 @@ test('every setup has written rules and only published films advertise playable 
     assert.match(html, /How to play/);
     assert.match(html, /<ol>/);
     // A film whose words are no longer true stays on disk, but How to play shows the illustrated guide instead.
-    if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide/); continue; }
+    // A game with no film yet (Strike Night, 13 December 2026) shows the illustrated guide the same way.
+    if (outdatedFilms.has(mode) || !filmModeIds.includes(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide/); continue; }
     assert.ok(hasFilm(mode), mode + ' has a released how-to film');
     assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {

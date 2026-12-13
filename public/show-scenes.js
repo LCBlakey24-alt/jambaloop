@@ -41,6 +41,23 @@ const scenes = {
     poly([[217,128],[244,180],[190,180]],'#79e4ce'),rect(246,127,43,43,'#c9adff',{rx:3}),
     path('M63 314q135 70 272-8m-19-4 20 3-7 20',{fill:'none',stroke:c.accent,'stroke-width':5,'stroke-linecap':'round'}),
   ],
+  // Strike Night: a lane in perspective under neon, ten pins at the far end, a ball rolling in on the arrows.
+  strike: c => [
+    `<defs>${radial('strike-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}${linear('strike-lane', [[0, '#7a4a2c'], [1, '#d99a5b']])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#strike-glow)'),
+    ...range(5).map(i => rect(18 + i * 76, 22, 60, 8, i % 2 ? c.accent2 : c.accent, { rx: 4, opacity: .55 })),
+    poly([[168, 92], [232, 92], [370, 400], [30, 400]], 'url(#strike-lane)'),
+    poly([[160, 92], [168, 92], [30, 400], [0, 400]], c.surface2),
+    poly([[232, 92], [240, 92], [400, 400], [370, 400]], c.surface2),
+    ...range(7).map(i => line(176 + i * 8, 92, 70 + i * 43.3, 400, '#5a3420', 1, { opacity: .35 })),
+    ...[-2, -1, 0, 1, 2].map(i => poly([[200 + i * 26, 268], [192 + i * 30, 284], [208 + i * 30, 284]], c.accent2, { opacity: .8 })),
+    ...[[200, 100], [192, 96], [208, 96], [184, 92], [200, 92], [216, 92], [176, 88], [192, 88], [208, 88], [224, 88]]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y - 12}" rx="5.5" ry="14" fill="${c.ink}" stroke="${c.accent}" stroke-width="1.5"/>`),
+    circle(214, 338, 34, c.accent, { stroke: c.bg[1], 'stroke-width': 4 }),
+    ...[[204, 326], [218, 322], [214, 336]].map(([x, y]) => circle(x, y, 4, c.bg[1])),
+    path('M214 372q-10 18-22 28', { fill: 'none', stroke: c.accent2, 'stroke-width': 3, opacity: .7 }),
+    ...[[54, 70], [346, 66], [60, 190], [342, 186]].map(([x, y]) => sparkle(x, y, 7, c.accent2, .8)),
+  ],
   bank: c => [
     `<defs>${radial('bank-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .12, .9])}</defs>`,
     rect(0, 0, 400, 400, 'url(#bank-glow)'),
@@ -369,6 +386,7 @@ export const sceneModes = Object.keys(scenes);
 const inkDetails = {
   relicriot: 'M132 97l14-4 M265 261l-7 14 M72 276q16-11 28-6 M302 307l17 5',
   colourcircuit: 'M58 68h51l14 14 M286 320h38l14-14 M159 51h23m9 0h7',
+  strike: 'M24 112h40m-40 8h28 M336 112h40m-28 8h28 M150 64h100 M120 386l12-20m148 20-12-20',
   bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',

@@ -9,6 +9,7 @@ import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
+import { defaultStrikeFrames, strikeFrameOptions } from './strike-score.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -78,6 +79,7 @@ const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
 const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
 const bankView = viewCall('bank-view', 'bankView');
+const strikeView = viewCall('strike-view', 'strikeView');
 const cardTableView = viewCall('card-table-view', 'cardTableView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
@@ -705,6 +707,9 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    <fieldset id="strike-setup" hidden><legend>Strike Night</legend><div class="form-row">
+      <label>Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
+    </div><small>1–8 bowlers. Standard ten-pin scoring with strikes, spares and bonus balls in the last frame.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
@@ -782,12 +787,15 @@ function openDialog(mode, value, gameMode, quizId) {
       const soClose = isEstimateShow(game);
       const grid = game === 'gridgambit';
       const bank = game === 'bank';
+      const strike = game === 'strike';
       const cardTable = cardTableModes.includes(game);
       form.querySelector('#bank-setup').hidden = !bank;
       form.querySelector('#bank-setup').disabled = !bank;
+      form.querySelector('#strike-setup').hidden = !strike;
+      form.querySelector('#strike-setup').disabled = !strike;
       form.querySelector('#relic-setup').hidden = game !== 'relicriot';
       form.querySelector('#relic-setup').disabled = game !== 'relicriot';
-      if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
+      if (bank || strike || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
       form.querySelector('#race-setup').disabled = !race;
@@ -803,7 +811,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || strike || cardTable ? 'choice' : formatId(ticked);
       if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
@@ -861,7 +869,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable;
+      form.querySelector('#team-play-setup').hidden = grid || bank || strike || cardTable;
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -935,6 +943,8 @@ function openDialog(mode, value, gameMode, quizId) {
         : 'Faster correct answers earn more.';
       form.querySelector('#scoring-note').textContent = cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        : strike
+        ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.'
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
@@ -1286,6 +1296,11 @@ document.addEventListener('submit', async event => {
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
+    if (mode === 'strike') Object.assign(settings, partySettings(mode, theme), {
+      strikeFrames:Number(form.elements.strikeFrames.value),
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
     if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
       ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value} : {}),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
@@ -1430,6 +1445,8 @@ function phaseCaption(s) {
     'grid-reveal': 'Square resolved',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
+    'strike-aim': s.strike?.active ? s.strike.active.name + ' to bowl' : 'Next ball',
+    'strike-roll': 'Ball rolling',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
@@ -1576,6 +1593,12 @@ function render(s) {
     </section>`;
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
+  } else if (s.mode === 'strike' && s.strike) {
+    const strikeSession = session;
+    body = strikeView(s, {host, canControl, escape, icons, now:Date.now() + offset,
+      send:(path, command) => api('/' + strikeSession.code + path, command, strikeSession.key),
+      rerender:() => { if (session === strikeSession && state?.mode === 'strike') render(state); },
+      refresh:() => { if (session === strikeSession) refresh().catch(() => {}); }});
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
   } else if (s.party) {
@@ -1924,6 +1947,8 @@ function render(s) {
   // the race view's code, so there is no track to mount.
   const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
   if (!racing && (race3d || race3dLoading)) disposeRace3d();
+  // Strike Night: the TV's alley and animation, the phone's meters (public/strike-view.js).
+  gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset});
   if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
@@ -3040,6 +3065,28 @@ async function sendCardTable(button) {
   }
 }
 
+// Strike Night: Bowl later or Finish without them, for a bowler whose phone is away past the reconnect grace.
+// The TV host decides (or the captain while the TV is gone); the server checks the waiting throw is unchanged.
+let strikeAbsentNumber = 0;
+async function sendStrikeAbsent(type) {
+  const current = session;
+  const strike = state?.strike;
+  if (!current || !strike?.active || !(type === 'later' ? strike.canBowlLater : strike.canFinishWithout)) return;
+  const name = strike.active.name;
+  const question = type === 'later'
+    ? `Move ${name}'s ball to the end of this frame? There is no penalty, and they bowl when they are back.`
+    : `Finish without ${name}? They will be left out of the placings.`;
+  if (!confirm(question)) return;
+  const notice = document.querySelector('#game-error');
+  try {
+    await api('/' + current.code + '/strike-absent', {game: state.game, throwId: strike.activeThrowId, type, confirm: true,
+      actionId: globalThis.crypto?.randomUUID?.() ?? 'strike-' + Date.now().toString(36) + '-' + (++strikeAbsentNumber)}, current.key);
+  } catch (error) {
+    if (notice) notice.textContent = error.message;
+  }
+  if (session === current) await refresh().catch(() => {});
+}
+
 // The captain's covered pass (Bank, Relic Riot, Colour Circuit), confirmed on the cover panel. It is the TV's
 // own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
 // on is refused, and a retried one does nothing more.
@@ -3194,6 +3241,8 @@ document.addEventListener('click', async event => {
   if (['table-select','table-target','table-colour','table-back'].includes(action)) return selectTableCard(button);
   if (['table-play','table-draw','table-keep','table-end','table-pass','table-pick','table-deal'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
+  if (action === 'strike-later' || action === 'strike-finish') return sendStrikeAbsent(action === 'strike-later' ? 'later' : 'finish');
+  if (action.startsWith('strike-') && gameViews.module('strike-view')?.strikeAction(button, event)) return;
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;

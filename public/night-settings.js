@@ -5,6 +5,7 @@ import {
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
+import {defaultStrikeFrames} from './strike-score.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([
@@ -20,7 +21,7 @@ export const publicNightSettingFields = Object.freeze([
   'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle',
-  'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds',
+  'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
@@ -39,7 +40,7 @@ export function queuedSettings(mode, theme) {
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',
-    seconds: estimate || [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'gridgambit'].includes(mode),
+    seconds: estimate || [...cardTableModes, 'bank', 'gridgambit', 'strike'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'gridgambit', 'strike'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty: 'easy'} : {}),
@@ -47,6 +48,7 @@ export function queuedSettings(mode, theme) {
     ...(cardTableModes.includes(mode) ? {phoneView: 'full'} : {}),
     ...(mode === 'relicriot' ? {relicBattle: 'ffa'} : {}),
     ...(mode === 'bank' ? {bankTarget: defaultBankTarget, bankJokerCount: defaultBankJokerCount, phoneView: 'full'} : {}),
+    ...(mode === 'strike' ? {strikeFrames: defaultStrikeFrames, phoneView: 'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
     privateQuestions: mode === 'showdown',
     difficulty: fixedQuestionModes.includes(mode) && mode !== 'showdown' && !estimate ? 'family' : 'standard',
@@ -120,7 +122,7 @@ export function currentNightEntry(state) {
 export function applyNightPace(settings, pace = 'game') {
   const next = {...settings};
   if (settings.phaseTimers) next.phaseTimers = {...settings.phaseTimers};
-  if (!['relaxed', 'brisk'].includes(pace) || [...cardTableModes, 'bank', 'gridgambit', 'potato'].includes(settings.mode)) return next;
+  if (!['relaxed', 'brisk'].includes(pace) || [...cardTableModes, 'bank', 'gridgambit', 'potato', 'strike'].includes(settings.mode)) return next;
   if (settings.mode === 'quizrace') {
     next.raceQuestionSeconds = pace === 'relaxed' ? 0 : settings.raceStyle === 'symbols' ? 4 : 12;
     return next;
@@ -165,6 +167,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   const settings = applyNightPace(settingsForNightEntry(entry), pace);
   const parts = [];
   if (cardTableModes.includes(mode)) parts.push(...(mode === 'relicriot' ? [settings.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'] : []), 'Private hands', 'No turn timer');
+  else if (mode === 'strike') parts.push(`${settings.strikeFrames ?? defaultStrikeFrames} frames`, 'No turn timer');
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
   else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, (settings.potatoSeconds ?? 120) ? `${settings.potatoSeconds ?? 120}s catch timer` : 'Untimed practice');
   else if (mode === 'quizrace') parts.push(settings.raceStyle === 'symbols' ? 'Symbol Dash' : 'Quiz race', `${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');
@@ -174,7 +177,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
     const band = settings.questionDifficulty ?? 'mixed';
     parts.push(`${band[0].toUpperCase() + band.slice(1)} difficulty`);
   }
-  if (![...cardTableModes, 'bank', 'gridgambit', 'potato'].includes(mode)) {
+  if (![...cardTableModes, 'bank', 'gridgambit', 'potato', 'strike'].includes(mode)) {
     const fields = timerFieldsFor(mode);
     if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? (settings.raceStyle === 'symbols' ? 4 : 12)}s answers`);
     else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');

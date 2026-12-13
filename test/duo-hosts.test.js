@@ -30,9 +30,10 @@ test('all published cast introductions keep their recordings and complete line t
     assert.equal(duoRecordings[game]?.length, lines.length, game);
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
-  // The three card-game introductions were recorded on 1 December 2026, so every game now has one.
-  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), []);
-  for (const [game, lines] of Object.entries(duoIntros)) assert.equal(duoRecordings[game].length, lines.length, game);
+  // The three card-game introductions were recorded on 1 December 2026. Strike Night (13 December 2026) has a
+  // written introduction only: it is not recorded, so it must not be listed as a recording.
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), ['strike']);
+  for (const [game, lines] of Object.entries(duoIntros)) if (duoRecordings[game]) assert.equal(duoRecordings[game].length, lines.length, game);
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {

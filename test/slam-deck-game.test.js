@@ -168,6 +168,9 @@ test('specials resolve in the brief’s fixed order: Shh!, stat changes, reversa
   assert.deepEqual(Object.fromEntries(result.cards.map(row => [row.playerId, row.special.status])), {a:'used', b:'cancelled', c:'cancelled'});
   assert.ok(state.players.every(player => player.charges === 0));
   assert.equal(result.winnerId, 'c', 'Dot Dynamo 92 Agility beats the Librarian 88');
+  // Two copies of the same special (five or more players) are named once in the Shh! step.
+  ({result} = bout({a:['masked-librarian'], b:['thunderwool.1'], c:['thunderwool.2']}, {stat:'power', use:['a', 'b', 'c']}));
+  assert.ok(result.steps.includes('Shh! cancels Stampede'), result.steps.join(' | '));
   // (b) Competing stat changes: the earliest striker's change applies.
   ({result} = bout({a:['glitter-goliath'], b:['dot-dynamo']}, {stat:'power', use:['a', 'b'], times:{b:5000, a:5400}}));
   assert.equal(result.stat, 'agility');

@@ -199,7 +199,7 @@ export function resolveBout(state, randomInt) {
     for (const id of cancelled) status[id] = 'cancelled';
     for (const id of shushers) status[id] = 'used';
     live = [];
-    steps.push(cancelled.length ? `Shh! cancels ${cancelled.map(id => wrestlerOf(state.boutCards[id]).special.name).join(', ')}`
+    steps.push(cancelled.length ? `Shh! cancels ${[...new Set(cancelled.map(id => wrestlerOf(state.boutCards[id]).special.name))].join(', ')}`
       : 'Shh! The ring falls silent');
   }
   const has = (id, specialId) => live.includes(id) && special(state.boutCards[id]) === specialId;
@@ -216,7 +216,7 @@ export function resolveBout(state, randomInt) {
     || special(state.boutCards[id]) === 'slow-and-steady' && stat === 'speed');
   for (const id of live.filter(id => special(state.boutCards[id]) === 'slow-and-steady' && stat !== 'speed')) status[id] = 'no-effect';
   const lowestWins = reversers.length > 0;
-  if (lowestWins) steps.push(`${reversers.map(id => wrestlerOf(state.boutCards[id]).special.name).join(' and ')}: the LOWEST ${STAT_LABELS[stat]} wins`);
+  if (lowestWins) steps.push(`${[...new Set(reversers.map(id => wrestlerOf(state.boutCards[id]).special.name))].join(' and ')}: the LOWEST ${STAT_LABELS[stat]} wins`);
   // (d) Bonuses and penalties.
   const base = Object.fromEntries(inBout.map(id => [id, statOf(state.boutCards[id], stat)]));
   const adjust = Object.fromEntries(inBout.map(id => [id, 0]));

@@ -145,6 +145,8 @@
 .sd-bout-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; perspective: 900px; }
 .sd-bout-card { display: grid; justify-items: center; gap: 2px; }
 .sd-bout-owner { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+/* The seat letter sits on the cream ring: keep it light on its dark disc. */
+.sd-stage .sd-ring .sd-bout-owner .player-avatar { color: #fffaf0 !important; }
 .sd-bout-card .sd-card { width: 190px; margin-bottom: 10px; }
 .sd-bout-cards[data-count="5"] .sd-card, .sd-bout-cards[data-count="6"] .sd-card { width: 160px; }
 .sd-bout-cards[data-count="7"] .sd-card, .sd-bout-cards[data-count="8"] .sd-card { width: 136px; }
@@ -254,6 +256,7 @@
   .sd-stage .sd-bout-card .sd-card .sd-special small { display: none; }
   .sd-final { font-size: 1.6rem; }
   .sd-stage .sd-bout-cards:is([data-count="2"], [data-count="3"]) .sd-bout-card .sd-card { width: 206px; }
+  .sd-stage .sd-bout-cards:is([data-count="2"], [data-count="3"], [data-count="4"]) .sd-bout-card .sd-card .sd-stat { grid-template-columns: 12px 62px minmax(0, 1fr) 22px; }
   /* Bigger rooms: five in a row, six in a row without stat rows, seven or eight in two rows of four. */
   .sd-stage .sd-bout-cards[data-count="5"] .sd-bout-card .sd-card { width: 150px; }
   .sd-stage .sd-bout-cards[data-count="6"] .sd-bout-card .sd-card { width: 124px; }

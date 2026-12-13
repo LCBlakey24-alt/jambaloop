@@ -3,7 +3,7 @@
 // formats or reviewed rewordings counts once toward the topic total.
 // Family and Challenge editions are reported separately and never inflate the
 // standard topic target. Mixed Bag is a derived draw, not a separate topic.
-import { categories, specialistCategories } from '../public/game-config.js';
+import { categories } from '../public/game-config.js';
 import { formatRowsForAudit, choiceRowsForAudit, questionLevelAudit } from '../questions.js';
 import { triviaFactId } from '../public/question-history.js';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +14,7 @@ export const LEVELS = Object.freeze([1, 2, 3, 4, 5, 6]);
 export const FORMATS = Object.freeze(['choice', 'boolean', 'estimate', 'order']);
 
 const normalisePrompt = value => String(value).normalize('NFKC').toLocaleLowerCase('en-GB')
-  .replace(/[\\p{P}\\p{S}]/gu, ' ').replace(/\\s+/g, ' ').trim();
+  .replace(/[\p{P}\p{S}]/gu, ' ').replace(/\s+/g, ' ').trim();
 
 function makeTopicRows() {
   const rows = [];
@@ -202,7 +202,7 @@ function renderMarkdown(report) {
     '```',
     '',
   ];
-  return lines.join('\\n');
+  return lines.join('\n');
 }
 
 const args = new Set(process.argv.slice(2));

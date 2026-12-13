@@ -15,6 +15,8 @@ export const FEEDBACK_PATH = '/api/feedback';
 export const FEEDBACK_BODY_LIMIT = '4kb';
 export const FEEDBACK_WINDOW_MS = 10 * 60 * 1000;
 export const FEEDBACK_PER_WINDOW = 5;
+/** The default when the server cannot tell senders apart (no TRUST_PROXY): one budget shared by every tester. */
+export const FEEDBACK_SHARED_PER_WINDOW = 30;
 /** At most this many senders are remembered at once, so the counter can never grow without limit. */
 export const FEEDBACK_SENDER_LIMIT = 2000;
 export const LOG_PREFIX = '[tester-feedback] ';

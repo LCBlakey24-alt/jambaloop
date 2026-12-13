@@ -50,13 +50,13 @@ On the TV the form fits 1280×720 without scrolling: the choices sit beside the 
 - **Text is cleaned:** normalised (NFKC, so full-width digits become ordinary ones), control and invisible characters removed (including bidirectional overrides and zero-width characters), kept on one line, trimmed and cut to 500 characters.
 - **Scrubbing:** anything that looks like an email address, a phone number, a social handle (`@name`), a room code (six digits, with or without spaces or dashes) or a long connection key becomes `[removed]`. Ordinary small numbers ("level 5", "10:30pm", "1,250 points") are kept. Scrubbing can't recognise a name or a hidden answer typed as plain words; the form asks people not to.
 - **Never logged:** the IP address, the full browser string, cookies, room or player keys.
-- **Rate limit:** 5 reports per sender per 10 minutes (429 with Retry-After and a plain message). The sender is held only as a salted hash in memory, for the window. At most 2,000 senders are remembered at once, so the counter can't grow without limit; when it is full of current senders, new ones wait.
+- **Rate limit:** 5 reports per sender per 10 minutes when `TRUST_PROXY` is set; otherwise one shared budget of 30 per 10 minutes (429 with Retry-After and a plain message). The sender is held only as a salted hash in memory, for the window. At most 2,000 senders are remembered at once, so the counter can't grow without limit; when it is full of current senders, new ones wait.
 - **Service worker:** `public/sw.js` only handles page loads (GET navigations) and its offline logo, so the POST always goes straight to the network and is never cached. The offline store's contents didn't change, so its cache version wasn't bumped. The form's script and stylesheet load only when it is first opened (`view-loader.js` feature `tester-feedback`).
 - The [privacy page](../public/privacy.html) now describes problem reports.
 
 ### One setting to know about
 
-Express only sees the real sender address if `TRUST_PROXY` is set (see [deployment notes](DEPLOYMENT_AND_TESTING.md)). It isn't set on the Render service today, so every tester may look like the same sender, and the whole service would share five reports per ten minutes. Before a big test night, the owner can either set `TRUST_PROXY` correctly for Render's proxy hop or raise the limit with **`FEEDBACK_PER_10_MINUTES`** (a positive whole number) on the service. Neither was changed here.
+Express only sees the real sender address if `TRUST_PROXY` is set (see [deployment notes](DEPLOYMENT_AND_TESTING.md)). It isn't set on the Render service today, so every tester may look like the same sender. For that reason the default without `TRUST_PROXY` is one shared budget of **30 reports per 10 minutes** for the whole service, which is ample for a family test night and still stops the log being flooded. Setting `TRUST_PROXY` correctly for Render's proxy hop switches to 5 per sender; **`FEEDBACK_PER_10_MINUTES`** (a positive whole number) overrides either. Neither setting was changed on Render.
 
 ## Files
 

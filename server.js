@@ -41,7 +41,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
-import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
+import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, FEEDBACK_SHARED_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
@@ -120,9 +120,11 @@ const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(secon
   .json({ error: 'Reconnecting to this room…', restoring: true });
 
 // "Report a problem" for invited testers: one line in the server log, no database or email (tester-feedback.js).
-// FEEDBACK_PER_10_MINUTES raises the per-sender limit if many testers share one address (see TRUST_PROXY).
+// Without TRUST_PROXY, every tester behind the host's proxy looks like one sender, so the default limit is then
+// shared by the whole service and set higher (FEEDBACK_SHARED_PER_WINDOW). FEEDBACK_PER_10_MINUTES overrides both.
+const feedbackDefaultLimit = process.env.TRUST_PROXY ? FEEDBACK_PER_WINDOW : FEEDBACK_SHARED_PER_WINDOW;
 app.post(FEEDBACK_PATH, express.json({ limit: FEEDBACK_BODY_LIMIT }), createFeedbackHandler({
-  build: serverBuild, budget: feedbackBudget({ limit: positiveSetting('FEEDBACK_PER_10_MINUTES', FEEDBACK_PER_WINDOW) }),
+  build: serverBuild, budget: feedbackBudget({ limit: positiveSetting('FEEDBACK_PER_10_MINUTES', feedbackDefaultLimit) }),
 }));
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));

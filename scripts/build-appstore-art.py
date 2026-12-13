@@ -4,7 +4,7 @@
 Writes to docs/appstore/images/:
 - fire-tv-app-icon-1280x720.png: the existing native TV tile (fire-tv-app/art/launcher-tile.png), opaque RGB.
 - fire-tv-background-1920x1080.jpg: the Fire TV home arcs with the twelve Relic Riot portraits on the right,
-  inside Amazon's 1214x830 safe area. No logo or title, as Amazon asks.
+  wholly inside Amazon's 1214x830 centred safe area. No logo or title, as Amazon asks.
 - icon-512.png and icon-114.png: the app icon, flattened to opaque RGB.
 Needs Python 3 and Pillow. Nothing is redrawn or generated: every picture is an existing project file.
 """
@@ -34,13 +34,19 @@ def background():
     cols, rows = 4, 3
     width = cols * size + (cols - 1) * gap
     height = rows * size + (rows - 1) * gap
-    # Right-hand side of the 1214x830 safe area (x 353..1567 when centred; Amazon prefers the subject to the right).
-    left = 1920 - 102 - width
-    top = (1080 - height) // 2
+    # Amazon's centred safe area is x=353..1567 and y=125..955. Keep every portrait and ring inside it.
+    safe_left, safe_right = 353, 1567
+    safe_top, safe_bottom = 125, 955
+    stagger = (size + gap) // 4
+    left = safe_left + (safe_right - safe_left - width - stagger) // 2
+    top = safe_top + (safe_bottom - safe_top - height) // 2
     for index, name in enumerate(cast):
         row, col = divmod(index, cols)
-        x = left + col * (size + gap) + (size + gap) // 2 * (row % 2) - (size + gap) // 4
+        x = left + col * (size + gap) + (stagger if row % 2 else -stagger)
         y = top + row * (size + gap)
+        # Include the eight-pixel ring in the safe-area check, not just the portrait itself.
+        if x - 8 < safe_left or x + size + 8 > safe_right or y - 8 < safe_top or y + size + 8 > safe_bottom:
+            raise ValueError(f"Portrait {name} falls outside Amazon's safe area")
         portrait = Image.open(ROOT / f"public/card-table/{name}.webp").convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
         mask = Image.new("L", (size, size), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
@@ -71,3 +77,4 @@ if __name__ == "__main__":
     for path in sorted(OUT.iterdir()):
         if not path.name.startswith("screenshot"):
             print(path.relative_to(ROOT), Image.open(path).size, Image.open(path).mode)
+}

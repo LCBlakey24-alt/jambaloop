@@ -1,6 +1,6 @@
 # Spin the Wheel and Dice Rally: a rule of their own (6 December 2026)
 
-**Status:** built and tested on branch `work/wheel-dice` (from `claude/marvel-race-continuation-ejnw29`). It has not been pushed, reviewed, merged or deployed, and no real group has played it yet.
+**Status (updated 13 December 2026):** merged and deployed through #215, with Pass on Danger through #216. No real group has played it yet. (Originally built on branch `work/wheel-dice`.)
 
 **Owner decisions, 6 December 2026 (follow-up).** The owner confirmed that these stay as they are:
 

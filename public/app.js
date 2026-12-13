@@ -1098,7 +1098,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <p>Jambaloop remembers up to 2,000 question IDs on this browser so games can favour questions you have not seen recently. This does not include other phones or browsers.</p>
       <p class="history-count" data-history-count>${count.toLocaleString()} remembered questions</p>
       <p>Clearing this history makes questions on this device count as unseen again. It does not delete questions or affect anyone else’s device.</p>
-      <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear" ${count?'':'disabled'}>Clear question history</button>
+      <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear">Clear question history</button>
       <button type="button" class="button primary" data-action="close">Done</button></div>
       <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
   } else if (mode === 'help') {

@@ -151,6 +151,8 @@
 .duo-caption b { padding:.3em .8em; border-radius:999px; font-size:.8em; letter-spacing:.08em; text-transform:uppercase; color:#0b0e22; }
 .duo-caption[data-host="max"] b { background:#5ec8ff; }
 .duo-caption[data-host="poppy"] b { background:#ff8fc8; }
+/* Moved up while a control the host needs is underneath (narrator.js placeCaption). */
+.duo-caption[data-place="top"] { top:clamp(16px,4dvh,48px); bottom:auto; }
 @media (prefers-reduced-motion:no-preference) { .duo-caption { animation:duo-in .3s ease-out; } }
 @keyframes duo-in { from { opacity:0; translate:-50% 12px; } }
 

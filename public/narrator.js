@@ -94,9 +94,63 @@ function showCaption(host, text) {
   line.textContent = text;
   caption.append(name, line);
   if (!caption.isConnected) document.body.append(caption);
+  placeCaption();
+  watchControls(true);
 }
 
-function hideCaption() { caption?.remove(); duckMusic(false); }
+function hideCaption() { watchControls(false); caption?.remove(); duckMusic(false); }
+
+// A caption never covers a control the host needs (13 December 2026: on a 1280 × 720 TV So Close's
+// Reveal answer sat half under it). It keeps to the bottom of the screen unless a visible control is
+// underneath; then it moves to the top, and back again once the bottom is clear. The caption itself
+// ignores the pointer, so this is about what can be seen and read, not what can be tapped.
+const CONTROLS = 'button, a[href], input, select, textarea, [role="button"]';
+const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+function coveredControls() {
+  const area = caption.getBoundingClientRect();
+  let count = 0;
+  for (const control of document.querySelectorAll(CONTROLS)) {
+    if (caption.contains(control)) continue;
+    const box = control.getBoundingClientRect();
+    if (!box.width || !box.height || !overlaps(box, area)) continue;
+    if (getComputedStyle(control).visibility === 'hidden') continue;
+    count += 1;
+  }
+  return count;
+}
+export function placeCaption() {
+  if (!caption?.isConnected || typeof caption.getBoundingClientRect !== 'function' || typeof document.querySelectorAll !== 'function') return;
+  caption.dataset.place = 'bottom';
+  const below = coveredControls();
+  if (!below) return;
+  caption.dataset.place = 'top';
+  const above = coveredControls();
+  // Both cover something: the top is chosen only when it covers less.
+  caption.dataset.place = above < below ? 'top' : 'bottom';
+}
+// The screen behind a caption can change while it is up (the host advances, a button appears), so the place is
+// checked again then, at most once a frame, and only while a caption is showing.
+let controlWatch;
+let placing = 0;
+const placeSoon = () => {
+  if (placing || typeof requestAnimationFrame !== 'function') return;
+  placing = requestAnimationFrame(() => { placing = 0; placeCaption(); });
+};
+function watchControls(on) {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+  if (!on) {
+    controlWatch?.disconnect();
+    controlWatch = undefined;
+    window.removeEventListener?.('resize', placeSoon);
+    return;
+  }
+  if (controlWatch || typeof MutationObserver !== 'function') return;
+  controlWatch = new MutationObserver(records => {
+    if (records.some(record => !caption?.contains(record.target))) placeSoon();
+  });
+  controlWatch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+  window.addEventListener('resize', placeSoon);
+}
 
 const lowerVoices = new Set(['max', 'baz', 'clive', 'vince', 'vesper']);
 // How long a recorded take may make no progress before it is treated as lost.
@@ -290,6 +344,28 @@ export function readAloud(text, clips, { allowed = () => true, onStart, delay = 
 // someone independently chose to play with its Listen control.
 export function stopGameCommentary() {
   if (currentMode?.startsWith('react-')) stopNarration();
+}
+/**
+ * Whether the room has moved on from the screen the line now playing was spoken for (13 December 2026: Spot the
+ * Bluff's lobby introduction was still being said and captioned after the room had switched to Grid Gambit, and
+ * then So Close). `intro` is the lobby introduction the TV started ({ code, game, mode }): it is about that lobby,
+ * so it ends when the game starts, the room picks another game or reopens the carousel, or the guide takes over.
+ * A host reaction ('react-…') is about its game: it ends when the room changes game or goes to or from the lobby.
+ * The welcome and the how-to-play guide end with their own screens (closeWelcome and closeGuide in app.js).
+ */
+export function narrationOutlived(playing, { intro, before, next } = {}) {
+  if (!playing || !next) return false;
+  if (intro && playing === intro.mode) return next.code !== intro.code || next.game !== intro.game || next.mode !== intro.mode
+    || next.phase !== 'lobby' || Boolean(next.picker) || Boolean(next.briefing);
+  if (playing.startsWith('react-') && before) return next.code !== before.code || next.game !== before.game
+    || next.mode !== before.mode || (before.phase === 'lobby') !== (next.phase === 'lobby');
+  return false;
+}
+/** Ends the hosts' line, its caption and anything it still had queued, when the room has moved on from it. */
+export function endOutlivedNarration(context) {
+  if (!narrationOutlived(currentMode, context)) return false;
+  stopHost();
+  return true;
 }
 export const narrationPlaying = () => currentMode ?? (reading ? 'reading' : undefined);
 export const isWelcomeNarration = () => ['welcome', 'welcome-back'].includes(currentMode) || /^skip-/.test(currentMode ?? '');

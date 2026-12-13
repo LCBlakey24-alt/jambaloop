@@ -1,8 +1,10 @@
 # Fire OS release setup and acceptance
 
 Prepared 30 November 2026. This is a build/test runbook, not evidence of an Appstore submission or approval.
-The app remains `com.rookiequest.jambaloop.tv`. Source version **1.4 / code 5** includes the existing recovery
-and artwork changes plus the release build configuration and Back handling for web dialogs.
+The app remains `com.rookiequest.jambaloop.tv`. Source version **1.5 / code 6** (13 December 2026) adds the
+native launch screen (the logo on navy while the page engine starts and the server wakes) to 1.4 / code 5, which
+included the existing recovery and artwork changes plus the release build configuration and Back handling for
+web dialogs. 1.5 is source only so far: no served APK contains it and it has not been tried on a device.
 
 ## What is ready and what is still required
 
@@ -133,6 +135,8 @@ Run the following before selecting that device for distribution:
    build, which clears its local app data. Do not uninstall during an active game.
 2. **Cold launch:** open after the backend has been idle, after a Fire TV restart, and while offline. Loading
    must remain understandable; OK must retry the offline notice. Test a server failure as well as Wi-Fi loss.
+   From 1.5 the logo shows from the first moment (no plain navy screen), the website's identical splash takes
+   over without a visible jump, and the intro then plays in full before the home shelf.
 3. **Remote navigation:** D-pad/OK reach all host menus, settings, help/privacy/support pages and guides.
    Back closes a dialog before leaving the page; closing a guide stops its sound. Back still works if the
    page is stalled. Verify Menu, Home, and the available Play/Pause behaviour.

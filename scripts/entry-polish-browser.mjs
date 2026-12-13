@@ -34,8 +34,11 @@ try {
   const tv = await pageOf(television);
   // A slow TV may receive the static page long before the main game modules.
   // Hold app.js across first paint and even across Skip to exercise that path.
+  // Since 13 December 2026 the page's own static splash is the first paint, and the opening
+  // waits on top of it, motionless, until the app is ready (scripts/launch-splash-browser.mjs).
   await tv.addInitScript(() => {
     const observer = new MutationObserver(() => {
+      if (!window.__splashAt && document.getElementById('launch-splash')) window.__splashAt = performance.now();
       if (!document.querySelector('.brand-intro[open]')) return;
       window.__openingAt = performance.now();
       observer.disconnect();
@@ -49,10 +52,11 @@ try {
   const intro = tv.locator('dialog.brand-intro[open]');
   await intro.waitFor();
   await tv.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
-  assert.ok(await tv.evaluate(() => window.__openingAt <= performance.getEntriesByName('first-contentful-paint')[0].startTime + 1),
-    'the title was open by the first contentful paint');
+  assert.ok(await tv.evaluate(() => window.__splashAt <= performance.getEntriesByName('first-contentful-paint')[0].startTime + 1),
+    'the static splash was in place by the first contentful paint');
   assert.ok(await intro.evaluate(panel => panel.contains(document.elementFromPoint(90, 20))),
     'the opening covers the static header while the main app is still downloading');
+  assert.ok(await intro.evaluate(panel => panel.classList.contains('is-waiting')), 'and it waits for the app before playing');
   assert.match(await intro.innerText(), /Rookie Quest Games/i);
   assert.equal(await intro.locator('video,audio').count(), 0, 'the ident needs no autoplay media');
   assert.equal(await intro.locator('button').evaluate(button => button === document.activeElement), true,
@@ -64,18 +68,16 @@ try {
   await intro.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
   const mark = intro.getByRole('img', {name:'Jambaloop'});
   assert.equal((await mark.getAttribute('src')).split('?')[0], '/branding/jambaloop-logo-white.webp', 'show the full official lockup');
-  // Park the real opening on its title hold. Fast-forwarding every animation
-  // would capture the final dissolve into the shelf.
-  await intro.evaluate(panel => panel.getAnimations({subtree:true}).forEach(animation => {
-    animation.pause();
-    animation.currentTime = 1500;
-  }));
-  await tv.screenshot({path:'browser-screenshots/jambaloop-opening-tv.png'});
+  assert.deepEqual(await intro.evaluate(panel => [...new Set(panel.getAnimations({subtree:true}).map(animation => animation.animationName))]),
+    ['launch-dot'], 'nothing but the loading dots moves while the app downloads');
+  await tv.screenshot({path:'browser-screenshots/jambaloop-opening-waiting-tv.png'});
+  // Skip works while waiting too: no intro later, and the splash lifts once the app is ready.
   await tv.keyboard.press('Enter');
   await intro.waitFor({state:'detached'});
   releaseApp();
   await tv.waitForLoadState('domcontentloaded');
   await tv.locator('.carousel-card[aria-current="true"]').waitFor();
+  await tv.waitForFunction(() => document.documentElement.getAttribute('data-launch') === 'done');
   assert.equal(await tv.locator('.brand-intro').count(), 0, 'app startup cannot replay the dismissed opening');
   await tv.goto(site + '/?tv', {waitUntil:'load'});
   assert.equal(await tv.locator('.brand-intro').count(), 0, 'ordinary reload does not repeat the ident');
@@ -86,9 +88,17 @@ try {
   const desktop = await pageOf(desktopContext);
   await desktop.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
   await desktop.locator('.brand-intro').waitFor({state:'detached'});
-  // Exercise remote isolation with the shelf fully initialised even on slow CI.
+  // Park the real opening on its title hold. Fast-forwarding every animation
+  // would capture the final dissolve into the shelf.
   await desktop.evaluate(async () => { (await import('/brand-intro.js')).showBrandIntro(); });
   await desktop.locator('dialog.brand-intro[open]').waitFor();
+  await desktop.locator('dialog.brand-intro .brand-intro-wordmark').evaluate(image => image.decode());
+  await desktop.locator('dialog.brand-intro').evaluate(panel => panel.getAnimations({subtree:true}).forEach(animation => {
+    animation.pause();
+    animation.currentTime = 1500;
+  }));
+  await desktop.screenshot({path:'browser-screenshots/jambaloop-opening-tv.png'});
+  // Exercise remote isolation with the shelf fully initialised even on slow CI.
   const initialGame = await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode');
   await desktop.keyboard.press('ArrowRight');
   assert.equal(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
@@ -98,18 +108,16 @@ try {
   await desktop.keyboard.press('ArrowRight');
   assert.notEqual(await desktop.locator('.carousel-card[aria-current="true"]').getAttribute('data-mode'), initialGame,
     'the shelf is immediately usable after dismissing the ident');
+  // A missing logo never plays a title-less opening: the page goes straight in once it is ready (the splash
+  // falls back to the word Jambaloop). The opening may be skipped before it opens or closed as the logo fails.
   const missingMark = await pageOf(desktopContext);
-  await missingMark.addInitScript(() => {
-    document.addEventListener('error', event => {
-      if (event.target.matches?.('.brand-intro-wordmark')) {
-        setTimeout(() => { window.__failedMarkDismissed = !document.querySelector('.brand-intro'); }, 0);
-      }
-    }, true);
-  });
   await missingMark.route('**/branding/jambaloop-logo-white.webp*', route => route.abort());
   await missingMark.goto(site + '/?intro=1', {waitUntil:'domcontentloaded'});
-  await missingMark.waitForFunction(() => window.__failedMarkDismissed);
+  await missingMark.waitForFunction(() => window.__jambaloopLaunch);
+  assert.notEqual(await missingMark.evaluate(() => window.__jambaloopLaunch.intro), 'played', 'no opening without its title');
+  assert.equal(await missingMark.locator('.brand-intro').count(), 0);
   await missingMark.locator('.carousel-card[aria-current="true"]').waitFor();
+  await missingMark.waitForFunction(() => !document.getElementById('launch-splash'));
   const missingOpening = await pageOf(desktopContext);
   await missingOpening.route('**/opening-entry.js*', route => route.abort());
   await missingOpening.goto(site, {waitUntil:'domcontentloaded'});
@@ -119,14 +127,15 @@ try {
 
   const reduced = await browser.newContext({viewport:{width:1280,height:720}, reducedMotion:'reduce'});
   await reduced.addInitScript(() => {
+    // Timed from when it starts playing: before that it waits, still, for the app to be ready.
     new MutationObserver(() => {
       const panel = document.querySelector('.brand-intro');
-      if (panel && !window.__introSeen) {
+      if (panel?.classList.contains('is-playing') && !window.__introSeen) {
         window.__introSeen = {at:performance.now(), animations:panel.getAnimations({subtree:true}).length};
       } else if (!panel && window.__introSeen && !window.__introDuration) {
         window.__introDuration = performance.now() - window.__introSeen.at;
       }
-    }).observe(document, {childList:true, subtree:true});
+    }).observe(document, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
   });
   const quiet = await pageOf(reduced);
   await quiet.goto(site + '/?tv', {waitUntil:'domcontentloaded'});

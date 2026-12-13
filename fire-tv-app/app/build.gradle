@@ -53,8 +53,8 @@ android {
         // Vega OS devices require a separate VPKG and cannot use this Android package.
         minSdk 22
         targetSdk 34
-        versionCode 5
-        versionName '1.4'
+        versionCode 6
+        versionName '1.5'
         buildConfigField 'String', 'JAMBALOOP_ORIGIN', groovy.json.JsonOutput.toJson(webOrigin)
         buildConfigField 'String', 'JAMBALOOP_HOST', groovy.json.JsonOutput.toJson(site.host.toLowerCase(Locale.ROOT))
     }

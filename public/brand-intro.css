@@ -60,18 +60,36 @@ dialog.brand-intro[open] {
   .brand-intro-corner {width: min(29vw, 50vh);}
   .brand-intro-content {width: min(58vw, 94vh); gap: 10px;}
 }
+/* Waiting (13 December 2026): until the page is ready, the opening looks exactly like the static launch
+   splash in index.html (the logo on navy, three dots pulsing their opacity) and nothing else moves. The
+   intro's own animations start only when launch-splash.js adds .is-playing, so a busy Fire TV Stick plays
+   all of it instead of the end of it. */
+.brand-intro-hold {position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;}
+.brand-intro-hold img {display: block; width: min(66vw, 1100px); height: auto; max-width: none;}
+.brand-intro.is-waiting .brand-intro-corner,
+.brand-intro.is-waiting .brand-intro-content {opacity: 0;}
+.brand-intro.is-playing .brand-intro-hold {opacity: 0;}
+@media (max-aspect-ratio: 1/1) {.brand-intro-hold img {width: 86vw;}}
+@media (max-height: 440px) and (min-aspect-ratio: 1/1) {.brand-intro-hold img {width: min(58vw, 94vh);}}
+/* Only transform and opacity animate, on their own layers, so the compositor runs the intro even while the
+   main thread is still busy. (The title used to wipe in with clip-path, which repaints every frame.) */
 @media (prefers-reduced-motion: no-preference) {
-  .brand-intro-mint {animation: opening-mint .8s cubic-bezier(.17,.85,.22,1) both;}
-  .brand-intro-gold {animation: opening-gold .82s .06s cubic-bezier(.17,.85,.22,1) both;}
-  .brand-intro-wordmark {animation: opening-title .74s .18s cubic-bezier(.18,.78,.18,1) both;}
-  .brand-intro-publisher {animation: opening-credit .44s .74s ease-out both;}
-  dialog.brand-intro[open] {animation: opening-signoff .21s 2.04s ease-in forwards;}
+  .brand-intro.is-playing .brand-intro-hold {animation: opening-hold-out .26s ease-out both;}
+  .brand-intro.is-playing .brand-intro-corner,
+  .brand-intro.is-playing .brand-intro-wordmark,
+  .brand-intro.is-playing .brand-intro-publisher {will-change: transform, opacity;}
+  .brand-intro.is-playing .brand-intro-mint {animation: opening-mint .8s cubic-bezier(.17,.85,.22,1) both;}
+  .brand-intro.is-playing .brand-intro-gold {animation: opening-gold .82s .06s cubic-bezier(.17,.85,.22,1) both;}
+  .brand-intro.is-playing .brand-intro-wordmark {animation: opening-title .74s .18s cubic-bezier(.18,.78,.18,1) both;}
+  .brand-intro.is-playing .brand-intro-publisher {animation: opening-credit .44s .74s ease-out both;}
+  dialog.brand-intro.is-playing[open] {animation: opening-signoff .21s 2.04s ease-in forwards;}
+  @keyframes opening-hold-out {from {opacity: 1;} to {opacity: 0;}}
   @keyframes opening-mint {from {transform: translate(-48%,39%) scaleY(-1) rotate(-9deg);} to {transform: scaleY(-1);}}
   @keyframes opening-gold {from {transform: translate(48%,-39%) scaleX(-1) rotate(-9deg);} to {transform: scaleX(-1);}}
   @keyframes opening-title {
-    from {opacity: 0; transform: translateY(6px) scale(.94); clip-path: inset(0 94% 0 0);}
-    32% {opacity: 1;}
-    to {opacity: 1; transform: none; clip-path: inset(0);}
+    from {opacity: 0; transform: translateY(6px) scale(.94);}
+    40% {opacity: 1;}
+    to {opacity: 1; transform: none;}
   }
   @keyframes opening-credit {from {opacity: 0; transform: translateY(5px);} to {opacity: 1; transform: none;}}
   @keyframes opening-signoff {from {opacity: 1;} to {opacity: 0;}}

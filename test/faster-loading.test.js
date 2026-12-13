@@ -232,7 +232,10 @@ test('the real site: one stylesheet, versioned scripts and fonts cached for a ye
     assert.match(imports[module] ?? '', /\?v=[\w-]{12}$/, module + ' is in the import map');
   }
   assert.match(html, /<script type="module" src="\/app\.js\?v=/);
-  assert.match(html, /<script type="module" blocking="render" src="\/opening-entry\.js\?v=/);
+  // The opening no longer holds back the first paint (13 December 2026): the inline launch splash paints first,
+  // and the opening still runs before the app, so it can hold the splash until the app is ready.
+  assert.match(html, /<script type="module" src="\/opening-entry\.js\?v=[^"]+"><\/script>[\s\S]*<script type="module" src="\/app\.js\?v=/);
+  assert.doesNotMatch(html, /blocking="render"/);
   assert.equal((await fetch(origin + imports['/app.js'])).headers.get('cache-control'), IMMUTABLE);
   assert.equal((await fetch(origin + imports['/vendor/three.module.js'])).headers.get('cache-control'), IMMUTABLE, 'three.js from its own folder too');
   assert.equal((await fetch(origin + '/app.js')).headers.get('cache-control'), REVALIDATE);

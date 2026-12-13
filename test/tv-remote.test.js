@@ -150,6 +150,24 @@ test('native Back reaches the actual illustrated-guide listener and leaves a mod
   }
 });
 
+test('the Fire TV app shows the logo from the moment it opens, until the page paints its own splash (1.5)', () => {
+  const read = path => readFileSync(new URL('../fire-tv-app/' + path, import.meta.url), 'utf8');
+  const activity = read('app/src/main/java/com/rookiequest/jambaloop/MainActivity.java');
+  // The theme's window background is the website's splash picture, and nothing paints plain navy over it.
+  assert.match(read('app/src/main/res/values/styles.xml'), /<item name="android:windowBackground">@drawable\/launch_splash<\/item>/);
+  assert.doesNotMatch(activity, /getDecorView\(\)\.setBackgroundColor/);
+  // The page engine is see-through while the launch screen is up, so no blue screen before the page paints.
+  assert.match(activity, /view\.setBackgroundColor\(launchScreen \? Color\.TRANSPARENT : BACKGROUND\);/);
+  // It ends once the Jambaloop page has painted (asked with evaluateJavascript; no JavaScript bridge), when the
+  // page finishes loading, or when a notice is shown; then navy, and the picture is let go.
+  assert.match(activity, /performance\.getEntriesByName\('first-paint'\)/);
+  assert.doesNotMatch(activity, /addJavascriptInterface/);
+  assert.match(activity, /if \(v != web \|\| loadFailed\) return;\s+\/\/[^\n]*\n\s+endLaunchScreen\(\);/);
+  assert.match(activity, /private void showNotice\(String html\) \{\s+endLaunchScreen\(\);/);
+  assert.match(activity, /getWindow\(\)\.setBackgroundDrawable\(new ColorDrawable\(BACKGROUND\)\);/);
+  assert.match(read('app/build.gradle'), /versionCode 6\s+versionName '1\.5'/);
+});
+
 test('the built app is served at /tv.apk, so a Fire TV can download it with Downloader', async () => {
   const { readFileSync, statSync } = await import('node:fs');
   const apk = new URL('../public/tv.apk', import.meta.url);

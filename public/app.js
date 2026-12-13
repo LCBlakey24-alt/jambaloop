@@ -68,6 +68,7 @@ import { savedQuizzes } from './custom-quiz.js';
 import { answerGuide, helpTypes, closestStep, RULER_PITCH, createDraft, formatNumber, orderedItems, setEstimatePrecision, specialAnswer, numberWheelRows, estimateRoundStake } from './answer-controls.js';
 import { demoView, explainer, practicePlan, practiceView, samples } from './learning.js';
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
+import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
 import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
@@ -4222,6 +4223,8 @@ else if (code) {
   if (remembered) startSession(remembered);
   else openDialog('join', code);
 } else if (entryParams.get('guide') === 'welcome') openDialog('help');
+// The first screen is drawn: the launch splash can lift, or the intro can start (launch-splash.js).
+markAppReady();
 function reconnectNow() {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 15000) stream.abort();

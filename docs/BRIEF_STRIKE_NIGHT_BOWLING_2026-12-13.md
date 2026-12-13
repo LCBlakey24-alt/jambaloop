@@ -1,6 +1,6 @@
 # Strike Night (working title): bowling brief
 
-**13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, a wacky **Pin Storm** mode (about 100 pins, everyone's ball rolls at once) and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
+**13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, two wacky modes, **Pin Storm** (about 100 pins, everyone's ball rolls at once) and **Last Pin Standing** (one pin, everyone's ball rolls at once and they crash into each other, bumpers up, first to touch the pin wins), and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
 
 ## Status
 
@@ -12,7 +12,7 @@
 
 ## One-line pitch
 
-Your ball starts somewhere different every time: stop the swinging arrow to aim from there, stop the sliding power bar in the perfect zone, and watch it crash into the pins in a 3D alley on the big screen. Then try Pin Storm, where everyone's ball rolls into a hundred pins at once.
+Your ball starts somewhere different every time: stop the swinging arrow to aim from there, stop the sliding power bar in the perfect zone, and watch it crash into the pins in a 3D alley on the big screen. Then try the wacky modes: Pin Storm, where everyone's ball rolls into a hundred pins at once, and Last Pin Standing, a bumpers-up scramble to be first to touch a single pin.
 
 ## Why it is distinct (uniqueness gate)
 
@@ -51,13 +51,25 @@ The owner asked for these changes after reading the first brief. They replace th
 - A giant rack of **about 100 pins** on one extra-wide lane. **Everyone throws at the same time:** all phones aim and set power together within a 15-second window (bots too), then all the balls roll together in one shared simulation on the TV.
 - Inputs are locked before anything rolls, and nobody sees anyone else's aim first, so throwing at the same time stays fair. Each player's ball has their colour and a trail, and start spots are spread evenly across the lane, rotating each throw.
 - **Who gets the pin:** a pin belongs to the ball that started its fall, including chain reactions it set off. If two balls hit the same pin in the same simulation step, it is shared.
-- **Two ways to win** (host chooses): **Most pins** over 3 throws (the rack resets each throw), or **Race to 100**, where the first player whose total reaches 100 pins wins (ties shared).
+- **Winning:** most pins over 3 throws (the rack resets each throw). Ties are shared.
 - 2–8 players. The TV shows a big live counter per player as pins fall.
 
-### 5. Teams
+### 5. Last Pin Standing (wacky mode)
+- **One pin** stands alone at the far end of an extra-wide lane, with **bumpers up** on both sides so no ball can fall in the gutter: balls bounce off the barriers and keep going.
+- **Everyone throws at the same time:** all phones set their aim and power together within a 15-second window (bots too), then every ball is released at once from start spots spread evenly across the foul line.
+- The balls **crash into each other** on the way down: a fast straight ball can be knocked off line, a slower one can sneak through the gap, and a bank shot off the bumper can work. **The first ball to touch the pin wins the round.**
+- Inputs are locked before anything rolls, and nobody sees anyone else's aim first. The server simulates the whole scramble once, so every TV shows the same crash and the same winner.
+- **Ties:** if two balls touch the pin in the same simulation step, both win the round.
+- **Match:** first to 3 round wins (host can choose 1, 3 or 5). Start spots rotate each round so nobody keeps the best spot, and the pin's position can shift a little each round (from the match seed, the same for everyone).
+- If nobody's ball reaches the pin (all too soft, or stuck in a pile-up), the round is replayed.
+- The TV follows the pack down the lane in slow motion for the last few metres and shows a photo-finish of the winning touch.
+- 2–8 players.
+
+### 6. Teams
 - 2–4 teams, picked automatically and fairly, or by the host. Works for normal bowling and Pin Storm.
 - **Normal bowling:** team members take turns bowling a whole frame each (the "Baker" format used in real leagues), and the team shares one scorecard. Uneven teams stay fair because every team bowls the same number of frames; members of a smaller team simply bowl more often.
 - **Pin Storm:** everyone still throws at once, and pins count for your team.
+- **Last Pin Standing:** everyone throws at once; the round goes to the team whose ball touches the pin first. Team-mates can knock rivals out of the way.
 - The TV shows team colours on the scorecard and on each ball.
 
 ## Players and length
@@ -65,7 +77,7 @@ The owner asked for these changes after reading the first brief. They replace th
 - **1–8 players, individual.** A solo human can play with computer players (see Bots). Suggested human minimum for a scored game: 2, or 1 human plus at least 1 bot.
 - **Default match: 5 frames** (about 8 minutes for 4 players, 15 minutes for 8, at roughly 15 seconds per ball including the replay).
 - Host options: **Quick (3 frames)**, **Party (5 frames, default)**, **Full (10 frames)**.
-- **Modes:** Classic (frames, default), **Pin Storm** (about 100 pins, everyone throws at once) and **Teams** (Classic or Pin Storm in 2–4 teams). Teams also lifts the cap to 16 players.
+- **Modes:** Classic (frames, default), **Pin Storm** (about 100 pins, everyone throws at once), **Last Pin Standing** (one pin, bumpers up, first to touch it wins) and **Teams** (any of these in 2–4 teams). Teams also lifts the cap to 16 players.
 
 ## TV screen
 
@@ -175,9 +187,10 @@ There is little private data. The server never logs throw values with player nam
 9. **Order:** confirm bowling before Edge Slide, noting the audit preferred Edge Slide as the smaller first physics game.
 10. **Moving start spot:** move the ball's start spot on the lane (recommended), or also move the Stop button around the phone screen?
 11. **Perfect zone:** should the zone move each ball (recommended) or stay put? Is a Pro setting wanted?
-12. **Pin Storm:** about 100 pins and 3 throws for Most pins; Race to 100 as the other option. Right numbers? Which is the default?
+12. **Pin Storm:** about 100 pins and 3 throws. Right numbers?
 13. **Teams:** Baker format (members take turns bowling whole frames) for Classic? Up to 16 players in Teams?
 14. **Build in stages?** Recommended: Classic with the 3D alley first, then Pin Storm and Teams as a second release, so the physics is proven on ten pins before a hundred.
+15. **Last Pin Standing:** first to 3 round wins by default? Should the pin move a little each round? Should Pin Storm and Last Pin Standing be separate tiles in the lobby or modes inside Strike Night (recommended: modes inside one game, so the count of games stays honest)?
 ## Tests to write when built
 
 - Scorecard engine: gutter game, all spares, perfect game (150 in 5 frames, 300 in 10), strike then spare, consecutive strikes, final-frame bonus balls, pending-bonus display, and the 3/5/10 frame variants. Cross-check against worked examples from the cited rulebook.
@@ -188,11 +201,12 @@ There is little private data. The server never logs throw values with player nam
 - Privacy: public state never carries keys; another phone never receives a bowler's stop values before the result.
 - Bots: labelled, never in the Game Night ledger, values pass the same validation, one-human-plus-bots marked practice.
 - Moving spot and perfect zone: the seeded sequence gives every player the same spot and zone for the same ball; the zone and spot are applied on the server, not trusted from the phone.
-- Pin Storm: all throws are locked before the roll; a late throw after the window is refused; pin credit follows the ball that started each fall, including chains; same-step hits are shared; Most pins and Race to 100 totals and ties; up to 8 simultaneous balls settle within the cap.
+- Pin Storm: all throws are locked before the roll; a late throw after the window is refused; pin credit follows the ball that started each fall, including chains; same-step hits are shared; totals and ties; up to 8 simultaneous balls settle within the cap.
+- Last Pin Standing: bumpers return every ball to the lane; ball-to-ball collisions are deterministic; the first touch by simulation step wins; same-step touches share the round; a round where nobody reaches the pin is replayed; start spots rotate fairly; first-to-N match scoring.
 - Teams: Baker rotation gives every team the same number of frames with uneven sizes; team totals; Pin Storm team pooling.
 - 3D: every TV ends on the server's pin result; replay matches stored pin resting places; the flat fallback shows the same result.
 - Browser: 320px portrait, short landscape, TV 1280×720 with D-pad only, reduced motion and no-WebGL fallback.
 
 ## Rough build size and order
 
-**Large** after the owner update (the 3D alley, pin simulation and Pin Storm's many-ball simulation are most of the work). Recommended in two stages: **Classic in the 3D alley**, then **Pin Storm and Teams**. **Build position 1 of 4**, after the physical test night.
+**Large** after the owner update (the 3D alley, pin simulation and Pin Storm's many-ball simulation are most of the work). Recommended in two stages: **Classic in the 3D alley**, then **Pin Storm, Last Pin Standing and Teams**. **Build position 1 of 4**, after the physical test night.

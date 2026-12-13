@@ -129,6 +129,7 @@ test('the per-step simulation uses only exactly rounded arithmetic and Math.sqrt
   const source = readFileSync(new URL('../public/strike-sim.js', import.meta.url), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const used = new Set([...source.matchAll(/Math\.(\w+)/g)].map(match => match[1]));
-  for (const name of used) assert.ok(['sqrt', 'min', 'max', 'abs'].includes(name), 'Math.' + name + ' is not exactly rounded everywhere');
+  // floor and ceil (stage 2's pin grid) return an exact whole number of an exact double: no rounding is involved.
+  for (const name of used) assert.ok(['sqrt', 'min', 'max', 'abs', 'floor', 'ceil'].includes(name), 'Math.' + name + ' is not exactly rounded everywhere');
   assert.doesNotMatch(source, /Math\.random|Date\.now|performance/);
 });

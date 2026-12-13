@@ -197,7 +197,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'strike' ? 8
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8 : mode === 'strike' ? 16
   : ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

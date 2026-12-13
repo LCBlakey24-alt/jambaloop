@@ -10,6 +10,7 @@ import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import { showMark } from './show-identity.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
+import {strikeGroupingLine, strikeSetupSummary} from './strike-modes.js';
 import { rideOutcome } from './quiz-twists-view.js';
 import { classicSentence, classicSteps, twistModes, usesTwists } from './quiz-twists.js';
 
@@ -151,7 +152,7 @@ const potatoClock = (seconds, adjective = false) => seconds % 60
 function partySummary(state) {
   const rounds = counted(state.total, 'round');
   switch (state.mode) {
-    case 'strike': return `${counted(state.strikeFrames ?? 5, 'frame')} · standard ten-pin scoring · same start spot for everyone`;
+    case 'strike': return strikeSetupSummary(state);
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
@@ -180,7 +181,7 @@ function partySummary(state) {
 /** How players are grouped. Said only where a game has teams or sides, or a team option this room left off. */
 function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
-  if (state.mode === 'strike') return '1–8 bowlers · the bowler whose turn it is aims on their phone';
+  if (state.mode === 'strike') return strikeGroupingLine(state);
   if (state.mode === 'bank') return '2–12 individuals · the active player chooses on their phone';
   if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;

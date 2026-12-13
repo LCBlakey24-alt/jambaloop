@@ -6,6 +6,7 @@ import {
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
 import {defaultStrikeFrames} from './strike-score.js';
+import {strikeNightParts} from './strike-modes.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([
@@ -22,6 +23,7 @@ export const publicNightSettingFields = Object.freeze([
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames',
+  'strikeMode', 'strikeTeams', 'strikeTarget',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
@@ -167,7 +169,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   const settings = applyNightPace(settingsForNightEntry(entry), pace);
   const parts = [];
   if (cardTableModes.includes(mode)) parts.push(...(mode === 'relicriot' ? [settings.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'] : []), 'Private hands', 'No turn timer');
-  else if (mode === 'strike') parts.push(`${settings.strikeFrames ?? defaultStrikeFrames} frames`, 'No turn timer');
+  else if (mode === 'strike') parts.push(...strikeNightParts({...settings, strikeFrames: settings.strikeFrames ?? defaultStrikeFrames}));
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
   else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, (settings.potatoSeconds ?? 120) ? `${settings.potatoSeconds ?? 120}s catch timer` : 'Untimed practice');
   else if (mode === 'quizrace') parts.push(settings.raceStyle === 'symbols' ? 'Symbol Dash' : 'Quiz race', `${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');

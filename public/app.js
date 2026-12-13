@@ -10,6 +10,7 @@ import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
 import {moreLessDifficulties} from './more-less-settings.js';
 import { defaultStrikeFrames, strikeFrameOptions } from './strike-score.js';
+import { defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions } from './strike-modes.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -708,8 +709,11 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <fieldset id="strike-setup" hidden><legend>Strike Night</legend><div class="form-row">
-      <label>Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
-    </div><small>1–8 bowlers. Standard ten-pin scoring with strikes, spares and bonus balls in the last frame.</small></fieldset>
+      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
+      <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
+      <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
+      <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
+    </div><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
@@ -793,6 +797,11 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#bank-setup').disabled = !bank;
       form.querySelector('#strike-setup').hidden = !strike;
       form.querySelector('#strike-setup').disabled = !strike;
+      if (strike) {
+        const strikeMode = form.elements.strikeMode.value;
+        for (const field of form.querySelectorAll('[data-strike-for]')) field.hidden = !field.dataset.strikeFor.split(' ').includes(strikeMode);
+        form.querySelector('[data-strike-help]').textContent = strikeModeOf(strikeMode).tv + (Number(form.elements.strikeTeams.value) ? ' Teams are picked automatically.' : '');
+      }
       form.querySelector('#relic-setup').hidden = game !== 'relicriot';
       form.querySelector('#relic-setup').disabled = game !== 'relicriot';
       if (bank || strike || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
@@ -944,7 +953,7 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#scoring-note').textContent = cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : strike
-        ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.'
+        ? (form.elements.strikeMode.value === 'classic' ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.' : strikeModeOf(form.elements.strikeMode.value).tv)
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
@@ -1297,7 +1306,8 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (mode === 'strike') Object.assign(settings, partySettings(mode, theme), {
-      strikeFrames:Number(form.elements.strikeFrames.value),
+      strikeFrames:Number(form.elements.strikeFrames.value), strikeMode:form.elements.strikeMode.value,
+      strikeTeams:Number(form.elements.strikeTeams.value), strikeTarget:Number(form.elements.strikeTarget.value),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });

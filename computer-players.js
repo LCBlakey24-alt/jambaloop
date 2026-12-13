@@ -1,4 +1,4 @@
-// Computer players (bots), phase 1. Owner approval 13 December 2026; the brief is
+// Computer players (bots), phases 1 and 2. Owner approval 13 December 2026; the brief is
 // docs/BRIEF_COMPUTER_PLAYERS_2026-12-13.md and the build record docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
 //
 // Rule-based and deterministic for a given seed: no runtime AI, no network, no paid service. This file holds
@@ -17,8 +17,12 @@ export const COMPUTER_AVATAR = '/computer-player.svg';
 export const COMPUTER_LIMIT = 7;
 export const COMPUTER_LEVELS = Object.freeze(['easy', 'medium', 'hard']);
 export const computerLevelName = level => ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[level] ?? 'Medium';
-/** Phase 1 games. Every other game hides the control and seats the bots on the bench. */
-export const computerModes = Object.freeze(['classic', 'knockout', 'quizrace', 'board', 'bank', 'colourcircuit']);
+/**
+ * Games with computer players: phase 1 (the first six) and phase 2 (Spin the Wheel, Dice Rally, So Close, Way Off,
+ * More or Less, Brain Ladder, Grid Gambit). Every other game hides the control and seats the bots on the bench.
+ */
+export const computerModes = Object.freeze(['classic', 'knockout', 'quizrace', 'board', 'bank', 'colourcircuit',
+  'wheel', 'dice', 'soclose', 'wayoff', 'moreless', 'brain', 'gridgambit']);
 export const supportsComputers = mode => computerModes.includes(mode);
 /** Fixed, original robot names. Never a real person's name. */
 export const COMPUTER_NAMES = Object.freeze(['Bolt', 'Widget', 'Sprocket', 'Pixel', 'Gizmo', 'Rivet', 'Dynamo', 'Cog', 'Servo', 'Byte']);
@@ -152,6 +156,77 @@ export function chooseAnswer(level, question, random, { estimateLimit } = {}) {
   const right = random() < accuracyFor(level, question);
   if (question.type === 'order') return right ? [...question.correct] : swappedOrder(question.correct, level === 'easy' ? 2 : 1, random);
   return right || question.options.length < 2 ? question.correct : wrongOption(question, random);
+}
+
+// ---- Phase 2 ----
+
+/**
+ * Spin the Wheel, Danger: should the bot hold back? Decided from its own confidence for this question's level
+ * only (the accuracy table), never from whether its answer would be right: the draw happens before the answer's
+ * own draw and does not look at the answer key. A wrong answer costs the base points, so answering pays when
+ * confidence is above about one half: Hard is a little cautious near that line, Medium bolder, Easy boldest.
+ */
+export function dangerPass(level, question, random) {
+  const confidence = accuracyFor(level, question);
+  const line = { easy: 0.25, medium: 0.46, hard: 0.6 }[level] ?? 0.46;
+  return random() < Math.min(0.9, Math.max(0, (line - confidence) / 0.2));
+}
+
+/**
+ * Dice Rally: bank a safe ×1 or ride the dice (6 or under scores nothing, 7–10 doubles, 11–12 trebles). Riding
+ * is worth about ×1.25 on average, so bots lean towards it, more when behind and less when well ahead near the end.
+ * `scores` are only what the TV shows everyone (checkpoint scores while scores are hidden); the dice are not known.
+ */
+export function diceChoice(level, { own = 0, best = 0, left = 1 } = {}, random) {
+  let ride = { easy: 0.5, medium: 0.6, hard: 0.7 }[level] ?? 0.6;
+  if (level !== 'easy') {
+    const gap = best - own;
+    if (gap > 0) ride += level === 'hard' ? 0.25 : 0.15;
+    else if (gap < 0 && left <= 3) ride -= level === 'hard' ? 0.45 : 0.25;
+  }
+  return random() < Math.min(0.95, Math.max(0.05, ride)) ? 'ride' : 'bank';
+}
+
+/**
+ * A two-way choice (More or Less): the bot knows the answer with the table's probability for the question's
+ * level, and otherwise guesses, so it is never worse than a coin. (A four-option quiz question uses the table
+ * directly, as in phase 1.)
+ */
+export const twoWayAccuracy = (level, question) => {
+  const known = accuracyFor(level, question);
+  return known + (1 - known) / 2;
+};
+export function moreLessVote(level, question, correct, random) {
+  return random() < twoWayAccuracy(level, question) ? correct : 1 - correct;
+}
+
+/** Brain Ladder's ten rungs on the six trivia levels (rung 1 → L1 … rung 10 → L6). */
+export const brainQuestionLevel = rung => Math.min(6, Math.max(1, Math.ceil(Number(rung) * 0.6)));
+/** A Brain Ladder answer: the quiz rule (closest numeric distractor when wrong) at the rung's level. */
+export function brainAnswer(level, puzzle, random) {
+  return chooseAnswer(level, { type: 'choice', options: puzzle.options, correct: puzzle.correct, difficulty: brainQuestionLevel(puzzle.level) }, random);
+}
+
+/**
+ * Grid Gambit: which square to take, from the board a phone sees (topics, square values, used flags; never the
+ * questions). Easy prefers cheap squares; Medium weighs each square's value by its chance of being right; Hard
+ * does the same but reaches higher when behind and plays safe when ahead near the end. `scores` as for Dice Rally.
+ */
+export function gridPick(level, board, { own = 0, best = 0, left = 36 } = {}, random) {
+  const open = board.flatMap(column => column.tiles.filter(tile => !tile.used));
+  if (!open.length) return undefined;
+  const behind = best - own;
+  const weight = tile => {
+    const value = tile.points * accuracyFor(level, { difficulty: tile.level });
+    if (level === 'easy') return 1 / tile.level ** 1.6;
+    if (level === 'medium') return Math.exp(value / 60) * (tile.level >= 5 ? 0.5 : 1);
+    const reach = behind > 300 ? 1.6 : behind < -400 && left <= 8 ? 0.5 : 1;
+    return Math.exp((value * (tile.level >= 4 ? reach : 1)) / 50);
+  };
+  const weights = open.map(weight);
+  let roll = random() * weights.reduce((sum, value) => sum + value, 0);
+  for (let at = 0; at < open.length; at++) { roll -= weights[at]; if (roll <= 0) return open[at].id; }
+  return open.at(-1).id;
 }
 
 /** The symbol race: tap the target found on the bot's own grid, with an occasional miss. */

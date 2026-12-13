@@ -11,12 +11,14 @@
 import { randomInt } from 'node:crypto';
 import { publicBank, submitBank } from './bank-room.js';
 import { publicCardTable, submitCardTable } from './card-table-room.js';
+import { publicParty } from './party-games.js';
+import { canPass, usesTwists } from './public/quiz-twists.js';
 import { publicRaceState } from './quiz-race.js';
 import { roomTask } from './room-clock.js';
 import {
-  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, chooseAnswer,
-  circuitMove, computerLevelName, computerName, isComputer, isComputerKey, randomSource, supportsComputers, symbolDelay,
-  symbolTap, timeScale, turnDelay,
+  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, brainAnswer,
+  brainQuestionLevel, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
+  computerModes, isComputer, isComputerKey, moreLessVote, randomSource, supportsComputers, symbolDelay, symbolTap, timeScale, turnDelay,
 } from './computer-players.js';
 
 export const computerEntries = room => [...room.players].filter(([key]) => isComputerKey(key));
@@ -93,7 +95,7 @@ export function publicComputers(room, { fits }) {
   const benched = room.computerBench?.size ?? 0;
   const supported = supportsComputers(room.mode);
   const total = seated.length + benched;
-  return { supported, players: seated, benched, limit: COMPUTER_LIMIT,
+  return { supported, players: seated, benched, limit: COMPUTER_LIMIT, modes: computerModes,
     canAdd: supported && !room.picker && total < COMPUTER_LIMIT && fits(room.players.size + room.waiting.size + 1),
     levels: COMPUTER_LEVELS.map(id => ({ id, name: computerLevelName(id) })) };
 }
@@ -110,6 +112,28 @@ function wantFor(room, key, player, now) {
         const window = room.ends ? room.ends - room.opened : 0;
         return room.opened + answerDelay(level, room.questions[room.index], random, { window, scale: scale() });
       } };
+  }
+  // A party game's question (More or Less, Brain Ladder, a Grid Gambit square): timed from when the bot first saw
+  // it (this plan is made on the publish that showed it), with the same reading time, floor and deadline margin.
+  const partyAnswer = (ref, item) => ({ kind: 'party', ref, due: () => now + answerDelay(level, item, random,
+    { window: room.ends ? Math.max(0, room.ends - now) : 0, scale: scale() }) });
+  const party = room.party;
+  if (room.mode === 'moreless' && room.phase === 'moreless-vote' && party?.type === 'moreless' && room.moreLessAlive?.has(key) && !party.votes.has(key)) {
+    return partyAnswer(`moreless:${room.game}:${room.index}`, party.question);
+  }
+  if (room.mode === 'brain' && room.phase === 'brain-question' && party?.type === 'brain' && party.question && (party.lives.get(key) ?? 0) > 0 && !party.entries.has(key)) {
+    return partyAnswer(`brain:${room.game}:${room.index}`, { prompt: party.question.prompt, difficulty: brainQuestionLevel(party.question.level) });
+  }
+  if (room.mode === 'gridgambit' && party?.type === 'gridgambit' && party.active === key) {
+    if (room.phase === 'grid-pick') return { kind: 'grid', ref: `grid:${room.game}:${party.turn}:pick`, due: () => now + turnDelay(level, random, scale()) };
+    if (room.phase === 'grid-question' && party.selected) {
+      const prompt = publicParty(room, key)?.question?.prompt;
+      return partyAnswer(`grid:${room.game}:${party.turn}:answer`, { prompt });
+    }
+  }
+  // Dice Rally: a private bank-or-ride choice before the captain or TV rolls.
+  if (room.mode === 'dice' && room.phase === 'ready' && usesTwists(room.mode, room.classicRules) && !room.diceChoices?.has(key)) {
+    return { kind: 'dice', ref: `dice:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
   }
   if (room.mode === 'board' && room.phase === 'ready' && room.teams.length) {
     const team = room.teams[room.index % room.teams.length];
@@ -155,7 +179,7 @@ export function planComputers(room, hooks, now = Date.now()) {
     wanted.add(key);
     let plan = plans.get(key);
     if (plan?.ref !== want.ref) plans.set(key, plan = { kind: want.kind, ref: want.ref, due: want.due() });
-    if (plan.kind !== 'answer' || plan.done) continue;
+    if (!timedKinds.has(plan.kind) || plan.done) continue;
     // A paused question holds a bot's remaining think time; resuming gives it back.
     if (room.pausedAt) { if (plan.held === undefined) plan.held = Math.max(0, plan.due - room.pausedAt); }
     else if (plan.held !== undefined) { plan.due = now + Math.max(plan.held, 600 * scale()); delete plan.held; }
@@ -164,6 +188,9 @@ export function planComputers(room, hooks, now = Date.now()) {
   for (const key of [...plans.keys()]) if (!wanted.has(key)) plans.delete(key);
   arm(room, hooks, now);
 }
+
+// Plans that answer a question against its clock: a pause holds their remaining time, and they never go past the deadline.
+const timedKinds = new Set(['answer', 'party']);
 
 function disarm(room) {
   clearTimeout(room.computerTimer);
@@ -177,7 +204,8 @@ function arm(room, hooks, now) {
     if (plan.kind === 'race' || plan.done || plan.held !== undefined) continue;
     due = Math.min(due, plan.due);
   }
-  if (due === Infinity) return disarm(room);
+  // While the room is paused nobody may act (every submit refuses); resuming publishes and re-arms.
+  if (due === Infinity || room.pausedAt) return disarm(room);
   if (room.computerTimer && room.computerTimerDue === due) return;
   disarm(room);
   room.computerTimerDue = due;
@@ -194,6 +222,8 @@ function runDue(room, hooks, now = Date.now()) {
     if (plan.kind === 'race' || plan.done || plan.held !== undefined || plan.due > now) continue;
     const player = room.players.get(key);
     const want = player && wantFor(room, key, player, now);
+    // An earlier bot's action may already have moved the game on and planned this bot afresh: keep that new plan.
+    if (room.computerPlans.get(key) !== plan) continue;
     if (want?.ref !== plan.ref) { room.computerPlans.delete(key); continue; }
     plan.done = true;
     act(room, key, player, plan, hooks);
@@ -205,10 +235,42 @@ function act(room, key, player, plan, hooks) {
   const level = player.computer.level;
   const random = randomSource(room);
   if (plan.kind === 'answer') {
-    // The answer key is read here, at the bot's own answer time, and turned into one choice.
     const question = room.questions[room.index];
+    const body = { index: room.index, game: room.game, questionVersion: room.questionVersion ?? 0 };
+    // Spin the Wheel's Danger: the hold-back choice comes first and never looks at the answer key.
+    if (canPass(room.mode, room.classicRules, room.motion) && dangerPass(level, question, random)) return hooks.pass(room, key, body);
+    // The answer key is read here, at the bot's own answer time, and turned into one choice.
     const option = chooseAnswer(level, question, random, { estimateLimit: hooks.estimateLimit });
-    return hooks.answer(room, key, { option, index: room.index, game: room.game, questionVersion: room.questionVersion ?? 0 });
+    return hooks.answer(room, key, { option, ...body });
+  }
+  if (plan.kind === 'dice') {
+    const choice = diceChoice(level, shownScores(room, key), random);
+    return hooks.dice(room, key, { game: room.game, index: room.index, choice });
+  }
+  if (plan.kind === 'grid') {
+    // The board exactly as the bot's phone gets it: topics, values and used squares, never a question.
+    const view = publicParty(room, key);
+    const tile = view?.board && gridPick(level, view.board, shownScores(room, key), random);
+    if (!tile) return;
+    return hooks.party(room, key, { game: room.game, index: room.index, turn: view.turn, action: 'pick', tile });
+  }
+  if (plan.kind === 'party') {
+    // The answer key is read here, at the bot's own answer time, like a quiz question.
+    const party = room.party;
+    if (room.mode === 'moreless') {
+      const [first, second] = party.question.options;
+      const correct = (party.question.direction === 'less' ? first.value < second.value : first.value > second.value) ? 0 : 1;
+      return hooks.party(room, key, { game: room.game, index: room.index, action: 'vote', option: moreLessVote(level, party.question, correct, random) });
+    }
+    if (room.mode === 'brain') {
+      return hooks.party(room, key, { game: room.game, index: room.index, action: 'answer', option: brainAnswer(level, party.question, random) });
+    }
+    if (room.mode === 'gridgambit') {
+      const tile = gridTile(party);
+      if (!tile) return;
+      return hooks.party(room, key, { game: room.game, index: room.index, turn: party.turn, action: 'answer', tile: party.selected,
+        option: chooseAnswer(level, tile, random) });
+    }
   }
   if (plan.kind === 'roll') {
     const team = room.teams[room.index % room.teams.length];
@@ -230,6 +292,31 @@ function act(room, key, player, plan, hooks) {
     return submitCardTable(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, revision: view.revision,
       actionId: 'computer-' + view.turnId + '-' + view.revision, ...move }, hooks.publish);
   }
+}
+
+/** The question behind Grid Gambit's selected square (server side, read at the bot's answer time). */
+function gridTile(party) {
+  for (const column of party.columns ?? []) {
+    const index = column.questions.findIndex((_, at) => column.category + ':' + (at + 1) === party.selected);
+    if (index >= 0) return column.questions[index];
+  }
+}
+
+/**
+ * The scores the bot may weigh up: only what the TV shows the whole room. While scores are hidden between
+ * checkpoints that is the last checkpoint. Team games compare team totals. `left` counts the questions to come.
+ */
+export function shownScores(room, key) {
+  const player = room.players.get(key);
+  const hidden = room.scoreInterval > 1 && room.phase !== 'finished';
+  const shown = (id, live) => hidden ? room.lastScoreBreak?.get(id)?.row.score ?? 0 : live;
+  const team = room.teams?.length ? room.teams[player?.team] : undefined;
+  const rows = team ? room.teams.map(side => ({ mine: side === team, score: shown(side.id, side.score) }))
+    : [...room.players].map(([other, entry]) => ({ mine: other === key, score: shown(entry.id, entry.score) }));
+  const own = rows.find(row => row.mine)?.score ?? 0;
+  const best = Math.max(0, ...rows.filter(row => !row.mine).map(row => row.score));
+  const left = room.mode === 'gridgambit' ? Math.max(0, (room.count ?? 0) - (room.party?.used?.size ?? 0)) : Math.max(1, (room.count ?? 1) - room.index);
+  return { own, best, left };
 }
 
 /** The move a bot would make right now, through the hooks (used by the tests to replay one decision). */

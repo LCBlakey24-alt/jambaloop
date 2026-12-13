@@ -747,7 +747,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     briefing: phase === 'lobby' && !waiting && !room.picker ? room.briefing : undefined,
     // TV only: everyone here has played or seen the welcome before.
     everyoneReturning: isHost && players.size > 0 && [...players.values()].every(entry => entry.returning) || undefined,
-    connected: counts.connected, waitingCount: room.waiting.size, responseTarget: counts.target,
+    connected: counts.connected, computerCount: counts.computers || undefined, waitingCount: room.waiting.size, responseTarget: counts.target,
     // Someone who joined part-way through is only told whether the game they are waiting on is over.
     waitingAtResults: waiting && phase === 'finished' ? true : undefined,
     readyCount: phase === 'lobby' ? counts.ready : undefined, lobbyVersion: room.lobbyVersion,
@@ -998,12 +998,16 @@ function recordNightResult(room) {
 function liveCounts(room) {
   const ids = new Set();
   let ready = 0;
+  let computers = 0;
   for (const [key, player] of room.players) {
     if (!isConnected(room, key)) continue;
     ids.add(player.id);
     if (player.ready) ready++;
+    if (isComputerKey(key)) computers++;
   }
-  return { ids, ready, connected: ids.size, target: responseTarget(room) };
+  // `connected` counts the computer players (they count towards a game's minimum); the lobby shows people and
+  // computer players separately from `computers`.
+  return { ids, ready, computers, connected: ids.size, target: responseTarget(room) };
 }
 
 function canWriteLive(client) {
@@ -1940,7 +1944,9 @@ function raceAnswer(room, key, body, { advance = true } = {}) {
 
 // Computer players act only through these: the same functions, checks and receipts as the phone requests.
 const computerHooks = {
-  answer: submitAnswer, roll: rollTurn, lane: chooseBoardPath, publish, estimateLimit: ESTIMATE_LIMIT,
+  answer: submitAnswer, pass: passQuestion, dice: chooseDice, roll: rollTurn, lane: chooseBoardPath, publish, estimateLimit: ESTIMATE_LIMIT,
+  // The party games' one submit path (More or Less, Brain Ladder, Grid Gambit), with its pause and clock checks.
+  party: (room, key, body) => submitParty(room, key, body, publish, notifyPlayers),
   needsLane: (room, team) => Boolean(team) && boardRequiresChoice(room.boardLength, team.position, team.pathChoice),
   // The race tick has just advanced the race clock to now.
   raceAnswer: (room, key, body) => raceAnswer(room, key, body, { advance: false }),
@@ -2064,17 +2070,19 @@ function submitAnswer(room, key, body) {
 // counts as answered for the automatic reveal, scores nothing and loses nothing. Until the reveal it looks
 // exactly like an answer to every other screen: the TV counts it as locked in and nobody else is told. While
 // answers are open a pass may be swapped for an answer and an answer for a pass (each swap times from the tap).
-app.post('/api/rooms/:code/pass', (req, res) => {
-  const { room, key } = res.locals;
+app.post('/api/rooms/:code/pass', (req, res) => reply(res, passQuestion(res.locals.room, res.locals.key, req.body)));
+
+// A Danger pass, from a phone's request or a computer player: the same checks and lock. Returns [status, error?].
+function passQuestion(room, key, body) {
   const player = room.players.get(key);
-  const { index, game, questionVersion = 0 } = req.body ?? {};
-  if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
-  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
-  if (!canPass(room.mode, room.classicRules, room.motion)) return res.status(409).json({ error: 'Pass is only for Danger questions.' });
-  if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
-  if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
+  const { index, game, questionVersion = 0 } = body ?? {};
+  if (!player) return [403, 'Join the room to answer.'];
+  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
+  if (!canPass(room.mode, room.classicRules, room.motion)) return [409, 'Pass is only for Danger questions.'];
+  if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (player.lives === 0) return [409, 'You’re out of lives for this game.'];
   // An answer locks in on the first tap, as everywhere else: a pass can become an answer, never the reverse.
-  if (room.answers.has(key) && !room.answers.get(key).pass) return res.status(409).json({ error: 'Your answer is already locked in.' });
+  if (room.answers.has(key) && !room.answers.get(key).pass) return [409, 'Your answer is already locked in.'];
   if (!room.answers.get(key)?.pass) {
     room.answers.set(key, { pass: true, elapsed: Math.max(0, Date.now() - room.opened), points: 0 });
     publish(room, true);
@@ -2082,8 +2090,8 @@ app.post('/api/rooms/:code/pass', (req, res) => {
     for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
     scheduleReveal(room);
   }
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 function scheduleReveal(room) {
   if (room.phase !== 'question' || room.pausedAt || !room.autoReveal || room.autoTimer
@@ -2121,21 +2129,23 @@ app.post('/api/rooms/:code/predict', (req, res) => {
 
 // Dice Rally: before the roll, each player privately banks a safe ×1 or rides the dice. A player may change
 // their mind until the roll; nobody else (the TV included) learns the choice until the question has closed.
-app.post('/api/rooms/:code/dice-choice', (req, res) => {
-  const { room, key } = res.locals;
-  const { game, index, choice } = req.body ?? {};
-  if (!room.players.has(key)) return res.status(403).json({ error: 'Join the room to choose.' });
-  if (room.mode !== 'dice' || !usesTwists(room.mode, room.classicRules)) return res.status(409).json({ error: 'This game has no bank-or-ride choice.' });
-  if (!diceChoiceIds.includes(choice)) return res.status(400).json({ error: 'Choose bank or ride.' });
-  if (room.phase !== 'ready' || game !== room.game || index !== room.index) return res.status(409).json({ error: 'The dice have already been rolled.' });
+app.post('/api/rooms/:code/dice-choice', (req, res) => reply(res, chooseDice(res.locals.room, res.locals.key, req.body)));
+
+// The bank-or-ride choice, from a phone's request or a computer player. Returns [status, error?].
+function chooseDice(room, key, body) {
+  const { game, index, choice } = body ?? {};
+  if (!room.players.has(key)) return [403, 'Join the room to choose.'];
+  if (room.mode !== 'dice' || !usesTwists(room.mode, room.classicRules)) return [409, 'This game has no bank-or-ride choice.'];
+  if (!diceChoiceIds.includes(choice)) return [400, 'Choose bank or ride.'];
+  if (room.phase !== 'ready' || game !== room.game || index !== room.index) return [409, 'The dice have already been rolled.'];
   if (room.diceChoices.get(key) !== choice) {
     room.diceChoices.set(key, choice);
     // The TV and captain see the count; this phone alone sees its own choice.
     publish(room, true);
     for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
   }
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 app.post('/api/rooms/:code/ceremony', (req, res) => {
   const { room, key } = res.locals;

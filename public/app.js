@@ -2109,7 +2109,8 @@ function updatePresence(s) {
   if (tvConnected && tvConnected.textContent !== String(s.connected)) tvConnected.textContent=String(s.connected);
   const presence = document.querySelector('#stage-presence');
   if (presence) {
-    const label = `${s.connected} connected${s.waitingCount ? ' · ' + s.waitingCount + ' joining next game' : ''}`;
+    const bots = s.computerCount ?? 0;
+    const label = `${s.connected - bots} connected${bots ? ' · ' + bots + ' computer' : ''}${s.waitingCount ? ' · ' + s.waitingCount + ' joining next game' : ''}`;
     if (presence.textContent !== label) presence.textContent = label;
   }
   const forecast = document.querySelector('#board-forecast');

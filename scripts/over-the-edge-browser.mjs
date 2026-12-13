@@ -2,7 +2,8 @@
 // one phone at 320px portrait and one in landscape (the third answers through the API). It checks the answer key
 // and the tray seed stay off every screen until the reveal, that only the dropper gets chute buttons, that the TV's
 // tray replays a drop and lands on the stored result, the TV remote (D-pad) moves the show on, and a reduced-motion
-// TV draws the flat tray with the result shown at once.
+// TV draws the flat tray with the result shown at once. Then an idle dropper is dropped for when the visible drop
+// timer runs out, and nine players in three teams play a whole game (team tallies, team badges, rotating droppers).
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
@@ -209,6 +210,172 @@ try {
   assert.equal(await calm.locator('.edge-stage').getAttribute('data-edge-renderer'), 'flat');
   await shot(calm, 'reduced-motion-tv');
   console.log('PASS: a reduced-motion TV draws the flat tray and shows the drop’s result at once');
+
+  // The drop timer: a dropper who stays idle is dropped for when the visible countdown runs out (15 s here, the
+  // shortest setting; the default is 20). Both the TV and the dropper's 320px phone show the countdown.
+  const fire = {viewport: {width: 960, height: 540}, deviceScaleFactor: 4 / 3, isMobile: true, hasTouch: false, userAgent: fireAgent};
+  const room = async (settings, names) => {
+    const made = await api.request.post(site + '/api/rooms', {data: {mode: 'edge', category: 'mixed', count: 6, seconds: 0, ...settings}});
+    assert.equal(made.status(), 201, await made.text());
+    const info = await made.json();
+    const seats = [];
+    for (const name of names) {
+      const joined = await (await api.request.post(`${site}/api/rooms/${info.code}/join`, {data: {name}})).json();
+      seats.push({name, ...joined});
+    }
+    const get = async key => (await api.request.get(`${site}/api/rooms/${info.code}`, {headers: {'x-game-key': key}})).json();
+    for (const seat of seats) seat.id = (await get(seat.key)).player.id;
+    const post = async (key, path, data) => {
+      const s = await get(key);
+      return api.request.post(`${site}/api/rooms/${info.code}/${path}`, {headers: {'x-game-key': key}, data: {game: s.game, phase: s.phase, index: s.index, lobbyVersion: s.lobbyVersion, ...data}});
+    };
+    const page = async (key, isHost, options) => {
+      const context = await browser.newContext(options);
+      await context.addInitScript(({code, key, isHost}) => sessionStorage.setItem('quizmas-session', JSON.stringify({code, key, host: isHost})), {code: info.code, key, isHost});
+      const view = await context.newPage();
+      view.on('pageerror', error => errors.push(error.message));
+      await view.goto(site, {waitUntil: 'domcontentloaded'});
+      return view;
+    };
+    return {...info, seats, get, post, page};
+  };
+  const timed = await room({phaseTimers: {drop: 15}}, ['Ivy', 'Jon', 'Kit', 'Lou']);
+  const timedTv = await timed.page(timed.host, true, fire);
+  await timedTv.locator('.game.host-screen').waitFor({timeout: 15000});
+  assert.ok((await timed.post(timed.host, 'advance')).ok());
+  for (const [option, seat] of timed.seats.entries()) assert.ok((await timed.post(seat.key, 'party', {action: 'answer', option})).ok());
+  assert.ok((await timed.post(timed.host, 'advance')).ok());
+  const timedState = await timed.get(timed.host);
+  assert.equal(timedState.phase, 'edge-drop');
+  assert.equal(timedState.party.dropClock.seconds, 15);
+  const idle = timed.seats.find(seat => seat.id === timedState.party.dropper.id);
+  const idlePhone = await timed.page(idle.key, false, {viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true});
+  await idlePhone.locator('.edge-chute').first().waitFor({timeout: 10000});
+  await idlePhone.locator('.edge-clock .timer').waitFor({timeout: 5000});
+  await timedTv.locator('.edge-banner .edge-clock .timer').waitFor({timeout: 5000});
+  await idlePhone.waitForFunction(() => /^\d+s$/.test(document.querySelector('.edge-clock .timer')?.textContent ?? ''), null, {timeout: 5000});
+  const phoneClock = await idlePhone.locator('.edge-clock').innerText();
+  assert.match(phoneClock, /If time runs out, your counter drops down chute 2/);
+  assert.match(await timedTv.locator('.edge-banner').innerText(), /\d+s[\s\S]*chute 2/);
+  await noSideways(idlePhone, 'drop timer at 320px');
+  const chuteBox = await idlePhone.locator('.edge-chute').first().boundingBox();
+  assert.ok(chuteBox.height >= 72 && chuteBox.y + chuteBox.height <= 568 + 400, 'chutes stay thumb-sized under the countdown');
+  await shot(idlePhone, 'timer-phone-320');
+  await shot(timedTv, 'timer-tv');
+  // Nobody taps: the server drops for them by itself.
+  await timedTv.locator('.edge-game[data-edge="watch"]').waitFor({timeout: 20000});
+  assert.match(await timedTv.locator('.edge-banner').innerText(), /ran out of time: chute 2/);
+  const autoReplay = (await timed.get(timed.host)).party.replay;
+  assert.equal(autoReplay.auto, true);
+  assert.equal(autoReplay.chute, 2);
+  await idlePhone.locator('.edge-phone-result').waitFor({timeout: 10000});
+  assert.match(await idlePhone.locator('.edge-phone-result').innerText(), /Time ran out, so it dropped down chute 2/);
+  await shot(timedTv, 'timer-auto-tv');
+  await shot(idlePhone, 'timer-auto-phone-320');
+  console.log('PASS: an idle dropper is dropped for when the visible 15-second countdown runs out (TV and 320px phone)');
+
+  // Teams: nine players in three teams play a whole six-question game on a Fire TV (D-pad), a 320px phone and a
+  // landscape phone; the rest answer through the API.
+  const names = ['Ana', 'Ben', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ida'];
+  const squad = await room({playStyle: 'teams', teamCount: 3}, names);
+  const teamTv = await squad.page(squad.host, true, fire);
+  await teamTv.locator('.game.host-screen').waitFor({timeout: 15000});
+  await teamTv.waitForFunction(() => innerWidth >= 1200, null, {timeout: 5000});
+  assert.ok((await squad.post(squad.host, 'advance')).ok());
+  const [ana, ben] = squad.seats;
+  const anaPhone = await squad.page(ana.key, false, {viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true});
+  const benPhone = await squad.page(ben.key, false, {viewport: {width: 740, height: 360}, isMobile: true, hasTouch: true});
+  const phoneOf = seat => seat === ana ? anaPhone : seat === ben ? benPhone : undefined;
+  await teamTv.locator('.edge-game[data-edge="question"]').waitFor({timeout: 15000});
+  const startState = await squad.get(ana.key);
+  assert.equal(startState.party.teamPlay, true);
+  assert.equal(startState.party.teams.length, 3);
+  assert.notEqual(startState.party.yourTeam.id, (await squad.get(ben.key)).party.yourTeam.id, 'Ana and Ben are on different teams');
+  let teamRound = 0, teamDrops = 0, teamDpad = false;
+  for (let guard = 0; guard < 400; guard++) {
+    const state = await squad.get(squad.host);
+    if (state.phase === 'finished') break;
+    if (state.phase === 'edge-question') {
+      await anaPhone.locator('.edge-answer').first().waitFor({timeout: 15000});
+      await benPhone.locator('.edge-answer').first().waitFor({timeout: 15000});
+      assert.equal(await anaPhone.locator('.edge-phone-head .edge-team').count(), 1, 'the phone shows its team');
+      if (teamRound === 0) {
+        assert.equal(await teamTv.locator('.edge-board .edge-team-row').count(), 3, 'the TV shows three team tallies');
+        assert.match(await teamTv.locator('.edge-earn').innerText(), /team/i);
+        await noSideways(anaPhone, 'teams question 320px');
+        await noSideways(benPhone, 'teams question landscape');
+        await shot(teamTv, 'teams-question-tv');
+        await shot(anaPhone, 'teams-question-phone-320');
+        await shot(benPhone, 'teams-question-phone-landscape');
+      }
+      // Each team (seats are dealt round-robin: team = seat % 3) answers as one, a different option per team, so
+      // usually one team is right and earns two counters.
+      await anaPhone.locator('.edge-answer').nth(teamRound % 4).click();
+      await benPhone.locator('.edge-answer').nth((teamRound + 1) % 4).click();
+      for (const [index, seat] of squad.seats.entries()) {
+        if (seat === ana || seat === ben) continue;
+        assert.ok((await squad.post(seat.key, 'party', {action: 'answer', option: (index % 3 + teamRound) % 4})).ok());
+      }
+      await teamTv.locator('.edge-game[data-edge="reveal"]').waitFor({timeout: 15000});
+      continue;
+    }
+    if (state.phase === 'edge-reveal') {
+      await anaPhone.locator('.edge-verdict').waitFor({timeout: 10000});
+      assert.match(await anaPhone.locator('.edge-verdict').innerText(), /Team \w+: \d of \d right/);
+      if (teamRound === 0) { await shot(teamTv, 'teams-reveal-tv'); await shot(anaPhone, 'teams-reveal-phone-320'); }
+      if (!teamDpad) {
+        await teamTv.locator('.edge-actions [data-action="advance"]').waitFor();
+        let onButton = false;
+        for (let press = 0; press < 12 && !onButton; press++) {
+          await teamTv.keyboard.press(press < 6 ? 'ArrowDown' : 'Tab');
+          onButton = await teamTv.evaluate(() => document.activeElement?.dataset.action === 'advance');
+        }
+        assert.ok(onButton, 'the D-pad reaches the main button in Teams');
+        await teamTv.keyboard.press('Enter');
+        teamDpad = true;
+      } else assert.ok((await squad.post(squad.host, 'advance')).ok());
+      teamRound++;
+      await teamTv.waitForFunction(() => document.querySelector('.edge-game')?.dataset.edge !== 'reveal', null, {timeout: 10000});
+      continue;
+    }
+    if (state.phase === 'edge-drop') {
+      assert.ok(state.party.order.every(row => row.isTeam), 'teams drop, not players');
+      const dropper = squad.seats.find(seat => seat.id === state.party.dropper.id);
+      const phone = phoneOf(dropper);
+      await teamTv.locator('.edge-game[data-edge="drop"] .edge-banner-team').waitFor({timeout: 10000});
+      if (phone) {
+        await phone.locator('.edge-chute').first().waitFor({timeout: 10000});
+        assert.match(await phone.locator('.edge-phone-head .edge-kicker').innerText(), /TEAM/);
+        if (teamDrops < 3) { await shot(phone, 'teams-drop-' + (phone === anaPhone ? 'phone-320' : 'phone-landscape')); await shot(teamTv, 'teams-drop-tv'); }
+        await noSideways(phone, 'teams chute choice');
+        await phone.locator(`.edge-chute[data-chute="${(teamDrops % 4) + 1}"]`).click();
+      } else {
+        assert.ok((await squad.post(dropper.key, 'party', {action: 'drop', chute: (teamDrops % 4) + 1, drop: state.party.drop, dropId: 'team-drop-' + teamDrops})).ok());
+      }
+      teamDrops++;
+      await teamTv.locator('.edge-game[data-edge="watch"]').waitFor({timeout: 10000});
+      if ((await squad.get(squad.host)).phase === 'edge-watch') await squad.post(squad.host, 'advance');
+      await teamTv.waitForFunction(() => document.querySelector('.edge-game')?.dataset.edge !== 'watch', null, {timeout: 15000});
+      continue;
+    }
+    if (state.phase === 'edge-watch') { await squad.post(squad.host, 'advance'); continue; }
+    throw new Error('Unexpected phase ' + state.phase);
+  }
+  await teamTv.locator('.edge-finished').waitFor({timeout: 15000});
+  await anaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  const teamFinal = await squad.get(squad.host);
+  assert.ok(teamFinal.party.winnerTeams.length >= 1, 'a winning team');
+  assert.ok(teamDrops > 0, 'teams earned and dropped counters');
+  assert.match(await teamTv.locator('.edge-final-head h1').innerText(), /Team /);
+  assert.match(await anaPhone.locator('.edge-note').innerText(), /Team \w+ finished/);
+  for (const team of teamFinal.party.teams) {
+    for (const member of team.members) assert.equal(teamFinal.party.scores.find(row => row.id === member.id).points, team.points, 'members carry their team’s points');
+  }
+  await shot(teamTv, 'teams-finished-tv');
+  await shot(anaPhone, 'teams-finished-phone-320');
+  await shot(benPhone, 'teams-finished-phone-landscape');
+  console.log(`PASS: nine players in three teams played six questions to the end (${teamDrops} drops; team points ${teamFinal.party.teams.map(row => row.points).join('/')})`);
+
   assert.deepEqual(errors, [], 'no page errors');
-  console.log('PASS: Tumble Tray on a TV, a 320px phone and a landscape phone');
+  console.log('PASS: Tumble Tray on a TV, a 320px phone and a landscape phone, with the drop timer and Teams');
 } finally { await browser.close(); }

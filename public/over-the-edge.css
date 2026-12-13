@@ -121,3 +121,20 @@
 }
 .game.host-screen[data-mode="edge"] .edge-game { min-height:80vh; }
 .game.host-screen[data-mode="edge"] .edge-tv { grid-template-rows:auto minmax(0,1fr) auto; }
+
+/* The drop timer (the room clock) and Teams (13 December 2026, second pass). */
+.edge-clock { display:inline-flex; align-items:baseline; gap:.5rem; margin:0; flex-wrap:wrap; }
+.edge-clock .timer { font:400 clamp(1.3rem,3.4vh,2.2rem)/1 'Show Edge','House Sans',serif; font-variant-numeric:tabular-nums; color:var(--brass);
+  background:none; border:0; padding:0; min-width:2.2ch; }
+.edge-clock .timer.urgent { color:var(--coral); }
+.edge-clock small { color:var(--mute); font-weight:700; font-size:clamp(.8rem,1.8vh,1rem); }
+.edge-phone .edge-clock { justify-content:center; width:100%; }
+.edge-phone .edge-clock small { font-size:.9rem; }
+.edge-team { display:inline-flex; align-items:center; gap:.3rem; padding:.15rem .6rem; border-radius:99px; font-weight:900; font-size:.85rem;
+  background:color-mix(in srgb,var(--seat) 25%,var(--panel)); border:2px solid var(--seat); color:#fff; }
+.edge-team::before { content:''; width:.7em; aspect-ratio:1; border-radius:50%; background:var(--seat); }
+.edge-banner-team { color:var(--seat) !important; filter:brightness(1.2); font-weight:900 !important; }
+.edge-team-dot { width:1.1em; aspect-ratio:1; border-radius:50%; background:var(--seat); margin-left:.25rem; }
+.edge-board li.edge-team-row { grid-template-columns:1.3em minmax(0,1fr) auto; }
+.edge-board li.edge-team-row small { grid-column:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.edge-board li.edge-team-row .edge-name { font-size:1.08em; }

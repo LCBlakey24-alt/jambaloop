@@ -1,6 +1,7 @@
 // Tumble Tray on the TV and phones. The TV carries the show: the question strip, then the drop order, the tray
 // itself (3D, or flat for reduced motion and screens without WebGL) and the scoreboard. A phone does one thing at a
-// time: answer, see what you earned, choose a chute when it is your drop, or watch.
+// time: answer, see what you earned, choose a chute when it is your drop, or watch. The drop timer's countdown is the
+// room clock (#timer, ticked by app.js); in Teams the TV shows team tallies and each phone shows its team.
 import {questionLevelBadge} from './question-level.js';
 import {avatarView} from './party-views.js';
 import {replayButtons} from './game-night.js';
@@ -12,11 +13,33 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ordinal = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
 const shapes = {circle: '●', triangle: '▲', square: '■', star: '★'};
 
+const chuteLabel = (party, id) => { const chute = party.chutes.find(entry => entry.id === id); return chute ? `${chute.id} ${chute.symbol}` : String(id); };
+// The drop timer: the shared room clock plus what happens when it runs out.
+function dropClock(party, {mine = false} = {}) {
+  if (!party.dropClock) return '';
+  const fallback = chuteLabel(party, party.dropClock.autoChute);
+  return `<p class="edge-clock" role="timer"><span class="timer" id="timer"></span><small>${mine ? `If time runs out, your counter drops down chute ${fallback}` : `then it drops down chute ${fallback}`}</small></p>`;
+}
+const teamBadge = (team, escape) => team ? `<span class="edge-team" style="--seat:${team.colour}">Team ${escape(team.name)}</span>` : '';
+function earnLine(party, counters) {
+  if (party.teamPlay) return counters === 2 ? 'Hard: half your team right earns 2 counters, all of you 4' : 'Half your team right earns 1 counter, all of you 2';
+  return counters === 2 ? 'A hard one: correct earns 2 counters' : 'Correct earns 1 counter';
+}
+
 function chip(seat, escape, extra = '') {
   return `<span class="edge-chip" style="--seat:${seat.colour}">${avatarView(seat, escape)}<b>${escape(seat.name)}</b>${extra}</span>`;
 }
 
+function teamBoard(party, escape, {compact = false} = {}) {
+  const rows = party.teams.map((team, index) => `<li class="edge-team-row" style="--seat:${team.colour}"${team.connected ? '' : ' data-away="true"'}>
+    <span class="edge-rank">${index + 1}</span><span class="edge-name">Team ${escape(team.name)}${team.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
+    <strong>${team.points}</strong><small>${team.members.map(member => escape(member.name)).join(', ')}</small></li>`).join('');
+  return `<aside class="edge-board${compact ? ' is-compact' : ''}" aria-label="Team scores"><h2>Team points</h2><ol>${rows}</ol>
+    <p class="edge-board-note">${party.lighthouse ? `★ ${escape(party.lighthouse.teamName ? 'Team ' + party.lighthouse.teamName : party.lighthouse.by.name)} won the Lighthouse (15)` : '★ Lighthouse token: 15 points'}</p></aside>`;
+}
+
 function scoreboard(party, escape, {compact = false} = {}) {
+  if (party.teamPlay && party.teams) return teamBoard(party, escape, {compact});
   const rows = party.scores.map((row, index) => `<li style="--seat:${row.colour}"${row.connected ? '' : ' data-away="true"'}>
     <span class="edge-rank">${index + 1}</span>${avatarView(row, escape)}<span class="edge-name">${escape(row.name)}${row.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
     <strong>${row.points}</strong><small>${plural(row.dropped, 'drop')}</small></li>`).join('');
@@ -27,13 +50,13 @@ function scoreboard(party, escape, {compact = false} = {}) {
 function orderStrip(party, escape) {
   if (!party.order?.length) return '<p class="edge-order-empty">Nobody earned a counter this time.</p>';
   return `<ol class="edge-order" aria-label="Drop order">${party.order.map(row => `<li class="${row.current ? 'is-current' : ''}${row.done ? ' is-done' : ''}" style="--seat:${row.colour}">
-    ${avatarView(row, escape)}<b>${escape(row.name)}</b><span>×${row.counters}</span>${row.deferred ? '<small>later</small>' : ''}</li>`).join('')}</ol>`;
+    ${row.isTeam ? `<i class="edge-team-dot" aria-hidden="true"></i><b>Team ${escape(row.name)}</b>${row.dropperName ? `<small>${escape(row.dropperName)}</small>` : ''}` : `${avatarView(row, escape)}<b>${escape(row.name)}</b>`}<span>×${row.counters}</span>${row.deferred ? '<small>later</small>' : ''}</li>`).join('')}</ol>`;
 }
 
 function questionStrip(party, escape, {host, reveal}) {
   const q = party.question;
   if (!q) return '';
-  const earn = q.counters === 2 ? 'A hard one: correct earns 2 counters' : 'Correct earns 1 counter';
+  const earn = earnLine(party, q.counters);
   return `<header class="edge-strip${reveal ? ' is-reveal' : ''}">
     <div class="edge-strip-top"><span class="edge-kicker">QUESTION ${party.round + 1} OF ${party.rounds}</span> ${questionLevelBadge(q.difficulty)}<span class="edge-earn">${earn}</span></div>
     <h2 class="edge-question">${escape(q.prompt)}</h2>
@@ -47,6 +70,10 @@ function chuteButtons(party, escape) {
 }
 
 function replaySummary(replay) {
+  const result = replayResult(replay);
+  return replay.auto ? `Time ran out, so it dropped down chute ${replay.chute}. ${result}` : result;
+}
+function replayResult(replay) {
   if (replay.points === 0) return replay.gutters ? `${plural(replay.gutters, 'counter')} slipped into the gutter. No points this time.` : 'Nothing fell this time.';
   const lines = [];
   if (replay.counters) lines.push(`${plural(replay.counters, 'counter')} fell`);
@@ -71,11 +98,13 @@ function tvView(state, party, {canControl, escape, icons}) {
     const head = () => `<header class="edge-strip is-drops"><div class="edge-strip-top"><span class="edge-kicker">QUESTION ${party.round + 1} OF ${party.rounds} · DROPS</span></div>
       <div class="edge-drops-row"><div class="edge-order-row">${orderStrip(party, escape)}</div>${banner}</div></header>`;
     if (phase === 'drop') {
-      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span><strong>${party.dropper.connected ? 'choose a chute on your phone' : 'their phone has gone quiet'}</strong><small>${plural(party.dropper.pending, 'counter')} to drop</small></div>`;
-      if (party.canLater) actions = `<button type="button" class="button outline" data-action="edge-later">${party.laterKeeps ? 'Keep their counters for next round' : 'Let them drop later'}</button>`;
+      const team = party.dropper.teamName ? `<small class="edge-banner-team">for Team ${escape(party.dropper.teamName)}</small>` : '';
+      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span>${team}<strong>${party.dropper.connected ? 'choose a chute on your phone' : 'their phone has gone quiet'}</strong><small>${plural(party.dropper.pending, 'counter')} to drop</small>${dropClock(party)}</div>`;
+      if (party.canLater) actions = `<button type="button" class="button outline" data-action="edge-later">${party.laterTo ? `Pass the drop to ${escape(party.laterTo)}` : party.laterKeeps ? 'Keep their counters for next round' : 'Let them drop later'}</button>`;
     } else {
       const chute = party.chutes.find(entry => entry.id === party.replay.chute);
-      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span><strong>drops down chute ${chute.id} ${chute.symbol}</strong></div>`;
+      const team = party.replay.teamName ? `<small class="edge-banner-team">for Team ${escape(party.replay.teamName)}</small>` : '';
+      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span>${team}<strong>${party.replay.auto ? `ran out of time: chute ${chute.id} ${chute.symbol}` : `drops down chute ${chute.id} ${chute.symbol}`}</strong></div>`;
       actions = next('Skip the replay');
     }
     strip = head();
@@ -91,14 +120,19 @@ function tvView(state, party, {canControl, escape, icons}) {
 }
 
 function finishedView(state, party, {host, canControl, escape, icons}) {
-  const winners = party.scores.filter(row => party.winners?.includes(row.id));
+  const teamPlay = party.teamPlay && party.teams;
+  const winners = teamPlay ? party.teams.filter(row => party.winnerTeams?.includes(row.id)).map(row => ({...row, name: 'Team ' + row.name}))
+    : party.scores.filter(row => party.winners?.includes(row.id));
   const title = winners.length > 1 ? `Joint winners: ${winners.map(row => escape(row.name)).join(' and ')}` : winners.length ? `${escape(winners[0].name)} wins!` : 'Game over';
   const mine = party.you;
-  const place = mine ? party.scores.findIndex(row => row.id === mine.id) + 1 : 0;
+  const place = teamPlay ? (party.yourTeam ? party.teams.findIndex(row => row.id === party.yourTeam.id) + 1 : 0)
+    : mine ? party.scores.findIndex(row => row.id === mine.id) + 1 : 0;
+  const lighthouseBy = party.lighthouse?.teamName ? `${escape(party.lighthouse.by.name)} (Team ${escape(party.lighthouse.teamName)})` : escape(party.lighthouse?.by.name ?? '');
   return `<section class="game-panel edge-game edge-finished" data-edge="finished">
     <header class="edge-final-head"><span class="edge-kicker">TUMBLE TRAY · FINAL SCORES</span><h1>${title}</h1>
-      <p>${party.lighthouse ? `★ ${escape(party.lighthouse.by.name)} tipped the Lighthouse token over in round ${party.lighthouse.round}.` : 'The Lighthouse token held on all game.'}</p></header>
-    ${!host && mine ? `<p class="edge-note" role="status">${party.watching?.includes(mine.id) ? 'You did not answer this game, so you are not placed.' : `You finished ${ordinal(place)} with ${plural(mine.points, 'point')}.`}</p>` : ''}
+      <p>${party.lighthouse ? `★ ${lighthouseBy} tipped the Lighthouse token over in round ${party.lighthouse.round}.` : 'The Lighthouse token held on all game.'}</p></header>
+    ${!host && mine ? `<p class="edge-note" role="status">${teamPlay ? (party.yourTeam ? `Team ${escape(party.yourTeam.name)} finished ${ordinal(place)} with ${plural(party.yourTeam.points, 'point')}.` : '')
+      : party.watching?.includes(mine.id) ? 'You did not answer this game, so you are not placed.' : `You finished ${ordinal(place)} with ${plural(mine.points, 'point')}.`}</p>` : ''}
     ${scoreboard(party, escape, {compact: !host})}
     <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div></section>`;
 }
@@ -106,12 +140,14 @@ function finishedView(state, party, {host, canControl, escape, icons}) {
 function phoneView(state, party, {canControl, escape, icons}) {
   const phase = state.phase.replace('edge-', '');
   const next = label => canControl ? `<div class="actions edge-actions"><button type="button" class="button primary" data-action="advance">${label}</button></div>` : '';
-  const points = party.you ? `<p class="edge-mine">You have <strong>${plural(party.you.points, 'point')}</strong></p>` : '';
+  const points = party.yourTeam ? `<p class="edge-mine">${teamBadge(party.yourTeam, escape)} has <strong>${plural(party.yourTeam.points, 'point')}</strong></p>`
+    : party.you ? `<p class="edge-mine">You have <strong>${plural(party.you.points, 'point')}</strong></p>` : '';
+  const badge = teamBadge(party.yourTeam, escape);
   let body = '';
   if (phase === 'question') {
     const q = party.question;
     if (party.canAnswer) {
-      body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds}</span> ${questionLevelBadge(q.difficulty)}<small>${q.counters === 2 ? 'Correct earns 2 counters' : 'Correct earns 1 counter'}</small></header>
+      body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds}</span> ${questionLevelBadge(q.difficulty)}${badge}<small>${party.teamPlay ? (q.counters === 2 ? 'Hard: worth double for your team' : 'Every right answer helps your team') : q.counters === 2 ? 'Correct earns 2 counters' : 'Correct earns 1 counter'}</small></header>
         <p class="edge-phone-question">${escape(q.prompt)}</p>
         <div class="edge-answers">${q.options.map((option, index) => `<button type="button" class="edge-answer" data-action="edge-answer" data-option="${index}"><i>${letters[index]}</i><span>${escape(option)}</span></button>`).join('')}</div>`;
     } else if (party.selected !== undefined) {
@@ -123,21 +159,29 @@ function phoneView(state, party, {canControl, escape, icons}) {
     }
   } else if (phase === 'reveal') {
     const own = party.results?.find(row => row.id === party.you?.id);
-    const position = party.order?.findIndex(row => row.id === party.you?.id) ?? -1;
-    const verdict = !own ? 'Watch the TV.' : own.right ? `Correct: you earned ${plural(own.counters - (own.carried ?? 0), 'counter')}.` : own.answered ? 'Not this time.' : 'No answer this time.';
-    body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds} · ANSWER</span></header>
+    const teamRow = party.yourTeam && party.teamResults?.find(row => row.id === party.yourTeam.id);
+    const position = teamRow ? party.order?.findIndex(row => row.isTeam && row.id === teamRow.id) ?? -1 : party.order?.findIndex(row => row.id === party.you?.id) ?? -1;
+    const verdict = !own ? 'Watch the TV.' : teamRow ? (own.right ? 'Correct!' : own.answered ? 'Not this time.' : 'No answer this time.')
+      : own.right ? `Correct: you earned ${plural(own.counters - (own.carried ?? 0), 'counter')}.` : own.answered ? 'Not this time.' : 'No answer this time.';
+    const teamLine = teamRow ? `<small>Team ${escape(party.yourTeam.name)}: ${teamRow.right} of ${teamRow.here} right, ${plural(teamRow.counters - (teamRow.carried ?? 0), 'counter')}${teamRow.carried ? ` plus ${teamRow.carried} kept from last round` : ''}.</small>` : '';
+    const carried = !teamRow && own?.carried ? `<small>Plus ${plural(own.carried, 'counter')} kept from last round.</small>` : '';
+    body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds} · ANSWER</span>${badge}</header>
       <div class="edge-verdict" data-right="${Boolean(own?.right)}" role="status"><strong>${verdict}</strong><span>The answer: ${letters[party.correct]} · ${escape(party.question.options[party.correct])}</span>
-      ${own?.carried ? `<small>Plus ${plural(own.carried, 'counter')} kept from last round.</small>` : ''}</div>
-      ${position >= 0 ? `<p class="edge-note">You drop ${ordinal(position + 1)} this round.</p>` : ''}${points}${next(party.order?.length ? 'Start the drops' : 'Next question')}`;
+      ${teamLine}${carried}</div>
+      ${position >= 0 ? `<p class="edge-note">${teamRow ? 'Your team drops' : 'You drop'} ${ordinal(position + 1)} this round.</p>` : ''}${points}${next(party.order?.length ? 'Start the drops' : 'Next question')}`;
   } else if (phase === 'drop' && party.yourDrop) {
-    body = `<header class="edge-phone-head is-yours"><span class="edge-kicker">YOUR DROP</span><small>${plural(party.yourCounters, 'counter')} to drop</small></header>
-      <p class="edge-phone-prompt">Choose a chute</p>${chuteButtons(party, escape)}
+    body = `<header class="edge-phone-head is-yours"><span class="edge-kicker">${party.yourTeam ? 'YOUR TEAM’S DROP' : 'YOUR DROP'}</span>${badge}<small>${plural(party.yourCounters, 'counter')} to drop</small></header>
+      <p class="edge-phone-prompt">Choose a chute</p>${dropClock(party, {mine: true})}${chuteButtons(party, escape)}
       ${traySvg(party.picture, {label: 'The tray as it stands now. Counters near the front edge fall next.'})}`;
   } else if (phase === 'drop' || phase === 'watch') {
     const dropper = party.dropper ?? party.replay?.dropper;
     const result = party.replay ? `<p class="edge-phone-result" style="animation-delay:${Math.max(0, party.replay.lead + party.replay.run - party.replay.elapsed)}ms" role="status">${escape(dropper.name)}: ${replaySummary(party.replay)}</p>` : '';
-    body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds} · DROPS</span></header>
-      <p class="edge-note edge-watch"><strong>Watch the TV.</strong> ${escape(dropper?.name ?? 'A player')} ${phase === 'watch' ? 'is dropping' : 'is choosing a chute'}.</p>${result}
+    const forTeam = party.teamPlay && (party.dropper?.teamName ?? party.replay?.teamName) ? ` for Team ${escape(party.dropper?.teamName ?? party.replay?.teamName)}` : '';
+    body = `<header class="edge-phone-head"><span class="edge-kicker">Q${party.round + 1} OF ${party.rounds} · DROPS</span>${badge}</header>
+      <p class="edge-note edge-watch"><strong>Watch the TV.</strong> ${party.replay?.auto ? (party.replay.dropper.id === party.you?.id
+        ? `Time ran out, so your counter dropped down chute ${chuteLabel(party, party.replay.chute)} for you.`
+        : `Time ran out for ${escape(dropper.name)}${forTeam}: chute ${chuteLabel(party, party.replay.chute)}.`)
+        : `${escape(dropper?.name ?? 'A player')} ${phase === 'watch' ? 'is dropping' : 'is choosing a chute'}${forTeam}.`}</p>${phase === 'drop' ? dropClock(party) : ''}${result}
       ${traySvg(party.picture)}${points}${phase === 'watch' ? next('Skip the replay') : ''}`;
   } else if (phase === 'finished') {
     return finishedView(state, party, {host: false, canControl, escape, icons});

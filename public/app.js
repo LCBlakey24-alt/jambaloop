@@ -923,6 +923,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'catchup' ? 'The room splits into two sides automatically when the game starts.'
         : game === 'dontlook' ? 'With 4 or more players the room splits into two teams automatically; 2 or 3 play as one group.'
         : game === 'bloodmoon' ? 'Secret roles decide the sides: the village against the vampires. Nobody chooses a team.'
+        : game === 'edge' ? (style === 'teams' ? 'Choose 2–4 teams; suited to 9 or more players. Half a team right earns a counter, the whole team right earns two, and team members take turns to drop.' : 'Every player drops for themselves. With 9 or more players, Teams keeps the drops moving.')
         : !allowsTeams ? 'Everyone plays for themselves in this game.'
         : style === 'teams' ? 'Choose 2–' + maximumTeams(game) + ' teams. Everyone who joins is assigned evenly when play starts; team scores use the average member score so a larger team has no advantage.'
         : board ? 'Every person races their own board piece, up to eight racers.'

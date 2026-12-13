@@ -160,3 +160,45 @@ test('mid-drop handover: the replay can still be drawn, the receipt still refuse
   }, 'the replay hold was not re-armed after the handover', 15000);
   assert.ok(['edge-question', 'edge-drop', 'finished'].includes(moved.phase), moved.phase);
 });
+
+test('mid-countdown handover (Teams): the drop timer re-arms on the new server and drops for the idle team once', async t => {
+  // A 4-second drop timer (the 20-second default, shortened for the test).
+  const env = {EDGE_DROP_SCALE: '0.2', EDGE_REPLAY_SCALE: '0.3'};
+  const first = await startServer(t, env);
+  const room = await edgeRoom(t, first, 4, {playStyle: 'teams', teamCount: 2});
+  const asked = await room.state();
+  assert.equal(asked.party.teamPlay, true);
+  assert.equal(asked.party.teams.length, 2);
+  // Four different answers: exactly one player is right, which is half of their two-player team: one counter (two at Hard).
+  for (const [option, key] of room.keys.entries()) await first.api(room.path + '/party', key, {game: asked.game, index: asked.index, action: 'answer', option});
+  const revealed = await room.state();
+  assert.equal(revealed.phase, 'edge-reveal');
+  assert.equal(revealed.party.order.length, 1);
+  assert.equal(revealed.party.order[0].counters, revealed.party.question.counters, 'one counter, or two at Hard');
+  await room.advance();
+  const dropping = await room.state();
+  assert.equal(dropping.phase, 'edge-drop');
+  assert.ok(dropping.ends > Date.now(), 'the drop timer is running');
+  assert.ok(dropping.party.dropClock, 'and the TV is told what happens when it runs out');
+  assert.equal(dropping.party.order[0].isTeam, true);
+  const copy = await keep(first, room);
+  assert.doesNotMatch(JSON.stringify(dropping), /seed/);
+  await first.stop();
+
+  const second = await startServer(t, env);
+  await second.api('/restore', room.host, {room: copy.room, faces: copy.faces}, 201);
+  const restored = await room.state(room.host, second);
+  assert.equal(restored.phase, 'edge-drop');
+  assert.equal(restored.party.dropper.id, dropping.party.dropper.id, 'the same dropper');
+  assert.ok(restored.ends > Date.now(), 'the countdown moved on by the time the room was away');
+  assert.equal(restored.party.drop, dropping.party.drop);
+  // Nobody drops: the re-armed timer drops for the team on the new server, exactly once.
+  const dropped = await until(async () => {
+    const now = await room.state(room.host, second);
+    return now.party.drop > dropping.party.drop ? now : undefined;
+  }, 'the drop timer was not re-armed after the handover', 15000);
+  assert.equal(dropped.party.drop, dropping.party.drop + 1);
+  const auto = dropped.phase === 'edge-watch' ? dropped.party.replay : dropped.party.lastDrop;
+  assert.equal(auto.auto, true, 'a timed-out drop');
+  assert.equal(auto.chute, 2, 'down the default chute');
+});

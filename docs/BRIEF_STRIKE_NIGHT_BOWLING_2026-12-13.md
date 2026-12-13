@@ -1,18 +1,18 @@
 # Strike Night (working title): bowling brief
 
-**13 December 2026 · owner request · documentation only**
+**13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, a wacky **Pin Storm** mode (about 100 pins, everyone's ball rolls at once) and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
 
 ## Status
 
 **Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, asset or audio exists for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Offer, Over the Edge, Slam Deck. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
 
-**Order note.** The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md#new-game-ideas-ranked-by-what-they-add) ranked Edge Slide (2) above Party Bowling (4), and the 30 November roadmap proposed Edge Slide first because pucks are a smaller physics problem. The owner has now chosen bowling first. This brief keeps the first version deliberately small (two stops, a flat 2D pin simulation) so it can also teach what Edge Slide would need later.
+**Order note.** The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md#new-game-ideas-ranked-by-what-they-add) ranked Edge Slide (2) above Party Bowling (4), and the 30 November roadmap proposed Edge Slide first because pucks are a smaller physics problem. The owner has now chosen bowling first. The owner's update asks for a full 3D alley and two extra modes, so this is now a **Large** build; it can still teach what Edge Slide would need later.
 
 **Name.** "Strike Night" is a working title. A name-clearance check (trade marks, app stores, existing games) is needed before any public release. Alternatives: **Pin Party**, **Ten Down**, **Lucky Lane**.
 
 ## One-line pitch
 
-Stop a swinging arrow for direction, stop a pulsing meter for power, and watch your ball crash into the pins on the big screen.
+Your ball starts somewhere different every time: stop the swinging arrow to aim from there, stop the sliding power bar in the perfect zone, and watch it crash into the pins in a 3D alley on the big screen. Then try Pin Storm, where everyone's ball rolls into a hundred pins at once.
 
 ## Why it is distinct (uniqueness gate)
 
@@ -25,12 +25,47 @@ Stop a swinging arrow for direction, stop a pulsing meter for power, and watch y
 | Original look and terms | Original lane, pins, ball and scorecard art; the game's own terms ("Strike Night", "lane", "frame"). Bowling itself is a public sport; no venue chain, league or TV branding. |
 | Content upkeep | None: no question bank. Upkeep is physics tuning and accessibility. |
 
+## Owner update (13 December 2026)
+
+The owner asked for these changes after reading the first brief. They replace the earlier "two simple stops on a flat lane" plan where they differ.
+
+### 1. A moving start spot every ball
+- Each ball starts from a **different spot along the foul line**: far left, left, centre, right or far right, plus small in-between positions. The phone's lane picture shows the ball at that spot and the TV camera starts behind it, so the player has to aim from wherever it lands.
+- **Fair for everyone:** the spot sequence comes from the match seed, and in each frame **every player gets the same spot for the same ball** (ball 1 of frame 3 starts in the same place for all). Nobody is luckier than anyone else.
+- The **Stop button stays in the same place** on the phone (bottom third, thumb reach). Moving the button itself would mostly test whether people can find it, and would be hard for some players; that is an owner decision below if they want it anyway.
+- Pick (no timing) players still get the moving spot: their seven aim arrows are drawn from where the ball sits.
+
+### 2. A sliding power bar with a perfect zone
+- After aiming, a **horizontal power bar** slides back and forth. Part of it is marked as the **perfect zone**. Stop inside it for the ideal speed and a "Perfect!" call.
+- Too soft and the ball is slow and drifts off line on the way down; too hard and it skids and loses pin action. How far you are from the zone decides how much, smoothly and deterministically (no dice).
+- The zone **moves a little each ball** (from the same match seed, the same for everyone in that frame), and is narrower at **Pro** and wider at Standard. Steady keeps the zone wide and the bar at half speed; Pick offers Gentle, Firm and **Perfect** buttons.
+- The phone still measures the stop from its own clock and sends only numbers, so a slow connection cannot change a throw.
+
+### 3. A proper 3D bowling alley on the TV
+- The TV shows a **full 3D alley**: polished wooden lanes with arrows and boards, gutters, glowing pin deck, a ball return, seating, an overhead scoreboard screen and moody alley lighting, all original art built in three.js (pins from a lathe, balls as spheres). Neighbouring lanes are visible but empty in normal play and full in Pin Storm.
+- Camera: behind the ball for the throw, follows it down the lane, then cuts to a close pin-deck view for the crash and a slow replay of a strike.
+- **Authority does not change:** the server runs the pin simulation once and every screen plays the same stored result. Realistic 3D pin tumbling is animated from the server's result (each pin's path, fall direction and resting place), so every TV shows the same crash; the simulation itself stays a fixed-step deterministic model so results never differ between browsers.
+- Reduced motion or no WebGL keeps the flat top-down lane with the same result.
+
+### 4. Pin Storm (wacky mode)
+- A giant rack of **about 100 pins** on one extra-wide lane. **Everyone throws at the same time:** all phones aim and set power together within a 15-second window (bots too), then all the balls roll together in one shared simulation on the TV.
+- Inputs are locked before anything rolls, and nobody sees anyone else's aim first, so throwing at the same time stays fair. Each player's ball has their colour and a trail, and start spots are spread evenly across the lane, rotating each throw.
+- **Who gets the pin:** a pin belongs to the ball that started its fall, including chain reactions it set off. If two balls hit the same pin in the same simulation step, it is shared.
+- **Two ways to win** (host chooses): **Most pins** over 3 throws (the rack resets each throw), or **Race to 100**, where the first player whose total reaches 100 pins wins (ties shared).
+- 2–8 players. The TV shows a big live counter per player as pins fall.
+
+### 5. Teams
+- 2–4 teams, picked automatically and fairly, or by the host. Works for normal bowling and Pin Storm.
+- **Normal bowling:** team members take turns bowling a whole frame each (the "Baker" format used in real leagues), and the team shares one scorecard. Uneven teams stay fair because every team bowls the same number of frames; members of a smaller team simply bowl more often.
+- **Pin Storm:** everyone still throws at once, and pins count for your team.
+- The TV shows team colours on the scorecard and on each ball.
+
 ## Players and length
 
 - **1–8 players, individual.** A solo human can play with computer players (see Bots). Suggested human minimum for a scored game: 2, or 1 human plus at least 1 bot.
 - **Default match: 5 frames** (about 8 minutes for 4 players, 15 minutes for 8, at roughly 15 seconds per ball including the replay).
 - Host options: **Quick (3 frames)**, **Party (5 frames, default)**, **Full (10 frames)**.
-- Bigger groups (9+): an optional **Teams** setting (2–4 teams, members take turns bowling a frame each, one team scorecard). Owner decision below.
+- **Modes:** Classic (frames, default), **Pin Storm** (about 100 pins, everyone throws at once) and **Teams** (Classic or Pin Storm in 2–4 teams). Teams also lifts the cap to 16 players.
 
 ## TV screen
 
@@ -46,8 +81,8 @@ Stop a swinging arrow for direction, stop a pulsing meter for power, and watch y
 One current action at a time:
 
 1. **Waiting:** "Sam is bowling. You're next" (or "3rd"), the scorecard row for this player, and nothing to press.
-2. **Your turn, direction:** a large arrow swings left and right across a small lane picture. One big **Stop** button fills the bottom third of the screen (thumb reach at 320px portrait; on the right in landscape).
-3. **Your turn, power:** a vertical meter rises and falls. Same **Stop** button.
+2. **Your turn, direction:** the lane picture shows where your ball starts this time, and a large arrow swings left and right from that spot. One big **Stop** button fills the bottom third of the screen (thumb reach at 320px portrait; on the right in landscape).
+3. **Your turn, power:** a horizontal power bar slides back and forth with the perfect zone marked. Same **Stop** button.
 4. **Rolling:** "Watch the TV" with the pin result once known.
 
 No back/next paging and no second screen of options. A small "Practice swing" link appears only before a player's first ball of the match.
@@ -60,7 +95,7 @@ No back/next paging and no second screen of options. A small "Practice swing" li
 4. The last frame follows standard tenth-frame rules: a strike earns two more balls, a spare one more ball, with pins reset as needed.
 5. **Timing input:** the phone runs both meters locally. The direction arrow and power meter follow fixed published curves (a triangle wave, so the value is a pure function of time since the meter started). When the player presses Stop, the phone computes the value from its own monotonic clock at the moment of the press, not from the last rendered frame, so a slow phone or dropped frames do not change the value. The phone then sends `{throwId, aim, power, assist}` with `aim` in [-1, 1] and `power` in [0, 1], rounded to 0.001.
 6. The server validates: this player is the active bowler, `throwId` is the one it issued, it has not been used, and both values are finite and in range. It then runs the simulation **once**, stores the outcome and publishes it. A retried request with the same `throwId` returns the stored result and never throws a second ball.
-7. Physics is a deterministic top-down 2D simulation: one ball and ten pins as circles on the lane plane, side gutters, a fixed step (for example 240 steps per second) counted in integer ticks, a hard cap of 8 simulated seconds and a documented "settled" speed threshold. A pin counts as down once it is knocked beyond a small displacement or tilt threshold; a toppled pin keeps sliding and can take others with it. A ball whose centre leaves the lane is in the gutter and touches no pins.
+7. Physics is a deterministic fixed-step simulation (the 3D alley animates its stored result; see Owner update): one ball and ten pins as circles on the lane plane, side gutters, a fixed step (for example 240 steps per second) counted in integer ticks, a hard cap of 8 simulated seconds and a documented "settled" speed threshold. A pin counts as down once it is knocked beyond a small displacement or tilt threshold; a toppled pin keeps sliding and can take others with it. A ball whose centre leaves the lane is in the gutter and touches no pins.
 8. **No hidden randomness.** The same `aim` and `power` against the same standing pins always give the same result. Pin action comes from collisions, not dice. (Owner decision below if they want a tiny seeded wobble.)
 9. Between balls the server records only the standing pins' positions; that is all the next ball needs.
 
@@ -103,7 +138,8 @@ There is little private data. The server never logs throw values with player nam
 ## Accessibility
 
 - Every player chooses their own control style on their phone before their first ball (and can change it between frames):
-  - **Standard:** both meters at normal speed.
+  - **Standard:** both meters at normal speed, normal perfect zone.
+  - **Pro:** faster bar and a narrower perfect zone, for people who want it harder (shown with a small badge).
   - **Steady:** meters move at half speed and each Stop has a 150 ms grace (the value used is the meter's position at the press, but the arrow visibly pauses so the player sees what they chose).
   - **Pick (no timing):** choose direction from seven marked arrows and power from three buttons (Gentle, Firm, Fast). These map to exact fixed values, so there is no timing at all.
 - A phone reporting `prefers-reduced-motion` suggests Pick or Steady on first use; the player can decline.
@@ -132,13 +168,16 @@ There is little private data. The server never logs throw values with player nam
 2. **Scoring:** proper strike/spare scoring by default, with an optional "Pins only" mode? Or Pins only for everyone?
 3. **Realism:** straight balls only (no curve/spin) in the first version. Add curve later only if players ask?
 4. **Randomness:** none (same input, same result), or a tiny seeded wobble so identical taps can differ?
-5. **Assist and ranking:** should Steady and Pick scores rank alongside Standard (recommended, with an icon), or be shown separately?
-6. **Idle players:** keep "no automatic throw", or allow the host to "bowl a gentle centre ball for them" after 60 seconds?
-7. **Big groups:** cap at 8 individuals and offer Teams for 9+? Or simply cap at 8?
-8. **Waiting players:** add an optional, unscored "Call it" (predict Strike/Spare/Open) for people waiting, or keep phones quiet?
-9. **Name:** keep "Strike Night", or prefer Pin Party, Ten Down or Lucky Lane (subject to clearance)?
-10. **Order:** confirm bowling before Edge Slide, noting the audit preferred Edge Slide as the smaller first physics game.
-
+5. **Assist and ranking:** should Steady and Pick scores rank alongside Standard and Pro (recommended, with an icon), or be shown separately?
+6. **Idle players:** keep "no automatic throw", or allow the host to "bowl a gentle centre ball for them" after 60 seconds? (In Pin Storm, a player who doesn't throw in the window simply sits that throw out.)
+7. **Waiting players:** add an optional, unscored "Call it" (predict Strike/Spare/Open) for people waiting, or keep phones quiet?
+8. **Name:** keep "Strike Night", or prefer Pin Party, Ten Down or Lucky Lane (subject to clearance)? Pin Storm also needs its own name check.
+9. **Order:** confirm bowling before Edge Slide, noting the audit preferred Edge Slide as the smaller first physics game.
+10. **Moving start spot:** move the ball's start spot on the lane (recommended), or also move the Stop button around the phone screen?
+11. **Perfect zone:** should the zone move each ball (recommended) or stay put? Is a Pro setting wanted?
+12. **Pin Storm:** about 100 pins and 3 throws for Most pins; Race to 100 as the other option. Right numbers? Which is the default?
+13. **Teams:** Baker format (members take turns bowling whole frames) for Classic? Up to 16 players in Teams?
+14. **Build in stages?** Recommended: Classic with the 3D alley first, then Pin Storm and Teams as a second release, so the physics is proven on ten pins before a hundred.
 ## Tests to write when built
 
 - Scorecard engine: gutter game, all spares, perfect game (150 in 5 frames, 300 in 10), strike then spare, consecutive strikes, final-frame bonus balls, pending-bonus display, and the 3/5/10 frame variants. Cross-check against worked examples from the cited rulebook.
@@ -148,8 +187,12 @@ There is little private data. The server never logs throw values with player nam
 - Recovery: refresh mid-turn; Bowl later then return; Finish without them excludes them from placings and stars; sealed handover in the middle of a replay resumes the replay timer; `TRANSIENT` contains the new timers.
 - Privacy: public state never carries keys; another phone never receives a bowler's stop values before the result.
 - Bots: labelled, never in the Game Night ledger, values pass the same validation, one-human-plus-bots marked practice.
+- Moving spot and perfect zone: the seeded sequence gives every player the same spot and zone for the same ball; the zone and spot are applied on the server, not trusted from the phone.
+- Pin Storm: all throws are locked before the roll; a late throw after the window is refused; pin credit follows the ball that started each fall, including chains; same-step hits are shared; Most pins and Race to 100 totals and ties; up to 8 simultaneous balls settle within the cap.
+- Teams: Baker rotation gives every team the same number of frames with uneven sizes; team totals; Pin Storm team pooling.
+- 3D: every TV ends on the server's pin result; replay matches stored pin resting places; the flat fallback shows the same result.
 - Browser: 320px portrait, short landscape, TV 1280×720 with D-pad only, reduced motion and no-WebGL fallback.
 
 ## Rough build size and order
 
-**Medium to Large** (the scorecard is small; the pin simulation, tuning and replay are most of the work). **Build position 1 of 4**, after the physical test night.
+**Large** after the owner update (the 3D alley, pin simulation and Pin Storm's many-ball simulation are most of the work). Recommended in two stages: **Classic in the 3D alley**, then **Pin Storm and Teams**. **Build position 1 of 4**, after the physical test night.

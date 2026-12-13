@@ -1,0 +1,162 @@
+// Over the Edge across a server handover (13 December 2026): real servers, the sealed copy the TV holds, and a
+// replacement server. Mid-question the answer timer runs on; mid-drop the replay hold re-arms, the receipt still
+// refuses a second drop, and the TV can still replay the stored drop. The key belongs to this test only.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {get} from 'node:http';
+import {setTimeout as pause} from 'node:timers/promises';
+import test from 'node:test';
+import {openKept, sealingKey} from '../room-handover.js';
+
+const secret = 'test-over-the-edge-handover-2026';
+const fixtureKey = sealingKey(secret);
+
+async function until(check, message, timeout = 10000) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const value = await check();
+    if (value) return value;
+    if (Date.now() >= end) assert.fail(message);
+    await pause(50);
+  }
+}
+
+async function startServer(t, env = {}) {
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: new URL('..', import.meta.url).pathname,
+    env: {...process.env, PORT: '0', PUBLIC_URL: '', ROOM_SEAL_KEY: secret, ...env},
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  let stopped;
+  const stop = () => stopped ??= (async () => {
+    if (child.exitCode !== null) return;
+    const exited = once(child, 'exit');
+    child.kill('SIGTERM');
+    await exited;
+  })();
+  t.after(stop);
+  const [output] = await Promise.race([
+    once(child.stdout, 'data'),
+    once(child, 'exit').then(([code]) => assert.fail('Server exited before listening: ' + code)),
+  ]);
+  child.stdout.resume();
+  const origin = String(output).match(/http:\/\/localhost:\d+/)[0];
+  const call = async (path, key, body) => {
+    const response = await fetch(origin + '/api/rooms' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {'content-type': 'application/json', ...(key ? {'x-game-key': key} : {})},
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return {status: response.status, body: response.status === 204 ? undefined : await response.json()};
+  };
+  const api = async (path, key, body, expected = body === undefined ? 200 : 204) => {
+    const {status, body: result} = await call(path, key, body);
+    assert.equal(status, expected, path + ': ' + (result?.error ?? status));
+    return result;
+  };
+  return {origin, api, call, stop};
+}
+
+function openLive(t, server, code, key) {
+  const request = get(server.origin + '/api/rooms/' + code + '/live', {headers: {'x-game-key': key}});
+  request.on('response', response => response.resume());
+  request.on('error', () => {});
+  t.after(() => request.destroy());
+}
+
+async function edgeRoom(t, server, players, settings = {}) {
+  const {code, host} = await server.api('', undefined, {mode: 'edge', category: 'mixed', count: 6, seconds: 0, ...settings}, 201);
+  const path = '/' + code;
+  const keys = [];
+  for (let i = 0; i < players; i++) keys.push((await server.api(path + '/join', undefined, {name: 'Seat ' + i}, 201)).key);
+  openLive(t, server, code, host);
+  const state = (key = host, on = server) => on.api(path, key);
+  const advance = async (on = server) => {
+    const {game, phase, index, lobbyVersion} = await on.api(path, host);
+    return on.api(path + '/advance', host, {game, phase, index, lobbyVersion});
+  };
+  await advance();
+  return {code, host, path, keys, state, advance};
+}
+
+const keep = (server, room) => server.api(room.path + '/keep', room.host);
+const decode = copy => openKept(fixtureKey, copy.room, copy.faces).room;
+
+test('mid-question handover: answers kept, the key still hidden, and the answer timer runs on by itself', async t => {
+  const first = await startServer(t);
+  const room = await edgeRoom(t, first, 3, {phaseTimers: {answer: 15}});
+  const asked = await room.state();
+  assert.equal(asked.phase, 'edge-question');
+  assert.ok(asked.ends > Date.now());
+  await first.api(room.path + '/party', room.keys[0], {game: asked.game, index: asked.index, action: 'answer', option: 1});
+  const copy = await keep(first, room);
+  const held = decode(copy);
+  assert.equal(held.party.answers.get(room.keys[0]), 1, 'the kept copy carries the answer');
+  assert.equal(typeof held.party.seed, 'string', 'the seed travels only inside the sealed copy');
+  await first.stop();
+
+  const second = await startServer(t);
+  await second.api('/restore', room.host, {room: copy.room, faces: copy.faces}, 201);
+  const restored = await room.state(room.host, second);
+  assert.equal(restored.phase, 'edge-question');
+  assert.equal(restored.party.question.prompt, asked.party.question.prompt);
+  assert.equal(restored.party.correct, undefined);
+  assert.doesNotMatch(JSON.stringify(restored), /"correct"|seed/);
+  assert.ok(restored.ends > Date.now(), 'the clock moved on by the time the room was away');
+  const mine = await room.state(room.keys[0], second);
+  assert.equal(mine.party.selected, 1);
+  assert.equal(mine.party.canAnswer, false);
+  assert.equal((await room.state(room.keys[1], second)).party.canAnswer, true);
+  // Nobody else answers: the re-armed answer timer closes the question on its own.
+  const revealed = await until(async () => {
+    const now = await room.state(room.host, second);
+    return now.phase === 'edge-reveal' ? now : undefined;
+  }, 'the answer timer did not close the question after the handover', 25000);
+  assert.equal(typeof revealed.party.correct, 'number');
+});
+
+test('mid-drop handover: the replay can still be drawn, the receipt still refuses a second drop, and the hold re-arms', async t => {
+  const env = {EDGE_REPLAY_SCALE: '0.6'};
+  const first = await startServer(t, env);
+  const room = await edgeRoom(t, first, 4);
+  const asked = await room.state();
+  // Four players, four different answers: exactly one is right and earns the drop.
+  for (const [option, key] of room.keys.entries()) {
+    await first.api(room.path + '/party', key, {game: asked.game, index: asked.index, action: 'answer', option});
+  }
+  const revealed = await room.state();
+  assert.equal(revealed.phase, 'edge-reveal');
+  assert.equal(revealed.party.order.length, 1);
+  await room.advance();
+  const dropping = await room.state();
+  assert.equal(dropping.phase, 'edge-drop');
+  const dropperKey = (await Promise.all(room.keys.map(async key => [key, (await room.state(key)).party.yourDrop]))).find(([, yours]) => yours)[0];
+  const action = {game: dropping.game, index: dropping.index, action: 'drop', chute: 3, drop: dropping.party.drop, dropId: 'handover-drop-0001'};
+  await first.api(room.path + '/party', dropperKey, action);
+  const watching = await room.state();
+  assert.equal(watching.phase, 'edge-watch');
+  const copy = await keep(first, room);
+  await first.stop();
+
+  const second = await startServer(t, env);
+  await second.api('/restore', room.host, {room: copy.room, faces: copy.faces}, 201);
+  const restored = await room.state(room.host, second);
+  const scores = restored.party.scores.map(row => row.points);
+  // The hold is shifted by the time the room was away, so the replay is still on.
+  assert.equal(restored.phase, 'edge-watch');
+  assert.deepEqual(restored.party.replay.before, watching.party.replay.before, 'the TV can replay the stored drop');
+  assert.deepEqual(restored.party.replay.landing, watching.party.replay.landing);
+  assert.ok(restored.party.replay.endsIn > 0);
+  // The phone retries the same drop after the handover: accepted as already done, never dropped twice.
+  await second.api(room.path + '/party', dropperKey, action);
+  const again = await room.state(room.host, second);
+  assert.deepEqual(again.party.scores.map(row => row.points), scores);
+  assert.equal(again.party.drop, watching.party.drop, 'the drop count did not move');
+  // The replay hold runs on the new server and moves the game on by itself.
+  const moved = await until(async () => {
+    const now = await room.state(room.host, second);
+    return now.phase !== 'edge-watch' ? now : undefined;
+  }, 'the replay hold was not re-armed after the handover', 15000);
+  assert.ok(['edge-question', 'edge-drop', 'finished'].includes(moved.phase), moved.phase);
+});

@@ -63,6 +63,7 @@ export const shelfSteps = {
   gridgambit: ['Choose a topic and a level on your turn.', 'Answer on your phone for 100–600 points.', 'Most points after 36 squares wins.'],
   rare: ['Give one correct answer privately.', 'Rarity uses the UK panel or this room.', 'Rarer correct answers score more points.'],
   catchup: ['Two sides, sixty seconds each.', 'One side sets a target of right answers.', 'The other side tries to catch it.'],
+  edge: ['Answer right to win counters.', 'Drop them down a chute.', 'Whatever falls off the front is yours.'],
   shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Guess the square on your phone.'],
   dontlook: ['One player turns their back to the TV.', 'Their team describes the word on screen.', 'Tap Correct or Pass on your phones.'],
   sketch: ['The artist draws a secret prompt.', 'Everyone else guesses on their phone.', 'Quick guesses score the most.'],

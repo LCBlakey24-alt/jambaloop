@@ -15,7 +15,7 @@ export const inQuestionBand = (level, value = 'mixed') => {
   const [min,max] = questionBand(value);
   return Number.isInteger(level) && level >= min && level <= max;
 };
-export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','soclose','wayoff','potato','catchup','spotlight','rare']);
+export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','soclose','wayoff','potato','catchup','spotlight','rare','edge']);
 export const bandLabel = value => questionDifficulties.find(([id]) => id === value)?.[1] ?? questionDifficulties[0][1];
 export const timeLabel = seconds => seconds ? `${seconds} seconds` : 'No timer';
 const field = (id, label, phases, seconds = 0, optional = true) => Object.freeze({id,label,phases:Object.freeze(phases),seconds,optional});
@@ -28,6 +28,7 @@ export const phaseTimerFields = Object.freeze({
   topanswers:[field('poll','Favourite-choice timer',['top-poll']),field('guess','Prediction timer',['top-guess'])],
   rare:[field('write','Answer timer',['rare-write'])],
   moreless:[field('answer','Answer timer',['moreless-vote'])],
+  edge:[field('answer','Answer timer',['edge-question'])],
   spotlight:[field('advice','Expert advice timer',['spotlight-expert']),field('answer','Contestant answer timer',['spotlight-answer'])],
   brain:[field('answer','Puzzle answer timer',['brain-question'])],
   shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],

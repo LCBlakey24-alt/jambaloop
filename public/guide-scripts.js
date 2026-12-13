@@ -317,6 +317,18 @@ export const gameGuides = {
     ['max', '[warmly] Set a target nobody beats, or beat the one you were set, and you win the round. Level is not enough.', 'win'],
     ['poppy', '[excited] Sixty seconds on the clock. Go!', 'go'],
   ],
+  edge: [
+    ['poppy', '[excited] This is Over the Edge. Answer questions, win counters, and push them off a moving shelf.', 'title'],
+    ['max', '[conversational] Everyone answers the same question on their phone, all at once. Speed does not matter.', 'answer'],
+    ['poppy', '[cheerfully] A right answer wins you a counter. A hard question wins you two.', 'scores', ['RIGHT +1', 'HARD +2', 'WRONG 0']],
+    ['max', '[playfully] Then you take turns to drop. Pick one of four chutes on your phone, and your counter slides onto the shelf.', 'chutes'],
+    ['poppy', '[conversational] The brass shelf slides in and out and shoves the counters forward. Whatever falls off the front during your drop is yours.', 'shelf'],
+    ['max', '[mock serious] Even the ones somebody else nudged to the brink. Counters that slip into the side gutters score nobody.', 'shelf'],
+    ['poppy', '[excited] Somewhere on the tray sits the gold Lighthouse token. Tip it over the edge for fifteen points.', 'lighthouse'],
+    ['max', '[conversational] The first dropper changes every round, so nobody always goes first.', 'scores', ['FIRST', 'NEXT', 'LAST']],
+    ['poppy', '[warmly] The most points after the last drop wins.', 'win'],
+    ['max', '[excited] Mind the edge. Good luck!', 'go'],
+  ],
   shade: [
     ["poppy", "[excited] This is Shade. Hundreds of colours, and you have to find exactly one.", "title"],
     ["max", "[conversational] Up on the TV is a giant board of colours. Every square has a letter and a number.", "palette"],

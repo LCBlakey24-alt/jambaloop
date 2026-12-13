@@ -366,6 +366,24 @@ const scenes = {
     circle(200, 120, 46, c.bg[1], { stroke: c.accent, 'stroke-width': 6 }), path('M200 120V92M200 120l18 14', { fill: 'none', stroke: c.ink, 'stroke-width': 6, 'stroke-linecap': 'round' }),
     rect(190, 62, 20, 14, c.accent, { rx: 3 }),
   ],
+  edge: c => [
+    `<defs>${linear('dusk', [[0, c.bg[0]], [1, c.bg[1]]])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#dusk)'),
+    // The harbour lighthouse on its headland, its beam sweeping across the sky.
+    poly([[318, 92], [400, 70], [400, 128]], c.accent, { opacity: .18 }),
+    path('M262 168q40-14 90 0v14H262z', { fill: c.surface }),
+    poly([[296, 168], [302, 96], [318, 96], [324, 168]], c.ink), rect(299, 124, 22, 12, c.accent2), rect(296, 82, 28, 14, c.accent, { rx: 3 }),
+    // The cabinet: two brass tiers, enamel counters, one tipping over the lit front edge.
+    rect(40, 200, 320, 150, c.surface, { rx: 14, stroke: c.accent, 'stroke-width': 4 }),
+    rect(62, 214, 176, 34, c.accent, { rx: 4, opacity: .9 }),
+    rect(62, 300, 276, 10, c.accent, { opacity: .85 }),
+    ...[['#e8574a', 92], ['#3fb8a7', 134], ['#6f8cf0', 176]].map(([fill, x]) => `<ellipse cx="${x}" cy="210" rx="17" ry="7" fill="${fill}"/>`),
+    ...[['#f2b33d', 102], ['#e8574a', 148], ['#3fb8a7', 194], ['#6f8cf0', 240], ['#f4ead2', 286]].map(([fill, x]) => `<ellipse cx="${x}" cy="290" rx="18" ry="8" fill="${fill}"/>`),
+    `<ellipse cx="226" cy="268" rx="21" ry="9" fill="${c.accent}" stroke="${c.ink}" stroke-width="2"/>`,
+    `<ellipse cx="322" cy="330" rx="18" ry="8" fill="#3fb8a7" transform="rotate(40 322 330)"/>`,
+    path('M252 231h40m-14-12 14 12-14 12', { fill: 'none', stroke: c.ink, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    ...[[54, 54, 8], [140, 40, 6], [210, 70, 5], [40, 370, 7], [366, 372, 6]].map(([x, y, s]) => sparkle(x, y, s, c.accent, .75)),
+  ],
   sketch: c => [
     rect(0, 0, 400, 400, c.bg[0]),
     ...range(14).map(i => line(0, 40 + i * 28, 400, 40 + i * 28, c.accent2, 1.5, { opacity: .2 })),
@@ -432,6 +450,7 @@ const inkDetails = {
   bloodmoon: 'M240 82a52 52 0 0 1 35-27 M255 102q5-6 11-4 M26 339v-11h15m88 12v-11h14 M12 366q52-18 98-3t72 4',
   wayoff: 'M18 142a148 148 0 0 1 66-61 M267 299a144 144 0 0 1-44 34 M320 106l9-16m-2 18 9-16',
   catchup: 'M200 80v6m21 0-3 5m13 8-5 3m10 18h-6m-63 0h-6m13-19-5-3m19-12-3-5 M38 35h44m236 0h44 M20 363q105-43 201-35',
+  edge: 'M20 186q40-10 70 0t70 0 M300 60v-9m-22 15-6-6m50 6 6-6 M74 362h80m40 0h30 M352 248l12 12m-12 4 12 12',
   shade: 'M36 60V49h52m224 0h50v11 M39 322v12h49m226 0h48v-12 M202 181h9m14 0h7 M245 193v9m0 10v8',
   dontlook: 'M73 105V92q0-8 9-8h88 M79 111l19-19m-7 25 23-23 M305 220h4m5 0h4m5 0h4 M148 270h28',
   sketch: 'M34 60l16-9m-17 15 12-7 M69 360l10-9m-9 15 10-8 M357 329l15-5m-12 11 13-4 M226 76q13-8 25 1t21-1',

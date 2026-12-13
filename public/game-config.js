@@ -67,6 +67,7 @@ export const modes = [
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
   ['strike', 'Strike Night', 'Stop the swinging arrow, stop the power bar in the perfect zone, and watch your ball crash into the pins on the TV.', 'circle-dot', '#ff7a45'],
   ['offer', 'The Offer', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
+  ['edge', 'Over the Edge', 'Answer to earn counters, pick a chute and let the moving shelf shove counters over the edge for you.', 'coins', '#e9b64f'],
 ];
 
 export const defaultTheme = 'club';
@@ -143,6 +144,8 @@ export function questionCounts(mode, format, category) {
   if (cardTableModes.includes(mode)) return [1];
   if (mode === 'bank' || mode === 'strike' || mode === 'offer' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
+  // Over the Edge: Short, Standard and Long games (owner approval, 13 December 2026).
+  if (mode === 'edge') return [6, 10, 15];
   if (mode === 'wayoff') return [5];
   if (mode === 'gridgambit') return [36];
   if (mode === 'brain') return [5, 7, 10];
@@ -180,7 +183,7 @@ export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
 export const cardTableModes = Object.freeze(['relicriot', 'colourcircuit']);
-export const partyModes = [...cardTableModes,'bank','strike','offer','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = [...cardTableModes,'bank','strike','offer','edge','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
@@ -191,6 +194,7 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
   : mode === 'shade' ? 3
   : mode === 'dontlook' ? 2
   : mode === 'tracks' ? 3 : ['potato', 'showdown'].includes(mode) ? 2 : 1;
+// Over the Edge is 1–12 individual players: solo is a score chase on the same tray.
 // One shared rule for how many players a game supports. `playStyle` matters
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.
@@ -199,7 +203,7 @@ export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'b
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
   mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'strike' ? 8
-  : ['bank','offer','debate','quizrace','gridgambit'].includes(mode) ? 12
+  : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16
   : mode === 'catchup' ? 30

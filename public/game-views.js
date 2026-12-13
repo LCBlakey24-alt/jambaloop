@@ -175,6 +175,7 @@ function partySummary(state) {
     case 'sketch': return `${rounds} · one artist draws, everyone else guesses`;
     case 'bloodmoon': return 'Secret roles · vampires bite by night, the village votes by day';
     case 'catchup': return phaseSeconds(state,'turn',60)?'One side sets a target against the clock, the other chases it, then they swap':'Untimed legs · host or captain ends each leg · sides swap';
+    case 'edge': return `${counted(state.total, 'question')} · right answers win counters · take turns to drop them`;
     case 'shade': return 'One clue-giver a round, up to 8 rounds · three one-word clues a round';
     case 'dontlook': return 'Three rounds: speaking only, actions only, then anything goes';
     default: return rounds;
@@ -191,6 +192,7 @@ function groupingLine(state) {
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';
   if (state.mode === 'catchup') return 'Two sides · players split automatically';
+  if (state.mode === 'edge') return 'Everyone answers · droppers take turns, starting one seat later each round';
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 

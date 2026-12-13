@@ -5,7 +5,7 @@ import { bloodmoonCalls, boardCalls, catchupCalls, closeCalls, hosts, knockoutRe
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { finaleModes, gameSfx, gameSfxFor, momentFor } from '../public/moment-calls.js';
 import { modes } from '../public/game-config.js';
-import { musicFor, themedShowIds, titleStingFor, awaitingRecording } from '../public/game-media.js';
+import { awaitingRecording, musicFor, themedShowIds, titleStingFor } from '../public/game-media.js';
 
 const ledger = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url)));
 const source = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');

@@ -71,6 +71,8 @@ export const identities = {
     bg: ['#fdfcf7', '#ebe6d8'], surface: '#ffffff', surface2: '#f4f0e6', ink: '#1d2433', muted: '#545c6e', accent: '#1f5fd0', accent2: '#e0294c', radius: '16px' },
   quizrace:   { title: 'Neon Grand Prix', display: 'Show Race', weight: 700, question: 'body', upper: true, scheme: 'dark',
     bg: ['#1a0838', '#05010f'], surface: '#100524', surface2: '#1d0b3d', ink: '#ffffff', muted: '#cbbcff', accent: '#ff2bd6', accent2: '#1df2e0', radius: '4px' },
+  edge:       { title: 'The Harbour Arcade', display: 'Show Edge', weight: 400, question: 'body', upper: false, scheme: 'dark',
+    bg: ['#17405f', '#071a29'], surface: '#0e2a3e', surface2: '#163a52', ink: '#fff6e3', muted: '#cfe0ea', accent: '#f2b84b', accent2: '#ff8a6a', radius: '14px' },
   soclose:    { title: 'Measuring Studio', display: 'Show SoClose', weight: 600, question: 'body', upper: false, scheme: 'dark',
     bg: ['#0f5457', '#052a2d'], surface: '#073a3d', surface2: '#0d4b4f', ink: '#f6f4e6', muted: '#bfd8d5', accent: '#ffbf68', accent2: '#7fe3d6', radius: '6px' },
 };

@@ -4,7 +4,9 @@
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, art or audio exists. Building happens one game at a time after the physical test night; this is **build position 3 of 4** (after Strike Night and The Offer).
+**Update, 13 December 2026: approved by the owner for build and built on the branch `claude/over-the-edge`** with this brief's recommended defaults. Not merged, not deployed and not playtested with a real group. What was built, the decisions taken and the known gaps are in [the build record](OVER_THE_EDGE_BUILD_2026-12-13.md). No voice, film, theme or sting has been recorded.
+
+*Original status (kept for history):* Brief for owner approval. Not approved for build. Not built. Building happens one game at a time after the physical test night; this is **build position 3 of 4** (after Strike Night and The Offer).
 
 **Genre, not show.** The owner asked for "Tipping Point". This brief borrows only the general coin-pusher mechanic (drop counters, a moving shelf pushes them, counters over the front edge score), which predates that show and is common in seaside arcades. It uses **none** of the show's name, logo, catchphrases, tall glass cabinet, pegboard drop field, studio set, colour scheme or prize naming.
 

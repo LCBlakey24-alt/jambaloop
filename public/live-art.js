@@ -5,6 +5,7 @@ const families = {
   bank: ['bank'],
   strike: ['strike'],
   offer: ['offer'],
+  edge: ['edge'],
   trivia: ['classic', 'wheel', 'board', 'dice', 'knockout', 'gridgambit'],
   party: ['punchline', 'cards', 'tracks', 'bluff', 'samepage', 'debate'],
   action: ['quizrace', 'showdown', 'catchup', 'sketch', 'potato'],

@@ -55,6 +55,8 @@ const marks = Object.freeze({
   wayoff: '<circle cx="48" cy="56" r="34"/><circle cx="48" cy="56" r="21"/><circle cx="48" cy="56" r="8" fill="currentColor"/><path d="M96 14l14 6-10 6zM100 20 84 34"/><path d="M88 82l8 8m0-8-8 8" stroke-width="3"/>',
   // A runner's flag ahead of a chasing arrow, under a stopwatch.
   catchup: '<circle cx="60" cy="34" r="22"/><path d="M60 12V6M52 6h16M60 34V20M60 34l10 8"/><path d="M10 84h70M68 74l12 10-12 10" stroke-width="5"/><path d="M96 96V70l14 6-14 6"/>',
+  // A pusher shelf over a row of counters, one tipping off the front edge, and the Lighthouse beam.
+  edge: '<path d="M10 70h88v10H10z"/><path d="M14 52h50v12H14z" fill="currentColor" fill-opacity=".2"/><path d="M70 58h12m-5-5 5 5-5 5"/><ellipse cx="30" cy="46" rx="9" ry="4"/><ellipse cx="50" cy="46" rx="9" ry="4"/><ellipse cx="74" cy="66" rx="9" ry="4" fill="currentColor"/><ellipse cx="104" cy="86" rx="8" ry="3.6" transform="rotate(40 104 86)"/><path d="M98 76l4 4"/><path d="M38 12h8l3 22H35z"/><path d="M49 16l24-6v14z" fill="currentColor" fill-opacity=".35"/>',
   // A board of colour swatches with one picked out.
   shade: '<rect x="14" y="22" width="92" height="76" rx="8"/><path d="M37 22v76M60 22v76M83 22v76M14 47h92M14 72h92"/><rect x="60" y="47" width="23" height="25" fill="currentColor"/>',
   // A closed eye above a speech bubble: do not look, just listen.

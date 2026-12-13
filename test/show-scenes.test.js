@@ -5,7 +5,7 @@ import { modes } from '../public/game-config.js';
 import { identityVariables } from '../public/game-identities.js';
 import { sceneModes, sceneSvg } from '../public/show-scenes.js';
 import { launcherTile, launcherPreview } from '../public/home-launcher.js';
-import { recordedShowIds, titleStingFor, awaitingRecording } from '../public/game-media.js';
+import { awaitingRecording, recordedShowIds, titleStingFor } from '../public/game-media.js';
 
 const ids = modes.map(([id]) => id);
 

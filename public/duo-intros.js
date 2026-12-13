@@ -205,6 +205,12 @@ export const duoIntros = {
     ['max', '[playfully] Then the other side gets sixty seconds to beat that number.'],
     ['poppy', '[laughs] And a wrong answer freezes your whole side. So no wild guessing, Max.'],
   ],
+  edge: [
+    ['max', '[excited] Welcome to Over the Edge!'],
+    ['poppy', '[cheerfully] Answer a question right and you win a counter. Then drop it down a chute onto a moving shelf.'],
+    ['max', '[playfully] The shelf shoves everything forward, and whatever falls off the front during your drop is yours.'],
+    ['poppy', '[laughs] And look out for the gold Lighthouse token. Fifteen points, Max. Try not to faint.'],
+  ],
   shade: [
     ['poppy', '[excited] Welcome to Shade, the game of colourful language!'],
     ['max', '[cheerfully] One of you gets a secret colour, and describes it in a single word.'],

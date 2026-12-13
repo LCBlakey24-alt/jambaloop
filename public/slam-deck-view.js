@@ -8,6 +8,16 @@ import {STATS, STAT_LABELS, wrestlerById} from './slam-deck-roster.js';
 const STAT_ICONS = Object.freeze({power:'dumbbell', speed:'zap', agility:'feather', stamina:'heart-pulse', crowd:'megaphone'});
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+/**
+ * Where a bout's prize came from, when it is more than the cards in the bout: "3 from the bout + 2 from ringside".
+ * The bout count includes the winner's own card, which goes back into their pile with the rest.
+ */
+export function prizeBreakdown(result) {
+  const parts = result?.prize;
+  if (!result?.winnerId || !parts || (!parts.ringside && !parts.loot)) return '';
+  return [`${parts.bout} from the bout`, parts.ringside ? `${parts.ringside} from ringside` : '', parts.loot ? `${parts.loot} by Loot Drop` : '']
+    .filter(Boolean).join(' + ');
+}
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const charges = (count, escape) => `<span class="sd-charges" aria-label="${escape(plural(count, 'Signature charge'))}">${
   [0, 1].map(index => `<i class="${index < count ? 'is-full' : ''}" aria-hidden="true">⚡</i>`).join('')}</span>`;
@@ -88,7 +98,16 @@ function strikeLine(slam, escape) {
 function statBanner(slam, escape, icons) {
   if (!slam.stat) return '';
   const by = slam.statBy === 'player' ? 'chooses' : slam.statBy === 'away' ? 'is away · highest stat' : 'ran out of time · highest stat';
-  return `<div class="sd-stat-call">${icons(STAT_ICONS[slam.stat])}<span>${escape(nameOf(slam, slam.chooserId))} ${escape(by)}</span><strong>${STAT_LABELS[slam.stat].toUpperCase()}</strong></div>`;
+  const edge = edgeLine(slam);
+  return `<div class="sd-stat-call">${icons(STAT_ICONS[slam.stat])}<span>${escape(nameOf(slam, slam.chooserId))} ${escape(by)}</span><strong>${STAT_LABELS[slam.stat].toUpperCase()}</strong>${edge ? `<small class="sd-edge">${escape(edge)}</small>` : ''}</div>`;
+}
+
+/** The ring-size edge in words: a Guard for every rival in a small ring, a bonus for the chooser in a big one. */
+export function edgeLine(slam) {
+  const edge = slam?.edge;
+  if (edge?.guard) return `Small ring: every rival gets Guard +${edge.guard}`;
+  if (edge?.strike) return `Big ring: ${nameOf(slam, slam.chooserId)} gets First strike +${edge.strike}`;
+  return '';
 }
 
 function revealCards(slam, escape, icons, {phone = false} = {}) {
@@ -106,8 +125,9 @@ function revealCards(slam, escape, icons, {phone = false} = {}) {
         : slamCard(card.wrestlerId, {escape, icons, compact:true, stat:result.stat, values, extraClass:'sd-flip'})}</li>`;
   }).join('');
   const headline = result.winnerId ? `${escape(nameOf(slam, result.winnerId))} wins ${plural(result.won, 'card')}!` : 'Stand-off! The cards go ringside.';
+  const breakdown = prizeBreakdown(result);
   return `<div class="sd-reveal"><div class="sd-reveal-head"><span class="sd-eyebrow">Bout ${result.bout} · ${escape(statName)}${result.lowestWins ? ' · lowest wins' : ''}</span>
-    <h2 class="sd-headline">${headline}</h2></div>
+    <h2 class="sd-headline">${headline}</h2>${breakdown ? `<p class="sd-prize-note">${escape(breakdown)}</p>` : ''}</div>
     ${result.steps.length ? `<ol class="sd-steps">${result.steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>` : ''}
     <ol class="sd-bout-cards" data-count="${result.cards.length}">${cards}</ol>
     ${result.pinned.length ? `<p class="sd-pinned-note">${result.pinned.map(id => escape(nameOf(slam, id))).join(' and ')} ${result.pinned.length === 1 ? 'is' : 'are'} pinned and ${result.pinned.length === 1 ? 'leaves' : 'leave'} the ring to a big cheer.</p>` : ''}</div>`;
@@ -134,7 +154,7 @@ function tvView(state, ctx) {
     <p>Everyone checks their secret wrestler on their phone. Answer the bell question fastest to choose the stat.</p></div>`;
   else if (slam.phase === 'bell') centre = `${questionBlock(slam, escape)}<p class="sd-hint">Answer on your phone · fastest right answer strikes first · a wrong answer stuns −10</p>`;
   else if (slam.phase === 'choose') centre = `${questionBlock(slam, escape)}${strikeLine(slam, escape)}<p class="sd-hint">${escape(nameOf(slam, slam.chooserId))} is choosing a stat…</p>`;
-  else if (slam.phase === 'signature') centre = `${strikeLine(slam, escape)}${statBanner(slam, escape, icons)}<div class="sd-signature-call">${icons('sparkles')}<span>Signature window: players may spend a ⚡ charge on their wrestler’s special. Choices stay hidden until the reveal.</span></div>`;
+  else if (slam.phase === 'signature') centre = `${strikeLine(slam, escape)}${statBanner(slam, escape, icons)}<div class="sd-signature-call">${icons('sparkles')}<span>Signature window: players may spend ⚡ charges on their wrestler’s special (Crowd Roar and Rain Delay cost two). Choices stay hidden until the reveal.</span></div>`;
   else if (slam.phase === 'reveal') centre = revealCards(slam, escape, icons);
   const skip = slam.phase === 'reveal' && canControl ? `<button type="button" class="button primary sd-next" data-action="advance">${icons('bell-ring')} Next bell</button>` : '';
   return `<div class="sd-tv"><header class="sd-top"><span class="sd-logo">${icons('bell-ring')} SLAM DECK</span>
@@ -166,6 +186,7 @@ function phoneView(state, ctx) {
     const peek = me.peek ? `<div class="sd-peek"><span>Curious Cat: ${escape(nameOf(slam, me.peek.targetId))} has</span>${slamCard(me.peek.card.id, {escape, icons, compact:true})}</div>`
       : me.canPeek ? `<div class="sd-peek-pick"><span>${icons('eye')} Curious Cat (⚡1): peek at</span>${me.peekTargets.map(id => `<button type="button" class="button outline small" data-action="slam-peek" data-target-id="${escape(id)}"${disabled}>${escape(nameOf(slam, id))}</button>`).join('')}</div>` : '';
     action = `<div class="sd-choose"><p class="sd-you-strike">${slam.chooserReason === 'fastest' ? 'First strike! ' : ''}Choose the stat for every card</p>
+      ${slam.edge?.guard ? `<p class="sd-edge-note">Small ring: your rival${slam.players.filter(player => player.inBout).length > 2 ? 's get' : ' gets'} Guard +${slam.edge.guard}</p>` : slam.edge?.strike ? `<p class="sd-edge-note">Big ring: you get First strike +${slam.edge.strike}</p>` : ''}
       <div class="sd-stat-buttons">${STATS.map(key => `<button type="button" class="sd-stat-button" data-action="slam-choose" data-stat="${key}"${disabled}>${icons(STAT_ICONS[key])}<span>${STAT_LABELS[key]}</span><b>${item.stats[key]}</b></button>`).join('')}</div>${peek}</div>`;
   } else if (slam.phase === 'choose') {
     action = `<div class="sd-locked"><strong>${escape(nameOf(slam, slam.chooserId))} is choosing</strong><p>${Number.isInteger(slam.question?.correct) ? 'Answer: ' + escape(slam.question.options[slam.question.correct]) + (me.answer === null ? '' : me.answer === slam.question.correct ? ' · you were right' : ' · stunned −10') : ''}</p></div>`;
@@ -180,6 +201,7 @@ function phoneView(state, ctx) {
     const won = slam.result.winnerId === me.id;
     const mine = slam.result.cards.find(row => row.playerId === me.id);
     action = `<div class="sd-phone-result ${won ? 'is-win' : mine ? 'is-loss' : ''}"><strong>${won ? `You win ${plural(slam.result.won, 'card')}!` : slam.result.winnerId ? escape(nameOf(slam, slam.result.winnerId)) + ' wins the bout' : 'Stand-off'}</strong>
+      ${won && prizeBreakdown(slam.result) ? `<p>${escape(prizeBreakdown(slam.result))}</p>` : ''}
       ${mine ? `<p>Your ${escape(wrestlerById.get(mine.wrestlerId).name)}: ${mine.final} ${escape(STAT_LABELS[slam.result.stat])}</p>` : ''}<p>You now have ${plural(me.cards, 'card')}.</p></div>`;
   } else if (slam.phase === 'deal') action = `<div class="sd-locked"><strong>Your secret wrestler</strong><p>Get ready for the bell question.</p></div>`;
   const showCard = card && !(slam.phase === 'bell' && me.canAnswer) && !(me.pinned);

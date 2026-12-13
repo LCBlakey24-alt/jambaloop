@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ROSTER, STATS, STAT_BUDGET, wrestlerOf} from '../public/slam-deck-roster.js';
 import {portraitIds, portraitSvg} from '../public/slam-deck-art.js';
-import {IMPLEMENTED_SPECIALS, MATCH_BOUTS, TIMING, act, advance, createGame, deckFor, publicView, ranks, resolveBout,
-  specialApplies, strikeOrder} from '../slam-deck-game.js';
+import {IMPLEMENTED_SPECIALS, MATCH_BOUTS, RING_EDGE, TIMING, act, advance, chargeCost, createGame, deckFor, publicView, ranks,
+  resolveBout, ringEdge, specialApplies, strikeOrder} from '../slam-deck-game.js';
 import {simulate} from '../scripts/slam-deck-balance.mjs';
+import {edgeLine, prizeBreakdown} from '../public/slam-deck-view.js';
 
 const first = () => 0;
 const question = {prompt:'Which is right?', options:['Right', 'Wrong', 'Nope', 'No'], correct:0, category:'general', difficulty:1};
@@ -14,6 +15,10 @@ const drawQuestion = () => ({...question});
 const all = state => new Set(state.players.map(player => player.id));
 const card = id => id + '.1';
 const finals = result => Object.fromEntries(result.cards.map(row => [row.playerId, row.final]));
+/** A roster stat, so the rules tests follow the balanced numbers instead of copying them. */
+const s = (id, stat) => wrestlerOf(id).stats[stat];
+/** The ring-size edge a wrestler gets in a bout of `count`: a Guard for each rival of the chooser, or First strike. */
+const edgeFor = (count, isChooser) => isChooser ? ringEdge(count).strike ?? 0 : ringEdge(count).guard ?? 0;
 let actions = 0;
 
 function newGame(names = ['a', 'b'], options = {}) {
@@ -46,13 +51,15 @@ function answers(state, times, choices = {}) {
   return state;
 }
 
-/** Resolve a bout directly at a stat with chosen Signature uses, in strike order. */
-function bout(piles, {stat, use = [], times = {}, choices = {}, ringside = [], charges = {}, lastWinnerId = null} = {}) {
+/** Resolve a bout directly at a stat with chosen Signature uses, in strike order. The chooser is the first striker,
+ *  or else the first pile listed (as if they were the last winner), unless `chooser` says otherwise. */
+function bout(piles, {stat, use = [], times = {}, choices = {}, ringside = [], charges = {}, lastWinnerId = null, chooser} = {}) {
   const state = bell(piles);
   state.ringside = ringside.map(card);
   state.lastWinnerId = lastWinnerId;
   for (const [id, at] of Object.entries(times)) state.answers[id] = {choice:choices[id] ?? 0, at};
   Object.assign(state, strikeOrder(state));
+  state.chooserId = chooser ?? state.strike[0] ?? Object.keys(piles)[0];
   state.stat = stat;
   for (const player of state.players) player.charges = charges[player.id] ?? 1;
   for (const id of use) state.signatures[id] = true;
@@ -72,9 +79,14 @@ test('the roster is the brief’s 20 original wrestlers, each totalling 350, wit
   }
   assert.deepEqual([...IMPLEMENTED_SPECIALS].sort(), ROSTER.map(item => item.special.id).sort(), 'one special per wrestler, none spare');
   assert.deepEqual([...portraitIds].sort(), ROSTER.map(item => item.id).sort(), 'one original portrait per wrestler');
-  // Spot checks against the brief's table.
-  assert.deepEqual(ROSTER[0].stats, {power:92, speed:45, agility:50, stamina:83, crowd:80});
-  assert.deepEqual(wrestlerOf('sir-scone.2').stats, {power:62, speed:88, agility:58, stamina:54, crowd:88});
+  // Spot checks against the brief's table (balanced on 13 December 2026), and the balance cap of 95.
+  assert.deepEqual(ROSTER[0].stats, {power:95, speed:55, agility:48, stamina:89, crowd:63});
+  assert.deepEqual(wrestlerOf('sir-scone.2').stats, {power:61, speed:90, agility:67, stamina:37, crowd:95});
+  assert.ok(ROSTER.every(item => STATS.every(stat => item.stats[stat] <= 95)));
+  assert.equal(wrestlerOf('turbo-tortoise').stats.speed, Math.min(...ROSTER.map(item => item.stats.speed)), 'still the slowest');
+  // Crowd Roar and Rain Delay cost two charges; every other special costs one.
+  assert.deepEqual(ROSTER.filter(item => item.special.cost === 2).map(item => item.special.id).sort(), ['crowd-roar', 'rain-delay']);
+  assert.ok(ROSTER.every(item => item.special.cost === 2 ? /Costs 2 charges/.test(item.special.text) : item.special.cost === 1));
 });
 
 test('deals 20 cards for 2–4 players and 40 for 5–8, face down and evenly, with the rest ringside', () => {
@@ -129,64 +141,92 @@ test('nobody right: the last winner chooses, or a random seat on the first bout;
   assert.equal(timedOut.stat, 'power');
   assert.equal(timedOut.statBy, 'timeout');
   // An away chooser is never waited for.
-  state = bell({a:['glitter-goliath'], b:['polite-yeti']});
+  state = bell({a:['iron-pudding'], b:['polite-yeti']});
   state = play(state, 'a', 'answer', {choice:0}, 5000, new Set(['b']));
   state = advance(state, state.deadline, {randomInt:first, drawQuestion, present:new Set(['b'])}).state;
-  assert.equal(state.stat, 'crowd');
+  assert.equal(state.stat, 'stamina');
   assert.equal(state.statBy, 'away');
 });
 
 test('a wrong answer stuns that wrestler by 10; no answer has no effect; the highest value takes every card and the ringside pile', () => {
-  const {state, result} = bout({a:['banjo-bouncer'], b:['thunderwool'], c:['kettlebell-kai']},
+  const {state, result} = bout({a:['banjo-bouncer'], b:['kettlebell-kai'], c:['granite-gran']},
     {stat:'power', times:{a:5000, b:5100}, choices:{a:1}, ringside:['sir-scone']});
-  // Banjo 94 − 10 = 84, Thunderwool 92, Kai 93 (no answer, no stun).
-  assert.deepEqual(finals(result), {a:84, b:92, c:93});
+  // Banjo is stunned; Kai struck first and chose; Gran did not answer, so no stun. Rivals of the chooser get Guard +5.
+  const guard = edgeFor(3, false);
+  assert.deepEqual(finals(result), {a:s('banjo-bouncer', 'power') - 10 + guard, b:s('kettlebell-kai', 'power'), c:s('granite-gran', 'power') + guard});
   assert.equal(result.winnerId, 'c');
   assert.equal(result.won, 4, 'three bout cards and the ringside card');
   assert.equal(state.players.find(player => player.id === 'c').pile.length, 4);
   assert.deepEqual(state.ringside, []);
+  assert.deepEqual(result.prize, {bout:3, ringside:1, loot:0});
+  assert.equal(prizeBreakdown(result), '3 from the bout + 1 from ringside');
+});
+
+test('a three-player deal leaves two cards ringside, so the first winner takes 5: the headline explains the extra two', () => {
+  // Owner screenshot check: "wins 5 cards" with three cards in the bout and piles of 10/5/5 afterwards.
+  let state = newGame(['a', 'b', 'c']);
+  assert.deepEqual(state.players.map(player => player.pile.length), [6, 6, 6]);
+  assert.equal(state.ringside.length, 2);
+  state = advance(state, TIMING.standard.deal, {randomInt:first, drawQuestion, present:all(state)}).state;
+  state = answers(state, {a:4100, b:4800, c:5400});
+  assert.equal(state.phase, 'choose');
+  state = play(state, 'a', 'choose', {stat:'power'}, 5500);
+  if (state.phase === 'signature') state = advance(state, state.deadline, {randomInt:first, drawQuestion, present:new Set()}).state;
+  const {result} = state;
+  assert.ok(result.winnerId, 'this deal has a clear winner');
+  assert.equal(result.won, 5);
+  assert.deepEqual(result.prize, {bout:3, ringside:2, loot:0});
+  assert.equal(prizeBreakdown(result), '3 from the bout + 2 from ringside');
+  assert.deepEqual(state.players.map(player => player.pile.length).sort((x, y) => y - x), [10, 5, 5]);
+  // Without a ringside pile or Loot Drop, the headline needs no breakdown.
+  assert.equal(prizeBreakdown({...result, prize:{bout:3, ringside:0, loot:0}}), '');
 });
 
 test('ties: After You wins a tie, otherwise the earliest striker; a tie with no correct answer is a stand-off feeding the ringside pile', () => {
-  // Granite Gran and Polite Yeti both have 92 Power.
-  let {result} = bout({a:['granite-gran'], b:['polite-yeti']}, {stat:'power', times:{a:5000, b:5400}});
+  // Granite Gran and Polite Yeti have the same Power. Four wrestlers, so there is no ring-size edge to break the tie.
+  assert.equal(s('granite-gran', 'power'), s('polite-yeti', 'power'));
+  assert.deepEqual(ringEdge(4), {});
+  const four = {a:['granite-gran'], b:['polite-yeti'], c:['pixel-pirate'], d:['moonbeam-mabel']};
+  let {result} = bout(four, {stat:'power', times:{a:5000, b:5400}});
   assert.equal(result.winnerId, 'a');
   assert.equal(result.decidedBy, 'strike');
-  ({result} = bout({a:['granite-gran'], b:['polite-yeti']}, {stat:'power', times:{a:5000, b:5400}, use:['b']}));
+  ({result} = bout(four, {stat:'power', times:{a:5000, b:5400}, use:['b']}));
   assert.equal(result.winnerId, 'b');
   assert.equal(result.decidedBy, 'after-you');
-  const standOff = bout({a:['granite-gran'], b:['polite-yeti']}, {stat:'power'});
+  const standOff = bout(four, {stat:'power'});
   assert.equal(standOff.result.standOff, true);
-  assert.deepEqual(standOff.state.ringside.sort(), ['granite-gran.1', 'polite-yeti.1']);
+  assert.deepEqual(standOff.state.ringside.sort(), ['granite-gran.1', 'moonbeam-mabel.1', 'pixel-pirate.1', 'polite-yeti.1']);
   assert.equal(standOff.state.lastWinnerId, null);
 });
 
 test('specials resolve in the brief’s fixed order: Shh!, stat changes, reversals, bonuses and stun, compare, result effects', () => {
   // (a) Shh! cancels every other special, and cancelled specials still spend their charge.
-  let {state, result} = bout({a:['masked-librarian'], b:['glitter-goliath'], c:['dot-dynamo']}, {stat:'agility', use:['a', 'b', 'c']});
+  let {state, result} = bout({a:['masked-librarian'], b:['glitter-goliath'], c:['dot-dynamo']}, {stat:'agility', use:['a', 'b', 'c'], charges:{b:2}});
   assert.equal(result.stat, 'agility');
   assert.deepEqual(Object.fromEntries(result.cards.map(row => [row.playerId, row.special.status])), {a:'used', b:'cancelled', c:'cancelled'});
-  assert.ok(state.players.every(player => player.charges === 0));
-  assert.equal(result.winnerId, 'c', 'Dot Dynamo 92 Agility beats the Librarian 88');
+  assert.ok(state.players.every(player => player.charges === 0), 'Crowd Roar spent both its charges even though it was cancelled');
+  assert.deepEqual(finals(result), {a:s('masked-librarian', 'agility'), b:s('glitter-goliath', 'agility') + 5, c:s('dot-dynamo', 'agility') + 5});
+  assert.equal(result.winnerId, 'c', 'Dot Dynamo’s Agility with Guard +5 beats the choosing Librarian');
   // Two copies of the same special (five or more players) are named once in the Shh! step.
   ({result} = bout({a:['masked-librarian'], b:['thunderwool.1'], c:['thunderwool.2']}, {stat:'power', use:['a', 'b', 'c']}));
   assert.ok(result.steps.includes('Shh! cancels Stampede'), result.steps.join(' | '));
   // (b) Competing stat changes: the earliest striker's change applies.
-  ({result} = bout({a:['glitter-goliath'], b:['dot-dynamo']}, {stat:'power', use:['a', 'b'], times:{b:5000, a:5400}}));
+  ({result} = bout({a:['glitter-goliath'], b:['dot-dynamo']}, {stat:'power', use:['a', 'b'], times:{b:5000, a:5400}, charges:{a:2}}));
   assert.equal(result.stat, 'agility');
   assert.equal(result.cards.find(row => row.playerId === 'a').special.status, 'no-effect');
-  ({result} = bout({a:['glitter-goliath'], b:['dot-dynamo']}, {stat:'power', use:['a', 'b'], times:{a:5000, b:5400}}));
+  ({result} = bout({a:['glitter-goliath'], b:['dot-dynamo']}, {stat:'power', use:['a', 'b'], times:{a:5000, b:5400}, charges:{a:2}}));
   assert.equal(result.stat, 'crowd');
   assert.equal(result.winnerId, 'a');
   // Rain Delay to Stamina.
-  ({result} = bout({a:['duchess-drizzle'], b:['iron-pudding']}, {stat:'speed', use:['a']}));
+  ({result} = bout({a:['duchess-drizzle'], b:['iron-pudding']}, {stat:'speed', use:['a'], charges:{a:2}}));
   assert.equal(result.stat, 'stamina');
   // (c) Reversal with stun: lowest wins, but a stun still hurts (it raises the value under a reversal).
   ({result} = bout({a:['moonbeam-mabel'], b:['turbo-tortoise'], c:['jetpack-juno']},
     {stat:'speed', use:['a'], times:{a:5000, b:5100}, choices:{b:1}}));
   assert.equal(result.lowestWins, true);
-  assert.deepEqual(result.cards.find(row => row.playerId === 'b').final, 40, 'Tortoise 30 Speed, stunned: 40');
-  assert.equal(result.winnerId, 'b', 'still the lowest Speed (40 vs Mabel 80 and Juno 93)');
+  // Under a reversal a stun adds 10 and the Guard takes 5 off, both counted as the advantage they are.
+  assert.equal(result.cards.find(row => row.playerId === 'b').final, s('turbo-tortoise', 'speed') + 10 - edgeFor(3, false));
+  assert.equal(result.winnerId, 'b', 'still the lowest Speed');
   // Slow and Steady only works on Speed.
   ({result} = bout({a:['turbo-tortoise'], b:['jetpack-juno']}, {stat:'speed', use:['a']}));
   assert.equal(result.winnerId, 'a');
@@ -198,34 +238,62 @@ test('specials resolve in the brief’s fixed order: Shh!, stat changes, reversa
 });
 
 test('bonuses and penalties: Night Flight, Afterburner, Not on the List, Stampede, Second Wind, Tag Partner, Cold Snap and Knot Trick', () => {
-  let {result} = bout({a:['neon-nightjar'], b:['professor-pretzel']}, {stat:'agility', use:['a']});
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 107);
+  // Two wrestlers: the first pile chooses, the rival gets Guard +15.
+  const guard2 = edgeFor(2, false);
+  const mine = result => result.cards.find(row => row.playerId === 'a').final;
+  let {result} = bout({a:['neon-nightjar'], b:['dot-dynamo']}, {stat:'agility', use:['a']});
+  assert.equal(mine(result), s('neon-nightjar', 'agility') + 15);
+  assert.equal(result.cards.find(row => row.playerId === 'b').final, s('dot-dynamo', 'agility') + guard2);
   assert.equal(result.winnerId, 'a');
+  // Afterburner: +12 on Speed or Agility (balance pass), nothing on Power.
   ({result} = bout({a:['jetpack-juno'], b:['hailstorm-hattie']}, {stat:'speed', use:['a']}));
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 108);
+  assert.equal(mine(result), s('jetpack-juno', 'speed') + 12);
+  ({result} = bout({a:['jetpack-juno'], b:['hailstorm-hattie']}, {stat:'agility', use:['a']}));
+  assert.equal(mine(result), s('jetpack-juno', 'agility') + 12);
+  assert.equal(specialApplies(bout({a:['jetpack-juno'], b:['hailstorm-hattie']}, {stat:'power'}).state, 'a', 'power'), false);
   ({result} = bout({a:['banjo-bouncer'], b:['kettlebell-kai']}, {stat:'power', use:['a']}));
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 106);
+  assert.equal(mine(result), s('banjo-bouncer', 'power') + 12);
   ({result} = bout({a:['thunderwool'], b:['banjo-bouncer']}, {stat:'stamina', use:['a']}));
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 86);
+  assert.equal(mine(result), s('thunderwool', 'stamina') + 10);
   // Second Wind needs the fewest (or equal fewest) cards.
   ({result} = bout({a:['captain-compost'], b:['iron-pudding', 'sir-scone']}, {stat:'stamina', use:['a']}));
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 110);
-  assert.equal(result.winnerId, 'a');
-  // Tag Partner adds a quarter of the next card's bout stat, rounded down: Granite Gran's 92 Power gives 23.
+  assert.equal(mine(result), s('captain-compost', 'stamina') + 20);
+  assert.equal(result.winnerId, mine(result) > s('iron-pudding', 'stamina') + guard2 ? 'a' : 'b');
+  // Tag Partner adds a quarter of the next card's bout stat, rounded down.
   ({result} = bout({a:['kettlebell-kai', 'granite-gran'], b:['banjo-bouncer']}, {stat:'power', use:['a']}));
-  assert.equal(result.cards.find(row => row.playerId === 'a').final, 116);
-  // Cold Snap: every rival −8.
+  assert.equal(mine(result), s('kettlebell-kai', 'power') + Math.floor(s('granite-gran', 'power') / 4));
+  // Cold Snap: every rival −8 (three wrestlers, so the chooser's rivals also have Guard +5).
+  const guard3 = edgeFor(3, false);
   ({result} = bout({a:['hailstorm-hattie'], b:['jetpack-juno'], c:['pixel-pirate']}, {stat:'speed', use:['a']}));
-  assert.deepEqual(finals(result), {a:91, b:85, c:84});
+  assert.deepEqual(finals(result), {a:s('hailstorm-hattie', 'speed'), b:s('jetpack-juno', 'speed') - 8 + guard3, c:s('pixel-pirate', 'speed') - 8 + guard3});
   assert.equal(result.winnerId, 'a');
-  // Knot Trick: the rival with the best bout value loses 12.
+  // Knot Trick: the rival with the best bout value loses 12. Dot struck first, so Pretzel and Nightjar have the Guard.
   ({result} = bout({a:['professor-pretzel'], b:['neon-nightjar'], c:['dot-dynamo']}, {stat:'agility', use:['a'], times:{c:5000}}));
-  assert.deepEqual(finals(result), {a:94, b:92, c:80});
+  assert.deepEqual(finals(result), {a:s('professor-pretzel', 'agility') + guard3, b:s('neon-nightjar', 'agility') + guard3 - 12, c:s('dot-dynamo', 'agility')});
   assert.equal(result.winnerId, 'a');
 });
 
+test('the ring-size edge: rivals get a Guard in two- and three-wrestler bouts, the chooser First strike in six or more', () => {
+  assert.deepEqual(RING_EDGE, {2:{guard:15}, 3:{guard:5}, 4:{}, 5:{}, 6:{strike:3}, 7:{strike:5}, 8:{strike:8}});
+  assert.deepEqual(ringEdge(1), ringEdge(2), 'a lone wrestler never happens, but would read as two');
+  // Two wrestlers: the rival's Guard shows as a note and decides a close bout.
+  let {result} = bout({a:['granite-gran'], b:['thunderwool']}, {stat:'power', times:{a:5000}});
+  assert.deepEqual(result.cards.find(row => row.playerId === 'b').notes, ['Guard +15']);
+  assert.deepEqual(result.cards.find(row => row.playerId === 'a').notes, []);
+  assert.equal(result.winnerId, 'b', 'Gran chose her best stat, but Thunderwool’s Power with Guard +15 beats it');
+  // Six wrestlers: only the chooser gets First strike +3.
+  const six = Object.fromEntries(['iron-pudding', 'granite-gran', 'polite-yeti', 'banjo-bouncer', 'thunderwool', 'sir-scone'].map((id, index) => ['p' + index, [id]]));
+  ({result} = bout(six, {stat:'power', times:{p5:5000}}));
+  assert.deepEqual(result.cards.find(row => row.playerId === 'p5').notes, ['First strike +3']);
+  assert.ok(result.cards.filter(row => row.playerId !== 'p5').every(row => row.notes.length === 0));
+  // The TV and phones are told the edge for the bout in words.
+  assert.equal(edgeLine({edge:{guard:15}}), 'Small ring: every rival gets Guard +15');
+  assert.equal(edgeLine({edge:{strike:8}, chooserId:'p', players:[{id:'p', name:'Pat'}]}), 'Big ring: Pat gets First strike +8');
+  assert.equal(edgeLine({edge:{}}), '');
+});
+
 test('result effects: Wobble forces a stand-off, Cuppa Break keeps Gran, Loot Drop takes a card, Jam Tomorrow gains a charge', () => {
-  let {state, result} = bout({a:['iron-pudding'], b:['banjo-bouncer']}, {stat:'power', use:['a'], times:{b:5000}});
+  let {state, result} = bout({a:['iron-pudding'], b:['banjo-bouncer']}, {stat:'speed', use:['a'], times:{b:5000}});
   assert.equal(result.standOff, true);
   assert.equal(result.decidedBy, 'wobble');
   assert.equal(state.ringside.length, 2);
@@ -233,10 +301,12 @@ test('result effects: Wobble forces a stand-off, Cuppa Break keeps Gran, Loot Dr
   assert.equal(result.winnerId, 'b');
   assert.deepEqual(state.players.find(player => player.id === 'a').pile, ['sir-scone.1', 'granite-gran.1']);
   assert.equal(state.players.find(player => player.id === 'b').pile.length, 1);
-  ({state, result} = bout({a:['pixel-pirate'], b:['granite-gran'], c:['sir-scone', 'thunderwool', 'dot-dynamo']}, {stat:'speed', use:['a'], times:{a:5000}}));
+  ({state, result} = bout({a:['pixel-pirate'], b:['granite-gran'], c:['sir-scone', 'thunderwool', 'dot-dynamo']}, {stat:'agility', use:['a'], times:{a:5000}}));
   assert.equal(result.winnerId, 'a');
   assert.deepEqual(result.loot, {fromId:'c', cardId:'dot-dynamo.1'});
   assert.equal(state.players.find(player => player.id === 'a').pile.length, 4);
+  assert.deepEqual(result.prize, {bout:3, ringside:0, loot:1});
+  assert.equal(prizeBreakdown(result), '3 from the bout + 1 by Loot Drop');
   ({state, result} = bout({a:['sir-scone'], b:['banjo-bouncer']}, {stat:'power', use:['a'], charges:{a:1}}));
   assert.equal(result.winnerId, 'b');
   assert.equal(state.players.find(player => player.id === 'a').charges, 2, 'the spent charge comes back plus one');
@@ -254,9 +324,10 @@ test('Signature charges: start with 1, gain 1 for every 3 correct answers, hold 
     assert.equal(state.players[0].charges, round >= 3 ? 2 : 1, 'round ' + round);
     assert.equal(state.chooserId, 'a', `round ${round}: ${state.phase} ${JSON.stringify(state.strike)}`);
     if (state.phase === 'choose') state = play(state, 'a', 'choose', {stat:'power'}, t + 700);
-    // Goliath's Crowd Roar applies (the stat is not Crowd); Dot's Ramp Rocket applies too.
+    // Dot's Ramp Rocket (one charge) applies; Goliath's Crowd Roar costs two, so it is offered only from the third bout.
     if (state.phase === 'signature') {
-      assert.deepEqual(state.eligible.sort(), ['a', 'b']);
+      assert.deepEqual(state.eligible.sort(), round >= 3 ? ['a', 'b'] : ['b'], 'round ' + round);
+      assert.equal(chargeCost(state.boutCards.a), 2);
       for (const id of state.eligible) state = play(state, id, 'signature', {use:false}, t + 800);
     }
     assert.equal(state.phase, 'reveal');
@@ -409,12 +480,13 @@ test('the host can withdraw a player: their pile goes ringside and they leave th
   assert.equal(last.phase, 'finished', 'one player left ends the match');
 });
 
-test('balance probe: stats alone stay in the brief’s rough band and the first strike matters without being certain', () => {
-  const stats = simulate({players:2, rules:'stats', bouts:12000});
-  assert.ok(stats.min > .30 && stats.max < .70, `stats-only card win rates ${stats.min}–${stats.max}`);
-  const full = simulate({players:2, rules:'full', bouts:12000});
-  assert.ok(full.min > .28 && full.max < .78, `full-rules card win rates ${full.min}–${full.max}`);
-  assert.ok(full.chooserRate > .55 && full.chooserRate < .95, 'the chooser wins more often, but not always: ' + full.chooserRate);
-  const four = simulate({players:4, rules:'full', bouts:6000});
-  assert.ok(four.chooserRate > .3 && four.chooserRate < .9);
+test('balance: every card stays in the target band at 2, 4 and 8 players, and the chooser wins about 60% at every size', () => {
+  // Targets (owner review, 13 December 2026): cards 42–58% at 2 and 4 players, 35–65% at 8; chooser 55–65%.
+  // Seeded and repeatable. 100,000 bouts keep this test quick; it allows one point for sampling, and the build
+  // record holds the 300,000-bout figures (scripts/slam-deck-balance.mjs).
+  for (const [players, low, high] of [[2, .41, .59], [4, .41, .59], [8, .34, .66]]) {
+    const run = simulate({players, rules:'full', bouts:100000});
+    assert.ok(run.min >= low && run.max <= high, `${players} players: card win rates ${run.min}–${run.max} (${run.rates[0].name} lowest, ${run.rates.at(-1).name} highest)`);
+    assert.ok(run.chooserRate >= .54 && run.chooserRate <= .66, `${players} players: the chooser wins ${run.chooserRate}`);
+  }
 });

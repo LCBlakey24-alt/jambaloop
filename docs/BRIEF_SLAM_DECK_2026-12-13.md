@@ -74,33 +74,34 @@ At 320px portrait the card is a compact vertical layout; in landscape the card s
 
 - Each player starts with **1 Signature charge**, gains **1 more for every 3 correct answers**, and can hold **at most 2**.
 - A special belongs to the wrestler card, so it is only available while that wrestler is your current card. "Chooser only" specials work only when you are the first striker.
+- **Built version (balance pass):** Crowd Roar and Rain Delay cost two charges. A **ring-size edge** also applies at step 6(d): in a two-wrestler bout the rival gets Guard +15, in a three-wrestler bout every rival gets Guard +5, and in bouts of six, seven or eight the chooser gets First strike +3, +5 or +8, which keeps the chooser winning about 60% of bouts at every size.
 
 ## Starter roster (20 original wrestlers)
 
-Stats run 30–99 and every wrestler's five stats add up to **350**, so no card beats another on everything. All characters are original, cartoon and family-friendly, with a mix of ages, genders, body types and abilities, presented as heroes, never as jokes.
+**Balance update (13 December 2026, build branch):** this table now shows the balanced stats and specials that the build uses, so the brief and the code agree. Stats run 30–95 and every wrestler's five stats still add up to **350**, so no card beats another on everything. Names, gimmicks, portraits and each special's idea are unchanged; Crowd Roar and Rain Delay now cost two Signature charges and Afterburner is +12 on Speed or Agility. The original stats and the simulation results are in [the build record](SLAM_DECK_BUILD_2026-12-13.md#balance-results). All characters are original, cartoon and family-friendly, with a mix of ages, genders, body types and abilities, presented as heroes, never as jokes.
 
 | # | Wrestler | Gimmick | Pow | Spd | Agi | Sta | Crd | Special move |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Granite Gran | Retired stonemason in her seventies who still lifts the kerbstones herself | 92 | 45 | 50 | 83 | 80 | **Cuppa Break:** if you lose, keep Gran (she goes to the bottom of your pile) |
-| 2 | The Polite Yeti | Huge, fluffy and terribly sorry about all of it | 92 | 55 | 45 | 85 | 73 | **After You:** you win any tie this bout |
-| 3 | Dot Dynamo | Wheelchair high-flyer who launches off the ropes with built-in ramp rails | 50 | 90 | 92 | 58 | 60 | **Ramp Rocket:** change the bout stat to Agility |
-| 4 | Marmalade Max | Ginger tomcat who always lands on his feet | 45 | 82 | 90 | 58 | 75 | **Curious Cat** (chooser only): before choosing, privately see one rival's card |
-| 5 | Turbo Tortoise | The slowest wrestler in the league, and proud of it | 85 | 30 | 60 | 99 | 76 | **Slow and Steady:** if the bout stat is Speed, lowest Speed wins |
-| 6 | The Masked Librarian | Mysterious, organised and very strict about noise | 55 | 70 | 88 | 62 | 75 | **Shh!:** cancel every other special this bout |
-| 7 | Glitter Goliath | Giant showman in a sequinned cape | 90 | 50 | 45 | 66 | 99 | **Crowd Roar:** change the bout stat to Crowd |
-| 8 | Neon Nightjar | Masked flyer who only comes out under the arena lights | 48 | 88 | 92 | 52 | 70 | **Night Flight:** +15 Agility this bout |
-| 9 | Hailstorm Hattie | Weather presenter by day, whirlwind by night | 72 | 91 | 70 | 57 | 60 | **Cold Snap:** every rival's bout stat −8 |
-| 10 | Iron Pudding | Soft in the middle, impossible to knock down | 85 | 40 | 55 | 99 | 71 | **Wobble:** if you would lose, the bout becomes a stand-off |
-| 11 | Jetpack Juno | Rocket engineer with a running-blade leg who built her own entrance | 52 | 93 | 78 | 60 | 67 | **Afterburner:** +15 Speed this bout |
-| 12 | Banjo the Bouncer | Gentle giant who minds the door at the village dance | 94 | 62 | 47 | 77 | 70 | **Not on the List:** +12 Power this bout |
-| 13 | Captain Compost | Allotment champion who never runs out of energy | 70 | 65 | 65 | 90 | 60 | **Second Wind:** +20 to your bout stat if you have the fewest cards (or equal fewest) |
-| 14 | Pixel Pirate | Speed-running gamer with a cardboard cutlass | 58 | 92 | 75 | 55 | 70 | **Loot Drop:** if you win, also take the bottom card of the biggest rival pile |
-| 15 | Duchess Drizzle | Never leaves home without an umbrella, or a plan | 60 | 72 | 70 | 68 | 80 | **Rain Delay:** change the bout stat to Stamina |
-| 16 | Professor Pretzel | Yoga teacher who can tie herself in knots | 55 | 72 | 94 | 64 | 65 | **Knot Trick:** the rival with the highest bout stat loses 12 |
-| 17 | Thunderwool | Sheep farmer with a very solid fleece | 92 | 72 | 50 | 76 | 60 | **Stampede:** +10 to your bout stat if it is Power or Stamina |
-| 18 | Kettlebell Kai | Gym coach who counts every rep out loud | 93 | 72 | 62 | 63 | 60 | **Tag Partner:** add a quarter of your next card's bout stat (rounded down) |
-| 19 | Moonbeam Mabel | Stargazer who does everything upside down | 45 | 80 | 92 | 58 | 75 | **Topsy-Turvy:** the lowest bout stat wins this bout |
-| 20 | Sir Scone | Knight of the tea room, polite to a fault | 62 | 88 | 58 | 54 | 88 | **Jam Tomorrow:** if you lose, gain one Signature charge |
+| 1 | Granite Gran | Retired stonemason in her seventies who still lifts the kerbstones herself | 95 | 55 | 48 | 89 | 63 | **Cuppa Break:** if you lose, keep Gran (she goes to the bottom of your pile) |
+| 2 | The Polite Yeti | Huge, fluffy and terribly sorry about all of it | 95 | 61 | 36 | 79 | 79 | **After You:** you win any tie this bout |
+| 3 | Dot Dynamo | Wheelchair high-flyer who launches off the ropes with built-in ramp rails | 47 | 91 | 91 | 60 | 61 | **Ramp Rocket:** change the bout stat to Agility |
+| 4 | Marmalade Max | Ginger tomcat who always lands on his feet | 31 | 90 | 94 | 55 | 80 | **Curious Cat** (chooser only): before choosing, privately see one rival's card |
+| 5 | Turbo Tortoise | The slowest wrestler in the league, and proud of it | 86 | 30 | 65 | 89 | 80 | **Slow and Steady:** if the bout stat is Speed, lowest Speed wins |
+| 6 | The Masked Librarian | Mysterious, organised and very strict about noise | 60 | 92 | 93 | 48 | 57 | **Shh!:** cancel every other special this bout |
+| 7 | Glitter Goliath | Giant showman in a sequinned cape | 94 | 43 | 57 | 62 | 94 | **Crowd Roar:** change the bout stat to Crowd (costs 2 charges) |
+| 8 | Neon Nightjar | Masked flyer who only comes out under the arena lights | 50 | 88 | 92 | 48 | 72 | **Night Flight:** +15 Agility this bout |
+| 9 | Hailstorm Hattie | Weather presenter by day, whirlwind by night | 88 | 95 | 79 | 40 | 48 | **Cold Snap:** every rival's bout stat −8 |
+| 10 | Iron Pudding | Soft in the middle, impossible to knock down | 86 | 31 | 66 | 92 | 75 | **Wobble:** if you would lose, the bout becomes a stand-off |
+| 11 | Jetpack Juno | Rocket engineer with a running-blade leg who built her own entrance | 42 | 92 | 85 | 49 | 82 | **Afterburner:** +12 to your bout stat if it is Speed or Agility |
+| 12 | Banjo the Bouncer | Gentle giant who minds the door at the village dance | 93 | 59 | 48 | 84 | 66 | **Not on the List:** +12 Power this bout |
+| 13 | Captain Compost | Allotment champion who never runs out of energy | 77 | 62 | 69 | 90 | 52 | **Second Wind:** +20 to your bout stat if you have the fewest cards (or equal fewest) |
+| 14 | Pixel Pirate | Speed-running gamer with a cardboard cutlass | 36 | 95 | 91 | 33 | 95 | **Loot Drop:** if you win, also take the bottom card of the biggest rival pile |
+| 15 | Duchess Drizzle | Never leaves home without an umbrella, or a plan | 50 | 65 | 70 | 89 | 76 | **Rain Delay:** change the bout stat to Stamina (costs 2 charges) |
+| 16 | Professor Pretzel | Yoga teacher who can tie herself in knots | 53 | 75 | 93 | 63 | 66 | **Knot Trick:** the rival with the highest bout stat loses 12 |
+| 17 | Thunderwool | Sheep farmer with a very solid fleece | 94 | 89 | 45 | 67 | 55 | **Stampede:** +10 to your bout stat if it is Power or Stamina |
+| 18 | Kettlebell Kai | Gym coach who counts every rep out loud | 86 | 69 | 57 | 81 | 57 | **Tag Partner:** add a quarter of your next card's bout stat (rounded down) |
+| 19 | Moonbeam Mabel | Stargazer who does everything upside down | 46 | 89 | 94 | 44 | 77 | **Topsy-Turvy:** the lowest bout stat wins this bout |
+| 20 | Sir Scone | Knight of the tea room, polite to a fault | 61 | 90 | 67 | 37 | 95 | **Jam Tomorrow:** if you lose, gain one Signature charge |
 
 Moves are playful and non-violent in presentation (no weapons, injuries, chairs or blood). Before art begins, review names and gimmicks for unintended resemblance to real performers and for respectful portrayal of the wheelchair and prosthetic-limb characters.
 
@@ -160,6 +161,7 @@ Moves are playful and non-violent in presentation (no weapons, injuries, chairs 
 - Every card totals 350. Across the roster each stat averages about 70 (Power 69.8, Speed 70.5, Agility 68.9, Stamina 69.2, Crowd 71.7), with 3–6 cards at 90+ per stat.
 - A rough two-player simulation on these stats alone (200,000 bouts, random chooser picking their own best stat, no specials) gave per-card win rates of **36% to 64%**. Flat "all-rounder" cards (Librarian, Sir Scone, Duchess Drizzle) score lowest, so they carry stronger specials (Shh!, Jam Tomorrow, Rain Delay); peaky cards (Professor Pretzel, Banjo, Jetpack Juno) carry plain bonuses.
 - When built: re-simulate with specials, charges, stun and 2/4/8 players; target every card between 42% and 58%; adjust stats within the 350 budget before changing rules. Check that the first striker's advantage is meaningful but not decisive (target 55–65% bout wins for the chooser).
+- **Done on the build branch (13 December 2026):** the two bullets above describe the original stats. With full rules the original roster ran 36–70% (2 players), 23–96% (4) and 10–111% (8), with the chooser winning 83%, 60% and 38%. The balanced roster in the table above, the two-charge switchers and the ring-size edge give 44–55%, 43–57% and 38–50%, with the chooser at 59%, 62% and 60%. Each stat now averages Power 68.5, Speed 73.0, Agility 72.0, Stamina 65.0, Crowd 71.5. Details: [build record](SLAM_DECK_BUILD_2026-12-13.md#balance-results).
 
 ## Risks and open questions for the owner
 

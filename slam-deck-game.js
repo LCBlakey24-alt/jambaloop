@@ -27,14 +27,26 @@ const copy = value => structuredClone(value);
 
 // Specials that change the bout stat, and the stat each one changes it to.
 const STAT_CHANGERS = Object.freeze({'ramp-rocket':'agility', 'crowd-roar':'crowd', 'rain-delay':'stamina'});
-const SELF_BONUS = Object.freeze({'night-flight':[['agility'], 15], 'afterburner':[['speed'], 15],
+const SELF_BONUS = Object.freeze({'night-flight':[['agility'], 15], 'afterburner':[['speed', 'agility'], 12],
   'not-on-the-list':[['power'], 12], 'stampede':[['power', 'stamina'], 10]});
 /** Every special in the roster, so tests can check none is missing an implementation. */
 export const IMPLEMENTED_SPECIALS = Object.freeze(['cuppa-break', 'after-you', 'ramp-rocket', 'curious-cat', 'slow-and-steady',
   'shh', 'crowd-roar', 'night-flight', 'cold-snap', 'wobble', 'afterburner', 'not-on-the-list', 'second-wind', 'loot-drop',
   'rain-delay', 'knot-trick', 'stampede', 'tag-partner', 'topsy-turvy', 'jam-tomorrow']);
 
+/**
+ * The ring-size edge (balance pass, 13 December 2026). Without it the chooser won 83% of decided two-wrestler bouts
+ * and 38% of eight-wrestler bouts, because picking your own best stat beats one rival easily but seven rarely.
+ * Rivals get a Guard in two- and three-wrestler bouts; the chooser gets First strike in bouts of six or more, which
+ * holds the chooser near 60% at every size (scripts/slam-deck-balance.mjs). Keyed by the number of wrestlers in
+ * the bout, so it follows the room as players are pinned.
+ */
+export const RING_EDGE = Object.freeze({2:{guard:15}, 3:{guard:5}, 4:{}, 5:{}, 6:{strike:3}, 7:{strike:5}, 8:{strike:8}});
+export const ringEdge = count => RING_EDGE[Math.min(8, Math.max(2, count))] ?? {};
+
 const special = cardId => wrestlerOf(cardId).special.id;
+/** Signature charges a card's special spends: two for Crowd Roar and Rain Delay, one for the rest. */
+export const chargeCost = cardId => wrestlerOf(cardId).special.cost ?? 1;
 const statOf = (cardId, stat) => wrestlerOf(cardId).stats[stat];
 const activePlayers = state => state.players.filter(player => !player.withdrawn && player.pinnedAt === null);
 const playerById = (state, id) => state.players.find(player => player.id === id);
@@ -166,7 +178,7 @@ function fewestCards(state, playerId) {
 function choose(state, stat, by, now, present, randomInt) {
   state.stat = stat;
   state.statBy = by;
-  state.eligible = Object.keys(state.boutCards).filter(id => playerById(state, id).charges >= 1 && specialApplies(state, id, stat));
+  state.eligible = Object.keys(state.boutCards).filter(id => playerById(state, id).charges >= chargeCost(state.boutCards[id]) && specialApplies(state, id, stat));
   const waiting = state.eligible.filter(id => present.has(id));
   if (waiting.length) {
     state.phase = 'signature';
@@ -247,6 +259,11 @@ export function resolveBout(state, randomInt) {
     for (const rival of inBout) if (rival !== id) add(rival, -8, 'Cold Snap −8');
     steps.push(`Cold Snap chills every rival −8`);
   }
+  // Ring size: in a small bout every rival gets a Guard against the chooser's stat; in a big one the chooser
+  // gets a First strike bonus, so choosing matters about as much in a two-wrestler bout as in an eight.
+  const edge = ringEdge(inBout.length);
+  if (edge.guard) for (const id of inBout) if (id !== state.chooserId) add(id, edge.guard, `Guard +${edge.guard}`);
+  if (edge.strike && state.chooserId && inBout.includes(state.chooserId)) add(state.chooserId, edge.strike, `First strike +${edge.strike}`);
   const score = id => (lowestWins ? -base[id] : base[id]) + adjust[id];
   for (const id of live.filter(id => special(state.boutCards[id]) === 'knot-trick')) {
     const rivals = inBout.filter(rival => rival !== id);
@@ -296,9 +313,13 @@ export function resolveBout(state, randomInt) {
   }
   let loot = null;
   let won = 0;
+  // What the headline counts: the bout cards (the winner's own included), any ringside pile and a Loot Drop card.
+  const prizeParts = {bout:0, ringside:0, loot:0};
   if (winnerId) {
     const winner = playerById(state, winnerId);
     const prize = [...pot, ...state.ringside];
+    prizeParts.bout = pot.length;
+    prizeParts.ringside = state.ringside.length;
     won = prize.length;
     winner.pile.push(...shuffle(prize, randomInt));
     state.ringside = [];
@@ -311,6 +332,7 @@ export function resolveBout(state, randomInt) {
         winner.pile.push(card);
         loot = {fromId:rivals[0], cardId:card};
         won++;
+        prizeParts.loot = 1;
         steps.push(`Loot Drop: ${name(winnerId)} also takes ${wrestlerOf(card).name} from ${name(rivals[0])}`);
       } else status[winnerId] = 'no-effect';
     }
@@ -321,8 +343,8 @@ export function resolveBout(state, randomInt) {
   }
   for (const id of live.filter(id => special(state.boutCards[id]) === 'loot-drop' && id !== winnerId)) status[id] = 'no-effect';
   for (const id of live.filter(id => special(state.boutCards[id]) === 'jam-tomorrow' && id === winnerId)) status[id] = 'no-effect';
-  // Charges: every used special spends one, cancelled or not; Curious Cat's peek spends one too.
-  for (const id of used) playerById(state, id).charges--;
+  // Charges: every used special spends its cost (two for Crowd Roar and Rain Delay), cancelled or not; Curious Cat's peek spends one.
+  for (const id of used) playerById(state, id).charges -= chargeCost(state.boutCards[id]);
   if (state.peek) playerById(state, state.peek.byId).charges--;
   for (const id of live.filter(id => special(state.boutCards[id]) === 'jam-tomorrow' && id !== winnerId)) {
     const player = playerById(state, id);
@@ -336,7 +358,7 @@ export function resolveBout(state, randomInt) {
   }
   const finalValue = id => lowestWins ? -score(id) : score(id);
   return {
-    bout:state.bout, boutId:state.boutId, stat, originalStat, lowestWins, winnerId, standOff:!winnerId, decidedBy, won,
+    bout:state.bout, boutId:state.boutId, stat, originalStat, lowestWins, winnerId, standOff:!winnerId, decidedBy, won, prize:prizeParts,
     ringside:state.ringside.length, steps, kept, loot, pinned,
     peek:state.peek ? {byId:state.peek.byId, targetId:state.peek.targetId} : null,
     cards:inBout.map(id => ({playerId:id, cardId:state.boutCards[id], wrestlerId:wrestlerOf(state.boutCards[id]).id,
@@ -532,6 +554,8 @@ export function publicView(state, viewerId = null) {
     chooserId:showAnswer ? state.chooserId : null, chooserReason:showAnswer ? state.chooserReason : null,
     stat:['signature', 'reveal', 'finished'].includes(state.phase) ? state.stat : null, statBy:state.stat ? state.statBy : null,
     signatureOpen:state.phase === 'signature',
+    // The ring-size edge for the wrestlers in this bout (public: it depends only on how many are in the ring).
+    edge:Object.keys(state.boutCards ?? {}).length ? {...ringEdge(Object.keys(state.boutCards).length)} : null,
     result:revealed && state.result ? copy(state.result) : null,
     history:state.history.slice(-6).map(row => ({...row})),
     winnerIds:state.phase === 'finished' ? [...state.winnerIds] : [],

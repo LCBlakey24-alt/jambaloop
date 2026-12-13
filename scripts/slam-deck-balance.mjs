@@ -1,13 +1,16 @@
-// Slam Deck balance probe (docs/BRIEF_SLAM_DECK_2026-12-13.md, "Balance notes").
-// Usage: node scripts/slam-deck-balance.mjs [bouts]
-// - stats: two players, the chooser picks their own card's best stat, no specials or stun (the brief's rough probe).
-// - full: the real resolveBout with stun, Signature moves (each eligible player with a charge uses it half the time),
-//   strike order from simulated answers, for 2, 4 and 8 players.
+// Slam Deck balance probe (docs/BRIEF_SLAM_DECK_2026-12-13.md, "Balance notes"; results in docs/SLAM_DECK_BUILD_2026-12-13.md).
+// Usage: node scripts/slam-deck-balance.mjs [bouts]   (default 300,000 per row, about a minute)
+// - stats: two players, the chooser picks their own card's best stat, no specials or stun (the brief's rough probe;
+//   the ring-size Guard still applies because it is part of resolveBout).
+// - full: the real resolveBout with stun, the ring-size edge, Signature moves (each player who can afford and apply
+//   their special uses it half the time; Curious Cat peeks at a random rival half the time and picks the stat that
+//   beats them by most), strike order from simulated answers, for 2, 4 and 8 players.
 // Reports each card's bout win rate (normalised to a two-player scale: share of wins × players / 2) and how often
-// the chooser wins the bout. Seeded, so a run is repeatable.
+// the chooser wins a decided bout. Stand-offs are nobody's win, so the average card sits at (1 − stand-offs) / 2.
+// Seeded, so a run is repeatable; below about 300,000 bouts a card near a band edge can move by a point between seeds.
 import {pathToFileURL} from 'node:url';
 import {ROSTER, STATS} from '../public/slam-deck-roster.js';
-import {deckFor, resolveBout, specialApplies, strikeOrder} from '../slam-deck-game.js';
+import {chargeCost, deckFor, resolveBout, specialApplies, strikeOrder} from '../slam-deck-game.js';
 
 /** A small seeded PRNG (mulberry32) giving randomInt(maxExclusive). */
 export function seeded(seed = 20261213) {
@@ -60,8 +63,18 @@ export function simulate({players = 2, bouts = 20000, rules = 'stats', seed} = {
     }
     state.chooserId = chooser;
     state.stat = best(state.boutCards[chooser]);
+    // Curious Cat: half the time the chooser peeks at one random rival and picks the stat that beats them by most.
+    const chooserCard = wrestler(state.boutCards[chooser]);
+    if (rules === 'full' && chooserCard.special.id === 'curious-cat' && state.players.find(player => player.id === chooser).charges >= 1 && rng.random() < .5) {
+      const rivals = ids.filter(id => id !== chooser);
+      const targetId = rivals[rng.randomInt(rivals.length)];
+      const rival = wrestler(state.boutCards[targetId]);
+      state.stat = STATS.reduce((top, stat) => chooserCard.stats[stat] - rival.stats[stat] > chooserCard.stats[top] - rival.stats[top] ? stat : top, STATS[0]);
+      state.peek = {byId:chooser, targetId, cardId:state.boutCards[targetId]};
+    }
     if (rules === 'full') for (const id of ids) {
-      if (state.players.find(player => player.id === id).charges >= 1 && specialApplies(state, id, state.stat) && rng.random() < .5) state.signatures[id] = true;
+      const player = state.players.find(row => row.id === id);
+      if (player.charges - (state.peek?.byId === id ? 1 : 0) >= chargeCost(state.boutCards[id]) && specialApplies(state, id, state.stat) && rng.random() < .5) state.signatures[id] = true;
     }
     const result = resolveBout(state, rng.randomInt);
     for (const id of ids) plays.set(wrestler(state.boutCards[id]).id, plays.get(wrestler(state.boutCards[id]).id) + 1);
@@ -78,7 +91,7 @@ export function simulate({players = 2, bouts = 20000, rules = 'stats', seed} = {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const bouts = Number(process.argv[2]) || 100000;
+  const bouts = Number(process.argv[2]) || 300000;
   const pct = value => (value * 100).toFixed(1) + '%';
   for (const [players, rules] of [[2, 'stats'], [2, 'full'], [4, 'full'], [8, 'full']]) {
     const run = simulate({players, rules, bouts});

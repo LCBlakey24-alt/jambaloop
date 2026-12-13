@@ -109,6 +109,7 @@
 .sd-stat-call { display: grid; justify-items: center; gap: 2px; }
 .sd-stat-call img { width: 46px; height: 46px; }
 .sd-stat-call strong { font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: 1; color: var(--sd-red); text-shadow: 3px 3px 0 var(--sd-gold); letter-spacing: .04em; }
+.sd-stat-call .sd-edge { margin-top: 4px; padding: 3px 12px; border-radius: 999px; background: var(--sd-ink); color: #fffaf0 !important; font-weight: 800; font-size: .95rem; }
 .sd-signature-call { display: flex; align-items: center; gap: 10px; max-width: 640px; padding: 10px 16px; border-radius: 14px; background: var(--sd-ink); color: #fff; font-weight: 700; }
 .sd-signature-call img { width: 26px; height: 26px; filter: invert(1); }
 .sd-deal { display: grid; gap: 12px; justify-items: center; }
@@ -140,6 +141,7 @@
 /* Reveal */
 .sd-reveal { width: 100%; display: grid; gap: 8px; justify-items: center; }
 .sd-headline { font-size: clamp(1.3rem, 2.3vw, 2.1rem); line-height: 1.1; color: var(--sd-red); text-shadow: 2px 2px 0 var(--sd-gold); }
+.sd-prize-note { margin: 2px 0 0; font-weight: 800; font-size: .9rem; }
 .sd-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .sd-steps li { padding: 4px 10px; border-radius: 999px; background: var(--sd-ink); color: #fff; font-weight: 700; font-size: .9rem; }
 .sd-bout-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; perspective: 900px; }
@@ -198,6 +200,7 @@
 .sd-choose, .sd-signature { display: grid; gap: 8px; }
 .sd-you-strike { font-weight: 900; font-size: 1.1rem; text-align: center; color: var(--sd-gold); }
 .sd-stat-buttons { display: grid; gap: 8px; }
+.sd-edge-note { margin: 0 0 6px; font-weight: 800; font-size: .9rem; text-align: center; }
 .sd-stat-button img { width: 24px; height: 24px; }
 .sd-stat-button span { flex: 1; }
 .sd-stat-button b { font-size: 1.5rem; }

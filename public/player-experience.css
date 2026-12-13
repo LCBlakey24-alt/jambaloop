@@ -188,3 +188,13 @@ body .game[data-mode] .phone-lobby .button[data-action="ready-toggle"][aria-pres
     border-radius: var(--hand-radius, 8px); background: var(--welcome-scene, none) center / cover no-repeat;
   }
 }
+
+/* Report a problem (tester-feedback.js) sits on its own line only where the home has one to spare, so the home stays
+   one screen. With Resume showing on all but tall phones, and in landscape, it is under How to play instead (and Report,
+   in a room). */
+@media (max-height: 799px) {
+  html.mobile-deck .phone-home:has(.phone-resume-wrap) .phone-home-report { display: none; }
+}
+@media (max-height: 480px) {
+  html.mobile-deck .phone-home .phone-home-report { display: none; }
+}

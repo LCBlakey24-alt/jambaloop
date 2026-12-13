@@ -41,6 +41,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
+import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
@@ -70,7 +71,8 @@ app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); nex
 // A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
-app.use((req, res, next) => req.path === restorePath ? next() : gameJSON(req, res, next));
+// A tester's problem report is a few short answers, so it has its own much smaller limit (tester-feedback.js).
+app.use((req, res, next) => req.path === restorePath || req.path === FEEDBACK_PATH ? next() : gameJSON(req, res, next));
 const vendorRoot = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
 const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url));
 // Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
@@ -116,6 +118,12 @@ const restoreGraceMs = 30_000;
 let movingOut = false;
 const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(seconds)).status(503)
   .json({ error: 'Reconnecting to this room…', restoring: true });
+
+// "Report a problem" for invited testers: one line in the server log, no database or email (tester-feedback.js).
+// FEEDBACK_PER_10_MINUTES raises the per-sender limit if many testers share one address (see TRUST_PROXY).
+app.post(FEEDBACK_PATH, express.json({ limit: FEEDBACK_BODY_LIMIT }), createFeedbackHandler({
+  build: serverBuild, budget: feedbackBudget({ limit: positiveSetting('FEEDBACK_PER_10_MINUTES', FEEDBACK_PER_WINDOW) }),
+}));
 
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));

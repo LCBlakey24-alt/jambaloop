@@ -80,6 +80,7 @@ export function openRoomSafety({api, onChange = () => {}}) {
       ...(details.targets?.customQuiz ? [['custom-quiz','The custom quiz']] : [])];
     const reports = safety.canManage && Array.isArray(safety.reports) ? safety.reports : [];
     content.innerHTML = `<p>Reports go to this room’s TV host and captain. They can remove a photo or clear the game’s content. Reports are not sent to an outside moderation team.</p>
+      <p class="safety-problem">Something not working, like a frozen screen or a game that won’t start? <button type="button" class="safety-link-button" data-action="report-problem">Report a problem</button></p>
       <p class="safety-message" role="status">${escape(message || (ownReports ? 'Your report has been shared with the room controllers.' : ''))}</p>
       <form class="safety-report-form"><label>What would you like to report?<select name="target">${options.map(([value,label]) => `<option value="${escape(value)}">${escape(label)}</option>`).join('')}</select></label>
       <label>Reason<select name="reason">${Object.entries(reasons).map(([value,label]) => `<option value="${value}">${label}</option>`).join('')}</select></label>

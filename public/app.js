@@ -33,7 +33,7 @@ import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playli
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
-import { face, setRoster } from './player-face.js';
+import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
@@ -1341,7 +1341,7 @@ const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
 /** True when two players finished level on points (and lives) but in different places: the server's faster-answers tie-break decided it. */
 const speedBrokeTie = players => players.some((player, index) => index > 0 && player.score === players[index - 1].score
   && (player.lives ?? 0) === (players[index - 1].lives ?? 0) && rankOf(players, player) !== rankOf(players, players[index - 1]));
-const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}</span>
+const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}${computerTag(player)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
 
 function fullLeaderboard(players, title) {
@@ -1795,6 +1795,8 @@ function render(s) {
   const tableFocus = !enter && focused?.closest('.ct-stage') ? {...focused.dataset} : undefined;
   const rosterScroll = enter ? 0 : app.querySelector('.players')?.scrollTop;
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
+  // The computer players' add buttons share one action: keep the remote on the same level after a press.
+  const lobbyLevel = lobbyAction === 'computer-add' ? focused.dataset.level : undefined;
   const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
     ? focused.dataset.showAction : undefined;
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
@@ -1958,7 +1960,8 @@ function render(s) {
   if (enter) announcement.textContent = caption + (showProgress ? ' · ' + (s.index + 1) + ' of ' + s.total : '');
   const roster = rosterScroll && app.querySelector('.players');
   if (roster) roster.scrollTop = rosterScroll;
-  if (lobbyAction) app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`)?.focus({preventScroll:true});
+  if (lobbyAction) (lobbyLevel && app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(lobbyLevel)}"]:enabled`)
+    || app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`))?.focus({preventScroll:true});
   restoreLiveControls(app, liveControls);
   if (punchlineFocus) {
     const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
@@ -3630,6 +3633,9 @@ document.addEventListener('click', async event => {
   // Remember keyboard focus for this request, scoped to its current round.
   const punchlineRequestFocus = action === 'punchline-show' && document.activeElement === button
     ? {game:state.game, index:state.index, phase:state.phase, action:button.dataset.showAction} : undefined;
+  // Likewise the remote stays on the computer players' level button that was pressed, after the lobby redraws.
+  const computerRequestFocus = action === 'computer-add' && document.activeElement === button
+    ? {game:state.game, level:button.dataset.level} : undefined;
   button.disabled = true;
   try {
     if (action === 'tv-focus') {
@@ -3710,6 +3716,13 @@ document.addEventListener('click', async event => {
     } else if (action === 'remove-seat') {
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
+      await refresh();
+    } else if (action === 'computer-add' || action === 'computer-remove') {
+      // The lobby's computer players: the TV host or captain adds one at a level, or removes one.
+      if (state.phase !== 'lobby') return;
+      await api('/' + current.code + '/computer', action === 'computer-add'
+        ? { game: state.game, action: 'add', level: button.dataset.level }
+        : { game: state.game, action: 'remove', player: button.dataset.player });
       await refresh();
     } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
       endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;
@@ -3797,6 +3810,11 @@ document.addEventListener('click', async event => {
     if (warning) warning.textContent = error.message;
   } finally {
     button.disabled = false;
+    if (computerRequestFocus && session === current && state?.phase === 'lobby' && state.game === computerRequestFocus.game
+        && [document.body, button].includes(document.activeElement)) {
+      (app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(computerRequestFocus.level)}"]:enabled`)
+        ?? app.querySelector('[data-action="advance"]:enabled'))?.focus({preventScroll:true});
+    }
     if (punchlineRequestFocus && session === current && state?.mode === 'punchline'
         && state.game === punchlineRequestFocus.game && state.index === punchlineRequestFocus.index
         && state.phase === punchlineRequestFocus.phase && !dialog.open

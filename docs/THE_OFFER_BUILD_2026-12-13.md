@@ -66,7 +66,7 @@ Further build decisions: claims are revealed together when the window closes (no
 - **Not playtested.** Factors, temperament spread, the 15-second claim window, reveal timing and tipster earnings are provisional.
 - **No optional decision clock.** The brief's optional 30-second offer clock is not built; decisions have no clock (the brief's default).
 - **No computer players.** Bots are a separate brief and are not built.
-- **No audio or film.** The Broker is text only; intro and guide lines are unrecorded scripts and are labelled as such in `public/game-media.js` (`unrecordedShowIds`). No ElevenLabs credits were used.
+- **No audio or film.** The Broker is text only; intro and guide lines are unrecorded scripts and are labelled as such in `public/game-media.js` (`awaitingRecording`, the shared list since the 13 December integration). No ElevenLabs credits were used.
 - **The departure board** clears at the second reveal step, but once every other locker is shown at step one the kept value can be worked out a moment early. It is a presentation beat, not a secret: the decision has already been made.
 - **Contestant draw** places only the drawn contestants; tipsters who were not drawn appear in the Sharpest tipster line but have no place.
 - Teams of more than one only vote on the two decisions; any member can pick and open lockers, first tap wins.

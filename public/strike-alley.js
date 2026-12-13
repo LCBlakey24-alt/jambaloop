@@ -1,12 +1,18 @@
 // Strike Night's 3D bowling alley for the TV. Purely presentational: it draws the playback that strike-view.js
 // works out from the server's stored throw (the same deterministic simulation, re-run), and at rest it shows the
 // server's stored pins. If WebGL is missing or the context is lost, the flat lane underneath stays in view.
+//
+// Stage 2: the main lane can be extra wide (Pin Storm, Last Pin Standing, Final Pin), with bumper rails in Last Pin
+// Standing; pins are one instanced mesh (up to 128, so a hundred-pin rack is a single draw call on a Fire TV) and
+// any number of balls, each in its bowler's or team's colour.
 import * as THREE from '/vendor/three.module.js';
 import {frameAt, LANE, laneFor, BALL_RADIUS, PIN_RADIUS} from './strike-sim.js';
 
-const LANE_END = laneFor(4).deckEnd;
 const PIN_HEIGHT = 0.381;
 const LANE_GAP = LANE.halfWidth * 2 + LANE.gutterWidth * 2 + 0.16; // one lane to the next, centre to centre
+const MAX_PINS = 128;
+let LANE_END = laneFor(4).deckEnd;
+let MAIN_HALF = LANE.halfWidth;
 
 function canvasTexture(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -19,9 +25,9 @@ function canvasTexture(width, height, draw) {
 }
 
 // The lane's maple boards, with the target arrows, the guide dots and the foul line. Drawn once, original art.
-function laneTexture() {
-  return canvasTexture(256, 4096, (ctx, w, h) => {
-    const boards = 39;
+function laneTexture(half = LANE.halfWidth) {
+  return canvasTexture(half > LANE.halfWidth ? 512 : 256, 4096, (ctx, w, h) => {
+    const boards = Math.round(39 * half / LANE.halfWidth);
     for (let i = 0; i < boards; i++) {
       const shade = 0.86 + ((i * 37) % 11) / 90;
       ctx.fillStyle = `rgb(${Math.round(226 * shade)},${Math.round(176 * shade)},${Math.round(116 * shade)})`;
@@ -35,7 +41,8 @@ function laneTexture() {
     ctx.fillRect(0, 0, w, h - deckFrom);
     const yAt = metres => h - metres / LANE_END * h;
     ctx.fillStyle = '#5a1f12';
-    for (const board of [-15, -10, -5, 0, 5, 10, 15]) {
+    const arrowBoards = half > LANE.halfWidth ? Array.from({length: 2 * Math.floor(boards / 10) + 1}, (_, i) => (i - Math.floor(boards / 10)) * 5) : [-15, -10, -5, 0, 5, 10, 15];
+    for (const board of arrowBoards) {
       const x = w / 2 + board * w / boards;
       const y = yAt(4.6 + Math.abs(board) * 0.06);
       ctx.beginPath(); ctx.moveTo(x, y - 44); ctx.lineTo(x - 7, y + 12); ctx.lineTo(x + 7, y + 12); ctx.closePath(); ctx.fill();
@@ -134,7 +141,10 @@ function maskTexture() {
  * @param {{key:string}} options
  * @returns {{key:string, attach(container:HTMLElement):void, draw(play:object, view:object):void, dispose():void}}
  */
-export function mountStrikeAlley({key}) {
+export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
+  LANE_END = mainLane.deckEnd;
+  MAIN_HALF = mainLane.halfWidth;
+  const wide = MAIN_HALF > LANE.halfWidth + 1e-9;
   const renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
   renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -155,7 +165,8 @@ export function mountStrikeAlley({key}) {
   const neon2 = new THREE.PointLight('#ff8a4c', 3, 12, 1.4); neon2.position.set(2.4, 2.4, -2); scene.add(neon2);
 
   const laneMap = laneTexture();
-  const laneMaterial = new THREE.MeshStandardMaterial({map: laneMap, roughness: 0.32, metalness: 0.05});
+  const mainMap = wide ? laneTexture(MAIN_HALF) : laneMap;
+  const laneMaterial = new THREE.MeshStandardMaterial({map: mainMap, roughness: 0.32, metalness: 0.05});
   const sideLaneMaterial = new THREE.MeshStandardMaterial({map: laneMap, roughness: 0.4, color: '#c9b49a'});
   const gutterMaterial = new THREE.MeshStandardMaterial({color: '#3a3346', roughness: 0.35, metalness: 0.6, side: THREE.DoubleSide});
   const capMaterial = new THREE.MeshStandardMaterial({color: '#2f1a4c', roughness: 0.6});
@@ -163,90 +174,117 @@ export function mountStrikeAlley({key}) {
   const approachMaterial = new THREE.MeshStandardMaterial({map: approachTexture(), roughness: 0.5});
 
   function addLane(offset, main) {
+    const half = main ? MAIN_HALF : LANE.halfWidth;
+    const length = main ? LANE_END : laneFor(4).deckEnd;
     const group = new THREE.Group();
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(LANE.halfWidth * 2, LANE_END), main ? laneMaterial : sideLaneMaterial);
-    lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -LANE_END / 2); group.add(lane);
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, length), main ? laneMaterial : sideLaneMaterial);
+    lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -length / 2); group.add(lane);
     for (const side of [-1, 1]) {
       // A half-pipe gutter each side, and a capping board between lanes.
-      const gutter = new THREE.Mesh(new THREE.CylinderGeometry(LANE.gutterWidth / 2, LANE.gutterWidth / 2, LANE_END, 14, 1, true, Math.PI / 2, Math.PI), gutterMaterial);
+      const gutter = new THREE.Mesh(new THREE.CylinderGeometry(LANE.gutterWidth / 2, LANE.gutterWidth / 2, length, 14, 1, true, Math.PI / 2, Math.PI), gutterMaterial);
       gutter.rotation.x = Math.PI / 2; gutter.rotation.y = 0;
       gutter.rotation.z = Math.PI;
-      gutter.position.set(side * (LANE.halfWidth + LANE.gutterWidth / 2), 0, -LANE_END / 2);
+      gutter.position.set(side * (half + LANE.gutterWidth / 2), 0, -length / 2);
       group.add(gutter);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, LANE_END + 4.6), capMaterial);
-      cap.position.set(side * (LANE.halfWidth + LANE.gutterWidth + 0.04), 0.01, -LANE_END / 2 + 2.3);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, length + 4.6), capMaterial);
+      cap.position.set(side * (half + LANE.gutterWidth + 0.04), 0.01, -length / 2 + 2.3);
       group.add(cap);
       // Kickback walls beside the pin deck.
       const kick = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.75, 2.2), capMaterial);
-      kick.position.set(side * (LANE.halfWidth + LANE.gutterWidth + 0.03), 0.37, -LANE_END + 0.9);
+      kick.position.set(side * (half + LANE.gutterWidth + 0.03), 0.37, -length + 0.9);
       group.add(kick);
     }
-    const approach = new THREE.Mesh(new THREE.PlaneGeometry(LANE.halfWidth * 2 + LANE.gutterWidth * 2, 4.6), approachMaterial);
+    const approach = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2, 4.6), approachMaterial);
     approach.rotation.x = -Math.PI / 2; approach.position.set(0, 0.002, 2.3); group.add(approach);
     // The pit behind the deck and the masking panel above it.
-    const pit = new THREE.Mesh(new THREE.BoxGeometry(LANE.halfWidth * 2 + LANE.gutterWidth * 2, 0.6, 0.9), darkMaterial);
-    pit.position.set(0, -0.31, -LANE_END - 0.45); group.add(pit);
-    const curtain = new THREE.Mesh(new THREE.PlaneGeometry(LANE.halfWidth * 2 + LANE.gutterWidth * 2, 0.7), darkMaterial);
-    curtain.position.set(0, 0.35, -LANE_END - 0.85); group.add(curtain);
-    const mask = new THREE.Mesh(new THREE.PlaneGeometry(LANE.halfWidth * 2 + LANE.gutterWidth * 2 + 0.2, 0.55), new THREE.MeshStandardMaterial({map: maskTexture(), emissive: '#ffffff', emissiveIntensity: 0.35, emissiveMap: null, roughness: 0.7}));
+    const pit = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + LANE.gutterWidth * 2, 0.6, 0.9), darkMaterial);
+    pit.position.set(0, -0.31, -length - 0.45); group.add(pit);
+    const curtain = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2, 0.7), darkMaterial);
+    curtain.position.set(0, 0.35, -length - 0.85); group.add(curtain);
+    const mask = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2 + 0.2, 0.55), new THREE.MeshStandardMaterial({map: maskTexture(), emissive: '#ffffff', emissiveIntensity: 0.35, emissiveMap: null, roughness: 0.7}));
     mask.material.emissiveMap = mask.material.map;
-    mask.position.set(0, 1.0, -LANE_END + 0.2); group.add(mask);
+    mask.position.set(0, 1.0, -length + 0.2); group.add(mask);
+    if (main && mainLane.bumpers) {
+      // Bumper rails along both edges (Last Pin Standing): balls bounce off them and stay on the lane.
+      const railMaterial = new THREE.MeshStandardMaterial({color: '#5fe0ff', emissive: '#1f6f80', emissiveIntensity: 0.8, roughness: 0.3});
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, length), railMaterial);
+        rail.position.set(side * (half + 0.03), 0.07, -length / 2);
+        group.add(rail);
+      }
+    }
     group.position.x = offset;
     scene.add(group);
     return group;
   }
-  for (const offset of [-2, -1, 0, 1, 2]) addLane(offset * LANE_GAP, offset === 0);
+  // The main lane in the middle and two ordinary (empty) lanes either side of it.
+  const sideStart = MAIN_HALF + LANE.gutterWidth * 2 + 0.16 + LANE.halfWidth;
+  addLane(0, true);
+  for (const side of [-1, 1]) for (const step of [0, 1]) addLane(side * (sideStart + step * LANE_GAP), false);
 
   // Back of the room: floor, ball return, benches and the overhead scoreboard.
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshStandardMaterial({color: '#2a1644', roughness: 0.95}));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 10), new THREE.MeshStandardMaterial({color: '#2a1644', roughness: 0.95}));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.01, 9.4); scene.add(floor);
   const wall = wallTexture();
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshStandardMaterial({map: wall, emissiveMap: wall, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 1}));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 6), new THREE.MeshStandardMaterial({map: wall, emissiveMap: wall, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 1}));
   back.position.set(0, 2.2, -LANE_END - 1.2); scene.add(back);
   const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), new THREE.MeshStandardMaterial({color: '#5fe0ff', roughness: 0.3, metalness: 0.4}));
-  hood.rotation.x = Math.PI / 2; hood.position.set(LANE_GAP / 2, 0.32, 5.2); scene.add(hood);
+  hood.rotation.x = Math.PI / 2; hood.position.set(sideStart / 2, 0.32, 5.2); scene.add(hood);
   const rack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.2), capMaterial);
-  rack.position.set(LANE_GAP / 2, 0.2, 5.9); scene.add(rack);
+  rack.position.set(sideStart / 2, 0.2, 5.9); scene.add(rack);
   const seat = new THREE.MeshStandardMaterial({color: '#ff8a4c', roughness: 0.6});
-  for (const x of [-1.6, -0.9, 0.9, 1.6]) {
+  for (const x of [-1.6, -0.9, 0.9, 1.6].map(x => x * Math.max(1, MAIN_HALF / LANE.halfWidth * 0.6))) {
     const chair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.5), seat);
     chair.position.set(x, 0.22, 7.2); scene.add(chair);
     const rest = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.08), seat);
     rest.position.set(x, 0.6, 7.45); scene.add(rest);
   }
   let boardLines = ['', ''];
-  const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['STRIKE NIGHT', 'READY'])});
+  const boardMaterial = new THREE.MeshBasicMaterial({map: boardTexture(['STARLIGHT LANES', 'READY'])});
   const board = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), boardMaterial);
-  board.position.set(0, 2.75, -3.2); board.rotation.x = 0.18; scene.add(board);
+  board.position.set(0, 2.75 + (wide ? 1.2 : 0), -3.2); board.rotation.x = 0.18; scene.add(board);
 
-  // Pins and the ball.
+  // Pins (one instanced mesh) and the balls.
   const pinGeo = pinGeometry();
   const pinMaterial = new THREE.MeshStandardMaterial({map: pinTexture(), roughness: 0.25, metalness: 0.02});
-  const pins = new Map();
-  function pinMesh(n) {
-    if (pins.has(n)) return pins.get(n);
-    const holder = new THREE.Group();
-    const mesh = new THREE.Mesh(pinGeo, pinMaterial);
-    holder.add(mesh);
-    scene.add(holder);
-    pins.set(n, holder);
-    return holder;
-  }
+  const pinSet = new THREE.InstancedMesh(pinGeo, pinMaterial, MAX_PINS);
+  pinSet.frustumCulled = false;
+  scene.add(pinSet);
+  const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < MAX_PINS; i++) pinSet.setMatrixAt(i, hidden);
+  const pinSlots = new Map(); // pin number → instance index
+  const shown = new Set();
+  const holder = new THREE.Object3D();
+  const slotOf = n => {
+    if (!pinSlots.has(n)) pinSlots.set(n, pinSlots.size % MAX_PINS);
+    return pinSlots.get(n);
+  };
   const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 20);
   const ballMaterials = new Map();
-  const ball = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({roughness: 0.18, metalness: 0.1}));
-  scene.add(ball);
-  function ballColour(colour) {
+  const balls = [];
+  function ballMesh(index) {
+    while (balls.length <= index) {
+      const mesh = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({roughness: 0.18, metalness: 0.1}));
+      mesh.userData = {roll: 0, lastY: 0};
+      scene.add(mesh);
+      balls.push(mesh);
+    }
+    return balls[index];
+  }
+  function ballColour(mesh, colour) {
     if (!ballMaterials.has(colour)) ballMaterials.set(colour, new THREE.MeshStandardMaterial({map: ballTexture(colour), roughness: 0.15, metalness: 0.15}));
-    ball.material = ballMaterials.get(colour);
+    mesh.material = ballMaterials.get(colour);
   }
 
   // Sim space → world: x across the lane, y down the lane (into the screen).
   const place = (object, x, y, lift = 0) => object.position.set(x, lift, -y);
-  function placePin(holder, x, y, down, tilt, fx, fy) {
-    holder.visible = y < LANE_END + 0.2;
+  function placePin(n, x, y, down, tilt, fx, fy) {
+    const slot = slotOf(n);
+    shown.add(slot);
+    if (y >= LANE_END + 0.2) { pinSet.setMatrixAt(slot, hidden); return; }
     place(holder, x, y);
     holder.rotation.set(0, 0, 0);
+    holder.rotation.order = 'XYZ';
     if (down) {
       // Fall away along the direction it was struck.
       const length = Math.hypot(fx, fy) || 1;
@@ -256,6 +294,8 @@ export function mountStrikeAlley({key}) {
       holder.rotation.x = -tilt * Math.PI / 2 * 0.96;
       holder.position.y = PIN_RADIUS * 0.7 * tilt;
     }
+    holder.updateMatrix();
+    pinSet.setMatrixAt(slot, holder.matrix);
   }
 
   const cameraPosition = new THREE.Vector3(0, 1.3, 3.4);
@@ -263,8 +303,6 @@ export function mountStrikeAlley({key}) {
   const wantPosition = new THREE.Vector3();
   const wantTarget = new THREE.Vector3();
   let cameraReady = false;
-  let rollAngle = 0;
-  let lastBallY = 0;
   let lastThrow;
   let container;
   let observer;
@@ -282,17 +320,21 @@ export function mountStrikeAlley({key}) {
     drawnKey = '';
   }
 
-  function scoreboard(view, play) {
-    const card = view.cards?.find(row => row.name === view.title);
-    const lines = play.stage === 'aim' || !play.last
-      ? [`FRAME ${view.frame} OF ${view.frames}`, (view.title || 'STRIKE NIGHT').toUpperCase().slice(0, 16)]
-      : [`${(play.last.name ?? '').toUpperCase().slice(0, 14)} · FRAME ${play.last.frame}`, play.stage === 'live' ? 'ROLLING…' : play.last.call === 'strike' ? 'STRIKE!' : play.last.call === 'spare' ? 'SPARE!' : `${play.last.knocked} ${play.last.knocked === 1 ? 'PIN' : 'PINS'}`];
-    if (card && play.stage === 'aim') lines[1] += `  ${card.total}`;
-    if (lines[0] === boardLines[0] && lines[1] === boardLines[1]) return;
-    boardLines = lines;
+  function scoreboard(lines) {
+    if (!lines || (lines[0] === boardLines[0] && lines[1] === boardLines[1])) return;
+    boardLines = [...lines];
     boardMaterial.map.dispose();
-    boardMaterial.map = boardTexture(lines);
+    boardMaterial.map = boardTexture(boardLines);
     boardMaterial.needsUpdate = true;
+  }
+
+  function showBalls(count) { for (let i = 0; i < balls.length; i++) balls[i].visible = i < count; }
+
+  // Camera targets for the regulation lane (Classic) and for the wide lanes (everything else).
+  function aimCamera(spot) {
+    if (!wide) { wantPosition.set(spot * 0.5, 1.05, 2.2); wantTarget.set(spot * 0.15, 0.2, -14); return; }
+    wantPosition.set(0, 2.2 + MAIN_HALF * 0.7, 3.6 + MAIN_HALF * 0.6);
+    wantTarget.set(0, 0, -15);
   }
 
   function draw(play, view) {
@@ -300,58 +342,72 @@ export function mountStrikeAlley({key}) {
     const time = performance.now();
     const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
     lastTime = time;
-    scoreboard(view, play);
+    scoreboard(view.board);
     const throwId = play.last?.throwId;
-    if (throwId !== lastThrow) { lastThrow = throwId; drawnKey = ''; }
-    const standing = new Set();
-    if (play.stage === 'aim') {
-      for (const pin of play.active.pins) { standing.add(pin.n); placePin(pinMesh(pin.n), pin.x, pin.y, false, 0, 0, 0); }
-      ballColour(view.colourOf(play.active.id));
-      place(ball, play.active.spot, -0.15, BALL_RADIUS);
-      ball.visible = true;
-      // Behind the ball at its start spot, the whole lane ahead.
-      wantPosition.set(play.active.spot * 0.5, 1.05, 2.2);
-      wantTarget.set(play.active.spot * 0.15, 0.2, -14);
+    if (throwId !== lastThrow) { lastThrow = throwId; drawnKey = ''; for (const mesh of balls) mesh.userData.lastY = 0; }
+    shown.clear();
+    if (play.stage === 'aim' || play.stage === 'idle') {
+      const setup = play.setup ?? {pins: [], balls: []};
+      for (const pin of setup.pins) placePin(pin.n, pin.x, pin.y, false, 0, 0, 0);
+      setup.balls.forEach((entry, index) => {
+        const mesh = ballMesh(index);
+        ballColour(mesh, view.colourOf(entry.id));
+        place(mesh, entry.x, -0.15, BALL_RADIUS);
+      });
+      showBalls(setup.balls.length);
+      aimCamera(setup.balls.length === 1 ? setup.balls[0].x : 0);
     } else if (play.sim) {
       const final = play.stage === 'rest';
       const frame = final ? null : frameAt(play.sim.frames, play.tick);
+      const after = play.last.after;
       play.last.before.forEach((pin, index) => {
-        standing.add(pin.n);
-        const stored = final ? play.last.after.find(row => row.n === pin.n) : null;
+        const stored = final ? after[index] : null;
         const result = play.sim.pins[index];
         const [x, y, down] = stored ? [stored.x, stored.y, stored.down] : frame.pins[index];
         const tilt = stored ? 1 : down ? Math.min(1, (play.tick - play.sim.down[index]) / 50) : 0;
-        placePin(pinMesh(pin.n), x, y, Boolean(down), tilt, (stored ?? result).fx, (stored ?? result).fy);
+        // A Final Pin rack sweeps fallen pins away once the ball has settled.
+        if (final && down && play.sweep) return;
+        placePin(pin.n, x, y, Boolean(down), tilt, (stored ?? result).fx, (stored ?? result).fy);
       });
-      const [bx, by] = final ? [play.sim.balls[0].x, play.sim.balls[0].y] : frame.balls[0];
-      const gutter = Math.abs(bx) > LANE.halfWidth;
-      ballColour(view.colourOf(play.last.id));
-      place(ball, bx, by, gutter ? BALL_RADIUS - 0.06 : BALL_RADIUS);
-      ball.visible = by < LANE_END + 0.3;
-      rollAngle += (by - lastBallY) / BALL_RADIUS;
-      lastBallY = by;
-      ball.rotation.set(-rollAngle, 0, 0);
-      if (play.stage === 'replay') {
-        wantPosition.set(1.05, 0.42, -LANE.headY + 1.6);
-        wantTarget.set(-0.05, 0.15, -LANE.headY - 0.35);
+      const ids = play.ballIds;
+      let lead = 0, leadX = 0;
+      ids.forEach((id, index) => {
+        const mesh = ballMesh(index);
+        const [bx, by] = final ? [play.sim.balls[index].x, play.sim.balls[index].y] : frame.balls[index];
+        const gutter = Math.abs(bx) > MAIN_HALF;
+        ballColour(mesh, view.colourOf(id));
+        place(mesh, bx, by, gutter ? BALL_RADIUS - 0.06 : BALL_RADIUS);
+        mesh.visible = by < LANE_END + 0.3;
+        mesh.userData.roll += (by - mesh.userData.lastY) / BALL_RADIUS;
+        mesh.userData.lastY = by;
+        mesh.rotation.set(-mesh.userData.roll, 0, 0);
+        if (by > lead) { lead = by; leadX = bx; }
+      });
+      for (let i = ids.length; i < balls.length; i++) balls[i].visible = false;
+      const headY = play.last.before.length === 1 ? play.last.before[0].y : LANE.headY;
+      const pinX = play.last.before.length === 1 ? play.last.before[0].x : 0;
+      if (!wide) {
+        if (play.stage === 'replay') { wantPosition.set(1.05, 0.42, -LANE.headY + 1.6); wantTarget.set(-0.05, 0.15, -LANE.headY - 0.35); }
+        else if (final) { wantPosition.set(0.0, 1.35, -LANE.headY + 2.2); wantTarget.set(0, 0.05, -LANE.headY - 0.4); }
+        else if (lead < LANE.headY - 4.5) { wantPosition.set(leadX * 0.5, 0.75, -lead + 2.4); wantTarget.set(leadX * 0.3, 0.1, -lead - 6); }
+        else { wantPosition.set(0.55, 0.85, -LANE.headY + 2.6); wantTarget.set(0, 0.15, -LANE.headY - 0.3); }
+      } else if (play.stage === 'replay') {
+        // Last Pin Standing's photo finish: low and close beside the pin.
+        wantPosition.set(pinX + 0.9, 0.38, -headY + 1.5); wantTarget.set(pinX - 0.1, 0.12, -headY - 0.1);
       } else if (final) {
-        wantPosition.set(0.0, 1.35, -LANE.headY + 2.2);
-        wantTarget.set(0, 0.05, -LANE.headY - 0.4);
-      } else if (by < LANE.headY - 4.5) {
-        // Follow the ball down the lane.
-        wantPosition.set(bx * 0.5, 0.75, -by + 2.4);
-        wantTarget.set(bx * 0.3, 0.1, -by - 6);
+        wantPosition.set(0, 1.6 + MAIN_HALF * 0.9, -headY + 3.2 + MAIN_HALF * 0.5); wantTarget.set(0, 0, -headY - 1.4);
+      } else if (lead < headY - 5) {
+        wantPosition.set(0, 1.5 + MAIN_HALF * 0.5, -lead + 3 + MAIN_HALF * 0.6); wantTarget.set(0, 0, -lead - 7);
       } else {
-        // The pin-deck close-up as it arrives.
-        wantPosition.set(0.55, 0.85, -LANE.headY + 2.6);
-        wantTarget.set(0, 0.15, -LANE.headY - 0.3);
+        wantPosition.set(0, 1.4 + MAIN_HALF * 0.7, -headY + 3.6 + MAIN_HALF * 0.5); wantTarget.set(0, 0, -headY - 1.2);
       }
     }
-    for (const [n, holder] of pins) if (!standing.has(n)) holder.visible = false;
+    for (const slot of pinSlots.values()) if (!shown.has(slot)) pinSet.setMatrixAt(slot, hidden);
+    pinSet.instanceMatrix.needsUpdate = true;
     if (!cameraReady) { cameraPosition.copy(wantPosition); cameraTarget.copy(wantTarget); cameraReady = true; }
     // A still scene (waiting to bowl, or the pins at rest) is not redrawn once the camera has arrived.
-    const still = play.stage === 'aim' || play.stage === 'rest';
-    const stillKey = still ? [play.stage, throwId, play.active?.throwId, boardLines.join('|'), renderer.domElement.width, renderer.domElement.height].join('/') : '';
+    const still = play.stage === 'aim' || play.stage === 'rest' || play.stage === 'idle';
+    const stillKey = still ? [play.stage, throwId, play.setupKey, boardLines.join('|'), renderer.domElement.width, renderer.domElement.height].join('/') : '';
     if (still && stillKey === drawnKey && cameraPosition.distanceToSquared(wantPosition) < 1e-6 && cameraTarget.distanceToSquared(wantTarget) < 1e-6) return;
     drawnKey = stillKey;
     const ease = 1 - Math.exp(-dt * (play.stage === 'live' ? 7 : 3.5));

@@ -190,8 +190,17 @@ export function volleyAbsent(room, key, body, now) {
   return [204];
 }
 
-/** Score per side: pins (Pin Storm) or round wins (Last Pin Standing). */
-export const volleyScore = (state, side) => state.mode === 'storm' ? state.totals[side] : state.wins[side];
+/**
+ * Score per side: pins (Pin Storm) or round wins (Last Pin Standing). While the balls are still rolling, the throw
+ * in play is left out, so the standings never give the result away before the crash is seen (as Classic's
+ * scorecard waits for its ball).
+ */
+export function volleyScore(state, side) {
+  const rolling = state.phase === 'roll' && state.last?.kind === 'volley' ? state.last : null;
+  if (state.mode === 'storm') return state.totals[side] - (rolling?.sideCredits?.[side] ?? 0);
+  return state.wins[side] - (rolling?.touch?.sides.includes(side) ? 1 : 0);
+}
+const playerPins = (state, id) => state.pinTotals[id] - (state.phase === 'roll' && state.last?.kind === 'volley' ? state.last.credits?.[id] ?? 0 : 0);
 
 export function volleyRanks(state) {
   return sideRanks(state, sidesOf(state), side => volleyScore(state, side));
@@ -219,7 +228,7 @@ export function publicVolley(room, key, now) {
   }
   const deciding = mayDecideAbsent(room, key);
   const standings = sidesOf(state).map(side => ({side, score: volleyScore(state, side),
-    members: membersOf(state, side).map(id => ({id, name: nameOf(id), pins: state.mode === 'storm' ? state.pinTotals[id] : undefined}))}));
+    members: membersOf(state, side).map(id => ({id, name: nameOf(id), pins: state.mode === 'storm' ? playerPins(state, id) : undefined}))}));
   return {
     lane: state.lane, spots: state.spots, volley: open, standings,
     history: state.history.map(entry => ({...entry})),

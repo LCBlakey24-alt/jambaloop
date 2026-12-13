@@ -254,8 +254,12 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const localOnly = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(state.joinUrl || '');
   const joinSelector = joinOptions.length > 1 ? '<label class="join-address-label">Phone connection address<select data-join-origin aria-label="Choose the network address used in the QR code">' +
     joinOptions.map(option => '<option value="' + escape(option.origin) + '" ' + (option.origin === joinOrigin ? 'selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select></label>' : '';
-  const readyCount = state.readyCount ?? 0;
-  const readyText = `${readyCount} of ${state.connected} ready`;
+  // People and computer players are counted apart: bots are always here and always ready, so the ready meter and
+  // the "connected" count are about the people (computer players still count towards the minimum).
+  const computerCount = state.computerCount ?? 0;
+  const peopleHere = Math.max(0, (state.connected ?? 0) - computerCount);
+  const readyCount = Math.max(0, (state.readyCount ?? 0) - computerCount);
+  const readyText = `${readyCount} of ${peopleHere} ready`;
   const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
   const contentNotes = [
@@ -312,8 +316,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       <div class="join-qr-frame"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"></div></div>
     <div class="game-panel roster-panel"><div class="eyebrow">IN THE ROOM</div>
       ${computerHead ? `<div class="roster-head"><h2>Players (${state.playerCount})</h2>${computerHead}</div>` : `<h2>Players (${state.playerCount})</h2>`}
-      <div class="roster-status">${captain}${state.connected ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${state.connected}" aria-label="Players ready"></progress></div>` : ''}
-        <div class="roster-counts"><span class="online-count"><i></i>${state.connected} connected</span>
+      <div class="roster-status">${captain}${peopleHere ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${peopleHere}" aria-label="Players ready"></progress></div>` : ''}
+        <div class="roster-counts"><span class="online-count"><i></i>${peopleHere} connected</span>${computerCount ? `<span class="computer-count">${computerCount} computer · never earn Game Night stars</span>` : ''}
         ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div></div>
       ${state.players.length ? `<ul class="players face-wall is-roster" data-rows="${state.players.length > 10 ? 2 : 1}" style="--cols:${Math.max(4, state.players.length > 10 ? Math.ceil(state.players.length / 2) : state.players.length)}">${state.players.map(player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="wall-name">${escape(player.name)}${player.computer ? `<small class="computer-level"> · ${escape(computerLevel(player))}</small>` : ''}${player.id === state.captainId ? '<span aria-label="Captain"> ★</span>' : ''}</span>${player.computer ? '<small class="computer-tag">Computer<span class="sr-only"> player</span></small>' + computerRemoveButton(player, state, escape) : player.connected ? player.ready ? '<small class="ready-badge">Ready</small>' : '' : '<small>Away</small>'}</li>`).join('')}</ul>` : '<p>Waiting for players to join…</p>'}
       ${transfer}${switcher}${summary}${teamPreview}

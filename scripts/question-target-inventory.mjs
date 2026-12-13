@@ -6,6 +6,7 @@
 import { categories, specialistCategories } from '../public/game-config.js';
 import { formatRowsForAudit, choiceRowsForAudit, questionLevelAudit } from '../questions.js';
 import { triviaFactId } from '../public/question-history.js';
+import { pathToFileURL } from 'node:url';
 
 export const QUESTION_TARGET = 300;
 export const LEVEL_TARGET = 50;
@@ -205,7 +206,7 @@ function renderMarkdown(report) {
 }
 
 const args = new Set(process.argv.slice(2));
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = buildQuestionTargetInventory();
   if (args.has('--json')) console.log(JSON.stringify(report, null, 2));
   else console.log(renderMarkdown(report));

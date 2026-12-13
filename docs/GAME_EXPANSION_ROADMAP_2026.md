@@ -1,7 +1,21 @@
 # Jambaloop — Game Expansion Planning Roadmap
-**Original planning:** 24 November 2026. **Latest creator planning update:** 1 December 2026. **Latest implementation addendum:** 30 November 2026.
+**Original planning:** 24 November 2026. **Latest creator planning update:** 13 December 2026 (owner requests, briefs only). **Latest implementation addendum:** 30 November 2026.
 **Repository:** LCBlakey24-alt/jambaloop
 **Scope:** original design proposals with dated implementation addenda. Proposed entries do not imply implementation or publication; current source and the relevant release record take precedence.
+
+## Owner requests — 13 December 2026
+
+**Status for every item below: brief written for owner approval. Not approved for build. Not built.** No engine, tile, `released-games.js` entry, art or audio exists. The owner asked for a bowling game, a deal-style game, a coin-pusher game and a wrestling stat-card game (taking the catalogue from 31 to 35 games), plus rule-based computer players for solo play. Building happens **one game at a time, after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the owner's order: Bowling, The Offer, Over the Edge, Slam Deck. All four borrow a genre mechanic only; names are working titles needing a clearance check, and nothing uses a TV show's or card game's name, set, catchphrases or card layout. None is part of After Hours.
+
+| Order | Brief | Size | Uniqueness-gate notes |
+| --- | --- | --- | --- |
+| 1 | [Strike Night (bowling)](BRIEF_STRIKE_NIGHT_BOWLING_2026-12-13.md) | M–L | The catalogue's first timing-skill game: two phone-timed stops (direction, power) measured on the phone so latency cannot affect a throw; server simulates pins. Distinct from Marble Race (watch-only) and Dice Rally (luck). Develops the 30 November Party Bowling concept below. **The owner's order puts bowling before Edge Slide**, reversing the 30 November engineering suggestion and the 11 December audit ranking; the brief keeps the first version small so its lessons carry to Edge Slide. |
+| 2 | [The Offer (sealed lockers)](BRIEF_THE_OFFER_2026-12-13.md) | M | Nerve and risk against a published, seeded Broker offer formula; non-contestants privately know one locker and help or bluff, scoring as Helpers or Spoilers. Closest: Bank (push-your-luck) and Spot the Bluff (bluffing); differs in its single accept/refuse decision against a moving offer and bluffing about known numbers. Fictional points only. |
+| 3 | [Over the Edge (trivia coin-pusher)](BRIEF_OVER_THE_EDGE_2026-12-13.md) | L | **vs Marble Race:** both use deterministic server physics shared by every viewer, but Marble is watch-only with no decisions; here a correct answer buys a chute choice in a persistent shared tray where earlier drops set up later payouts. **vs Quiz Race:** answer speed does not matter in the default format. Reuses Marble's fixed-step and handover patterns, not its track dynamics. Name sits close to Edge Slide; rename one if both are built. |
+| 4 | [Slam Deck (wrestling stat cards)](BRIEF_SLAM_DECK_2026-12-13.md) | M–L | **vs Relic Riot:** no turns, action cards, health or storm; the 20 original wrestlers *are* the cards, bouts are simultaneous and cards change hands. **vs Quiz Race:** speed only grants first strike (choice of stat) in a bout. Full original roster with balanced stats and one special each. |
+| — | [Computer players](BRIEF_COMPUTER_PLAYERS_2026-12-13.md) | M (core + phase 1) | Not a game tile. Rule-based, server-side, no runtime AI or paid service; labelled, host-added, never earn Game Night stars. Phase 1: Classic, Knockout, Quiz Race, Board Race, Bank, Colour Circuit. Social, creative and deduction games are excluded by design. |
+
+The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md) still applies: physical test night, continuity and existing-game polish come before any new build. Each brief lists numbered decisions the owner must make before its build starts.
 
 ## Creator planning update — 1 December 2026
 

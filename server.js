@@ -134,6 +134,9 @@ app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes:
 const publicRoot = fileURLToPath(new URL('./public/', import.meta.url));
 app.get('/privacy', (_req, res) => res.sendFile('privacy.html', { root: publicRoot }));
 app.get('/support', (_req, res) => res.sendFile('support.html', { root: publicRoot }));
+// Terms of use and credits/licences (Amazon Appstore preparation, 13 December 2026). /licenses is the US spelling.
+app.get('/terms', (_req, res) => res.sendFile('terms.html', { root: publicRoot }));
+app.get(['/licences', '/licenses', '/credits'], (_req, res) => res.sendFile('licences.html', { root: publicRoot }));
 
 // This declaration is an explicit group/entrant acknowledgement, not proof of
 // age. Actual age-verification requirements remain a store-release decision.

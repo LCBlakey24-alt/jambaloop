@@ -1,5 +1,7 @@
 # Jambaloop: content controls for Amazon release preparation
 
+> **Update 13 December 2026:** the store questionnaire answers and the open owner decisions now live in [the Amazon submission pack](appstore/SUBMISSION_PACK_2026-12-13.md). This file remains the record of how the content controls work.
+
 Status: implementation and local verification, 30 November 2026. This document is not an Amazon approval or a statement that all content-policy requirements have been satisfied.
 
 ## Scope and existing inputs

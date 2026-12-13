@@ -1,5 +1,7 @@
 # Jambaloop: Fire TV Appstore preparation
 
+> **Update 13 December 2026:** for the listing, images, legal pages and the owner's submission checklist, see [the Amazon submission pack](appstore/SUBMISSION_PACK_2026-12-13.md). This file and `fire-tv-app/RELEASE.md` remain the build and signing records.
+
 Updated **30 November 2026**. The filename is retained so existing links continue to work.
 
 **Status: release preparation is implemented on the working branch; public submission is not ready.** The first native CI checkpoint passed, producing a debug test APK and an unsigned release APK. No production-signed package, Amazon submission, Amazon approval or physical-device acceptance is established by that result. The public Downloader APK remains unchanged.

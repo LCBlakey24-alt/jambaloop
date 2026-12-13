@@ -26,7 +26,8 @@ export function requestBudget(limit, windowMs = 60_000, bucketLimit = 4096) {
     buckets.set(key, {count: 1, expires: now + windowMs});
     return 0;
   }
-  return {retryIn, sweep};
+  // How many senders are remembered now (never more than bucketLimit).
+  return {retryIn, sweep, size: () => buckets.size};
 }
 
 export const AVATAR_MAX_LENGTH = 64_000;

@@ -43,6 +43,8 @@
 .room-safety-dialog .safety-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.2rem; }
 .room-safety-dialog a { color: #d0c8ff; text-decoration: underline; text-underline-offset: .2em; }
 .room-safety-dialog .safety-links a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.room-safety-dialog .safety-problem { padding: .75rem .9rem; border: 1px solid #7384b155; border-radius: .8rem; background: #14213b; }
+.room-safety-dialog .safety-link-button { min-height: 2.75rem; padding: 0 .2rem; border: 0; background: none; color: #d0c8ff; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .room-recovery-notice { position: fixed; z-index: 1000; inset: auto 1rem 1rem; box-sizing: border-box; width: min(40rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; margin-inline: auto; padding: 1.25rem; border: 2px solid #c8c0ff; border-radius: 1rem; background: #101a30; color: #fff; box-shadow: 0 1rem 4rem #000a; font: 1rem/1.5 system-ui, sans-serif; }
 .room-recovery-notice p { margin: 0 0 1rem; color: #f6f7ff; }
 .room-recovery-actions { display: flex; flex-wrap: wrap; gap: .75rem; }

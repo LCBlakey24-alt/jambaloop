@@ -149,8 +149,20 @@ function setUpTvReading(doc, win = window) {
   });
 }
 
+// Report a problem (tester-feedback.js): the buttons stay hidden without scripts, since the form needs them.
+function setUpProblemReport(doc) {
+  for (const row of doc.querySelectorAll('[data-report-problem-row]')) row.hidden = false;
+  for (const button of doc.querySelectorAll('[data-report-problem]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => import('./tester-feedback.js')
+      .then(form => form.openTesterFeedback({trigger: button}))
+      .catch(() => { button.textContent = 'Report a problem (check the connection, then try again)'; }));
+  }
+}
+
 if (typeof document !== 'undefined') {
   prepareTvScreen();
+  setUpProblemReport(document);
   setUpTvReading(document);
   enableRemote(() => isTvScreen());
   setUpForgetControl(document);

@@ -2479,6 +2479,13 @@ function soundMoments(before, next) {
   if (next.mode === 'potato' && !next.party?.practice && before.phase === 'party-potato' && next.phase !== 'party-potato') playSfx(sound, 'sizzle', { volume: 0.6 });
 }
 
+/** The game a tester's problem report is probably about: the one this room is playing, or none outside a room. */
+function feedbackGame() {
+  if (!session || !state) return undefined;
+  if (state.phase === 'lobby' && state.picker) return state.gathering ? 'home' : state.picker.mode;
+  return state.mode;
+}
+
 function showGameError(error) {
   const notice = document.querySelector('#game-error');
   if (notice) notice.textContent = error.message;
@@ -3529,6 +3536,16 @@ document.addEventListener('click', async event => {
         return api('/' + current.code + path, body, current.key);
       }, onChange:() => session === current ? refresh() : undefined});
     }, () => showGameError(new Error('Room safety didn’t load. Check the connection and try again.')));
+  }
+  // Testers' Report a problem form (tester-feedback.js): from the phone home, How to play and room safety.
+  if (action === 'report-problem') {
+    const fromSafety = Boolean(button.closest('dialog.room-safety-dialog'));
+    if (fromSafety) closeRoomSafety();
+    const trigger = fromSafety ? document.querySelector('[data-action="room-safety"]') : button;
+    return onDemand.retry('tester-feedback').then(() => onDemand.module('tester-feedback')?.openTesterFeedback({game:feedbackGame(), trigger}), () => {
+      const message = 'The Report a problem form didn’t load. Check the connection and try again.';
+      if (document.querySelector('#game-error')) showGameError(new Error(message)); else alert(message);
+    });
   }
   if (action === 'install-app') return promptInstall();
   if (action === 'view-retry') return retryGameView();

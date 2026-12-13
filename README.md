@@ -28,6 +28,7 @@ Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for 
 - Fix Hot Potato so players already disconnected at match start cannot win or earn Game Night stars.
 - Fix abandoned Marble Race selections before a heat starts. Preserve a player's pick if they reconnect within the grace period, and don't change the entrants after launch.
 - Run a real Fire Stick and phone playtest with 4–6 people, including reconnect and rematch. Report the exact build and device; browser emulation is not a substitute. Use [the test-night checklist](docs/TEST_NIGHT_CHECKLIST_2026-12-13.md).
+- Invited testers report problems with **Report a problem** (phone home, How to play, room safety and the Help page). Each report is one scrubbed line in the server log: on Render, Logs → search `[tester-feedback]`, and copy them out after each test night. See [the record](docs/TESTER_FEEDBACK_2026-12-13.md).
 - Park new modes and keep the 24-racer draft unreleased until shared-track starts pass the fairness checks. No dedicated lanes.
 
 ## Development roadmap and coding handoff

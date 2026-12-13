@@ -222,6 +222,12 @@ on:
       - 'public/device.js'
       - 'scripts/device-graphics-browser.mjs'
       - 'public/score-break.js'
+      - 'public/tester-feedback*'
+      - 'public/feedback-options.js'
+      - 'public/room-safety*'
+      - 'public/support.html'
+      - 'public/service-pages.js'
+      - 'scripts/tester-feedback-browser.mjs'
       - '.github/workflows/launcher-browser.yml'
   workflow_dispatch:
 
@@ -309,7 +315,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

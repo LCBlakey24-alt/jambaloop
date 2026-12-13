@@ -114,7 +114,8 @@ export const modeViews = Object.freeze({
  *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
  *  - 'quiz-library': the quiz editor (when the library is opened);
  *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened);
- *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot).
+ *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot);
+ *  - 'tester-feedback': the testers' Report a problem form (when it is opened).
  */
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
@@ -123,6 +124,7 @@ export const featureImporters = Object.freeze({
   'quiz-editor': () => import('./quiz-editor.js'),
   'room-safety': () => import('./room-safety.js'),
   'relic-field-guide': () => import('./relic-field-guide.js'),
+  'tester-feedback': () => import('./tester-feedback.js'),
 });
 
 /** What the screen calls in each of those modules (as `viewExports`). */
@@ -133,6 +135,7 @@ export const featureExports = Object.freeze({
   'quiz-editor': ['openLibrary'],
   'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
   'relic-field-guide': ['relicFieldGuideView', 'bindRelicFieldGuide'],
+  'tester-feedback': ['openTesterFeedback'],
 });
 
 /** The modules each feature needs. */
@@ -143,6 +146,7 @@ export const featureModules = Object.freeze({
   'quiz-library': ['quiz-editor'],
   'room-safety': ['room-safety'],
   'relic-guide': ['relic-field-guide'],
+  'tester-feedback': ['tester-feedback'],
 });
 
 /**

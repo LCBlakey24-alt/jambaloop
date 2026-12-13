@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Fullscreen" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
-        <item name="android:windowBackground">@android:color/black</item>
+        <!-- The launch screen (13 December 2026): the website's own splash, the logo on navy, shown from the
+             moment the app opens while the page engine starts and the server wakes (art/build_launch_splash.mjs).
+             MainActivity swaps it for plain navy once the page has drawn its own, identical splash. -->
+        <item name="android:windowBackground">@drawable/launch_splash</item>
     </style>
 </resources>

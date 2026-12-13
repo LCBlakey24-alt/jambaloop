@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
-import {hasFilm} from '../public/game-media.js';
+import {hasFilm, unrecordedShowIds} from '../public/game-media.js';
 import {outdatedFilms} from '../public/outdated-recordings.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -17,9 +17,11 @@ const selection = process.env.FILM_MODES?.split(',');
 const chosen = modes.filter(([id]) => !selection || selection.includes(id));
 assert.ok(chosen.length && (!selection || chosen.length === selection.length), 'Unknown FILM_MODES value');
 // A film withdrawn because its narration no longer matches the rules must not
-// play anywhere; the preview falls back to the written guide instead.
-const games = chosen.filter(([id]) => !outdatedFilms.has(id));
-const withdrawn = chosen.filter(([id]) => outdatedFilms.has(id));
+// play anywhere; the preview falls back to the written guide instead. A game
+// still awaiting its first recording takes the same written-guide path.
+const noFilm = id => outdatedFilms.has(id) || unrecordedShowIds.includes(id);
+const games = chosen.filter(([id]) => !noFilm(id));
+const withdrawn = chosen.filter(([id]) => noFilm(id));
 const browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage']});
 const devices = [
   {name:'720p TV',viewport:{width:1280,height:720}},

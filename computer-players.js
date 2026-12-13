@@ -1,0 +1,263 @@
+// Computer players (bots), phase 1. Owner approval 13 December 2026; the brief is
+// docs/BRIEF_COMPUTER_PLAYERS_2026-12-13.md and the build record docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
+//
+// Rule-based and deterministic for a given seed: no runtime AI, no network, no paid service. This file holds
+// the decisions only. It never touches the room's private state itself: computer-room.js hands each function
+// the same projection a phone in that seat receives (Bank's publicView, Colour Circuit's own-hand view, a race
+// racer's own question), plus, for a quiz answer, the answer key read at the moment the bot answers.
+
+/** Bot keys carry this prefix. Real keys are hex tokens, and the HTTP layer refuses any key with this prefix. */
+export const COMPUTER_KEY_PREFIX = 'computer:';
+export const isComputerKey = key => typeof key === 'string' && key.startsWith(COMPUTER_KEY_PREFIX);
+export const isComputer = player => Boolean(player?.computer);
+
+/** The robot face every screen shows for a bot (public/computer-player.svg). Never a room photo address. */
+export const COMPUTER_AVATAR = '/computer-player.svg';
+/** Up to seven bots in one room (owner decision in the brief). */
+export const COMPUTER_LIMIT = 7;
+export const COMPUTER_LEVELS = Object.freeze(['easy', 'medium', 'hard']);
+export const computerLevelName = level => ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[level] ?? 'Medium';
+/** Phase 1 games. Every other game hides the control and seats the bots on the bench. */
+export const computerModes = Object.freeze(['classic', 'knockout', 'quizrace', 'board', 'bank', 'colourcircuit']);
+export const supportsComputers = mode => computerModes.includes(mode);
+/** Fixed, original robot names. Never a real person's name. */
+export const COMPUTER_NAMES = Object.freeze(['Bolt', 'Widget', 'Sprocket', 'Pixel', 'Gizmo', 'Rivet', 'Dynamo', 'Cog', 'Servo', 'Byte']);
+
+/**
+ * Probability of choosing the correct option, by bot level and question level 1–6 (the brief's starting
+ * table; tune after real play). Questions with no authored level (a saved quiz) count as level 3.
+ */
+export const COMPUTER_ACCURACY = Object.freeze({
+  easy: Object.freeze([0.70, 0.55, 0.40, 0.30, 0.20, 0.15]),
+  medium: Object.freeze([0.85, 0.75, 0.62, 0.50, 0.40, 0.30]),
+  hard: Object.freeze([0.95, 0.90, 0.82, 0.72, 0.62, 0.52]),
+});
+export const questionLevel = question => Number.isInteger(question?.difficulty) && question.difficulty >= 1 && question.difficulty <= 6 ? question.difficulty : 3;
+export const accuracyFor = (level, question) => (COMPUTER_ACCURACY[level] ?? COMPUTER_ACCURACY.medium)[questionLevel(question) - 1];
+
+/** Never answers sooner than this after the question appeared on the TV. */
+export const MIN_THINK_MS = 1800;
+/** With no clock running, a bot answers within this. */
+export const NO_TIMER_CAP_MS = 12_000;
+/** And never later than this before a running deadline. */
+export const DEADLINE_MARGIN_MS = 400;
+// The level-based part of the think time: a log-normal delay roughly inside these bounds (ms).
+const thinkDelay = { easy: [4000, 8000], medium: [3000, 6000], hard: [2000, 4000] };
+// The symbol race is a visual search, not a question: a tap after a level-based search time, with misses.
+const symbolSearch = { easy: [1400, 2400], medium: [1000, 1700], hard: [750, 1200] };
+const symbolMiss = { easy: 0.15, medium: 0.08, hard: 0.04 };
+// A card or dice turn: a short pause so people can follow what the bot did.
+const turnPause = { easy: [2600, 3800], medium: [2200, 3200], hard: [1900, 2800] };
+
+/**
+ * Test-only speed-up (like RACE_LENGTH_SCALE and LONG_AWAY_MS): every bot delay, the 1.8-second floor included,
+ * is multiplied by COMPUTER_TIME_SCALE. Never set in production, where it is 1.
+ */
+export function timeScale(env = process.env.COMPUTER_TIME_SCALE) {
+  const value = Number(env);
+  return env !== undefined && env !== '' && Number.isFinite(value) && value > 0 && value <= 1 ? value : 1;
+}
+
+// ---- Seeded randomness ----
+// A mulberry32 generator whose whole state is one number, kept on the room (`room.computerSeed`) so it travels in
+// the sealed copy as plain data and tests can replay a game. Production seeds come from node:crypto.
+export function nextRandom(holder) {
+  let t = holder.computerSeed = (Number(holder.computerSeed) + 0x6D2B79F5) >>> 0;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+export const randomSource = holder => () => nextRandom(holder);
+const normal = random => {
+  const u = Math.max(random(), 1e-12), v = random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+};
+// A log-normal draw whose middle 80% falls roughly between lo and hi.
+function logNormal([lo, hi], random) {
+  const median = Math.sqrt(lo * hi);
+  const sigma = Math.log(hi / lo) / 2.56;
+  return Math.min(hi * 1.35, Math.max(lo * 0.75, median * Math.exp(sigma * normal(random))));
+}
+const pick = (list, random) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+
+// ---- Timing ----
+const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
+
+/**
+ * Milliseconds after the question opened at which this bot answers: reading time (words ÷ 3.5 per second) plus
+ * a level-based delay. Never under MIN_THINK_MS, never past the deadline margin, and capped at NO_TIMER_CAP_MS
+ * when no clock runs. `window` is the question's answer time in ms (0 for none).
+ */
+export function answerDelay(level, question, random, { window = 0, scale = 1 } = {}) {
+  const reading = 1000 * words(question?.prompt) / 3.5;
+  const think = reading + logNormal(thinkDelay[level] ?? thinkDelay.medium, random);
+  const cap = window > 0 ? window - DEADLINE_MARGIN_MS : NO_TIMER_CAP_MS;
+  return Math.round(scale * Math.max(MIN_THINK_MS, Math.min(cap, think)));
+}
+/** A symbol race tap: a level-based search time inside the tap window. */
+export function symbolDelay(level, random, { window = 0, scale = 1 } = {}) {
+  const search = logNormal(symbolSearch[level] ?? symbolSearch.medium, random);
+  return Math.round(scale * (window > 0 ? Math.min(window - DEADLINE_MARGIN_MS / 2, search) : search));
+}
+/** The pause before a bot takes a card or board turn. */
+export const turnDelay = (level, random, scale = 1) => Math.round(scale * Math.max(MIN_THINK_MS, logNormal(turnPause[level] ?? turnPause.medium, random)));
+
+// ---- Quiz answers ----
+const numberIn = text => {
+  const match = /-?\d[\d,]*(?:\.\d+)?/.exec(String(text ?? ''));
+  return match ? Number(match[0].replace(/,/g, '')) : undefined;
+};
+/** A wrong option, weighted towards the closest distractor when the options are numbers. */
+function wrongOption(question, random) {
+  const others = question.options.map((_, index) => index).filter(index => index !== question.correct);
+  const target = numberIn(question.options[question.correct]);
+  const values = others.map(index => numberIn(question.options[index]));
+  if (target === undefined || values.some(value => value === undefined)) return pick(others, random);
+  const ranked = others.map((index, at) => ({ index, gap: Math.abs(values[at] - target) })).sort((a, b) => a.gap - b.gap);
+  const weights = ranked.map((_, rank) => 1 / (rank + 1));
+  let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
+  for (let at = 0; at < ranked.length; at++) { roll -= weights[at]; if (roll <= 0) return ranked[at].index; }
+  return ranked.at(-1).index;
+}
+function swappedOrder(correct, swaps, random) {
+  const order = [...correct];
+  if (order.length < 2) return order;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    for (let swap = 0; swap < swaps; swap++) {
+      const at = Math.floor(random() * (order.length - 1));
+      [order[at], order[at + 1]] = [order[at + 1], order[at]];
+    }
+    if (order.some((item, index) => item !== correct[index])) return order;
+  }
+  [order[0], order[1]] = [correct[1], correct[0]];
+  return order;
+}
+// The spread (sigma of a log-normal factor) of an estimate, by bot level, widening with the question's level.
+const estimateSpread = { easy: 0.55, medium: 0.32, hard: 0.18 };
+export function estimateGuess(level, question, random, limit = Number.MAX_SAFE_INTEGER) {
+  const sigma = (estimateSpread[level] ?? estimateSpread.medium) * (1 + 0.15 * (questionLevel(question) - 1));
+  const answer = Number(question.correct);
+  const raw = answer > 0 ? answer * Math.exp(sigma * normal(random)) : answer + sigma * normal(random) * Math.max(5, Math.abs(answer));
+  const floor = Math.min(0, Number.isFinite(question.min) ? question.min : 0);
+  return Math.max(floor, Math.min(limit, Math.round(raw)));
+}
+
+/**
+ * The bot's answer, decided at its answer time from the answer key and one draw against the accuracy table.
+ * Multiple choice and true/false pick the correct option with the table's probability; ordering questions are
+ * right with that probability, otherwise one adjacent swap (two for Easy); estimates are a guess around the answer.
+ */
+export function chooseAnswer(level, question, random, { estimateLimit } = {}) {
+  if (question.type === 'estimate') return estimateGuess(level, question, random, estimateLimit);
+  const right = random() < accuracyFor(level, question);
+  if (question.type === 'order') return right ? [...question.correct] : swappedOrder(question.correct, level === 'easy' ? 2 : 1, random);
+  return right || question.options.length < 2 ? question.correct : wrongOption(question, random);
+}
+
+/** The symbol race: tap the target found on the bot's own grid, with an occasional miss. */
+export function symbolTap(level, symbols, random) {
+  const right = symbols.tiles.indexOf(symbols.target);
+  if (right < 0 || random() >= (symbolMiss[level] ?? symbolMiss.medium)) return right;
+  const others = symbols.tiles.map((_, index) => index).filter(index => index !== right);
+  return others.length ? pick(others, random) : right;
+}
+
+/** Board Race: which lane at the fork. */
+export function boardLane(level, random) {
+  const power = { easy: 0.5, medium: 0.65, hard: 0.85 }[level] ?? 0.65;
+  return random() < power ? 'power' : 'questions';
+}
+
+// ---- Bank ----
+// How likely a higher/lower call from this rank is to succeed, ignoring Jokers and pairs (a fresh deck each turn).
+const bankOdds = rank => Math.max(13 - rank, rank - 1) / 13;
+/**
+ * Bank, from the bot's own publicView only (never the deck). Predicts higher on 1–6, lower on 8–13, either on 7;
+ * banks by a level-based run threshold, and at the final banking chance (bank + run = target − 5) unless a rival
+ * is one turn from winning. Returns a command type and, for a prediction, a direction.
+ */
+export function bankMove(level, view, random) {
+  const actions = new Set(view.availableActions ?? []);
+  const card = view.currentCard ?? {};
+  const joker = card.suit === 'joker';
+  if (actions.has('replace') || actions.has('keep')) {
+    if (joker) return { type: 'replace' };
+    // Change a middling first card (Easy never bothers).
+    const middle = level === 'hard' ? card.rank >= 5 && card.rank <= 9 : level === 'medium' ? card.rank >= 6 && card.rank <= 8 : false;
+    if (middle && actions.has('replace')) return { type: 'replace' };
+    if (!actions.has('higher')) return { type: 'keep' };
+  }
+  if (actions.has('bank')) {
+    const rivalClose = (view.players ?? []).some(player => player.id !== view.currentPlayerId && player.bank >= view.target - 3);
+    if (view.finalBankDecision && !rivalClose) return { type: 'bank' };
+    const leader = Math.max(0, ...(view.players ?? []).filter(player => player.id !== view.currentPlayerId).map(player => player.bank));
+    const behind = leader - view.bank;
+    const threshold = level === 'easy' ? 1 + Math.floor(random() * 4)
+      : level === 'medium' ? 3
+      : behind >= 8 ? 5 : bankOdds(card.rank) < 0.62 ? 2 : 4;
+    if (view.run >= threshold && !(rivalClose && level !== 'easy')) return { type: 'bank' };
+  }
+  if (actions.has('higher') || actions.has('lower')) {
+    let direction = card.rank < 7 ? 'higher' : card.rank > 7 ? 'lower' : random() < 0.5 ? 'higher' : 'lower';
+    // Easy sometimes calls the long shot.
+    if (level === 'easy' && random() < 0.15) direction = direction === 'higher' ? 'lower' : 'higher';
+    return { type: 'predict', direction };
+  }
+  if (actions.has('keep')) return { type: 'keep' };
+  if (actions.has('bank')) return { type: 'bank' };
+  return undefined;
+}
+
+// ---- Colour Circuit ----
+const isWild = card => card.kind === 'wild' || card.kind === 'draw4';
+const isAction = card => ['skip', 'reverse', 'draw2', 'draw4'].includes(card.kind);
+function favouriteColour(hand, random) {
+  const counts = new Map();
+  for (const card of hand) if (card.colour) counts.set(card.colour, (counts.get(card.colour) ?? 0) + 1);
+  const best = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return best ?? pick(['coral', 'amber', 'teal', 'violet'], random);
+}
+/**
+ * Colour Circuit, from the bot's own-hand view only (its hand with legal flags, the public table). Plays a legal
+ * card by simple priorities, otherwise draws; after drawing, plays the drawn card if it may, or keeps it.
+ * Easy plays any legal card; Medium keeps wilds for when nothing else fits; Hard also hits a rival who is low on
+ * cards with action cards and keeps the colour it holds most of.
+ */
+export function circuitMove(level, view, random) {
+  const hand = view.hand ?? [];
+  const legal = hand.filter(card => card.legal);
+  if (view.canKeep && !legal.length) return { type: 'keep' };
+  if (!legal.length) return view.canDraw ? { type: 'draw' } : undefined;
+  const players = view.players ?? [];
+  const seat = players.findIndex(player => player.id === view.currentPlayerId);
+  const next = players[((seat + (view.direction ?? 1)) % players.length + players.length) % players.length];
+  const rivalLow = next && next.id !== view.currentPlayerId && next.handCount <= 2;
+  let card;
+  if (level === 'easy') card = pick(legal, random);
+  else {
+    const plain = legal.filter(item => !isWild(item));
+    const pool = plain.length ? plain : legal;
+    const counts = new Map();
+    for (const item of hand) if (item.colour) counts.set(item.colour, (counts.get(item.colour) ?? 0) + 1);
+    const score = item => (rivalLow && isAction(item) ? 100 : 0) + (level === 'hard' ? (counts.get(item.colour) ?? 0) * 2 : 0)
+      + (item.kind === 'number' ? item.value / 10 : rivalLow ? 0 : -1) + random() * 0.5;
+    card = [...pool].sort((a, b) => score(b) - score(a))[0];
+    if (level === 'hard' && rivalLow) {
+      const surge = legal.find(item => item.kind === 'draw4');
+      if (surge && !legal.some(item => isAction(item) && !isWild(item))) card = surge;
+    }
+  }
+  return { type: 'play', cardId: card.id, ...(isWild(card) ? { colour: level === 'easy' ? pick(['coral', 'amber', 'teal', 'violet'], random) : favouriteColour(hand.filter(item => item.id !== card.id), random) } : {}) };
+}
+
+/** The next free robot name in this room (case-insensitive against every seat). */
+export function computerName(taken) {
+  const used = new Set([...taken].map(name => String(name).toLowerCase()));
+  const free = COMPUTER_NAMES.find(name => !used.has(name.toLowerCase()));
+  if (free) return free;
+  for (let number = 2; number < 100; number++) {
+    const name = COMPUTER_NAMES.find(base => !used.has((base + ' ' + number).toLowerCase()));
+    if (name) return name + ' ' + number;
+  }
+  return undefined;
+}

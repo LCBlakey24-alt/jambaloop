@@ -4,10 +4,13 @@
 // thread was busy parsing them, so the animation stuttered, its fixed timer ran out part-way through and the
 // home screen appeared. Now the splash holds until all of these are true:
 //   1. the app has drawn its first screen (markAppReady in app.js),
-//   2. the page's fonts have loaded (document.fonts.ready),
+//   2. for an intro only, the page's fonts have loaded (document.fonts.ready),
 //   3. the intro's pictures are decoded (img.decode()),
 //   4. the main thread has settled: two animation frames, then an idle moment with time to spare.
 // Only then does the intro start, so it plays smoothly and in full.
+//
+// Routes with no intro (join, restored room, repeat visit) skip the font wait and idle period:
+// two frames after app readiness are enough to reveal the usable screen.
 //
 // Never stuck: after `capMs` the answer is 'timeout' whatever is still outstanding, and the caller goes straight
 // in without the intro. If a picture fails to load the answer is 'asset-error' as soon as the app is ready
@@ -76,9 +79,9 @@ async function idleMoment(win) {
  * @param {Window} options.win
  * @param {HTMLImageElement[]} [options.images] pictures the intro shows (decoded before it starts)
  * @param {number} [options.capMs] give up and go straight in after this long
- * @param {boolean} [options.intro] an intro will play: also wait for an idle moment, so it starts smoothly.
+ * @param {boolean} [options.intro] an intro will play: also wait for fonts and an idle moment, so it starts smoothly.
  *   Without one (a join, a resumed room, a repeat visit) two frames after the first screen are enough:
- *   the splash lifts as soon as the page is usable, with no extra wait.
+ *   the splash lifts as soon as the page is usable, with no font or idle wait.
  * @returns {Promise<{status:'ready'|'timeout'|'asset-error', ms:number, steps:object}>} `steps` says when
  *   (ms after the start) each signal arrived, for the record.
  */
@@ -98,8 +101,9 @@ export function waitForLaunch({win = globalThis.window, images = [], capMs = lau
     const cap = win.setTimeout(() => finish('timeout'), capMs);
     const appReady = whenAppReady(win).then(step('app'));
     const pictures = picturesDecoded(images).then(step('pictures'));
+    const fonts = intro ? fontsReady(win).then(step('fonts')) : Promise.resolve();
     pictures.catch(() => appReady.then(() => finish('asset-error')));
-    Promise.all([appReady, fontsReady(win).then(step('fonts')), pictures])
+    Promise.all([appReady, fonts, pictures])
       .then(() => twoFrames(win)).then(step('frames'))
       .then(() => intro ? idleMoment(win) : undefined).then(step('settled'))
       .then(() => finish('ready'), () => {});

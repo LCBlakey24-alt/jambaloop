@@ -98,8 +98,7 @@ export const reviewedGeographyDecember14 = Object.freeze({
       'What is the geographical term for a basin in which water does not drain out to an ocean?',
       'An endorheic basin', ['An estuary', 'A watershed divide', 'A fjord'], basin,
       'National Geographic explains that water in an endorheic basin evaporates or seeps into the ground rather than flowing out to the sea.',
-      'Closed drainage basin')
-,
+      'Closed drainage basin'),
     // Additional balanced Geography depth, checked against National Geographic and reef references.
     checked('arctic-smallest-ocean', 1,
       'Which of Earth’s five traditionally recognised oceans is the smallest?',

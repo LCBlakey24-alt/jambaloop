@@ -16,12 +16,12 @@ const checked = (id, difficulty, prompt, answer, distractors, source, evidence, 
 
 export const reviewedScienceSecondDecember14 = Object.freeze({
   science: Object.freeze([
-    checked('skin-largest-human-organ', 1,
-      'What is the largest organ of the human body?',
-      'Skin', ['Liver', 'Lungs', 'Brain'],
-      'https://my.clevelandclinic.org/health/body/10978-skin',
-      'Cleveland Clinic identifies skin as the body’s largest organ.',
-      'Largest organ of the human body'),
+    checked('haemoglobin-oxygen-binding', 1,
+      'Which protein in red blood cells binds oxygen for transport around the body?',
+      'Haemoglobin', ['Keratin', 'Collagen', 'Insulin'],
+      'https://www.nhs.uk/conditions/anaemia/',
+      'The NHS explains that haemoglobin in red blood cells carries oxygen around the body.',
+      'Oxygen-carrying protein in red blood cells'),
     checked('liver-produces-bile', 1,
       'Which organ produces bile to help digest fats?',
       'Liver', ['Pancreas', 'Stomach', 'Gallbladder'],

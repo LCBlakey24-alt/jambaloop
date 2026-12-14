@@ -61,8 +61,8 @@ export const reviewedBooksExtraDecember14 = Object.freeze({
     checked('divine-comedy-author', 6,
       'Which Italian poet wrote The Divine Comedy?',
       'Dante Alighieri', ['Petrarch', 'Giovanni Boccaccio', 'Ludovico Ariosto'],
-      'https://www.poetryfoundation.org/poets/dante-alighieri',
-      'The Poetry Foundation identifies Dante Alighieri as the poet best known for The Divine Comedy.',
+      'https://www.britannica.com/topic/Divine-Comedy',
+      'Britannica identifies Dante Alighieri as the author of The Divine Comedy.',
       'Author of The Divine Comedy'),
   ]),
 });

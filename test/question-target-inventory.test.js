@@ -32,3 +32,11 @@ test('grade audit is surfaced rather than silently treating invalid levels as re
   assert.ok(Array.isArray(report.gradeAuditErrors));
   assert.equal(report.summary.topicsFullyReady <= report.rules.targetTopics, true);
 });
+
+test('conflicting level assignments are listed and excluded from level counts', () => {
+  const report = buildQuestionTargetInventory();
+  for (const topic of report.topics) {
+    assert.equal(topic.levelConflictDetails.length, topic.levelConflicts);
+    assert.ok(topic.ungraded >= topic.levelConflicts);
+  }
+});

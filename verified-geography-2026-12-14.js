@@ -1,6 +1,6 @@
 // Geography depth pack, 14 December 2026.
 // Each multiple-choice fact was checked against the source named on its record.
-// New rows are balanced across all six difficulty levels.
+// New rows are distributed across all six difficulty levels.
 const checked = (id, difficulty, prompt, answer, distractors, source, evidence, factualScope) =>
   Object.freeze({
     id: `geo14-${id}`,
@@ -23,7 +23,6 @@ const kazakhstan = 'https://kazakhstan.un.org/en/289831-common-country-analysis-
 const basin = 'https://education.nationalgeographic.org/resource/basin/';
 const altitude = 'https://education.nationalgeographic.org/resource/altitude/';
 const equator = 'https://education.nationalgeographic.org/resource/equator/';
-const rift = 'https://education.nationalgeographic.org/resource/rift-valley/';
 const landform = 'https://education.nationalgeographic.org/resource/landform/';
 
 export const reviewedGeographyDecember14 = Object.freeze({

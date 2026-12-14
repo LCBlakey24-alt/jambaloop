@@ -62,6 +62,7 @@ import {reviewedThinTopicsDecember8} from '../verified-thin-topics-2026-12-08.js
 import {reviewedThinTopicsDecember8B} from '../verified-thin-topics-2026-12-08b.js';
 import {mixDepthDecember9} from '../verified-mix-depth-2026-12-09.js';
 import {reviewedRound3December12, familyMixRound3December12} from '../verified-round3-2026-12-12.js';
+import {reviewedGeographyDecember14} from '../verified-geography-2026-12-14.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
@@ -147,6 +148,7 @@ function structuredRecords() {
   // Rows of the Family and Challenge mixes (difficulty-questions.js) that carry their own records.
   add(flat(mixDepthDecember9), 'verified-mix-depth-2026-12-09.js');
   add([...flat(reviewedRound3December12), ...familyMixRound3December12], 'verified-round3-2026-12-12.js');
+  add(flat(reviewedGeographyDecember14), 'verified-geography-2026-12-14.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');

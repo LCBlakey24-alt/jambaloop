@@ -30,24 +30,29 @@ function makeTopicRows() {
       source: 'shared-bank',
     });
   }
-  // Board Expert can serve all four formats in Board Race. Include every
-  // authored format, not just the multiple-choice rows exposed by the audit helper.
+  // Board Expert can serve all four formats in Board Race. Include only
+  // facts that are genuinely new to the shared bank; repeated facts keep the
+  // shared bank's existing difficulty instead of becoming artificial conflicts.
+  const known = new Set(rows.map(row => `${row.category}:${row.factId}`));
   for (const [category, formats] of Object.entries(boardExpert)) {
     for (const [format, row] of Object.entries(formats)) {
+      const factId = triviaFactId(row[0]);
+      const key = `${category}:${factId}`;
+      if (known.has(key)) continue;
+      known.add(key);
       rows.push({
         category,
         format,
         level: 6,
         prompt: row[0],
-        factId: triviaFactId(row[0]),
+        factId,
         source: 'board-expert',
       });
     }
   }
   // Grid Gambit has a dedicated six-level catalogue. Count any genuinely new
-  // facts it contributes to the standard topic pool, but deduplicate those
+  // facts it contributes to the standard topic pool, deduplicating everything
   // already present in the shared quiz bank or Board Expert.
-  const known = new Set(rows.map(row => `${row.category}:${row.factId}`));
   for (const entry of gridQuestionCatalogue) {
     const factId = triviaFactId(entry.prompt);
     const key = `${entry.category}:${factId}`;

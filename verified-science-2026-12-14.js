@@ -73,7 +73,7 @@ export const reviewedScienceDecember14 = Object.freeze({
     checked('photon-electromagnetic-force', 6,
       'Which elementary particle carries the electromagnetic force?',
       'Photon', ['Gluon', 'Neutrino', 'Higgs boson'],
-      'https://home.cern.ch/science/physics/standard-model/',
+      'https://home.cern/science/physics/standard-model/',
       'CERN identifies the photon as the carrier particle of the electromagnetic force.',
       'Force carrier of electromagnetism'),
   ]),

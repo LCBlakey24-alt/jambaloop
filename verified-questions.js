@@ -1,6 +1,7 @@
 import { reviewedDepthDecember10 } from './verified-depth-2026-12-10.js';
 import { reviewedGeographyDecember14 } from './verified-geography-2026-12-14.js';
 import { reviewedBooksDecember14 } from './verified-books-2026-12-14.js';
+import { reviewedBooksExtraDecember14 } from './verified-books-extra-2026-12-14.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
@@ -275,6 +276,9 @@ for (const [category, entries] of Object.entries(reviewedGeographyDecember14)) {
 }
 // 14 December 2026: source-checked Books & Stories depth pack.
 for (const [category, entries] of Object.entries(reviewedBooksDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksExtraDecember14)) {
   (catalogue[category] ??= []).push(...entries);
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);

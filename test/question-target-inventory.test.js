@@ -21,12 +21,12 @@ test('four formats share one distinct-fact topic total and expose all six levels
   }
 });
 
-test('14 December Geography batches add sixty distinct facts across all six levels', () => {
+test('14 December Geography batches add seventy-two distinct facts across all six levels', () => {
   const report = buildQuestionTargetInventory();
   const geography = report.topics.find(topic => topic.id === 'geography');
-  assert.equal(geography.total, 271);
-  assert.deepEqual(geography.byLevel, {1: 37, 2: 50, 3: 44, 4: 46, 5: 50, 6: 44});
-  assert.deepEqual(geography.byFormat, {choice: 135, boolean: 66, estimate: 49, order: 33});
+  assert.equal(geography.total, 283);
+  assert.deepEqual(geography.byLevel, {1: 41, 2: 50, 3: 47, 4: 48, 5: 50, 6: 47});
+  assert.deepEqual(geography.byFormat, {choice: 137, boolean: 64, estimate: 48, order: 34});
 });
 
 test('family and challenge editions are reported separately from standard target totals', () => {

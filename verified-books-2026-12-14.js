@@ -23,7 +23,7 @@ export const reviewedBooksDecember14 = Object.freeze({
       'The official Paddington history describes the bear being found at Paddington Station.',
       'Railway station where the Brown family find Paddington'),
     checked('gruffalo-author-julia-donaldson', 1,
-      'Who wrote The Gruffalo?',
+      'Which author created the story of The Gruffalo?',
       'Julia Donaldson', ['Michael Rosen', 'Julia Eccleshare', 'Judith Kerr'],
       'https://www.juliadonaldson.co.uk/books/picture-books/the-gruffalo/',
       'Julia Donaldson’s official website identifies The Gruffalo as her book and describes how she created the story.',

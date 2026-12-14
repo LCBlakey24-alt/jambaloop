@@ -68,6 +68,7 @@ import {reviewedGeographyExtraFormatsDecember14} from '../verified-geography-ext
 import {reviewedGeographyExtra2FormatsDecember14} from '../verified-geography-extra2-formats-2026-12-14.js';
 import {reviewedGeographyIslandsFormatsDecember14} from '../verified-geography-islands-formats-2026-12-14.js';
 import {reviewedGeographyFinalFormatsDecember14} from '../verified-geography-final-formats-2026-12-14.js';
+import {reviewedBooksDecember14} from '../verified-books-2026-12-14.js';
 import {reviewedBooksFormatsDecember14} from '../verified-books-formats-2026-12-14.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';

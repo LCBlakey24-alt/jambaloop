@@ -9,7 +9,7 @@ export const boardQuestionOrder = {
   history: {
     choice: [1, 4, 2, 7, 8, 9, 6, 0, 3, 11, 5, 10, 13, 12, 14],
     boolean: [5, 10, 11, 1, 3, 7, 2, 4, 9, 8, 12, 14, 0, 6, 13],
-    estimate: [3, 2, 0, 1, 4], order: [0, 1, 2, 3, 4],
+    estimate: [3, 0, 2, 1, 4], order: [0, 1, 2, 3, 4],
   },
   news: {
     choice: [0, 12, 10, 5, 1, 13, 2, 3, 6, 8, 11, 14, 4, 7, 9],
@@ -62,7 +62,7 @@ export const boardQuestionOrder = {
     estimate: [2, 0, 1, 4, 3], order: [0, 4, 3, 1, 2],
   },
   art: { choice: [0, 1, 3, 4, 2], boolean: [1, 4, 2, 0, 3], estimate: [1, 4, 2, 0, 3], order: [3, 4, 0, 1, 2] },
-  games: { choice: [4, 2, 0, 1, 3], boolean: [3, 0, 2, 1, 4], estimate: [1, 4, 0, 2, 3], order: [2, 3, 1, 4, 0] },
+  games: { choice: [4, 0, 2, 1, 3], boolean: [3, 0, 2, 1, 4], estimate: [1, 4, 0, 2, 3], order: [2, 3, 1, 4, 0] },
   animals: { choice: [2, 1, 0, 3, 4], boolean: [1, 2, 3, 0, 4], estimate: [1, 0, 2, 3, 4], order: [4, 2, 0, 1, 3] },
   space: { choice: [1, 2, 0, 3, 4], boolean: [1, 4, 3, 2, 0], estimate: [0, 2, 3, 1, 4], order: [2, 4, 0, 1, 3] },
   language: {

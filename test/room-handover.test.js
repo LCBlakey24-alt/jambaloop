@@ -187,6 +187,39 @@ test('a quiz carries on after the server restarts: same question, answers, selfi
   assert.equal(revealed.answered, 2);
 });
 
+test('an expired sealed room is refused without exposing or recreating its private state', async t => {
+  const first = await startServer();
+  t.after(first.stop);
+  const original = client(first.origin);
+  const { body: { code, host } } = await original('', { body: { mode: 'bloodmoon', category: 'mixed', count: 1, seconds: 0 } });
+  const joined = await original('/' + code + '/join', { body: { name: 'Ada' } });
+  const current = (await original('/' + code, { key: host })).body;
+  await original('/' + code + '/advance', { key: host, body: { game: current.game, phase: current.phase, index: current.index, lobbyVersion: current.lobbyVersion } });
+  const kept = (await original('/' + code + '/keep?revision=&faces=', { key: host })).body;
+  const opened = openKept(sealingKey(secret), kept.room, kept.faces);
+  assert.equal(opened.room.players.get(joined.key).name, 'Ada');
+
+  // Seal a valid copy with a timestamp beyond the documented 20-minute restore window.
+  const expired = keepRoom(sealingKey(secret), opened.room, { now: Date.now() - 21 * 60 * 1000 });
+  await first.stop();
+
+  const replacement = await startServer();
+  t.after(replacement.stop);
+  const restoredApi = client(replacement.origin);
+  const rejected = await restoredApi('/restore', { key: host, body: { room: expired.room, faces: expired.faces } });
+  assert.equal(rejected.status, 410);
+  assert.match(rejected.body.error, /expired/i);
+  assert.doesNotMatch(JSON.stringify(rejected.body), /vampire|oracle|warden|villager|Ada|host-key/i);
+
+  // The rejected copy must not create a room or reveal anything to a player or an unauthorised visitor.
+  const owner = await restoredApi('/' + code, { key: host });
+  assert.equal(owner.status, 503);
+  assert.equal(owner.body.restoring, true);
+  assert.doesNotMatch(JSON.stringify(owner.body), /vampire|oracle|warden|villager|Ada/);
+  assert.equal((await restoredApi('/' + code, {})).status, 404);
+  assert.equal((await restoredApi('/' + code, { key: joined.key })).status, 503);
+});
+
 test('a server without the key keeps nothing and brings nothing back', async t => {
   const plain = await startServer({ ROOM_SEAL_KEY: '' });
   t.after(plain.stop);

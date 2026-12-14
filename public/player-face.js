@@ -17,3 +17,16 @@ export function face(who) {
   const photo = known.avatar ? ` data-room-avatar="${safe(known.avatar)}"` : '';
   return `<span class="player-avatar avatar-initial face" aria-hidden="true"${photo}>${safe(Array.from(String(known.name ?? given.name ?? '?'))[0]?.toUpperCase() ?? '?')}</span>`;
 }
+
+const levelNames = {easy: 'Easy', medium: 'Medium', hard: 'Hard'};
+/** The computer player's level for `who` (a player, or just an id or name), or undefined for a person. */
+export function computerLevel(who) {
+  const given = typeof who === 'string' ? {name: who} : who ?? {};
+  const known = given.computer ? given : roster.get('id:' + given.id) ?? roster.get('name:' + given.name) ?? given;
+  return known.computer ? levelNames[known.computer.level] ?? 'Medium' : undefined;
+}
+/** The "Computer · Medium" label shown beside a computer player's name; empty for a person. */
+export function computerTag(who) {
+  const level = computerLevel(who);
+  return level ? `<small class="computer-tag">Computer<span class="sr-only"> player</span> · ${level}</small>` : '';
+}

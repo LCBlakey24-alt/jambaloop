@@ -4,7 +4,9 @@
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No bot code, setting or lobby control exists for the 30 registered games. (Marble Race's practice screen already races three computer marbles; that is a watch-only field, not a player who makes decisions.) This brief covers the owner's earlier request, "maybe we could have AI bots as well if someone wants to play solo".
+**Update 13 December 2026: the owner approved phase 1 and it is built on the branch `claude/computer-players` only (not merged, not deployed, not playtested).** See [the build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md) for what was built, the decisions taken and the limits. Phases 2 and 3 remain proposals.
+
+*Original status:* **Brief for owner approval. Not approved for build. Not built.** No bot code, setting or lobby control exists for the 30 registered games. (Marble Race's practice screen already races three computer marbles; that is a watch-only field, not a player who makes decisions.) This brief covers the owner's earlier request, "maybe we could have AI bots as well if someone wants to play solo".
 
 **What "bot" means here:** a **rule-based computer player** written in plain JavaScript and run on the server. **No runtime AI, no language model, no paid service, no network call.** Bots follow fixed, tested rules with seeded randomness.
 

@@ -14,7 +14,8 @@ const orderStandings = (a, b) => compareStandings(a, b) || a.name.localeCompare(
 
 function identity(player, room) {
   const id = idOf(player?.id);
-  if (!id) return undefined;
+  // Computer players never appear in the Game Night ledger, standings or recap.
+  if (!id || player.computer) return undefined;
   const row = { id, name: text(player.name, 96) || 'Player' };
   // These are the existing authenticated avatar URLs, not arbitrary URLs,
   // image payloads or objects copied out of a game's internal state.
@@ -79,6 +80,17 @@ function completionCount(night) {
   };
 }
 
+// Places among people only: each person's place is one more than the number of people placed strictly ahead.
+function peopleOnly(ranks, people) {
+  const places = new Map();
+  for (const person of people) {
+    const own = place(ranks.get(person.id));
+    if (!own) continue;
+    places.set(person.id, 1 + people.filter(other => place(ranks.get(other.id)) && place(ranks.get(other.id)) < own).length);
+  }
+  return places;
+}
+
 /** Award one completed game using authoritative placings supplied by server.js. */
 export function recordNightResult(room, { ranks = new Map(), caughtId, outcome } = {}) {
   if (room.phase !== 'finished') return false;
@@ -87,7 +99,18 @@ export function recordNightResult(room, { ranks = new Map(), caughtId, outcome }
   night.standings ??= [];
   if (night.lastScoredGame === room.game || night.results.some(result => result.game === room.game)) return false;
   const completion = completionCount(night);
-  const practice = room.mode === 'potato' && room.potatoSeconds === 0;
+  // Computer players (owner decision, 13 December 2026): never in the ledger and never given stars. People are
+  // placed among people only, and one person playing only computer players is practice, so nobody earns stars
+  // by beating bots alone.
+  const people = [...room.players.values()].filter(player => !player.computer);
+  const withComputers = people.length < room.players.size;
+  const practice = room.mode === 'potato' && room.potatoSeconds === 0 || withComputers && people.length <= 1;
+  if (withComputers) {
+    ranks = peopleOnly(ranks, people);
+    // A team verdict may name a computer player's piece (Individual Board Race names each piece after its
+    // player): the recap names the winning people instead.
+    if (['team', 'shared-team'].includes(outcome?.kind)) outcome = undefined;
+  }
   const byPlayer = new Map(night.standings.map(entry => [entry.id, entry]));
   const participants = [];
   const winners = new Set();

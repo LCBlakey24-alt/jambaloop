@@ -16,11 +16,11 @@ const reviewed = (id, type, difficulty, prompt, answer, source, evidence, extra 
 
 export const reviewedScienceFourthFormatsDecember14 = Object.freeze({
   science: Object.freeze([
-    reviewed('adult-teeth-full-set-count', 'estimate', 2,
-      'How many teeth are in a full adult human set, including wisdom teeth?', 32,
-      'https://www.nhsinform.scot/healthy-living/dental-health/your-teeth/everything-you-need-to-know/',
-      'NHS inform states that a full set of adult teeth totals 32, including wisdom teeth.',
-      { unit: 'teeth', min: 0, max: 50, factualScope: 'Full adult dentition including wisdom teeth' }),
+    reviewed('bones-in-one-human-hand', 'estimate', 2,
+      'How many bones are in one human hand, including the wrist?', 27,
+      'https://my.clevelandclinic.org/health/body/25060-hand-anatomy',
+      'Cleveland Clinic describes the 27 bones that make up each human hand.',
+      { unit: 'bones', min: 0, max: 40, factualScope: 'One adult human hand including the carpal bones' }),
     reviewed('hypothalamus-regulates-temperature', 'boolean', 4,
       'The hypothalamus helps regulate the body’s temperature.', true,
       'https://www.britannica.com/science/hypothalamus',

@@ -158,6 +158,16 @@ export const reviewedGeographyDecember14 = Object.freeze({
       'Which tectonic plate is subducting beneath the Philippine Plate to form the Mariana Trench?',
       'The Pacific Plate', ['The Eurasian Plate', 'The Nazca Plate', 'The African Plate'], 'https://education.nationalgeographic.org/resource/ocean-trench/',
       'National Geographic states that the Mariana Trench is formed as the Pacific Plate subducts beneath the Philippine Plate.',
-      'Plate interaction at the Mariana Trench')
+      'Plate interaction at the Mariana Trench'),
+    checked('amazon-largest-tropical-rainforest', 1,
+      'Which rainforest is the largest tropical rainforest in the world?',
+      'The Amazon Rainforest', ['The Congo Rainforest', 'The Daintree Rainforest', 'The Sundarbans'], continent,
+      'National Geographic identifies the Amazon River and its tributaries as flowing through the world’s largest tropical rainforest.',
+      'Tropical rainforest area'),
+    checked('angel-falls-venezuela', 3,
+      'In which country is Angel Falls, the world’s tallest waterfall?',
+      'Venezuela', ['Brazil', 'Peru', 'Colombia'], continent,
+      'National Geographic identifies Angel Falls as the world’s tallest waterfall and locates it in Venezuela.',
+      'Country containing Angel Falls')
   ]),
 });

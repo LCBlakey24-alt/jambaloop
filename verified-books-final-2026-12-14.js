@@ -14,5 +14,18 @@ export const reviewedBooksFinalDecember14 = Object.freeze({
       status: 'verified',
       factualScope: 'Author of The Remains of the Day',
     }),
+    Object.freeze({
+      id: 'books14final-tempest-miranda',
+      difficulty: 2,
+      mayChange: false,
+      evidence: 'The Folger Shakespeare Library text identifies Miranda as Prospero’s daughter in The Tempest.',
+      prompt: 'What is the name of Prospero’s daughter in The Tempest?',
+      answer: 'Miranda',
+      distractors: Object.freeze(['Ariel', 'Cordelia', 'Viola']),
+      source: 'https://www.folger.edu/explore/shakespeares-works/the-tempest/read/',
+      verifiedOn: '2026-12-14',
+      status: 'verified',
+      factualScope: 'Prospero’s daughter in The Tempest',
+    }),
   ]),
 });

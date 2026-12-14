@@ -74,6 +74,8 @@ import {reviewedBooksExtraDecember14} from '../verified-books-extra-2026-12-14.j
 import {reviewedBooksExtraFormatsDecember14} from '../verified-books-extra-formats-2026-12-14.js';
 import {reviewedBooksThirdDecember14} from '../verified-books-third-2026-12-14.js';
 import {reviewedBooksThirdFormatsDecember14} from '../verified-books-third-formats-2026-12-14.js';
+import {reviewedBooksFourthDecember14} from '../verified-books-fourth-2026-12-14.js';
+import {reviewedBooksFourthFormatsDecember14} from '../verified-books-fourth-formats-2026-12-14.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
@@ -171,6 +173,8 @@ function structuredRecords() {
   add(flat(reviewedBooksExtraFormatsDecember14), 'verified-books-extra-formats-2026-12-14.js');
   add(flat(reviewedBooksThirdDecember14), 'verified-books-third-2026-12-14.js');
   add(flat(reviewedBooksThirdFormatsDecember14), 'verified-books-third-formats-2026-12-14.js');
+  add(flat(reviewedBooksFourthDecember14), 'verified-books-fourth-2026-12-14.js');
+  add(flat(reviewedBooksFourthFormatsDecember14), 'verified-books-fourth-formats-2026-12-14.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');

@@ -37,7 +37,7 @@ import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
-import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
+import {readQuestionHistory, rememberQuestion, questionHistoryId, clearQuestionHistory} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
@@ -1093,6 +1093,15 @@ function openDialog(mode, value, gameMode, quizId) {
     const guide = onDemand.module('relic-field-guide');
     content.innerHTML = guide ? guide.relicFieldGuideView(value) : '<h2>Moonmoss field guide</h2><p role="alert">The field guide didn’t load. Check the connection, then open it again.</p>';
     if (guide) guide.bindRelicFieldGuide(dialog);
+  } else if (mode === 'question-history') {
+    const count=readQuestionHistory().length;
+    content.innerHTML=`<div class="eyebrow">YOUR DEVICE</div><h2>Question history</h2>
+      <p>Jambaloop remembers up to 2,000 question IDs on this browser so games can favour questions you have not seen recently. This does not include other phones or browsers.</p>
+      <p class="history-count" data-history-count>${count.toLocaleString()} remembered questions</p>
+      <p>Clearing this history makes questions on this device count as unseen again. It does not delete questions or affect anyone else’s device.</p>
+      <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear">Clear question history</button>
+      <button type="button" class="button primary" data-action="close">Done</button></div>
+      <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -3498,6 +3507,18 @@ document.addEventListener('click', async event => {
     openDialog('join');
     return content.querySelector('[data-action="scan-start"]')?.click();
   }
+  if(action==='question-history-clear') {
+    if(!confirm('Clear the question history saved on this browser?'))return;
+    const cleared=clearQuestionHistory();
+    const status=content.querySelector('[data-history-status]');
+    const count=content.querySelector('[data-history-count]');
+    if(cleared) {
+      if(count)count.textContent='0 remembered questions';
+      button.disabled=true;
+      if(status)status.textContent='Question history cleared. Future games on this browser will treat these questions as unseen.';
+    } else if(status) status.textContent='This browser would not allow its saved history to be cleared. Check its site-storage permissions and try again.';
+    return;
+  }
   if (action === 'help' || action === 'preview-film') {
     const mode = action === 'preview-film' ? button.dataset.mode : undefined;
     if (action === 'preview-film' && (!modeName(mode) || !hasFilm(mode))) return;
@@ -3505,6 +3526,7 @@ document.addEventListener('click', async event => {
     siteGuideTrigger = button;
     return;
   }
+  if (action === 'question-history') return openDialog('question-history');
   if (['host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);

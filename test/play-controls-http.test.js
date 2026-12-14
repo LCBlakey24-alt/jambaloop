@@ -4,6 +4,8 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {settingsOptions} from '../settings-options.js';
 import {categories} from '../public/game-config.js';
+import {makeQuestions} from '../questions.js';
+import {questionHistoryId} from '../public/question-history.js';
 
 const secret='play-controls-test-seal-0123456789';
 async function server(){
@@ -110,4 +112,26 @@ test('optional clocks support authority, pause, sealed restart and manual comple
     assert.equal((await chase.state()).party.leg,second.party.leg,'A delayed end-leg tap cannot close the next leg');
     assert.equal((await chase.state()).phase,'catch-leg');
   }finally{await service.stop();}
+});
+
+
+test('settings-options POST reports unseen counts from bounded opaque browser history',async()=>{
+  const service=await server();
+  try {
+    const settings={mode:'classic',category:'animals',format:'choice',difficulty:'standard',
+      questionDifficulty:'easy',rareScoring:'panel',includeChristmas:false,privateQuestions:false};
+    const rows=makeQuestions('animals',10000,new Set(),'choice',false,'standard','easy');
+    const seen=rows.slice(0,-3).map(question=>questionHistoryId(question.prompt));
+    const response=await fetch(service.origin+'/api/settings-options',{method:'POST',
+      headers:{'content-type':'application/json'},body:JSON.stringify({...settings,seenQuestions:seen})});
+    assert.equal(response.status,200);
+    const result=await response.json();
+    assert.equal(result.available,rows.length);
+    assert.equal(result.unseen,3);
+    assert.equal(result.warning,true);
+    assert.equal(JSON.stringify(result).includes(rows[0].prompt),false,'Supply endpoint exposes counts, never question text');
+    const invalid=await fetch(service.origin+'/api/settings-options',{method:'POST',
+      headers:{'content-type':'application/json'},body:JSON.stringify({...settings,seenQuestions:['raw question text']})});
+    assert.equal(invalid.status,400);
+  } finally { await service.stop(); }
 });

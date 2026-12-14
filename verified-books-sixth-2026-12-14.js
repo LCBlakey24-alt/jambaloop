@@ -16,12 +16,12 @@ const checked = (id, difficulty, prompt, answer, distractors, source, evidence, 
 
 export const reviewedBooksSixthDecember14 = Object.freeze({
   books: Object.freeze([
-    checked('little-women-author-alcott', 1,
-      'Who wrote Little Women?',
-      'Louisa May Alcott', ['Frances Hodgson Burnett', 'L. M. Montgomery', 'E. Nesbit'],
+    checked('little-women-family-name-march', 1,
+      'What surname do Meg, Jo, Beth and Amy share in Little Women?',
+      'March', ['Bennet', 'Dashwood', 'Murray'],
       'https://www.penguinrandomhouse.com/books/1688/little-women-by-louisa-may-alcott/',
-      'Penguin Random House identifies Louisa May Alcott as the author of Little Women.',
-      'Author of Little Women'),
+      'The publisher’s description identifies the four March sisters at the centre of Little Women.',
+      'Family surname of the four sisters in Little Women'),
     checked('call-of-the-wild-author-london', 1,
       'Who wrote The Call of the Wild?',
       'Jack London', ['Rudyard Kipling', 'James Oliver Curwood', 'Zane Grey'],

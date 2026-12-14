@@ -16,12 +16,12 @@ const checked = (id, difficulty, prompt, answer, distractors, source, evidence, 
 
 export const reviewedBooksDecember14 = Object.freeze({
   books: Object.freeze([
-    checked('paddington-creator-michael-bond', 1,
-      'Who created Paddington Bear?',
-      'Michael Bond', ['Roald Dahl', 'A. A. Milne', 'Michael Morpurgo'],
+    checked('paddington-first-station', 1,
+      'At which London railway station do the Brown family first encounter Paddington Bear?',
+      'Paddington Station', ['Waterloo Station', 'King’s Cross Station', 'Victoria Station'],
       'https://london.paddingtonthemusical.com/history-of-paddington/',
-      'The official Paddington history states that Michael Bond wrote A Bear Called Paddington, the first book featuring the bear.',
-      'Creator of Paddington Bear'),
+      'The official Paddington history describes the bear being found at Paddington Station.',
+      'Railway station where the Brown family find Paddington'),
     checked('gruffalo-author-julia-donaldson', 1,
       'Who wrote The Gruffalo?',
       'Julia Donaldson', ['Michael Rosen', 'Julia Eccleshare', 'Judith Kerr'],

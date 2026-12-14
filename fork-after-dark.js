@@ -18,7 +18,7 @@ import {roundForkGood, roundForkBad} from './after-hours-round-2026-12-12.js';
 /** Expansion pack: brings each After Dark side to the 400-card target. */
 const afterDarkExpansionGood = Object.freeze([
   "a village nurse protecting the last working defibrillator",
-  "a retired teacher protecting the last working defibrillator",
+  "a retired teacher keeping a reunion photograph safe from floodwater",
   "a rescue volunteer protecting the last working defibrillator",
   "a school caretaker protecting the last working defibrillator",
   "a lifeboat crew protecting the last working defibrillator",

@@ -68,6 +68,7 @@ import {reviewedGeographyExtraFormatsDecember14} from '../verified-geography-ext
 import {reviewedGeographyExtra2FormatsDecember14} from '../verified-geography-extra2-formats-2026-12-14.js';
 import {reviewedGeographyIslandsFormatsDecember14} from '../verified-geography-islands-formats-2026-12-14.js';
 import {reviewedGeographyFinalFormatsDecember14} from '../verified-geography-final-formats-2026-12-14.js';
+import {reviewedBooksFormatsDecember14} from '../verified-books-formats-2026-12-14.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
@@ -159,6 +160,8 @@ function structuredRecords() {
   add(flat(reviewedGeographyExtra2FormatsDecember14), 'verified-geography-extra2-formats-2026-12-14.js');
   add(flat(reviewedGeographyIslandsFormatsDecember14), 'verified-geography-islands-formats-2026-12-14.js');
   add(flat(reviewedGeographyFinalFormatsDecember14), 'verified-geography-final-formats-2026-12-14.js');
+  add(flat(reviewedBooksDecember14), 'verified-books-2026-12-14.js');
+  add(flat(reviewedBooksFormatsDecember14), 'verified-books-formats-2026-12-14.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');

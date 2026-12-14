@@ -16,12 +16,12 @@ const checked = (id, difficulty, prompt, answer, distractors, source, evidence, 
 
 export const reviewedBooksFourthDecember14 = Object.freeze({
   books: Object.freeze([
-    checked('hobbit-author-tolkien', 1,
-      'Who wrote The Hobbit?',
-      'J. R. R. Tolkien', ['C. S. Lewis', 'T. H. White', 'George R. R. Martin'],
-      'https://www.tolkienestate.com/writing/',
-      'The Tolkien Estate identifies The Hobbit as part of J. R. R. Tolkien’s literary work.',
-      'Author of The Hobbit'),
+    checked('giving-tree-author-silverstein', 1,
+      'Who wrote The Giving Tree?',
+      'Shel Silverstein', ['Dr. Seuss', 'Eric Carle', 'Maurice Sendak'],
+      'https://www.shelsilverstein.com/books/the-giving-tree/',
+      'Shel Silverstein’s official website identifies The Giving Tree as one of his books.',
+      'Author of The Giving Tree'),
     checked('bfg-author-roald-dahl', 1,
       'Who wrote The BFG?',
       'Roald Dahl', ['David Walliams', 'Michael Morpurgo', 'Philip Pullman'],

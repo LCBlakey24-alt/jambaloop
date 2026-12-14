@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "inventory:questions": "node scripts/question-target-inventory.mjs"
   },
   "keywords": [],
   "author": "",

@@ -95,11 +95,13 @@ export function buildQuestionTargetInventory() {
     for (const row of topicRows) {
       const key = row.factId;
       const existing = facts.get(key);
-      if (!existing) facts.set(key, {level: row.level, formats: new Set([row.format]), prompts: new Set([row.prompt])});
+      if (!existing) facts.set(key, {level: row.level, levels: new Set([row.level]), formats: new Set([row.format]), prompts: new Set([row.prompt]), sources: new Set([row.source])});
       else {
         existing.formats.add(row.format);
         existing.prompts.add(row.prompt);
-        if (existing.level !== row.level) existing.levelConflict = true;
+        existing.levels.add(row.level);
+        existing.sources.add(row.source);
+        if (existing.levels.size > 1) existing.levelConflict = true;
       }
       const formatKey = `${row.format}:${key}`;
       if (!formatFacts.has(formatKey)) formatFacts.set(formatKey, {format: row.format, factId: key, level: row.level});
@@ -112,10 +114,22 @@ export function buildQuestionTargetInventory() {
     const byLevel = Object.fromEntries(LEVELS.map(level => [level, 0]));
     let ungraded = 0;
     let levelConflicts = 0;
-    for (const fact of facts.values()) {
-      if (!Number.isInteger(fact.level) || fact.level < 1 || fact.level > 6) ungraded++;
+    const levelConflictDetails = [];
+    for (const [factId, fact] of facts) {
+      if (fact.levelConflict) {
+        levelConflicts++;
+        levelConflictDetails.push({
+          factId,
+          prompt: [...fact.prompts][0],
+          levels: [...fact.levels].sort((a, b) => (a ?? 0) - (b ?? 0)),
+          formats: [...fact.formats],
+          sources: [...fact.sources],
+        });
+        // A fact with contradictory level assignments is not safely countable
+        // toward any one level until the editorial conflict is resolved.
+        ungraded++;
+      } else if (!Number.isInteger(fact.level) || fact.level < 1 || fact.level > 6) ungraded++;
       else byLevel[fact.level]++;
-      if (fact.levelConflict) levelConflicts++;
     }
     const byFormat = Object.fromEntries(FORMATS.map(format => [format, 0]));
     const byFormatAndLevel = Object.fromEntries(FORMATS.map(format => [format,
@@ -135,7 +149,7 @@ export function buildQuestionTargetInventory() {
       byLevel,
       levelRemaining: Object.fromEntries(LEVELS.map(level => [level, Math.max(0, LEVEL_TARGET - byLevel[level])])),
       byFormat, byFormatAndLevel,
-      ungraded, levelConflicts, exactPromptCollisions,
+      ungraded, levelConflicts, levelConflictDetails, exactPromptCollisions,
       meetsTopicTarget: total >= QUESTION_TARGET && ungraded === 0 && levelConflicts === 0,
       meetsAllLevelTargets: LEVELS.every(level => byLevel[level] >= LEVEL_TARGET),
     };
@@ -201,6 +215,12 @@ function renderMarkdown(report) {
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ...report.topics.map(topic => `| ${topic.name} | ${topic.total} | ${LEVELS.map(level => topic.byLevel[level]).join(' | ')} | ${topic.remaining} | ${topic.ungraded} |`),
     '',
+    '## Priority gaps',
+    '',
+    ...[...report.topics].filter(topic => topic.remaining > 0 || Object.values(topic.levelRemaining).some(value => value > 0))
+      .sort((a, b) => b.remaining - a.remaining || a.name.localeCompare(b.name))
+      .map(topic => `- ${topic.name}: ${topic.remaining} facts to reach 300; level gaps ${LEVELS.map(level => `L${level} ${topic.levelRemaining[level]}`).join(', ')}.`),
+    '',
     '## Format coverage (format counts overlap when the same fact is available in multiple formats)',
     '',
     '| Topic | Multiple choice | True/false | Estimates | Ordering |',
@@ -211,6 +231,8 @@ function renderMarkdown(report) {
     '',
     `- Ungraded distinct facts: ${report.totals.ungraded}`,
     `- Level conflicts: ${report.totals.levelConflicts}`,
+    ...report.topics.flatMap(topic => topic.levelConflictDetails.map(conflict =>
+      `- ${topic.name}: "${conflict.prompt}" has conflicting levels ${conflict.levels.join(' / ')} (formats: ${conflict.formats.join(', ')}; sources: ${conflict.sources.join(', ')}).`)),
     `- Exact-prompt collisions across different fact IDs: ${report.summary.exactPromptCollisionCount}`,
     `- Grade audit errors: ${report.gradeAuditErrors.length}`,
     '',

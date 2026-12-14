@@ -85,8 +85,11 @@ try {
   assert.ok(seen.size >= 20, 'checked every game on the shelf (' + seen.size + ')');
   await page.screenshot({ path: 'browser-screenshots/tv-home-remote.png' });
   // And OK on Host a party opens a party room, as on any other screen.
-  for (let i = 0; i < 6 && await focused() !== 'Games'; i++) await press('ArrowUp');
-  for (let i = 0; i < 4; i++) await press('ArrowRight');
+  for (let i = 0; i < 6 && !navLabels.includes(await focused()); i++) await press('ArrowUp');
+  const currentNavIndex = navLabels.indexOf(await focused());
+  const joinIndex = navLabels.findIndex(label => /Join game/i.test(label));
+  assert.ok(currentNavIndex >= 0 && joinIndex > currentNavIndex, 'the header can reach Join game from the carousel');
+  for (let i = currentNavIndex; i < joinIndex; i++) await press('ArrowRight');
   await press('ArrowDown');
   assert.match(await focused(), /Host a party/, 'back on Host a party');
   await page.keyboard.press('Enter');

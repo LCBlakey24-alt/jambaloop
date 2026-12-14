@@ -14,6 +14,7 @@ import { reviewedBooksSixthFormatsDecember14 } from './verified-books-sixth-form
 import { reviewedBooksSeventhFormatsDecember14 } from './verified-books-seventh-formats-2026-12-14.js';
 import { reviewedBooksFinalFormatsDecember14 } from './verified-books-final-formats-2026-12-14.js';
 import { reviewedMusicFormatsDecember14 } from './verified-music-formats-2026-12-14.js';
+import { reviewedMusicSecondFormatsDecember14 } from './verified-music-2-formats-2026-12-14.js';
 import {inQuestionBand} from './public/play-controls.js';
 import { graded } from './question-grade.js';
 import { boardExpert, boardQuestionOrder } from './board-questions.js';
@@ -577,7 +578,7 @@ for (const [category, items] of Object.entries(verifiedChoiceQuestions)) {
 const verifiedSources = new Map(Object.values(verifiedChoiceQuestions).flat().map(({prompt,source})=>[prompt,source]));
 // Keep reviewed multi-format rows in the same draw, history and citation paths as the quiz bank.
 const reviewedFormats = {};
-for (const [topic, entries] of [reviewedDepthDecember10, reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1, reviewedRound3December12, reviewedGeographyFormatsDecember14, reviewedGeographyExtraFormatsDecember14, reviewedGeographyExtra2FormatsDecember14, reviewedGeographyIslandsFormatsDecember14, reviewedGeographyFinalFormatsDecember14, reviewedBooksFormatsDecember14, reviewedBooksExtraFormatsDecember14, reviewedBooksThirdFormatsDecember14, reviewedBooksFourthFormatsDecember14, reviewedBooksFifthFormatsDecember14, reviewedBooksSixthFormatsDecember14, reviewedBooksSeventhFormatsDecember14, reviewedBooksFinalFormatsDecember14, reviewedMusicFormatsDecember14].flatMap(pack => Object.entries(pack))) {
+for (const [topic, entries] of [reviewedDepthDecember10, reviewedArtGames, reviewedEasyReplay, reviewedSupplyNovember30, reviewedThinCNovember30, reviewedThinCellsA, reviewedThinCellsB, reviewedNewsBooleanDecember1, reviewedDepth2December1, reviewedDepthOne, reviewedDepth3December1, reviewedDepthFour, reviewedChoiceDepth2, reviewedChoiceDepthOne, reviewedChoiceSports, reviewedSportsDecember1, reviewedRound3December12, reviewedGeographyFormatsDecember14, reviewedGeographyExtraFormatsDecember14, reviewedGeographyExtra2FormatsDecember14, reviewedGeographyIslandsFormatsDecember14, reviewedGeographyFinalFormatsDecember14, reviewedBooksFormatsDecember14, reviewedBooksExtraFormatsDecember14, reviewedBooksThirdFormatsDecember14, reviewedBooksFourthFormatsDecember14, reviewedBooksFifthFormatsDecember14, reviewedBooksSixthFormatsDecember14, reviewedBooksSeventhFormatsDecember14, reviewedBooksFinalFormatsDecember14, reviewedMusicFormatsDecember14, reviewedMusicSecondFormatsDecember14].flatMap(pack => Object.entries(pack))) {
   for (const entry of entries.filter(item => item.type !== 'choice')) {
     const values = entry.type === 'order' ? entry.answer
       : entry.type === 'estimate' ? [entry.answer, entry.unit, entry.min, entry.max] : [entry.answer];

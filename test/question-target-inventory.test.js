@@ -41,6 +41,12 @@ test('grade audit is surfaced rather than silently treating invalid levels as re
   assert.equal(report.summary.topicsFullyReady <= report.rules.targetTopics, true);
 });
 
+test('repeated facts across formats and Board Expert do not create artificial level conflicts', () => {
+  const report = buildQuestionTargetInventory();
+  assert.equal(report.totals.levelConflicts, 0);
+  assert.equal(report.totals.ungraded, 0);
+});
+
 test('conflicting level assignments are listed and excluded from level counts', () => {
   const report = buildQuestionTargetInventory();
   for (const topic of report.topics) {

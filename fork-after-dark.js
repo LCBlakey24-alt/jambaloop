@@ -19,8 +19,8 @@ import {roundForkGood, roundForkBad} from './after-hours-round-2026-12-12.js';
 const afterDarkExpansionGood = Object.freeze([
   "a village nurse protecting the last working defibrillator",
   "a retired teacher keeping a reunion photograph safe from floodwater",
-  "a rescue volunteer guiding a stranded family through a flooded underpass",
-  "a school caretaker protecting the last working defibrillator",
+  "a rescue volunteer guiding a family to higher ground",
+  "a school caretaker retrieving the village archive from a burst pipe",
   "a lifeboat crew protecting the last working defibrillator",
   "a community baker protecting the last working defibrillator",
   "a night-shift paramedic protecting the last working defibrillator",

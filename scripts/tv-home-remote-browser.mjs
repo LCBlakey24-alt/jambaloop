@@ -90,7 +90,10 @@ try {
   const joinIndex = navLabels.findIndex(label => /Join game/i.test(label));
   assert.ok(currentNavIndex >= 0 && joinIndex > currentNavIndex, 'the header can reach Join game from the carousel');
   for (let i = currentNavIndex; i < joinIndex; i++) await press('ArrowRight');
+  // Down from Join game aligns with the Join a party button; left then selects
+  // the adjacent Host a party action, matching the visible two-button layout.
   await press('ArrowDown');
+  if (/Join a party/.test(await focused())) await press('ArrowLeft');
   assert.match(await focused(), /Host a party/, 'back on Host a party');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 15000 });

@@ -49,13 +49,13 @@ test('repeated facts across formats and Board Expert do not create artificial le
   assert.equal(report.totals.ungraded, 0);
 });
 
-test('14 December Books & Stories batches add thirty-six source-checked distinct facts', () => {
+test('14 December Books & Stories batches add forty-eight source-checked distinct facts', () => {
   const report = buildQuestionTargetInventory();
   const books = report.topics.find(topic => topic.id === 'books');
   assert.ok(books);
-  assert.equal(books.total, 250);
-  assert.deepEqual(books.byLevel, {1: 39, 2: 47, 3: 39, 4: 41, 5: 46, 6: 38});
-  assert.deepEqual(books.byFormat, {choice: 121, boolean: 51, estimate: 41, order: 37});
+  assert.equal(books.total, 262);
+  assert.deepEqual(books.byLevel, {1: 42, 2: 48, 3: 41, 4: 43, 5: 47, 6: 41});
+  assert.deepEqual(books.byFormat, {choice: 130, boolean: 53, estimate: 42, order: 37});
 });
 
 test('conflicting level assignments are listed and excluded from level counts', () => {

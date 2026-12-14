@@ -94,6 +94,8 @@ import {reviewedMusicFourthDecember14} from '../verified-music-4-2026-12-14.js';
 import {reviewedMusicFourthFormatsDecember14} from '../verified-music-4-formats-2026-12-14.js';
 import {reviewedMusicFifthDecember14} from '../verified-music-5-2026-12-14.js';
 import {reviewedMusicFifthFormatsDecember14} from '../verified-music-5-formats-2026-12-14.js';
+import {reviewedMusicSixthDecember14} from '../verified-music-6-2026-12-14.js';
+import {reviewedMusicSixthFormatsDecember14} from '../verified-music-6-formats-2026-12-14.js';
 import {soCloseBank} from '../so-close-bank.js';
 import {measurementsNovember30} from '../so-close-reviewed-2026-11-30.js';
 import {measurementsDecember09} from '../so-close-depth-2026-12-09.js';
@@ -211,6 +213,8 @@ function structuredRecords() {
   add(flat(reviewedMusicFourthFormatsDecember14), 'verified-music-4-formats-2026-12-14.js');
   add(flat(reviewedMusicFifthDecember14), 'verified-music-5-2026-12-14.js');
   add(flat(reviewedMusicFifthFormatsDecember14), 'verified-music-5-formats-2026-12-14.js');
+  add(flat(reviewedMusicSixthDecember14), 'verified-music-6-2026-12-14.js');
+  add(flat(reviewedMusicSixthFormatsDecember14), 'verified-music-6-formats-2026-12-14.js');
   add(flat(verifiedChoiceQuestions), 'verified-questions.js');
   // Its twelve true/false rows reach the bank through questions.js, not verified-questions.js.
   add(flat(reviewedSportsDecember1), 'verified-sports-2026-12-01.js');

@@ -6,7 +6,8 @@
 //   - phone A at 320x568 and turned to 568x320: the seat with the special job where a game has one
 //     (bluffer, vampire, driver, artist, clue-giver, guesser, the player whose turn it is);
 //   - phone B at 320x568 and turned to 844x390: an ordinary seat;
-//   - phone C at 390x844: the captain's seat where it is free, otherwise the next free seat.
+//   - phone C at 390x844: the captain's seat where it is free, otherwise the next free seat;
+//   - phone B also at 1024x768: a player tablet using the same controller-first view.
 // The 720p TV is captured a second time after a remote key press, when its controls and the focus ring show;
 // on a finale that capture also checks the host bar does not cover the winner (inspectCovered).
 //
@@ -603,6 +604,13 @@ async function play(name, { motion = false } = {}) {
         await page.setViewportSize({ width, height });
         await page.waitForFunction(width => innerWidth === width, width);
         await capture(page, `${label}-phone-${seat}-${width}x${height}`, 'phone', s.phase); files.push(`${label}-phone-${seat}-${width}x${height}`);
+        if (seat === 'b') {
+          // Reuse the ordinary player's connection for a tablet-sized viewport; the seat remains the same.
+          await page.setViewportSize({ width: 1024, height: 768 });
+          await page.waitForFunction(() => innerWidth === 1024 && innerHeight === 768);
+          await capture(page, `${label}-tablet-${seat}-1024x768`, 'phone', s.phase);
+          files.push(`${label}-tablet-${seat}-1024x768`);
+        }
         await page.setViewportSize({ width: 320, height: 568 });
         await page.waitForFunction(() => innerWidth === 320);
       };
@@ -764,4 +772,4 @@ await browser.close();
 for (const problem of problems) console.log('PROBLEM', JSON.stringify(problem));
 console.log(`${manifest.length} screens across ${chosen.length} games in ${Math.round((Date.now() - started) / 1000)}s · ${accepted.length} accepted findings (see scripts/screen-allowances.mjs)`);
 assert.deepEqual(problems, [], 'no layout problems on real party, card and team game screens');
-console.log('PASS: every phase and the results of ' + chosen.join(', ') + ' at 1280x720, 1920x1080, 320x568 and phone landscape');
+console.log('PASS: every phase and the results of ' + chosen.join(', ') + ' at 1280x720, 1920x1080, 320x568, phone landscape and 1024x768 player tablet');

@@ -67,7 +67,7 @@ export const reviewedScienceSecondDecember14 = Object.freeze({
     checked('graviton-hypothetical-particle', 6,
       'What is the hypothetical particle proposed as the carrier of gravity called?',
       'Graviton', ['Photon', 'Gluon', 'Neutrino'],
-      'https://home.cern.ch/science/physics/extra-dimensions-gravitons-and-tiny-black-holes/',
+      'https://home.web.cern.ch/science/physics/extra-dimensions-gravitons-and-tiny-black-holes/',
       'CERN explains that theorists propose a particle called the graviton as being associated with gravity.',
       'Hypothetical carrier particle of gravity'),
     checked('nuclear-fission-definition', 6,

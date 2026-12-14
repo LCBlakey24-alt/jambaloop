@@ -60,6 +60,15 @@ test('14 December Books & Stories batches add eighty-six source-checked distinct
   assert.equal(books.meetsAllLevelTargets, true);
 });
 
+test('14 December Music batch adds twelve source-checked distinct facts', () => {
+  const report = buildQuestionTargetInventory();
+  const music = report.topics.find(topic => topic.id === 'music');
+  assert.ok(music);
+  assert.equal(music.total, 230);
+  assert.deepEqual(music.byLevel, {1: 28, 2: 47, 3: 35, 4: 42, 5: 43, 6: 35});
+  assert.deepEqual(music.byFormat, {choice: 112, boolean: 48, estimate: 37, order: 33});
+});
+
 test('conflicting level assignments are listed and excluded from level counts', () => {
   const report = buildQuestionTargetInventory();
   for (const topic of report.topics) {

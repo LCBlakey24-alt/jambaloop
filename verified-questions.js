@@ -9,6 +9,7 @@ import { reviewedBooksSixthDecember14 } from './verified-books-sixth-2026-12-14.
 import { reviewedBooksSeventhDecember14 } from './verified-books-seventh-2026-12-14.js';
 import { reviewedBooksFinalDecember14 } from './verified-books-final-2026-12-14.js';
 import { reviewedMusicDecember14 } from './verified-music-2026-12-14.js';
+import { reviewedMusicSecondDecember14 } from './verified-music-2-2026-12-14.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
@@ -307,6 +308,9 @@ for (const [category, entries] of Object.entries(reviewedBooksFinalDecember14)) 
   (catalogue[category] ??= []).push(...entries);
 }
 for (const [category, entries] of Object.entries(reviewedMusicDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicSecondDecember14)) {
   (catalogue[category] ??= []).push(...entries);
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);

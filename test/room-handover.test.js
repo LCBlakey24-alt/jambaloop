@@ -197,7 +197,7 @@ test('an expired sealed room is refused without exposing or recreating its priva
   await original('/' + code + '/advance', { key: host, body: { game: current.game, phase: current.phase, index: current.index, lobbyVersion: current.lobbyVersion } });
   const kept = (await original('/' + code + '/keep?revision=&faces=', { key: host })).body;
   const opened = openKept(sealingKey(secret), kept.room, kept.faces);
-  assert.equal(opened.room.players.get(joined.key).name, 'Ada');
+  assert.equal(opened.room.players.get(joined.body.key).name, 'Ada');
 
   // Seal a valid copy with a timestamp beyond the documented 20-minute restore window.
   const expired = keepRoom(sealingKey(secret), opened.room, { now: Date.now() - 21 * 60 * 1000 });
@@ -217,7 +217,7 @@ test('an expired sealed room is refused without exposing or recreating its priva
   assert.equal(owner.body.restoring, true);
   assert.doesNotMatch(JSON.stringify(owner.body), /vampire|oracle|warden|villager|Ada/);
   assert.equal((await restoredApi('/' + code, {})).status, 404);
-  assert.equal((await restoredApi('/' + code, { key: joined.key })).status, 503);
+  assert.equal((await restoredApi('/' + code, { key: joined.body.key })).status, 503);
 });
 
 test('a server without the key keeps nothing and brings nothing back', async t => {

@@ -21,7 +21,7 @@ const afterDarkExpansionGood = Object.freeze([
   "a retired teacher keeping a reunion photograph safe from floodwater",
   "a rescue volunteer guiding a family to higher ground",
   "a school caretaker retrieving the village archive from a burst pipe",
-  "a lifeboat crew protecting the last working defibrillator",
+  "a lifeboat crew hauling a capsized dinghy clear of the rocks",
   "a community baker protecting the last working defibrillator",
   "a night-shift paramedic protecting the last working defibrillator",
   "a grandparent protecting the last working defibrillator",

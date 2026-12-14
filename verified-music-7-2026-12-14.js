@@ -60,7 +60,7 @@ export const reviewedMusicSeventhDecember14 = Object.freeze({
       'Composer of Canon in D'),
     checked('auld-lang-syne-robert-burns', 3,
       'Which Scottish poet is associated with the familiar lyrics of Auld Lang Syne?',
-      'Robert Burns', ['Walter Scott', 'Robert Louis Stevenson', 'Rabbie McMurdo'],
+      'Robert Burns', ['Robert Fergusson', 'Allan Ramsay', 'James Hogg'],
       'https://www.scottishpoetrylibrary.org.uk/poem/auld-lang-syne/',
       'The Scottish Poetry Library presents the familiar Auld Lang Syne text under Robert Burns’s name and explains his role in preserving and revising the song.',
       'Poet associated with the familiar lyrics of Auld Lang Syne'),

@@ -16,11 +16,11 @@ const reviewed = (id, type, difficulty, prompt, answer, source, evidence, extra 
 
 export const reviewedMusicThirdFormatsDecember14 = Object.freeze({
   music: Object.freeze([
-    reviewed('standard-trumpet-valves', 'estimate', 2,
-      'How many valves does a standard modern trumpet usually have?', 3,
-      'https://omeka-s.grinnell.edu/s/MusicalInstruments/item/1505',
-      'Grinnell College’s musical instrument collection describes standard trumpets with three piston valves.',
-      { unit: 'valves', min: 0, max: 8, factualScope: 'Standard modern trumpet; excludes unusual historical designs' }),
+    reviewed('standard-double-bass-strings', 'estimate', 2,
+      'How many strings does a standard modern double bass have?', 4,
+      'https://philharmonia.co.uk/resources/instruments/double-bass/',
+      'The Philharmonia Orchestra describes the standard double bass as having four strings.',
+      { unit: 'strings', min: 0, max: 8, factualScope: 'Standard orchestral double bass' }),
     reviewed('cats-musical-memory-song', 'boolean', 4,
       'The stage musical Cats features the song Memory.', true,
       'https://www.catsthemusical.com/music',

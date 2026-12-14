@@ -68,9 +68,9 @@ export const reviewedGeographyFormatsDecember14 = Object.freeze({
 
     // Ordering
     reviewed('oceans-by-surface-area', 'order', 5,
-      'Order the five oceans by surface area, largest first.',
-      ['Pacific Ocean', 'Atlantic Ocean', 'Indian Ocean', 'Southern Ocean', 'Arctic Ocean'], oceans,
-      'NOAA’s surface-area table ranks the oceans Pacific, Atlantic, Indian, Southern and Arctic.',
+      'Order the four largest oceans by surface area, largest first.',
+      ['Pacific Ocean', 'Atlantic Ocean', 'Indian Ocean', 'Southern Ocean'], oceans,
+      'NOAA’s surface-area table ranks the four largest oceans Pacific, Atlantic, Indian and Southern.',
       { sources: [oceans], factualScope: 'NOAA surface-area figures for the five named oceans' }),
     reviewed('mountain-summits-by-elevation', 'order', 6,
       'Order these mountain summits by elevation above sea level, highest first.',

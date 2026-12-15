@@ -74,6 +74,7 @@ const shows = Object.freeze({
   slamdeck: Object.freeze({studio:'THE LIGHTNING RING',finale:'THE CHAMPION’S BELT',mark:marks.slamdeck}),
   bank: Object.freeze({studio:'THE MIDNIGHT CARD ROOM',finale:'THE WINNING HAND',mark:marks.bank}),
   offer: Object.freeze({studio:'THE LEFT-LUGGAGE HALL',finale:'THE LAST TICKET',mark:marks.offer}),
+  edge: Object.freeze({studio:'THE HARBOUR ARCADE',finale:'THE LAST DROP',mark:marks.edge}),
   gridgambit: Object.freeze({studio:'THE BRASS EXCHANGE',finale:'THE FINAL TALLY',mark:marks.gridgambit}),
   classic: Object.freeze({ studio: 'THE GRAND QUIZ STUDIO', finale: 'THE CHAMPIONS’ PODIUM', mark: marks.classic }),
   wheel: Object.freeze({ studio: 'THE CATEGORY CARNIVAL', finale: 'THE GRAND FINALE', mark: marks.wheel }),

@@ -58,7 +58,7 @@ export const viewExports = Object.freeze({
   'strike-view': ['strikeView', 'strikeAction', 'strikeAfterRender', 'disposeStrike', 'strikeCaption'],
   'offer-view': ['offerView', 'animateOfferChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
-  'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange'],
+  'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange', 'fitSlamReveal'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],

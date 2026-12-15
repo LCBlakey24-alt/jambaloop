@@ -490,3 +490,22 @@ test('balance: every card stays in the target band at 2, 4 and 8 players, and th
     assert.ok(run.chooserRate >= .54 && run.chooserRate <= .66, `${players} players: the chooser wins ${run.chooserRate}`);
   }
 });
+
+test('TV reveal fit: names never break mid-word, text keeps the TV floor, and the fit pass runs after the legibility pass', async () => {
+  const {readFileSync} = await import('node:fs');
+  const css = readFileSync(new URL('../public/slam-deck.css', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const tvBlock = css.slice(css.indexOf('@media (min-width: 900px) and (min-height: 560px)'));
+  assert.ok(tvBlock.length > 0, 'a TV reveal block sized in --sd-u');
+  // Names wrap only between words, and every reveal text size is at least 16u (the floor is 16px at 720p, 24px at 1080p).
+  assert.match(tvBlock, /\.sd-card-title h3[^{]*\{[^}]*overflow-wrap: normal; word-break: keep-all; hyphens: none;/);
+  const sizes = [...tvBlock.matchAll(/font-size: calc\((\d+) \* var\(--sd-u\)\)/g)].map(match => Number(match[1]));
+  assert.ok(sizes.length > 10 && sizes.every(size => size >= 16), `reveal text sizes ${sizes}`);
+  assert.doesNotMatch(tvBlock, /\b(zoom|scale)\s*[:(]/, 'the fit never zooms or scales the cards');
+  // After each draw and on resize, once text has been raised to the floor.
+  assert.match(app, /enforceTvLegibility\(app\.querySelector\('section\.game'\)\);[\s\S]{0,400}fitSlamReveal\(app\.querySelector\('\.sd-stage'\)\)/);
+  assert.match(app, /enforceTvLegibility\(game\);\n  fitHostQuestion\(app\);\n  fitSlamReveal\(game\.querySelector\('\.sd-stage'\)\);/);
+  const {fitSlamReveal, SLAM_FIT_STEPS} = await import('../public/slam-deck-view.js');
+  assert.equal(fitSlamReveal(null), 0, 'nothing to fit without a stage');
+  for (let step = 1; step <= SLAM_FIT_STEPS; step++) assert.match(css, step === 1 ? /\.sd-reveal\[data-sd-fit\] / : new RegExp(`data-sd-fit="${step}"`), `fit step ${step} is styled`);
+});

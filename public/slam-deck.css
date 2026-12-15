@@ -244,60 +244,87 @@
 @media (max-height: 760px) and (min-width: 900px) {
   .sd-tv { min-height: calc(100vh - 70px); gap: 8px; }
   .sd-ring { padding: 30px 22px 22px; }
-  .sd-reveal { gap: 6px; }
-  .sd-stage .sd-reveal .sd-headline { font-size: 1.55rem; }
-  .sd-stage .sd-bout-card .sd-card { width: 176px; padding: 6px; gap: 4px; margin-bottom: 8px; }
-  .sd-stage .sd-bout-card .sd-card .sd-card-plate { grid-template-columns: 50px minmax(0, 1fr); padding: 4px; gap: 6px; }
-  .sd-stage .sd-bout-card .sd-card .sd-card-medallion { width: 50px; height: 50px; }
-  .sd-stage .sd-bout-card .sd-card .sd-card-title h3 { font-size: .8rem; }
-  /* One long word (Thunderwool, Kettlebell) shrinks rather than breaking mid-word. */
-  .sd-stage .sd-bout-card .sd-card .sd-card-title h3.is-long { font-size: .68rem; letter-spacing: -.01em; }
-  .sd-stage .sd-bout-card .sd-card .sd-card-title p { display: none; }
-  .sd-stage .sd-bout-card .sd-card .sd-stats { gap: 0; }
-  .sd-stage .sd-bout-card .sd-card .sd-stat { grid-template-columns: 12px 56px minmax(0, 1fr) 22px; font-size: .68rem; gap: 4px; padding: 1px 3px; }
-  .sd-stage .sd-bout-card .sd-card .sd-stat-icon { width: 12px; height: 12px; }
-  .sd-stage .sd-bout-card .sd-card .sd-stat b { font-size: .78rem; }
-  .sd-stage .sd-bout-card .sd-card .sd-stat-name { min-width: 0; overflow: hidden; white-space: nowrap; font-size: .62rem; letter-spacing: -.01em; }
-  .sd-stage .sd-bout-card .sd-card .sd-special { padding: 3px 8px; }
-  .sd-stage .sd-bout-card .sd-card .sd-special small { display: none; }
-  .sd-final { font-size: 1.6rem; }
-  .sd-stage .sd-bout-cards:is([data-count="2"], [data-count="3"]) .sd-bout-card .sd-card { width: 206px; }
-  .sd-stage .sd-bout-cards:is([data-count="2"], [data-count="3"], [data-count="4"]) .sd-bout-card .sd-card .sd-stat { grid-template-columns: 12px 62px minmax(0, 1fr) 22px; }
-  /* Bigger rooms: five in a row, six in a row without stat rows, seven or eight in two rows of four. */
-  .sd-stage .sd-bout-cards[data-count="5"] .sd-bout-card .sd-card { width: 150px; }
-  .sd-stage .sd-bout-cards[data-count="6"] .sd-bout-card .sd-card { width: 124px; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) { max-width: 700px; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) .sd-bout-card .sd-card { width: 150px; margin-bottom: 4px; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-final { font-size: 1.25rem; }
-  /* Five or more cards: the portrait sits above the name, and the step chips above carry the arithmetic. */
-  .sd-stage .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card .sd-card .sd-card-plate { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 3px; }
-  .sd-stage .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card .sd-card .sd-card-medallion { width: 44px; height: 44px; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card .sd-card .sd-card-title h3 { font-size: .78rem; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) :is(.sd-bout-value small, .sd-special-tag) { display: none; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-special span { font-size: .74rem; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-special { padding: 2px 8px; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-special span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-special span img { display: none; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-value { padding: 2px; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-value span { font-size: .6rem; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card .sd-card { gap: 3px; box-shadow: 0 0 0 3px var(--sd-gold), 0 5px 0 3px #b8860b; margin: 3px 3px 7px; }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card.is-winner .sd-card { box-shadow: 0 0 0 3px var(--sd-gold), 0 0 0 7px var(--sd-red); }
-  .sd-stage .sd-bout-cards:is([data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-card .sd-card .sd-card-medallion { width: 40px; height: 40px; }
-  .sd-stage .sd-reveal:has(.sd-bout-cards[data-count="7"], .sd-bout-cards[data-count="8"]) .sd-steps li { font-size: .74rem; padding: 2px 8px; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) { gap: 0 10px; }
-  .sd-stage .sd-ring:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) { padding-bottom: 10px; }
-  .sd-stage .sd-reveal:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) { gap: 3px; }
-  .sd-stage .sd-reveal:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) .sd-headline { font-size: 1.3rem; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) .sd-bout-owner .player-avatar { width: 1.5em; height: 1.5em; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) .sd-bout-owner { font-size: .8rem; }
-  /* Seven or eight cards with several signature moves: keep the chips and prize line small so both rows stay on screen. */
-  .sd-stage .sd-reveal:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) .sd-steps { gap: 3px; }
-  .sd-stage .sd-reveal:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) .sd-steps li { font-size: .66rem; padding: 1px 7px; }
-  .sd-stage .sd-reveal:has(.sd-bout-cards:is([data-count="7"], [data-count="8"])) .sd-prize-note { margin: 0; font-size: .72rem; }
-  .sd-stage .sd-bout-cards:is([data-count="7"], [data-count="8"]) .sd-bout-card .sd-card { margin: 3px 3px 5px; }
   .sd-stage .sd-board { gap: 4px; }
   .sd-stage .sd-board:has(> :nth-child(6)) .sd-seat { padding: 4px 8px; }
   .sd-stage .sd-board:has(> :nth-child(6)) .sd-seat-cards { font-size: 1.05rem; }
+}
+
+/* TV reveal, 1280×720 and 1920×1080 alike. Everything is sized in --sd-u (one 720p pixel), so 1080p is the 720p layout
+   at 1.5×, and all text is at least 16u: the TV legibility floor (16px at 720p, 24px at 1080p, tv-legibility.js) is met
+   by design rather than by enlarging text after layout. Names never break inside a word: the portrait sits above the
+   name, and the name has the card's full width. Two to four cards stand in one row with their stat bars; five or more
+   stand in two rows (three or four a row) without them. When a bout's notes would still push the ring past the screen,
+   fitSlamReveal() (slam-deck-view.js) drops secondary details one step at a time (data-sd-fit). */
+@media (min-width: 900px) and (min-height: 560px) {
+  /* Never smaller than the legibility floor allows (16u ≥ the floor), so a 4:3 host screen keeps whole names too. */
+  .sd-stage.is-tv { --sd-u: max(min(calc(100vh / 720), calc(100vw / 1280)), calc(min(40px, max(16px, 2.2vh)) / 16)); }
+  .sd-stage.is-tv .sd-ring:has(.sd-reveal) { padding: calc(30 * var(--sd-u)) calc(16 * var(--sd-u)) calc(12 * var(--sd-u)); align-content: start; }
+  .sd-stage.is-tv .sd-reveal { gap: calc(4 * var(--sd-u)); font-size: calc(16 * var(--sd-u)); line-height: 1.15; }
+  .sd-stage.is-tv .sd-reveal .sd-eyebrow { font-size: calc(16 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-reveal .sd-headline { font-size: calc(26 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-reveal :is(.sd-prize-note, .sd-pinned-note) { margin: 0; font-size: calc(16 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-reveal .sd-steps { gap: calc(4 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-reveal .sd-steps li { font-size: calc(16 * var(--sd-u)); padding: calc(2 * var(--sd-u)) calc(9 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-cards { gap: calc(6 * var(--sd-u)) calc(10 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"]) { max-width: calc(3 * 206 * var(--sd-u) + 2 * 10 * var(--sd-u) + 2px); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="7"], [data-count="8"]) { max-width: calc(4 * 182 * var(--sd-u) + 3 * 10 * var(--sd-u) + 2px); }
+  .sd-stage.is-tv .sd-bout-card { gap: calc(2 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-owner { max-width: 100%; gap: calc(5 * var(--sd-u)); font-size: calc(16 * var(--sd-u)); }
+  /* The card sets the column's width; a long player name ends in an ellipsis (the card piles list it in full). */
+  .sd-stage.is-tv .sd-bout-owner { display: flex; justify-content: center; width: 0; min-width: 100%; white-space: nowrap; }
+  .sd-stage.is-tv .sd-bout-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sd-stage.is-tv .sd-bout-owner .player-avatar { width: calc(24 * var(--sd-u)); height: calc(24 * var(--sd-u)); font-size: calc(16 * var(--sd-u)); }
+
+  .sd-stage.is-tv .sd-bout-card .sd-card { width: calc(176 * var(--sd-u)); padding: calc(5 * var(--sd-u)); gap: calc(4 * var(--sd-u));
+    border-width: calc(3 * var(--sd-u)); border-radius: calc(16 * var(--sd-u)); margin: calc(3 * var(--sd-u)) calc(3 * var(--sd-u)) calc(7 * var(--sd-u));
+    box-shadow: 0 0 0 calc(3 * var(--sd-u)) var(--sd-gold), 0 calc(5 * var(--sd-u)) 0 calc(3 * var(--sd-u)) #b8860b; }
+  .sd-stage.is-tv .sd-bout-card.is-winner .sd-card { box-shadow: 0 0 0 calc(3 * var(--sd-u)) var(--sd-gold), 0 0 0 calc(7 * var(--sd-u)) var(--sd-red); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="2"], [data-count="3"]) .sd-bout-card .sd-card { width: calc(220 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"]) .sd-bout-card .sd-card { width: calc(200 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-card-plate { grid-template-columns: 1fr; justify-items: center; text-align: center;
+    gap: calc(3 * var(--sd-u)); padding: calc(4 * var(--sd-u)); border-width: calc(2 * var(--sd-u)); border-radius: calc(12 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-card-medallion { width: calc(52 * var(--sd-u)); height: calc(52 * var(--sd-u));
+    box-shadow: 0 0 0 calc(3 * var(--sd-u)) var(--sd-gold), 0 0 0 calc(5 * var(--sd-u)) var(--sd-ink); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) .sd-card-medallion { width: calc(38 * var(--sd-u)); height: calc(38 * var(--sd-u)); }
+  /* Whole words only, never a mid-word break or hyphen; two lines kept for every name so the cards line up. */
+  .sd-stage.is-tv .sd-bout-card .sd-card-title { width: 100%; }
+  .sd-stage.is-tv .sd-bout-card .sd-card-title h3, .sd-stage.is-tv .sd-bout-card .sd-card-title h3.is-long {
+    font-size: calc(16 * var(--sd-u)); line-height: 1.08; letter-spacing: 0; min-height: 2.16em;
+    display: grid; place-items: center; overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+  .sd-stage.is-tv .sd-bout-card .sd-card-title p { display: none; }
+  .sd-stage.is-tv .sd-bout-card .sd-stats { gap: 0; }
+  .sd-stage.is-tv .sd-bout-card .sd-stat { grid-template-columns: calc(14 * var(--sd-u)) auto minmax(calc(14 * var(--sd-u)), 1fr) calc(24 * var(--sd-u));
+    gap: calc(4 * var(--sd-u)); padding: 0 calc(3 * var(--sd-u)); font-size: calc(16 * var(--sd-u)); line-height: 1.2; }
+  .sd-stage.is-tv .sd-bout-card .sd-stat-icon { width: calc(14 * var(--sd-u)); height: calc(14 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-stat-name { white-space: nowrap; }
+  .sd-stage.is-tv .sd-bout-card .sd-stat-bar { height: calc(8 * var(--sd-u)); border-width: calc(2 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-stat b { font-size: calc(16 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-special { padding: calc(2 * var(--sd-u)) calc(9 * var(--sd-u)); border-width: calc(2 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-card .sd-special span { display: block; font-size: calc(16 * var(--sd-u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sd-stage.is-tv .sd-bout-card .sd-special span img { display: none; }
+  .sd-stage.is-tv .sd-bout-card .sd-special small { display: none; }
+  .sd-stage.is-tv .sd-bout-value { gap: 0; padding: calc(3 * var(--sd-u)); border-radius: calc(10 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-value span { font-size: calc(16 * var(--sd-u)); letter-spacing: .06em; }
+  .sd-stage.is-tv .sd-bout-value .sd-final { font-size: calc(26 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-value small, .sd-stage.is-tv .sd-special-tag { font-size: calc(16 * var(--sd-u)); line-height: 1.15; }
+  .sd-stage.is-tv .sd-special-tag { padding: 0 calc(7 * var(--sd-u)); border-radius: calc(10 * var(--sd-u)); }
+  /* Two rows of cards: no stat bars and no ribbon; the step chips above carry the arithmetic. */
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) :is(.sd-stats, .sd-special, .sd-bout-value small, .sd-special-tag) { display: none; }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-value { display: flex; justify-content: center; align-items: baseline; gap: calc(8 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-bout-cards:is([data-count="5"], [data-count="6"], [data-count="7"], [data-count="8"]) .sd-bout-value .sd-final { font-size: calc(24 * var(--sd-u)); }
+  /* fitSlamReveal steps, only when needed: 1 drops the stat bars, 2 the value notes and special tags,
+     3 the special ribbon, 4 the prize line and shrinks the portraits, 5 lays the step chips out as one running line,
+     6 drops the stat label beside each total (the eyebrow above names the stat), 7 drops the portraits. */
+  .sd-stage.is-tv .sd-reveal[data-sd-fit] .sd-stats { display: none; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="2"], [data-sd-fit="3"], [data-sd-fit="4"], [data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) :is(.sd-bout-value small, .sd-special-tag) { display: none; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="3"], [data-sd-fit="4"], [data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-special { display: none; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="4"], [data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-prize-note { display: none; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="4"], [data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-card-medallion { width: calc(30 * var(--sd-u)); height: calc(30 * var(--sd-u)); }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-steps { display: block; max-width: 100%; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-steps li { display: inline; padding: 0; background: none; color: var(--sd-ink); }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="5"], [data-sd-fit="6"], [data-sd-fit="7"]) .sd-steps li + li::before { content: " · "; }
+  .sd-stage.is-tv .sd-reveal:is([data-sd-fit="6"], [data-sd-fit="7"]) .sd-bout-value span { display: none; }
+  .sd-stage.is-tv .sd-reveal[data-sd-fit="7"] .sd-card-medallion { display: none; }
 }
 @media (max-width: 900px) {
   .sd-arena { grid-template-columns: 1fr; }

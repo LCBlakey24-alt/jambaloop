@@ -112,6 +112,7 @@ const syncEdgeStage = (...args) => gameViews.module('over-the-edge-view')?.syncE
 const edgeDropIds = { slot: '', id: '' };
 const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
 const animateSlamChange = (...args) => gameViews.module('slam-deck-view')?.animateSlamChange(...args);
+const fitSlamReveal = stage => stage && gameViews.module('slam-deck-view')?.fitSlamReveal(stage);
 const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Turnbuckle Tussle';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
@@ -2017,6 +2018,8 @@ function render(s) {
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
   // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
   if (immersive && innerWidth > 760) fitHostQuestion(app);
+  // Turnbuckle Tussle's reveal drops secondary card details, never text size, when a busy bout would leave the screen.
+  if (immersive && innerWidth > 760) fitSlamReveal(app.querySelector('.sd-stage'));
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -2955,6 +2958,7 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
+  fitSlamReveal(game.querySelector('.sd-stage'));
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);

@@ -120,7 +120,7 @@ function revealCards(slam, escape, icons, {phone = false} = {}) {
     const values = `<div class="sd-bout-value"><span>${escape(statName)}</span><b class="sd-final" data-base="${card.base}">${card.final}</b>
       ${card.final !== card.base ? `<small>${card.base} ${card.notes.map(note => escape(note)).join(' · ')}</small>` : ''}${special}</div>`;
     return `<li class="sd-bout-card${winner ? ' is-winner' : ''}" style="--i:${index}">
-      <span class="sd-bout-owner">${face(slam.players.find(player => player.id === card.playerId))}${escape(nameOf(slam, card.playerId))}</span>
+      <span class="sd-bout-owner">${face(slam.players.find(player => player.id === card.playerId))}<span class="sd-bout-name">${escape(nameOf(slam, card.playerId))}</span></span>
       ${phone ? `<span class="sd-mini">${portraitSvg(card.wrestlerId, {label:wrestlerById.get(card.wrestlerId).name})}<b>${escape(wrestlerById.get(card.wrestlerId).name)}</b></span>${values}`
         : slamCard(card.wrestlerId, {escape, icons, compact:true, stat:result.stat, values, extraClass:'sd-flip'})}</li>`;
   }).join('');
@@ -216,6 +216,30 @@ export function slamDeckView(state, ctx) {
   const body = slam.phase === 'finished' ? finishView(state, ctx) : host ? tvView(state, ctx) : phoneView(state, ctx);
   return `<section class="game-panel sd-stage${host ? ' is-tv' : ' is-phone'}" data-slam-game="${state.game}" data-slam-game-id="${escape(slam.gameId)}"
     data-slam-bout="${escape(slam.boutId)}" data-slam-revision="${slam.revision}" data-slam-phase="${slam.phase}">${body}</section>`;
+}
+
+/** Highest data-sd-fit step (slam-deck.css): each drops one more secondary detail of the reveal cards. */
+export const SLAM_FIT_STEPS = 7;
+/**
+ * TV reveal safety net: when a bout's notes and step chips would push the ring past the bottom of the screen, drop
+ * secondary details one step at a time until it fits. Text never shrinks (the TV legibility floor holds) and nothing is
+ * zoomed or scaled. It measures the ring and the card row, not the cards themselves, so a flip or bounce in progress
+ * (transforms) cannot change the answer. Returns the step used, 0 when everything already fits.
+ */
+export function fitSlamReveal(stage) {
+  const reveal = stage?.querySelector?.('.sd-reveal');
+  if (!reveal) return 0;
+  delete reveal.dataset.sdFit;
+  if (!stage.classList.contains('is-tv') || innerWidth <= 760) return 0;
+  const ring = stage.querySelector('.sd-ring');
+  const fits = () => {
+    const box = ring.getBoundingClientRect();
+    const row = reveal.querySelector('.sd-bout-cards')?.getBoundingClientRect();
+    return box.bottom <= innerHeight - 8 && (!row || row.bottom <= box.bottom + 1) && reveal.scrollWidth <= reveal.clientWidth + 1;
+  };
+  let step = 0;
+  while (step < SLAM_FIT_STEPS && !fits()) reveal.dataset.sdFit = String(++step);
+  return step;
 }
 
 let ticking;

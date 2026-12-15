@@ -148,6 +148,88 @@ async function titlesWhole(page, label) {
   assert.deepEqual(rosterBroken, [], `${label}: every wrestler's name fits its card without breaking mid-word`);
 }
 
+/** Wait for the reveal's card flips, stat clash and winner bounce to finish (not the countdown, which runs to the deadline). */
+const revealSettled = page => page.evaluate(async () => {
+  await document.fonts.ready;
+  const finite = document.getAnimations().filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime)
+    && animation.effect?.target?.closest?.('.sd-bout-card'));
+  await Promise.all(finite.map(animation => animation.finished.catch(() => {})));
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+});
+
+/**
+ * Exhaustive and deterministic: draw the TV reveal for every card count from two to eight with every wrestler
+ * (each one takes each seat position in turn), in a quiet bout and in the busiest bout the rules allow, at 1280×720
+ * and 1920×1080, the way the app does (TV legibility floor, then fitSlamReveal). No name may break inside a word or
+ * leave its card, no text may sit below the floor, and the ring must end at least 8px above the bottom of the screen.
+ * Each size is one synchronous pass, so a live update from the room cannot land half-way through.
+ */
+async function revealFitsEveryRoster(page, label) {
+  const sizes = [[1280, 720], [1920, 1080]];
+  const original = page.viewportSize();
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({width, height});
+    await settle(page);
+    const report = await page.evaluate(async () => {
+      const [{slamDeckView, fitSlamReveal}, {ROSTER}, {enforceTvLegibility, tvTextFloor}] = await Promise.all([
+        import('/slam-deck-view.js'), import('/slam-deck-roster.js'), import('/tv-legibility.js')]);
+      await document.fonts.ready;
+      const live = document.querySelector('.sd-stage');
+      // window.slamSplitWords comes from titlesWhole(), which has already run on this page.
+      const state = JSON.parse(JSON.stringify(window.slamRevealState));
+      const saved = live.outerHTML;
+      const icon = document.querySelector('.sd-stage img')?.getAttribute('src') ?? '';
+      const icons = (name, css = '') => `<img class="${css}" src="${icon.replace(/[^/]+\.svg$/, name + '.svg')}" alt="">`;
+      const names = ['Alexandria Coast', 'Bartholomew Quince', 'Charlie Meadows', 'Dominique Fairweather', 'Evangeline Price',
+        'Fitzgerald Moon', 'Georgiana Hale', 'Maximilian Stone'];
+      const busy = ['Shh! cancels Ramp Rocket, Topsy-Turvy', 'Ramp Rocket changes the bout to AGILITY', 'Tie: Bartholomew Quince struck first',
+        'Too late: Dominique Fairweather', 'Too late: Evangeline Price', 'Lowest wins this bout', 'Cold Snap: everyone −10',
+        'Knot Trick swaps Charlie Meadows and Fitzgerald Moon', 'Cuppa Break: Georgiana Hale sits out', 'Loot Drop: +1 card',
+        'Jam Tomorrow: the prize rolls on'];
+      const floor = tvTextFloor();
+      const problems = [];
+      let drawn = 0;
+      for (const heavy of [false, true]) for (let count = 2; count <= 8; count++) for (let seat = 0; seat < count; seat++) {
+        // Seat `seat` of this count runs through the whole roster, so every wrestler is drawn in every position.
+        for (let start = 0; start < ROSTER.length; start += count) {
+          const players = names.slice(0, count).map((name, index) => ({...state.slam.players[0], id:'p' + index, name, cards:9, charges:2,
+            pinned:false, withdrawn:false, away:false}));
+          const cards = players.map((player, index) => ({playerId:player.id, wrestlerId:ROSTER[(start + index + seat) % ROSTER.length].id,
+            base:89, final:heavy ? 104 : 84, notes:heavy ? ['Stunned −10', 'Guard +5'] : [],
+            ...(heavy ? {special:{status:'cancelled'}} : {})}));
+          const slam = {...state.slam, phase:'reveal', players, deadline:null, stat:'agility', chooserId:'p0',
+            result:{bout:12, stat:'agility', cards, winnerId:'p1', won:count + 2, steps:heavy ? busy : busy.slice(0, 1),
+              pinned:heavy && count > 3 ? ['p2', 'p3'] : [], lowestWins:heavy, prize:{bout:count, ringside:heavy ? 2 : 0, loot:heavy ? 1 : 0}}};
+          document.querySelector('.sd-stage').outerHTML = slamDeckView({...state, slam}, {host:true, escape:value => String(value), icons, canControl:true});
+          const stage = document.querySelector('.sd-stage');
+          enforceTvLegibility(document.querySelector('section.game'));
+          const step = fitSlamReveal(stage);
+          drawn++;
+          const tag = `${count} cards, ${heavy ? 'busy' : 'quiet'} bout, step ${step}`;
+          for (const h3 of stage.querySelectorAll('.sd-bout-card .sd-card-title h3')) {
+            for (const word of window.slamSplitWords(h3)) problems.push(`${tag}: ${word}`);
+            if (parseFloat(getComputedStyle(h3).fontSize) < floor - 0.5) problems.push(`${tag}: ${h3.textContent} below the ${floor}px floor`);
+          }
+          const ring = stage.querySelector('.sd-ring').getBoundingClientRect();
+          const row = stage.querySelector('.sd-bout-cards').getBoundingClientRect();
+          const boxes = [...stage.querySelectorAll('.sd-bout-card .sd-card')].map(card => card.getBoundingClientRect());
+          if (ring.bottom > innerHeight - 8) problems.push(`${tag}: ring ends at ${ring.bottom.toFixed(1)} (limit ${innerHeight - 8})`);
+          if (row.bottom > ring.bottom || boxes.some(box => box.bottom > ring.bottom || box.right > ring.right || box.left < ring.left))
+            problems.push(`${tag}: a card leaves the ring`);
+          if (document.scrollingElement.scrollWidth > innerWidth + 1) problems.push(`${tag}: sideways scrolling`);
+        }
+      }
+      document.querySelector('.sd-stage').outerHTML = saved;
+      return {drawn, problems:[...new Set(problems)], floor};
+    });
+    assert.ok(report.drawn >= 2 * 7 * 20, `${label} ${width}×${height}: every layout drawn (${report.drawn})`);
+    assert.deepEqual(report.problems.slice(0, 20), [], `${label} ${width}×${height}: ${report.problems.length} reveal layouts do not fit`);
+    console.log(`  ${label}: ${report.drawn} reveal layouts fit ${width}×${height} (text floor ${report.floor}px)`);
+  }
+  await page.setViewportSize(original);
+  await settle(page);
+}
+
 /** Only the viewer's own card (or its private Curious Cat peek) may be named before the reveal. */
 async function privateOnPage(page, own, label) {
   const html = await page.evaluate(() => document.querySelector('.sd-stage')?.outerHTML ?? '');
@@ -246,11 +328,11 @@ try {
     assert.equal(await tv.locator('.sd-bout-card').count(), state.slam.result.cards.length, 'every bout card is revealed on the TV');
     assert.equal(await tv.locator('.sd-bout-card svg').count() >= state.slam.result.cards.length, true, 'each revealed card shows its portrait');
     if (bout === 1) {
-      await pause(900);
+      await revealSettled(tv);
       await shot(tv, 'tv-reveal');
       const revealFit = await tv.evaluate(() => ({ring:document.querySelector('.sd-ring').getBoundingClientRect().bottom,
         cards:Math.max(...[...document.querySelectorAll('.sd-bout-card')].map(card => card.getBoundingClientRect().bottom)), height:innerHeight}));
-      assert.ok(revealFit.ring <= revealFit.height + 2 && revealFit.cards <= revealFit.ring, `the reveal fits 1280×720 (${JSON.stringify(revealFit)})`);
+      assert.ok(revealFit.ring <= revealFit.height - 8 && revealFit.cards <= revealFit.ring, `the reveal fits 1280×720 (${JSON.stringify(revealFit)})`);
       await titlesWhole(tv, 'TV reveal');
       for (const [index, page] of phones.entries()) { await drawn(page, await seatState(index)); await shot(page, labels[index] + '-reveal'); }
       // The full-motion TV animates the reveal; the reduced-motion phone never does.
@@ -348,7 +430,7 @@ try {
   assert.equal(bigState.slam.phase, 'reveal', 'the eight-player bout reaches its reveal');
   await drawn(bigTv, bigState);
   await bigTv.waitForSelector('.sd-bout-card', {timeout:8000});
-  await pause(900);
+  await revealSettled(bigTv);
   const bigFit = await bigTv.evaluate(() => {
     const ring = document.querySelector('.sd-ring').getBoundingClientRect();
     const cards = [...document.querySelectorAll('.sd-bout-card')].map(card => card.getBoundingClientRect());
@@ -356,10 +438,13 @@ try {
   });
   assert.equal(await bigTv.locator('.sd-bout-card').count(), 8);
   await titlesWhole(bigTv, 'eight-player TV reveal');
-  if (!(bigFit.ring <= bigFit.height + 2)) await shot(bigTv, 'tv-reveal-eight-overflow');
-  assert.ok(bigFit.ring <= bigFit.height + 2 && bigFit.cards <= bigFit.ring, `eight cards fit the 1280×720 ring (${JSON.stringify(bigFit)})`);
+  if (!(bigFit.ring <= bigFit.height - 8)) await shot(bigTv, 'tv-reveal-eight-overflow');
+  assert.ok(bigFit.ring <= bigFit.height - 8 && bigFit.cards <= bigFit.ring, `eight cards fit the 1280×720 ring (${JSON.stringify(bigFit)})`);
   assert.ok(bigFit.right <= bigFit.ringRight, 'no card spills out of the ring');
   await shot(bigTv, 'tv-reveal-eight');
+  // Deals are random, so the live bouts above cannot reach every wrestler at every seat: draw them all.
+  await bigTv.evaluate(state => { window.slamRevealState = state; }, bigState);
+  await revealFitsEveryRoster(bigTv, 'every wrestler, every room size');
 
   assert.deepEqual(errors, [], 'no page errors');
   assert.deepEqual(failedAssets, [], 'every asset loads');

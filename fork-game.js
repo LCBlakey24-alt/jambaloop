@@ -29,7 +29,8 @@ const scenesFor = room => room.afterDark ? afterDarkScenes : forkScenes;
 function deal(room, kind) {
   const edition = room.afterDark ? 'afterDark' : 'family';
   const bank = forkSentenceDecks[edition][kind];
-  room.forkUsed ??= {opening:new Set(),continuation:new Set(),twist:new Set()};
+  room.forkUsed ??= Object.create(null);
+  room.forkUsed[kind] ??= new Set();
   const used = room.forkUsed[kind];
   let available = bank.filter(value => !used.has(value));
   if (available.length < 6) {

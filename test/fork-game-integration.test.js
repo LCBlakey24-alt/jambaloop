@@ -3,7 +3,7 @@ import test from 'node:test';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {forkSentence} from '../fork-sentence-cards.js';
-import {forkSentenceStages} from '../fork-sentence-cards.js';
+import {forkSentenceStages, forkSentenceDecks} from '../fork-sentence-cards.js';
 
 async function liveServer(action) {
   const child=spawn(process.execPath,['server.js'],{
@@ -198,13 +198,14 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   // Use the assembled server banks so new family packs remain covered by the
   // exact membership and edition-isolation checks below.
   const {familyForkGoodCards,familyForkBadCards}=await import('../fork-game.js');
-  const familyGood=new Set(familyForkGoodCards);
-  const family=new Set([...familyForkGoodCards,...familyForkBadCards]);
-  const adult=new Set([...afterDarkGood,...afterDarkBad]);
-  assert.equal(family.size,familyForkGoodCards.length+familyForkBadCards.length,'no repeated family cards');
-  assert.equal(afterDarkGood.length,400,'After Dark has exactly 400 helpful cards');
-  assert.equal(afterDarkBad.length,400,'After Dark has exactly 400 nuisance cards');
-  assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');
+  const familyGood=new Set(forkSentenceDecks.family.opening);
+  const family=new Set(Object.values(forkSentenceDecks.family).flat());
+  const adult=new Set(Object.values(forkSentenceDecks.afterDark).flat());
+  assert.equal(family.size,2400,'Family has 800 unique cards in each sentence position');
+  assert.equal(adult.size,2400,'After Dark has 800 unique cards in each sentence position');
+  for(const card of adult) assert.ok(!family.has(card),'After Dark never leaks into Family: '+card);
+  assert.equal(afterDarkGood.length,400,'legacy After Dark helpful history remains intact');
+  assert.equal(afterDarkBad.length,400,'legacy After Dark nuisance history remains intact');
   for(const card of adult){
     assert.ok(!family.has(card),'not in the family deck: '+card);
     assert.ok(card.length>=4&&card.length<=70&&!/[.?!]$/.test(card),'a short phrase that fits the sentence: '+card);
@@ -238,7 +239,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     assert.ok(afterDarkScenes.includes(now.party.scene));
     const dealt=[];
     for(const key of keys){const view=await request(path,key);if(view.party.hand){dealt.push(...view.party.hand);assert.equal(view.party.stage.title,forkSentenceStages[0].title);}}
-    assert.ok(dealt.length>0&&dealt.every(card=>afterDarkGood.includes(card)),'the first placement deals from the After Dark deck');
+    assert.ok(dealt.length>0&&dealt.every(card=>forkSentenceDecks.afterDark.opening.includes(card)),'the first placement deals from the After Dark opening deck');
   });
 });
 

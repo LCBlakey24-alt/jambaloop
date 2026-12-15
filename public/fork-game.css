@@ -129,7 +129,7 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-slot.fork-tile.sabotage small { color:#ffb999; }
 .fork-slot.fork-tile.empty { border-style:dashed; background:#0d1a2ccc; box-shadow:none; }
 .fork-slot.fork-tile.empty strong { color:#7f90ad; font-size:clamp(20px,5dvh,54px); }
-.fork-track-sentence { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.fork-track-sentence { position:relative; width:auto; height:auto; overflow-wrap:anywhere; clip-path:none; white-space:normal; margin:0; padding:clamp(8px,1.2dvh,12px); border-radius:9px; background:#071321aa; color:#f5f8ff; font:750 clamp(12px,1.65dvh,17px)/1.35 'House Sans',sans-serif; text-wrap:pretty; }
 .fork-track[data-hit] { border-color:#f0563a; background:linear-gradient(152deg,#4a1710,#1f1320 80%); }
 .fork-track[data-saved] { border-color:#46d98c; box-shadow:0 0 0 3px #46d98c55, 0 0 30px #46d98c44; }
 

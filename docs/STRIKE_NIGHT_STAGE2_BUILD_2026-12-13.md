@@ -64,7 +64,7 @@ The brief left these open; sensible defaults were chosen and are easy to change:
 
 | | Before (ca5cb3d) | After |
 | --- | --- | --- |
-| Full `npm test` | 1,811 / 1,811 | see the status table below |
+| Full `npm test` | 1,811 / 1,811 | 1,838 / 1,838 (15 December 2026, on the final tree) |
 | Bowling tests (`node --test test/strike-*.test.js`) | 34 | 61 |
 
 - `test/strike-stage2-sim.test.js` (8): 500 bit-identical multi-ball runs; crossing balls collide and deflect; bumpers return a ball that would have gone into the gutter; first touch and ties do not depend on ball order; Pin Storm with 2, 5, 8 and 16 balls settles inside the cap and credits chain reactions; Final Pin's standing pins carry over; lanes, heats, team dealing and start checks.
@@ -91,7 +91,7 @@ Screenshots were looked at for every mode on the TV and both phones. Fixed from 
 | --- | --- |
 | Rules approval | Owner asked for these four modes on 13 December 2026; the defaults above need the owner's confirmation |
 | Engine and privacy tests | Written and passing locally |
-| UI and browser test | `scripts/strike-stage2-browser.mjs` and the stage 1 `scripts/strike-night-browser.mjs` passing locally; not yet run in GitHub CI |
+| UI and browser test | `scripts/strike-stage2-browser.mjs` (with Roll now, server at `STRIKE_WINDOW_MS=40000`, and with the default 15-second window) and the stage 1 `scripts/strike-night-browser.mjs` passing locally; full `npm test` 1,838/1,838; not yet run in GitHub CI |
 | Reviewed PR | None (committed locally only, not pushed) |
 | Deployed | No |
 | Real-group playtest | No |

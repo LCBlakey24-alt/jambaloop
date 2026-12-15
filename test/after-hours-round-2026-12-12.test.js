@@ -10,6 +10,7 @@ import * as adult from '../after-hours.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
 import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, submitFork} from '../fork-game.js';
 import {forkSentence} from '../public/fork-cards.js';
+import {forkSentenceDecks, forkSentenceStages} from '../fork-sentence-cards.js';
 import {afterHoursLookDecks, afterHoursActDecks} from '../dont-look-after-hours.js';
 import {lookDecks} from '../dont-look-words.js';
 import {advanceLook, lookRounds, publicLook, startLook, submitLook} from '../dont-look.js';
@@ -236,31 +237,27 @@ test('real round draws reach every new prompt and card in After Hours and never 
   }
 });
 
-test('Fork deals the new helpful cards to a returning After Hours room first, and never to Family', () => {
-  for (const afterDark of [true, false]) {
-    const added = round.roundForkGood;
-    const bank = afterDark ? afterDarkGood : familyForkGoodCards;
-    const rounds = Math.floor(added.length / 12);
-    const room = {mode: 'tracks', afterDark, game: 1, index: 0, count: rounds, host: 'tv', phase: 'lobby',
-      players: new Map(keys.map((key, index) => [key, {id: 'p' + index, name: 'Player ' + index, score: 0, wins: 0}])),
-      lastSeen: new Map(keys.map(key => [key, Date.now()])), liveConnections: new Map(), teams: [{id: 0}, {id: 1}],
-      forkUsed: {good: new Set(bank.filter(card => !added.includes(card))), bad: new Set()}};
-    const dealt = [];
-    const quiet = () => {};
+test('Fork sentence stages use separate Family and After Hours decks', () => {
+  for (const afterDark of [false, true]) {
+    const room = {mode:'tracks',afterDark,game:1,index:0,count:1,host:'tv',phase:'lobby',
+      players:new Map(keys.map((key,index) => [key,{id:'p'+index,name:'Player '+index,score:0,wins:0}])),
+      lastSeen:new Map(keys.map(key => [key,Date.now()])),liveConnections:new Map(),teams:[{id:0},{id:1}]};
+    const own = forkSentenceDecks[afterDark ? 'afterDark' : 'family'];
+    const other = forkSentenceDecks[afterDark ? 'family' : 'afterDark'];
     try {
-      startForkRound(room, quiet);
-      for (let at = 0; at < rounds; at++) {
-        for (let step = 0; step < 3; step++) {
-          if (step !== 1) dealt.push(...room.party.hands.flat());
-          advanceFork(room, quiet);
-          advanceFork(room, quiet);
+      startForkRound(room,() => {});
+      for (let step=0; step<forkSentenceStages.length; step++) {
+        const kind=forkSentenceStages[step].kind;
+        assert.equal(room.party.step,step);
+        for (const card of room.party.hands.flat()) {
+          assert.ok(own[kind].includes(card));
+          assert.ok(!Object.values(other).some(bank=>bank.includes(card)));
         }
-        assert.deepEqual(submitFork(room, room.party.driverKey, {action: 'judge', index: room.index, track: 0}, quiet), [204]);
-        advanceFork(room, quiet);
+        assert.equal(publicFork(room,room.host).hand,undefined);
+        assert.equal(publicFork(room,room.party.driverKey).hand,undefined);
+        if(step<2){advanceFork(room,()=>{});advanceFork(room,()=>{});}
       }
-    } finally { clearTimeout(room.forkTimer); }
-    assert.equal(dealt.length, rounds * 12);
-    for (const card of dealt) assert.equal(added.includes(card), afterDark, card);
+    } finally {clearTimeout(room.forkTimer);}
   }
 });
 

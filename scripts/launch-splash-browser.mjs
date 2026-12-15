@@ -115,6 +115,10 @@ const launch = page => page.evaluate(() => {
   const mark = name => performance.getEntriesByName(name)[0]?.startTime;
   return {...log, frames:undefined,
     marks:{appReady:mark('jambaloop:app-ready'), introStart:mark('jambaloop:intro-start'), splashLifted:mark('jambaloop:splash-lifted')},
+    // Paint timing entries can be delivered after the controller mutation. Compare their
+    // actual startTime to the controller timestamp rather than snapshotting an empty list.
+    paintedBeforeController:performance.getEntriesByType('paint')
+      .filter(entry => entry.startTime <= log.controllerAt).map(entry => entry.name),
     fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
     firstPaint:performance.getEntriesByName('first-paint')[0]?.startTime,
     frameCount:gaps.length + 1,

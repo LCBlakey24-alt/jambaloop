@@ -705,7 +705,7 @@ export const extraChoiceQuestions = Object.freeze({
       "3",
       "4"
     ]),
-    graded(3, [
+    graded(2, [
       "Which chess piece moves in an L-shape?",
       "Knight",
       "Bishop",

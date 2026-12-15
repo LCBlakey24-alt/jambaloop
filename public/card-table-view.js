@@ -1,4 +1,4 @@
-import {face} from './player-face.js';
+import {computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {lastRelicPlay, relicImpact, animateCardTableChange as animateTableChange} from './card-table-moments.js';
 import {relicRiotView, animateRelicChange} from './relic-riot-view.js';
@@ -67,7 +67,7 @@ function seats(table, escape, battle) {
     const impact = battle ? impactStamp(table.latestEvent,player.id,escape) : '';
     const status = player.eliminated ? 'Watching' : active ? 'Playing now' : battle ? player.hero?.title : '';
     return `<article class="ct-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}" style="grid-row:${row};grid-column:${col}${accent}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''}>
-      <div class="ct-seat-identity">${battle ? heroArt(player,escape) : face(player)}<div><h2 title="${escape(player.name)}">${escape(player.name)}</h2>${battle ? `<p>${escape(player.hero?.name ?? '')}</p>` : ''}</div></div>
+      <div class="ct-seat-identity">${battle ? heroArt(player,escape) : face(player)}<div><h2 title="${escape(player.name)}">${escape(player.name)}</h2>${computerTag(player)}${battle ? `<p>${escape(player.hero?.name ?? '')}</p>` : ''}</div></div>
       ${battle ? `<div class="ct-seat-resources"><span aria-label="${player.health} health">♥ <b>${player.health}</b></span><span aria-label="${player.shield} protection">◇ <b>${player.shield}</b></span><span>${cardCount(player.handCount)}</span></div><div class="ct-health-track" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,player.health/(player.maxHealth ?? 12)*100))}%"></i></div>`
         : `<div class="ct-seat-hand">${cardBacks(player.handCount)}<strong>${player.handCount}<small>${player.handCount === 1 ? 'LAST CARD' : 'cards'}</small></strong></div>`}
       ${status && (active || player.eliminated || !impact) ? `<span class="ct-seat-turn">${escape(status)}</span>` : ''}${impact}
@@ -105,7 +105,7 @@ function finishView(state, {host,canControl,escape,icons}, battle) {
   return `<div class="ct-finale"><div class="ct-finale-title"><span aria-hidden="true">✦</span><div><p class="ct-eyebrow">${battle ? 'THE ARENA CHAMPION' : 'CIRCUIT COMPLETE'}</p><h1>${escape(title)}</h1><p>${escape(reason)}</p>${winners.length > 1 ? `<p>${escape(winners.map(player => player.name).join(' · '))}</p>` : ''}</div></div>
     <ol class="ct-results" aria-label="Final places">${(table.results ?? []).map(result => {
       const player = table.players.find(player => player.id === result.id) ?? result;
-      return `<li${result.rank === 1 ? ' class="is-winner"' : ''}><b>${result.rank}</b>${face(player)}<span>${escape(result.name)}</span><strong>${battle ? `${result.health ?? player.health} ♥` : cardCount(result.handCount)}</strong></li>`;
+      return `<li${result.rank === 1 ? ' class="is-winner"' : ''}><b>${result.rank}</b>${face(player)}<span>${escape(result.name)}${computerTag(player)}</span><strong>${battle ? `${result.health ?? player.health} ♥` : cardCount(result.handCount)}</strong></li>`;
     }).join('')}</ol>
     ${canControl ? `<div class="ct-replay actions">${replayButtons(state,icons)}</div>` : '<p class="ct-wait">Stay here for the next game.</p>'}
   </div>`;

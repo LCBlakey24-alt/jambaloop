@@ -1,3 +1,5 @@
+import { isComputerKey } from './computer-players.js';
+
 export const reconnectWindow = 18_000;
 
 export function liveConnection(room, key) {
@@ -5,7 +7,9 @@ export function liveConnection(room, key) {
   return response && !response.destroyed && !response.writableEnded ? response : undefined;
 }
 
+// Computer players are always here: presence grace, "away", host passes and free misses never apply to them.
 export function isConnected(room, key, now = Date.now()) {
+  if (isComputerKey(key)) return true;
   return Boolean(liveConnection(room, key)) || (room.lastSeen.get(key) ?? 0) + reconnectWindow > now;
 }
 
@@ -126,7 +130,7 @@ function dozing(room, key, now) {
 
 // With no record (a copy from an older server), everyone counts as present: nobody is given a free miss on a guess.
 export function presentDuringQuestion(room, key, now = Date.now()) {
-  if (!(room.questionPresence instanceof Set)) return true;
+  if (!(room.questionPresence instanceof Set) || isComputerKey(key)) return true;
   if (!liveConnection(room, key) && !room.questionPresence.has(key)) return false;
   return !dozing(room, key, now);
 }

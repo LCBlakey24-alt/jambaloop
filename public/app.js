@@ -33,11 +33,11 @@ import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playli
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
-import { face, setRoster } from './player-face.js';
+import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
 import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
-import {readQuestionHistory, rememberQuestion, questionHistoryId} from './question-history.js';
+import {readQuestionHistory, rememberQuestion, questionHistoryId, clearQuestionHistory} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
@@ -1095,6 +1095,15 @@ function openDialog(mode, value, gameMode, quizId) {
     const guide = onDemand.module('relic-field-guide');
     content.innerHTML = guide ? guide.relicFieldGuideView(value) : '<h2>Moonmoss field guide</h2><p role="alert">The field guide didn’t load. Check the connection, then open it again.</p>';
     if (guide) guide.bindRelicFieldGuide(dialog);
+  } else if (mode === 'question-history') {
+    const count=readQuestionHistory().length;
+    content.innerHTML=`<div class="eyebrow">YOUR DEVICE</div><h2>Question history</h2>
+      <p>Jambaloop remembers up to 2,000 question IDs on this browser so games can favour questions you have not seen recently. This does not include other phones or browsers.</p>
+      <p class="history-count" data-history-count>${count.toLocaleString()} remembered questions</p>
+      <p>Clearing this history makes questions on this device count as unseen again. It does not delete questions or affect anyone else’s device.</p>
+      <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear">Clear question history</button>
+      <button type="button" class="button primary" data-action="close">Done</button></div>
+      <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -1344,7 +1353,7 @@ const lifeLabel = lives => lives === 1 ? '1 life' : lives + ' lives';
 /** True when two players finished level on points (and lives) but in different places: the server's faster-answers tie-break decided it. */
 const speedBrokeTie = players => players.some((player, index) => index > 0 && player.score === players[index - 1].score
   && (player.lives ?? 0) === (players[index - 1].lives ?? 0) && rankOf(players, player) !== rankOf(players, players[index - 1]));
-const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}</span>
+const leaderboard = players => `<ol class="ranking">${players.map(player => `<li><span>${avatarView(player, escape)}${rankOf(players, player)}. ${escape(player.name)}${computerTag(player)}</span>
   <strong>${player.lives === undefined ? '' : lifeLabel(player.lives) + ' · '}${player.score.toLocaleString()} pts</strong></li>`).join('')}</ol>`;
 
 function fullLeaderboard(players, title) {
@@ -1798,6 +1807,8 @@ function render(s) {
   const tableFocus = !enter && focused?.closest('.ct-stage') ? {...focused.dataset} : undefined;
   const rosterScroll = enter ? 0 : app.querySelector('.players')?.scrollTop;
   const lobbyAction = !enter && s.phase === 'lobby' && app.contains(focused) && focused.matches('button[data-action]') ? focused.dataset.action : undefined;
+  // The computer players' add buttons share one action: keep the remote on the same level after a press.
+  const lobbyLevel = lobbyAction === 'computer-add' ? focused.dataset.level : undefined;
   const punchlineFocus = !enter && app.contains(focused) && focused.matches('[data-action="punchline-show"]')
     ? focused.dataset.showAction : undefined;
   const captainSelect = !enter && focused?.matches('#captain-form select') ? focused.value : undefined;
@@ -1961,7 +1972,8 @@ function render(s) {
   if (enter) announcement.textContent = caption + (showProgress ? ' · ' + (s.index + 1) + ' of ' + s.total : '');
   const roster = rosterScroll && app.querySelector('.players');
   if (roster) roster.scrollTop = rosterScroll;
-  if (lobbyAction) app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`)?.focus({preventScroll:true});
+  if (lobbyAction) (lobbyLevel && app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(lobbyLevel)}"]:enabled`)
+    || app.querySelector(`button[data-action="${CSS.escape(lobbyAction)}"]:enabled`))?.focus({preventScroll:true});
   restoreLiveControls(app, liveControls);
   if (punchlineFocus) {
     const control = app.querySelector(`[data-action="punchline-show"][data-show-action="${CSS.escape(punchlineFocus)}"]:enabled`)
@@ -3502,6 +3514,18 @@ document.addEventListener('click', async event => {
     openDialog('join');
     return content.querySelector('[data-action="scan-start"]')?.click();
   }
+  if(action==='question-history-clear') {
+    if(!confirm('Clear the question history saved on this browser?'))return;
+    const cleared=clearQuestionHistory();
+    const status=content.querySelector('[data-history-status]');
+    const count=content.querySelector('[data-history-count]');
+    if(cleared) {
+      if(count)count.textContent='0 remembered questions';
+      button.disabled=true;
+      if(status)status.textContent='Question history cleared. Future games on this browser will treat these questions as unseen.';
+    } else if(status) status.textContent='This browser would not allow its saved history to be cleared. Check its site-storage permissions and try again.';
+    return;
+  }
   if (action === 'help' || action === 'preview-film') {
     const mode = action === 'preview-film' ? button.dataset.mode : undefined;
     if (action === 'preview-film' && (!modeName(mode) || !hasFilm(mode))) return;
@@ -3509,6 +3533,7 @@ document.addEventListener('click', async event => {
     siteGuideTrigger = button;
     return;
   }
+  if (action === 'question-history') return openDialog('question-history');
   if (['host', 'join', 'themes', 'practice', 'library', 'recent-rooms', 'device'].includes(action)) return openDialog(action, button.dataset.category, button.dataset.mode);
   if (action === 'screen-choice') {
     rememberScreen(button.dataset.screen === 'auto' ? undefined : button.dataset.screen);
@@ -3638,6 +3663,9 @@ document.addEventListener('click', async event => {
   // Remember keyboard focus for this request, scoped to its current round.
   const punchlineRequestFocus = action === 'punchline-show' && document.activeElement === button
     ? {game:state.game, index:state.index, phase:state.phase, action:button.dataset.showAction} : undefined;
+  // Likewise the remote stays on the computer players' level button that was pressed, after the lobby redraws.
+  const computerRequestFocus = action === 'computer-add' && document.activeElement === button
+    ? {game:state.game, level:button.dataset.level} : undefined;
   button.disabled = true;
   try {
     if (action === 'tv-focus') {
@@ -3718,6 +3746,13 @@ document.addEventListener('click', async event => {
     } else if (action === 'remove-seat') {
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
+      await refresh();
+    } else if (action === 'computer-add' || action === 'computer-remove') {
+      // The lobby's computer players: the TV host or captain adds one at a level, or removes one.
+      if (state.phase !== 'lobby') return;
+      await api('/' + current.code + '/computer', action === 'computer-add'
+        ? { game: state.game, action: 'add', level: button.dataset.level }
+        : { game: state.game, action: 'remove', player: button.dataset.player });
       await refresh();
     } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
       endConfirm = action === 'end-game-ask' ? { session: current, game: state.game } : undefined;
@@ -3805,6 +3840,11 @@ document.addEventListener('click', async event => {
     if (warning) warning.textContent = error.message;
   } finally {
     button.disabled = false;
+    if (computerRequestFocus && session === current && state?.phase === 'lobby' && state.game === computerRequestFocus.game
+        && [document.body, button].includes(document.activeElement)) {
+      (app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(computerRequestFocus.level)}"]:enabled`)
+        ?? app.querySelector('[data-action="advance"]:enabled'))?.focus({preventScroll:true});
+    }
     if (punchlineRequestFocus && session === current && state?.mode === 'punchline'
         && state.game === punchlineRequestFocus.game && state.index === punchlineRequestFocus.index
         && state.phase === punchlineRequestFocus.phase && !dialog.open

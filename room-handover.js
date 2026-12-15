@@ -22,7 +22,7 @@ export const KEEP_MAX_AGE_MS = 20 * 60 * 1000;
 // Room fields that belong to this server process only: timers, open connections and caches. They are
 // rebuilt after a restore (see resumeRoom in server.js).
 const TRANSIENT = new Set(['clients', 'liveConnections', 'deadline', 'timer', 'autoTimer', 'hostUpdate', 'briefingTimer',
-  'welcomeTimer', 'forkTimer', 'estimateTimers', 'qr', 'marbleInvite', 'kept', 'keptFaces', 'keepWarned']);
+  'welcomeTimer', 'forkTimer', 'estimateTimers', 'qr', 'marbleInvite', 'kept', 'keptFaces', 'keepWarned', 'computerTimer', 'computerTimerDue']);
 
 /** The 32-byte key from ROOM_SEAL_KEY, or undefined when rooms are not kept. */
 export function sealingKey(secret = process.env.ROOM_SEAL_KEY) {
@@ -170,7 +170,7 @@ export function openKept(key, sealedRoom, sealedFaces, { now = Date.now(), maxAg
   try { kept = unseal(key, sealedRoom); } catch { throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 }); }
   if (kept?.kind !== 'room' || typeof kept.code !== 'string' || typeof kept.host !== 'string')
     throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 });
-  if (!(now - kept.sealedAt <= maxAge)) throw Object.assign(new Error('This room copy is too old to bring back.'), { status: 410 });
+  if (!(now - kept.sealedAt <= maxAge)) throw Object.assign(new Error('This room copy has expired and is too old to bring back.'), { status: 410 });
   let images = [];
   if (sealedFaces) {
     try {

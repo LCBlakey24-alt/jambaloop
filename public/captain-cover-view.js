@@ -87,7 +87,8 @@ export function captainNoticeView(state, { escape }) {
 
 /** The TV's room tools during a game: move the captain's role at any time, and end the game early. */
 export function roomToolsView(state, { escape, extra = '' }) {
-  const players = state?.roster ?? state?.players ?? [];
+  // A computer player can never be captain.
+  const players = (state?.roster ?? state?.players ?? []).filter(player => !player.computer);
   const captain = players.length > 1 ? `<form id="captain-form" class="captain-form"><label>Captain<select name="player">${players.map(player =>
     `<option value="${escape(player.id)}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
     <button class="button outline small" type="submit">Make captain</button></form>` : '';

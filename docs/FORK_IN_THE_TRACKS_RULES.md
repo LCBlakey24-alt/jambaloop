@@ -1,6 +1,6 @@
 # How to play: Fork in the Tracks — Jambaloop original edition
 
-**Current implementation:** draft feature PR #9; base contains prior unmerged Board Race / Teams PR #8. This is **not yet deployed** to the family Render site.
+**Current implementation:** Fork in the Tracks supports a separate, host-enabled After Dark (18+) deck. It is off by default and never mixed with Family mode. The After Dark bank contains 400 helpful cards and 400 nuisance cards. This feature is not considered live until its pull request is merged and deployed.
 
 ## Goal
 
@@ -33,7 +33,7 @@ All original cards are complete **noun phrases**, with their own necessary artic
 
 Replacing any of those three cards with another card of the correct type retains the sentence structure. The result is also funny because each team has to defend a track containing a deliberately unwanted item placed there by its rival.
 
-The server stores three placements for each track and generates the same story on both TV and phones. Card banks contain dozens of original family-friendly cards and are refreshed as needed across longer games. They do **not** reproduce a commercial party-game card deck.
+The server stores three placements for each track and generates the same story on both TV and phones. Family and After Dark use separate original card banks. After Dark is explicitly opt-in by the host and requires adult confirmation; its 800 cards are split evenly between helpful and nuisance cards. Neither bank reproduces a commercial party-game card deck.
 
 ## The judge's choice
 
@@ -50,4 +50,4 @@ The opposite track is spared, earning its team one point. This result is shown p
 - Board, choices and judge actions are designed for one-screen 720p/1080p TV viewing, with internal mobile scrolling where necessary. Reduced-motion settings remain supported.
 - CI exercises three placements, both destination tracks, judge permissions, 3/5/7 settings, grammatical content and longer matches.
 
-**Future options (not in PR #9):** a nominated judge on a phone instead of the host, timed debates between the teams, custom themed card packs, a one-use card swap token and a double-point final junction.
+**Future options:** a nominated judge on a phone instead of the host, timed debates between the teams, custom themed card packs, a one-use card swap token and a double-point final junction.

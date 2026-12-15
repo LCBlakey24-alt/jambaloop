@@ -170,7 +170,7 @@ export function openKept(key, sealedRoom, sealedFaces, { now = Date.now(), maxAg
   try { kept = unseal(key, sealedRoom); } catch { throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 }); }
   if (kept?.kind !== 'room' || typeof kept.code !== 'string' || typeof kept.host !== 'string')
     throw Object.assign(new Error('This room copy cannot be used.'), { status: 400 });
-  if (!(now - kept.sealedAt <= maxAge)) throw Object.assign(new Error('This room copy is too old to bring back.'), { status: 410 });
+  if (!(now - kept.sealedAt <= maxAge)) throw Object.assign(new Error('This room copy has expired and is too old to bring back.'), { status: 410 });
   let images = [];
   if (sealedFaces) {
     try {

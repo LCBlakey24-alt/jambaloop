@@ -4,7 +4,7 @@
 
 ## Status
 
-**Update 13 December 2026: the owner approved phase 1 and it is built on the branch `claude/computer-players` only (not merged, not deployed, not playtested).** See [the build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md) for what was built, the decisions taken and the limits.
+**Update 13 December 2026: the owner approved phase 1 and it was built on the branch `claude/computer-players`; it has since been merged to `main` (PR #250). Not playtested.** See [the build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md) for what was built, the decisions taken and the limits.
 
 **Update 13 December 2026 (later): phase 2 is built on the branch `claude/computer-players-2` (stacked on phase 1; not merged, not deployed, not playtested)** for Spin the Wheel, Dice Rally, So Close, Way Off, More or Less, Brain Ladder and Grid Gambit. Marble Race grid filling is **not** built yet (see the build record). Phase 3 remains a proposal.
 

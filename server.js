@@ -312,14 +312,19 @@ function deviceHistory(body) {
 }
 const invalidHistoryMessage = 'Your question history could not be loaded. Clear local game history and retry.';
 
-app.get('/api/settings-options', (req,res)=>{
-  const {mode='classic',category='mixed',format='choice',difficulty='standard',questionDifficulty='mixed',rareScoring='panel'}=req.query;
+function settingsOptionsResponse(source,res) {
+  const {mode='classic',category='mixed',format='choice',difficulty='standard',questionDifficulty='mixed',rareScoring='panel'}=source;
   if(!modes.some(([id])=>id===mode)||!categories.includes(category)||!isQuestionFormat(format)
     ||!difficulties.some(([id])=>id===difficulty)||!questionDifficulties.some(([id])=>id===questionDifficulty)
     ||!['room','panel'].includes(rareScoring))return res.status(400).json({error:'Choose valid question settings.'});
-  res.json(settingsOptions({mode,category,format,difficulty,questionDifficulty,rareScoring,
-    includeChristmas:req.query.includeChristmas==='true',privateQuestions:req.query.privateQuestions==='true'}));
-});
+  const seenQuestions=deviceHistory(source);
+  if(!seenQuestions)return res.status(400).json({error:invalidHistoryMessage});
+  return res.json(settingsOptions({mode,category,format,difficulty,questionDifficulty,rareScoring,
+    includeChristmas:source.includeChristmas===true||source.includeChristmas==='true',
+    privateQuestions:source.privateQuestions===true||source.privateQuestions==='true'},new Set(seenQuestions)));
+}
+app.get('/api/settings-options',(req,res)=>settingsOptionsResponse(req.query,res));
+app.post('/api/settings-options',(req,res)=>settingsOptionsResponse(req.body ?? {},res));
 
 app.post('/api/rooms', async (req, res) => {
   const retry = createBudget.retryIn(req.ip);

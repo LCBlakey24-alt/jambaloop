@@ -10,7 +10,7 @@
 
 **Order note.** The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md#new-game-ideas-ranked-by-what-they-add) ranked Edge Slide (2) above Party Bowling (4), and the 30 November roadmap proposed Edge Slide first because pucks are a smaller physics problem. The owner has now chosen bowling first. The owner's update asks for a full 3D alley and two extra modes, so this is now a **Large** build; it can still teach what Edge Slide would need later.
 
-**Name.** The owner chose **Pinfall Party** on 13 December 2026 after the name-clearance check of 13 December 2026 (`docs/NAME_CLEARANCE_2026-12-13.md`, branch `claude/name-clearance`). The former working title was "Strike Night", which clashed with an existing bowling game. The official UK, EU and US register searches listed in that record are still to be run before any public release.
+**Name.** The owner chose **Pinfall Party** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "Strike Night", which clashed with an existing bowling game. The official UK, EU and US register searches listed in that record are still to be run before any public release.
 
 ## One-line pitch
 

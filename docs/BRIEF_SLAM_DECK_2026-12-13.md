@@ -10,7 +10,7 @@
 
 **Genre, not brand.** The owner asked for "a wrestling-themed card game like Top Trumps style". This brief borrows only the general stat-comparison mechanic (compare one stat, higher wins the cards). It does **not** use the Top Trumps name, its card layout (photo panel over a list of numbered rows with a brand bar) or its wording. It uses **no real wrestlers, promotions, belts, logos, catchphrases or entrance music**: every wrestler is an original, family-friendly cartoon character.
 
-**Name.** The owner chose **Turnbuckle Tussle** on 13 December 2026 after the name-clearance check of 13 December 2026 (`docs/NAME_CLEARANCE_2026-12-13.md`, branch `claude/name-clearance`). The former working title was "Slam Deck", which sat too close to existing wrestling card products. The official register searches listed in that record are still to be run before any public release. (Avoid "Rumble" and "Royale", which are associated with existing wrestling brands.)
+**Name.** The owner chose **Turnbuckle Tussle** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "Slam Deck", which sat too close to existing wrestling card products. The official register searches listed in that record are still to be run before any public release. (Avoid "Rumble" and "Royale", which are associated with existing wrestling brands.)
 
 ## One-line pitch
 

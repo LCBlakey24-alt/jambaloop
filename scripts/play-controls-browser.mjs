@@ -52,7 +52,7 @@ try{
  // The NBA Easy pool keeps growing as sourced estimates are added (5 since 30 November), so the expected size
  // comes from the same settings code the server uses rather than a fixed number.
  const nbaEasy=settingsOptions({mode:'soclose',category:'nba',format:'estimate',questionDifficulty:'easy'});
- await form.locator('[data-supply-note]').filter({hasText:`${nbaEasy.available} questions available`}).waitFor();
+ await form.locator('[data-supply-note]').filter({hasText:nbaEasy.unseen<15?`${nbaEasy.unseen} unseen questions remain`:`${nbaEasy.available} questions available`}).waitFor();
  assert.equal(await form.getByRole('button',{name:'Save settings',exact:true}).isDisabled(),false);
  assert.deepEqual(await form.locator('[name="count"] option').evaluateAll(options=>options.map(option=>option.value)),nbaEasy.counts.map(String),'The newly filled topic offers its real pool size');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy','No harder automatic fallback');

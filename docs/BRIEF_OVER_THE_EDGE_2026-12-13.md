@@ -10,7 +10,7 @@
 
 **Genre, not show.** The owner asked for "Tipping Point". This brief borrows only the general coin-pusher mechanic (drop counters, a moving shelf pushes them, counters over the front edge score), which predates that show and is common in seaside arcades. It uses **none** of the show's name, logo, catchphrases, tall glass cabinet, pegboard drop field, studio set, colour scheme or prize naming.
 
-**Name.** The owner chose **Tumble Tray** on 13 December 2026 after the name-clearance check of 13 December 2026 (`docs/NAME_CLEARANCE_2026-12-13.md`, branch `claude/name-clearance`). The former working title was "Over the Edge", which an existing arcade pusher machine and a long-running role-playing game already use; the rename also removes the clash with the planned puck game "Edge Slide". The official register searches listed in that record are still to be run before any public release.
+**Name.** The owner chose **Tumble Tray** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "Over the Edge", which an existing arcade pusher machine and a long-running role-playing game already use; the rename also removes the clash with the planned puck game "Edge Slide". The official register searches listed in that record are still to be run before any public release.
 
 ## One-line pitch
 

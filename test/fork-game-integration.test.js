@@ -201,7 +201,8 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   const family=new Set([...familyForkGoodCards,...familyForkBadCards]);
   const adult=new Set([...afterDarkGood,...afterDarkBad]);
   assert.equal(family.size,familyForkGoodCards.length+familyForkBadCards.length,'no repeated family cards');
-  assert.ok(afterDarkGood.length>=90&&afterDarkBad.length>=90,'deep enough for many rounds without repeats');
+  assert.equal(afterDarkGood.length,400,'After Dark has exactly 400 helpful cards');
+  assert.equal(afterDarkBad.length,400,'After Dark has exactly 400 nuisance cards');
   assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');
   for(const card of adult){
     assert.ok(!family.has(card),'not in the family deck: '+card);

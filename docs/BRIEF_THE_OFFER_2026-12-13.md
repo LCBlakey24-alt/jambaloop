@@ -10,7 +10,7 @@
 
 **Genre, not show.** The owner asked for "a Deal or No Deal kind of game". This brief borrows only the genre mechanic (pick a sealed container, open the others, weigh offers). It uses **none** of that show's name, catchphrases ("Deal or no deal?" and similar), red boxes, banker's telephone silhouette, studio set, money board styling or presenter. Players press **Take the offer** or **Play on**; the offer comes from an original unseen character, **the Broker**.
 
-**Name.** The owner chose **The Night Broker** on 13 December 2026 after the name-clearance check of 13 December 2026 (`docs/NAME_CLEARANCE_2026-12-13.md`, branch `claude/name-clearance`). The former working title was "The Offer", a plain phrase that is also the title of an unrelated TV drama. The official register searches listed in that record are still to be run before any public release.
+**Name.** The owner chose **The Night Broker** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "The Offer", a plain phrase that is also the title of an unrelated TV drama. The official register searches listed in that record are still to be run before any public release.
 
 **No gambling.** All values are **fictional points only**. There is no money, no purchase, no prize, no wager and nothing that can be exchanged or carried outside the game. On-screen values never use a currency symbol.
 

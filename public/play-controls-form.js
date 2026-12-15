@@ -1,4 +1,5 @@
 import {turnDurations,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
+import {readQuestionHistory} from './question-history.js';
 
 const options=(values,current)=>values.map(value=>`<option value="${value}"${value===current?' selected':''}>${value} seconds</option>`).join('');
 export function updatePlayControls(form,mode,seed,event) {
@@ -47,7 +48,9 @@ export function createSupplyUpdater(form,seed) {
     const before=Number(form.elements.count.value)||seed?.total;
     form.elements.count.innerHTML=result.counts.map(count=>`<option value="${count}"${count===before?' selected':''}>${count}</option>`).join('');
     if(!result.counts.includes(before)&&result.counts.length)form.elements.count.value=String(result.counts[0]);
-    form.querySelector('[data-supply-note]').textContent=result.note;
+    const note=form.querySelector('[data-supply-note]');
+    note.textContent=result.note;
+    note.classList.toggle('supply-warning',Boolean(result.warning));
     form.querySelector('[type="submit"]').disabled=!result.valid;
   };
   return async function updateSupply() {
@@ -67,7 +70,11 @@ export function createSupplyUpdater(form,seed) {
     const submit=form.querySelector('[type="submit"]');submit.disabled=true;
     note.textContent='Checking available questions…';
     try {
-      const response=await fetch('/api/settings-options?'+key);
+      const payload=Object.fromEntries(params.entries());
+      payload.includeChristmas=params.get('includeChristmas')==='true';
+      payload.privateQuestions=params.get('privateQuestions')==='true';
+      payload.seenQuestions=readQuestionHistory();
+      const response=await fetch('/api/settings-options',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       if(!response.ok)throw new Error('Cannot check the question bank. Try again.');
       const result=await response.json();
       if(generation!==request||!form.isConnected)return;

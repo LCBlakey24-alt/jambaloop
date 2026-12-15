@@ -42,7 +42,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
@@ -232,6 +232,8 @@ let raceAnimationFrame = 0;
 let raceSnapshotLocal = 0;
 let sound;
 let soundEnabled = false;
+// The lobby introduction the TV is playing for the game just chosen ({ code, game, mode }); see narrationOutlived.
+let lobbyIntro;
 let draftKey;
 let draft;
 let practice;
@@ -2168,6 +2170,8 @@ function receive(next, current) {
   }
   offset = next.now - Date.now();
   setConnectionStatus(false);
+  // A line that belongs to a screen the room has left ends with it, caption and all, before anything new is said.
+  if (current.host) endOutlivedNarration({ intro: lobbyIntro, before: state, next });
   if (soundEnabled && current.host && state) {
     // During a race's action replay the results are not on screen yet, so the finish fanfare, music and
     // Vince's chequered-flag call wait for them: for sound, the replay is a phase of its own.
@@ -2247,7 +2251,10 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing) toggleNarration(next.mode);
+  if (introduce && !next.briefing) {
+    lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
+    toggleNarration(next.mode);
+  }
   if (!current.host && next.mode === 'quizrace') updateRacePowers(app, next);
   if (welcomeMoved) showWelcome(next.welcome);
   if (briefingMoved) showGuide(next);

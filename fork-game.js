@@ -5,6 +5,7 @@ import {roomTask} from './room-clock.js';
 // After each placement the TV shows the two new cards before play moves on.
 export const FORK_REVEAL_MS = 9000;
 import {forkGoodCards, forkBadCards, forkScenes, forkStages} from './public/fork-cards.js';
+import {forkSentenceDecks, forkSentenceStages} from './fork-sentence-cards.js';
 import {v2ForkGood,v2ForkBad} from './creative-expansion-v2.js';
 import {forkGoodV4,forkBadV4} from './creative-expansion-v4.js';
 import {forkGoodV5,forkBadV5} from './creative-expansion-v5.js';
@@ -20,15 +21,15 @@ const familyBad = Object.freeze([...forkBadCards, ...v2ForkBad, ...forkBadV4, ..
 export {familyGood as familyForkGoodCards, familyBad as familyForkBadCards};
 
 // The adults-only After Dark deck replaces the family deck when the host has switched it on.
-const stagesFor = room => room.afterDark ? afterDarkStages : forkStages;
+const stagesFor = () => forkSentenceStages;
 const scenesFor = room => room.afterDark ? afterDarkScenes : forkScenes;
 
 // Each round has a new player Trolley Driver; all other players are
 // randomly dealt into two balanced teams by the authoritative room server.
 function deal(room, kind) {
-  const bank = room.afterDark ? (kind === 'bad' ? afterDarkBad : afterDarkGood)
-    : kind === 'bad' ? familyBad : familyGood;
-  room.forkUsed ??= {good:new Set(),bad:new Set()};
+  const edition = room.afterDark ? 'afterDark' : 'family';
+  const bank = forkSentenceDecks[edition][kind];
+  room.forkUsed ??= {opening:new Set(),continuation:new Set(),twist:new Set()};
   const used = room.forkUsed[kind];
   let available = bank.filter(value => !used.has(value));
   if (available.length < 6) {
@@ -86,7 +87,7 @@ export function startForkRound(room, publish) {
   room.party = {
     type:'fork', driverKey, driver:{id:driverPlayer.id,name:driverPlayer.name},
     step:0, placements:[[null,null,null],[null,null,null]],
-    hands:deal(room,'good'), votes:new Map(), judgeChoice:null, winner:null,
+    hands:deal(room,'opening'), votes:new Map(), judgeChoice:null, winner:null,
     scene:scenesFor(room)[room.index % scenesFor(room).length],
   };
   room.phase='party-build';

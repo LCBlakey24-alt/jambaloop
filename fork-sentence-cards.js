@@ -54,7 +54,7 @@ const familyTownSubjects = [
   'local council','school caretaker','village choir','football team','town’s only dentist','neighbourhood watch',
   'retired magician','local seagull population','community gardening club','bus timetable','amateur drama society',
   'church bell','junior chess champion','parish newsletter','mystery allotment owner','town’s oldest tortoise',
-  'local weather presenter','school dinner staff','amateur detective club','mayor’s enormous hat'
+  'local weather presenter','school dinner team','amateur detective club','mayor’s enormous hat'
 ];
 const familyTownPayoffs = [
   'has been elected chair of the universe','has already eaten the emergency biscuits','has discovered that Tuesdays are legally optional',

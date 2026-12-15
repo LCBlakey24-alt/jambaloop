@@ -28,4 +28,5 @@ test('all three positions use fixed grammatical connectors and assemble as one s
 test('a malformed or incomplete sentence cannot be assembled',()=>{
   assert.throws(()=>forkSentence(['opening','continuation'], 'A'),TypeError);
   assert.throws(()=>forkSentence(['opening',null,'twist'], 'B'),TypeError);
+  assert.throws(()=>forkSentence(['A complete opening clause','; however, a broken continuation',' , although a final twist'], 'A'),TypeError);
 });

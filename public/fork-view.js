@@ -97,7 +97,7 @@ export function forkView(state, {host,canControl=host,escape,icons,replayButtons
       : party.driverTurn ? `<div class="fork-cab" role="status">${conductor}<div><strong>You are the Trolley Driver</strong><p>When both tracks are ready, choose which one the trolley hits.</p></div></div>`
       : party.voted ? '<p class="fork-locked" role="status">Your card is locked in. Waiting for your teammates.</p>'
       : `<section class="fork-hand" aria-label="Choose a card"><h2>${escape((party.stage ?? stageCopy[step]).title)}</h2>
-         <p>${escape((party.stage ?? forkStages[step]).prompt)} Your team’s most popular choice will be placed.</p>
+         <p>${escape((party.stage ?? stageCopy[step]).prompt)} Your team’s most popular choice will be placed.</p>
          <div class="fork-hand-options">${(party.hand??[]).map((card,index)=>
            `<button type="button" class="fork-card-pick ${step===1?'bad':'good'}" data-action="fork-card" data-fork-step="${step}" data-option="${index}"><small>CARD<b>${index+1}</b></small><span>${escape(card)}</span></button>`).join('')}</div></section>`
     : placed ? host

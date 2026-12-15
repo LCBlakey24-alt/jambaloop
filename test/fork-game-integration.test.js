@@ -108,7 +108,7 @@ test('four players rotate the driver, choose one of three cards, and place coher
     assert.equal(host.party.placements[0][2],finalCards.get(0));
     assert.equal(host.party.placements[1][2],finalCards.get(1));
     for(const [i,cards] of host.party.placements.entries())
-      assert.match(forkSentence(cards,'AB'[i]),/If the trolley takes Track [AB], it will hit .+, .+, and .+\.$/);
+      assert.match(forkSentence(cards,'AB'[i]),/^(?:Track A|Track B): A .+, but its .+, although the .+\.$/);
     const denied=await room.party(room.host,'judge',{track:0},403);
     assert.match(denied.error,/current Trolley Driver/);
     await room.party(room.keys[driverIndex],'judge',{track:0});

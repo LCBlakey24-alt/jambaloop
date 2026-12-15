@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as depth from '../fork-depth-2026-12-09.js';
 import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, submitFork} from '../fork-game.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
-import {forkSentence} from '../public/fork-cards.js';
+import {forkSentenceDecks} from '../fork-sentence-cards.js';
 import {textSafetyIssue} from '../content-safety.js';
 import {factsCheckedOn} from '../public/content-date.js';
 
@@ -100,35 +100,36 @@ test('every new card reads correctly in the TV sentence, fits a 320px phone and 
   }
 });
 
-test('a returning room is dealt every new helpful card before any earlier card comes back', () => {
-  for (const edition of editions) {
-    const [, added, size, before] = edition.packs[0];
-    const keys = ['one', 'two', 'three', 'four'];
-    const rounds = Math.floor(size / GOOD_PER_ROUND);
-    const room = {mode:'tracks', afterDark:edition.afterDark, game:1, index:0, count:rounds, host:'tv', phase:'lobby',
-      players:new Map(keys.map((key, index) => [key, {id:'p' + index, name:'Player ' + index, score:0, wins:0}])),
-      lastSeen:new Map(keys.map(key => [key, Date.now()])), liveConnections:new Map(), teams:[{id:0}, {id:1}],
-      // Every card outside this pack has been dealt, including cards later packs append after it.
-      forkUsed:{good:new Set(edition.good.filter(card => !added.includes(card))), bad:new Set()}};
-    const dealt = [];
-    const quiet = () => {};
-    try {
-      startForkRound(room, quiet);
-      for (let round = 0; round < rounds; round++) {
-        for (let step = 0; step < 3; step++) {
-          if (step !== 1) dealt.push(...room.party.hands.flat());
-          advanceFork(room, quiet);
-          advanceFork(room, quiet);
+test('each sentence position exhausts its unused cards before any card repeats',()=>{
+  for(const edition of editions){
+    const keys=['one','two','three','four'];
+    const deck=forkSentenceDecks[edition.afterDark?'afterDark':'family'];
+    const slotNames=['opening','continuation','twist'];
+    const selected=Object.fromEntries(slotNames.map(slot=>[slot,deck[slot].slice(0,18)]));
+    const room={mode:'tracks',afterDark:edition.afterDark,game:1,index:0,count:3,host:'tv',phase:'lobby',
+      players:new Map(keys.map((key,index)=>[key,{id:'p'+index,name:'Player '+index,score:0,wins:0}])),
+      lastSeen:new Map(keys.map(key=>[key,Date.now()])),liveConnections:new Map(),teams:[{id:0},{id:1}],
+      forkUsed:Object.fromEntries(slotNames.map(slot=>[slot,new Set(deck[slot].filter(card=>!selected[slot].includes(card)))]))};
+    const dealt=Object.fromEntries(slotNames.map(slot=>[slot,[]]));
+    const quiet=()=>{};
+    try{
+      startForkRound(room,quiet);
+      for(let round=0;round<3;round++){
+        for(let step=0;step<3;step++){
+          const slot=slotNames[step];
+          dealt[slot].push(...room.party.hands.flat());
+          advanceFork(room,quiet);
+          advanceFork(room,quiet);
         }
-        assert.deepEqual(submitFork(room, room.party.driverKey, {action:'judge', index:room.index, track:0}, quiet), [204]);
-        advanceFork(room, quiet);
+        assert.deepEqual(submitFork(room,room.party.driverKey,{action:'judge',index:room.index,track:0},quiet),[204]);
+        advanceFork(room,quiet);
       }
-    } finally {
-      clearTimeout(room.forkTimer);
+    }finally{clearTimeout(room.forkTimer);}
+    for(const slot of slotNames){
+      assert.equal(dealt[slot].length,18,edition.name+' '+slot+' cards dealt');
+      assert.equal(new Set(dealt[slot]).size,18,edition.name+' '+slot+' no repeats');
+      for(const card of dealt[slot]) assert.ok(selected[slot].includes(card),edition.name+' '+slot+' drew outside its unused pool: '+card);
     }
-    assert.equal(dealt.length, rounds * GOOD_PER_ROUND);
-    assert.equal(new Set(dealt).size, dealt.length, edition.name + ': no helpful card repeated');
-    for (const card of dealt) assert.ok(added.includes(card), edition.name + ' dealt an earlier card first: ' + card);
   }
 });
 

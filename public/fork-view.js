@@ -1,7 +1,7 @@
 // TV/phone presenter for original Jambaloop Fork in the Tracks.
 // Sentence fragments are predefined noun phrases and always fit the shared structure.
 import { partyFinale } from './party-finale.js';
-import {forkStages} from './fork-cards.js';
+import {forkSentenceStages} from '../fork-sentence-cards.js';
 import {forkSentence} from '../fork-sentence-cards.js';
 import { face } from './player-face.js';
 import { tvStepNote } from './captain-controls.js';
@@ -91,7 +91,7 @@ export function forkView(state, {host,canControl=host,escape,icons,replayButtons
       ? `<div class="fork-controls"><button class="button primary" data-action="advance">Lock placements and continue ${icons('arrow-right')}</button><small>Or wait for both teams to finish voting.</small></div>`
       : party.driverTurn ? `<div class="fork-cab" role="status">${conductor}<div><strong>You are the Trolley Driver</strong><p>When both tracks are ready, choose which one the trolley hits.</p></div></div>`
       : party.voted ? '<p class="fork-locked" role="status">Your card is locked in. Waiting for your teammates.</p>'
-      : `<section class="fork-hand" aria-label="Choose a card"><h2>${escape((party.stage ?? forkStages[step]).title)}</h2>
+      : `<section class="fork-hand" aria-label="Choose a card"><h2>${escape((party.stage ?? forkSentenceStages[step]).title)}</h2>
          <p>${escape((party.stage ?? forkStages[step]).prompt)} Your team’s most popular choice will be placed.</p>
          <div class="fork-hand-options">${(party.hand??[]).map((card,index)=>
            `<button type="button" class="fork-card-pick ${step===1?'bad':'good'}" data-action="fork-card" data-fork-step="${step}" data-option="${index}"><small>CARD<b>${index+1}</b></small><span>${escape(card)}</span></button>`).join('')}</div></section>`

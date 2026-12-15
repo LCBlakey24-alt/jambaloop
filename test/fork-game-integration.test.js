@@ -206,9 +206,18 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   for(const card of adult) assert.ok(!family.has(card),'After Dark never leaks into Family: '+card);
   assert.equal(afterDarkGood.length,400,'legacy After Dark helpful history remains intact');
   assert.equal(afterDarkBad.length,400,'legacy After Dark nuisance history remains intact');
-  for(const card of adult){
-    assert.ok(!family.has(card),'not in the family deck: '+card);
-    assert.ok(card.length>=4&&card.length<=70&&!/[.?!]$/.test(card),'a short phrase that fits the sentence: '+card);
+  for(const card of adult) assert.ok(!family.has(card),'not in the family deck: '+card);
+  assert.deepEqual(forkSentenceStages.map(stage=>stage.kind),['opening','continuation','twist']);
+  for(const [edition,slots] of Object.entries(forkSentenceDecks)) {
+    for(const [kind,cards] of Object.entries(slots)) {
+      assert.equal(cards.length,800,edition+' '+kind+' pool size');
+      assert.equal(new Set(cards).size,800,edition+' '+kind+' uniqueness');
+      for(const card of cards) {
+        assert.ok(card.length>=20&&card.length<=190,card);
+        if(kind==='continuation') assert.match(card,/^, but its /);
+        if(kind==='twist') assert.match(card,/^, although the /);
+      }
+    }
   }
   assert.equal(afterDarkStages.length,3);
   assert.deepEqual(afterDarkStages.map(stage=>stage.kind),['good','bad','good']);

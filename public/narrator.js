@@ -114,6 +114,10 @@ function coveredControls() {
     const box = control.getBoundingClientRect();
     if (!box.width || !box.height || !overlaps(box, area)) continue;
     if (getComputedStyle(control).visibility === 'hidden') continue;
+    // A control under a full-screen show (the welcome, a guide) cannot be seen, so it does not move the caption.
+    const top = document.elementFromPoint?.((Math.max(box.left, 0) + Math.min(box.right, innerWidth)) / 2,
+      (Math.max(box.top, 0) + Math.min(box.bottom, innerHeight)) / 2);
+    if (top && !control.contains(top) && !top.contains(control)) continue;
     count += 1;
   }
   return count;

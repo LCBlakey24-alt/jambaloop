@@ -39,7 +39,7 @@ test('every opening/continuation and continuation/twist pairing is grammatically
     }
     for(const b of continuation) for(const c of twist){
       const partial=b+c;
-      assert.match(partial /^, but its .+, although the .+$/);
+      assert.match(partial,/^, but its .+, although the .+$/);
       assert.equal((partial.match(/, although /g)||[]).length,1);
       continuationTwist++;
     }

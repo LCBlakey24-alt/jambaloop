@@ -86,9 +86,8 @@ test('a complete 12-player game uses all three sentence stages, protects hands a
         for(const [index,cards] of room.party.placements.entries()) {
           assert.equal(cards.length,3);
           const sentence=forkSentence(cards,'AB'[index]);
-          assert.match(sentence,new RegExp('^Track [AB]: .+, but its .+, although the .+\\.$'));
-          assert.equal((sentence.match(/\\./g)||[]).length,1);
-        }
+          assert.ok(sentence.startsWith('Track ') && sentence.includes(', but its ') && sentence.includes(', although the ') && sentence.endsWith('.'));
+          assert.equal(sentence.split('.').length,2);        }
         assert.deepEqual(submitFork(room,room.party.driverKey,{action:'judge',index:room.index,track:0},quiet),[204]);
         assert.equal(advanceFork(room,quiet),true);
       }

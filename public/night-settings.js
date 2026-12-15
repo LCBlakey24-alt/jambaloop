@@ -5,8 +5,7 @@ import {
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
-import {defaultStrikeFrames} from './strike-score.js';
-import {strikeNightParts} from './strike-modes.js';
+import {defaultStrikeFrames, strikeNightParts} from './strike-options.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([

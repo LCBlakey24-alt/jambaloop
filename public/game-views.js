@@ -10,7 +10,7 @@ import { asksFacts, factsCheckedLabel } from './content-date.js';
 import {contentUpdatedLabel} from './content-updates.js';
 import { showMark } from './show-identity.js';
 import {moreLessDifficultyLabel} from './more-less-settings.js';
-import {strikeGroupingLine, strikeSetupSummary} from './strike-modes.js';
+import {strikeGroupingLine, strikeSetupSummary} from './strike-options.js';
 import { rideOutcome } from './quiz-twists-view.js';
 import { classicSentence, classicSteps, twistModes, usesTwists } from './quiz-twists.js';
 

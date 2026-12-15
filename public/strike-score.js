@@ -6,8 +6,9 @@
 // The build record (docs/STRIKE_NIGHT_BUILD_2026-12-13.md) names the copy that was read. A match shorter than
 // ten frames treats its own last frame as the tenth.
 
-export const strikeFrameOptions = Object.freeze([3, 5, 10]);
-export const defaultStrikeFrames = 5;
+import {defaultStrikeFrames} from './strike-options.js';
+
+export {defaultStrikeFrames, strikeFrameOptions} from './strike-options.js';
 
 const markFor = (pins, standingBefore) => pins === standingBefore && standingBefore === 10 ? 'X'
   : pins === 0 ? '-' : String(pins);

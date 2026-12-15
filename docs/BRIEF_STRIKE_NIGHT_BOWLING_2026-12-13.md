@@ -4,7 +4,7 @@
 
 ## Status
 
-**Update 13 December 2026: stage 1 (Classic, 3D alley) built on branch `claude/strike-night`; not merged, not deployed, not playtested.** See [the build record](STRIKE_NIGHT_BUILD_2026-12-13.md) for what was built, the decisions taken and the known limits. Pin Storm, Last Pin Standing, Final Pin and Teams (stage 2) are not built. The text below is the original brief.
+**Update 13 December 2026: stage 1 (Classic, 3D alley) built on branch `claude/strike-night`; stage 2 (Pin Storm, Last Pin Standing, Final Pin and Teams) built on the local branch `claude/strike-night-stage2`, stacked on it. Neither is merged, deployed or playtested.** See [the stage 1 build record](STRIKE_NIGHT_BUILD_2026-12-13.md) and [the stage 2 build record](STRIKE_NIGHT_STAGE2_BUILD_2026-12-13.md) for what was built, the defaults chosen for the open questions (to confirm) and the known limits. Not built: bots, host-picked teams, "Pins only" scoring, audio. **Name:** the owner has chosen **Pinfall Party** as the display name (game id `strike` unchanged); the rename is a separate pass. The text below is the original brief.
 
 ~~**Brief for owner approval. Not approved for build. Not built.**~~ (Superseded by the update above.) At the time of writing, no engine, view, tile, `released-games.js` entry, asset or audio existed for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Offer, Over the Edge, Slam Deck. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
 

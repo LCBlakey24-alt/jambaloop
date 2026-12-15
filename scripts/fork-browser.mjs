@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 import {familyForkGoodCards, familyForkBadCards} from '../fork-game.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
+import {forkSentenceDecks} from '../fork-sentence-cards.js';
 
 const site=process.env.SITE || 'http://127.0.0.1:32000';
 const browser=await chromium.launch({
@@ -169,7 +170,7 @@ try {
     assert.ok(boardFit.squares.every(slot => slot.square && slot.readable && slot.within), 'Square railway slots fit every public card: ' + JSON.stringify(boardFit));
     await host.screenshot({path:`browser-screenshots/fork-junction-${width}x${height}.png`});
     // Stress the same rendered public slots with the six longest authored phrases.
-    const longCards = [...familyForkGoodCards,...familyForkBadCards,...afterDarkGood,...afterDarkBad]
+    const longCards = Object.values(forkSentenceDecks).flatMap(edition => Object.values(edition).flat())
       .sort((a,b) => b.length-a.length).slice(0,6);
     const longFit = await host.locator('.fork-slot strong').evaluateAll((cards, phrases) => {
       const original = cards.map(card => card.textContent);
@@ -184,7 +185,7 @@ try {
       cards.forEach((card,i) => {card.textContent = original[i];});
       return fit;
     }, longCards);
-    assert.ok(longFit, 'The longest family and After Hours phrases remain inside their square slots');
+    assert.ok(longFit, 'The longest Family and After Hours sentence tiles remain inside their square slots');
     await pickerPhone.page.screenshot({path:`browser-screenshots/fork-player-${width}.png`});
     await driverPhone.page.screenshot({path:`browser-screenshots/fork-driver-${width}.png`});
     const sentences=(await host.locator('.fork-track-sentence').allInnerTexts()).map(v=>v.replace(/\s+/g,' ').trim());

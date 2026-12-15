@@ -2,12 +2,13 @@
 // Sentence fragments are predefined noun phrases and always fit the shared structure.
 import { partyFinale } from './party-finale.js';
 import {forkStages} from './fork-cards.js';
+import {forkSentence} from '../fork-sentence-cards.js';
 import { face } from './player-face.js';
 import { tvStepNote } from './captain-controls.js';
 
-const stages=['DEFEND YOUR TRACK','SABOTAGE THEIR TRACK','ONE LAST DEFENCE'];
-const slotNames=['Defend','Sabotage','Final defence'];
-const revealTitles=['FIRST CARDS ON THE TRACKS','THE SABOTAGE IS REVEALED','THE LAST CARDS ARE DOWN'];
+const stages=['SET THE SCENE','MAKE THINGS WORSE','ADD THE FINAL TWIST'];
+const slotNames=['Opening','Continuation','Final twist'];
+const revealTitles=['THE OPENINGS ARE REVEALED','THE COMPLICATIONS ARE REVEALED','THE FINAL TWISTS ARE REVEALED'];
 const trackLetters=['A','B'];
 
 // The illustrated carriage shares its profile with the guide film.
@@ -23,7 +24,7 @@ function trackBoard(state, escape, host) {
     <div class="fork-lead" aria-hidden="true">${host ? tram : ''}</div>
     <div class="fork-tracks" role="group" aria-label="Two trolley tracks">${state.teams.map((team,index)=>{
     const cards=party.placements[index];
-    const text=cards.map(card=>card?escape(card):'a card still to come');
+    const sentence=cards.every(Boolean)?escape(forkSentence(cards,trackLetters[index])):escape(cards.map(card=>card??'[waiting for a tile]').join(' '));
     const slots=cards.map((card,slot)=>{
       const current=state.phase==='party-build' && slot===party.step;
       return `<li class="fork-slot fork-tile ${card?'filled':'empty'} ${slot===1?'sabotage':'protect'}${card&&party.placed===slot?' is-new':''}" data-station="${slot}"${current?' aria-current="step"':''} style="--order:${index}">
@@ -34,7 +35,7 @@ function trackBoard(state, escape, host) {
       <header><strong>TRACK ${trackLetters[index]}</strong><span>Team ${escape(team.name)}</span><small class="fork-track-tally">${tally(state,team)}</small>
         ${party.hit===index?'<b class="fork-hit">TROLLEY HIT THIS TRACK</b>':''}${party.saved===index?'<b class="fork-saved">TRACK SPARED</b>':''}</header>
       <ol class="fork-slots">${slots}</ol>
-      <p class="fork-track-sentence">If the trolley takes Track ${trackLetters[index]}, it will hit ${text[0]}, ${text[1]}, and ${text[2]}.</p>
+      <p class="fork-track-sentence" aria-label="Complete sentence for Track ${trackLetters[index]}">${sentence}</p>
     </article>`;
   }).join('')}</div></div>`;
 }
@@ -65,8 +66,7 @@ export function forkView(state, {host,canControl=host,escape,icons,replayButtons
   const yourTeam=state.teams.find(team=>team.id===party.team);
   const destination=step===1 ? party.team===0?1:0 : party.team;
   const prompt=building && !host && yourTeam
-    ? step===1 ? `TEAM ${escape(yourTeam.name)}: sabotage Track ${trackLetters[destination]}`
-      : `TEAM ${escape(yourTeam.name)}: defend Track ${trackLetters[destination]}`
+    ? `TEAM ${escape(yourTeam.name)}: add the ${slotNames[step].toLowerCase()} to Track ${trackLetters[destination]}`
     : '';
   // The captain's phone moves the game on wherever the TV can, except the card vote (see captain-controls.js).
   const captain=canControl && !host;

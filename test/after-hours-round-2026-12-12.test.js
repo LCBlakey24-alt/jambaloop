@@ -11,6 +11,7 @@ import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
 import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, submitFork} from '../fork-game.js';
 import {forkSentence} from '../public/fork-cards.js';
 import {forkSentenceDecks, forkSentenceStages} from '../fork-sentence-cards.js';
+import {publicFork} from '../fork-game.js';
 import {afterHoursLookDecks, afterHoursActDecks} from '../dont-look-after-hours.js';
 import {lookDecks} from '../dont-look-words.js';
 import {advanceLook, lookRounds, publicLook, startLook, submitLook} from '../dont-look.js';

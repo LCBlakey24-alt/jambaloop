@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {forkSentence} from '../public/fork-cards.js';
+import {forkSentence} from '../fork-sentence-cards.js';
+import {forkSentenceStages} from '../fork-sentence-cards.js';
 
 async function liveServer(action) {
   const child=spawn(process.execPath,['server.js'],{
@@ -236,7 +237,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
     assert.equal(now.party.afterDark,true);
     assert.ok(afterDarkScenes.includes(now.party.scene));
     const dealt=[];
-    for(const key of keys){const view=await request(path,key);if(view.party.hand){dealt.push(...view.party.hand);assert.equal(view.party.stage.title,afterDarkStages[0].title);}}
+    for(const key of keys){const view=await request(path,key);if(view.party.hand){dealt.push(...view.party.hand);assert.equal(view.party.stage.title,forkSentenceStages[0].title);}}
     assert.ok(dealt.length>0&&dealt.every(card=>afterDarkGood.includes(card)),'the first placement deals from the After Dark deck');
   });
 });

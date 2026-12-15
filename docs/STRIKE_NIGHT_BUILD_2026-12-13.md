@@ -4,6 +4,8 @@
 
 The owner approved building the bowling game from [the brief](BRIEF_STRIKE_NIGHT_BOWLING_2026-12-13.md) in stages. This branch is **stage 1: Classic mode in a 3D alley.** Pin Storm, Last Pin Standing, Final Pin and Teams (stage 2) are not built; the simulation is written so they can be added without a rewrite (see [Designed for stage 2](#designed-for-stage-2)).
 
+**Update 13 December 2026:** stage 2 (Pin Storm, Last Pin Standing, Final Pin and Teams) is built on the local branch `claude/strike-night-stage2`, stacked on this one; see [the stage 2 build record](STRIKE_NIGHT_STAGE2_BUILD_2026-12-13.md). The statements below about stage 2 being unbuilt describe this branch alone. The owner has chosen **Pinfall Party** as the display name; it is applied on the integration branch `claude/new-games-integration`.
+
 ## What was built
 
 | Part | File | What it does |

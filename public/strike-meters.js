@@ -89,8 +89,11 @@ export function powerAt(ms, styleId = 'standard') {
 export const AIM_SPREAD = 0.5;
 export const IDEAL_SPEED = 8.2;
 
-/** Where the line from `spot` with this aim crosses the head pin's row (metres from the centre). */
-export const aimTarget = (spot, aim) => spot + aim * AIM_SPREAD;
+/**
+ * Where the line from `spot` with this aim crosses the head pin's row (metres from the centre). Wide lanes in
+ * stage 2 pass their own `spread` (strike-modes.js aimSpreadFor).
+ */
+export const aimTarget = (spot, aim, spread = AIM_SPREAD) => spot + aim * spread;
 
 /**
  * Turn an aim and power into a launch. Inside the perfect zone the ball goes at the ideal speed. Outside it, the
@@ -98,9 +101,9 @@ export const aimTarget = (spot, aim) => spot + aim * AIM_SPREAD;
  * fades towards the nearer gutter while it is on the oil; too hard and it skids, carrying the pins less well.
  * Uses Math.sqrt only; the server runs it once and stores the numbers.
  */
-export function launchFor({spot, aim, power, zone}) {
-  const dx = aim * AIM_SPREAD;
-  const dy = LANE.headY;
+export function launchFor({spot, aim, power, zone, spread = AIM_SPREAD, distance = LANE.headY}) {
+  const dx = aim * spread;
+  const dy = distance;
   const length = Math.sqrt(dx * dx + dy * dy);
   let soft = 0, hard = 0;
   if (power < zone.lo) soft = Math.min(1, (zone.lo - power) / 0.45);
@@ -109,8 +112,9 @@ export function launchFor({spot, aim, power, zone}) {
   const fade = spot < 0 ? -1 : 1;
   return {
     x: spot, y: 0, vx: dx / length * speed, vy: dy / length * speed, speed,
-    // A skidding ball deflects off the pins (lighter in effect) and carries them less well.
-    drift: fade * 0.22 * soft, carry: 1 - 0.75 * hard, mass: BALL_MASS * (1 - 0.5 * hard),
+    // A skidding ball deflects off the pins (lighter in effect) and carries them less well. The drift is never −0,
+    // so a stored launch survives JSON unchanged.
+    drift: soft > 0 ? fade * 0.22 * soft : 0, carry: 1 - 0.75 * hard, mass: BALL_MASS * (1 - 0.5 * hard),
     soft: round3(soft), hard: round3(hard), perfect: soft === 0 && hard === 0,
   };
 }

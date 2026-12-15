@@ -61,6 +61,8 @@ export const duoIntros = {
     ['max', '[warmly] Welcome to Pinfall Party. Your phone is the ball, and the TV is the alley.'],
     ['poppy', '[playfully] Tap Stop to aim from wherever the ball starts, then stop the power bar in the perfect zone.'],
     ['max', '[excited] Strikes and spares earn bonus pins. The highest total wins!'],
+    // Stage 2 (13 December 2026): written only, read by the device voice like the lines above.
+    ['poppy', '[playfully] Fancy something wilder? Pick Pin Storm, Last Pin Standing or Final Pin, on your own or in teams.'],
   ],
   // The Night Broker (13 December 2026): written and captioned only. Not recorded (game-media.js awaitingRecording).
   offer: [

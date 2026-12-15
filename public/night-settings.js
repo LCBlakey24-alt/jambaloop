@@ -1,7 +1,7 @@
 import {
   cardTableModes, defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes,
   isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
-  supportsScoreCheckpoints, defaultStrikeFrames, DEFAULT_OFFER_RULES, offerSummary, readOfferRules,
+  supportsScoreCheckpoints, defaultStrikeFrames, strikeNightParts, DEFAULT_OFFER_RULES, offerSummary, readOfferRules,
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
@@ -21,6 +21,7 @@ export const publicNightSettingFields = Object.freeze([
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
   'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle', 'slamMatch', 'slamBell',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds', 'strikeFrames', 'offerRules',
+  'strikeMode', 'strikeTeams', 'strikeTarget',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
@@ -177,7 +178,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   const settings = applyNightPace(settingsForNightEntry(entry), pace);
   const parts = [];
   if (cardTableModes.includes(mode)) parts.push(...(mode === 'relicriot' ? [settings.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'] : []), 'Private hands', 'No turn timer');
-  else if (mode === 'strike') parts.push(`${settings.strikeFrames ?? defaultStrikeFrames} frames`, 'No turn timer');
+  else if (mode === 'strike') parts.push(...strikeNightParts({...settings, strikeFrames: settings.strikeFrames ?? defaultStrikeFrames}));
   else if (mode === 'offer') parts.push(offerSummary(settings.offerRules).split(' · ').slice(0, 3).join(' · '));
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
   else if (mode === 'slamdeck') parts.push(settings.slamMatch === 'title' ? 'Title match' : 'Timed match · 15 bouts', settings.slamBell === 'relaxed' ? 'Relaxed 15s bell' : '8s bell');

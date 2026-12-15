@@ -4,7 +4,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
-import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary } from './game-config.js';
+import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';
@@ -153,7 +153,7 @@ const potatoClock = (seconds, adjective = false) => seconds % 60
 function partySummary(state) {
   const rounds = counted(state.total, 'round');
   switch (state.mode) {
-    case 'strike': return `${counted(state.strikeFrames ?? 5, 'frame')} · standard ten-pin scoring · same start spot for everyone`;
+    case 'strike': return strikeSetupSummary(state);
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
@@ -185,7 +185,7 @@ function partySummary(state) {
 /** How players are grouped. Said only where a game has teams or sides, or a team option this room left off. */
 function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
-  if (state.mode === 'strike') return '1–8 bowlers · the bowler whose turn it is aims on their phone';
+  if (state.mode === 'strike') return strikeGroupingLine(state);
   if (state.mode === 'bank') return '2–12 individuals · the active player chooses on their phone';
   if (state.mode === 'offer') return '2–12 players · one contestant at a time · everyone else tips privately';
   if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';

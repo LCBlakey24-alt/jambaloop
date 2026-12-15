@@ -25,7 +25,8 @@ import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
-import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeRanks, strikeOrder} from './strike-room.js';
+import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeRanks, strikeOrder, strikeStartIssue, shiftStrikeClocks} from './strike-room.js';
+import {defaultStrikeMode, defaultStrikeTarget, isStrikeMode, strikeTargetOptions, strikeTeamOptions} from './public/strike-modes.js';
 import {strikeFrameOptions, defaultStrikeFrames} from './public/strike-score.js';
 import {armEdge, edgeAdvanceRefusal, edgeEntrants} from './edge-room.js';
 import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTableRanks} from './card-table-room.js';
@@ -196,9 +197,14 @@ function readSettings(body = {}) {
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
   const relicBattle = body?.relicBattle ?? 'ffa';
-  // Pinfall Party: an individual bowling match of 3, 5 (default) or 10 frames. No questions, timer or teams yet.
+  // Pinfall Party: Classic (3, 5 or 10 frames), Pin Storm, Last Pin Standing or Final Pin; Teams (0, 2–4) are the
+  // game's own setting, dealt by strike-room.js, so the room's play style stays individual. No questions or timer.
   const strikeFrames = body?.strikeFrames ?? defaultStrikeFrames;
-  if (mode === 'strike' && (!strikeFrameOptions.includes(strikeFrames) || playStyle !== 'individual' || format !== 'choice'
+  const strikeMode = body?.strikeMode ?? defaultStrikeMode;
+  const strikeTeams = body?.strikeTeams ?? 0;
+  const strikeTarget = body?.strikeTarget ?? defaultStrikeTarget;
+  if (mode === 'strike' && (!strikeFrameOptions.includes(strikeFrames) || !isStrikeMode(strikeMode) || !strikeTeamOptions.includes(strikeTeams)
+    || !strikeTargetOptions.includes(strikeTarget) || playStyle !== 'individual' || format !== 'choice'
     || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   // The Night Broker: its host rules travel as one plain object (offer-game.js readOfferRules).
   const offerRules = mode === 'offer' ? readOfferRules(body?.offerRules) : undefined;
@@ -245,7 +251,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -763,7 +769,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
     bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
     bank: waiting ? undefined : publicBank(room, key),
-    strike: waiting ? undefined : publicStrike(room, key), strikeFrames: room.strikeFrames,
+    strike: waiting ? undefined : publicStrike(room, key), strikeFrames: room.strikeFrames, strikeMode: room.strikeMode, strikeTeams: room.strikeTeams, strikeTarget: room.strikeTarget,
     cardTable: waiting ? undefined : publicCardTable(room, key),
     offer: waiting ? undefined : publicOffer(room, key), offerRules: room.mode === 'offer' ? room.offerRules : undefined,
     slam: waiting ? undefined : publicSlam(room, key),
@@ -1976,6 +1982,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     if (liveCounts(room).connected < minimum) return res.status(409).json({ error: `You need at least ${minimum} connected ${minimum === 1 ? 'player' : 'players'} to start.` });
     const tooMany = capacityError(room.mode, room.playStyle, room.players.size);
     if (tooMany) return res.status(409).json({ error: tooMany });
+    const strikeIssue = room.mode === 'strike' && strikeStartIssue(room);
+    if (strikeIssue) return res.status(409).json({ error: strikeIssue });
     startGame(room);
   } else if (room.mode === 'bank') {
     const [status, message] = advanceBank(room, key, publish);
@@ -2705,9 +2713,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
-  // Pinfall Party: a replay part-way through keeps the time it had left, and the idle nudge its own count.
-  if (room.strike?.last) { room.strike.last.rolledAt += gap; room.strike.last.replayUntil += gap; }
-  if (room.strike?.active) room.strike.active.issuedAt += gap;
+  // Pinfall Party: a replay or lock-in window part-way through keeps the time it had left, the idle nudge its count.
+  shiftStrikeClocks(room, gap);
   // Tumble Tray's drop replay is held on the wall clock too (party.replayStarted / replayUntil); 0 means none.
   for (const field of ['unmaskAt', 'frozenUntil', 'placedAt', 'replayStarted', 'replayUntil']) if (Number.isFinite(room.party?.[field]) && room.party[field] > 0) room.party[field] += gap;
   reviveOffer(room, gap);

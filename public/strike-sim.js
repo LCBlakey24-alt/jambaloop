@@ -40,6 +40,7 @@ const TOPPLE_SHIFT = 0.055; // or once it is pushed this far from where it stood
 const PIN_RESTITUTION = 0.62;
 const BALL_RESTITUTION = 0.72;
 const BUMPER_RESTITUTION = 0.55;
+const BALL_BALL_RESTITUTION = 0.88; // two balls clashing (Last Pin Standing, Pin Storm)
 const SLEEP = 0.012; // below this speed a body is at rest
 const BALL_STOPPED = 0.06;
 
@@ -58,9 +59,12 @@ export function rackPins({rows = 4, headY = LANE.headY, spacing = LANE.spacing, 
   return pins;
 }
 
-/** The lane a rack of `rows` needs: the regulation width for ten pins, wider for a giant rack. */
-export function laneFor(rows = 4, {bumpers = false} = {}) {
-  const halfWidth = rows <= 4 ? LANE.halfWidth : Math.max(LANE.halfWidth, (rows - 1) * LANE.spacing / 2 + 0.25);
+/**
+ * The lane a rack of `rows` needs: the regulation width for ten pins, wider for a giant rack. `minHalfWidth`
+ * widens it further so many balls can start side by side (Pin Storm with a big group).
+ */
+export function laneFor(rows = 4, {bumpers = false, minHalfWidth = 0} = {}) {
+  const halfWidth = Math.max(minHalfWidth, rows <= 4 ? LANE.halfWidth : Math.max(LANE.halfWidth, (rows - 1) * LANE.spacing / 2 + 0.25));
   const deckEnd = LANE.headY + (rows - 1) * LANE.rowGap + 0.5;
   return {...LANE, halfWidth, deckEnd, pitY: deckEnd + 0.45, bumpers: Boolean(bumpers)};
 }
@@ -79,19 +83,45 @@ function attribution(list, extra) {
  * @param {Array<{n:number,x:number,y:number}>} input.pins the standing pins and where they stand
  * @param {object} [input.lane] laneFor(); bumpers stop gutter balls
  * @param {number} [input.record] keep a frame every `record` ticks for the TV (0: none)
+ * @param {boolean} [input.touches] record, for every pin, the first step a ball touched it and every ball that
+ *   touched it in that same step (Last Pin Standing's first-to-the-pin rule). Checked before any collision in
+ *   the step is resolved, so a ball listed earlier never pushes the pin away from a rival in the same step.
  * @returns {{ticks:number, settled:boolean, pins:Array, balls:Array, frames?:Array}}
+ *
+ * Balls collide with each other as well as with pins (stage 2): a ball that has rolled to a stop on the lane is
+ * still an obstacle and starts moving again if another ball hits it. Pairs are always visited in array order.
  */
-export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} = {}) {
+export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0, touches = false} = {}) {
   const half = lane.halfWidth;
   const bodies = balls.map(ball => ({
     id: String(ball.id), x: ball.x, y: ball.y ?? 0, vx: ball.vx, vy: ball.vy,
     r: BALL_RADIUS, m: ball.mass ?? BALL_MASS, drift: ball.drift ?? 0, carry: ball.carry ?? 1,
-    gutter: false, done: false, hits: 0,
+    gutter: false, done: false, out: false, hits: 0, bumps: 0,
   }));
   const deck = pins.map(pin => ({
     n: pin.n, x: pin.x, y: pin.y, hx: pin.x, hy: pin.y, vx: 0, vy: 0, r: PIN_RADIUS, m: PIN_MASS,
-    down: false, gone: false, by: null, tick: -1, fx: 0, fy: 0,
+    down: false, gone: false, by: null, tick: -1, fx: 0, fy: 0, touchTick: -1, touchBy: null,
   }));
+  // Balls are checked against pins only once they are near the nearest pin (a pure saving: nothing nearer can touch).
+  let nearestPin = lane.headY;
+  for (const pin of deck) if (pin.y < nearestPin) nearestPin = pin.y;
+  const pinReach = nearestPin - 1;
+  // Big racks use a grid for pin–pin checks; ten pins keep the plain all-pairs loop (Classic is unchanged).
+  const CELL = 0.4;
+  let grid = null;
+  if (deck.length > 16) {
+    const cols = Math.ceil((half * 2 + 0.8) / CELL) + 1;
+    const rows = Math.ceil((lane.pitY - (nearestPin - 1)) / CELL) + 1;
+    const cells = cols * rows;
+    grid = {cols, rows, cells, x0: -half - 0.4, y0: nearestPin - 1, counts: new Int32Array(cells), start: new Int32Array(cells + 1),
+      fill: new Int32Array(cells), cell: new Int32Array(deck.length), items: new Int32Array(deck.length)};
+  }
+  // Pins beyond the grid's edge are clamped into the edge cells: that only adds checks, it never misses one.
+  const cellOf = (x, y) => {
+    const gx = Math.min(grid.cols - 1, Math.max(0, Math.floor((x - grid.x0) / CELL)));
+    const gy = Math.min(grid.rows - 1, Math.max(0, Math.floor((y - grid.y0) / CELL)));
+    return gy * grid.cols + gx;
+  };
   const frames = record > 0 ? [] : undefined;
   const snap = tick => frames.push({
     t: tick,
@@ -115,8 +145,10 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
 
   const collide = (a, b, restitution, tick, ballHit) => {
     const dx = b.x - a.x;
-    const dy = b.y - a.y;
     const reach = a.r + b.r;
+    // A quick reject that changes nothing: if the bodies are this far apart across the lane, d² ≥ reach².
+    if (dx >= reach || dx <= -reach) return false;
+    const dy = b.y - a.y;
     const d2 = dx * dx + dy * dy;
     if (d2 >= reach * reach) return false;
     const d = Math.sqrt(d2);
@@ -178,11 +210,11 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
       ball.x += ball.vx * DT;
       ball.y += ball.vy * DT;
       if (lane.bumpers) {
-        if (ball.x + ball.r > half) { ball.x = half - ball.r; if (ball.vx > 0) ball.vx = -ball.vx * BUMPER_RESTITUTION; }
-        else if (ball.x - ball.r < -half) { ball.x = -half + ball.r; if (ball.vx < 0) ball.vx = -ball.vx * BUMPER_RESTITUTION; }
+        if (ball.x + ball.r > half) { ball.x = half - ball.r; if (ball.vx > 0) { ball.vx = -ball.vx * BUMPER_RESTITUTION; ball.bumps++; } }
+        else if (ball.x - ball.r < -half) { ball.x = -half + ball.r; if (ball.vx < 0) { ball.vx = -ball.vx * BUMPER_RESTITUTION; ball.bumps++; } }
       } else if ((ball.x > half || ball.x < -half) && (ball.hits > 0 || ball.y >= lane.headY - BALL_RADIUS)) {
         // Off the side of the pin deck after reaching the pins: it drops out of play.
-        ball.done = true;
+        ball.done = true; ball.out = true;
         ball.vx = 0; ball.vy = 0;
         continue;
       } else if (ball.x > half || ball.x < -half) {
@@ -192,8 +224,41 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
         ball.vx = 0;
         if (ball.vy < 1) ball.vy = 1;
       }
-      if (ball.y > lane.pitY) ball.done = true;
+      if (ball.y > lane.pitY) { ball.done = true; ball.out = true; }
       else if (speed2(ball) < BALL_STOPPED * BALL_STOPPED) { ball.vx = 0; ball.vy = 0; ball.done = true; }
+    }
+    // Ball against ball: both on the lane (not in a gutter or the pit). A resting ball is an obstacle and is woken
+    // by a hit. Skipped entirely for a single ball, so Classic is unchanged.
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i];
+      if (a.out || a.gutter) continue;
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j];
+        if (b.out || b.gutter || (a.done && b.done)) continue;
+        if (collide(a, b, BALL_BALL_RESTITUTION, tick, false)) {
+          if (a.done && speed2(a) >= BALL_STOPPED * BALL_STOPPED) a.done = false;
+          if (b.done && speed2(b) >= BALL_STOPPED * BALL_STOPPED) b.done = false;
+          // Pushed apart against a bumper: keep both on the lane.
+          for (const ball of [a, b]) {
+            if (lane.bumpers && ball.x + ball.r > half) ball.x = half - ball.r;
+            else if (lane.bumpers && ball.x - ball.r < -half) ball.x = -half + ball.r;
+          }
+        }
+      }
+    }
+    // First touches, before any ball–pin contact in this step is resolved (fair ties).
+    if (touches) {
+      for (const pin of deck) {
+        if (pin.gone || pin.touchTick >= 0) continue;
+        for (const ball of bodies) {
+          if (ball.out || ball.gutter) continue;
+          const dx = pin.x - ball.x, dy = pin.y - ball.y, reach = ball.r + pin.r;
+          if (dx * dx + dy * dy < reach * reach) {
+            if (pin.touchTick < 0) { pin.touchTick = tick; pin.touchBy = []; }
+            pin.touchBy.push(ball.id);
+          }
+        }
+      }
     }
     // Pins.
     for (const pin of deck) {
@@ -210,7 +275,7 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
     }
     // Ball against pin.
     for (const ball of bodies) {
-      if (ball.done || ball.gutter || ball.y < lane.headY - 1) continue;
+      if (ball.done || ball.gutter || ball.y < pinReach) continue;
       const restitution = BALL_RESTITUTION * ball.carry;
       for (const pin of deck) {
         if (pin.gone) continue;
@@ -226,19 +291,60 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
       }
     }
     // Pin against pin: only pairs where at least one is moving.
-    for (let i = 0; i < deck.length; i++) {
-      const a = deck[i];
-      if (a.gone) continue;
-      const aMoving = a.vx !== 0 || a.vy !== 0;
-      for (let j = i + 1; j < deck.length; j++) {
-        const b = deck[j];
-        if (b.gone) continue;
-        if (!aMoving && b.vx === 0 && b.vy === 0) continue;
-        if (collide(a, b, PIN_RESTITUTION, tick, false)) {
-          const fromA = aMoving && a.by ? a.by : null;
-          const fromB = (b.vx !== 0 || b.vy !== 0) && b.by ? b.by : null;
-          if (!b.down && fromA) { b.by = b.by ?? fromA; checkTopple(b, fromA, tick); }
-          if (!a.down && fromB) { a.by = a.by ?? fromB; checkTopple(a, fromB, tick); }
+    const pinPair = (a, aMoving, b) => {
+      if (b.gone) return;
+      if (!aMoving && b.vx === 0 && b.vy === 0) return;
+      if (collide(a, b, PIN_RESTITUTION, tick, false)) {
+        const fromA = aMoving && a.by ? a.by : null;
+        const fromB = (b.vx !== 0 || b.vy !== 0) && b.by ? b.by : null;
+        if (!b.down && fromA) { b.by = b.by ?? fromA; checkTopple(b, fromA, tick); }
+        if (!a.down && fromB) { a.by = a.by ?? fromB; checkTopple(a, fromB, tick); }
+      }
+    };
+    if (!grid) {
+      for (let i = 0; i < deck.length; i++) {
+        const a = deck[i];
+        if (a.gone) continue;
+        const aMoving = a.vx !== 0 || a.vy !== 0;
+        for (let j = i + 1; j < deck.length; j++) pinPair(a, aMoving, deck[j]);
+      }
+    } else {
+      // A big rack (Pin Storm, Final Pin): pins are counting-sorted into a coarse grid built from this step's
+      // positions, and each pin is checked only against higher-numbered pins in its own and the eight neighbouring
+      // cells, visited in a fixed order. The same code runs on the server and the TV, so the result stays
+      // bit-identical between them.
+      let anyMoving = false;
+      grid.counts.fill(0);
+      for (let i = 0; i < deck.length; i++) {
+        const pin = deck[i];
+        if (pin.gone) { grid.cell[i] = -1; continue; }
+        if (pin.vx !== 0 || pin.vy !== 0) anyMoving = true;
+        const c = cellOf(pin.x, pin.y);
+        grid.cell[i] = c;
+        grid.counts[c]++;
+      }
+      if (anyMoving) {
+        let at = 0;
+        for (let c = 0; c < grid.cells; c++) { grid.start[c] = at; at += grid.counts[c]; grid.fill[c] = grid.start[c]; }
+        grid.start[grid.cells] = at;
+        for (let i = 0; i < deck.length; i++) { const c = grid.cell[i]; if (c >= 0) grid.items[grid.fill[c]++] = i; }
+        for (let i = 0; i < deck.length; i++) {
+          const c = grid.cell[i];
+          if (c < 0) continue;
+          const a = deck[i];
+          const aMoving = a.vx !== 0 || a.vy !== 0;
+          const cx = c % grid.cols, cy = (c - cx) / grid.cols;
+          for (let gy = cy - 1; gy <= cy + 1; gy++) {
+            if (gy < 0 || gy >= grid.rows) continue;
+            for (let gx = cx - 1; gx <= cx + 1; gx++) {
+              if (gx < 0 || gx >= grid.cols) continue;
+              const k = gy * grid.cols + gx;
+              for (let p = grid.start[k], e = grid.start[k + 1]; p < e; p++) {
+                const j = grid.items[p];
+                if (j > i) pinPair(a, aMoving, deck[j]);
+              }
+            }
+          }
         }
       }
     }
@@ -259,8 +365,9 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0} 
     pins: deck.map(pin => ({
       n: pin.n, x: pin.x, y: pin.y, down: pin.down, gone: pin.gone,
       by: pin.down ? pin.by ?? [] : [], fx: pin.fx, fy: pin.fy,
+      ...(touches ? {touchTick: pin.touchTick, touchBy: pin.touchBy ?? []} : {}),
     })),
-    balls: bodies.map(ball => ({id: ball.id, x: ball.x, y: ball.y, gutter: ball.gutter, hits: ball.hits})),
+    balls: bodies.map(ball => ({id: ball.id, x: ball.x, y: ball.y, gutter: ball.gutter, hits: ball.hits, bumps: ball.bumps})),
     ...(frames ? {frames} : {}),
   };
 }

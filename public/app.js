@@ -69,7 +69,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -728,8 +728,11 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
-      <label>Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
-    </div><small>1–8 bowlers. Standard ten-pin scoring with strikes, spares and bonus balls in the last frame.</small></fieldset>
+      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
+      <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
+      <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
+      <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
+    </div><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
     <fieldset id="offer-setup" hidden><legend>The Night Broker</legend><div class="form-row">
       <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
       <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
@@ -826,6 +829,11 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#bank-setup').disabled = !bank;
       form.querySelector('#strike-setup').hidden = !strike;
       form.querySelector('#strike-setup').disabled = !strike;
+      if (strike) {
+        const strikeMode = form.elements.strikeMode.value;
+        for (const field of form.querySelectorAll('[data-strike-for]')) field.hidden = !field.dataset.strikeFor.split(' ').includes(strikeMode);
+        form.querySelector('[data-strike-help]').textContent = strikeModeOf(strikeMode).tv + (Number(form.elements.strikeTeams.value) ? ' Teams are picked automatically.' : '');
+      }
       const offer = game === 'offer';
       form.querySelector('#offer-setup').hidden = !offer;
       form.querySelector('#offer-setup').disabled = !offer;
@@ -992,7 +1000,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : strike
-        ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.'
+        ? (form.elements.strikeMode.value === 'classic' ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.' : strikeModeOf(form.elements.strikeMode.value).tv)
         : offer
         ? 'Keep one sealed locker, open the rest in rounds and weigh the Broker’s offers. Helpers earn 10% of the result; Spoilers earn 10% of what the contestant misses below their best offer. Fictional points only.'
         : bank
@@ -1358,7 +1366,8 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (mode === 'strike') Object.assign(settings, partySettings(mode, theme), {
-      strikeFrames:Number(form.elements.strikeFrames.value),
+      strikeFrames:Number(form.elements.strikeFrames.value), strikeMode:form.elements.strikeMode.value,
+      strikeTeams:Number(form.elements.strikeTeams.value), strikeTarget:Number(form.elements.strikeTarget.value),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });

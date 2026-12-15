@@ -1,8 +1,7 @@
 // TV/phone presenter for original Jambaloop Fork in the Tracks.
-// Sentence fragments are predefined noun phrases and always fit the shared structure.
+// Each track is a single sentence assembled from three position-specific clauses.
 import { partyFinale } from './party-finale.js';
 import {forkSentenceStages} from '../fork-sentence-cards.js';
-import {forkSentence} from '../fork-sentence-cards.js';
 import { face } from './player-face.js';
 import { tvStepNote } from './captain-controls.js';
 
@@ -24,7 +23,9 @@ function trackBoard(state, escape, host) {
     <div class="fork-lead" aria-hidden="true">${host ? tram : ''}</div>
     <div class="fork-tracks" role="group" aria-label="Two trolley tracks">${state.teams.map((team,index)=>{
     const cards=party.placements[index];
-    const sentence=cards.every(Boolean)?escape(forkSentence(cards,trackLetters[index])):escape(cards.map(card=>card??'[waiting for a tile]').join(' '));
+    const sentence=`Track ${trackLetters[index]}: ${cards.map((card,slot)=>card
+      ? `<span class="fork-sentence-part fork-sentence-part-${slot}">${escape(slot===0?card.replace(/[.!?]+$/,''):card)}</span>`
+      : `<span class="fork-sentence-part fork-sentence-part-${slot}">[waiting for ${slotNames[slot].toLowerCase()}]</span>`).join('')}.`;
     const slots=cards.map((card,slot)=>{
       const current=state.phase==='party-build' && slot===party.step;
       return `<li class="fork-slot fork-tile ${card?'filled':'empty'} ${slot===1?'sabotage':'protect'}${card&&party.placed===slot?' is-new':''}" data-station="${slot}"${current?' aria-current="step"':''} style="--order:${index}">

@@ -25,6 +25,11 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-track header span:last-child {margin-left:auto;font-size:clamp(10px,1.5dvh,13px);font-weight:800;color:#d6e5fa;}
 .fork-rail-icon {font-size:clamp(19px,3dvh,30px);color:var(--fork-team);font-weight:800;}
 .fork-track-sentence {align-self:center;margin:0;color:#e2eaf5;font:600 clamp(12px,1.75dvh,19px)/1.53 'House Sans',sans-serif;min-width:0;overflow:auto;scrollbar-width:thin;}
+.fork-sentence-part { display:inline; }
+.fork-sentence-part-0 { color:#9ce7d1; }
+.fork-sentence-part-1 { color:#ffbd9f; }
+.fork-sentence-part-2 { color:#b9c7ff; }
+
 .fork-tile {display:inline;color:#f3f7ff;vertical-align:baseline;white-space:normal;}
 .fork-tile small {display:none;}
 .fork-tile strong {color:#8fe6d0;font-weight:850;overflow-wrap:anywhere;}

@@ -4,6 +4,7 @@ import * as depth from '../fork-depth-2026-12-09.js';
 import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, submitFork} from '../fork-game.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
 import {forkSentenceDecks} from '../fork-sentence-cards.js';
+import {forkSentence} from '../public/fork-cards.js';
 import {textSafetyIssue} from '../content-safety.js';
 import {factsCheckedOn} from '../public/content-date.js';
 

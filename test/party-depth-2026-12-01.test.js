@@ -8,6 +8,7 @@ import {afterHoursDebates} from '../after-hours.js';
 import {drawDebateScenario} from '../debate.js';
 import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, publicFork} from '../fork-game.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
+import {forkSentenceDecks, forkSentenceStages} from '../fork-sentence-cards.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {textSafetyIssue} from '../content-safety.js';
 
@@ -82,29 +83,31 @@ for (const edition of editions) {
     assert.deepEqual(reached,wanted);
   });
 
-  test(edition.name + ' new Fork cards reach real hands while rival teams and the TV remain private', () => {
+  test(edition.name + ' live Fork uses its own three sentence stages and private hands', () => {
     const keys = ['one','two','three','four'];
-    const room = {mode:'tracks',afterDark:edition.afterDark,game:1,index:0,count:4,host:'tv',phase:'lobby',
+    const room = {mode:'tracks',afterDark:edition.afterDark,game:1,index:0,count:1,host:'tv',phase:'lobby',
       players:new Map(keys.map((key,index) => [key,{id:'p'+index,name:'Player '+index,score:0,wins:0}])),
-      lastSeen:new Map(keys.map(key => [key,Date.now()])),liveConnections:new Map(),teams:[{id:0},{id:1}],
-      // Everything except this pack counts as already dealt, including cards later packs appended after it.
-      forkUsed:{good:new Set([...edition.good.slice(0,edition.beforeGood),...edition.good.slice(200)]),
-        bad:new Set([...edition.bad.slice(0,edition.beforeBad),...edition.bad.slice(200)])}};
+      lastSeen:new Map(keys.map(key => [key,Date.now()])),liveConnections:new Map(),teams:[{id:0},{id:1}]};
+    const own = forkSentenceDecks[edition.afterDark ? 'afterDark' : 'family'];
+    const other = forkSentenceDecks[edition.afterDark ? 'family' : 'afterDark'];
     try {
       startForkRound(room,() => {});
-      for (const [step,added] of [[0,edition.addedGood],[1,edition.addedBad]]) {
+      for (let step=0; step<forkSentenceStages.length; step++) {
+        const kind=forkSentenceStages[step].kind;
         assert.equal(room.party.step,step);
-        for (const card of room.party.hands.flat()) assert.ok(added.includes(card),'a genuinely new card is dealt');
+        for (const card of room.party.hands.flat()) {
+          assert.ok(own[kind].includes(card),'the correct edition and sentence stage are dealt');
+          assert.ok(!Object.values(other).some(bank=>bank.includes(card)),'no edition crossover');
+        }
         assert.equal(publicFork(room,room.host).hand,undefined);
         assert.equal(publicFork(room,room.party.driverKey).hand,undefined);
         for (const [key,player] of room.players) {
           if (key === room.party.driverKey) continue;
-          const view = publicFork(room,key);
-          assert.deepEqual(view.hand,room.party.hands[player.team]);
-          const wire = JSON.stringify(view);
-          for (const card of room.party.hands[1-player.team]) assert.ok(!wire.includes(card),'the rival hand stays private');
+          assert.deepEqual(publicFork(room,key).hand,room.party.hands[player.team]);
+          const wire=JSON.stringify(publicFork(room,key));
+          for (const card of room.party.hands[1-player.team]) assert.ok(!wire.includes(card),'rival hand stays private');
         }
-        if (step === 0) {advanceFork(room,() => {}); advanceFork(room,() => {});}
+        if(step<2){advanceFork(room,() => {});advanceFork(room,() => {});}
       }
     } finally {clearTimeout(room.forkTimer);}
   });

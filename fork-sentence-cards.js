@@ -185,7 +185,10 @@ export const forkSentenceStages = Object.freeze([
 export function forkSentence(tiles, track = 'A') {
   if (!Array.isArray(tiles) || tiles.length !== 3 || tiles.some(tile => typeof tile !== 'string'))
     throw new TypeError('A Fork in the Tracks sentence needs exactly three text tiles.');
-  return `Track ${track}: ${tiles[0].trim().replace(/[.!?]+$/, '')}${tiles[1].trim()}${tiles[2].trim()}.`;
+  const [opening, continuation, twist] = tiles.map(tile => tile.trim());
+  if (!/^[A-Z].+/.test(opening) || !/^, but .+/.test(continuation) || !/^, although .+/.test(twist))
+    throw new TypeError('Tiles must be placed in opening, continuation, and final-twist positions.');
+  return `Track ${track}: ${opening.replace(/[.!?]+$/, '')}${continuation}${twist}.`;
 }
 
 export function validateForkSentenceDecks(decks = forkSentenceDecks) {

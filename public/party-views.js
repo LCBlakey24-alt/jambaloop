@@ -183,7 +183,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ? `<h3>Team scores</h3><ol class="party-phone-score-list">${[...state.teams].sort((a,b)=>b.score-a.score)
             .map(team=>`<li><span>Team ${escape(team.name)}</span><strong>${team.score.toLocaleString('en-GB')} pts</strong></li>`).join('')}</ol>`
         : '';
-      body = `${partyFinale(state, { host, escape })}
+      body = `${partyFinale(state, { host, escape, winner: true })}
         <p class="party-phone-hint">See the final celebration and leaderboard on the TV.</p>
         <details class="party-phone-scores"><summary>View all scores without a TV</summary>
           ${teamList}<ol class="party-phone-score-list">${scoreList}</ol>

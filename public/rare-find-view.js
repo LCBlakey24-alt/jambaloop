@@ -69,9 +69,9 @@ function finalRows(s,escape,host){
    const own=s.teams.find(team=>team.id===s.player?.team);
    return `<div class="rare-finale"><h1>Final team scores</h1>${host
      ? partyFinale(s,{host,escape})+'<p>Average points per player</p>'+teamScoreboard(s.teams)
-     : own ? `<p>Team ${escape(own.name)} · ${own.score.toLocaleString()} pts per player</p>` : ''}</div>`;
+     : partyFinale(s,{host,escape,winner:true})+(own ? `<p>Team ${escape(own.name)} · ${own.score.toLocaleString()} pts per player</p>` : '')}</div>`;
  }
- if(!host)return partyFinale(s,{host,escape});
+ if(!host)return `<div class="rare-finale">${partyFinale(s,{host,escape,winner:true})}</div>`;
  const rankings=s.players||[];
  const highest=rankings[0]?.score??0;
  const top=rankings.filter(entry=>entry.score===highest);

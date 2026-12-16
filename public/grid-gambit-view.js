@@ -3,6 +3,7 @@
 import { categories } from './game-config.js';
 import { face } from './player-face.js';
 import { replayButtons } from './game-night.js';
+import { winnerBanner } from './result-highlights.js';
 
 let lastMenu;
 const score = number => (number ?? 0).toLocaleString('en-GB');
@@ -140,7 +141,7 @@ function final(state, host, canControl, escape, icons) {
   const summary = host ? `${score(players[0]?.score)} points` : `${score(state.player?.score)} points · Place ${state.rank} of ${state.playerCount}`;
   return `<div class="gg-final" data-gg-final>
     <div class="gg-finish-head"><span class="gg-trophy" aria-hidden="true">✦</span><div><h1>${title}</h1><p>${summary}</p></div></div>
-    ${host && players.length ? standings(players,escape,players.length) : ''}
+    ${host ? players.length ? standings(players,escape,players.length) : '' : winnerBanner(state,escape)}
     ${canControl ? `<div class="gg-actions">${replayButtons(state,icons)}</div>` : ''}
   </div>`;
 }

@@ -1,0 +1,146 @@
+/* Turnbuckle Tussle · Main Event look test. A 1280×720 TV stage, scaled to fit the window.
+   Fonts are the repository's own self-hosted OFL faces (public/fonts); a missing font falls back cleanly. */
+@font-face { font-family: 'Lilita One'; src: url('../../public/fonts/lilitaone.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Bungee'; src: url('../../public/fonts/bungee.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Outfit'; src: url('../../public/fonts/outfit.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --ink: #1a1033;
+  --gold: #ffd23f;
+  --red: #ff3b30;
+  --blue: #2f6bff;
+  --pink: #ff4fa3;
+  --night: #0d0624;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: #fff; font-family: Outfit, 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+
+.tt-viewport { position: fixed; inset: 0; display: grid; place-items: center; }
+.tt-stage {
+  position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden;
+  transform-origin: 0 0; background: radial-gradient(ellipse at 50% 40%, #2a1466, #0d0624 75%);
+}
+.tt-stage canvas { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
+.tt-stage canvas[hidden] { display: none; }
+
+/* ---------- Overlay ---------- */
+.tt-overlay { position: absolute; inset: 0; pointer-events: none; }
+.tt-plates { position: absolute; left: 22px; right: 22px; top: 18px; display: flex; justify-content: space-between; gap: 14px; }
+.tt-plate {
+  --plate: #888;
+  display: flex; align-items: center; gap: 12px; width: 372px; padding: 9px 14px 9px 9px;
+  background: linear-gradient(135deg, rgb(26 16 51 / .92), rgb(26 16 51 / .78));
+  border: 3px solid var(--ink); border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--gold), 0 8px 18px rgb(0 0 0 / .45);
+  transition: filter .3s;
+}
+.tt-plate-1 { flex-direction: row-reverse; text-align: right; padding: 9px 9px 9px 14px; }
+.tt-mini { flex: none; width: 66px; height: 66px; border-radius: 50%; background: var(--plate); box-shadow: 0 0 0 3px var(--gold), 0 0 0 6px var(--ink); }
+.tt-mini { background-size: 165% auto; background-position: 50% 6%; background-repeat: no-repeat; }
+.tt-mini.is-plain { display: grid; place-items: center; font: 400 28px "Lilita One", "Arial Black", sans-serif; color: #fff; -webkit-text-stroke: 1px var(--ink); }
+.tt-plate-body { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.tt-name { font-family: 'Lilita One', 'Arial Black', sans-serif; font-weight: 400; font-size: 26px; line-height: 1; letter-spacing: .01em; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-grit { position: relative; height: 22px; border-radius: 12px; background: #2b1c4f; border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .12); overflow: hidden; }
+.tt-grit i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 9px; }
+.tt-plate-1 .tt-grit i { left: auto; right: 0; }
+.tt-ghost { background: #fff3c4; }
+.tt-fill { background: linear-gradient(180deg, #8dffb1, #1fd27a 55%, #0fa75c); }
+.tt-plate.is-low .tt-fill { background: linear-gradient(180deg, #ffd27a, #ff8a1f 55%, #e8590c); }
+.tt-plate.is-out .tt-fill { background: #555; }
+.tt-plate.is-out { filter: grayscale(.85) brightness(.8); }
+.tt-grit-num { position: absolute; inset: 0; display: grid; place-items: center; font-family: Bungee, 'Arial Black', sans-serif; font-size: 13px; line-height: 1; color: #fff; text-shadow: 0 1px 0 var(--ink), 0 0 4px var(--ink); }
+.tt-pips { display: flex; align-items: center; gap: 5px; }
+.tt-plate-1 .tt-pips { flex-direction: row-reverse; }
+.tt-pips span { width: 18px; height: 10px; border-radius: 5px; background: #3a2a63; border: 2px solid var(--ink); transform: skewX(-18deg); }
+.tt-pips span.on { background: linear-gradient(90deg, var(--gold), #ff9f1c); box-shadow: 0 0 8px rgb(255 210 63 / .7); }
+.tt-pips em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .7); margin: 0 4px; }
+.tt-plate.is-charged .tt-pips em { color: var(--gold); }
+
+.is-four .tt-plates { left: 14px; right: 14px; top: 12px; }
+.is-four .tt-plate { width: 292px; gap: 9px; padding: 7px 10px 7px 7px; }
+.is-four .tt-plate-1 { padding: 7px 7px 7px 10px; }
+.is-four .tt-mini { width: 50px; height: 50px; }
+.is-four .tt-name { font-size: 20px; }
+.is-four .tt-grit { height: 18px; }
+/* Four-way: plates in seat order left to right (Dot, Gran, Goliath, Yeti) to match the ring. */
+.is-four .tt-plate-0 { order: 0; }
+.is-four .tt-plate-2 { order: 1; flex-direction: row; text-align: left; }
+.is-four .tt-plate-3 { order: 2; flex-direction: row-reverse; text-align: right; }
+.is-four .tt-plate-1 { order: 3; }
+.is-four .tt-plate-3 .tt-grit i { left: auto; right: 0; }
+.is-four .tt-plate-3 .tt-pips { flex-direction: row-reverse; }
+.is-four .tt-plates { top: 10px; }
+.is-four .tt-emblem { top: 98px; gap: 4px; }
+.is-four .tt-emblem-kicker { display: none; }
+
+.tt-emblem {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 300px;
+  display: grid; justify-items: center; gap: 2px; text-align: center;
+}
+.tt-emblem-kicker { font-size: 12px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 0 var(--ink); }
+.tt-emblem b { font-family: Bungee, 'Arial Black', sans-serif; font-weight: 400; font-size: 30px; line-height: 1; color: #fff;
+  text-shadow: 0 3px 0 var(--ink), 0 0 18px rgb(255 79 163 / .6); }
+.tt-round { min-height: 18px; font-family: 'Lilita One', sans-serif; font-size: 17px; color: #fff; opacity: .9; }
+.tt-order { display: flex; gap: 6px; justify-content: center; flex-wrap: nowrap; }
+.tt-order span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 3px; border-radius: 999px; background: rgb(26 16 51 / .85); border: 2px solid var(--plate); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.tt-order em { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); color: var(--ink); font-style: normal; font-size: 12px; font-weight: 900; }
+.is-four .tt-emblem b { font-size: 22px; }
+.is-four .tt-round { display: none; }
+
+.tt-caption {
+  --move: var(--gold);
+  position: absolute; left: 50%; bottom: 30px; transform: translate(-50%, 24px); min-width: 520px; max-width: 1020px;
+  display: grid; justify-items: center; gap: 4px; padding: 12px 34px 14px; text-align: center;
+  background: linear-gradient(180deg, rgb(26 16 51 / .95), rgb(16 8 36 / .95));
+  border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 0 0 3px var(--move), 0 10px 24px rgb(0 0 0 / .5);
+  opacity: 0; transition: opacity .18s, transform .18s;
+}
+.tt-caption.is-on { opacity: 1; transform: translate(-50%, 0); }
+.tt-caption b { white-space: nowrap; font-family: Bungee, 'Arial Black', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.05; color: #fff; text-shadow: 0 3px 0 var(--ink); }
+.tt-caption span { font-size: 21px; font-weight: 700; line-height: 1.2; color: rgb(255 255 255 / .92); }
+.tt-cap-move b, .tt-cap-reverse b { color: var(--move); text-shadow: 0 3px 0 var(--ink), 0 0 12px rgb(0 0 0 / .4); }
+.tt-cap-title b { font-size: 44px; background: linear-gradient(180deg, #fff6c9, var(--gold) 60%, #ff9f1c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 var(--ink)); }
+.tt-cap-round b { font-size: 34px; }
+.tt-cap-win b { font-size: 36px; color: var(--gold); }
+
+.tt-big {
+  position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); opacity: 0;
+  font-family: Bungee, 'Arial Black', sans-serif; font-size: 150px; line-height: 1; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-shadow: 0 10px 0 var(--ink), 0 0 40px rgb(255 59 48 / .7);
+}
+.tt-big.is-on { opacity: 1; }
+.tt-big-ko { top: 30%; color: var(--gold); font-size: 112px; text-shadow: 0 10px 0 var(--ink), 0 0 50px rgb(255 59 48 / .9); }
+.tt-big-count { font-size: 180px; top: 34%; color: #fff; }
+.tt-big-win { top: 21%; font-size: 64px; color: var(--gold); -webkit-text-stroke: 6px var(--ink); text-shadow: 0 6px 0 var(--ink), 0 0 30px rgb(255 210 63 / .8); letter-spacing: .06em; }
+
+.tt-legend {
+  position: absolute; left: 22px; bottom: 22px; padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+  background: rgb(26 16 51 / .78); border: 2px solid rgb(255 255 255 / .18); color: rgb(255 255 255 / .8);
+}
+.tt-legend b:nth-of-type(1), .tt-legend b:nth-of-type(4) { color: #ff6b5a; }
+.tt-legend b:nth-of-type(2) { color: #6f9bff; }
+.tt-legend b:nth-of-type(3) { color: #ff6fb5; }
+.tt-badge {
+  position: absolute; right: 18px; bottom: 22px; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; background: rgb(0 0 0 / .45); color: rgb(255 255 255 / .75);
+}
+/* While the caption is showing, the small corner labels step aside for it. */
+.tt-legend, .tt-badge { transition: opacity .2s; }
+
+/* ---------- Controls (outside the TV picture; hidden with ?clean) ---------- */
+.tt-controls {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  padding: 6px; border-radius: 12px; background: rgb(10 5 26 / .82); border: 1px solid rgb(255 255 255 / .15); z-index: 5;
+  opacity: .25; transition: opacity .2s;
+}
+.tt-controls:hover, .tt-controls:focus-within { opacity: 1; }
+.tt-controls a, .tt-controls button { font: 700 13px Outfit, system-ui, sans-serif; color: #fff; background: #2a1466; border: 2px solid transparent; border-radius: 8px; padding: 6px 10px; text-decoration: none; cursor: pointer; }
+.tt-controls a[aria-current="true"] { border-color: var(--gold); }
+.tt-controls a:focus-visible, .tt-controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.is-clean .tt-controls { display: none; }
+.tt-note { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 640px; padding: 18px 22px; border-radius: 14px; background: rgb(0 0 0 / .7); text-align: center; font-size: 18px; display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-caption { transition: none; }
+}

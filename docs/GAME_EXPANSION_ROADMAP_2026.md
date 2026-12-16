@@ -15,6 +15,8 @@
 | 4 | [Slam Deck (wrestling stat cards)](BRIEF_SLAM_DECK_2026-12-13.md) | M–L | **vs Relic Riot:** no turns, action cards, health or storm; the 20 original wrestlers *are* the cards, bouts are simultaneous and cards change hands. **vs Quiz Race:** speed only grants first strike (choice of stat) in a bout. Full original roster with balanced stats and one special each. |
 | — | [Computer players](BRIEF_COMPUTER_PLAYERS_2026-12-13.md) | M (core + phase 1) | Not a game tile. Rule-based, server-side, no runtime AI or paid service; labelled, host-added, never earn Game Night stars. Phase 1: Classic, Knockout, Quiz Race, Board Race, Bank, Colour Circuit. Social, creative and deduction games are excluded by design. **Phase 1 approved and built 13 December 2026 on branch `claude/computer-players` only; not merged, deployed or playtested** ([build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md)). |
 
+**Turnbuckle Tussle: Main Event** (13–16 December 2026, brief and standalone look test only, not approved for build): [a proposed second format](BRIEF_TURNBUCKLE_MAIN_EVENT_2026-12-13.md) inside Turnbuckle Tussle, replacing the unbuilt Belt match. Each player keeps one wrestler, a bell question sets the attack order, everyone secretly picks a target and a Strike, Grapple or High-flyer, and the TV plays the round as 3D cards fighting in a ring ([look test](../prototypes/turnbuckle-main-event/README.md)). No new tile.
+
 The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md) still applies: physical test night, continuity and existing-game polish come before any new build. Each brief lists numbered decisions the owner must make before its build starts.
 
 ## Creator planning update — 1 December 2026

@@ -105,6 +105,32 @@ still not approved. "For now" is the owner's phrase: this can be revisited.
 Still open: whether unlocked moves get stronger or only add looks and choices, and how a first-time guest is
 kept on level terms.
 
+### Third message, same day: pick your wrestler, or spin a wheel of foil packs
+
+> "What if it was a giant wheel of packed cards, like a giant wheel of cards to select from, but they were all
+> covered up in like a film and like a foil... you can either do it where you can choose the wrestler you want
+> to wrestle as. So you just pick one of the basic wrestling cards, or you can do that as one mode. Or the
+> other mode you could do is where everybody picks a wrestler at random. They choose a card from a wheel, so
+> they spin the wheel like a carousel. They spin it, choose a card at random, and then there is a chance that
+> in that pack is an even better card, like a rarer card that's got like a certain design on it, like a more
+> detailed design, a sheeny foil surface to it, to make it an even better card to use. I think that could be
+> a cool mode."
+
+Reading:
+- Two ways to get a wrestler, chosen for the room: **Pick** (choose from the basic cards) or **Pack wheel**
+  (each player spins a carousel of sealed foil packs and opens one at random).
+- A pack has a chance of holding a **rarer card**: a more detailed design with a foil surface, which the
+  owner describes as "an even better card to use".
+
+To settle with the owner before building:
+- What "better" means: a bounded edge in play, or looks only. Whatever is chosen, it must not decide the
+  match by itself.
+- Whether a rare pulled from a pack joins the house collection.
+- Pack contents are decided by the server before the wheel spins and stay hidden until opened, like every
+  other secret in the project.
+- There is no stake and nothing is bought, so this is not gambling; keep it that way, and keep the Amazon
+  Appstore simulated-gambling answer in mind when it is built.
+
 ## 2. Relic Riot
 
 > "Maybe we could do the same with Relic Riot, where we get the images of the characters into a 3D image. We

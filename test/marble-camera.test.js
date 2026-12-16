@@ -70,3 +70,53 @@ test('the compact course shares metric distance, downhill relief, bank and a sin
     assert.ok(Number.isFinite(floorAt(p,-f.width/2)));
   }
 });
+
+// Quality pass (16 December 2026): the broadcast follows the race.
+import {broadcastOrder, followShot, packSize, plateName, shotLimits} from '../public/marble-preview/camera-fit.js';
+
+test('broadcast order: the leader, the latest finisher on the line, then the pack; a racing focus marble leads',()=>{
+  const field=[makeRow(4,0,1,51000),makeRow(2,1,1,51400),makeRow(7,2,.97),makeRow(1,3,.95),makeRow(9,4,.90)];
+  assert.deepEqual(ids(broadcastOrder(field)),[7,2,1,9]);
+  assert.deepEqual(ids(broadcastOrder(field,9)),[9,2,7,1]);
+  assert.deepEqual(ids(broadcastOrder(field,4)),[7,2,1,9],'a finished focus marble no longer leads the shot');
+  const done=field.map((row,i)=>({...row,progress:1,finish:[51000,51400,52000,50900,53000][i]}));
+  assert.deepEqual(ids(broadcastOrder(done)),[1,4,2,7,9],'everyone home: the line, winner first');
+  assert.deepEqual(broadcastOrder([]),[]);
+});
+
+test('pack size stops before the shot gets wider than the limit, and always keeps the first',()=>{
+  // Twelve marbles 2 m apart in a row: at 16:9 a half height of 5.5 m is 19.6 m across, so ten fit.
+  const line=Array.from({length:12},(_,i)=>({x:i*2,y:0,pad:.5}));
+  assert.equal(packSize(line,16/9,5.5),10);
+  assert.equal(packSize(line.slice(0,1),16/9,5.5),1);
+  assert.equal(packSize([{x:0,y:0,pad:.5},{x:0,y:40,pad:.5}],16/9,5.5),1);
+  assert.equal(packSize([],16/9,5.5),0);
+});
+
+test('followed shot keeps the required marble in the clear part of the picture while easing and cutting',()=>{
+  const aspect=16/9,{least,most}=shotLimits(aspect),reserve=.22;
+  assert.ok(least>=3 && most>least);
+  let previous=null;
+  // A leader racing along, sometimes leaping (a restored marble) or turning back on a hairpin.
+  const path=[...Array.from({length:60},(_,i)=>({x:i*.3,y:0})),...Array.from({length:30},(_,i)=>({x:18-i*.5,y:-6})),{x:-30,y:20},{x:-29,y:20.5}];
+  for(const [i,leader] of path.entries()){
+    const required=[{...leader,pad:.75},{x:leader.x,y:leader.y+1.05,pad:.5}];
+    const points=[...required,{x:leader.x-4,y:leader.y+(i%3),pad:.75}];
+    const shot=followShot(points,required,aspect,previous,i%7?1/30:.7,least,reserve);
+    for(const p of required){
+      assert.ok(p.x-p.pad>=shot.x-shot.halfX-1e-9 && p.x+p.pad<=shot.x+shot.halfX+1e-9,'inside left and right at '+i);
+      assert.ok(p.y+p.pad<=shot.y+shot.halfY+1e-9,'inside the top at '+i);
+      assert.ok(p.y-p.pad>=shot.y-shot.halfY+2*reserve*shot.halfY-1e-9,'above the caption band at '+i);
+    }
+    assert.ok(Math.abs(shot.halfX-shot.halfY*aspect)<1e-9);
+    previous=shot;
+  }
+});
+
+test('nameplates use a first name of at most ten letters',()=>{
+  assert.equal(plateName('Rio'),'Rio');
+  assert.equal(plateName('  Nora   Blake '),'Nora');
+  assert.equal(plateName('Christopher Montgomery'),'Christoph…');
+  assert.equal(plateName('W'.repeat(24)),'W'.repeat(9)+'…');
+  assert.equal(plateName(''),'');
+});

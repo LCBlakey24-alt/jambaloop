@@ -1,0 +1,89 @@
+# Owner direction: 16 December 2026
+
+The owner gave this direction in a Claude Code session after seeing the first Turnbuckle Tussle
+"Main Event" 3D look test (branch `claude/turnbuckle-main-event`, four screenshots).
+
+**Status of everything on this page: direction recorded, nothing built.** None of it is approved for
+release. New games and new formats still need the owner's say-so before they go live.
+
+Where the owner's words are quoted they are verbatim (it was a voice message, so the phrasing is spoken).
+Anything under "Reading" is Claude's interpretation and may be wrong; check with the owner before
+treating it as a rule.
+
+## 1. Wrestling (Turnbuckle Tussle Main Event)
+
+> "I really like the wrestling game. I think that's really cool. One honest note, I was expecting a bit more
+> realistic wrestlers and such, but I think it's a great first test. I think it works really well. But do you
+> think we could add maybe a bit more realistic wrestlers, possibly? I don't mind the mimicky ones, the jokey
+> ones, but I want to build out the library as well."
+
+> "With the wrestling game, I kind of had it in my head of it being a bit like Relic Riot kind of works, where
+> you kind of have your own attacks, possibly. But every wrestler has its own kind of special abilities, but
+> these abilities are down in certain moves. So it could be like a punch or a clothesline, you know, wrestling
+> terms. And then special moves like jumping off the top rope. And then if the card specifies a certain
+> wrestling move off the top rope, then the card will perform that move off the top rope. In 3D. Because I
+> think that would look really cool."
+
+> "Do you think we could build out the quality of the card? The quality of the wrestling card."
+
+Reading:
+- The cards stay as the performers in the ring. The owner likes that.
+- Each wrestler gets its own list of **named moves** in ordinary wrestling terms (punch, clothesline, and
+  so on), with special moves such as top-rope dives. This replaces the first test's abstract
+  Strike / Grapple / High-flyer choice as the thing a player picks.
+- The 3D animation must show **that** move. A top-rope move climbs the corner and dives.
+- Keep the comedy wrestlers and **add a more realistic set** to grow the roster.
+- Raise the visual quality of the card itself.
+- The owner was unsure in the same message whether this game is quiz-style ("we've done it quiz style,
+  haven't we? No, we haven't. That's the coin drop one."). The first brief used a quick question to set
+  the hitting order, which was the owner's own earlier suggestion. Version 2 of the brief proposes making
+  that question a host setting. This is open; ask the owner.
+
+Limits that still apply:
+- All wrestlers are original. No real wrestlers, likenesses, promotions, belts, catchphrases or branded
+  finisher names. Generic move terms only.
+- It must stay distinct from Relic Riot in rules even though the owner used it as a reference point.
+- New portraits need an image tool. On 16 December the Canva AI allowance was used up after 7 of the 20
+  comedy portraits, and the Canva licence wording had not been checked. Do not buy credits. Record source
+  and licence in `docs/BRANDING_ASSETS.md` before any portrait is used in the real game.
+
+## 2. Relic Riot
+
+> "Maybe we could do the same with Relic Riot, where we get the images of the characters into a 3D image. We
+> turn the characters into a 3D image and have them fight each other doing the moves. So if you go and attack
+> a certain player, on the screen your character will go and attack another character. So maybe we could
+> have some kind of animation or something like that there. That could look really cool."
+
+Reading:
+- On the TV, an attack in Relic Riot should be shown as the attacker's character going at the target's
+  character, in 3D.
+- Start the same way as the wrestling test: a short brief and a standalone look test, with no change to
+  Relic Riot's settled rules, before any game code.
+- True 3D character models cannot be made from the existing flat portraits with the tools available, and
+  would be heavy for a Fire TV Stick. The practical first step is the characters as standing cut-out
+  figures in a 3D arena that lunge, strike, recoil and fall. Say this plainly to the owner when showing
+  the test.
+
+## 3. Marble Race
+
+> "We also need to look at the marble race and improve the quality of the marble race."
+
+Reading: a quality pass on the existing watch-only gravity race (6 December direction still stands: no
+player controls, results authoritative and identical for every viewer, fair by grid slot). The owner did
+not say which part looks weak. Begin with an audit and screenshots, and show before and after.
+
+## 4. Phones
+
+> "We need to improve the look of the phone to make sure everything on the phone, all the images, all the
+> pictures, all the buttons and everything like that match the same quality as they do on the main screen."
+
+Reading: the phone screens should look as finished as the TV screens in every game: artwork, pictures,
+buttons. Keep the existing phone rules: one current action per screen, 320px wide phones, phone landscape,
+immediate controls, reduced motion, private data stays private.
+
+## Order
+
+The owner ended with "I'll let you carry on with what you're doing", so work already in flight continues
+(the combined new-games pull request #264, computer players for the four new games, and the first
+question-bank batch for issue #255). The four items above are queued after that, wrestling first because a
+test already exists.

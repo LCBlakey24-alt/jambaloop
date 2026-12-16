@@ -189,4 +189,78 @@ and 11 are left for the owner.
 
 ## 4. First batch: before and after
 
-Recorded in the next commit.
+Every pair below is the same race at the same moment: room seed 38, twelve racers on Switchback, frozen room
+snapshots fed to the old files (from `origin/main`) and to the new ones, in the same headless Chromium
+(SwiftShader WebGL). Left is before, right is after.
+
+| Pair | Moment | What changed |
+| --- | --- | --- |
+| ![](marble-race-quality-2026-12-16/b01-tv-12s.jpg) | TV 1280×720, 12 s | Camera follows the pack; plates readable; mini-map |
+| ![](marble-race-quality-2026-12-16/b02-tv-35s.jpg) | TV 1280×720, 35 s | Leader framed with room ahead, gold 1 beside the leader |
+| ![](marble-race-quality-2026-12-16/b03-tv-start.jpg) | TV, 1.5 s | Start call "And they’re off!", plates no longer piled |
+| ![](marble-race-quality-2026-12-16/b04-tv-winner-crossing.jpg) | TV, winner crossing | Winner close at the line, "Ollie wins!" call |
+| ![](marble-race-quality-2026-12-16/b05-tv-finish.jpg) | TV, all finished | Top-three podium over the finish |
+| ![](marble-race-quality-2026-12-16/b06-tv-1080p-35s.jpg) | TV 1920×1080, 35 s | Race picture 1169×708 instead of a small box |
+| ![](marble-race-quality-2026-12-16/b07-phone-390-racing.jpg) | Phone 390×844, own marble, 12 s | Driver view fills the phone (canvas 364×462, was 364×307) |
+| ![](marble-race-quality-2026-12-16/b08-phone-320-racing.jpg) | Phone 320×568, captain, 12 s | Driver view 294×227, was 294×105 |
+| ![](marble-race-quality-2026-12-16/b09-phone-spectator.jpg) | Phone spectator, 35 s | Follow shot and mini-map; the spectator layout itself is not enlarged yet (spare space below) |
+| ![](marble-race-quality-2026-12-16/b10-phone-picker.jpg) | Phone picker 320×568 | Glassy picker marbles |
+| ![](marble-race-quality-2026-12-16/b11-tv-reduced-motion.jpg) | TV, reduced motion, 35 s | Bigger flat map and markers (1.5× on the TV) |
+
+### What changed, by file
+
+- `public/marble-preview/camera-fit.js`: new pure helpers `shotLimits`, `broadcastOrder` (your marble, else the
+  leader, then the latest finisher), `packSize`, `followShot` (eased follow camera that keeps the subjects in the
+  clear area above a bottom reserve band) and `plateName`; `fitBroadcast` takes an optional floor.
+- `public/marble-preview/course.js`: TV camera follows the leading group instead of the whole course; text-sized
+  canvas nameplates (first names; "YOU" for your own marble), shown only for marbles in shot, without overlap,
+  finished marbles only in the top three or yours; a gold "1" beside the leader; `reserve` option;
+  `inspect().shot` for checks. Driver view plates keep three letters but are sized to fit.
+- `public/marble-preview/flat-course.js`: optional marker scale (`markerScale`, `setMarkerScale`).
+- `public/marble-preview/room.html`, `room-client.js`, `room.css`: mini-map in the TV picture, one-line race
+  calls (start, lead changes throttled to one every 2.5 s, winner, "N still rolling"), top-three podium on the
+  finished TV, TV racing/finish layout that gives the picture most of the screen, phone racing layout that fills
+  the phone, glassy picker marbles. Captions and podium are `aria-hidden`: the existing race order table and
+  status text stay the accessible source.
+- Checks: `test/marble-camera.test.js` (4 new tests), new `scripts/marble-broadcast-browser.mjs` (also in the
+  `marble-preview` workflow), new assertions in `scripts/marble-room-layout.mjs` (race picture at least 40% of a
+  1280-wide TV; caption, podium and mini-map inside the picture and clear of the table and buttons; three
+  podium places).
+
+The race itself is untouched: `heat.js`, the course geometry, seeds, field size and the server are not changed,
+and `scripts/marble-fairness.mjs` gives the same results (Switchback winner 51.1 s, last 70.3 s, no unfinished).
+Every viewer still renders from the same authoritative snapshot, and a reconnecting TV rebuilds the same shot
+from the snapshot (the camera has no state the server needs).
+
+### Render cost
+
+From `scripts/marble-course-budget-browser.mjs` (12 marbles; budget 150 calls, 240,000 triangles per view).
+
+| View | Before calls / triangles | After calls / triangles |
+| --- | --- | --- |
+| Switchback TV | 93 / 75,606 | 90 / 75,602 |
+| Whirlpool TV | 85 / 65,990 | 85 / 65,990 |
+| Cascade TV | 86 / 62,196 | 81–82 / 62,120–62,192 |
+| Driver views (all courses) | 32–47 / 56,926–67,470 | unchanged |
+
+Textures: one extra small canvas texture (the gold "1"); plates are now sized to their text instead of a fixed
+canvas. The mini-map is SVG, not WebGL. Course assets unchanged at 107,482 bytes. The TV canvas at 1280×720 grows
+from 753×357 to 902×420 CSS pixels; the drawing buffer is still capped at 620,000 pixels, so a Fire TV fills up to
+about half as many pixels again as before, inside the same cap.
+
+### Known trade-offs
+
+- The narrower race order column on a 1280-wide TV shortens very long names with an ellipsis (the full name
+  is still on the plate and the podium).
+- The podium covers the 3D finish once everyone is home; the finish order table stays beside it.
+- Captions are TV and watcher only: a phone that is still racing keeps its own view clear.
+
+### Not done in this batch
+
+Problem 9 (driver view under the helix, finish signs), any sound, and the two changes-the-race proposals
+(problems 10 and 11), which need the owner's decision.
+
+### Not verified
+
+Only headless Chromium with SwiftShader was used. Frame rate and fill cost on a real Fire TV Stick, and the
+phone layouts on real phones (notches, browser bars, iOS Safari), were not checked.

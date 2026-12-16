@@ -1,10 +1,14 @@
-// Computer players (bots), phases 1 and 2. Owner approval 13 December 2026; the brief is
+// Computer players (bots), phases 1, 2 and 3. Owner approval 13 December 2026; the brief is
 // docs/BRIEF_COMPUTER_PLAYERS_2026-12-13.md and the build record docs/COMPUTER_PLAYERS_BUILD_2026-12-13.md.
 //
 // Rule-based and deterministic for a given seed: no runtime AI, no network, no paid service. This file holds
 // the decisions only. It never touches the room's private state itself: computer-room.js hands each function
 // the same projection a phone in that seat receives (Bank's publicView, Colour Circuit's own-hand view, a race
 // racer's own question), plus, for a quiz answer, the answer key read at the moment the bot answers.
+
+import { ROSTER, STATS } from './public/slam-deck-roster.js';
+import { AIM_SPREAD } from './public/strike-meters.js';
+import { aimSpreadFor, stormRack } from './public/strike-modes.js';
 
 /** Bot keys carry this prefix. Real keys are hex tokens, and the HTTP layer refuses any key with this prefix. */
 export const COMPUTER_KEY_PREFIX = 'computer:';
@@ -18,11 +22,14 @@ export const COMPUTER_LIMIT = 7;
 export const COMPUTER_LEVELS = Object.freeze(['easy', 'medium', 'hard']);
 export const computerLevelName = level => ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[level] ?? 'Medium';
 /**
- * Games with computer players: phase 1 (the first six) and phase 2 (Spin the Wheel, Dice Rally, So Close, Way Off,
- * More or Less, Brain Ladder, Grid Gambit). Every other game hides the control and seats the bots on the bench.
+ * Games with computer players: phase 1 (the first six), phase 2 (Spin the Wheel, Dice Rally, So Close, Way Off,
+ * More or Less, Brain Ladder, Grid Gambit) and phase 3 (the four games added on 13 December 2026). Every other game
+ * hides the control and seats the bots on the bench.
  */
 export const computerModes = Object.freeze(['classic', 'knockout', 'quizrace', 'board', 'bank', 'colourcircuit',
-  'wheel', 'dice', 'soclose', 'wayoff', 'moreless', 'brain', 'gridgambit']);
+  'wheel', 'dice', 'soclose', 'wayoff', 'moreless', 'brain', 'gridgambit',
+  // Phase 3 (16 December 2026): Pinfall Party, The Night Broker, Tumble Tray, Turnbuckle Tussle.
+  'strike', 'offer', 'edge', 'slamdeck']);
 export const supportsComputers = mode => computerModes.includes(mode);
 /** Fixed, original robot names. Never a real person's name. */
 export const COMPUTER_NAMES = Object.freeze(['Bolt', 'Widget', 'Sprocket', 'Pixel', 'Gizmo', 'Rivet', 'Dynamo', 'Cog', 'Servo', 'Byte']);
@@ -83,6 +90,12 @@ function logNormal([lo, hi], random) {
   return Math.min(hi * 1.35, Math.max(lo * 0.75, median * Math.exp(sigma * normal(random))));
 }
 const pick = (list, random) => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
+// One index from a list of weights.
+function weighted(weights, random) {
+  let roll = random() * weights.reduce((sum, weight) => sum + weight, 0);
+  for (let at = 0; at < weights.length; at++) { roll -= weights[at]; if (roll <= 0) return at; }
+  return weights.length - 1;
+}
 
 // ---- Timing ----
 const words = text => String(text ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -335,4 +348,197 @@ export function computerName(taken) {
     if (name) return name + ' ' + number;
   }
   return undefined;
+}
+
+// ---- Phase 3 (16 December 2026): the four new games ----
+// Each function takes only the projection a phone in the bot's seat receives (publicStrike, publicOffer, the Tumble
+// Tray party view, publicSlam) and the room's seeded random source. computer-room.js rebuilds that projection at the
+// moment the bot acts. Answer keys are read only for the bell and tray questions, at the bot's own answer time, as
+// for every quiz bot.
+
+// Pinfall Party. A bot lines up a good target (the pocket for a full rack, the middle of what is left otherwise),
+// works out the aim that line needs from its own start spot, and stops the power bar on the perfect zone's centre,
+// then adds seeded noise by level. Aim noise is in metres at the pins; power noise is on the 0–1 bar.
+const bowlNoise = { easy: { aim: 0.3, power: 0.26 }, medium: { aim: 0.19, power: 0.16 }, hard: { aim: 0.1, power: 0.09 } };
+const POCKET = 0.11; // metres either side of the head pin, where a full rack falls best (strike-sim.js)
+const clampUnit = (value, low, high) => Math.min(high, Math.max(low, value));
+const round3 = value => Math.round(value * 1000) / 1000;
+
+/** The x (metres) a bot aims at, from the pins it can see. */
+export function bowlTarget(pins, { fullRack = false, spot = 0, random } = {}) {
+  if (!pins?.length) return 0;
+  if (fullRack || pins.length === 10) return spot < 0 ? -POCKET : spot > 0 ? POCKET : random() < 0.5 ? -POCKET : POCKET;
+  // The middle of the nearest rows still standing: it carries the most pins.
+  const front = Math.min(...pins.map(pin => pin.y));
+  const near = pins.filter(pin => pin.y <= front + 0.6);
+  return near.reduce((sum, pin) => sum + pin.x, 0) / near.length;
+}
+
+/**
+ * The ball a bot's phone is showing it, from its own publicStrike view: start spot, perfect-zone centre, the pins in
+ * front of it and how far the aim arrow reaches on this lane, plus the throwId its phone would send. Undefined when
+ * it is not this bot's ball.
+ */
+export function bowlView(view, playerId) {
+  if (!view || view.phase !== 'aim') return undefined;
+  if (view.volley) {
+    const volley = view.volley;
+    if (!volley.throwId || volley.locked) return undefined;
+    const spread = aimSpreadFor(view.lane);
+    // Pin Storm: about the middle of the giant rack, leaning a little to its own side so the balls spread out.
+    // Last Pin Standing: straight at the one pin.
+    const target = view.mode === 'lastpin' && volley.pins?.length ? volley.pins[0].x : volley.spot * 0.3;
+    return { throwId: volley.throwId, spot: volley.spot, zoneCentre: volley.zoneCentre, spread, target,
+      pins: view.mode === 'lastpin' ? volley.pins : stormRack() };
+  }
+  const active = view.active;
+  if (!active || active.id !== playerId || !active.throwId) return undefined;
+  if (view.mode === 'finalpin') return { throwId: active.throwId, spot: active.spot, zoneCentre: active.zoneCentre, spread: aimSpreadFor(view.lane), pins: view.pins };
+  return { throwId: active.throwId, spot: active.spot, zoneCentre: active.zoneCentre, spread: AIM_SPREAD, pins: active.pins, fullRack: active.fullRack };
+}
+
+/**
+ * Pinfall Party: one ball's {aim, power, style} from the bot's own view. `shot` is what its phone shows for this
+ * ball: {spot, zoneCentre, pins, spread, distance, fullRack}. The values go through the same validation and the
+ * same seeded simulation as a phone's; a bot never sees the match seed or anyone else's throw.
+ */
+export function bowlShot(level, shot, random) {
+  const noise = bowlNoise[level] ?? bowlNoise.medium;
+  const spread = shot.spread ?? 0.5;
+  const target = shot.target ?? bowlTarget(shot.pins, { fullRack: shot.fullRack, spot: shot.spot, random });
+  const aimed = target + noise.aim * normal(random);
+  const aim = round3(clampUnit((aimed - shot.spot) / spread, -1, 1));
+  const power = round3(clampUnit(shot.zoneCentre + noise.power * normal(random), 0, 1));
+  return { aim, power, style: 'standard' };
+}
+
+// The Night Broker. Values on the departure board that are still in play (the board a phone shows: every ladder
+// value not yet gone), so every bot weighs the same public information as a person.
+const boardLeft = view => (view.turn?.board ?? []).filter(entry => !entry.gone).map(entry => entry.value);
+const bandMeans = values => Object.fromEntries(['low', 'middle', 'high'].map(band => {
+  const inBand = values.filter(value => (value <= 75 ? 'low' : value < 1000 ? 'middle' : 'high') === band);
+  return [band, inBand.length ? inBand.reduce((sum, value) => sum + value, 0) / inBand.length : undefined];
+}));
+/**
+ * What the bot thinks its own locker is worth. Easy and Medium: the plain average of the values still in play.
+ * Hard: a cautious "certainty value" (between the average and the geometric mean, as a person who dislikes risk),
+ * nudged by this turn's public claims on lockers still closed, each weighted by that tipster's public honesty record.
+ */
+export function brokerWorth(level, view) {
+  const left = boardLeft(view);
+  if (!left.length) return 0;
+  const mean = left.reduce((sum, value) => sum + value, 0) / left.length;
+  if (level !== 'hard') return mean;
+  const geometric = Math.exp(left.reduce((sum, value) => sum + Math.log(Math.max(1, value)), 0) / left.length);
+  let worth = (mean + geometric) / 2;
+  // A trusted "High" on another locker makes ours less likely to be high, and a trusted "Low" more likely.
+  const means = bandMeans(left);
+  const players = new Map((view.players ?? []).map(player => [player.id, player]));
+  const closed = new Set((view.turn.lockers ?? []).filter(locker => !locker.opened && !locker.own).map(locker => locker.number));
+  for (const claim of view.turn.claims ?? []) {
+    if (!claim.band || !closed.has(claim.locker) || claim.verdict || !means[claim.band]) continue;
+    const record = players.get(claim.playerId)?.honesty ?? { checked: 0, honest: 0 };
+    const trust = (record.honest + 1) / (record.checked + 2) - 0.5; // −0.5 … +0.5, 0 with no record
+    worth -= trust * (means[claim.band] - mean) / Math.max(1, left.length - 1);
+  }
+  return Math.max(Math.min(...left), worth);
+}
+
+/**
+ * The Night Broker: the bot's next command from its own view (publicOffer for its seat), or undefined. Only what a
+ * phone in that seat knows: opened values, offers, public claims and honesty records, and, as a tipster, its own
+ * told locker and lean. Never another locker's value, another tipster's lean or the Broker's seed.
+ */
+export function brokerMove(level, view, random) {
+  const actions = new Set(view.availableActions ?? []);
+  const turn = view.turn;
+  if (actions.has('claim')) {
+    const mine = view.mine ?? {};
+    if (!mine.band || mine.opened) return { type: 'claim', band: 'none' };
+    // Helpers tell the truth. Spoilers bluff: Easy always the opposite band, Medium usually, Hard mixes in truth.
+    const truthful = mine.lean === 'helper' || random() < ({ easy: 0, medium: 0.2, hard: 0.35 }[level] ?? 0.2);
+    if (truthful) return { type: 'claim', band: mine.band };
+    const opposite = { low: 'high', high: 'low', middle: random() < 0.5 ? 'low' : 'high' }[mine.band];
+    return { type: 'claim', band: level === 'easy' || random() < 0.7 ? opposite : pick(['low', 'middle', 'high'].filter(band => band !== mine.band), random) };
+  }
+  if (!turn) return undefined;
+  if (actions.has('pick')) return { type: 'pick', locker: pick(turn.lockers.filter(locker => !locker.opened), random).number - 1 };
+  // A bot contestant always asks the room once a round, before opening (the brief).
+  if (actions.has('ask')) return { type: 'ask' };
+  if (actions.has('open')) return { type: 'open', locker: pick(turn.lockers.filter(locker => !locker.opened && !locker.own), random).number - 1 };
+  const choice = actions.has('decide') ? 'decide' : actions.has('vote') ? 'vote' : undefined;
+  if (choice && turn.stage === 'offer') {
+    const offer = turn.offers.at(-1);
+    const worth = brokerWorth(level, view);
+    const offerNumber = turn.offers.length;
+    let take;
+    if (level === 'easy') take = offerNumber >= 3 && offer > 0.6 * worth ? random() < 0.75 : random() < 0.08;
+    else if (level === 'medium') take = offer >= 0.85 * worth || boardLeft(view).filter(value => value >= 1000).length <= 1 && offerNumber >= 2;
+    else take = offer >= worth * (0.97 - 0.04 * random());
+    return { type: choice, choice: take ? 'take' : 'play', stage: turn.stage, offerNumber };
+  }
+  if (choice && turn.stage === 'final') {
+    // Keep or swap: no locker value is known, so a coin, except that Hard follows a trusted public claim on the other locker.
+    let swap = random() < 0.5;
+    if (level === 'hard') {
+      const other = turn.lockers.find(locker => !locker.opened && !locker.own)?.number;
+      const claim = (turn.claims ?? []).filter(entry => entry.locker === other && entry.band && !entry.verdict).at(-1);
+      if (claim?.band === 'high') swap = true;
+      if (claim?.band === 'low') swap = false;
+    }
+    return { type: choice, choice: swap ? 'swap' : 'keep', stage: turn.stage, offerNumber: turn.offers.length };
+  }
+  if (actions.has('spot')) {
+    // Name the tipster with the most claims already shown to be bluffs this turn; with none, no guess.
+    const bluffs = new Map();
+    for (const claim of turn.claims ?? []) if (claim.verdict === 'bluff') bluffs.set(claim.playerId, (bluffs.get(claim.playerId) ?? 0) + 1);
+    const top = [...bluffs].sort((a, b) => b[1] - a[1])[0];
+    return { type: 'spot', target: top && (level !== 'easy' || random() < 0.6) ? top[0] : 'none' };
+  }
+  return undefined;
+}
+
+// Tumble Tray. The chute choice uses only the rounded tray picture every phone receives ([lighthouse, tier, x, y]
+// per counter), never the exact tray, the seed or a landing offset.
+const CHUTE_XS = Object.freeze({ 1: 20, 2: 40, 3: 60, 4: 80 });
+const TRAY_FRONT_ZONE = 14; // counters on the bed this close to the front edge are "on the brink"
+/** How good each chute looks from the picture: counters on the brink in front of it, the Lighthouse token counting five. */
+export function chuteScores(picture, front) {
+  return Object.fromEntries(Object.entries(CHUTE_XS).map(([id, x]) => [id, (picture ?? []).reduce((sum, [lighthouse, tier, cx, cy]) =>
+    sum + (tier === 1 && cx >= x - 10 && cx <= x + 10 && cy > front - TRAY_FRONT_ZONE ? (lighthouse ? 5 : 1) : 0), 0)]));
+}
+/** Tumble Tray: which chute. Easy any chute; Medium leans to the best-looking one; Hard takes it, with a little noise. */
+export function trayChute(level, picture, front, random) {
+  const ids = Object.keys(CHUTE_XS).map(Number);
+  if (level === 'easy') return pick(ids, random);
+  const scores = chuteScores(picture, front);
+  const sharp = level === 'hard' ? 3 : 1;
+  return ids[weighted(ids.map(id => Math.exp(sharp * scores[id] / 2) + (level === 'hard' ? 0.05 : 0.4)), random)];
+}
+
+// Turnbuckle Tussle. A stat's value against the whole public roster (0 = the lowest anyone has, 1 = the highest).
+const statRank = (stat, value) => {
+  const values = ROSTER.map(item => item.stats[stat]);
+  return values.filter(other => other < value).length / Math.max(1, values.length - 1);
+};
+/**
+ * Turnbuckle Tussle: the stat to call from the bot's own card (its phone's `me.card`, a public card face), with a
+ * seeded bias towards its best stat. Easy weighs stats by value (often not the best); Medium takes its highest stat
+ * three times in four; Hard the stat where its card ranks highest against the roster.
+ */
+export function slamStat(level, stats, random) {
+  const values = STATS.map(stat => stats[stat]);
+  if (level === 'easy') return STATS[weighted(values.map(value => value ** 2), random)];
+  if (level === 'medium') {
+    const order = STATS.map((stat, at) => ({ stat, value: values[at] })).sort((a, b) => b.value - a.value);
+    return random() < 0.75 ? order[0].stat : order[1].stat;
+  }
+  return STATS.map(stat => ({ stat, rank: statRank(stat, stats[stat]) + stats[stat] / 1000 })).sort((a, b) => b.rank - a.rank)[0].stat;
+}
+/** Use a Signature special when eligible: Easy rarely; Medium when its stat for this bout is weak; Hard when it is not already strong. */
+export function slamSignature(level, stats, stat, random) {
+  const rank = stats && stat ? statRank(stat, stats[stat]) : 0.5;
+  if (level === 'easy') return random() < 0.25;
+  if (level === 'medium') return rank < 0.5 || random() < 0.2;
+  return rank < 0.8;
 }

@@ -48,7 +48,7 @@ Turnbuckle Tussle (`slamdeck`) is an original wrestling stat-card trivia game fo
 10. Art: first-pass code-drawn SVG (below).
 11. Name: renamed Turnbuckle Tussle on 13 December 2026 (formerly "Slam Deck").
 
-Further interpretation choices: Jam Tomorrow gains its charge on a loss (net +1 after spending); a stand-off counts as a loss for result effects; a reversal also inverts bonuses and penalties for the comparison; Curious Cat peeks during the choose step (only the chooser's phone sees the rival card), spends its charge at the reveal and cannot be cancelled by Shh! because it has already happened; the TV host's Next skips the rest of a reveal; quick-start difficulty is mixed; no bots and no pause control.
+Further interpretation choices: Jam Tomorrow gains its charge on a loss (net +1 after spending); a stand-off counts as a loss for result effects; a reversal also inverts bonuses and penalties for the comparison; Curious Cat peeks during the choose step (only the chooser's phone sees the rival card), spends its charge at the reveal and cannot be cancelled by Shh! because it has already happened; the TV host's Next skips the rest of a reveal; quick-start difficulty is mixed; no bots and no pause control. *(16 December 2026: computer players are built on the branch `claude/computer-players-3`; see [the computer players build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md#phase-3-16-december-2026-branch-claudecomputer-players-3).)*
 
 ## Privacy and authority
 

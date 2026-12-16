@@ -1,7 +1,7 @@
 // The Night Broker: a left-luggage hall of sealed lockers. Everything here is drawn from the server's per-viewer
 // whitelist (offer-room.js publicOffer). An unopened value only appears once the server's reveal stage
 // shows it, and a tipster's secret locker and lean only ever reach that tipster's own phone.
-import {face} from './player-face.js';
+import {computerLevel, computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 
 const pts = value => `${Number(value).toLocaleString('en-GB')} pts`;
@@ -168,7 +168,7 @@ function standingsView(offer, escape, viewerId) {
   const total = offer.ranking !== 'best';
   return `<table class="offer-standings"><caption class="offer-eyebrow">${total ? 'FINAL TOTALS · RESULT + TIPS' : 'FINAL PLACES · BEST RESULT'}</caption>
     <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Result</th><th scope="col">Tips</th>${total ? '<th scope="col">Total</th>' : ''}</tr></thead>
-    <tbody>${offer.standings.map(row => `<tr${row.id === viewerId ? ' data-offer-me' : ''}${row.rank === 1 ? ' data-offer-winner' : ''}><td>${row.rank}</td><th scope="row">${face({id:row.id, name:row.name})}${escape(row.name)}</th>
+    <tbody>${offer.standings.map(row => `<tr${row.id === viewerId ? ' data-offer-me' : ''}${row.rank === 1 ? ' data-offer-winner' : ''}><td>${row.rank}</td><th scope="row">${face({id:row.id, name:row.name})}${escape(row.name)}${computerTag({id:row.id})}</th>
       <td>${Number(row.result + (total ? row.spotBonus : 0)).toLocaleString('en-GB')}</td><td>${Number(row.earned).toLocaleString('en-GB')}</td>${total ? `<td><b>${Number(row.total).toLocaleString('en-GB')}</b></td>` : ''}</tr>`).join('')}</tbody></table>`;
 }
 
@@ -215,7 +215,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
       <div class="offer-hall-main">
         <div class="offer-turnline">${turn.contestant.kind === 'team' ? `<i class="offer-team-dot" style="--offer-team:${escape(turn.contestant.color ?? '#7fd8cf')}"></i>` : face({id:turn.contestant.id, name:turn.contestant.name})}
           <p class="offer-eyebrow">${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))} · TURN ${offer.turnNumber}${turn.stage === 'open' || turn.stage === 'ask' ? ` · ROUND ${turn.round + 1} OF ${turn.rounds}` : ''}</p>
-          ${!done && !['reveal', 'offer'].includes(turn.stage) && !offer.contestantAway ? '<span class="offer-phone-cue">On their phone</span>' : ''}</div>
+          ${turn.contestant.kind === 'team' ? '' : computerTag({id:turn.contestant.id})}${!done && !['reveal', 'offer'].includes(turn.stage) && !offer.contestantAway ? `<span class="offer-phone-cue">${turn.contestant.kind !== 'team' && computerLevel({id:turn.contestant.id}) ? 'Computer player' : 'On their phone'}</span>` : ''}</div>
         <div class="offer-headline"${done ? ' data-offer-result role="status"' : ''}><h1>${escape(copy.title)}</h1><p>${escape(done ? copy.how : copy.detail)}</p></div>
         ${lockerGrid(turn, escape)}
         ${awayPanel(offer, host, escape)}${nextButton(offer, canControl)}

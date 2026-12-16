@@ -8,7 +8,7 @@
 // Stage 2 adds the wide-lane modes (Pin Storm, Last Pin Standing, Final Pin) and Teams. They share the phone's
 // meters and Stop button; the TV draws a top-down wide lane (and the 3D alley when motion and WebGL allow) and a
 // board for the mode: live pin counts, round wins, or the pins left and the strike-out marks.
-import {face} from './player-face.js';
+import {computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {BALL_RADIUS, frameAt, laneFor, LANE, PIN_RADIUS, simulate, TICKS_PER_SECOND} from './strike-sim.js';
 import {aimAt, aimTarget, pickAims, pickPower, powerAt, round3, spotName, strikeStyleIds, strikeStyles, zoneFor} from './strike-meters.js';
@@ -658,7 +658,7 @@ function results(strike, state, {host, canControl, icons}) {
     <p class="strike-eyebrow">${safe(eyebrow)}</p>
     <h1>${safe(headline)}</h1>
     ${winners.length ? `<p class="strike-final-score">${winners.map(row => safe(row.name)).join(' & ')} · ${safe(unitFor(strike, winners[0].total))}</p>` : ''}
-    <ol class="strike-standings">${rows.map(row => `<li${row.id === state.player?.id || (teams && row.id === mine?.side) ? ' class="you"' : ''}><span class="place">${row.rank}</span>${teams ? `<span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>` : face(row)}<span class="name">${safe(row.name)}${row.members ? `<small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}</ol>
+    <ol class="strike-standings">${rows.map(row => `<li${row.id === state.player?.id || (teams && row.id === mine?.side) ? ' class="you"' : ''}><span class="place">${row.rank}</span>${teams ? `<span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>` : face(row)}<span class="name">${safe(row.name)}${teams ? '' : computerTag(row)}${row.members ? `<small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}</ol>
     ${host && strike.mode === 'classic' ? scorecard(strike, {compact: true}) : !host && mine ? `<p class="strike-own-total">${teams ? `${safe(mine.sideName)}: ` : 'You: '}${safe(unitFor(strike, mine.total))}.</p>` : ''}
     ${canControl ? `<div class="actions strike-replay">${replayButtons(state, icons)}</div>` : '<p class="strike-wait-note">Stay here for the next game.</p>'}
   </div>`;
@@ -805,12 +805,12 @@ function wideTv(strike, state, {serverNow}) {
   const call = rolling ? wideCall(strike) : null;
   const shown = rolling && callShown(strike, serverNow, reducedMotion());
   const v = strike.volley;
-  const lockins = v ? `<div class="strike-lockins" role="status">${windowBar(v, serverNow)}<ul>${v.bowlers.map(row => `<li class="${row.locked ? 'locked' : ''}${row.here ? '' : ' away'}"><span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>${safe(row.name)} <b>${row.locked ? '✓ locked in' : row.here ? 'aiming…' : 'away'}</b></li>`).join('')}</ul>
+  const lockins = v ? `<div class="strike-lockins" role="status">${windowBar(v, serverNow)}<ul>${v.bowlers.map(row => `<li class="${row.locked ? 'locked' : ''}${row.here ? '' : ' away'}"><span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>${safe(row.name)}${computerTag(row)} <b>${row.locked ? '✓ locked in' : row.here ? 'aiming…' : 'away'}</b></li>`).join('')}</ul>
     ${strike.canRollNow ? '<button type="button" class="button outline small" data-action="strike-rollnow">Roll now</button>' : ''}</div>` : '';
   const idle = strike.mode === 'finalpin' && strike.idle && strike.activeConnected !== false && strike.active ? `<p class="strike-nudge" role="status">${safe(strike.active.name)}, it’s your ball. Tap Stop on your phone.</p>` : '';
   return `<section class="strike-stage strike-tv strike-wide" data-strike-game="${safe(strike.gameId)}" data-strike-mode="${safe(strike.mode)}" data-strike-phase="${safe(strike.phase)}" data-strike-revision="${strike.revision}">
     <header class="strike-hud">
-      <div class="strike-now">${who ? face(who) : ''}<div><p class="strike-eyebrow">${safe(eyebrow)}</p><h1>${safe(title)}</h1></div></div>
+      <div class="strike-now">${who ? face(who) : ''}<div><p class="strike-eyebrow">${safe(eyebrow)}</p><h1>${safe(title)}</h1>${who ? computerTag(who) : ''}</div></div>
       <div class="strike-callout" data-strike-call ${shown ? '' : 'hidden'} role="status">${call ? `<strong class="${call.cls}">${safe(call.big)}</strong><span>${safe(call.small)}</span>` : ''}</div>
     </header>
     <div class="strike-wide-body">
@@ -913,7 +913,7 @@ export function strikeView(state, ctx) {
     return `<section class="strike-stage strike-tv" data-strike-game="${safe(strike.gameId)}" data-strike-mode="classic" data-strike-phase="${safe(strike.phase)}" data-strike-revision="${strike.revision}">
       <header class="strike-hud">
         <div class="strike-now">${bowler ? face(bowler) : ''}<div><p class="strike-eyebrow">FRAME ${bowler?.frame ?? strike.round} OF ${strike.frames} · BALL ${bowler?.ball ?? 1}</p>
-          <h1>${bowler ? safe(bowler.name + teamName) : 'Bowling'}</h1></div></div>
+          <h1>${bowler ? safe(bowler.name + teamName) : 'Bowling'}</h1>${bowler ? computerTag(bowler) : ''}</div></div>
         <div class="strike-callout" data-strike-call ${shownCall ? '' : 'hidden'} role="status">${rolling ? `<strong class="call-${safe(last.call)}">${safe(call)}</strong><span>${safe(pinSummary(last))}${last.launch.perfect ? ' · Perfect power' : ` · ${safe(last.word)}`}</span>` : ''}</div>
         <div class="strike-hud-side">${!rolling && last ? `<p class="strike-lastball" data-strike-last><span>LAST BALL</span> ${safe(last.name)}: ${safe(pinSummary(last))}</p>` : ''}
         ${strike.upNext?.length ? `<p class="strike-upnext"><span>UP NEXT</span> ${strike.upNext.map(row => safe(row.name)).join(' · ')}</p>` : ''}</div>

@@ -4,6 +4,7 @@
 // room clock (#timer, ticked by app.js); in Teams the TV shows team tallies and each phone shows its team.
 import {questionLevelBadge} from './question-level.js';
 import {avatarView} from './party-views.js';
+import {computerLevel, computerTag} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {traySvg} from './over-the-edge/flat.js';
 import {createEdgeStage} from './over-the-edge/stage.js';
@@ -27,7 +28,7 @@ function earnLine(party, counters) {
 }
 
 function chip(seat, escape, extra = '') {
-  return `<span class="edge-chip" style="--seat:${seat.colour}">${avatarView(seat, escape)}<b>${escape(seat.name)}</b>${extra}</span>`;
+  return `<span class="edge-chip" style="--seat:${seat.colour}">${avatarView(seat, escape)}<b>${escape(seat.name)}</b>${computerTag(seat)}${extra}</span>`;
 }
 
 function teamBoard(party, escape, {compact = false} = {}) {
@@ -99,7 +100,7 @@ function tvView(state, party, {canControl, escape, icons}) {
       <div class="edge-drops-row"><div class="edge-order-row">${orderStrip(party, escape)}</div>${banner}</div></header>`;
     if (phase === 'drop') {
       const team = party.dropper.teamName ? `<small class="edge-banner-team">for Team ${escape(party.dropper.teamName)}</small>` : '';
-      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span>${team}<strong>${party.dropper.connected ? 'choose a chute on your phone' : 'their phone has gone quiet'}</strong><small>${plural(party.dropper.pending, 'counter')} to drop</small>${dropClock(party)}</div>`;
+      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span>${team}<strong>${computerLevel(party.dropper) ? 'the computer player is choosing a chute' : party.dropper.connected ? 'choose a chute on your phone' : 'their phone has gone quiet'}</strong><small>${plural(party.dropper.pending, 'counter')} to drop</small>${dropClock(party)}</div>`;
       if (party.canLater) actions = `<button type="button" class="button outline" data-action="edge-later">${party.laterTo ? `Pass the drop to ${escape(party.laterTo)}` : party.laterKeeps ? 'Keep their counters for next round' : 'Let them drop later'}</button>`;
     } else {
       const chute = party.chutes.find(entry => entry.id === party.replay.chute);

@@ -50,6 +50,7 @@ on:
       - 'public/relic-*.js'
       - 'public/relic-riot.css'
       - 'scripts/relic-guide-browser.mjs'
+      - 'scripts/relic-riot-fights-browser.mjs'
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
@@ -313,7 +314,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation stuck-rooms computer-players
+            suites: card-table bank bank-presentation stuck-rooms computer-players relic-riot-fights
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

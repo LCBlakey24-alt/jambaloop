@@ -37,11 +37,17 @@ for (const mode of ['relicriot','colourcircuit']) {
     for(const card of own.cardTable.hand)assert.ok(phone.includes(`data-card-id="${escape(card.id)}"`));
     // Even if mistakenly handed an owner projection, the TV renderer must not
     // expose that hand in hidden DOM or show play controls.
-    const tv=cardTableView(own,{...options,host:true});
+    // Relic Riot's seat-card layout is the host's "Fights on the TV: Off" choice since 16 December 2026; the fights
+    // layout (the default) is checked here for the same privacy and in test/relic-riot-fights.test.js.
+    const tv=cardTableView(mode==='relicriot'?{...own,relicFights:false}:own,{...options,host:true});
     const seatClass=mode==='relicriot'?'rr-seat':'ct-seat';
     assert.equal((tv.match(new RegExp(`class="${seatClass}(?: |")`,'g'))||[]).length,4);
-    assert.doesNotMatch(tv,/data-card-id=|data-action="table-(?:select|play|draw|keep|target|colour)"|Your private cards/);
-    for(const card of own.cardTable.hand)assert.ok(!tv.includes(card.id),'unplayed card IDs stay off the TV');
+    const screens=mode==='relicriot'?[tv,cardTableView(own,{...options,host:true})]:[tv];
+    if(mode==='relicriot')assert.equal((screens[1].match(/class="rr-fight-static-plate[^"]*" data-seat-id=/g)||[]).length,4);
+    for(const html of screens){
+      assert.doesNotMatch(html,/data-card-id=|data-action="table-(?:select|play|draw|keep|target|colour)"|Your private cards/);
+      for(const card of own.cardTable.hand)assert.ok(!html.includes(card.id),'unplayed card IDs stay off the TV');
+    }
   });
 
   test(`${mode} lets a waiting player inspect a hand without enabling a play`,()=>{
@@ -125,7 +131,8 @@ test('finished cards show authoritative shared results without any playable hand
 });
 
 test('the last Relic card stays visible after a storm or a passed extra play',()=>{
-  const state=make('relicriot','active');
+  // The seat-card layout (fights off). The fights layout shows the storm card itself after a storm.
+  const state={...make('relicriot','active'),relicFights:false};
   const card={id:'last-strike',label:'Moonlight Strike',description:'A played attack.',attack:3};
   const played={type:'played',card,message:'Ada played Moonlight Strike.'};
   state.cardTable.log=[played];
@@ -169,7 +176,8 @@ test('hydration, stale revisions and reduced motion never replay card movement',
 });
 
 test('Moonmoss shows settled block, opening protection and health loss on the affected seat and phone',()=>{
-  const state=make('relicriot','active');
+  // The seat-card layout (fights off); with fights on, the arena shows the same badges (test/relic-riot-fights.test.js).
+  const state={...make('relicriot','active'),relicFights:false};
   const target=state.player.id, other=state.cardTable.players.find(p=>p.id!==target);
   const played={id:'turn-effect',type:'played',playerId:other.id,card:{id:'published-card',key:'rattle',label:'Relic Rattle',icons:{hit:3}},
     effects:[{playerId:target,hit:3,damage:1,blocked:1,openingPrevented:1}],message:'A card was played.'};
@@ -281,7 +289,8 @@ test('Moonmoss art: twelve portraits share the print style and available card il
   const {paintedHeroes, castingHeroes, movePrint} = await import('../public/relic-riot-view.js');
   assert.deepEqual([...paintedHeroes].sort(), relic.CHARACTERS.map(hero => hero.id).sort());
   assert.deepEqual([...castingHeroes].sort(), ['brass', 'cloud', 'lantern', 'spore']);
-  const state = make('relicriot', 'active');
+  // The seat-card layout (fights off) carries the portraits; the fights arena draws the same art on its figures.
+  const state = {...make('relicriot', 'active'), relicFights:false};
   const table = state.cardTable;
   const [first, second] = table.players;
   first.hero = {...first.hero, id:'lantern', name:'Luma Reed'};

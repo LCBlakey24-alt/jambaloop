@@ -246,3 +246,9 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
   .game.player-only[data-mode="brain"] .brain-status {grid-column:1/-1}
   .game.player-only[data-mode="brain"] .brain-game {gap:5px;padding-block:6px}
 }
+/* Phone look (16 December 2026): on a 320x568 phone the two-column answer keys split a word mid-way ("Novembe/r").
+   The narrowest short phones set the answers a size smaller and only break a word that cannot fit at all. */
+@media (max-width:359px) and (max-height:680px) {
+  html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer {font-size:14px;gap:6px;overflow-wrap:break-word}
+  html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer * {overflow-wrap:break-word;word-break:normal;hyphens:auto}
+}

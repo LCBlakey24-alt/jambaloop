@@ -255,3 +255,11 @@
 @media (max-width:360px), (orientation:landscape) and (max-height:440px) {
   .bank-phone .bank-scores dt .bank-teller-mark {display:none;}
 }
+
+/* Phone look (owner direction, 16 December 2026): on a tall portrait phone
+   the held card was a 76px thumbnail beside the TV's full vault card. Give it
+   the room the screen has. */
+@media (orientation:portrait) and (min-height:700px) and (min-width:361px) {
+  .bank-phone .bank-phone-cardline { grid-template-columns:112px minmax(0,1fr); gap:16px; }
+  .bank-phone .bank-phone-cardline .bank-card img { width:112px; filter:drop-shadow(0 8px 10px #0005); }
+}

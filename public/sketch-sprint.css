@@ -95,3 +95,5 @@ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tool
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-tools .button{padding-inline:6px;font-size:11px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-actions{grid-column:1;grid-row:3}
 }
+/* Phone look (16 December 2026): the artist's round label stays readable sideways (11px floor). */
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:11px;letter-spacing:.04em}

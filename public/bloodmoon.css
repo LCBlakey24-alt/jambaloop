@@ -398,3 +398,7 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   .game.host-screen[data-mode="bloodmoon"] .blood-village:not([data-size="large"][data-long-names]) .blood-green:not(:has(.blood-news, .blood-talk)) .blood-progress { white-space: nowrap; }
   .game.host-screen[data-mode="bloodmoon"] .blood-village:not([data-size="large"][data-long-names]) .blood-green:not(:has(.blood-news, .blood-talk)) .blood-progress strong { font-size: clamp(2rem, 6dvh, 4rem); }
 }
+/* Phone look (16 December 2026): "I'm ready" is the phone's one action on the deal screen, so it is a full-width,
+   thumb-sized button as on the other games' phones, not a small chip in the corner. Every role sees the same. */
+.game.player-only[data-mode="bloodmoon"] .actions:has(> [data-action="blood-ready"]) { display: grid; }
+.game.player-only[data-mode="bloodmoon"] [data-action="blood-ready"] { width: 100%; min-height: 56px; justify-content: center; font-size: 18px; }

@@ -218,8 +218,8 @@ Highest first. "Shared" causes affect many games at once; "per game" causes affe
 9. Grid Gambit: an empty arch band and small topic rows (not fixed).
 10. So Close: the ruler is small at 390×844 (not fixed).
 11. Board Race: the title wraps beside the timer at 320px (not fixed).
-12. Way Off (TV only, outside this audit): the live guesses are 22px at 1920×1080, under the 24px floor. This also
-    happens on main.
+12. Way Off and So Close (TV only, outside this audit): the live guesses are 22px at 1920×1080, under the 24px
+    floor. This also happens on main and depends on the guesses.
 
 ## First batch: before and after
 
@@ -247,6 +247,16 @@ Automated checks:
 - `scripts/phone-look-browser.mjs` checks the shared screens, including the landscape picker and the focused name
   field.
 - `scripts/marble-room-browser.mjs` takes `PHONE_SIZE`, so the shared-picker step can run sideways.
+
+## Checks run on the branch
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 1,848 tests, 1,848 pass |
+| `scripts/screen-phases-party-browser.mjs --no-motion` (all 21 games) | Pass: 230 screens, 0 problems. Main had 363, almost all on the tablet |
+| `scripts/screen-phases-browser.mjs` (9 question games) | Every phone and tablet screen passes. The only finding left is the TV live-guess text at 1920×1080 (gap 12), which also fails on main |
+| `scripts/phone-look-browser.mjs` | Pass at 320×568, 390×844 and 844×390 |
+| `scripts/marble-room-browser.mjs --flat` with `PHONE_SIZE` set to 320x568, 390x844 and 844x390 | All three pass. On main, 844x390 fails at the captain's picker |
 
 ## Not done in this batch
 

@@ -409,9 +409,10 @@ html.mobile-deck .game.player-only .so-close-own-guess b { color: var(--id-accen
 }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
   /* Hot Potato: the captain's Pause no longer takes a whole row above the game. It sits in the middle of the
-     phone's top bar, between the game's name and the timer. */
+     phone's top bar, between the game's name and the timer. Only the lone Pause moves: the practice round's
+     note and End button keep their own row. */
   html.mobile-deck body.playing .game.player-only[data-phase="party-potato"] { position: relative; }
-  html.mobile-deck body.playing .game.player-only[data-phase="party-potato"] > .round-pace {
+  html.mobile-deck body.playing .game.player-only[data-phase="party-potato"] > .round-pace:has(> [data-action="clock"]):not(:has(> :not([data-action="clock"]))) {
     position: absolute; z-index: 40; top: var(--potato-pause-top, 0px); left: 50%; transform: translateX(-50%); margin: 0; padding: 0;
   }
 }

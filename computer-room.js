@@ -15,10 +15,16 @@ import { publicParty } from './party-games.js';
 import { canPass, usesTwists } from './public/quiz-twists.js';
 import { publicRaceState } from './quiz-race.js';
 import { roomTask } from './room-clock.js';
+import { publicStrike, submitStrike } from './strike-room.js';
+import { publicOffer, submitOffer } from './offer-room.js';
+import { publicSlam, submitSlam } from './slam-room.js';
+import { TRAY } from './public/over-the-edge/pusher.js';
+import { ROSTER } from './public/slam-deck-roster.js';
 import {
-  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, brainAnswer,
-  brainQuestionLevel, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
-  computerModes, isComputer, isComputerKey, moreLessVote, randomSource, supportsComputers, symbolDelay, symbolTap, timeScale, turnDelay,
+  COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
+  brainQuestionLevel, brokerMove, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
+  computerModes, isComputer, isComputerKey, moreLessVote, randomSource, slamSignature, slamStat, supportsComputers, symbolDelay, symbolTap,
+  timeScale, trayChute, turnDelay,
 } from './computer-players.js';
 
 export const computerEntries = room => [...room.players].filter(([key]) => isComputerKey(key));
@@ -149,6 +155,57 @@ function wantFor(room, key, player, now) {
   if (room.mode === 'colourcircuit' && room.phase === 'card-table' && room.cardTable?.phase === 'playing' && room.cardTable.currentPlayerId === player.id) {
     return { kind: 'card', ref: `card:${room.game}:${room.cardTable.revision}`, due: () => now + turnDelay(level, random, scale()) };
   }
+  // ---- Phase 3 ----
+  // A turn the bot takes against a stored deadline: the usual turn pause, never later than just before it.
+  const turnBy = (ref, deadline) => ({ kind: 'turn', ref, due: () => {
+    const at = now + turnDelay(level, random, scale());
+    return Number.isFinite(deadline) && deadline > 0 ? Math.max(now, Math.min(at, deadline - 300 * scale())) : at;
+  } });
+  // Pinfall Party: its own ball (Classic and Final Pin), or its lock-in for the shared throw (Pin Storm, Last Pin Standing).
+  if (room.mode === 'strike' && room.strike?.phase === 'aim' && room.phase === 'strike-aim') {
+    const state = room.strike;
+    if (state.volley) {
+      if (state.volley.throwIds[player.id] && !state.volley.entries[player.id]) return turnBy(`strike:${room.game}:v${state.volley.n}:${state.volley.reopened}`, state.volley.deadline);
+    } else if (state.active?.id === player.id) return turnBy(`strike:${room.game}:${state.active.throwId}`);
+  }
+  // The Night Broker: a tipster's claim while the room is asked, a team vote, or the contestant's next step.
+  if (room.mode === 'offer' && room.offer?.phase === 'turn' && room.phase === 'offer-turn') {
+    const view = publicOffer(room, key);
+    const actions = new Set(view?.availableActions ?? []);
+    const turn = view?.turn;
+    if (actions.has('claim')) return turnBy(`offer:${room.game}:${view.turnId}:claim:${turn.ask.round}`, turn.ask.endsAt);
+    if (actions.has('vote') && view.myVote === undefined) return turnBy(`offer:${room.game}:${view.turnId}:vote:${turn.offers.length}:${turn.stage}`);
+    // In a team turn people pick and open for themselves ("first tap wins"): bots do it only for a team of bots.
+    // A bot that is its team's captain names the spoiler, because only the captain may.
+    const people = (turn?.contestant.members ?? []).some(id => !isComputerKey(keyOf(room, id)));
+    const own = ['pick', 'open', 'ask', 'decide'].some(type => actions.has(type));
+    if ((own && (turn.contestant.kind !== 'team' || !people)) || actions.has('spot')) return turnBy(`offer:${room.game}:${view.revision}`);
+  }
+  // Tumble Tray: its answer to the round's question (or, in Pot mode, to its own pot question), and its own drops.
+  if (room.mode === 'edge' && party?.type === 'edge') {
+    if (room.phase === 'edge-question' && party.question && party.seats.includes(key) && !party.answers.has(key)) {
+      return partyAnswer(`edge:${room.game}:${room.index}:question`, { prompt: party.question.prompt });
+    }
+    if (room.phase === 'edge-pot' && party.question && party.pot?.key === key && !party.answers.has(key)) {
+      return partyAnswer(`edge:${room.game}:pot:${party.asked}`, { prompt: party.question.prompt });
+    }
+    if (room.phase === 'edge-drop' && party.dropper === key) {
+      return { kind: 'edge', ref: `edge:${room.game}:drop:${party.dropIndex}`, due: () => now + turnDelay(level, random, scale()) };
+    }
+  }
+  // Turnbuckle Tussle: the bell question, the stat call as first striker, and the Signature choice.
+  if (room.mode === 'slamdeck' && room.slam && room.phase === 'slam') {
+    const state = room.slam;
+    const inBout = Object.hasOwn(state.boutCards ?? {}, player.id);
+    if (state.phase === 'bell' && inBout && !state.answers[player.id] && state.question) {
+      return { kind: 'turn', ref: `slam:${room.game}:${state.boutId}:answer`, due: () => now + answerDelay(level, { prompt: state.question.prompt }, random,
+        { window: Math.max(0, state.deadline - now), scale: scale() }) };
+    }
+    if (state.phase === 'choose' && state.chooserId === player.id) return turnBy(`slam:${room.game}:${state.boutId}:choose`, state.deadline);
+    if (state.phase === 'signature' && state.eligible.includes(player.id) && !(player.id in state.signatures)) {
+      return turnBy(`slam:${room.game}:${state.boutId}:signature`, state.deadline);
+    }
+  }
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     const racer = room.race.racers.get(key);
     const question = racer?.question;
@@ -190,7 +247,8 @@ export function planComputers(room, hooks, now = Date.now()) {
 }
 
 // Plans that answer a question against its clock: a pause holds their remaining time, and they never go past the deadline.
-const timedKinds = new Set(['answer', 'party']);
+// A Tumble Tray drop runs on the room's drop timer too.
+const timedKinds = new Set(['answer', 'party', 'edge']);
 
 function disarm(room) {
   clearTimeout(room.computerTimer);
@@ -265,6 +323,9 @@ function act(room, key, player, plan, hooks) {
     if (room.mode === 'brain') {
       return hooks.party(room, key, { game: room.game, index: room.index, action: 'answer', option: brainAnswer(level, party.question, random) });
     }
+    if (room.mode === 'edge') {
+      return hooks.party(room, key, { game: room.game, index: room.index, action: 'answer', option: chooseAnswer(level, party.question, random) });
+    }
     if (room.mode === 'gridgambit') {
       const tile = gridTile(party);
       if (!tile) return;
@@ -272,6 +333,14 @@ function act(room, key, player, plan, hooks) {
         option: chooseAnswer(level, tile, random) });
     }
   }
+  if (plan.kind === 'edge') {
+    // The rounded tray picture a phone gets: never the exact tray, the seed or a landing offset.
+    const view = publicParty(room, key);
+    if (!view?.yourDrop) return;
+    return hooks.party(room, key, { game: room.game, index: room.index, action: 'drop', drop: view.drop,
+      chute: trayChute(level, view.picture, TRAY.front, random), dropId: 'computer-' + view.drop + '-' + player.id.slice(0, 16) });
+  }
+  if (plan.kind === 'turn') return actTurn(room, key, player, level, random, hooks);
   if (plan.kind === 'roll') {
     const team = room.teams[room.index % room.teams.length];
     if (hooks.needsLane(room, team)) hooks.lane(room, key, { path: boardLane(level, random), game: room.game, index: room.index });
@@ -293,6 +362,38 @@ function act(room, key, player, plan, hooks) {
       actionId: 'computer-' + view.turnId + '-' + view.revision, ...move }, hooks.publish);
   }
 }
+
+// Phase 3 turns, each from the projection the bot's phone would receive, through the game's own submit function.
+function actTurn(room, key, player, level, random, hooks) {
+  if (room.mode === 'strike') {
+    const shot = bowlView(publicStrike(room, key), player.id);
+    if (!shot) return;
+    return submitStrike(room, key, { game: room.game, throwId: shot.throwId, ...bowlShot(level, shot, random) }, hooks.publish);
+  }
+  if (room.mode === 'offer') {
+    const view = publicOffer(room, key);
+    const move = view && brokerMove(level, view, random);
+    if (!move) return;
+    const body = { game: room.game, gameId: view.gameId, turnId: view.turnId, revision: view.revision, ...move };
+    if (move.type === 'claim') body.round = view.turn.ask.round;
+    // One action id per decision: a retry of the same step is recognised, a new step never collides.
+    body.actionId = ['computer', move.type, view.turnNumber, move.type === 'claim' ? 'r' + body.round : move.type === 'vote' ? move.stage + move.offerNumber : view.revision].join('-');
+    return submitOffer(room, key, body, hooks.publish);
+  }
+  if (room.mode === 'slamdeck') {
+    const view = publicSlam(room, key);
+    const me = view?.me;
+    if (!me) return;
+    const body = { game: room.game, gameId: view.gameId, boutId: view.boutId };
+    const stats = ROSTER.find(item => item.id === me.card?.id)?.stats;
+    // The bell question's answer key is read here, at the bot's own answer time, like any quiz bot's.
+    if (me.canAnswer) return submitSlam(room, key, { ...body, type: 'answer', actionId: 'computer-answer-' + view.boutId, choice: chooseAnswer(level, room.slam.question, random) }, hooks.publish);
+    if (me.canChoose && stats) return submitSlam(room, key, { ...body, type: 'choose', actionId: 'computer-choose-' + view.boutId, stat: slamStat(level, stats, random) }, hooks.publish);
+    if (me.canSignature) return submitSlam(room, key, { ...body, type: 'signature', actionId: 'computer-signature-' + view.boutId, use: slamSignature(level, stats, view.stat, random) }, hooks.publish);
+  }
+}
+
+const keyOf = (room, id) => [...room.players].find(([, player]) => player.id === id)?.[0];
 
 /** The question behind Grid Gambit's selected square (server side, read at the bot's answer time). */
 function gridTile(party) {

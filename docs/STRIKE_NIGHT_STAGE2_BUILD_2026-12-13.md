@@ -79,7 +79,7 @@ Screenshots were looked at for every mode on the TV and both phones. Fixed from 
 
 - **Not playtested.** Window length, lane widths, pin shift, replay holds and mark rules are provisional. With taps at random, Last Pin Standing often needs a replayed round (three balls reach a single pin less often than expected); watch this at the test night and consider a wider pin target or a narrower lane if rounds drag.
 - **Not seen on a real Fire TV.** The 3D alley was drawn with SwiftShader only; 100-pin modes have not been profiled on Fire TV hardware.
-- **No bots**, no host-picked teams, no "Pins only" scoring, no consolation rack in heats.
+- **No bots**, no host-picked teams, no "Pins only" scoring, no consolation rack in heats. *(16 December 2026: computer players are built on the branch `claude/computer-players-3`; see [the computer players build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md#phase-3-16-december-2026-branch-claudecomputer-players-3).)*
 - **No audio or film**: no recorded lines or game sounds for the new modes; the device voice reads the written intro only when Sound is on. The game guide film is not updated.
 - On a 320 px portrait phone the wide-lane picture beside the meters is small (the meters and Stop button keep their full size).
 - A Final Pin bowler in a later heat sees "Not in this rack" and waits; there is no side activity.

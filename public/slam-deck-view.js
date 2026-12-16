@@ -1,6 +1,6 @@
 // Turnbuckle Tussle's TV ring and phone controller. It draws only the server's whitelist projection (state.slam):
 // the TV never receives a hand or an unrevealed card, and each phone only its own current card.
-import {face} from './player-face.js';
+import {computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {portraitSvg} from './slam-deck-art.js';
 import {STATS, STAT_LABELS, wrestlerById} from './slam-deck-roster.js';
@@ -73,7 +73,7 @@ function scoreboard(slam, escape) {
     const status = player.withdrawn ? 'Withdrawn' : player.pinned ? 'Pinned · watching' : player.away ? 'Away · card still plays'
       : slam.phase === 'bell' && player.answered ? 'Answered' : slam.chooserId === player.id && slam.phase === 'choose' ? 'Choosing' : '';
     return `<li class="sd-seat${player.pinned || player.withdrawn ? ' is-out' : ''}${slam.result?.winnerId === player.id && slam.phase === 'reveal' ? ' is-winner' : ''}" data-player-id="${escape(player.id)}">
-      ${face(player)}<span class="sd-seat-name">${escape(player.name)}${status ? `<small>${escape(status)}</small>` : ''}</span>
+      ${face(player)}<span class="sd-seat-name">${escape(player.name)}${computerTag(player)}${status ? `<small>${escape(status)}</small>` : ''}</span>
       ${charges(player.charges, escape)}<b class="sd-seat-cards" aria-label="${escape(plural(player.cards, 'card'))}">${player.cards}</b>
       ${slam.phase === 'bell' && player.answered ? '<i class="sd-tick" aria-hidden="true">✓</i>' : ''}
       ${player.canWithdraw ? `<button type="button" class="button outline small sd-withdraw" data-action="slam-withdraw" data-player-id="${escape(player.id)}">Withdraw</button>` : ''}</li>`;
@@ -142,7 +142,7 @@ function finishView(state, {escape, icons, canControl, host}) {
     <span class="sd-eyebrow">Final bell${slam.match === 'title' ? ' · Title match' : ' · Timed match'}</span>
     <h2>${winners.length > 1 ? 'Joint champions: ' : 'Champion: '}${escape(winners.join(' and '))}</h2>
     ${!host && mine ? `<p class="sd-mine">You finished ${mine.rank === 1 ? 'first' : '#' + mine.rank} with ${plural(mine.cards, 'card')}.</p>` : ''}
-    <ol class="sd-results">${rows.map(row => `<li class="${row.rank === 1 ? 'is-champ' : ''}"><b>${row.rank}</b>${face(slam.players.find(player => player.id === row.id))}<span>${escape(row.name)}</span><small>${row.pinnedAt === null ? plural(row.cards, 'card') : 'Pinned in bout ' + row.pinnedAt}</small></li>`).join('')}</ol>
+    <ol class="sd-results">${rows.map(row => `<li class="${row.rank === 1 ? 'is-champ' : ''}"><b>${row.rank}</b>${face(slam.players.find(player => player.id === row.id))}<span>${escape(row.name)}${computerTag({id:row.id})}</span><small>${row.pinnedAt === null ? plural(row.cards, 'card') : 'Pinned in bout ' + row.pinnedAt}</small></li>`).join('')}</ol>
     ${canControl ? `<div class="actions sd-replay">${replayButtons(state, icons)}</div>` : '<p class="sd-wait">Stay here for the next game.</p>'}</div>`;
 }
 

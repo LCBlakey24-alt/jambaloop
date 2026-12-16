@@ -70,6 +70,7 @@ on:
       - 'computer-*.js'
       - 'public/computer-player*'
       - 'scripts/computer-players-browser.mjs'
+      - 'scripts/computer-players-new-games-browser.mjs'
       - 'room-handover.js'
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
@@ -327,7 +328,7 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation the-offer stuck-rooms computer-players strike-night slam-deck strike-stage2
+            suites: card-table bank bank-presentation the-offer stuck-rooms computer-players computer-players-new-games strike-night slam-deck strike-stage2
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

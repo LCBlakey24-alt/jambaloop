@@ -190,7 +190,7 @@ The owner asked for a second way to play Tumble Tray (game id `edge`) that rever
 - **No Head-to-head.** The brief's two-player speed format (first correct answer earns the drop, 250 ms tie band, a wrong answer gives the rival a free drop) needs a new format setting and a speed-ordered answer flow. Left for later.
 - ~~No Teams~~ and ~~no drop timer~~: both added in the second pass (above).
 - **Teams limits.** Teams keeps the 12-player cap; raising it for Teams (for example to 24) is an owner decision. Team counters use the share rule above; whether 1/2 counters a team feels right needs a playtest.
-- **Bots.** Still none (see the computer players brief).
+- **Bots.** Still none (see the computer players brief). *(16 December 2026: computer players are built on the branch `claude/computer-players-3`; see [the computer players build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md#phase-3-16-december-2026-branch-claudecomputer-players-3).)*
 - **No recorded voice, film, theme or sting.** These would need the owner's approval for ElevenLabs use. No credits were spent.
 - **Tuning.** The window length, counters per correct answer, the Lighthouse's 15 points and the starting tray are the brief's defaults. Whether a group scores enough, or too much, needs a real playtest.
 - **Official register searches** for the name Tumble Tray are still needed.

@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [preview, room, fallback, remote, guide, fairness]
+        surface: [preview, room, fallback, remote, guide, fairness, broadcast]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +67,8 @@ jobs:
             guide) node scripts/marble-guide-browser.mjs ;;
             # 600 seeded twelve-marble heats per course: slot and cell fairness, timing, no unfinished heats.
             fairness) node scripts/marble-fairness.mjs ;;
+            # Whole seeded heats through the TV camera: the followed marble stays in the picture, plates never overlap.
+            broadcast) node scripts/marble-broadcast-browser.mjs ;;
             fallback)
               node scripts/marble-room-browser.mjs --flat
               node scripts/marble-room-layout.mjs

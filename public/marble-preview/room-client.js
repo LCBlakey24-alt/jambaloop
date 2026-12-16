@@ -39,6 +39,10 @@ let previous = new Map();
 let sampledAt = 0;
 let blendTime = 200;
 const flat = mountFlatCourse($('flat-course'));
+// Quality pass (16 December 2026): while the 3D broadcast follows the leading
+// group, a small plan of the whole course in the corner shows every marble.
+const miniMap = mountFlatCourse($('mini-map'), undefined, {markerScale:2.6});
+let caption = {heat:null};
 // Several courses (7 December 2026): the TV host or captain chooses in the
 // lobby; the server keeps the choice and draws Random when the gun goes.
 const coursePicker = mountCoursePicker($('course-choice'), choice => {
@@ -132,6 +136,7 @@ function clearScene() {
   scene?.dispose();
   scene = undefined;
   $('flat-course').hidden = false;
+  $('mini-map').hidden = true;
 }
 
 async function selectScene(show, viewpoint) {
@@ -148,10 +153,11 @@ async function selectScene(show, viewpoint) {
   try {
     const {mountCourse} = await import('./course.js');
     if (version !== sceneVersion) return;
-    const ready = await mountCourse($('world'), viewpoint);
+    const ready = await mountCourse($('world'), viewpoint.view === 'tv' ? {...viewpoint, reserve:.22} : viewpoint);
     if (version !== sceneVersion) { ready.dispose(); return; }
     scene = ready;
     $('flat-course').hidden = true;
+    $('mini-map').hidden = viewpoint.view !== 'tv';
     paint();
   } catch {
     if (version === sceneVersion) $('flat-course').hidden = false;
@@ -184,6 +190,7 @@ function paint() {
     catch { const failed = sceneKey; clearScene(); sceneKey = failed; }
   }
   if (!scene) flat.draw(rows, current?.own ?? null, current?.elapsed ?? 0);
+  else if (!$('mini-map').hidden) miniMap.draw(rows, current?.own ?? null, current?.elapsed ?? 0);
   if (current?.phase === 'racing' && !reduced.matches && now - sampledAt < blendTime) frame = requestAnimationFrame(paint);
 }
 
@@ -278,6 +285,57 @@ function rankings(rows, owners, phase, away = new Set(), canFree = false) {
   }
 }
 
+// Captions on the race picture (quality pass, 16 December 2026): the start,
+// lead changes (at most one every 2.5 s), the winner and how many are still
+// rolling. They come from the same snapshot every screen gets, so every TV
+// says the same thing; they are also the cues for any future commentary.
+function raceCaption(next, owners) {
+  if (next.phase === 'lobby') { caption = {heat:null}; return ''; }
+  if (caption.heat !== next.heat) caption = {heat:next.heat, leader:null, text:'', until:0, changedAt:-Infinity};
+  const t = next.elapsed, leader = next.racers[0];
+  const name = row => owners.get(row.id) ?? row.name;
+  if (!leader || next.phase === 'finished') return '';
+  const done = next.racers.filter(row => row.finished);
+  if (done.length) {
+    const first = done.filter(row => row.finish === leader.finish);
+    if (t - leader.finish < 4000) return first.length > 1 ? 'Dead heat!' : name(leader) + ' wins!';
+    const rolling = next.racers.length - done.length;
+    return rolling === 1 ? 'One still rolling' : rolling + ' still rolling';
+  }
+  if (t < 2500) return 'And they’re off!';
+  if (caption.leader !== null && leader.id !== caption.leader && t - caption.changedAt >= 2500) {
+    caption.text = name(leader) + ' takes the lead';
+    caption.until = t + 2500;
+    caption.changedAt = t;
+  }
+  caption.leader = leader.id;
+  return t < caption.until ? caption.text : '';
+}
+
+// The TV's podium over the finished race: second, first and third, each with
+// their marble and time. Ties share a place, as in the finish order.
+function podium(racers, owners) {
+  const list = $('podium');
+  const placed = racers.filter(row => row.finished).slice(0, 3);
+  list.hidden = !placed.length;
+  const key = placed.map(row => row.id + ':' + row.finish + ':' + (owners.get(row.id) ?? row.name)).join('|');
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
+  list.replaceChildren(...placed.map(row => {
+    const item = document.createElement('li');
+    const marble = catalog.get(row.id);
+    const rank = 1 + placed.filter(other => other.finish < row.finish).length;
+    item.dataset.place = String(rank);
+    item.style.setProperty('--paint', marble?.color ?? row.color);
+    item.innerHTML = '<i class="ball"></i><b></b><small></small><span></span>';
+    item.children[0].textContent = marble?.mark ?? '';
+    item.children[1].textContent = owners.get(row.id) ?? row.name;
+    item.children[2].textContent = (row.finish / 1000).toFixed(2) + ' s';
+    item.children[3].textContent = String(rank);
+    return item;
+  }));
+}
+
 function render(next) {
   $('room-safety').hidden = !session;
   const reset = !current || current.heat !== next.heat || current.phase !== next.phase || current.clockVersion !== next.clockVersion;
@@ -316,7 +374,8 @@ function render(next) {
   $('course-panel').hidden = !lobby || !next.canControl || (!host && next.spectating);
   document.querySelector('main').dataset.courseControl = String(!$('course-panel').hidden);
   if (lobby && next.canControl) coursePicker.set(choice, pending.has('course'));
-  if (next.course) { flat.setCourse(next.course); $('circuit').dataset.course = next.course; }
+  flat.setMarkerScale(host ? 1.5 : 1);
+  if (next.course) { flat.setCourse(next.course); miniMap.setCourse(next.course); $('circuit').dataset.course = next.course; }
   const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
   const driving = !host && driver && !driver.finished;
@@ -356,6 +415,9 @@ function render(next) {
   }
   text($('rank-heading'), lobby ? 'Marbles on the grid' : finished ? 'Finish order' : 'Race order');
   rankings(rows, owns, next.phase, new Set(away.map(pick => pick.id)), lobby && next.canControl);
+  const watchingWhole = host || !driver || driver.finished;
+  text($('race-caption'), watchingWhole ? raceCaption(next, owns) : '');
+  podium(finished && host ? next.racers : [], owns);
   let finishStatus;
   if (finished) {
     if (driver) {

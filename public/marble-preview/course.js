@@ -2,7 +2,7 @@ import * as THREE from '/vendor/three.module.js';
 import { GLTFLoader } from '/three-addons/GLTFLoader.js';
 import { shoulder, lip, lipRise, railHeight } from './course-profile.js';
 import { courseModel } from './heat.js';
-import { fitBroadcast } from './camera-fit.js';
+import { broadcastOrder, fitBroadcast, followShot, packSize, plateName, shotLimits } from './camera-fit.js';
 
 // Kenney Marble Kit 2.0 pieces (CC0). Every model shares the kit's Variation B
 // colormap (yellow rails, blue-violet track), stored as Textures/colormap.png.
@@ -67,6 +67,28 @@ function badge(text, background, width, height, accent, ink = '#fff9e9') {
   sprite.scale.set(width,height,1);
   return sprite;
 }
+// A nameplate as wide as its words (quality pass, 16 December 2026): a dark
+// pill with the marble's colour along the bottom, sized from the measured text.
+function plate(text, background, accent, ink = '#fff9e9') {
+  const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  const font = '800 76px system-ui,sans-serif';
+  ctx.font = font;
+  // Resizing a canvas resets its context, so measure first and set the font again.
+  const measured = ctx.measureText(text).width;
+  canvas.height = 128; canvas.width = Math.max(128, Math.ceil(measured + 74));
+  ctx.font = font;
+  ctx.fillStyle = background;
+  ctx.beginPath();
+  const r = 40, w = canvas.width;
+  ctx.moveTo(r,0);ctx.arcTo(w,0,w,128,r);ctx.arcTo(w,128,0,128,r);ctx.arcTo(0,128,0,0,r);ctx.arcTo(0,0,w,0,r);ctx.closePath();ctx.fill();
+  if (accent) { ctx.save();ctx.clip();ctx.fillStyle = accent;ctx.fillRect(0,108,w,20);ctx.restore(); }
+  ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text,w/2,60);
+  const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map,depthWrite:false,transparent:true}));
+  sprite.userData.ratio = w/128;
+  return sprite;
+}
 function marbleTexture(racer) {
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=160;
   const ctx=canvas.getContext('2d'), colour=new THREE.Color(racer.color);
@@ -119,10 +141,13 @@ function makeRacer(scene, model, racer, view, mine=false) {
   // patterned core there, which saves two draw calls for every marble.
   if(view==='tv')ball.traverse(node=>{if(node.isMesh)node.visible=false;});
   ball.add(core);head.add(ball);
-  const broadcast=view==='tv',widthRatio=broadcast?2.35:1;
-  // A phone watching the whole course sees its own marble labelled YOU, on
-  // white, with a wider ring.
-  const badgeTop=mine&&broadcast?badge('YOU','#fff2ce',widthRatio*.23,.23,racer.color,'#2a2160'):badge(racer.name.slice(0,broadcast?3:1).toUpperCase(),'#142631',widthRatio*.23,.23,racer.color);
+  const broadcast=view==='tv';
+  // A phone watching the race sees its own marble labelled YOU, on cream, with
+  // a wider ring. Everyone else carries a first-name plate on the TV and three
+  // letters in a driver's view.
+  const badgeTop=mine&&broadcast?plate('YOU','#fff2ce',racer.color,'#2a2160'):
+    plate(broadcast?plateName(racer.name):[...String(racer.name)].slice(0,3).join('').toUpperCase(),'#142631',racer.color);
+  const widthRatio=badgeTop.userData.ratio;
   badgeTop.material.depthTest=!broadcast;badgeTop.renderOrder=12;scene.add(badgeTop,head);
   let tether;
   if(broadcast){
@@ -700,8 +725,9 @@ export async function mountCourse(element, options={}) {
     canvas.setAttribute('aria-hidden','true');canvas.dataset.view=cameraView;canvas.dataset.course=model.id;element.append(canvas);
     const runners=new Map(), projected=new THREE.Vector3(), target=new THREE.Vector3(), eye=new THREE.Vector3();
     let latest=[],previousFit=null;
-    // The whole course outline, in TV camera space. The camera never moves,
-    // so the broadcast frames every row and every marble together.
+    // The whole course outline, in TV camera space: the shot when there are
+    // no marbles to follow. The camera's direction never changes; only its
+    // window moves and zooms.
     const outline=[];
     for(let i=0;i<=96;i++){
       const p=i/96,f=frame(p);
@@ -718,34 +744,79 @@ export async function mountCourse(element, options={}) {
       pov.aspect=width/height;pov.fov=pov.aspect<.92?77:64;pov.updateProjectionMatrix();previousFit=null;paint(true);
     }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    function tvFrame(leaders,dt) {
+    // The race leader's gold "1" beside its plate on the TV (one sprite).
+    const crown=cameraView==='tv'?plate('1','#ffc244',null,'#2a2160'):null;
+    if(crown){crown.material.depthTest=false;crown.renderOrder=13;crown.visible=false;scene.add(crown);}
+    let shot={};
+    // The bottom of the broadcast picture carries the caption strip and the
+    // course map (room screens), so the subjects are framed above it.
+    const reserve=clamp(Number(options.reserve)||0,0,.4);
+    function wholeCourse(){
+      return fitBroadcast(outline,width/height,null,1);
+    }
+    // Quality pass (16 December 2026): a broadcast camera. It frames the
+    // leading group (or this screen's own marble while it races), as tight as
+    // a marble about 25 pixels across and never wider than a fixed limit;
+    // whoever does not fit is on the course map in the corner. The leader (or
+    // the focus marble) is always wholly in the picture.
+    function tvFrame(rows,dt) {
       hood.visible=false;
       if(canvas.dataset.follow!==undefined)delete canvas.dataset.follow;
-      const points=[...outline];
-      for(const row of leaders){
-        const m=runners.get(row.id);if(!m)continue;
+      const aspect=width/height,limits=shotLimits(aspect);
+      const order=broadcastOrder(rows,highlight?follow:undefined).filter(row=>runners.has(row.id));
+      const marblePoint=row=>{
+        const m=runners.get(row.id);
         projected.set(m.position.x,m.position.y+.17,m.position.z).applyMatrix4(tv.matrixWorldInverse);
-        points.push({x:projected.x,y:projected.y,pad:.67});
-      }
-      const fit=fitBroadcast(points,width/height,previousFit,1-Math.exp(-dt*5.2));
+        return {x:projected.x,y:projected.y,pad:.75};
+      };
+      let fit;
+      const marbles=order.map(marblePoint);
+      if(marbles.length){
+        // Lead room: the road a few metres ahead of the leading subject comes
+        // second, so a long pack gives way before the view ahead does.
+        const lead=order[0],list=[{...marbles[0],label:true}];
+        if(lead.progress<1){
+          const ahead=frame(Math.min(1,(Number(lead.stationMeters)||lead.progress*length)/length+3/length));
+          projected.set(ahead.x,ahead.y+.42,ahead.z).applyMatrix4(tv.matrixWorldInverse);
+          list.push({x:projected.x,y:projected.y,pad:.5});
+        }
+        list.push(...marbles.slice(1).map(p=>({...p,label:true})));
+        const count=packSize(list,aspect,limits.most);
+        // Room above each marble for its plate.
+        const framed=list.slice(0,count).flatMap(p=>p.label?[p,{x:p.x,y:p.y+1.05,pad:.5}]:[p]);
+        fit=followShot(framed,framed.slice(0,2),aspect,previousFit,dt,limits.least,reserve);
+      }else fit=wholeCourse();
       if(!fit)return;
       previousFit=fit;
-      tv.left=fit.x-fit.halfX*1.045;tv.right=fit.x+fit.halfX*1.045;
-      tv.top=fit.y+fit.halfY*1.045;tv.bottom=fit.y-fit.halfY*1.045;tv.updateProjectionMatrix();
-      const pixel=(tv.top-tv.bottom)/height, labelH=Math.max(.22,(height<500?15:19)*pixel),placed=[];
-      for(const row of leaders){
+      tv.left=fit.x-fit.halfX;tv.right=fit.x+fit.halfX;
+      tv.top=fit.y+fit.halfY;tv.bottom=fit.y-fit.halfY;tv.updateProjectionMatrix();
+      const pixel=(tv.top-tv.bottom)/height, px=clamp(height*.058,18,46), labelH=px*pixel, placed=[];
+      const finishers=rows.filter(row=>row.progress>=1).sort((a,b)=>(a.finish??0)-(b.finish??0)).slice(0,3).map(row=>row.id);
+      const mineRow=highlight?rows.find(row=>row.id===follow):undefined;
+      const priority=mineRow?[mineRow,...rows.filter(row=>row!==mineRow)]:rows;
+      const leaderId=rows[0]?.id;
+      if(crown)crown.visible=false;
+      const labels=[];
+      for(const row of priority){
         const m=runners.get(row.id);
         if(!m)continue;
-        const label=m.badgeTop,w=labelH*m.widthRatio;
+        // A finished marble keeps its plate only on the podium places.
+        if(row.progress>=1&&!finishers.includes(row.id)&&row!==mineRow)continue;
         projected.copy(m.position).applyMatrix4(tv.matrixWorldInverse);
+        const inside=projected.x>tv.left-.1&&projected.x<tv.right+.1&&projected.y>tv.bottom-.1&&projected.y<tv.top+.1;
+        if(!inside)continue;
+        const label=m.badgeTop,w=labelH*m.widthRatio,key=row===mineRow||row.id===leaderId;
         const x=clamp(projected.x,tv.left+w*.54,tv.right-w*.54);
-        const y=clamp(projected.y+Math.max(.35,23*pixel),tv.bottom+labelH*.58,tv.top-labelH*.58);
-        let position=y;
-        for(const offset of [0,1,-1,2,-2,3,-3]){
-          const candidate=clamp(y+offset*labelH*1.16,tv.bottom+labelH*.58,tv.top-labelH*.58);
-          if(placed.every(other=>Math.abs(x-other.x)>w*1.04||Math.abs(candidate-other.y)>labelH*1.04)){position=candidate;break;}
+        const y=clamp(projected.y+Math.max(.4,24*pixel),tv.bottom+labelH*.58,tv.top-labelH*.58);
+        let position=null;
+        for(const offset of [0,1,-1,2,-2,3]){
+          const candidate=clamp(y+offset*labelH*1.12,tv.bottom+labelH*.58,tv.top-labelH*.58);
+          if(placed.every(other=>Math.abs(x-other.x)>(w+other.w)/2*1.04||Math.abs(candidate-other.y)>labelH*1.04)){position=candidate;break;}
         }
-        placed.push({x,y:position});
+        // Rather than stack one plate over another, a minor plate waits for
+        // room; this screen's own marble and the leader always show.
+        if(position===null){if(!key)continue;position=y;}
+        placed.push({x,y:position,w});
         label.scale.set(w,labelH,1);label.visible=true;
         label.position.set(x,position,projected.z).applyMatrix4(tv.matrixWorld);
         target.set(x,position+(projected.y<position?-1:1)*labelH*.48,projected.z).applyMatrix4(tv.matrixWorld);
@@ -754,8 +825,17 @@ export async function mountCourse(element, options={}) {
           line.setXYZ(0,m.position.x,m.position.y,m.position.z);line.setXYZ(1,target.x,target.y,target.z);
           line.needsUpdate=true;m.tether.visible=true;
         }
+        if(crown&&row.id===leaderId){
+          crown.scale.set(labelH*crown.userData.ratio*.82,labelH*.82,1);crown.visible=true;
+          crown.position.set(x-w/2-labelH*crown.userData.ratio*.46,position,projected.z).applyMatrix4(tv.matrixWorld);
+        }
+        labels.push({id:row.id,x,y:position,w,h:labelH});
       }
-      const ids=leaders.map(r=>r.id).join(',');
+      const toScreen=(x,y)=>({x:(x-tv.left)/(tv.right-tv.left)*width,y:(tv.top-y)/(tv.top-tv.bottom)*height});
+      shot={view:'tv',width,height,required:order[0]?.id??null,
+        marbles:order.map((row,i)=>({id:row.id,...toScreen(marbles[i].x,marbles[i].y)})),
+        labels:labels.map(l=>{const c=toScreen(l.x,l.y);return {id:l.id,left:c.x-l.w/pixel/2,right:c.x+l.w/pixel/2,top:c.y-l.h/pixel/2,bottom:c.y+l.h/pixel/2};})};
+      const ids=rows.map(r=>r.id).join(',');
       if(canvas.dataset.leaders!==ids)canvas.dataset.leaders=ids;
       renderer.render(scene,tv);
     }
@@ -778,8 +858,8 @@ export async function mountCourse(element, options={}) {
         // Neighbours can touch the camera. A nameplate must never fill the
         // screen while two spheres make contact or pass one another.
         if(depth<1.10||depth>10)continue;
-        const h=Math.min(.24,depth*pixelScale*16);
-        m.badgeTop.visible=true;m.badgeTop.scale.set(h,h,1);
+        const h=Math.min(.2,depth*pixelScale*16);
+        m.badgeTop.visible=true;m.badgeTop.scale.set(h*m.widthRatio,h,1);
         m.badgeTop.position.copy(m.position);m.badgeTop.position.y+=m.radius+h*.8;
       }
       hood.visible=true;hoodBall.rotation.x=entry.ball.rotation.x;hoodBall.rotation.z=entry.ball.rotation.z;
@@ -840,6 +920,8 @@ export async function mountCourse(element, options={}) {
     }
     observer=new ResizeObserver(resize);observer.observe(element);
     if(typeof IntersectionObserver==='function'){visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;if(inView)paint(true);});visibility.observe(element);}
-    resize();return {draw,dispose};
+    // For the browser checks: what the last TV frame framed and labelled, in CSS pixels.
+    const inspect=()=>JSON.parse(JSON.stringify(shot));
+    resize();return {draw,dispose,inspect};
   }catch(error){dispose();throw error;}
 }

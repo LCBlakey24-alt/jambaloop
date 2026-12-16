@@ -157,3 +157,47 @@ main[data-role=tv][data-phase=lobby] .leaderboard{grid-row:span 2}
   /* A captain's phone held sideways: the marbles and the course; the TV shows the grid. */
   main[data-role=phone][data-phase=lobby][data-course-control=true] .leaderboard{display:none}
 }
+
+/* Quality pass (16 December 2026). The marbles are glass balls with a highlight, as in the race. */
+[data-pick] i,.ball{
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.82) 0 9%,rgba(255,255,255,0) 31%),
+    radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 54%,rgba(0,0,0,.3) 100%),var(--paint);
+  box-shadow:0 2px 4px rgba(0,0,0,.35);
+}
+/* The race picture: a course plan in the corner, a caption strip and the TV's podium. */
+#mini-map{position:absolute;z-index:2;right:12px;bottom:12px;width:min(26%,360px);aspect-ratio:900/370;height:auto;padding:3px;
+  background:rgba(20,15,51,.82);border:1px solid rgba(255,194,68,.45);border-radius:12px;pointer-events:none}
+#mini-map svg{display:block}
+#race-caption{position:absolute;z-index:3;left:14px;bottom:14px;max-width:min(62%,34ch);margin:0;padding:.22em .75em .28em;
+  background:rgba(20,38,49,.92);color:#fff2ce;border-left:6px solid #ffc244;border-radius:4px 12px 12px 4px;
+  font:400 clamp(1.05rem,2.3vw,2.6rem)/1.15 var(--display);pointer-events:none}
+#race-caption:empty{display:none}
+#podium{position:absolute;z-index:3;left:14px;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;
+  width:min(56%,720px);margin:0;padding:0;list-style:none;pointer-events:none}
+#podium li{display:grid;justify-items:center;align-content:start;gap:.15em;min-width:0;padding:.55em .4em .4em;text-align:center;
+  color:#082f35;background:linear-gradient(180deg,#fff2d8,#f3dfb0);border:2px solid #cebb8e;border-bottom:0;border-radius:14px 14px 0 0}
+#podium li[data-place="1"]{order:2;min-height:12.5em;background:linear-gradient(180deg,#ffe08a,#ffc244);border-color:#a8742a}
+#podium li[data-place="2"]{order:1;min-height:10em}
+#podium li:not([data-place="1"]):not([data-place="2"]){order:3;min-height:8.5em}
+#podium .ball{width:2.3em;height:2.3em;font-size:1em;border-width:3px}
+#podium b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-weight:400;font-size:1.15em}
+#podium small{font-variant-numeric:tabular-nums;font-size:.85em}
+#podium span{font:400 2em/1 var(--display)}
+main[data-phase=finished] #mini-map{display:none}
+main[data-role=phone] #mini-map{width:34%;right:6px;bottom:6px;border-radius:8px}
+
+/* The TV gives the race picture most of the screen during a heat and at the finish. */
+@media (min-width:900px) and (orientation:landscape){
+  main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) .room-grid{grid-template-columns:minmax(0,1fr) clamp(250px,23vw,440px)}
+  main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) .room-heading h1{font-size:clamp(1.6rem,3vw,3.4rem)}
+  main[data-role=tv]:is([data-phase=racing],[data-phase=finished]){display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+  main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) #room{flex:1 1 auto;display:flex;flex-direction:column}
+  main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) .room-grid{flex:1 1 auto}
+}
+/* A racing phone's driver view takes the height the phone has spare. */
+@media (max-width:680px) and (orientation:portrait){
+  main[data-role=phone][data-phase=racing][data-spectating=false]{display:flex;flex-direction:column;min-height:100svh}
+  main[data-role=phone][data-phase=racing][data-spectating=false] #room{flex:1 1 auto;display:flex;flex-direction:column}
+  main[data-role=phone][data-phase=racing][data-spectating=false] #room>*{width:100%}
+  main[data-role=phone][data-phase=racing][data-spectating=false] .room-grid{flex:1 1 auto;width:100%;margin:0 auto;grid-template-rows:minmax(0,1fr)}
+}

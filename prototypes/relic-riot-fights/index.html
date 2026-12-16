@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relic Riot fights</title>
+  <link rel="icon" href="data:,">
+  <meta name="description" content="Standalone look test for showing Relic Riot attacks as 3D standee fights on the TV. Not part of the game.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="rf-viewport">
+    <div class="rf-stage" id="stage" role="img" aria-label="Relic Riot characters as standees acting out card plays: a scripted look test">
+      <canvas id="gl" hidden></canvas>
+      <canvas id="flat" width="1280" height="720" hidden></canvas>
+      <div class="rf-tint" id="tint"></div>
+      <div class="rf-overlay" id="overlay"></div>
+      <div class="rf-badge-corner" id="badge">Loading</div>
+    </div>
+  </div>
+  <nav class="rf-controls" aria-label="Test options">
+    <a data-set="scene=fight" href="?scene=fight">One fight</a>
+    <select id="move" aria-label="Choose a move"></select>
+    <a data-set="scene=gallery" href="?scene=gallery">Move gallery</a>
+    <a data-set="scene=table" href="?scene=table">Full table</a>
+    <select id="players" aria-label="Players at the table"></select>
+    <a data-set="scene=roster" href="?scene=roster">Roster</a>
+    <a data-set="motion=full" href="?motion=full">Full motion</a>
+    <a data-set="motion=reduce" href="?motion=reduce">Reduced motion</a>
+    <a data-set="render=3d" href="?render=3d">3D</a>
+    <a data-set="render=2d" href="?render=2d">No WebGL (2D)</a>
+    <button type="button" id="replay">Replay</button>
+  </nav>
+  <!-- Classic scripts, so the flat fallback also works when the page is opened straight from disk. -->
+  <script src="events.js"></script>
+  <script src="motion.js"></script>
+  <script src="faces.js"></script>
+  <script src="overlay.js"></script>
+  <script src="flat.js"></script>
+  <script src="boot.js"></script>
+</body>
+</html>

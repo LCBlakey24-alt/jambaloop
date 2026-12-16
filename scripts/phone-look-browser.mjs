@@ -69,9 +69,10 @@ async function check(page, name, { fold = [] } = {}) {
       cut: controls.filter(el => el.matches('select') && el.selectedOptions[0]).filter(el => {
         const s = getComputedStyle(el), context = document.createElement('canvas').getContext('2d');
         context.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-        const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        // A native dropdown draws its arrow inside the content box (about 20px in Chromium).
+        const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 20);
         return context.measureText(el.selectedOptions[0].text.trim()).width > room + 1;
-      }).map(el => label(el.labels?.[0] ?? el) + ' "' + el.selectedOptions[0].text.trim() + '"'),
+      }).map(el => (el.labels?.[0]?.firstChild?.textContent?.trim() || el.name || 'dropdown') + ' "' + el.selectedOptions[0].text.trim() + '"'),
       // A must-reach control is below the fold, above the top, or covered/clipped where a thumb would tap it.
       below: fold.flatMap(selector => [...document.querySelectorAll(selector)].filter(shown).filter(el => {
         const r = el.getBoundingClientRect();

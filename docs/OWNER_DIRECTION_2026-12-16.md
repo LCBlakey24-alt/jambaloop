@@ -123,13 +123,25 @@ Reading:
   owner describes as "an even better card to use".
 
 To settle with the owner before building:
-- What "better" means: a bounded edge in play, or looks only. Whatever is chosen, it must not decide the
-  match by itself.
 - Whether a rare pulled from a pack joins the house collection.
 - Pack contents are decided by the server before the wheel spins and stay hidden until opened, like every
   other secret in the project.
 - There is no stake and nothing is bought, so this is not gambling; keep it that way, and keep the Amazon
   Appstore simulated-gambling answer in mind when it is built.
+
+### Decided the same day: rares give a small edge, and no duplicates
+
+Asked what "better" should mean for a rare card and whether two players may have the same wrestler, the
+owner answered:
+
+> "Go with a small edge for rares, no duplicates"
+
+So:
+- A rare card gives a **small edge in play**, not looks only. The size and form of the edge are not yet
+  set; the version 2 brief proposes first numbers for the owner to confirm. It must stay small enough that
+  it never decides a match by itself.
+- **No two players in a match have the same wrestler**, whichever way wrestlers are chosen. A rare and a
+  standard version of one wrestler count as the same wrestler.
 
 ## 2. Relic Riot
 

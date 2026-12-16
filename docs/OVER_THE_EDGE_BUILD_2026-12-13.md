@@ -172,7 +172,7 @@ The owner asked for a second way to play Tumble Tray (game id `edge`) that rever
 - `test/over-the-edge-handover.test.js` (2 tests, real servers with `ROOM_SEAL_KEY`):
   - mid-question: the kept answer survives, and no key or seed appears in the restored state. The answer timer closes the question by itself after restore.
   - mid-drop: the same replay is restored, the duplicate `dropId` is refused, and the replay hold moves the game on by itself.
-- `scripts/over-the-edge-browser.mjs` (wired into the Quiz suites of `launcher-browser.yml`):
+- `scripts/over-the-edge-browser.mjs` (wired into the New games suites of `launcher-browser.yml`):
   - three players finish a 6-question game: a 320×568 portrait phone, a 740×360 landscape phone and an API player;
   - a 1280×720 Fire TV with D-pad focus and Enter;
   - only the dropper sees the chute buttons, and a stranger's drop is refused;

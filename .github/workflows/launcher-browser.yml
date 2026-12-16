@@ -328,11 +328,14 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation the-offer stuck-rooms computer-players computer-players-new-games strike-night slam-deck strike-stage2
+            suites: card-table bank bank-presentation stuck-rooms computer-players
+          # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
+          - group: New games
+            suites: the-offer over-the-edge strike-night strike-stage2 slam-deck computer-players-new-games
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
-            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up over-the-edge host-question-fit host-pause-mouse
+            suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers

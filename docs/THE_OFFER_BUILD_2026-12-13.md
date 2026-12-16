@@ -8,7 +8,7 @@
 | --- | --- |
 | Rules | Owner approved the build on 13 December 2026 using the [brief](BRIEF_THE_OFFER_2026-12-13.md)'s recommended defaults. |
 | Engine and privacy tests | Built and passing locally (`test/the-offer-game.test.js`, `test/the-offer-room.test.js`, `test/the-offer-http.test.js`). |
-| UI and browser test | Built; `scripts/the-offer-browser.mjs` passes locally and is wired into the Cards group of `.github/workflows/launcher-browser.yml`. |
+| UI and browser test | Built; `scripts/the-offer-browser.mjs` passes locally and is wired into the New games group of `.github/workflows/launcher-browser.yml`. |
 | Reviewed PR | None yet. Committed locally on the branch, not pushed. |
 | Deployed | **No.** Not merged, not on Render. |
 | Playtested with a real group | **No.** Offer pacing, the Broker's factors and tipster earnings are provisional until a group plays it. |

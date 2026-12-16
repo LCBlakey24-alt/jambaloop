@@ -138,3 +138,48 @@
 .edge-board li.edge-team-row { grid-template-columns:1.3em minmax(0,1fr) auto; }
 .edge-board li.edge-team-row small { grid-column:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .edge-board li.edge-team-row .edge-name { font-size:1.08em; }
+
+/* Pot mode (15 December 2026): drop first, then answer for the pot. The pot is the big everyone-watching number. */
+.edge-pot-panel { display:inline-grid; grid-template-columns:auto auto; grid-template-rows:auto auto; align-items:center; column-gap:clamp(.5rem,1.2vw,1.1rem);
+  padding:.35rem clamp(.6rem,1.2vw,1.1rem); border-radius:16px; background:linear-gradient(160deg,#2a1d06 0%,#120c03 100%); border:3px solid var(--brass);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--seat) 45%,transparent), inset 0 0 24px rgba(233,182,79,.18); }
+.edge-pot-label { display:flex; align-items:center; gap:.45rem; font-weight:800; font-size:clamp(.9rem,2.1vh,1.35rem); color:var(--mute); }
+.edge-pot-label b { color:#fff; } .edge-pot-label small { color:var(--seat); font-weight:900; filter:brightness(1.2); }
+.edge-pot-amount { grid-row:span 2; display:inline-flex; align-items:baseline; gap:.3rem; }
+.edge-pot-number { font:400 clamp(2rem,6.4vh,4.4rem)/1 'Show Edge','House Sans',serif; color:#ffd36b; font-variant-numeric:tabular-nums; text-shadow:0 0 18px rgba(255,190,80,.45); }
+.edge-pot-number[hidden] { display:none; }
+.edge-pot-amount small { color:var(--brass); font-weight:800; font-size:clamp(.8rem,1.8vh,1.1rem); }
+.edge-pot-lh { grid-column:1; color:#f6c945; font-weight:900; font-size:clamp(.8rem,1.8vh,1.05rem); }
+.edge-pot-dots { grid-column:1; display:inline-flex; gap:.35rem; }
+.edge-pot-dots i { width:.8em; aspect-ratio:1; border-radius:50%; border:2px solid var(--brass); }
+.edge-pot-dots i.is-done { background:var(--brass); }
+.edge-pot-dots i.is-now { background:var(--seat); border-color:var(--seat); }
+.edge-pot-panel.is-big { justify-self:center; }
+.edge-pot-panel.is-big .edge-pot-number { font-size:clamp(2.6rem,9vh,6rem); }
+.edge-pot-panel.is-big .edge-pot-label { font-size:clamp(1rem,2.6vh,1.7rem); }
+.edge-strip.is-pot .edge-strip-top .edge-clock { margin-left:auto; }
+.edge-question.is-small { font-size:clamp(1.1rem,3.2vh,2rem); }
+.edge-options li[data-chosen="true"] { outline:4px solid #fff; outline-offset:-4px; }
+.edge-options li[data-chosen="true"][data-correct="false"] { opacity:1; background:#6b2420; border-color:#ff9c9c; }
+.edge-verdict-line { margin:0; padding:.5rem 1rem; border-radius:14px; text-align:center; background:#3d1a16; border:3px solid #ff9c9c; color:#fff;
+  font:400 clamp(1.3rem,4.2vh,2.8rem)/1.15 'Show Edge','House Sans',serif; text-wrap:balance; }
+.edge-verdict-line[data-right="true"] { background:#134a3a; border-color:#7ee8ae; color:#ffe9a8; }
+.edge-tv.is-pot-mode[data-edge="pot"] .edge-stage, .edge-tv.is-pot-mode[data-edge="verdict"] .edge-stage { min-height:clamp(160px,26vh,420px); }
+.edge-phone-pot { margin:0; text-align:center; font-weight:800; color:var(--mute); font-size:1.05rem; }
+.edge-phone-pot b, .edge-phone-pot .edge-pot-number { font:400 2rem/1 'Show Edge','House Sans',serif; color:#ffd36b; }
+.edge-phone-pot small { color:var(--brass); font-weight:800; }
+/* A phone swaps the pot's number when the replay lands (no stage on phones). */
+.edge-phone-pot [data-phone-swap="in"] { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .edge-phone-pot [data-phone-swap="in"] { display:inline; animation:edge-swap-in .01s linear both; }
+  .edge-phone-pot [data-phone-swap="out"] { animation:edge-swap-out .01s linear both; }
+  .edge-pot-panel.is-big { animation:edge-in .4s cubic-bezier(.2,1.3,.3,1) backwards; }
+  .edge-verdict-line { animation:edge-in .35s cubic-bezier(.2,1.3,.3,1) backwards; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .edge-phone-pot [data-phone-swap="out"] { display:none; }
+  .edge-phone-pot [data-phone-swap="in"] { display:inline; }
+}
+@keyframes edge-swap-in { from { position:absolute; opacity:0; } to { position:static; opacity:1; } }
+@keyframes edge-swap-out { from { opacity:1; } to { opacity:0; position:absolute; width:0; overflow:hidden; } }
+@media (max-width:760px) { .edge-pot-panel { width:100%; } }

@@ -237,7 +237,11 @@ export function createTray3D(canvas, {reducedMotion = false, view} = {}) {
       counters.setColorAt(count, colour.set(enamelOf(disc.id)));
       count++;
     };
-    for (const disc of tray.discs) add(disc, (disc.tier === 0 ? SHELF_Y : 0) + COUNTER_HEIGHT / 2);
+    const rising = extra.rising;
+    for (const disc of tray.discs) {
+      const lift = rising?.ids.has(disc.id) ? 1.6 * (1 - rising.k) * (1 - rising.k) : 0;
+      add(disc, (disc.tier === 0 ? SHELF_Y : 0) + COUNTER_HEIGHT / 2 + lift);
+    }
     for (const fall of extra.falling ?? []) {
       // Over the edge: a short tumble down in front of the lip, or sideways into a gutter.
       const t = Math.min(1, fall.t);

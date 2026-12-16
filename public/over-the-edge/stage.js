@@ -26,6 +26,7 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
   let container = null;
   let party = null;
   let replay = null, replayKey = '', base = 0;
+  let risingKey = '', risingStart = 0;
   let frame = 0;
   let disposed = false;
   let mode = 'flat';
@@ -51,8 +52,12 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
   }
 
   function tally(shown) {
-    const note = container?.closest('.edge-game')?.querySelector('[data-edge-tally]');
+    const game = container?.closest('.edge-game');
+    const note = game?.querySelector('[data-edge-tally]');
     if (note && note.hidden === shown) note.hidden = !shown;
+    // Pot mode: the pot's number changes when this drop's counters land, not before.
+    for (const after of game?.querySelectorAll('[data-edge-after]') ?? []) if (after.hidden === shown) after.hidden = !shown;
+    for (const before of game?.querySelectorAll('[data-edge-before]') ?? []) if (before.hidden !== shown) before.hidden = shown;
   }
 
   function draw(now = performance.now()) {
@@ -94,6 +99,15 @@ export function createEdgeStage({reducedMotion = false, forceFlat = false} = {})
     } else {
       replay = null; replayKey = '';
       tally(false);
+      // Pot mode: a missed pot's counters drop back onto the tray along the front edge.
+      const back = party.verdict?.returnedIds;
+      if (back?.length) {
+        const key = (party.turn ?? '') + ':' + back.join(',');
+        if (risingKey !== key) { risingKey = key; risingStart = now; }
+        const k = reducedMotion ? 1 : Math.min(1, (now - risingStart) / 900);
+        extra.rising = {ids: new Set(back), k};
+        if (k < 1) animating = true;
+      }
     }
     if (three) {
       three.resize(width, height);

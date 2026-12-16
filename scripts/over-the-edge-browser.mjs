@@ -4,9 +4,14 @@
 // tray replays a drop and lands on the stored result, the TV remote (D-pad) moves the show on, and a reduced-motion
 // TV draws the flat tray with the result shown at once. Then an idle dropper is dropped for when the visible drop
 // timer runs out, and nine players in three teams play a whole game (team tallies, team badges, rotating droppers).
+// Last, Pot mode (15 December 2026): the TV switches the room to Pot in the settings form, then three players take
+// turns to drop three counters each and answer for the pot on a Fire TV (D-pad), a 320px phone, a landscape phone
+// and a reduced-motion 320px phone: a banked pot, a missed pot whose counters go back on the tray, and a pot timer
+// that runs out; play-along guesses stay private; no answer key or seed before the verdict.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {makeQuestions} from '../questions.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
@@ -375,6 +380,227 @@ try {
   await shot(anaPhone, 'teams-finished-phone-320');
   await shot(benPhone, 'teams-finished-phone-landscape');
   console.log(`PASS: nine players in three teams played six questions to the end (${teamDrops} drops; team points ${teamFinal.party.teams.map(row => row.points).join('/')})`);
+
+  // ---------- Pot mode: drop first, then answer for the pot ----------
+  // The script knows the Easy answers from the question banks (Node side only), so it can bank one pot and miss
+  // another on purpose. Nothing here is sent to the browser; the room still never shows a key before the verdict.
+  const answerOf = new Map(makeQuestions('mixed', 100000, new Set(), 'choice', false, 'standard', 'easy').map(q => [q.prompt, q.options[q.correct]]));
+  const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 15}}, ['Nia', 'Omar', 'Pip']);
+  const potTv = await potRoom.page(potRoom.host, true, fire);
+  await potTv.locator('.game.host-screen').waitFor({timeout: 15000});
+  await potTv.waitForFunction(() => innerWidth >= 1200, null, {timeout: 5000});
+  // The TV chooses Pot in the game settings: the style selector, its note, and the Pot question timer in place of
+  // the everyone-answers timer.
+  await potTv.locator('[data-action="configure"]:visible').first().click();
+  const potForm = potTv.locator('#configure-form');
+  await potForm.locator('select[name="edgeStyle"]').waitFor({timeout: 10000});
+  assert.equal(await potForm.locator('[data-phase-field="pot"]').isVisible(), false, 'the pot timer hides in the classic style');
+  await potForm.locator('select[name="edgeStyle"]').selectOption('pot');
+  await potForm.locator('[data-phase-field="pot"]').waitFor({state: 'visible', timeout: 5000});
+  assert.equal(await potForm.locator('[data-phase-field="answer"]').isVisible(), false, 'the everyone-answers timer hides in Pot mode');
+  assert.match(await potForm.locator('[data-edge-style-note]').innerText(), /pot/i);
+  await potForm.locator('select[name="phase-pot-seconds"]').selectOption('15');
+  await potForm.locator('select[name="edgeStyle"]').scrollIntoViewIfNeeded();
+  await shot(potTv, 'pot-settings-tv');
+  await potForm.locator('button[type="submit"]').click();
+  await potTv.waitForFunction(() => !document.querySelector('#configure-form'), null, {timeout: 10000}).catch(() => {});
+  const configured = await potRoom.get(potRoom.host);
+  assert.equal(configured.edgeStyle, 'pot', 'the room is in Pot mode');
+  assert.equal(configured.phaseTimers?.pot, 15);
+  await potTv.locator('text=Pot mode').first().waitFor({timeout: 10000}).catch(() => {});
+  await shot(potTv, 'pot-lobby-tv');
+  const [nia, omar, pip] = potRoom.seats;
+  const niaPhone = await potRoom.page(nia.key, false, {viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true});
+  const omarPhone = await potRoom.page(omar.key, false, {viewport: {width: 740, height: 360}, isMobile: true, hasTouch: true});
+  const pipPhone = await potRoom.page(pip.key, false, {viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true, reducedMotion: 'reduce'});
+  const potPhones = new Map([[nia.id, niaPhone], [omar.id, omarPhone], [pip.id, pipPhone]]);
+  assert.ok((await potRoom.post(potRoom.host, 'advance')).ok());
+  await potTv.locator('.edge-game.is-pot-mode[data-edge="drop"]').waitFor({timeout: 15000});
+  const potRaw = async key => (await api.request.get(`${site}/api/rooms/${potRoom.code}`, {headers: {'x-game-key': key}})).text();
+  const seen = {banked: 0, returned: 0, timedOut: 0, empty: 0, guesses: 0};
+  let potDrops = 0, watchedPot = false, potDpad = false, pots = 0, shotQuestion = false;
+  for (let guard = 0; guard < 300; guard++) {
+    const state = await potRoom.get(potRoom.host);
+    if (state.phase === 'finished') break;
+    const pot = state.party.pot;
+    if (state.phase === 'edge-drop') {
+      const dropper = potRoom.seats.find(seat => seat.id === state.party.dropper.id);
+      const phone = potPhones.get(dropper.id);
+      await potTv.locator('.edge-game[data-edge="drop"] .edge-pot-panel').waitFor({timeout: 10000});
+      await phone.locator('.edge-chute').first().waitFor({timeout: 10000});
+      for (const [id, other] of potPhones) if (id !== dropper.id) assert.equal(await other.locator('.edge-chute').count(), 0, 'only the turn’s player has chutes');
+      assert.match(await phone.locator('.edge-phone-head').innerText(), new RegExp(`Drop ${pot.dropNumber} of 3`, 'i'));
+      await noSideways(phone, 'pot drop');
+      if (potDrops === 0) { await potTv.waitForTimeout(1500); await shot(potTv, 'pot-drop-tv'); await shot(phone, 'pot-drop-phone'); }
+      await phone.locator(`.edge-chute[data-chute="${(potDrops % 4) + 1}"]`).click();
+      potDrops++;
+      await potTv.locator('.edge-game[data-edge="watch"]').waitFor({timeout: 10000});
+      const watching = await potRoom.get(potRoom.host);
+      assert.equal(watching.party.pot.before + watching.party.replay.points, watching.party.pot.points, 'the pot is the sum of its drops');
+      if (!watchedPot && watching.party.replay.points > 0) {
+        // Watch this replay to the end: the pot's number on the TV changes only when the counters land.
+        const before = watching.party.pot.before;
+        assert.equal(await potTv.locator('[data-edge-before]').first().innerText(), String(before));
+        assert.equal(await potTv.locator('[data-edge-after]').first().isHidden(), true, 'the new pot waits for the replay');
+        await potTv.locator('[data-edge-tally]:not([hidden])').waitFor({timeout: watching.party.replay.lead + watching.party.replay.run + 5000});
+        await potTv.locator('[data-edge-after]:not([hidden])').waitFor({timeout: 3000});
+        await shot(potTv, 'pot-replay-result-tv');
+        // The reduced-motion phone shows the new pot at once; the others swap it when the replay lands.
+        await shot(pipPhone, 'pot-watch-phone-320-reduced');
+        watchedPot = true;
+        console.log('PASS: Pot mode: the TV adds a drop’s counters to the pot when the replay lands');
+      }
+      if ((await potRoom.get(potRoom.host)).phase === 'edge-watch') await potRoom.post(potRoom.host, 'advance');
+      await potTv.waitForFunction(() => document.querySelector('.edge-game')?.dataset.edge !== 'watch', null, {timeout: 15000});
+      continue;
+    }
+    if (state.phase === 'edge-watch') { await potRoom.post(potRoom.host, 'advance'); continue; }
+    if (state.phase === 'edge-pot') {
+      pots++;
+      for (const key of [potRoom.host, nia.key, omar.key, pip.key]) {
+        const body = await potRaw(key);
+        assert.ok(!/"correct"/.test(body), 'no answer key while the pot question is open');
+        assert.ok(!/seed/i.test(body), 'the seed never leaves the server');
+      }
+      const answerer = potRoom.seats.find(seat => seat.id === pot.player.id);
+      const phone = potPhones.get(answerer.id);
+      await phone.locator('.edge-answer').first().waitFor({timeout: 10000});
+      assert.match(await phone.locator('.edge-phone-head .edge-kicker').innerText(), new RegExp(`FOR ${pot.points} POINT`));
+      await potTv.locator('.edge-game[data-edge="pot"] .edge-pot-panel.is-big').waitFor({timeout: 10000});
+      assert.match(await potTv.locator('.edge-pot-panel').innerText(), new RegExp(`${answerer.name}[\\s\\S]*playing for[\\s\\S]*${pot.points}`));
+      // Someone else locks a private play-along guess: their phone shows it, nobody else's does, the TV counts it.
+      const guesser = potRoom.seats.find(seat => seat !== answerer);
+      const guessPhone = potPhones.get(guesser.id);
+      await guessPhone.locator('.edge-answer').first().waitFor({timeout: 10000});
+      await guessPhone.locator('.edge-answer').nth(pots % 4).click();
+      await guessPhone.locator('.edge-locked').waitFor({timeout: 10000});
+      await potTv.locator('.edge-count', {hasText: 'playing along'}).waitFor({timeout: 10000});
+      for (const seat of potRoom.seats) if (seat !== guesser) assert.equal((await potRoom.get(seat.key)).party.selected, undefined, 'a guess is private');
+      seen.guesses++;
+      await noSideways(phone, 'pot question');
+      await noSideways(guessPhone, 'play-along');
+      const q = (await potRoom.get(answerer.key)).party.question;
+      const right = q.options.indexOf(answerOf.get(q.prompt));
+      assert.ok(right >= 0, 'the script found the answer in the bank');
+      const discs = (await potRoom.get(potRoom.host)).party.tray.discs.length;
+      if (!shotQuestion) { await shot(potTv, 'pot-question-tv'); await shot(phone, phone === omarPhone ? 'pot-question-phone-landscape' : 'pot-question-phone-320'); await shot(guessPhone, 'pot-playalong-phone'); shotQuestion = true; }
+      if (seen.timedOut === 0 && seen.banked > 0 && seen.returned > 0) {
+        // Nobody answers: the visible pot timer runs out and the pot goes back on the tray.
+        await phone.locator('.edge-clock .timer').waitFor({timeout: 5000});
+        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 22000});
+        const verdict = (await potRoom.get(potRoom.host)).party.verdict;
+        assert.equal(verdict.timedOut, true);
+        assert.match(await potTv.locator('.edge-verdict-line').innerText(), /Time ran out/);
+        seen.timedOut++;
+        console.log('PASS: Pot mode: the 15-second pot timer runs out and the pot goes back on the tray');
+      } else {
+        const choose = seen.banked === 0 ? right : seen.returned === 0 ? (right + 1) % 4 : right;
+        await phone.locator('.edge-answer').nth(choose).click();
+        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 10000});
+      }
+      const after = await potRoom.get(potRoom.host);
+      const verdict = after.party.verdict;
+      assert.equal(typeof after.party.correct, 'number', 'the verdict reveals the answer');
+      if (verdict.right) {
+        seen.banked++;
+        assert.match(await potTv.locator('.edge-verdict-line').innerText(), new RegExp(`${answerer.name} banks ${verdict.points} point`));
+        await phone.locator('.edge-verdict[data-right="true"]').waitFor({timeout: 10000});
+        if (seen.banked === 1) { await shot(potTv, 'pot-banked-tv'); await shot(phone, 'pot-banked-phone'); }
+      } else {
+        if (!verdict.timedOut) seen.returned++;
+        assert.equal(after.party.tray.discs.length, discs + verdict.returned + (verdict.lighthouse ? 1 : 0), 'the pot’s counters are back on the tray');
+        assert.match(await potTv.locator('.edge-verdict-line').innerText(), /back on the tray/);
+        await guessPhone.locator('.edge-verdict small').waitFor({timeout: 10000});
+        if (seen.returned === 1 && !verdict.timedOut) {
+          await potTv.waitForTimeout(1100); // the counters settle back onto the bed
+          await shot(potTv, 'pot-returned-tv'); await shot(phone, 'pot-returned-phone'); await shot(guessPhone, 'pot-returned-guesser-phone');
+        }
+      }
+      continue;
+    }
+    if (state.phase === 'edge-verdict') {
+      if (state.party.verdict.empty) seen.empty++;
+      if (!potDpad) {
+        await potTv.locator('.edge-actions [data-action="advance"]').waitFor();
+        let onButton = false;
+        for (let press = 0; press < 12 && !onButton; press++) {
+          await potTv.keyboard.press(press < 6 ? 'ArrowDown' : 'Tab');
+          onButton = await potTv.evaluate(() => document.activeElement?.dataset.action === 'advance');
+        }
+        assert.ok(onButton, 'the D-pad reaches Next turn');
+        await potTv.keyboard.press('Enter');
+        potDpad = true;
+      } else await potRoom.post(potRoom.host, 'advance');
+      await potTv.waitForFunction(() => document.querySelector('.edge-game')?.dataset.edge !== 'verdict', null, {timeout: 10000});
+      continue;
+    }
+    throw new Error('Unexpected phase ' + state.phase);
+  }
+  await potTv.locator('.edge-finished').waitFor({timeout: 15000});
+  await niaPhone.locator('.edge-finished').waitFor({timeout: 15000});
+  const potFinal = await potRoom.get(potRoom.host);
+  assert.equal(potFinal.party.style, 'pot');
+  assert.equal(potFinal.index, 6, 'three players, six questions: two rounds of one turn each');
+  assert.ok(potFinal.party.winners.length >= 1);
+  assert.ok(seen.banked >= 1 && seen.returned >= 1, `a banked and a missed pot (${JSON.stringify(seen)})`);
+  await noSideways(niaPhone, 'pot finish 320px');
+  await noSideways(omarPhone, 'pot finish landscape');
+  await shot(potTv, 'pot-finished-tv');
+  await shot(niaPhone, 'pot-finished-phone-320');
+  await shot(omarPhone, 'pot-finished-phone-landscape');
+  console.log(`PASS: Pot mode: three players took six turns to the end (${potDrops} drops; ${JSON.stringify(seen)}; points ${potFinal.party.scores.map(row => row.points).join('/')})`);
+
+  // Pot mode in Teams: four players in two teams on a Fire TV and a 320px phone; one member drops the whole turn and
+  // answers for the team's pot; the next turn goes to the next member.
+  const potTeams = await room({edgeStyle: 'pot', playStyle: 'teams', teamCount: 2, questionDifficulty: 'easy'}, ['Rae', 'Sol', 'Tam', 'Uma']);
+  const potTeamTv = await potTeams.page(potTeams.host, true, fire);
+  await potTeamTv.locator('.game.host-screen').waitFor({timeout: 15000});
+  const raePhone = await potTeams.page(potTeams.seats[0].key, false, {viewport: {width: 320, height: 568}, isMobile: true, hasTouch: true});
+  assert.ok((await potTeams.post(potTeams.host, 'advance')).ok());
+  await potTeamTv.locator('.edge-game.is-pot-mode[data-edge="drop"]').waitFor({timeout: 15000});
+  let teamPots = 0, teamTurnDroppers = [];
+  for (let guard = 0; guard < 300; guard++) {
+    const state = await potTeams.get(potTeams.host);
+    if (state.phase === 'finished') break;
+    if (state.phase === 'edge-drop') {
+      const dropper = potTeams.seats.find(seat => seat.id === state.party.dropper.id);
+      if (state.party.pot.drops === 0) teamTurnDroppers.push(dropper.name);
+      else assert.equal(dropper.name, teamTurnDroppers.at(-1), 'one member drops the whole turn');
+      if (teamTurnDroppers.length === 1 && state.party.pot.drops === 0) {
+        await potTeamTv.locator('.edge-pot-panel small', {hasText: 'for Team'}).waitFor({timeout: 10000});
+        await potTeamTv.waitForTimeout(1200);
+        await shot(potTeamTv, 'pot-teams-drop-tv');
+      }
+      const d = await potTeams.get(dropper.key);
+      assert.ok((await potTeams.post(dropper.key, 'party', {action: 'drop', chute: 1 + (teamTurnDroppers.length % 4), drop: d.party.drop, dropId: 'pot-team-' + guard})).ok());
+      continue;
+    }
+    if (state.phase === 'edge-watch' || state.phase === 'edge-verdict') { await potTeams.post(potTeams.host, 'advance'); continue; }
+    if (state.phase === 'edge-pot') {
+      teamPots++;
+      const answerer = potTeams.seats.find(seat => seat.id === state.party.pot.player.id);
+      assert.equal(answerer.name, teamTurnDroppers.at(-1), 'the turn’s dropper answers for the team');
+      if (teamPots === 1) {
+        await potTeamTv.locator('.edge-game[data-edge="pot"]').waitFor({timeout: 10000});
+        await raePhone.locator('.edge-answer').first().waitFor({timeout: 10000});
+        await noSideways(raePhone, 'teams pot question 320px');
+        await shot(potTeamTv, 'pot-teams-question-tv');
+        await shot(raePhone, 'pot-teams-question-phone-320');
+      }
+      const q = (await potTeams.get(answerer.key)).party.question;
+      assert.ok((await potTeams.post(answerer.key, 'party', {action: 'answer', option: Math.max(0, q.options.indexOf(answerOf.get(q.prompt)))})).ok());
+      continue;
+    }
+    throw new Error('Unexpected phase ' + state.phase);
+  }
+  await potTeamTv.locator('.edge-finished').waitFor({timeout: 15000});
+  const potTeamFinal = await potTeams.get(potTeams.host);
+  assert.equal(teamTurnDroppers.length, 6, 'two teams, six questions: three rounds of one turn each');
+  assert.equal(new Set(teamTurnDroppers).size, 4, 'every member took a turn');
+  for (const team of potTeamFinal.party.teams) for (const member of team.members)
+    assert.equal(potTeamFinal.party.scores.find(row => row.id === member.id).points, team.points, 'members carry their team’s points');
+  await shot(potTeamTv, 'pot-teams-finished-tv');
+  console.log(`PASS: Pot mode in Teams: ${teamTurnDroppers.join(', ')} took the turns; team points ${potTeamFinal.party.teams.map(row => row.points).join('/')}`);
 
   assert.deepEqual(errors, [], 'no page errors');
   console.log('PASS: Over the Edge on a TV, a 320px phone and a landscape phone, with the drop timer and Teams');

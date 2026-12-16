@@ -283,3 +283,60 @@ export function chuteNearEdge(tray, chute) {
   const from = chute.x - 10, to = chute.x + 10;
   return tray.discs.filter(disc => disc.tier === 1 && disc.x >= from && disc.x <= to && disc.y > TRAY.front - 14).length;
 }
+
+/**
+ * Pot mode (owner request, 15 December 2026): a missed pot goes back onto the tray. Each counter (and the Lighthouse
+ * token, placed first because it is the biggest) takes the free spot nearest the front edge of the bed, scanning a
+ * fixed grid row by row from the front and from the middle outwards, so every server places them identically and
+ * the next dropper has them waiting on the brink. A spot is free when the disc touches nothing on the bed and sits
+ * clear of the shelf's face and of the front edge, so a frozen tray never moves by itself. If the bed is full the
+ * shelf deck is tried the same way, and on a packed tray the roomiest spot on the deck is used. Returns the new tray (the input is not changed) and the ids
+ * placed. Plain data in, plain data out; the TV and phones only ever draw the result.
+ */
+export function returnToTray(start, items) {
+  const tray = copyTray(start);
+  const placed = [];
+  const ordered = [...items].sort((a, b) => (a.kind === 'lighthouse' ? 0 : 1) - (b.kind === 'lighthouse' ? 0 : 1));
+  const face = shelfFace(tray.tick);
+  const STEP = 1.5;
+  const fits = (disc) => {
+    const r = radiusOf(disc);
+    if (disc.x < r + 0.5 || disc.x > TRAY.width - r - 0.5) return false;
+    if (disc.tier === 1 && (disc.y - r < face + 0.25 || disc.y + r > TRAY.front - 0.25)) return false;
+    if (disc.tier === 0 && (disc.y - r < TRAY.backWall || disc.y + r > face - 0.25)) return false;
+    return tray.discs.every(other => other.tier !== disc.tier || (other.x - disc.x) * (other.x - disc.x) + (other.y - disc.y) * (other.y - disc.y) >= (radiusOf(other) + r) * (radiusOf(other) + r));
+  };
+  const columns = [];
+  for (let k = 0; TRAY.width / 2 - k * STEP >= 0; k++) { columns.push(TRAY.width / 2 + k * STEP); if (k) columns.push(TRAY.width / 2 - k * STEP); }
+  for (const item of ordered) {
+    const disc = {id: item.id, kind: item.kind === 'lighthouse' ? 'lighthouse' : 'counter', tier: 1, x: 0, y: 0, vx: 0, vy: 0};
+    const r = radiusOf(disc);
+    let found = false;
+    for (const tier of [1, 0]) {
+      const top = tier === 1 ? TRAY.front - r - 0.25 : face - r - 0.25;
+      const bottom = tier === 1 ? face + r + 0.25 : TRAY.backWall + r;
+      for (let y = top; y >= bottom && !found; y -= STEP) {
+        for (const x of columns) {
+          disc.tier = tier; disc.x = x; disc.y = y;
+          if (fits(disc)) { found = true; break; }
+        }
+      }
+      if (found) break;
+    }
+    if (!found) {
+      // A packed tray: the roomiest spot on the deck, even if it touches a neighbour. The next drop's first step
+      // eases them apart, so the counter is never lost.
+      let best = -Infinity, bx = 0, by = 0;
+      for (let y = face - r - 0.25; y >= TRAY.backWall + r; y -= STEP) for (const x of columns) {
+        if (x < r + 0.5 || x > TRAY.width - r - 0.5) continue;
+        let room = Infinity;
+        for (const other of tray.discs) if (other.tier === 0) room = Math.min(room, Math.sqrt((other.x - x) * (other.x - x) + (other.y - y) * (other.y - y)) - radiusOf(other) - r);
+        if (room > best) { best = room; bx = x; by = y; }
+      }
+      disc.tier = 0; disc.x = bx; disc.y = by;
+    }
+    tray.discs.push(disc);
+    placed.push(disc.id);
+  }
+  return {tray, placed};
+}

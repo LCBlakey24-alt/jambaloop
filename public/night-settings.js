@@ -19,7 +19,7 @@ export const publicNightSettingFields = Object.freeze([
   'teamCount', 'boardLength', 'playStyle', 'privateQuestions', 'phoneView', 'difficulty',
   'scoring', 'boardSpeed', 'scoreInterval', 'raceLength', 'raceTrack', 'raceDifficulty',
   'raceLeague', 'raceStyle', 'afterDark', 'bluffDiscussion', 'classicRules', 'potatoRounds', 'potatoSeconds',
-  'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'bankTarget', 'bankJokerCount', 'relicBattle',
+  'moreLessStyle', 'moreLessDifficulty', 'rareScoring', 'edgeStyle', 'bankTarget', 'bankJokerCount', 'relicBattle',
   'phaseTimers', 'questionDifficulty', 'sketchDifficulty', 'raceQuestionSeconds',
 ]);
 const knownModes = new Set(modes.map(([id]) => id));

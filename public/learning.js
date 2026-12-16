@@ -34,6 +34,8 @@ const summaries = {
   moreless: 'Choose which of two answers has more or less. Quick start uses Easy (levels 1–2); Settings offers Medium (3–4) or Hard (5–6). Play for 100 points per correct answer or use elimination, across 3, 5, 7 or 10 rounds. In elimination, if everyone still in misses together, they stay in for the next scheduled question. Earlier eliminations stay out. One survivor wins; if several reach the chosen round limit, they share victory.',
   sketch: 'Choose three, five or seven rounds. One artist receives a secret word or silly scene and draws on a phone while the sketch appears live on TV. Everyone else guesses privately. The first correct guess earns 150 points, then 100 and 75; the artist earns 50 if somebody recognises the drawing.',
 };
+// Tumble Tray's Pot mode (15 December 2026), added on its own line so the game's main summary stays as it is.
+summaries.edge += ' In Pot mode you drop first: each turn one player drops 3 counters, whatever falls goes into their pot, and then only they answer one question. Right banks the whole pot; wrong puts those counters back along the front of the tray for the next player. An empty pot asks no question. Everyone else can lock a private play-along guess, just for fun.';
 
 export function explainer(mode, play) {
   const game = modes.find(([id]) => id === mode);

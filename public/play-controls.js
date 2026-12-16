@@ -29,7 +29,8 @@ export const phaseTimerFields = Object.freeze({
   rare:[field('write','Answer timer',['rare-write'])],
   moreless:[field('answer','Answer timer',['moreless-vote'])],
   // Over the Edge's drop timer is always on by default so an idle dropper cannot hold the game (13 December 2026).
-  edge:[field('answer','Answer timer',['edge-question']),field('drop','Drop timer',['edge-drop'],20,false)],
+  // Tumble Tray's Pot mode question has its own clock, on by default, so one answerer cannot hold the room (15 December 2026).
+  edge:[field('answer','Answer timer',['edge-question']),field('drop','Drop timer',['edge-drop'],20,false),field('pot','Pot question timer',['edge-pot'],20,false)],
   spotlight:[field('advice','Expert advice timer',['spotlight-expert']),field('answer','Contestant answer timer',['spotlight-answer'])],
   brain:[field('answer','Puzzle answer timer',['brain-question'])],
   shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],

@@ -190,3 +190,28 @@
 .catch-lineup summary:focus-visible, .catch-lineup-list:focus-visible { outline:2px solid #f1fbad; outline-offset:-2px; }
 .catch-lineup-list { max-height:clamp(64px,16dvh,130px); overflow:auto; overscroll-behavior:contain; }
 .catch-lineup-list ul { margin-block:.35em .5em; }
+
+/* Phone look, second batch (16 December 2026). The phone's line-ups wear the same shirts as the TV's team cards:
+   each initial is printed on a small jersey in the side's colour (selfies stay as they are). */
+@media (forced-colors: none) {
+  .game.player-only[data-mode="catchup"] .catch-side .avatar-initial:not([data-room-avatar]) {
+    position: relative; isolation: isolate; width: 36px; height: 34px; flex: none; border: 0; border-radius: 0;
+    background: none; box-shadow: none; color: #142144; font-size: 13px; line-height: 1; padding-top: 3px;
+  }
+  .game.player-only[data-mode="catchup"] .catch-side .avatar-initial:not([data-room-avatar])::before {
+    content: ""; position: absolute; z-index: -2; inset: 0;
+    clip-path: polygon(30% 0,39% 0,41% 6%,50% 10%,59% 6%,61% 0,70% 0,77% 16%,97% 25%,88% 44%,77% 39%,79% 100%,21% 100%,23% 39%,12% 44%,3% 25%,23% 16%);
+    background: linear-gradient(114deg,transparent 26%,#fff8 26% 28%,transparent 28% 74%,#07163b80 74% 79%,transparent 79%),
+      linear-gradient(162deg,var(--side) 35%,color-mix(in srgb,var(--side) 58%,#161c56));
+  }
+  .game.player-only[data-mode="catchup"] .catch-side .avatar-initial:not([data-room-avatar])::after {
+    content: ""; position: absolute; z-index: -1; left: 50%; top: 56%; transform: translate(-50%, -50%) rotate(-2deg);
+    width: 15px; height: 12px; border-radius: 2px; background: #f0eddb; border-block: 1px solid #b8c3c8;
+  }
+}
+/* On a short phone the captain's Start the clock comes straight after who is up, above the two line-ups,
+   so it is on screen without scrolling (it was below the fold at 320x568). */
+@media (orientation: portrait) and (max-height: 740px) {
+  .game.player-only[data-mode="catchup"] .catch-game[data-catch="ready"] > .catch-sides { order: 2; }
+  .game.player-only[data-mode="catchup"] .catch-game[data-catch="ready"] > .catch-actions { order: 1; }
+}

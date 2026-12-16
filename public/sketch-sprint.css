@@ -97,3 +97,22 @@ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tool
 }
 /* Phone look (16 December 2026): the artist's round label stays readable sideways (11px floor). */
 html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:11px;letter-spacing:.04em}
+
+/* Phone look, second batch (16 December 2026). The phone sat on plain off-white while the TV has the studio desk.
+   The phone's paper now lies on the same desk (the TV's workbench picture), and the sheet ends where its
+   content ends, so a tall phone shows desk rather than an empty page. The live canvas is unchanged. */
+@media (forced-colors: none) {
+  html body.playing .game.player-only[data-mode="sketch"] {
+    background: linear-gradient(#10224a40, #10224a8c), url('/live-art/sketch-workbench.webp') 6% 50% / cover no-repeat, #1b2d55 !important;
+  }
+}
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"]:not([data-phase="lobby"], [data-phase="waiting"]) > .game-panel { flex: 0 1 auto !important; }
+/* The brush words (Fine, Medium, Thick) and Clear were 11px in the show's handwriting and hard to read. */
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools .button { font-size: 15px; padding-inline: 8px; }
+@media (min-width: 360px) and (orientation: portrait) {
+  /* On a wider phone the tray is roomier: bigger inks and taller brush buttons, side by side under the canvas. */
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools { gap: 6px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-colour { width: 48px; height: 48px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools .button { min-height: 48px; font-size: 17px; }
+}
+html.mobile-deck body.playing:has(> #app .game.player-only[data-mode="sketch"]) { background: #1b2d55; }

@@ -253,3 +253,13 @@
 html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon {
   background:var(--gg-deep,#102c26) url('/scenes/gridgambit-mark.svg') center / 79% auto no-repeat!important;
 }
+
+/* Phone look, second batch (16 December 2026). On a tall phone the six topic rows were small and filled only the
+   top half of the cabinet. They are now larger buttons with bigger words and marks, spread down the screen. */
+@media (orientation: portrait) and (min-height: 760px) {
+  .gg-phone .gg-picks .gg-topic {min-height:62px;padding:10px 14px}
+  .gg-phone .gg-topic strong {font-size:clamp(19px,5vw,24px)}
+  .gg-phone .gg-topic small {font-size:13px}
+  .gg-phone .gg-topic .gg-topic-mark {width:26px;height:26px}
+  .gg-phone .gg-follow {padding-block:24px}
+}

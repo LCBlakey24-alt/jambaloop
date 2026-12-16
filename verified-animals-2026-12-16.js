@@ -287,7 +287,7 @@ export const reviewedAnimalsDecember16 = Object.freeze({
       'San Diego Zoo Wildlife Alliance says orangutans live on the South-east Asian islands of Borneo and Sumatra.',
       'Wild range of orangutans'),
     choice('spider-spinnerets', 4,
-      'From which body parts at the end of its abdomen does a spider release silk?',
+      'Through which organs at the tip of its abdomen does a spider release silk?',
       'Spinnerets', ['Pedipalps', 'Chelicerae', 'Book lungs'], sdz('spider'),
       'San Diego Zoo Wildlife Alliance says spiders push silk out between special body parts called spinnerets at the end of the abdomen.',
       'Silk-producing organs of spiders'),

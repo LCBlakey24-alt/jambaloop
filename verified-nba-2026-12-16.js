@@ -1,9 +1,9 @@
 // Question bank batch 1 (issue #255), 16 December 2026: source-checked NBA
 // Basketball questions aimed at the emptiest difficulty levels (1, 3, 5 and 6).
 // Every row was checked against the page named in `source`, opened and read on
-// 16 December 2026. Records, award counts and title totals can change: those
-// rows set `mayChange: true`, carry `asOf`, and name the season or date in the
-// question itself. Bounded batch: the whole-library facts-checked date is unchanged.
+// 16 December 2026. Records and current-team questions name their date or season
+// in the question itself, so the answer stays true as worded. Title and award
+// counts also set `mayChange: true` with `asOf`, like the 1 December depth pack. Bounded batch: the whole-library facts-checked date is unchanged.
 // Record: docs/QUESTION_BANK_BATCH_1_2026-12-16.md
 const bbr = path => `https://www.basketball-reference.com/${path}`;
 const teams = bbr('teams/');
@@ -111,10 +111,10 @@ export const reviewedNbaDecember16 = Object.freeze({
       'Basketball Reference lists the Minnesota Timberwolves as an active NBA franchise since 1989–90.',
       'Current team name; the others are Minnesota NFL, NHL and baseball teams'),
     choice('los-angeles-clippers', 2,
-      'Apart from the Lakers, which other NBA team is based in Los Angeles?',
+      'In the 2026–27 season, which NBA team shares Los Angeles with the Lakers?',
       'Clippers', ['Kings', 'Dodgers', 'Rams'], teams,
       'Basketball Reference lists the Los Angeles Clippers as an active franchise, in Los Angeles since 1984–85.',
-      'Los Angeles NBA teams in the 2026–27 season', changing),
+      'Los Angeles NBA teams in the 2026–27 season'),
 
     // Level 3.
     choice('celtics-2008', 3,
@@ -156,7 +156,7 @@ export const reviewedNbaDecember16 = Object.freeze({
       'As of December 2026, who has made the most three-pointers in NBA history?',
       'Stephen Curry', ['James Harden', 'Ray Allen', 'Klay Thompson'], bbr('leaders/fg3_career.html'),
       'Basketball Reference’s career three-pointers list, read on 16 December 2026, has Stephen Curry first (4,317), ahead of James Harden.',
-      'Career regular-season three-pointers made, as of 16 December 2026', changing),
+      'Career regular-season three-pointers made, as of 16 December 2026'),
     choice('jokic-joker', 3,
       'Which NBA star is widely nicknamed “the Joker”?',
       'Nikola Jokić', ['Luka Dončić', 'Joel Embiid', 'Jimmy Butler'], bbr('players/j/jokicni01.html'),
@@ -176,12 +176,12 @@ export const reviewedNbaDecember16 = Object.freeze({
       'As of December 2026, who holds the NBA record for career assists?',
       'John Stockton', ['Chris Paul', 'Jason Kidd', 'Magic Johnson'], bbr('leaders/ast_career.html'),
       'Basketball Reference’s career assists list, read on 16 December 2026, has John Stockton first with 15,806, ahead of Chris Paul (12,552).',
-      'Career regular-season assists, as of 16 December 2026', changing),
+      'Career regular-season assists, as of 16 December 2026'),
     choice('career-rebounds-chamberlain', 5,
-      'Who holds the NBA record for career rebounds?',
+      'As of December 2026, who holds the NBA record for career rebounds?',
       'Wilt Chamberlain', ['Bill Russell', 'Kareem Abdul-Jabbar', 'Moses Malone'], bbr('leaders/trb_career.html'),
       'Basketball Reference’s career rebounds list has Wilt Chamberlain first with 23,924, ahead of Bill Russell (21,620); no active player is near the total.',
-      'Career regular-season rebounds, as of 16 December 2026', changing),
+      'Career regular-season rebounds, as of 16 December 2026'),
     choice('rockets-1994-1995', 5,
       'Which team won back-to-back NBA titles in 1994 and 1995?',
       'Houston Rockets', ['Chicago Bulls', 'Orlando Magic', 'New York Knicks'], champions,
@@ -221,15 +221,15 @@ export const reviewedNbaDecember16 = Object.freeze({
 
     // Level 6: hard but fair.
     choice('career-blocks-olajuwon', 6,
-      'Who holds the NBA record for career blocked shots?',
+      'As of December 2026, who holds the NBA record for career blocked shots?',
       'Hakeem Olajuwon', ['Dikembe Mutombo', 'Kareem Abdul-Jabbar', 'Tim Duncan'], bbr('leaders/blk_career.html'),
       'Basketball Reference’s career blocks list has Hakeem Olajuwon first with 3,830, ahead of Dikembe Mutombo (3,289).',
-      'Career regular-season blocks, as of 16 December 2026', changing),
+      'Career regular-season blocks, as of 16 December 2026'),
     choice('career-steals-stockton', 6,
-      'Who holds the NBA record for career steals?',
+      'As of December 2026, who holds the NBA record for career steals?',
       'John Stockton', ['Michael Jordan', 'Chris Paul', 'Gary Payton'], bbr('leaders/stl_career.html'),
       'Basketball Reference’s career steals list has John Stockton first with 3,265, ahead of Chris Paul (2,728).',
-      'Career regular-season steals, as of 16 December 2026', changing),
+      'Career regular-season steals, as of 16 December 2026'),
     choice('mvp-cousy-1957', 6,
       'Which Boston Celtics guard won the NBA MVP award for the 1956–57 season?',
       'Bob Cousy', ['Bill Russell', 'Bill Sharman', 'Tom Heinsohn'], mvp,

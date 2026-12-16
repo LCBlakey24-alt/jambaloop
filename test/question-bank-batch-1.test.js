@@ -52,10 +52,12 @@ test('batch 1 adds 85 Animals and 48 NBA rows, each with a complete source recor
       assert.ok(typeof row.unit === 'string' && row.unit, row.id);
     }
   }
-  // Animals facts do not change; time-sensitive NBA rows name their season or date.
+  // Animals facts do not change. Time-sensitive NBA rows name their season or
+  // date in the question itself, whether or not they also carry mayChange.
   assert.ok(reviewedAnimalsDecember16.animals.every(row => !row.mayChange));
-  for (const row of reviewedNbaDecember16.nba.filter(item => item.mayChange && item.id !== 'nba16-los-angeles-clippers')) {
-    assert.match(row.prompt + ' ' + row.factualScope, /20\d\d|December 2026/, row.id);
+  const timeSensitive = /record|most|titles|championships|MVP awards|based in|shares/i;
+  for (const row of reviewedNbaDecember16.nba.filter(item => item.mayChange || timeSensitive.test(item.prompt))) {
+    assert.match(row.prompt, /\b(?:19|20)\d\d\b/, row.id);
   }
 });
 

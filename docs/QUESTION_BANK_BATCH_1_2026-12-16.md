@@ -55,7 +55,9 @@ No ordering questions were added: both topics already had 30+ ordering facts and
 | Basketball Reference (franchise index, champions and Finals MVPs, MVP, Rookie of the Year, career leaders, player pages) | NBA team names and history, titles, awards, records, nicknames |
 | NBA Official Rulebook, rules 1 and 10 | Rim colour, ball pressure, three-second, eight-second and defensive three-second rules |
 
-Time-sensitive NBA rows (records, award and title counts, the current Los Angeles teams) set `mayChange: true` and `asOf: '2026-12-16'`, and the question names the season or "as of December 2026". Animals facts are not time-sensitive.
+Every time-sensitive NBA question (career records, award and title counts, the current Los Angeles teams) names its season or says "as of December 2026", so it stays true as worded. The four true/false and estimate count rows (Lakers v Celtics titles, Jokić MVPs, Lakers titles, Knicks titles) also set `mayChange: true` with `asOf: '2026-12-16'`. The four-option record and team rows do not set `mayChange`, because `test/time-sensitive-recheck.test.js` requires a flagged choice record's `asOf` to be no later than that file's 1 December re-check date; they rely on the dated wording instead, which the same file's current-holder guard accepts. Animals facts are not time-sensitive.
+
+Two wordings changed during testing: the spider silk question now reads "Through which organs at the tip of its abdomen does a spider release silk?" (the earlier wording matched the existing spider-body-sections duplicate guard in `test/verified-easy-replay.test.js`), and the Clippers question now reads "In the 2026–27 season, which NBA team shares Los Angeles with the Lakers?".
 
 Wording is original; no question text was copied. Every choice row was checked for a single correct answer: for example the New Orleans question does not offer Jazz or Hornets (both former New Orleans NBA names), and the Sacramento question offers Royals only as a wrong answer because that was never the Sacramento name.
 

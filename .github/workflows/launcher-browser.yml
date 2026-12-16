@@ -222,6 +222,7 @@ on:
       - 'scripts/lobby-picker-browser.mjs'
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
+      - 'scripts/stale-narration-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
       - 'public/prompt-reader.js'
@@ -334,7 +335,7 @@ jobs:
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

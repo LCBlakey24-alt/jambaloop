@@ -1,7 +1,7 @@
-// Turnbuckle Tussle · Main Event look test: the 3D ring. Purely presentational: it draws the scripted bout in
+// Turnbuckle Tussle · Main Event look test (version 2): the 3D ring. Purely presentational: it draws the stage in
 // timeline.js at whatever time it is given, so a frame is always the same picture for the same clock (the real
-// game would feed it the server's stored round outcome). Low-poly, unlit card faces for TV readability, two
-// lights, no real-time shadows (soft blob shadows instead), pixel ratio capped at 1.5.
+// game would feed it the server's stored outcome). Low-poly, unlit card faces for TV readability, a foil sheen
+// layer on each card, two lights, no real-time shadows (soft blob shadows instead), pixel ratio capped at 1.5.
 // three.js is the repository's own dependency (package.json, 0.187), loaded from node_modules when the
 // repository root is served, or from the game server's /vendor path. No CDN.
 let THREE;
@@ -159,17 +159,33 @@ function beamTexture() {
   });
 }
 
+// Impact bursts are 256 px (they are never more than about a quarter of the screen) and shared by word and colour.
 function burstTexture(word, colour) {
-  return canvasTexture(512, 512, (ctx, w, h) => {
-    starPath(ctx, w / 2, h / 2, 236, 14, .62); ctx.fillStyle = colour; ctx.fill();
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.scale(.5, .5);
+    starPath(ctx, 256, 256, 236, 14, .62); ctx.fillStyle = colour; ctx.fill();
     ctx.lineWidth = 14; ctx.strokeStyle = '#1a1033'; ctx.lineJoin = 'round'; ctx.stroke();
-    starPath(ctx, w / 2, h / 2, 176, 12, .7); ctx.fillStyle = '#fff6c4'; ctx.fill();
-    const size = word.length > 6 ? 76 : 110;
+    starPath(ctx, 256, 256, 176, 12, .7); ctx.fillStyle = '#fff6c4'; ctx.fill();
+    const size = word.length > 7 ? 64 : word.length > 6 ? 76 : 110;
     ctx.font = `400 ${size}px ${CALL}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.save(); ctx.translate(w / 2, h / 2 + 6); ctx.rotate(-.12);
+    ctx.save(); ctx.translate(256, 262); ctx.rotate(-.12);
     ctx.lineWidth = 18; ctx.strokeStyle = '#1a1033'; ctx.strokeText(word, 0, 0);
     ctx.fillStyle = colour; ctx.fillText(word, 0, 0);
     ctx.restore();
+  });
+}
+
+// The moving band of light for the foil layer: black is invisible (additive), the band is the sheen.
+function sheenTexture(kind) {
+  return canvasTexture(512, 8, (ctx, w, h) => {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    const stops = kind === 'prism'
+      ? [[.30, '#000'], [.36, '#ff4fd8'], [.42, '#ffe066'], [.48, '#ffffff'], [.54, '#6dffb0'], [.60, '#4cc9f0'], [.66, '#9d6bff'], [.72, '#000']]
+      : kind === 'foil' ? [[.34, '#000'], [.44, '#fff2c0'], [.5, '#ffffff'], [.56, '#fff2c0'], [.66, '#000']]
+      : [[.38, '#000'], [.47, '#cfd6e6'], [.5, '#ffffff'], [.53, '#cfd6e6'], [.62, '#000']];
+    for (const [at, c] of stops) g.addColorStop(at, c);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
 }
 
@@ -191,7 +207,7 @@ function faceGeometry(shape, w, h, flip) {
   return g;
 }
 
-export async function createRing(canvas, S, {faces, back, reduced, quality, onLost}) {
+export async function createRing(canvas, S, {textures, reduced, quality, onLost}) {
   THREE = await loadThree();
   const TT = window.TT;
   const renderer = new THREE.WebGLRenderer({canvas, antialias:quality !== 'low', alpha:false, powerPreference:'high-performance'});
@@ -204,12 +220,11 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0d0624, 18, 44);
-  const four = S.mode === 4;
   const camera = new THREE.PerspectiveCamera(34, 1280 / 720, .1, 80);
   const home = TT.cameraHome(S.mode);
   const HOME = {pos:new THREE.Vector3(...home.pos), look:new THREE.Vector3(...home.look)};
 
-  scene.add(new THREE.HemisphereLight(0xd6dcff, 0x3a1a5a, 1.25));
+  const hemi = new THREE.HemisphereLight(0xd6dcff, 0x3a1a5a, 1.25); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xfff0dd, 1.5); key.position.set(4, 9, 7); scene.add(key);
   const rim = new THREE.DirectionalLight(0xff7ac0, .6); rim.position.set(-5, 5, -7); scene.add(rim);
 
@@ -218,17 +233,19 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
 
   // Floor and stands.
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshLambertMaterial({map:keep(floorTexture())}));
+  const dimmable = []; // unlit backdrop materials that the "lights down" moment darkens
   floor.rotation.x = -Math.PI / 2; floor.position.y = -.82; scene.add(floor);
   const crowd = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 10, 48, 1, true),
     new THREE.MeshBasicMaterial({map:keep(crowdTexture()), side:THREE.BackSide, fog:false}));
-  crowd.position.y = 3.6; scene.add(crowd);
+  crowd.position.y = 3.6; scene.add(crowd); dimmable.push(crowd.material);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.62), new THREE.MeshBasicMaterial({map:keep(screenTexture()), fog:false}));
-  screen.position.set(0, 7.4, -15.5); scene.add(screen);
+  screen.position.set(0, 7.4, -15.5); scene.add(screen); dimmable.push(screen.material);
 
   // The ring: apron box with the mat on top.
   const RING = 3.1, apron = keep(apronTexture()), mat = keep(matTexture());
   const apronMat = new THREE.MeshLambertMaterial({map:apron});
-  const ring = new THREE.Mesh(new THREE.BoxGeometry(RING * 2 + .3, .82, RING * 2 + .3),
+  // The apron reaches past the ropes so tag partners can stand on it, outside the ropes.
+  const ring = new THREE.Mesh(new THREE.BoxGeometry(RING * 2 + 1.0, .82, RING * 2 + 1.0),
     [apronMat, apronMat, new THREE.MeshLambertMaterial({map:mat}), apronMat, apronMat, apronMat]);
   ring.position.y = -.41; scene.add(ring);
 
@@ -299,40 +316,78 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
     sprite.scale.setScalar(.5 + hash(i) * .4); sprite.visible = false; scene.add(sprite); crowdFlashes.push(sprite);
   }
 
-  // Cards.
+  // Cards (and pack pieces): one shared geometry per size, textures from the boot code's canvases by key.
   const C = TT.CARD;
-  const shape = roundedRectShape(C.w, C.h, .1);
-  const frontGeo = faceGeometry(shape, C.w, C.h, false);
-  const backGeo = faceGeometry(shape, C.w, C.h, true);
-  const edgeGeo = new THREE.ExtrudeGeometry(shape, {depth:C.d, bevelEnabled:false, curveSegments:6}); edgeGeo.translate(0, 0, -C.d / 2);
-  const edgeMat = [new THREE.MeshBasicMaterial({visible:false}), new THREE.MeshLambertMaterial({color:0xe7ad2c, emissive:0x3a2600})];
-  const toTexture = source => {
+  const texCache = new Map();
+  const toTexture = key => {
+    if (texCache.has(key)) return texCache.get(key);
+    const source = textures[key];
+    if (!source) throw new Error(`missing texture ${key}`);
     const t = new THREE.CanvasTexture(source); t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return keep(t);
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texCache.set(key, keep(t)); return t;
   };
-  const backMat = new THREE.MeshBasicMaterial({map:toTexture(back)});
+  const maskTexture = key => { // grey levels: three.js reads the green channel of an alpha map
+    const t = toTexture(key); t.colorSpace = THREE.NoColorSpace; return t;
+  };
+  const geoCache = new Map();
+  const geometryFor = (w, h) => {
+    const id = `${w.toFixed(3)}x${h.toFixed(3)}`;
+    if (geoCache.has(id)) return geoCache.get(id);
+    const shape = roundedRectShape(w, h, Math.min(w, h) * (h > w * 1.2 ? 62 / 768 : .02));
+    const g = {front:faceGeometry(shape, w, h, false), back:faceGeometry(shape, w, h, true),
+      edge:new THREE.ExtrudeGeometry(shape, {depth:C.d, bevelEnabled:false, curveSegments:6})};
+    g.edge.translate(0, 0, -C.d / 2);
+    geoCache.set(id, g); return g;
+  };
+  const sheenBase = {standard:keep(sheenTexture('standard')), foil:keep(sheenTexture('foil')), prism:keep(sheenTexture('prism'))};
+  const SHEEN = {standard:.2, foil:.55, prism:.7};
+  const sheenMaterial = (rarity, maskKey) => {
+    const map = sheenBase[rarity].clone(); // shares the image, but has its own offset
+    map.wrapS = THREE.RepeatWrapping; map.repeat.set(.55, 1); map.center.set(.5, .5); map.rotation = .62; map.needsUpdate = true;
+    keep(map);
+    return new THREE.MeshBasicMaterial({map, alphaMap:maskTexture(maskKey), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+      opacity:SHEEN[rarity] ?? .4, fog:false});
+  };
   const shadowTex = keep(radialTexture([[0, 'rgba(0,0,0,.75)'], [.6, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]));
+  const edgeMats = new Map();
   const cardObjects = S.cards.map(card => {
+    const g = geometryFor(card.w, card.h);
     const root = new THREE.Group(), lean = new THREE.Group(), spin = new THREE.Group();
-    root.scale.setScalar(S.sc);
-    lean.position.y = -C.h / 2; spin.position.y = C.h / 2;
+    root.scale.setScalar(card.scale);
+    lean.position.y = -card.h / 2; spin.position.y = card.h / 2;
     root.add(lean); lean.add(spin);
-    const faceMat = new THREE.MeshBasicMaterial({map:toTexture(faces[card.id])});
-    const front = new THREE.Mesh(frontGeo, faceMat); front.position.z = C.d / 2 + .001;
-    const backMesh = new THREE.Mesh(backGeo, backMat); backMesh.position.z = -C.d / 2 - .001;
-    const edge = new THREE.Mesh(edgeGeo, edgeMat);
+    const faceMat = new THREE.MeshBasicMaterial({map:toTexture(card.tex)});
+    const backMat = new THREE.MeshBasicMaterial({map:toTexture(card.back)});
+    const front = new THREE.Mesh(g.front, faceMat); front.position.z = C.d / 2 + .001;
+    const backMesh = new THREE.Mesh(g.back, backMat); backMesh.position.z = -C.d / 2 - .001;
+    if (!edgeMats.has(card.edge)) edgeMats.set(card.edge, [new THREE.MeshBasicMaterial({visible:false}), new THREE.MeshLambertMaterial({color:card.edge, emissive:0x3a2600})]);
+    const edge = new THREE.Mesh(g.edge, edgeMats.get(card.edge));
     spin.add(front, backMesh, edge);
+    let sheen = null, backSheen = null;
+    const kind = card.rarity in SHEEN ? card.rarity : 'standard';
+    if (card.mask) { sheen = new THREE.Mesh(g.front, sheenMaterial(card.id ? kind : 'foil', card.mask)); sheen.position.z = C.d / 2 + .003; sheen.renderOrder = 4; spin.add(sheen); }
+    if (card.backMask) { backSheen = new THREE.Mesh(g.back, sheenMaterial(card.id ? 'standard' : 'foil', card.backMask)); backSheen.position.z = -C.d / 2 - .003; backSheen.renderOrder = 4; spin.add(backSheen); }
     scene.add(root);
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
-    shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1; scene.add(shadow);
-    return {root, lean, spin, faceMat, shadow};
+    let shadow = null;
+    if (card.shadow) {
+      shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false}));
+      shadow.rotation.x = -Math.PI / 2; shadow.renderOrder = 1; scene.add(shadow);
+    }
+    return {root, lean, spin, faceMat, shadow, sheen, backSheen, base:sheen ? sheen.material.opacity : 0};
   });
 
-  // Impact effects, one set per scripted flash.
+  // Impact effects, one set per scripted flash; burst textures are shared by word and colour.
+  const burstCache = new Map();
+  const burstFor = (word, colour) => {
+    const id = `${word}|${colour}`;
+    if (!burstCache.has(id)) burstCache.set(id, keep(burstTexture(word, colour)));
+    return burstCache.get(id);
+  };
   const ringTex = keep(radialTexture([[0, 'rgba(255,255,255,0)'], [.55, 'rgba(255,255,255,0)'], [.72, 'rgba(255,255,255,.9)'], [.85, 'rgba(255,255,255,0)']]));
   const glowTex = keep(radialTexture([[0, 'rgba(255,255,255,1)'], [.3, 'rgba(255,240,200,.6)'], [1, 'rgba(255,200,120,0)']]));
   const effects = S.flashes.map((f, i) => {
-    const burst = new THREE.Sprite(new THREE.SpriteMaterial({map:keep(burstTexture(f.word, f.colour)), transparent:true, depthTest:false, depthWrite:false, fog:false}));
+    const burst = new THREE.Sprite(new THREE.SpriteMaterial({map:burstFor(f.word, f.colour), transparent:true, depthTest:false, depthWrite:false, fog:false}));
     burst.material.rotation = ((i * 37) % 11 - 5) * .035; burst.renderOrder = 10; burst.visible = false;
     const shock = new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex, transparent:true, depthTest:false, depthWrite:false, blending:THREE.AdditiveBlending, fog:false}));
     shock.renderOrder = 9; shock.visible = false;
@@ -354,13 +409,14 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
     return {f, burst, shock, glow, sparks, vel};
   });
   const dustTex = keep(radialTexture([[0, 'rgba(255,255,255,0)'], [.5, 'rgba(255,246,220,.0)'], [.75, 'rgba(255,246,220,.85)'], [1, 'rgba(255,246,220,0)']]));
+  const dustGeo = new THREE.PlaneGeometry(1, 1);
   const dusts = S.dust.map(d => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map:dustTex, transparent:true, depthWrite:false}));
+    const m = new THREE.Mesh(dustGeo, new THREE.MeshBasicMaterial({map:dustTex, transparent:true, depthWrite:false}));
     m.rotation.x = -Math.PI / 2; m.position.set(d.x, .02, d.z); m.visible = false; m.renderOrder = 2; scene.add(m);
     return {d, m};
   });
 
-  // Confetti for the winner.
+  // Confetti.
   const CONFETTI = 150;
   const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(.09, .15), new THREE.MeshBasicMaterial({side:THREE.DoubleSide, fog:false}), CONFETTI);
   const palette = [0xffd23f, 0xff4fa3, 0x4cc9f0, 0xff3b30, 0xffffff, 0x9d4edd].map(c => new THREE.Color(c));
@@ -369,7 +425,7 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
   const dummy = new THREE.Object3D();
 
   // ---------- Per-frame drawing ----------
-  const up = new THREE.Vector3(), look = new THREE.Vector3();
+  const look = new THREE.Vector3();
   function applyRopes(T) {
     for (const rope of ropes) {
       const event = S.ropes.find(r => r.side === rope.side && T >= r.t && T < r.t + r.dur + .8);
@@ -394,32 +450,45 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
   }
 
   function draw(T) {
-    // Camera.
     const offset = TT.cameraAt(S, T, reduced), shake = TT.shakeAt(S, T, reduced);
     camera.position.set(HOME.pos.x + offset.pos.dx + shake.x, HOME.pos.y + offset.pos.dy + shake.y, HOME.pos.z + offset.pos.dz);
-    look.set(HOME.look.x + offset.look.dx + shake.x * .5, HOME.look.y + offset.look.dy + shake.y * .5, HOME.look.z);
+    look.set(HOME.look.x + offset.look.dx + shake.x * .5, HOME.look.y + offset.look.dy + shake.y * .5, HOME.look.z + (offset.look.dz || 0));
     camera.lookAt(look);
 
-    // Cards and their shadows.
     S.cards.forEach((card, i) => {
       const p = TT.poseAt(card, T, reduced), o = cardObjects[i];
+      const shown = p.show > .01;
+      o.root.visible = shown;
+      if (o.shadow) o.shadow.visible = shown;
+      if (!shown) return;
       o.root.position.set(p.x, p.cy, p.z); o.root.rotation.y = p.ry;
+      o.root.scale.setScalar(card.scale * Math.min(1, p.show));
       o.lean.rotation.z = p.lean; o.lean.scale.set(1 + (1 - p.s) * .5, p.s, 1);
       o.spin.rotation.set(p.spinX, 0, p.spinZ);
       const bright = 1 + p.hit * .85, dim = 1 - p.ko * .42;
       o.faceMat.color.setRGB(bright * dim, bright * dim, bright * dim * (1 + p.ko * .12));
-      const flat = Math.min(1, Math.abs(Math.sin(p.spinX)));
-      const H = C.h * S.sc;
-      const rest = H / 2 + (0.04 - H / 2) * flat;
-      const lift = Math.max(0, p.cy - rest);
-      const grow = 1 + lift * .12;
-      o.shadow.position.set(p.x, .014 + i * .001, p.z + (1 - flat) * .05);
-      o.shadow.scale.set((C.w * 1.35 + flat * .1) * S.sc * grow, (.75 + flat * (C.h * 1.05 - .75)) * S.sc * grow, 1);
-      o.shadow.rotation.z = -p.ry;
-      o.shadow.material.opacity = Math.max(.12, .8 - lift * .22);
+      // The foil band slides as the card turns, leans and flips, and sweeps right across for a big moment.
+      const sweep = TT.sweepAt(S, i, T);
+      const slide = p.ry * .55 + p.lean * .45 + p.spinZ * .22 + p.spinX * .18 + p.x * .05 + (reduced ? 0 : Math.sin(T * .35 + i) * .04);
+      const across = sweep >= 0 ? -1.1 + sweep * 2.2 : 0;
+      for (const layer of [o.sheen, o.backSheen]) {
+        if (!layer) continue;
+        layer.material.map.offset.x = slide + across;
+        layer.material.opacity = o.base * (sweep >= 0 ? 1.6 : 1) * (1 - p.ko * .6);
+      }
+      if (o.shadow) {
+        const flat = Math.min(1, Math.abs(Math.sin(p.spinX)));
+        const H = card.h * card.scale;
+        const rest = H / 2 + (0.04 - H / 2) * flat;
+        const lift = Math.max(0, p.cy - rest);
+        const grow = 1 + lift * .12;
+        o.shadow.position.set(p.x, .014 + i * .001, p.z + (1 - flat) * .05);
+        o.shadow.scale.set((card.w * 1.35 + flat * .1) * card.scale * grow, (.75 + flat * (card.h * 1.05 - .75)) * card.scale * grow, 1);
+        o.shadow.rotation.z = -p.ry;
+        o.shadow.material.opacity = Math.max(.12, .8 - lift * .22);
+      }
     });
 
-    // Flashes, shock rings and sparks.
     for (const e of effects) {
       const age = T - e.f.t, life = reduced ? .95 : .62;
       const on = age >= 0 && age < life;
@@ -447,15 +516,21 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
     }
     applyRopes(T);
 
-    // Lights and atmosphere.
-    beams.forEach((b, i) => { b.material.opacity = reduced ? .2 : .18 + .06 * Math.sin(T * 1.3 + i * 1.7); });
-    crowdFlashes.forEach((s, i) => { s.visible = !reduced && hash(Math.floor(T * 7) * 13 + i) < .07; });
-    const spot = S.spotlight[0];
-    const spotOn = spot ? Math.min(1, Math.max(0, (T - spot.t) / .5)) : 0;
-    winBeam.material.opacity = spotOn * .3; winPool.material.opacity = spotOn * .8;
-    beams.forEach(b => { b.material.opacity *= 1 - spotOn * .6; });
-    const conf = S.confetti[0];
-    confetti.visible = !!conf && !reduced && T >= conf.t;
+    // Lights: a "lights down" moment darkens the arena (the unlit cards stay bright), and a spotlight follows a card.
+    const dim = TT.dimAt(S, T, reduced);
+    hemi.intensity = 1.25 * (1 - dim * .8); key.intensity = 1.5 * (1 - dim * .75); rim.intensity = .6 * (1 - dim * .3);
+    for (const m of dimmable) m.color.setScalar(1 - dim * .75);
+    const spot = TT.spotAt(S, T);
+    const spotOn = spot ? spot.amount : 0;
+    beams.forEach((b, i) => { b.material.opacity = (reduced ? .2 : .18 + .06 * Math.sin(T * 1.3 + i * 1.7)) * (1 - spotOn * .6) * (1 - dim * .7); });
+    crowdFlashes.forEach((s, i) => { s.visible = !reduced && hash(Math.floor(T * 7) * 13 + i) < (.07 + dim * .05); });
+    if (spot) {
+      const p = TT.poseAt(S.cards[spot.card], T, reduced);
+      winBeam.position.set(p.x, 4.5, p.z); winPool.position.set(p.x, .015, p.z);
+    }
+    winBeam.material.opacity = spotOn * (.3 + dim * .25); winPool.material.opacity = spotOn * .85;
+    const conf = S.confetti.filter(c => T >= c.t).pop();
+    confetti.visible = !!conf && !reduced;
     if (confetti.visible) {
       const age = T - conf.t;
       for (let i = 0; i < CONFETTI; i++) {
@@ -470,12 +545,26 @@ export async function createRing(canvas, S, {faces, back, reduced, quality, onLo
     renderer.render(scene, camera);
   }
 
+  // Texture memory estimate: every texture's pixels × 4 bytes, plus a third for mipmaps where three.js makes them.
+  function textureMegabytes() {
+    let bytes = 0;
+    const seen = new Set();
+    for (const t of disposables) {
+      if (!t || !t.isTexture) continue;
+      const img = t.source?.data || t.image;
+      if (!img || seen.has(img)) continue;
+      seen.add(img);
+      bytes += img.width * img.height * 4 * (t.generateMipmaps ? 4 / 3 : 1);
+    }
+    return Math.round(bytes / 1e5) / 10;
+  }
+
   const lost = event => { event.preventDefault(); onLost && onLost(); };
   canvas.addEventListener('webglcontextlost', lost);
-  void up;
   return {
     draw,
-    info:() => ({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, textures:renderer.info.memory.textures}),
+    info:() => ({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles, textures:renderer.info.memory.textures,
+      geometries:renderer.info.memory.geometries, textureMB:textureMegabytes()}),
     dispose() {
       canvas.removeEventListener('webglcontextlost', lost);
       scene.traverse(object => {

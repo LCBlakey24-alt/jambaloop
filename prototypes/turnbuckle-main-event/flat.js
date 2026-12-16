@@ -23,7 +23,7 @@
     ctx.closePath();
   }
 
-  function create(canvas, S, {faces, back, reduced}) {
+  function create(canvas, S, {textures, reduced}) {
     const TT = window.TT, C = TT.CARD;
     const ctx = canvas.getContext('2d');
     const HOME = TT.cameraHome(S.mode);
@@ -38,12 +38,14 @@
       return {x:640 + dot(d, cam.right) / z * focal, y:360 - dot(d, cam.up) / z * focal, z};
     };
 
-    // Dimmed copies of each face for knocked-out cards.
+    // Dimmed copies of a face for knocked-out cards, made when first needed.
     const dimmed = {};
-    for (const [id, face] of Object.entries(faces)) {
-      const c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
-      const g = c.getContext('2d'); g.filter = 'grayscale(.7) brightness(.6)'; g.drawImage(face, 0, 0); dimmed[id] = c;
-    }
+    const dimFace = key => {
+      if (dimmed[key]) return dimmed[key];
+      const face = textures[key], c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
+      const g = c.getContext('2d'); g.filter = 'grayscale(.7) brightness(.6)'; g.drawImage(face, 0, 0);
+      return (dimmed[key] = c);
+    };
 
     // The crowd behind the ring, drawn once.
     const crowd = document.createElement('canvas'); crowd.width = 1280; crowd.height = 720;
@@ -122,7 +124,7 @@
         });
         ctx.globalCompositeOperation = 'source-over';
       }
-      const R = RING + .15;
+      const R = RING + .5; // the apron reaches past the ropes (tag partners stand on it)
       // Apron (front and the two visible sides).
       const apron = (x1, z1, x2, z2, fill) => poly([P(x1, 0, z1), P(x2, 0, z2), P(x2, -.82, z2), P(x1, -.82, z1)], fill, '#1a1033', 2);
       apron(-R, -R, -R, R, '#a3122e'); apron(R, -R, R, R, '#a3122e'); apron(-R, R, R, R, '#d7263d');
@@ -144,32 +146,33 @@
       drawRopes(['back', 'left', 'right'], T, 1);
     }
 
-    function cardMatrix(p) {
+    function cardMatrix(card, p) {
+      const k = card.scale * Math.min(1, p.show);
       return v => {
         let q = rotZ(v, p.spinZ); q = rotX(q, p.spinX);
-        q = [q[0], q[1] + C.h / 2, q[2]];
+        q = [q[0], q[1] + card.h / 2, q[2]];
         q = [q[0] * (1 + (1 - p.s) * .5), q[1] * p.s, q[2]];
         q = rotZ(q, p.lean);
-        q = [q[0], q[1] - C.h / 2, q[2]];
-        q = [q[0] * S.sc, q[1] * S.sc, q[2] * S.sc];
+        q = [q[0], q[1] - card.h / 2, q[2]];
+        q = [q[0] * k, q[1] * k, q[2] * k];
         q = rotY(q, p.ry);
         return [q[0] + p.x, q[1] + p.cy, q[2] + p.z];
       };
     }
 
     function drawCard(card, p) {
-      const m = cardMatrix(p), w = C.w / 2, h = C.h / 2, d = C.d / 2;
+      const m = cardMatrix(card, p), w = card.w / 2, h = card.h / 2, d = C.d / 2;
       const centre = m([0, 0, 0]), normal = sub(m([0, 0, 1]), centre);
       const front = dot(normal, sub(cam.pos, centre)) > 0;
       const [tl, tr, bl] = front ? [m([-w, h, d]), m([w, h, d]), m([-w, -h, d])] : [m([w, h, -d]), m([-w, h, -d]), m([w, -h, -d])];
       const A = project(tl), B = project(tr), D = project(bl);
-      const image = front ? (p.ko > .5 ? dimmed[card.id] : faces[card.id]) : back;
-      const W = image.width, H = image.height;
+      const image = front ? (p.ko > .5 ? dimFace(card.tex) : textures[card.tex]) : textures[card.back];
+      const W = image.width, H = image.height, radius = card.id ? W * 62 / 768 : 0;
       // Gold edge: a slightly offset copy underneath gives the card some thickness.
       ctx.save();
       ctx.setTransform((B.x - A.x) / W, (B.y - A.y) / W, (D.x - A.x) / H, (D.y - A.y) / H, A.x, A.y + 3);
       ctx.globalAlpha = .9; ctx.fillStyle = '#b8860b';
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, W, H, 44) : ctx.rect(0, 0, W, H); ctx.fill();
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(0, 0, W, H, radius) : ctx.rect(0, 0, W, H); ctx.fill();
       ctx.setTransform((B.x - A.x) / W, (B.y - A.y) / W, (D.x - A.x) / H, (D.y - A.y) / H, A.x, A.y);
       ctx.globalAlpha = 1; ctx.drawImage(image, 0, 0);
       if (p.hit > .02 && front) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.hit * .55); ctx.drawImage(image, 0, 0); }
@@ -177,9 +180,9 @@
     }
 
     function drawShadow(card, p) {
-      const flat = Math.min(1, Math.abs(Math.sin(p.spinX))), Hh = C.h * S.sc;
+      const flat = Math.min(1, Math.abs(Math.sin(p.spinX))), Hh = card.h * card.scale;
       const lift = Math.max(0, p.cy - (Hh / 2 + (.04 - Hh / 2) * flat));
-      const c = P(p.x, .01, p.z), r = P(p.x + C.w * .7 * S.sc, .01, p.z);
+      const c = P(p.x, .01, p.z), r = P(p.x + card.w * .7 * card.scale, .01, p.z);
       const rx = Math.abs(r.x - c.x) * (1 + lift * .12), ry = rx * (.22 + flat * .35);
       ctx.save(); ctx.globalAlpha = Math.max(.1, .55 - lift * .15); ctx.fillStyle = '#000';
       ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, TAU); ctx.fill(); ctx.restore();
@@ -215,15 +218,16 @@
         ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4);
         ctx.restore();
       });
-      const spot = S.spotlight[0];
-      if (spot && T > spot.t) {
-        const on = Math.min(1, (T - spot.t) / .5), c = P(0, .01, .95), top = P(0, 8, .95);
+      const spot = TT.spotAt(S, T);
+      if (spot) {
+        const sp = TT.poseAt(S.cards[spot.card], T, reduced);
+        const on = spot.amount, c = P(sp.x, .01, sp.z), top = P(sp.x, 8, sp.z);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = on * .5;
         const g = ctx.createLinearGradient(top.x, top.y, c.x, c.y); g.addColorStop(0, 'rgba(255,242,176,0)'); g.addColorStop(1, 'rgba(255,242,176,.5)');
         ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(top.x - 20, top.y); ctx.lineTo(top.x + 20, top.y); ctx.lineTo(c.x + 170, c.y); ctx.lineTo(c.x - 170, c.y); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
-      const conf = S.confetti[0];
+      const conf = S.confetti.filter(q => T >= q.t).pop();
       if (conf && !reduced && T > conf.t) {
         const age = T - conf.t, colours = ['#ffd23f', '#ff4fa3', '#4cc9f0', '#ff3b30', '#ffffff', '#9d4edd'];
         for (let i = 0; i < 120; i++) {
@@ -242,8 +246,11 @@
         [HOME.look[0] + offset.look.dx + shake.x * .5, HOME.look[1] + offset.look.dy + shake.y * .5, HOME.look[2]]);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawRing(T);
-      const poses = S.cards.map(card => ({card, p:TT.poseAt(card, T, reduced)}));
-      for (const {card, p} of poses) drawShadow(card, p);
+      // Lights down: darken the arena behind the cards (the cards themselves stay bright).
+      const dim = TT.dimAt(S, T, reduced);
+      if (dim > 0) { ctx.fillStyle = `rgba(5,2,15,${(dim * .62).toFixed(3)})`; ctx.fillRect(0, 0, 1280, 720); }
+      const poses = S.cards.map(card => ({card, p:TT.poseAt(card, T, reduced)})).filter(q => q.p.show > .01);
+      for (const {card, p} of poses) if (card.shadow) drawShadow(card, p);
       poses.sort((a, b) => project([b.p.x, b.p.cy, b.p.z]).z - project([a.p.x, a.p.cy, a.p.z]).z);
       for (const {card, p} of poses) drawCard(card, p);
       drawPost(-RING, RING, '#f4f1ff'); drawPost(RING, RING, '#f4f1ff');

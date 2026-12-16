@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Main Event card sheet</title>
+<style>
+  @font-face { font-family: 'Lilita One'; src: url('../../public/fonts/lilitaone.woff2') format('woff2'); }
+  @font-face { font-family: 'Bungee'; src: url('../../public/fonts/bungee.woff2') format('woff2'); }
+  @font-face { font-family: 'Outfit'; src: url('../../public/fonts/outfit.woff2') format('woff2'); font-weight: 100 900; }
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px 16px; background: #0d0624; color: #f4f1ff; font: 16px/1.4 Outfit, system-ui, sans-serif; }
+  h1 { font: 400 28px "Lilita One", sans-serif; margin: 0 0 4px; }
+  p { margin: 0 0 18px; color: #c9c0e8; max-width: 70ch; }
+  .sheet { display: flex; flex-wrap: wrap; gap: 18px; }
+  figure { margin: 0; }
+  canvas { display: block; width: min(300px, 100%); height: auto; border-radius: 12px; }
+  figcaption { font-size: 13px; color: #c9c0e8; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Turnbuckle Tussle · Main Event card sheet</h1>
+<p>Version 2 look test (16 December 2026). Card faces as drawn for the 3D ring, at 768 × 1152. Art for seven Showstoppers is provisional (Canva AI, licence not verified); everyone else shows “Art to come”. Options: <code>?who=dot-dynamo,rosa-valdera</code>, <code>?big</code> for full size.</p>
+<div class="sheet" id="sheet"></div>
+<script src="roster.js"></script>
+<script src="cards.js"></script>
+<script>
+(async () => {
+  const params = new URLSearchParams(location.search);
+  const who = (params.get('who') || 'dot-dynamo,polite-yeti,rosa-valdera,dayo-adeyemi').split(',');
+  if (document.fonts) await Promise.race([Promise.all(['400 40px "Lilita One"', '400 30px Bungee', '800 20px Outfit'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2000))]);
+  const load = id => new Promise(resolve => {
+    if (!TT.WRESTLERS[id].art) return resolve(null);
+    const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = `art/${id}.webp`;
+  });
+  const sheet = document.getElementById('sheet');
+  const add = (canvas, label) => {
+    const f = document.createElement('figure'); if (params.has('big')) canvas.style.width = '768px';
+    f.append(canvas); const c = document.createElement('figcaption'); c.textContent = label; f.append(c); sheet.append(f);
+  };
+  for (const id of who) {
+    const art = await load(id);
+    add(TT.drawCardFace(document.createElement('canvas'), id, {art}), `${TT.WRESTLERS[id].name} · standard`);
+  }
+  const first = who[0], art = await load(first);
+  add(TT.drawCardFace(document.createElement('canvas'), first, {art, rarity:'foil'}), `${TT.WRESTLERS[first].name} · foil (+5 HP)`);
+  add(TT.drawCardFace(document.createElement('canvas'), first, {art, rarity:'prism'}), `${TT.WRESTLERS[first].name} · prism (+10 HP)`);
+  add(TT.drawCardBack(document.createElement('canvas')), 'Card back');
+  const pack = TT.drawPack(document.createElement('canvas'), 0); pack.style.width = 'min(200px, 100%)'; add(pack, 'Sealed pack');
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>

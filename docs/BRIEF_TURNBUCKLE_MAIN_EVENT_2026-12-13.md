@@ -4,6 +4,251 @@
 
 Written 13–16 December 2026 against `main` d685a0b. Turnbuckle Tussle (game id `slamdeck`, formerly "Slam Deck") is built on `origin/claude/new-games-integration` only, and is not on `main` or live. Read with [the original brief](BRIEF_SLAM_DECK_2026-12-13.md), [the build record](https://github.com/LCBlakey24-alt/jambaloop/blob/claude/new-games-integration/docs/SLAM_DECK_BUILD_2026-12-13.md) on that branch and [the name clearance report](NAME_CLEARANCE_2026-12-13.md).
 
+**Version 2 (16 December 2026) is at the top and replaces Version 1 wherever they disagree.** Version 1 is kept below as history.
+
+---
+
+## Version 2, 16 December 2026
+
+The owner reviewed the first look test and asked for: more realistic wrestlers alongside the comedy ones; each wrestler with their own **named attacks** animated in 3D (punches, clotheslines, off the top rope); better card quality; **unlocks by playing**; **hit points**; unique special moves, with **a Signature and a Finisher** each; a **D100 roll-off** for turn order; an **announcer and a ring bell**; **tag teams**; and a **pack wheel** of sealed foil packs, with the host choosing between picking wrestlers and opening random packs that can hold a rarer card.
+
+Owner decisions already made: **"House collection on the TV for now"**, and **"Go with a small edge for rares, no duplicates."**
+
+Everything below is still a proposal. Nothing is built into the game. Where this section reads the owner's words a particular way, it says **(interpretation)**. Every number is a **first number, untested**, to be checked by a seeded simulation and a real group.
+
+### What changes from Version 1
+
+| Version 1 | Version 2 |
+| --- | --- |
+| Simultaneous secret choices each round | **Turn-based**: one wrestler acts at a time, in a fixed order set by a D100 roll-off |
+| A bell question sets the order every round | **D100 roll-off** once, at the opening bell. A bell question is only an optional host variant |
+| Grit | **Hit points (HP)**, because the owner said hit points (interpretation; Grit stays available if the owner prefers it) |
+| Three moves (Strike, Grapple, High-flyer) and a triangle | **Four tiers of named moves** per wrestler: two basics, two specials, one Signature, one Finisher. Three classes: Strike, Grapple, Aerial. No triangle |
+| Signature meter from bell answers | **Momentum** (0–5) from landing and taking hits |
+| 20 comedy wrestlers | **20 Showstoppers** (the existing comedy roster) plus **12 Contenders** (realistic) |
+| Pick only | **Pick** or **Pack wheel**, host's choice; rare cards with a small, bounded edge; no duplicates |
+| Tag teams "later" | **Free-for-all** and **Tag Team** as the two modes |
+| Device voice reading captions | **Announcer** (device voice, short original lines, captions) and a **ring bell** made in code |
+
+### Turn-based play
+
+1. **Opening bell and roll-off.** When every wrestler is in the ring, the bell rings and every player rolls a D100. The **server** rolls from the room seed and stores the result before the TV shows anything. The TV shows each die tumbling and settling, then ranks them. **Ties roll again**, between the tied players only. **Highest goes first**, and the order is **fixed for the whole match**. Knocked-out wrestlers are skipped.
+2. **Your turn.** Your phone asks for one thing at a time: **who to attack**, then **which move**. The TV shows whose turn it is (a glowing name plate and an order chip), then plays the move.
+3. **Between turns (optional).** A host setting, **Defender reaction**, gives the targeted player one quick choice while the attack is announced (about 4 seconds): **Brace** (take 25% less) or **Counter** (name the class of the incoming move: Strike, Grapple or Aerial. Right: the attack is reversed, no damage, and the attacker loses 5 HP. Wrong: take 25% more). A Signature can be braced but not countered. A Finisher can be neither. No answer means no reaction. **The turn structure does not depend on this**: with the setting off, or with nobody answering, the match plays exactly the same.
+4. **Bell question variant (optional host setting).** Instead of the D100, one question from the existing trivia banks sets the order: correct answers first by server receipt time, then everyone else by Speed. This is the only place a question appears, and it is off by default.
+5. **Slow and absent players.** The turn timer is 15 seconds (the existing Relaxed setting makes it 25). If it runs out, **autopilot** plays the wrestler's strongest available basic on the rival who last hit them (or a seeded rival). After the presence grace and `longAway`, the TV host (or the captain while the TV is away) can **Withdraw** a wrestler. An absent player's wrestler can still be targeted; it just does not react.
+
+### Hit points, momentum and the four move tiers
+
+- **Hit points:** every wrestler starts at **100 HP** (a Foil card 105, a Prism card 110: see Pack wheel). The TV shows a number and a bar; low HP turns the bar orange.
+- **Damage** = the move's power + (class stat − 60) ÷ 10, rounded. Strike uses Power, Grapple uses Stamina, Aerial uses Agility. So the wrestler you pick changes how hard each move lands. **The number printed on the card is the damage that move does for that wrestler.**
+- **Momentum** (five pips): +1 for landing a basic or special, +1 for being hit. The Signature spends 3. The Finisher needs all 5 and spends them.
+
+| Tier | Each wrestler has | Base power | Condition | Damage for the current roster |
+| --- | --- | --- | --- | --- |
+| Basic | 2 | 9–11 | Always ready | 6–15 (median 12) |
+| Special | 2, unique to the wrestler | Strike 13, Grapple 16, Aerial 20 | Grapple: target at 85 HP or less. Aerial: not two turns running | 13–24 (median 19) |
+| Signature | 1, unique | 24 | Costs 3 momentum | 21–28 (median 26) |
+| Finisher | 1, unique | 35 | Full momentum (5) **and** target at 35 HP or less | 35–39 (never below 35) |
+
+A Finisher never does less than 35, so a Finisher that is allowed always ends that wrestler's match. It cannot be braced or countered. That is what makes it a Finisher: you have to build to it and wear the target down first.
+
+**Match length (estimate, untested).** About 6 to 8 hits knock a wrestler out. A two-player match is about 12 to 14 turns, about 2 to 3 minutes. Eight players at 100 HP would be too long, so the proposal is to **scale starting HP by player count** (2–3 players 100, 4–5 players 80, 6–8 players 60), with the rare bonus unchanged, plus a **Final Bell** after 12 laps of the order: most HP left wins. Both need the simulation.
+
+### Phone flow (one action per screen, 320 px safe)
+
+1. **Your turn: who?** Big rival cards with portrait, name and HP. Knocked-out and apron wrestlers are not shown. With one rival left, this screen is skipped.
+2. **Your turn: which move?** Up to six large buttons, one per move: class icon, move name, damage number. Moves you cannot use are **greyed with the reason in words**: "Target must be at 85 HP or less", "Used last turn", "Needs 3 momentum (you have 1)", "Needs full momentum and target at 35 HP or less". A small **Change target** link goes back one step. In Tag Team, **Tag in Dayo** is a button on this screen.
+3. **Waiting.** "Rosa Valdera is choosing…", with your own HP and momentum.
+4. **Targeted (only with Defender reaction on).** "Dot Dynamo is coming for you!" **Brace** or **Counter: Strike / Grapple / Aerial**. Four seconds.
+5. **Out.** "You're out. Stay to watch." No further input.
+
+Buttons follow the existing 320 px and landscape rules. Colour is never the only signal: every move has an icon and a word.
+
+### Against Relic Riot (current rules)
+
+Relic Riot (2–12 players, Free-for-all or Heroes v Monsters) gives each of 12 characters its own 24-card deck: draw one card a turn, a hand limit of 7, up to three plays a turn with "Go again", 12 health, shields (up to 5) and guard, first-lap protection, and a storm from a set lap.
+
+Main Event is different where it matters:
+
+- **No deck, no draw, no hand.** Your whole move list is printed on your card and always visible. The decision is which of six known moves, on whom, and when to spend momentum.
+- **One move a turn**, not a chain of plays.
+- **Momentum** builds to a Signature and a Finisher with a condition, instead of drawing the right card.
+- **D100 order** at the opening bell; the optional **defender reaction**; **tag teams** with apron recovery; **pins** and a 3D wrestling show.
+- **We must not copy:** shield or guard tokens, storms or shrinking arenas, "Go again", per-character decks, Relic Riot art or vocabulary. We say "HP" or "hit points", never "health".
+
+### Roster growth: 20 Showstoppers and 12 Contenders
+
+**Showstoppers** are the existing 20 comedy wrestlers, each now with two basics, two named specials, a Signature and a Finisher (full lists in `prototypes/turnbuckle-main-event/roster.js`). For example: Dot Dynamo (Dropkick, Knife-edge Chop; Spoke Spinner, Rail Ride Crossbody; Signature Wheelie Whirl; Finisher Ramp Rocket), The Polite Yeti (Big Boot, Shoulder Block; Avalanche Apology, Snowdrift Splash; Signature Excuse Me Express; Finisher Terribly Sorry Tumble), Granite Gran (Forearm Smash, Knife-edge Chop; Tea Tray Slam, Kerbside Elbow; Signature Mortar Mixer; Finisher Kerbstone Drop).
+
+**Contenders** are 12 new, **realistic** wrestlers in a semi-realistic painted sports-card style. They are original characters: the names and ring names have **not** been through name clearance yet. They mix nationalities, sizes, ages and styles. Stats are Power / Speed / Agility / Stamina / Crowd. Damage is for that wrestler.
+
+| # | Wrestler | Look and build | Style | Stats | Basics | Specials | Signature | Finisher |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Rosa Valdera "Skylark"** | Latina, 5'4", wiry; crimson and gold gear, feathered shoulder fringe | High-flyer | 45/92/95/60/58 | Dropkick 10, Knife-edge Chop 9 | Skylark Moonsault 24 (Aerial), Valdera Suplex 16 (Grapple) | Wingbeat Kick 23 | Skylark Spiral 39 (corkscrew dive) |
+| 2 | **Dayo Adeyemi "The Anchor"** | Black British-Nigerian, 6'5", heavy and powerful; navy singlet, rope-coil belt | Powerhouse | 96/48/40/90/76 | Punch 13, Shoulder Block 15 | Harbour Slam 19, Dockside Splash 18 | Tidebreaker Lariat 28 | Anchor Drop 38 (overhead lift) |
+| 3 | **Hana Mori "Iron Lotus"** | Japanese, 5'6", athletic; violet kickboxing shorts, wrapped shins | Striker | 70/88/80/62/50 | Knife-edge Chop 11, Dropkick 12 | Lotus Backbreaker 16, Falling Petal 22 (missile dropkick) | Petal Storm 25 | Iron Bloom 37 (corkscrew dive) |
+| 4 | **Callum Reid "Highland Hammer"** | Scottish, 6'2", broad; red beard, green tartan trunks | Brawler | 92/60/45/85/68 | Forearm Smash 13, Running Lariat 14 | Caber Toss 19, Peak Elbow 19 | Glen Hammer 27 | Highland Fling 38 (overhead lift) |
+| 5 | **Priya Shah "The Comet"** | British-Indian, 5'7", lean; saffron and midnight-blue gear with a comet trail | All-rounder | 62/90/86/58/54 | Dropkick 11, Forearm Smash 10 | Orbit Suplex 16, Comet Trail 23 (crossbody) | Meteor Kick 24 | Starfall 38 (corkscrew dive) |
+| 6 | **Tomasz Nowak "Timber"** | Polish, 6'8", giant; brown work-wear trunks, braces | Giant | 98/35/40/95/82 | Big Boot 14, Knife-edge Chop 14 | Sawmill Slam 20, Treetop Elbow 18 | Lumber Lariat 28 | Timber Fall 39 (overhead lift) |
+| 7 | **Jada Brooks "Bulldozer"** | Black American, 5'10", muscular; hi-vis yellow and charcoal | Powerhouse | 90/66/50/84/60 | Shoulder Block 14, Forearm Smash 13 | Groundwork Slam 18, Site Clearance Splash 19 | Full Throttle 27 | Bulldozer Drop 37 (overhead lift) |
+| 8 | **Mateo Ríos "The Rooftop"** | Mexican, 5'9", light; brick-red and white tights, city skyline print | High-flyer | 48/94/96/55/57 | Dropkick 10, Knife-edge Chop 9 | Rooftop Crossbody 24, Chimney Suplex 16 | Skyline Kick 23 | Rooftop Corkscrew 39 (corkscrew dive) |
+| 9 | **Grace Lind "Northern Light"** | Swedish, 6'0", tall and strong; ice-blue and green aurora gear | Technician | 74/70/66/82/58 | Forearm Smash 11, Dropkick 12 | Fjord Suplex 18, Polar Elbow 21 | Midnight Sun Kick 25 | Aurora Bridge 37 (bridging suplex) |
+| 10 | **Samir Haddad "The Engineer"** | Lebanese-British, 5'11", compact; forest-green trunks, blueprint-line knee pads | Technician | 76/68/62/88/56 | Punch 11, Knife-edge Chop 12 | Load-bearing Backbreaker 19, Cantilever Elbow 20 | Precision Strike 26 | Blueprint Slam 38 (overhead lift) |
+| 11 | **Ika Fale "Tidewall"** | Tongan, 6'4", gentle giant; teal sarong-style trunks with a wave pattern | Gentle giant | 95/40/52/93/70 | Big Boot 14, Shoulder Block 15 | Breakwater Slam 19, High Tide Splash 19 | Undertow Lariat 28 | King Tide Drop 38 (overhead lift) |
+| 12 | **Bernie Marsh "Old Reliable"** | Irish woman in her 50s, sturdy; grey braid, brown and cream vintage singlet | Veteran brawler | 80/50/45/90/85 | Punch 11, Running Lariat 13 | Old School Suplex 19, Veteran's Elbow 19 | Thirty Years Lariat 26 | Long Service Slam 38 (overhead lift) |
+
+**Image prompts (for when art credits return; nothing has been generated).** Shared style for every Contender: *"Semi-realistic painted sports trading-card portrait, waist up, dramatic arena lighting with a soft purple and pink crowd blur behind, confident heroic pose, clean readable silhouette, rich brush texture, no text, no logos, no belts or championship titles, an original fictional character who does not resemble any real person."* Then per wrestler:
+
+1. Rosa Valdera: "a small, wiry Latina high-flyer in her late twenties, crimson and gold wrestling gear with a feathered shoulder fringe, hair in a high braid, mid-leap energy, arms spread like wings."
+2. Dayo Adeyemi: "a towering, heavily muscled Black British man in his thirties, navy singlet, a coiled-rope belt, shaved head and short beard, arms folded, calm and immovable."
+3. Hana Mori: "an athletic Japanese woman in her early thirties, violet kickboxing shorts and top, wrapped shins and hand tape, a lotus motif on the shorts, fists raised in a guard."
+4. Callum Reid: "a broad Scottish brawler in his late thirties with a full red beard, green tartan trunks and black boots, one fist raised, cheerful and fierce."
+5. Priya Shah: "a lean British-Indian woman in her late twenties, saffron and midnight-blue gear with a comet-trail stripe, hair tied back, pointing to the sky."
+6. Tomasz Nowak: "a giant, bearded Polish man in his forties, brown work-wear style trunks with braces, enormous hands, gentle smile, sawdust in the air."
+7. Jada Brooks: "a muscular Black American woman in her thirties, hi-vis yellow and charcoal gear, short locs, shoulder lowered as if about to charge."
+8. Mateo Ríos: "a light, agile Mexican man in his twenties, brick-red and white tights with a city skyline print, crouched on a top rope, ready to dive."
+9. Grace Lind: "a tall, strong Swedish woman in her thirties, ice-blue and green aurora-patterned gear, platinum hair in a long plait, arms crossed, focused."
+10. Samir Haddad: "a compact Lebanese-British man in his thirties, forest-green trunks with blueprint-line knee pads, neat beard, holding a pencil behind one ear, precise and calm."
+11. Ika Fale: "a huge, gentle Tongan man in his thirties, teal sarong-style trunks with a wave pattern, warm smile, palms open."
+12. Bernie Marsh: "a sturdy Irish woman in her fifties, long grey braid, brown and cream vintage singlet, taped wrists, a knowing grin, thumbs up."
+
+Avoid in every prompt: real wrestlers' faces, gear or poses; promotion logos; championship belts; any trademarked finisher names.
+
+### Unlocks: the house collection on the TV
+
+**Owner decision: "House collection on the TV for now."** The collection belongs to the **TV**, not to any player. Everyone playing in that room uses it.
+
+- **Where it lives.** The TV page's `localStorage`, under one key (proposed `jambaloop.mainEvent.collection`), as plain data: `{v: 1, matches: 7, unlocked: ["granite-gran", …], rares: [{id: "dot-dynamo", rarity: "prism"}], looks: ["gold-frame"], updatedAt: "2026-12-16"}`. **Nothing personal**: no player names, no device ids, no room codes.
+- **How it is earned.** Only by **finishing matches** on that TV. No purchases, no paid packs, no random paid rewards, no currency, no daily log-in rewards. Nothing gambling-like.
+- **What the server does.** When the TV hosts a Main Event room, it sends the collection to the server. The server **checks every id** against the roster and that the unlocked count is no more than the track allows for that many matches, keeps a copy as **plain room data** (so the **sealed handover** and a **TV reload** keep it), and sends back the updated collection when a match finishes. The TV writes it to `localStorage`.
+- **Honest limit.** Because the collection is held by the TV, a determined person can edit it in the browser. That is acceptable because **unlocks only add choices and looks**, never strength, and the rare **hit-point edge comes only from the server's pack roll in that match**, never from the stored collection. Signing the collection with `ROOM_SEAL_KEY` is possible later but not recommended now.
+- **Edge cases.** A **second TV**, or a TV whose storage is cleared, starts a fresh house collection. The **Fire TV app and the Fire TV browser have separate storage**, so a house that uses both has two collections. Private browsing loses the collection when the window closes. The page must still work with storage blocked (try/catch; it falls back to the new-house set).
+- **Guests are never at a disadvantage.** Nobody needs an account. Every player in the room uses the same house collection, and a brand-new house can already seat 8 players with no duplicates.
+- **Personal collections are later only.** They would need accounts ([#59](https://github.com/LCBlakey24-alt/jambaloop/issues/59)), which are **not approved**.
+
+**Unlock track (sketch, untested).**
+
+| After | House has | Also unlocks |
+| --- | --- | --- |
+| New house | **12 wrestlers**: 8 Showstoppers (Granite Gran, The Polite Yeti, Dot Dynamo, Marmalade Max, Turbo Tortoise, The Masked Librarian, Thunderwool, Glitter Goliath) and 4 Contenders (Rosa Valdera, Dayo Adeyemi, Priya Shah, Callum Reid). Enough for 8 players with 4 spare | |
+| 1 match | 10 Showstoppers, 5 Contenders | |
+| 3 matches | 12 and 6 | Entrance flourishes (cosmetic) |
+| 5 matches | 14 and 7 | Gold frame looks (cosmetic, no hit points; separate from Foil rarity) |
+| 10 matches | 18 and 9 | Alternative special moves (sidegrades: same power, different style) |
+| 20 matches | All 20 and all 12 | Legend frames (cosmetic) |
+
+**Fairness rule (proposed): unlocks never make moves stronger.** Every wrestler plays the same numbers whatever the house has unlocked, and the "Lv 1" on the card is a look label, not a level. If the owner wants levels that change numbers, everyone in a match must play at the same level.
+
+### Announcer and ring bell
+
+- **Ring bell:** made with Web Audio in code (a few metallic partials around 760 Hz, struck two or three times). **No audio file.** It rings at the opening bell and after the pin.
+- **Announcer:** the TV's device voice (`speechSynthesis`, British English where available) reads **short original lines**, always shown as a caption strip with a microphone mark: "In the pink corner, the wheelchair high-flyer… Dot Dynamo!", "Dot Dynamo rolls 83. She goes first, all match long.", "Your winner, by pinfall… Dot Dynamo!", "A Prism card! Dot Dynamo, shining bright."
+- **No real catchphrases.** Nothing like "Let's get ready to rumble", no real announcers' lines, no real entrance music.
+- **Opt-in** on the TV (a Sound switch), phones silent. Speech and the bell **never hold up a timer**: the server's clock moves on whatever the voice is doing. Text-only play is always complete. No ElevenLabs recordings (the allowance is used up until 26 December, and none are needed).
+
+### Modes: Free-for-all and Tag Team
+
+**Free-for-all:** 2–8 players, every wrestler in the ring, any standing rival can be targeted, last one standing wins (or most HP at the Final Bell).
+
+**Tag Team:**
+
+- **One legal wrestler per team** is in the ring; partners wait on the apron outside the ropes.
+- On your team's turn, the legal wrestler's player either **attacks the other team's legal wrestler** or **tags** a partner. **Tagging uses the turn.** The incoming partner gets +1 momentum.
+- **Apron recovery:** a partner on the apron gets back 3 HP at the start of each of their own team's turns, never above their starting HP.
+- When a legal wrestler is knocked out, they are pinned and **out**; the next partner climbs in. **A team loses when all its wrestlers are out.**
+- **Order:** everyone rolls the D100; the team with the **highest single roll starts**, then the teams alternate.
+- **Team sizes:** 2 players: Free-for-all only. 3 players: Free-for-all only (proposed; a 2-against-1 handicap is possible later). 4: 2 v 2. 5: 3 v 2. 6: 3 v 3 (or three teams of 2). 7: 4 v 3. 8: 4 v 4 (or four teams of 2).
+- **Odd numbers:** both teams start with the **same total HP**. 3 v 2: the team of three at 100 each (300), the team of two at 150 each (300). 4 v 3: 100 each (400) against 135 each (405, rounded to 5).
+
+### Pick or Pack wheel
+
+The host chooses in the lobby (proposed default: **Pick**).
+
+**Pick.** Players pick in a server-shuffled seat order from the **standard cards in the house collection**. A wrestler who has been taken is **greyed out with who took them** ("Taken by Sam"). 20 seconds each, then a random free wrestler. **No rarity in Pick.**
+
+**Pack wheel.** A wheel of sealed foil packs turns on the TV. Each player in turn presses **Spin** on their phone. The wheel slows, a pack comes forward, tears open on the TV, and the wrestler rises out of it. For 6 or more players, a host option **Open all together** tears every pack at once to save time.
+
+- **Pack colours are cosmetic.** Silver, gold and holographic wrappers are chosen at random from the seed and **never hint at rarity**.
+- **Rare cards: a small, bounded edge (owner decision).** The only difference is starting HP. Same wrestler, same moves, same stats, same damage.
+
+| Rarity | Proposed odds | Starting HP | In plain terms |
+| --- | --- | --- | --- |
+| Standard | 80% | 100 | |
+| Foil | 17% | 105 | about half of one basic hit |
+| Prism | 3% | 110 | about one basic hit, the most any card can have |
+
+- **Arithmetic: why a standard card still beats a rare with good play.** A wrestler takes 6 to 8 hits to knock out. Basics do 6–15 (median 12), so +10 HP is **at most about one extra basic hit over a whole match**, and +5 is half that. One better choice outweighs it: using a Signature (median 26) instead of a basic (median 12) is worth about 14; a correct Brace on a Signature saves about 6; a correct Counter turns a 19 hit into 5 against the attacker, a swing of about 24. The average edge per pack is 0.17 × 5 + 0.03 × 10 = **about 1.2 HP**. With HP scaled down for big groups, the bonus stays +5 / +10 so it never grows past one basic hit.
+- **No duplicates, in both modes.** A rare and a standard of the same wrestler count as the same wrestler. Packs are **dealt without replacement** from the room seed, so two players can never get the same wrestler.
+- **Packs never unlock wrestlers.** They are dealt only from wrestlers the house already has. The only thing a pack adds to the collection is a **rare version** as a trophy in the house gallery. In Pick, it plays as standard (proposed; owner decision 9).
+- **Late joiner.** Before the opening bell: they get the next spin from the packs that are left (the wheel holds the number of players + 2, between 6 and 10 packs). After the bell: they watch, and join the next match.
+- **Reconnect mid-reveal.** The result is already stored. A phone that comes back shows its wrestler. A TV that comes back jumps to the right moment of the opening. A player who has not spun yet can spin when back; after 15 seconds the TV host can **Spin for them**, which opens the same stored pack.
+
+**Authority and privacy.**
+
+- The **server decides every pack's contents from the room seed before anyone spins**, and stores them as server-private room data. The spin is theatre: it does not change what you get.
+- The TV only animates the stored result: the wheel's motion is a **pure function of the stored result and the clock**, so every viewer sees the same thing and a reload lands in the same place.
+- **Nothing about unopened packs** appears in any phone or TV state or stream. A pack's contents enter the public view only at its tear.
+- **Not gambling:** nothing is staked, bought or won back; there is no currency; packs cost nothing and are earned by playing. **Amazon Appstore note:** the content-rating questionnaire asks about simulated gambling. Our proposed answer is that Pack wheel is a **random free card reveal with no purchase, stake or currency**, so not simulated gambling, but the owner should check Amazon's current wording before answering. `docs/appstore/` has **not** been changed.
+- **Reduced motion:** the wheel does not spin; the chosen pack is highlighted and opens with a cut.
+
+### Fire TV texture memory budget
+
+Measured in the look test, as an estimate of GPU texture memory (width × height × 4 bytes, plus a third for mipmaps):
+
+| Scene (v2 look test) | Draw calls | Triangles | Textures | Texture memory |
+| --- | --- | --- | --- | --- |
+| Bout, two cards | 63 | 7,352 | 15 | 34.6 MB |
+| Tag, four cards | 60–72 | 7,196–7,520 | 14–17 | 44.0 MB |
+| Pack wheel, 10 packs | 148–150 | 9,946–9,950 | 16 | 39.8 MB |
+| Card close-up | 45 | 6,754 | 13 | 27.8 MB |
+| Three rarities | 56 | 7,076 | 19 | 37.8 MB |
+| Move gallery | 64 | 7,354 | 17 | 37.4 MB |
+
+A card face at 768 × 1152 is about **4.7 MB** on the GPU; at 512 × 768 it is about **2.1 MB**. Eight full-size faces would be about 38 MB on their own.
+
+Budget for the build: **at most about 48 MB of textures** and 100 draw calls in a match. Use **512 × 768 faces in the ring** (eight players about 17 MB) and the full 768 × 1152 face only for one card at a time (pack reveal, winner close-up). Masks stay at a quarter size. Pack wheel needs merging into fewer meshes (it is at about 150 draw calls). Card text is **not readable on the TV at ring size**; readability comes from the name plates and captions, and the full card is for close-ups and phones.
+
+**Frame rate.** In this environment (software WebGL, SwiftShader): bout **6.1**, tag **6.2**, pack wheel **5.2**, bout on low quality **6.8** frames a second; the flat 2D fallback **60**. Software rendering says nothing useful about a real GPU. **A real Fire TV Stick has still not been tried.**
+
+### Decisions for the owner (Version 2)
+
+1. Main Event as a **format inside Turnbuckle Tussle**, not a new tile? (unchanged)
+2. **Hit points (HP)** instead of Grit?
+3. **Turn-based with a D100 roll-off**, order fixed all match; bell question only as an optional host variant (off by default)?
+4. **Defender reaction** (Brace / Counter): host setting, on or off by default?
+5. First numbers: 100 HP, the four tiers' powers, momentum 0–5, Signature cost 3, Finisher at full momentum and target at 35 HP or less (never below 35 damage). Accept for simulation?
+6. Do moves get **stronger with unlocks**, or **only looks and choices** (proposed)?
+7. **Same-level rule**: no levels that change numbers (proposed), or everyone in a match at the same level?
+8. **Rarity sizes and odds**: Foil +5 HP, Prism +10 HP, odds 80 / 17 / 3?
+9. A rare pulled: a **trophy** in the house gallery that plays as standard in Pick (proposed), or pickable as rare?
+10. **Pick or Pack wheel by default** (proposed Pick), and **Open all together** for 6+ players?
+11. **Tag Team sizes** and the equal-total-HP rule for odd numbers; 3 players Free-for-all only?
+12. **HP scaling** by player count and a **Final Bell** after 12 laps?
+13. **Autopilot** for a timed-out turn (proposed), or skip the turn?
+14. **Announcer and bell** on the TV, opt-in?
+15. The **12 Contenders**: names, looks and move names, after name clearance?
+16. **Art**: wait for the licence check on the seven portraits and new art credits for the other 25 wrestlers, or launch with "Art to come" / code-drawn portraits?
+17. **Unlock thresholds** after 1, 3, 5, 10 and 20 matches?
+18. A second look test for the **5–8 player** layout?
+
+### Not checked in Version 2
+
+- A real **Fire TV Stick** or any real GPU: frame rates and texture memory on the device.
+- Whether the **Fire TV app's WebView** has `speechSynthesis` voices, allows Web Audio without a tap, and keeps `localStorage` across app updates.
+- The **balance numbers**: no simulation has been run.
+- **Name clearance** for the 12 Contenders, their ring names and all new move names. Generic wrestling terms (suplex, moonsault, lariat, dropkick, crossbody, backbreaker) are assumed to be free to use.
+- The **licence wording** for the seven Canva AI portraits: still unverified, prototype only.
+- Amazon's current **simulated gambling** questionnaire wording.
+- **Phone screens**: none were built; this section describes them.
+- A **real group**, and the 5–8 player layout.
+
+---
+
+## Version 1 (13 December 2026, history)
+
+The text below is the original brief. Version 2 above replaces it wherever they disagree (in particular: turns, hit points, the move tiers, the roster, tag teams and the voice).
+
 ## The owner's idea
 
 Each player picks a wrestler card with a strong design. On the TV the cards come to life in a 3D ring and wrestle each other. Players choose who to attack and what kind of attack. A quick question could decide who hits first.

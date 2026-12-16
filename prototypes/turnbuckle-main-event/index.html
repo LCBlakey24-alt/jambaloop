@@ -3,32 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turnbuckle Tussle · Main Event 3D test</title>
-  <meta name="description" content="Standalone look test for a possible Turnbuckle Tussle Main Event mode. Not part of the game.">
+  <title>Main Event 3D test</title>
+  <meta name="description" content="Standalone look test (version 2) for a possible Turnbuckle Tussle Main Event mode. Not part of the game.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="tt-viewport">
-    <div class="tt-stage" id="stage" role="img" aria-label="Two wrestler cards fighting in a ring: a scripted look test">
+    <div class="tt-stage" id="stage" role="img" aria-label="Wrestler cards fighting in a ring: a scripted look test">
       <canvas id="gl" hidden></canvas>
       <canvas id="flat" width="1280" height="720" hidden></canvas>
       <div class="tt-overlay" id="overlay"></div>
       <div class="tt-badge" id="badge">Loading</div>
-      <p class="tt-note" id="note"></p>
     </div>
   </div>
   <nav class="tt-controls" aria-label="Test options">
-    <a data-set="cards=2" href="?cards=2">Two cards</a>
-    <a data-set="cards=4" href="?cards=4">Four cards</a>
+    <a data-set="scene=bout" href="?scene=bout">Bout</a>
+    <a data-set="scene=tag" href="?scene=tag">Tag team</a>
+    <a data-set="scene=gallery" href="?scene=gallery">Move gallery</a>
+    <a data-set="scene=packs" href="?scene=packs">Pack wheel</a>
+    <a data-set="scene=card" href="?scene=card">Card close-up</a>
+    <a data-set="scene=compare" href="?scene=compare">Rarities</a>
     <a data-set="motion=full" href="?motion=full">Full motion</a>
     <a data-set="motion=reduce" href="?motion=reduce">Reduced motion</a>
     <a data-set="render=3d" href="?render=3d">3D</a>
     <a data-set="render=2d" href="?render=2d">No WebGL (2D)</a>
     <button type="button" id="replay">Replay</button>
+    <button type="button" id="sound" aria-pressed="false" title="Ring bell and device-voice announcer. Captions show either way.">Sound off</button>
   </nav>
   <!-- Classic scripts: these work even when the page is opened straight from disk (file://). -->
+  <script src="roster.js"></script>
+  <script src="cards.js"></script>
   <script src="timeline.js"></script>
+  <script src="moves.js"></script>
+  <script src="scripts.js"></script>
   <script src="flat.js"></script>
+  <script src="audio.js"></script>
   <script src="boot.js"></script>
 </body>
 </html>

@@ -6,4 +6,6 @@
 4. Preserve account-free guest play, TV/phone roles, server ownership, hidden-data isolation, reconnect behavior, accessible controls, family defaults and original assets. Games can differ in rules; verify their own contracts rather than adding a global setting.
 5. Add or run the relevant regression tests, report exact scope and verification gaps, and update the roadmap if the status changed. Do not merge, deploy, publish, buy services, change subscriptions or alter external account settings based solely on this document.
 
+Logos, colours and fonts: read [the branding guide](docs/BRANDING_ASSETS.md) first. Use the official logo files exactly as they are; do not redraw, regenerate or recolour them.
+
 Suggested starting prompt: **Read README.md and follow AGENTS.md. Check the current branch and tests before taking the next unfinished Jambaloop roadmap item.**

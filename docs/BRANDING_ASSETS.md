@@ -1,5 +1,22 @@
 # Jambaloop branding assets
 
+## Note for AI assistants: the official logos (16 December 2026)
+
+- **Jambaloop's logo has not changed.** Use the files listed below exactly as they are: do not redraw,
+  regenerate, recolour, stretch or crop them, and do not retype the lettering in another font.
+  `/branding/jambaloop-logo-white.webp` goes on dark backgrounds, `/branding/jambaloop-logo-navy.webp` on
+  light ones, and `/branding/jambaloop-icon.png` is the emblem on its own.
+- **Lettering:** Fredoka (`public/fonts/`). **Colours:** brand navy `#101226`; the four controller buttons run
+  clockwise from the top in green, orange, purple and red.
+- **The "Rookie Quest Games" credit** uses `/branding/rookie-quest-games-symbol.webp` (vector original:
+  `rookie-quest-games-symbol.svg` beside it): a gold compass ring with a play triangle at its centre, gold
+  `#CAA55B`. It was refreshed on 16 December 2026 to match the family's current symbol. Do not use an older
+  copy or draw a new one.
+- The whole Rookie Quest family (every logo, colour and font) is listed in the hub repository's
+  `docs/BRAND.md` (`LCBlakey24-alt/Rookie-Quest`). Only the owner changes a logo.
+
+## Files
+
 The two supplied logo designs are stored, unmodified, in `public/branding/originals/`:
 
 - `jambaloop-logo-navy-original.png` — dark navy lettering on a transparent background.

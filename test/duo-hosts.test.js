@@ -6,7 +6,7 @@ import { modes } from '../public/game-config.js';
 import { duoIntros, hosts, presenters, reactionTakes, skipQuips, spoken, welcomeBack, welcomeScript } from '../public/duo-scripts.js';
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { gameGuides, panelGuide } from '../public/guide-scripts.js';
-import { recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
+import { awaitingRecording, recordedShowIds, filmModeIds, hasFilm, musicFor } from '../public/game-media.js';
 
 test('every game has a short cast introduction with both regular presenters', () => {
   assert.deepEqual(Object.keys(duoIntros).sort(), modes.map(([id]) => id).sort());
@@ -30,9 +30,10 @@ test('all published cast introductions keep their recordings and complete line t
     assert.equal(duoRecordings[game]?.length, lines.length, game);
     assert.ok(existsSync(new URL('../public' + duoTake(game), import.meta.url)), game);
   }
-  // The three card-game introductions were recorded on 1 December 2026, so every game now has one.
-  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]), []);
-  for (const [game, lines] of Object.entries(duoIntros)) assert.equal(duoRecordings[game].length, lines.length, game);
+  // The three card-game introductions were recorded on 1 December 2026. Games awaiting a first recording
+  // (game-media.js awaitingRecording) have written, captioned introductions only and must not be listed as recordings.
+  assert.deepEqual(Object.keys(duoIntros).filter(game => !duoRecordings[game]).sort(), [...awaitingRecording].sort());
+  for (const [game, lines] of Object.entries(duoIntros)) if (!awaitingRecording.has(game)) assert.equal(duoRecordings[game].length, lines.length, game);
 });
 
 test('every live Vesper call and the Hollowmere handoff have a finished, captioned master', () => {

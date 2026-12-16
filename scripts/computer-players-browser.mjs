@@ -1,5 +1,6 @@
-// Computer players, phase 1 (owner approval 13 December 2026): the TV host adds two bots with the Fire TV remote,
-// one phone joins, they play a short Classic Quiz to the end and then a few turns of Bank. Checks the robot face
+// Computer players, phases 1 and 2 (owner approval 13 December 2026): the TV host adds two bots with the Fire TV
+// remote, one phone joins, they play a short Classic Quiz to the end and then a few turns of Bank; then (phase 2) a
+// More or Less match, a Grid Gambit board with bot turns and a So Close round on the TV's live board. Checks the robot face
 // and "Computer" label on the TV and the phone, the captain's control on a 320px phone, and that the add control
 // is reachable by D-pad on a 1280x720 TV. Starts its own server (COMPUTER_PORT, default 33410) with bot think
 // times shortened by COMPUTER_TIME_SCALE so the run is quick; the order of events is the real one.
@@ -98,6 +99,11 @@ try {
   assert.equal(await tv.locator('.players img.computer-avatar').count(), 2, 'the TV shows two robot faces');
   assert.match(await tv.locator('.players .computer-tag').first().innerText(), /Computer/);
   await noSideScroll(tv, 'TV lobby');
+  // People and computer players are counted apart, and the TV says in words that bots never earn stars.
+  await tv.locator('.roster-counts .computer-count').waitFor({ timeout: 10_000 });
+  assert.match(await tv.locator('.roster-counts .online-count').innerText(), /^\s*1 connected/);
+  assert.match(await tv.locator('.roster-counts .computer-count').innerText(), /2 computer · never earn Game Night stars/);
+  assert.ok(await tv.locator('.roster-counts .computer-count').isVisible(), 'the stars note is visible on the TV');
   await tv.screenshot({ path: `${output}/computer-players-tv-lobby.png`, animations: 'disabled' });
   console.log('PASS: the TV host adds two computer players with the D-pad; robot faces and labels show');
 
@@ -187,6 +193,114 @@ try {
   assert.match(await tv.locator('.computer-players-note').innerText(), /sit out/);
   assert.equal(await tv.locator('[data-action="computer-add"]').count(), 0, 'no add control for Spot the Bluff');
   console.log('PASS: Spot the Bluff sets the bots aside, with a note and no add control');
+
+  // ---- Phase 2 ----
+  const advanceAs = (state, key = host) => fetch(site + '/api/rooms' + path + '/advance', { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': key }, body: JSON.stringify({ game: state.game, phase: state.phase, index: state.index }) });
+  const post = (route, key, body) => fetch(site + '/api/rooms' + path + route, { method: 'POST', headers: { 'content-type': 'application/json', 'x-game-key': key }, body: JSON.stringify(body) });
+  const configure = async settings => {
+    let current = await api(path, host);
+    if (!['lobby', 'finished'].includes(current.phase)) { await api(path + '/end-game', host, { game: current.game, confirm: true }); current = await api(path, host); }
+    if (current.phase === 'finished') await api(path + '/rematch', host, { ...settings, game: current.game });
+    else await api(path + '/configure', host, { ...settings, game: current.game, lobbyVersion: current.lobbyVersion });
+    const ready = await api(path, host);
+    assert.equal(ready.playerCount, 3, settings.mode + ': the bots come back from the bench');
+    await api(path + '/advance', host, { game: ready.game, phase: 'lobby', index: 0, lobbyVersion: ready.lobbyVersion });
+  };
+
+  // The Fire TV remote: arrow keys until the wanted button has focus, then OK (Enter). Returns false if unreachable.
+  const remotePress = async (selector, keys = ['ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowDown']) => {
+    const focusedOn = () => tv.evaluate(css => Boolean(document.activeElement?.matches?.(css)), selector);
+    for (const key of keys) {
+      if (await focusedOn()) break;
+      await tv.keyboard.press(key);
+      await tv.waitForTimeout(120);
+    }
+    if (!await focusedOn()) return false;
+    await tv.keyboard.press('Enter');
+    return true;
+  };
+  let remoteMoves = 0;
+
+  // 6. More or Less: Ada votes by tapping on her 320px phone; the bots vote by themselves.
+  await configure({ mode: 'moreless', moreLessStyle: 'points', category: 'mixed', format: 'choice', count: 3, seconds: 0 });
+  let shotVote = false, shotReveal = false;
+  for (let step = 0; step < 300; step++) {
+    const state = await api(path, ada);
+    if (state.phase === 'finished') break;
+    if (state.phase === 'moreless-vote' && !state.party.locked) {
+      const option = phone.locator('[data-action="moreless-vote"]').first();
+      await option.waitFor({ timeout: 10_000 });
+      if (!shotVote) { await noSideScroll(phone, '320px More or Less vote'); await phone.screenshot({ path: `${output}/computer-players-phone-moreless-320.png`, animations: 'disabled' }); shotVote = true; }
+      await option.click().catch(() => {});
+    } else if (state.phase === 'moreless-reveal') {
+      if (!shotReveal) {
+        assert.equal(state.party.counts[0] + state.party.counts[1], 3, 'the two bots voted alongside Ada');
+        await tv.locator('[data-phase="moreless-reveal"], .moreless-reveal, [data-action="advance"]').first().waitFor({ timeout: 10_000 }).catch(() => {});
+        await tv.waitForTimeout(800);
+        await noSideScroll(tv, 'TV More or Less reveal');
+        await tv.screenshot({ path: `${output}/computer-players-tv-moreless-reveal.png`, animations: 'disabled' });
+        shotReveal = true;
+      }
+      // The TV moves the reveal on with the remote.
+      if (await remotePress('[data-action="advance"]')) { remoteMoves++; await until(async () => (await api(path, host)).phase !== 'moreless-reveal' || (await api(path, host)).index !== state.index, 'the remote to move on', 5000).catch(() => advanceAs(state)); }
+      else await advanceAs(state);
+    }
+    await wait(200);
+  }
+  assert.equal((await api(path, host)).phase, 'finished', 'More or Less finished');
+  assert.ok(shotVote && shotReveal);
+  console.log('PASS: More or Less with two bots: Ada taps her vote at 320px, the bots vote, the match finishes');
+
+  // 7. Grid Gambit: the TV says the computer player is choosing; Ada takes her own turns on her phone.
+  await configure({ mode: 'gridgambit', category: 'mixed', format: 'choice', count: 36, seconds: 0 });
+  let botPick = false, botReveal = false, ownTurn = false;
+  for (let step = 0; step < 600 && !(botPick && botReveal && ownTurn); step++) {
+    const state = await api(path, ada);
+    const party = state.party;
+    const botTurn = botIds.has(party.active.id);
+    if (state.phase === 'grid-pick' && botTurn && !botPick) {
+      const intro = tv.locator('.gg-board-intro');
+      await intro.waitFor({ timeout: 5000 }).catch(() => {});
+      if (await intro.count() && /computer player is choosing/.test(await intro.innerText())) {
+        assert.ok(await tv.locator('.gg-board-intro .computer-tag').isVisible(), 'the TV labels the bot whose turn it is');
+        await noSideScroll(tv, 'TV Grid Gambit bot turn');
+        await tv.screenshot({ path: `${output}/computer-players-tv-grid-bot-turn.png`, animations: 'disabled' });
+        botPick = true;
+      }
+    } else if (state.phase === 'grid-pick' && party.isActive) {
+      const topic = phone.locator('[data-action="grid-topic"]:not([disabled])').first();
+      await topic.waitFor({ timeout: 10_000 });
+      if (!ownTurn) { await noSideScroll(phone, '320px Grid Gambit board'); await phone.screenshot({ path: `${output}/computer-players-phone-grid-320.png`, animations: 'disabled' }); ownTurn = true; }
+      await topic.click();
+      await phone.locator('[data-action="grid-pick"]:not([disabled])').first().click();
+    } else if (state.phase === 'grid-question' && party.isActive) {
+      await phone.locator('[data-action="grid-answer"]').first().click({ timeout: 10_000 }).catch(() => {});
+    } else if (state.phase === 'grid-reveal') {
+      if (botTurn && !botReveal) {
+        await tv.locator('[data-gg-verdict]').waitFor({ timeout: 10_000 });
+        await tv.waitForTimeout(600);
+        await tv.screenshot({ path: `${output}/computer-players-tv-grid-bot-reveal.png`, animations: 'disabled' });
+        botReveal = true;
+      }
+      if (await remotePress('[data-action="advance"]')) { remoteMoves++; await until(async () => { const now = await api(path, host); return now.phase !== 'grid-reveal' || now.party.turn !== party.turn; }, 'the remote to move on', 5000).catch(() => advanceAs(state)); }
+      else await advanceAs(state);
+    }
+    await wait(200);
+  }
+  assert.ok(botPick && botReveal && ownTurn, 'a bot chose and answered a square, and Ada took her own turn');
+  assert.ok(remoteMoves >= 2, 'the TV moved More or Less and Grid Gambit reveals on with the D-pad (' + remoteMoves + ')');
+  console.log('PASS: Grid Gambit: bot turns are labelled on the TV and play themselves; Ada plays hers on the phone');
+
+  // 8. So Close: bot guesses appear on the TV's live board with robot faces; Ada's phone never sees them.
+  await configure({ mode: 'soclose', category: 'mixed', count: 5, seconds: 30, autoReveal: false });
+  await until(async () => (await api(path, host)).phase === 'question', 'the So Close question');
+  const board = await until(async () => { const state = await api(path, host); return (state.liveGuesses?.rows ?? []).filter(row => botIds.has(row.id) && row.locked).length === 2 && state; }, 'both bots to lock in a guess', 30_000);
+  assert.equal((await api(path, ada)).liveGuesses, undefined, 'Ada\'s phone gets no live guesses');
+  await tv.locator('[data-live-guesses] img.computer-avatar').first().waitFor({ timeout: 10_000 });
+  await noSideScroll(tv, 'TV So Close live board');
+  await tv.screenshot({ path: `${output}/computer-players-tv-soclose-live.png`, animations: 'disabled' });
+  assert.ok(board.liveGuesses.rows.every(row => Number.isSafeInteger(row.value)));
+  console.log('PASS: So Close: the bots\' guesses show on the TV\'s live board, never on the phone');
 
   assert.deepEqual(errors, [], 'no page errors');
 } catch (error) {

@@ -42,6 +42,15 @@ on:
       - 'scripts/bank-browser.mjs'
       - 'scripts/bank-presentation-browser.mjs'
       - 'scripts/bank-restore-browser.mjs'
+      - 'strike-room.js'
+      - 'public/strike*'
+      - 'public/live-art/strike.css'
+      - 'scripts/strike-night-browser.mjs'
+      - 'offer-*.js'
+      - 'public/offer*'
+      - 'public/live-art/offer*'
+      - 'scripts/the-offer-browser.mjs'
+      - 'scripts/strike-stage2-browser.mjs'
       - 'card-table-room.js'
       - 'colour-circuit-game.js'
       - 'relic-riot-game.js'
@@ -53,12 +62,15 @@ on:
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
+      - 'public/slam-deck*'
+      - 'scripts/slam-deck-browser.mjs'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
       - 'scripts/stuck-rooms-browser.mjs'
       - 'computer-*.js'
       - 'public/computer-player*'
       - 'scripts/computer-players-browser.mjs'
+      - 'scripts/computer-players-new-games-browser.mjs'
       - 'room-handover.js'
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
@@ -158,6 +170,9 @@ on:
       - 'public/bluff-view.js'
       - 'test/spot-the-bluff.test.js'
       - 'party-games.js'
+      - 'public/over-the-edge*'
+      - 'public/over-the-edge/**'
+      - 'scripts/over-the-edge-browser.mjs'
       - 'public/party-views.js'
       - 'rare-find.js'
       - 'rare-find-bank.js'
@@ -313,7 +328,11 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation stuck-rooms computer-players
+            suites: card-table bank bank-presentation stuck-rooms computer-players computer-players-new-games
+          # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
+          # Their computer-player games stay in Cards, which has the room.
+          - group: New games
+            suites: the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz

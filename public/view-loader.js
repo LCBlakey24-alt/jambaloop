@@ -17,7 +17,10 @@
 /** Every lazily loaded module, by name. The addresses must stay written out: the import map is built from them. */
 export const viewImporters = Object.freeze({
   'bank-view': () => import('./bank-view.js'),
+  'strike-view': () => import('./strike-view.js'),
+  'offer-view': () => import('./offer-view.js'),
   'card-table-view': () => import('./card-table-view.js'),
+  'slam-deck-view': () => import('./slam-deck-view.js'),
   'quiz-race-view': () => import('./quiz-race-view.js'),
   'quiz-race-track': () => import('./quiz-race-track.js'),
   'grid-gambit-view': () => import('./grid-gambit-view.js'),
@@ -25,6 +28,7 @@ export const viewImporters = Object.freeze({
   'debate-view': () => import('./debate-view.js'),
   'bloodmoon-view': () => import('./bloodmoon-view.js'),
   'catch-up-view': () => import('./catch-up-view.js'),
+  'over-the-edge-view': () => import('./over-the-edge-view.js'),
   'shade-view': () => import('./shade-view.js'),
   'dont-look-view': () => import('./dont-look-view.js'),
   'sketch-view': () => import('./sketch-view.js'),
@@ -51,7 +55,10 @@ export const viewImporters = Object.freeze({
  */
 export const viewExports = Object.freeze({
   'bank-view': ['bankView', 'animateBankChange'],
+  'strike-view': ['strikeView', 'strikeAction', 'strikeAfterRender', 'disposeStrike', 'strikeCaption'],
+  'offer-view': ['offerView', 'animateOfferChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
+  'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange', 'fitSlamReveal'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],
@@ -59,6 +66,7 @@ export const viewExports = Object.freeze({
   'debate-view': ['debateView'],
   'bloodmoon-view': ['bloodmoonView'],
   'catch-up-view': ['catchUpView'],
+  'over-the-edge-view': ['edgeView', 'syncEdgeStage'],
   'shade-view': ['shadeView', 'shadeLens'],
   'dont-look-view': ['dontLookView'],
   'sketch-view': ['sketchView'],
@@ -81,14 +89,18 @@ export const viewExports = Object.freeze({
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
 export const modeViews = Object.freeze({
   bank: ['bank-view'],
+  strike: ['strike-view'],
+  offer: ['offer-view'],
   relicriot: ['card-table-view'],
   colourcircuit: ['card-table-view'],
+  slamdeck: ['slam-deck-view'],
   quizrace: ['quiz-race-view', 'quiz-race-track'],
   gridgambit: ['grid-gambit-view'],
   moreless: ['more-less-view'],
   debate: ['debate-view'],
   bloodmoon: ['bloodmoon-view'],
   catchup: ['catch-up-view'],
+  edge: ['over-the-edge-view'],
   shade: ['shade-view'],
   dontlook: ['dont-look-view'],
   sketch: ['sketch-view', 'sketch-canvas'],

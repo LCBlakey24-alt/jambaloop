@@ -20,6 +20,7 @@ const bluffView = lazy('bluff-view', 'bluffView');
 const sketchView = lazy('sketch-view', 'sketchView');
 const bloodmoonView = lazy('bloodmoon-view', 'bloodmoonView');
 const catchUpView = lazy('catch-up-view', 'catchUpView');
+const edgeView = lazy('over-the-edge-view', 'edgeView');
 const shadeView = lazy('shade-view', 'shadeView');
 const dontLookView = lazy('dont-look-view', 'dontLookView');
 const punchlinePresentationToggle = lazy('punchline-show', 'punchlinePresentationToggle');
@@ -58,6 +59,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
   if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons,pauseButton});
   if(state.mode==='catchup')return catchUpView(state,{host,canControl,escape,icons});
+  if(state.mode==='edge')return edgeView(state,{host,canControl,escape,icons});
   if(state.mode==='shade')return shadeView(state,{host,canControl,escape,icons});
   if(state.mode==='dontlook')return dontLookView(state,{host,canControl,escape,icons});
   if(state.mode==='sketch')return sketchView(state,{host,canControl,escape,icons});

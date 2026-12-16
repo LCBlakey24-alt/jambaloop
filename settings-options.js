@@ -11,8 +11,8 @@ function questionPool(settings, band, seen = new Set()) {
     .filter(row=>inQuestionBand(row.difficulty,band))
     .map(row=>({prompt:row.prompt ?? row[0]}));
   if(isEstimateShow(mode)) return makeSoCloseQuestions(category,10000,seen,includeChristmas,band);
-  return makeQuestions(privateQuestions||!['classic','dice','showdown'].includes(mode)?'mixed':category,10000,seen,
-    privateQuestions?'choice+boolean':['potato','catchup','spotlight'].includes(mode)?'choice':format,includeChristmas,
+  return makeQuestions(privateQuestions||!['classic','dice','showdown','edge'].includes(mode)?'mixed':category,10000,seen,
+    privateQuestions?'choice+boolean':['potato','catchup','spotlight','edge'].includes(mode)?'choice':format,includeChristmas,
     privateQuestions?'standard':difficulty,band);
 }
 function supply(settings, band) {
@@ -33,7 +33,7 @@ export function settingsOptions(settings, seen = new Set()) {
   const unseen=graded?questionPool(settings,questionDifficulty,seen)
     .filter(question=>question.prompt && !hasSeenTriviaFact(seen,question.prompt)).length:undefined;
   let counts=questionCounts(mode,settings.privateQuestions?'choice':format,settings.privateQuestions?'mixed':category);
-  if(graded && ['classic','dice','showdown','soclose','rare'].includes(mode) && !settings.privateQuestions) {
+  if(graded && ['classic','dice','showdown','soclose','rare','edge'].includes(mode) && !settings.privateQuestions) {
     counts=counts.filter(count=>count<=available);
     if(!counts.length && available>0)counts=[available];
   }

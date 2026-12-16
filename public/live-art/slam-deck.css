@@ -1,0 +1,9 @@
+/* Turnbuckle Tussle's original ring set (scripts/build-slam-deck-art.mjs). Only the TV paints the large set. */
+.game[data-mode="slamdeck"] {
+  --live-set: url('/live-art/slamdeck-set.webp');
+  --live-set-position: center bottom;
+  --live-set-base: #150b3a;
+}
+.game.host-screen[data-mode="slamdeck"] {
+  background: linear-gradient(#150b3a8c, #150b3ad9), var(--live-set) var(--live-set-position) / cover no-repeat fixed;
+}

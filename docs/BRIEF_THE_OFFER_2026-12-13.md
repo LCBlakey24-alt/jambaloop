@@ -1,14 +1,16 @@
-# The Offer (working title): sealed-locker deal game brief
+# The Night Broker: sealed-locker deal game brief
 
 **13 December 2026 · owner request · documentation only**
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, art or audio exists. Building happens one game at a time after the physical test night; this is **build position 2 of 4** (after Strike Night).
+**Built on branch `claude/the-offer` (13 December 2026) with the recommended defaults; not merged, not deployed, not playtested.** The owner approved the build on 13 December 2026. What was built, the decisions taken for the open questions below and the known limits are in [the build record](THE_OFFER_BUILD_2026-12-13.md). Registered as `offer` (31 registered games plus Marble Race on that branch). There is no audio and no film; computer players and the optional 30-second decision clock are not built.
+
+*Original status (kept for the record):* Brief for owner approval. Not approved for build. Not built. Building happens one game at a time after the physical test night; this is **build position 2 of 4** (after Pinfall Party).
 
 **Genre, not show.** The owner asked for "a Deal or No Deal kind of game". This brief borrows only the genre mechanic (pick a sealed container, open the others, weigh offers). It uses **none** of that show's name, catchphrases ("Deal or no deal?" and similar), red boxes, banker's telephone silhouette, studio set, money board styling or presenter. Players press **Take the offer** or **Play on**; the offer comes from an original unseen character, **the Broker**.
 
-**Name.** "The Offer" is a working title, and the phrase is already the title of an unrelated TV drama. A name-clearance check is needed before any public release. Alternatives: **Left Luggage**, **Last Locker**, **The Night Broker**.
+**Name.** The owner chose **The Night Broker** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "The Offer", a plain phrase that is also the title of an unrelated TV drama. The official register searches listed in that record are still to be run before any public release.
 
 **No gambling.** All values are **fictional points only**. There is no money, no purchase, no prize, no wager and nothing that can be exchanged or carried outside the game. On-screen values never use a currency symbol.
 
@@ -22,7 +24,7 @@ One player keeps a sealed locker, opens the rest one by one and decides whether 
 | --- | --- |
 | What do players do? | The contestant opens lockers and decides Take the offer / Play on. Everyone else holds one private locker value and makes public claims (truth or bluff) when asked. |
 | What does it reward? | Nerve and risk judgement, plus reading people. No trivia. |
-| Closest existing titles | **Bank** (push-your-luck card game: risk a run versus bank) and **Spot the Bluff** (find the bluffer). The Offer's decision is a single accept-or-refuse against a moving offer, and its bluffing is about *numbers you secretly know*, not a hidden prompt. |
+| Closest existing titles | **Bank** (push-your-luck card game: risk a run versus bank) and **Spot the Bluff** (find the bluffer). The Night Broker's decision is a single accept-or-refuse against a moving offer, and its bluffing is about *numbers you secretly know*, not a hidden prompt. |
 | Why a new game, not a mode? | Neither Bank nor Spot the Bluff has a contestant spotlight, sealed values or an offer. |
 | Original look and terms | A left-luggage hall at a seaside railway station after midnight; teal-and-brass lockers with round number tags; a single vertical flip-board listing values still in the hall; offers arrive by pneumatic tube as a printed ticket. |
 | Content upkeep | None (no prompts). Upkeep is the value ladder and Broker tuning. |
@@ -159,7 +161,7 @@ So two contestants facing the same unopened values at the same offer number get 
 9. **Big groups:** which default for 9+: Teams (proposed), Contestant draw or Quick lockers?
 10. **Contestant leaving mid-turn and never returning:** "did not play" (proposed), or keep their last offer as their result?
 11. **Broker voice:** reuse an existing presenter later, or keep text only?
-12. **Name:** keep "The Offer" (needs clearance) or Left Luggage, Last Locker, The Night Broker?
+12. **Name:** decided 13 December 2026: **The Night Broker** (formerly "The Offer").
 
 ## Tests to write when built
 

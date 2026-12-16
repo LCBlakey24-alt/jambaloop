@@ -210,6 +210,9 @@ try {
   assert.equal(thrown.status(), 200);
   const receipt = await thrown.json();
   await flatTv.locator('[data-strike-call]:not([hidden])').waitFor();
+  // The call is in the page as soon as the roll arrives; the lane is drawn on the next frame, once the replay
+  // is ready. Give the lane a moment to settle on the stored pins, then require the exact count.
+  await flatTv.waitForFunction(count => document.querySelectorAll('.flat-pin.down').length === count, receipt.knocked, {timeout: 5000}).catch(() => {});
   const down = await flatTv.locator('.flat-pin.down').count();
   assert.equal(down, receipt.knocked, 'the flat lane rests on the server\'s stored pins');
   await fit(flatTv, '.strike-stage.strike-tv, .strike-card');

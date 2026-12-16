@@ -16,7 +16,7 @@ Turnbuckle Tussle (`slamdeck`) is an original wrestling stat-card trivia game fo
 | Balance simulation | `scripts/slam-deck-balance.mjs` |
 | Cover, live-art set and phone art (rasterised from the same SVG art) | `scripts/build-slam-deck-art.mjs` → `public/covers/slamdeck*.webp`, `public/live-art/slamdeck-set.webp`, `public/live-art/phone/slamdeck.webp` |
 | Catalogue entries | `released-games.js`, `public/game-config.js`, identity, font, scene, launcher, carousel, learning, narration/duo/guide scripts, moment calls, night settings, show marks |
-| Tests | `test/slam-deck-game.test.js` (20), `test/slam-deck-http.test.js` (3), `scripts/slam-deck-browser.mjs` (CI: launcher-browser Cards suite) |
+| Tests | `test/slam-deck-game.test.js` (20), `test/slam-deck-http.test.js` (3), `scripts/slam-deck-browser.mjs` (CI: launcher-browser New games suite) |
 
 ### Rules as implemented
 

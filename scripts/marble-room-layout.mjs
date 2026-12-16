@@ -151,6 +151,26 @@ try {
             .map(name=>[name.textContent.trim(),parseFloat(getComputedStyle(name).fontSize)]).filter(([,size])=>size<floor-.25),floor);
           assert.deepEqual(small,[],label+' course names are at least '+floor+'px on the TV');
         }
+        if (phase!=='lobby') {
+          // Quality pass (16 December 2026): the race picture is the main thing on the TV, and its caption,
+          // course map and podium stay inside it, clear of the standings and the controls.
+          const boxes=await page.evaluate(()=>Object.fromEntries(['circuit','race-caption','podium','mini-map','table','status','exit','rematch']
+            .map(id=>{const element=document.getElementById(id);const box=element?.getClientRects().length?element.getBoundingClientRect():null;
+              return [id,box&&box.width&&box.height?{left:box.left,top:box.top,right:box.right,bottom:box.bottom}:null];})));
+          const circuit=boxes.circuit;
+          if (key===host && width>=1280 && circuit)
+            assert.ok((circuit.right-circuit.left)*(circuit.bottom-circuit.top)>=.4*width*height,label+' race picture is at least 40% of the TV: '+JSON.stringify(circuit));
+          for (const overlay of ['race-caption','podium','mini-map']) {
+            const box=boxes[overlay];
+            if (!box) continue;
+            assert.ok(circuit && box.left>=circuit.left-1 && box.right<=circuit.right+1 && box.top>=circuit.top-1 && box.bottom<=circuit.bottom+1,label+' '+overlay+' inside the race picture');
+            for (const other of ['table','status','exit','rematch']) {
+              const o=boxes[other];
+              if (o) assert.ok(Math.min(box.right,o.right)-Math.max(box.left,o.left)<=1 || Math.min(box.bottom,o.bottom)-Math.max(box.top,o.top)<=1,label+' '+overlay+' clear of '+other);
+            }
+          }
+          if (key===host && phase==='finished') assert.equal(await page.locator('#podium li').count(),3,label+' podium shows the first three');
+        }
         const table=page.locator('#table');
         if (key===spectator) {
           assert.ok(await table.isVisible(),label+' spectator has standings');

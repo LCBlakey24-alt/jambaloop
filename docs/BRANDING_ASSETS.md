@@ -113,6 +113,10 @@ animation are drawn in code; the game retains its existing Kenney CC0 models.
 
 The square Marble Race cover, panoramic room backdrop and quiet contour-map panel are original AI-assisted Jambaloop illustrations made using the existing Marble Race art as the style reference. The interface masters live in `scripts/marble-art/`. Run `scripts/build-marble-brand.py` to export the square and landscape images. The separately approved film plates stay under `scripts/show-films/art/`. The controller uses the contour map directly from `public/marble-preview/circuit-map.webp`.
 
+### Race broadcast overlays (16 December 2026)
+
+The quality pass adds no files and no third-party art. The TV nameplates and the leader's gold "1" are drawn at run time on a canvas in the system font. The course map in the corner of the race picture is the existing original flat map (`flat-course.js`). The podium, caption strip and glass shading on the picker marbles are CSS. Details: [the quality audit](MARBLE_RACE_QUALITY_AUDIT_2026-12-16.md).
+
 ## Shared live game sets
 
 The live TV sets use cropped, compressed 2D art from the corresponding how-to films in `scripts/show-films/art/` and `scripts/fork-film/`. The active game loads its own stylesheet from `public/live-art/`. Props sit around the real board, player choices or drawing canvas. Phones use the game's colours, type and a dedicated compact illustration. A player joining a room never needs to download the full TV set.

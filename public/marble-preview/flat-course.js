@@ -98,7 +98,7 @@ function marker(parent,marble) {
 }
 
 let instances = 0;
-export function mountFlatCourse(container, courseId) {
+export function mountFlatCourse(container, courseId, {markerScale = 1} = {}) {
   let course = courseModel(courseId).id;
   const scope = 'marble-flat-' + (++instances);
   container.innerHTML = `<svg width="100%" height="100%" aria-hidden="true" viewBox="0 0 900 370" preserveAspectRatio="xMidYMid meet">
@@ -162,7 +162,7 @@ export function mountFlatCourse(container, courseId) {
       const offset = (row.lateral ?? 0) * (at.width - 6);
       const height = Math.min(26,Math.max(0,row.height ?? 0) * 12);
       const behindStart = Math.min(0,row.stationMeters ?? 0)*22;
-      const size = rows.length > 6 ? .71 : 1;
+      const size = (rows.length > 6 ? .71 : 1) * markerScale;
       lane.setAttribute('transform',`translate(${at.x+at.nx*offset-at.ny*behindStart} ${at.y+at.ny*offset+at.nx*behindStart}) scale(${size})`);
       lane.dataset.airborne = String(row.grounded === false);
       lane.dataset.recovering = String(Boolean(row.recovering));
@@ -187,7 +187,13 @@ export function mountFlatCourse(container, courseId) {
     course = next; current = undefined;
     fit();
   }
-  return {draw,setCourse,get course() { return course; },dispose() {
+  /** Larger markers where the map is the race picture on a TV across the room. */
+  function setMarkerScale(scale) {
+    if (!(scale > 0) || scale === markerScale) return;
+    markerScale = scale;
+    draw(latest,selected,elapsed);
+  }
+  return {draw,setCourse,setMarkerScale,get course() { return course; },dispose() {
     resize?.disconnect();
     window.removeEventListener('resize',fit);
     root.remove();

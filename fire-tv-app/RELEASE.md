@@ -4,7 +4,8 @@ Prepared 30 November 2026. This is a build/test runbook, not evidence of an Apps
 The app remains `com.rookiequest.jambaloop.tv`. Source version **1.5 / code 6** (13 December 2026) adds the
 native launch screen (the logo on navy while the page engine starts and the server wakes) to 1.4 / code 5, which
 included the existing recovery and artwork changes plus the release build configuration and Back handling for
-web dialogs. 1.5 is source only so far: no served APK contains it and it has not been tried on a device.
+web dialogs. Since 16 December 2026 the 1.5 debug test build is served at `/tv-test.apk`; `/tv.apk` is still
+1.1, there is no signed release build, and 1.5 has not been tried on a device.
 
 ## What is ready and what is still required
 

@@ -47,6 +47,49 @@ Limits that still apply:
   comedy portraits, and the Canva licence wording had not been checked. Do not buy credits. Record source
   and licence in `docs/BRANDING_ASSETS.md` before any portrait is used in the real game.
 
+### Second message, same day: unlocks, turn order, announcer, tag teams
+
+("Rafting game" in the transcription is the wrestling game.)
+
+> "The other idea for the wrestling game was more like the more you played it, the more you unlocked. So it
+> was a bit like, almost like a trading card game where you can unlock certain wrestlers and their looks, and
+> it improves the quality of their moves and stuff. Like, everyone has hit points and stuff, and then
+> obviously the wrestlers need to have special moves unique to them, and they need to have a signature and a
+> finisher as well."
+
+> "Maybe it's a roll of the dice to determine the order of everybody fighting, maybe. Like the starting order,
+> so you all roll a dice, like a D100 or something, and whoever gets the highest number goes first, whoever
+> gets the lowest goes last, and it goes in that order maybe, and then that determines the order going around
+> the group."
+
+> "Maybe we could have like an announcer and a ring bell, and so on. We could have different modes, like
+> teams, so you could have 2 teams, like tag teams. So you can tag one of your other teammates in to help you
+> if you're running low on hit points."
+
+Reading:
+- **Turn-based.** Everyone rolls a D100 at the start; highest goes first, lowest last, and turns go round
+  the group in that order. This replaces the first brief's simultaneous secret picks and its question for
+  setting the order.
+- **Hit points** for everyone. Each wrestler has special moves unique to it, plus a **Signature** and a
+  separate **Finisher**.
+- **Unlocks.** Playing more unlocks wrestlers, their looks and better moves, in the spirit of a trading
+  card game.
+- **Announcer and ring bell.**
+- **Modes**, including **Tag Team**: two teams, and a player low on hit points can tag a teammate in.
+
+Limits and cautions to raise with the owner before building unlocks:
+- Player accounts, a login provider and an account database are not approved (see "Future
+  account/statistics feature" in `CLAUDE.md`, issue #59). Unlocks therefore need a design that works
+  without accounts, for example a collection held on the host TV, or a decision by the owner to open that
+  work up.
+- A guest who has never played must not be at a disadvantage. Prefer unlocks that add choice and looks
+  over raw power, or level everyone in a match to the same tier.
+- No purchases, paid packs or random paid rewards. Unlocks come from playing. This also keeps the Amazon
+  Appstore simulated-gambling answer simple.
+- Announcer lines are original, with captions; device voice for now. The ElevenLabs allowance is used up
+  until 26 December 2026 and nothing is to be bought. A bell can be made in code, so no sound file needs a
+  licence.
+
 ## 2. Relic Riot
 
 > "Maybe we could do the same with Relic Riot, where we get the images of the characters into a 3D image. We

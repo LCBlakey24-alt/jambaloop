@@ -90,6 +90,21 @@ Limits and cautions to raise with the owner before building unlocks:
   until 26 December 2026 and nothing is to be bought. A bell can be made in code, so no sound file needs a
   licence.
 
+### Decided the same day: unlocks belong to the house TV
+
+Asked whether unlocks should belong to the TV the game is played on or be personal collections (which would
+need accounts), the owner answered:
+
+> "House collection on the TV for now"
+
+So the unlock design is a **house collection held on the host TV**: no accounts, no login, no personal data
+on the server. Everyone in the room picks from what that household has unlocked, and more is earned by
+playing. Personal collections stay a later idea that would need the account work in issue #59, which is
+still not approved. "For now" is the owner's phrase: this can be revisited.
+
+Still open: whether unlocked moves get stronger or only add looks and choices, and how a first-time guest is
+kept on level terms.
+
 ## 2. Relic Riot
 
 > "Maybe we could do the same with Relic Riot, where we get the images of the characters into a 3D image. We

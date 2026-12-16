@@ -13,6 +13,8 @@ const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jamba
 await mkdir(output, {recursive: true});
 const browsers = [];
 const fallbackOnly = process.argv.includes('--flat');
+// PHONE_SIZE=320x568 (or 844x390) plays the same race on a different phone size (phone look audit, 16 December 2026).
+const [phoneWidth, phoneHeight] = (process.env.PHONE_SIZE || '390x844').split('x').map(Number);
 // The fallback job exercises a device without WebGL. Only the 3D job needs a software GPU.
 const renderingFlags = fallbackOnly ? ['--disable-webgl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
@@ -44,7 +46,7 @@ async function screen(phone, reduced = false) {
   // background-tab throttling otherwise pauses TV/phone rendering in this test.
   const browser = fallbackOnly && browsers.length ? browsers[0] : await launch();
   if (!browsers.includes(browser)) browsers.push(browser);
-  const context = await browser.newContext({viewport: phone ? {width:390, height:844} : {width:1280, height:720},
+  const context = await browser.newContext({viewport: phone ? {width:phoneWidth, height:phoneHeight} : {width:1280, height:720},
     deviceScaleFactor: fallbackOnly ? 1 : 0.65, isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   contexts.push(context);
   const page = await context.newPage();
@@ -164,6 +166,7 @@ try {
     await reachable(page, selector);
     await page.locator(selector).tap();
     await page.locator(selector + '[aria-pressed="true"]').waitFor();
+    if (phones.length === 1) await snap(page, 'phone-pick');
     const alternatives = await page.locator('#picks [data-pick][aria-pressed=false]:visible').evaluateAll(buttons =>
       buttons.map(button => button.disabled));
     assert.ok(alternatives.length && alternatives.every(Boolean), 'After locking, alternative picks visibly disable');

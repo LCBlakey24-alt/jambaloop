@@ -39,10 +39,11 @@ APK, and material web changes must remain consistent with the store listing, pri
   (`art/build_launch_splash.mjs`), and the page engine stays see-through until the page has painted its
   identical splash (the app asks with `evaluateJavascript`; still no JavaScript bridge). Then it returns to
   plain navy and lets the picture go. See [the launch splash record](../docs/LAUNCH_SPLASH_2026-12-13.md).
-  Source only: not built into a served APK and not yet tried on a real stick.
+  Built into the `/tv-test.apk` test build since 16 December 2026; not yet tried on a real stick.
 - **Which build is served:** `public/tv.apk` is still the 1.1 build (version code 2). The source is now 1.5
-  (version code 6), including the 1.2 recovery, 1.3 artwork and 1.5 launch screen changes. Since 12 December 2026 the 1.4 debug
-  test build from the `fire-tv-app` workflow is also served at `/tv-test.apk` for real-device checking; it has
+  (version code 6), including the 1.2 recovery, 1.3 artwork and 1.5 launch screen changes. Since 16 December 2026 the 1.5 debug
+  test build from the `fire-tv-app` workflow (run 49153952478, commit `9c7de3e`) is served at `/tv-test.apk`
+  for real-device checking, replacing the 1.4 test build served from 12 December; it has
   not yet been installed on a real stick. Each debug build has a different signing key, so the old app must be
   uninstalled first. Step-by-step Downloader instructions:
   [installing with Downloader](../docs/FIRE_STICK_DOWNLOADER_INSTALL_2026-12-12.md). A website deployment does

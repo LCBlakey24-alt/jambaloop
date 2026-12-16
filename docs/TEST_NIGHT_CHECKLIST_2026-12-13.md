@@ -27,8 +27,11 @@ These are merged and live on the website:
 - **Marble Race:** a marble picked by someone
   who then leaves can now be freed,
   so it doesn't race without them ([#234](https://github.com/LCBlakey24-alt/jambaloop/pull/234)).
-- **Fire Stick:** a newer 1.4 test app
+- **Fire Stick:** a newer test app
   is ready to try ([#235](https://github.com/LCBlakey24-alt/jambaloop/pull/235)).
+  From 16 December it is version 1.5,
+  which also shows the Jambaloop logo
+  the moment it opens.
 - Phone app look, After Hours prompts,
   home screen wording and new questions
   (#236–#239).
@@ -42,10 +45,11 @@ Fire Stick or real phones yet. Tonight is that test.
 
 ### The Fire Stick
 
-Use the **1.4 test app** tonight.
+Use the **1.5 test app** tonight.
 Tonight is its first real-device check.
 
-- [ ] Uninstall the old Jambaloop app first:
+- [ ] Uninstall the old Jambaloop app first
+  (this includes the 1.4 test app, if you installed it):
   **Settings → Applications →
   Manage Installed Applications →
   Jambaloop → Uninstall**.
@@ -57,9 +61,12 @@ Tonight is its first real-device check.
   Full steps: [installing with Downloader](FIRE_STICK_DOWNLOADER_INSTALL_2026-12-12.md).
 - [ ] Open Jambaloop. Check the tile shows
   the wide Jambaloop picture.
+- [ ] Check the Jambaloop logo shows
+  straight away when the app opens,
+  with no plain blue screen first.
 - [ ] Write down the Fire OS version:
   **Settings → My Fire TV → About**.
-- [ ] If 1.4 won't install or won't open:
+- [ ] If 1.5 won't install or won't open:
   install the old app from
   `jambaloop-family-test.onrender.com/tv.apk`
   instead, and write down that you did.
@@ -111,7 +118,7 @@ the first page can take up to a minute to open.
 - [ ] Date and start time.
 - [ ] How many players.
 - [ ] Fire Stick model and Fire OS version.
-- [ ] Which app: 1.4 test or 1.1.
+- [ ] Which app: 1.5 test or 1.1.
 - [ ] Each phone: make and model,
   and Safari, Chrome or installed app.
 
@@ -616,7 +623,7 @@ Answers:
   A photo of a paper copy is fine too,
   or just type what you remember.
 - [ ] Include the Fire Stick app version
-  (1.4 test or 1.1) and the Fire OS version.
+  (1.5 test or 1.1) and the Fire OS version.
 - [ ] Nothing needs to be technical.
   "The quiz froze on Gran's phone after
   she locked it" is perfect.

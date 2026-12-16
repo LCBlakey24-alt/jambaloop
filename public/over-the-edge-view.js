@@ -132,7 +132,8 @@ function finishedView(state, party, {host, canControl, escape, icons}) {
     <header class="edge-final-head"><span class="edge-kicker">TUMBLE TRAY · FINAL SCORES</span><h1>${title}</h1>
       <p>${party.lighthouse ? `★ ${lighthouseBy} tipped the Lighthouse token over in round ${party.lighthouse.round}.` : 'The Lighthouse token held on all game.'}</p></header>
     ${!host && mine ? `<p class="edge-note" role="status">${teamPlay ? (party.yourTeam ? `Team ${escape(party.yourTeam.name)} finished ${ordinal(place)} with ${plural(party.yourTeam.points, 'point')}.` : '')
-      : party.watching?.includes(mine.id) ? 'You did not answer this game, so you are not placed.' : `You finished ${ordinal(place)} with ${plural(mine.points, 'point')}.`}</p>` : ''}
+      : party.watching?.includes(mine.id) ? (party.style === 'pot' ? 'You did not take a turn this game, so you are not placed.' : 'You did not answer this game, so you are not placed.') : `You finished ${ordinal(place)} with ${plural(mine.points, 'point')}.`}</p>` : ''}
+    ${!host && party.playAlong?.guessed ? `<p class="edge-note">Playing along you got ${party.playAlong.right} of ${party.playAlong.guessed} right.</p>` : ''}
     ${scoreboard(party, escape, {compact: !host})}
     <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div></section>`;
 }
@@ -189,9 +190,156 @@ function phoneView(state, party, {canControl, escape, icons}) {
   return `<section class="game-panel edge-game edge-phone" data-edge="${phase}">${body}</section>`;
 }
 
+// ---------- Pot mode (15 December 2026): drop first, then answer for the pot ----------
+
+const pts = n => plural(n, 'point');
+const potOwner = (pot, escape) => `${escape(pot.player.name)}${pot.teamName ? ` <small>for Team ${escape(pot.teamName)}</small>` : ''}`;
+function potClock(party, {mine = false} = {}) {
+  if (!party.potClock) return '';
+  return `<p class="edge-clock" role="timer"><span class="timer" id="timer"></span><small>${mine ? 'If time runs out, the pot goes back on the tray' : 'then the pot goes back on the tray'}</small></p>`;
+}
+// During a replay the pot shows its amount before this drop until the counters land (the stage swaps the numbers on
+// the TV; phones swap them with a CSS delay timed to the replay).
+function potAmount(pot, replay, {phone = false} = {}) {
+  if (!replay || pot.before === pot.points) return `<b class="edge-pot-number">${pot.points}</b>`;
+  const delay = phone ? ` style="animation-delay:${Math.max(0, replay.lead + replay.run - replay.elapsed)}ms"` : '';
+  return `<b class="edge-pot-number" data-edge-before${phone ? ` data-phone-swap="out"${delay}` : ''}>${pot.before}</b><b class="edge-pot-number" data-edge-after${phone ? ` data-phone-swap="in"${delay}` : ' hidden'}>${pot.points}</b>`;
+}
+function potPanel(party, escape, {big = false} = {}) {
+  const pot = party.pot;
+  if (!pot) return '';
+  const dots = Array.from({length: pot.dropsTotal}, (_, index) => `<i class="${index < pot.drops ? 'is-done' : index === pot.drops && party.dropper ? 'is-now' : ''}"></i>`).join('');
+  return `<div class="edge-pot-panel${big ? ' is-big' : ''}" style="--seat:${pot.player.colour}" role="status">
+    <span class="edge-pot-label">${avatarView(pot.player, escape)}<span><b>${potOwner(pot, escape)}</b> is playing for</span></span>
+    <span class="edge-pot-amount">${potAmount(pot, party.replay)}<small>points</small></span>
+    ${pot.lighthouse ? '<span class="edge-pot-lh">★ Lighthouse in the pot</span>' : ''}
+    <span class="edge-pot-dots" aria-label="${pot.drops} of ${pot.dropsTotal} drops">${dots}</span></div>`;
+}
+function potOrder(party, escape) {
+  if (!party.order?.length) return '';
+  return `<ol class="edge-order" aria-label="Turn order">${party.order.map(row => `<li class="${row.current ? 'is-current' : ''}${row.done ? ' is-done' : ''}" style="--seat:${row.colour}">
+    ${row.isTeam ? `<i class="edge-team-dot" aria-hidden="true"></i><b>Team ${escape(row.name)}</b>` : `${avatarView(row, escape)}<b>${escape(row.name)}</b>`}${row.counters > 1 ? `<span>×${row.counters}</span>` : ''}${row.deferred ? '<small>later</small>' : ''}</li>`).join('')}</ol>`;
+}
+const potKicker = party => `ROUND ${party.round + 1} OF ${party.rounds} · POT MODE`;
+function verdictLine(verdict, escape, {mine = false} = {}) {
+  const who = mine ? 'You' : escape(verdict.player.name);
+  if (verdict.empty) return mine ? 'Nothing fell, so there is no question this turn.' : `Nothing fell for ${who}, so there is no question this turn.`;
+  if (verdict.noQuestion) return `${who} ${mine ? 'bank' : 'banks'} ${pts(verdict.points)}.`;
+  if (verdict.right) return `${mine ? 'Correct! You bank' : `${who} banks`} ${pts(verdict.points)}!`;
+  const what = [verdict.returned ? plural(verdict.returned, 'counter') : '', verdict.lighthouse ? 'the Lighthouse token' : ''].filter(Boolean).join(' and ');
+  const single = verdict.returned + (verdict.lighthouse ? 1 : 0) === 1;
+  const why = verdict.timedOut ? 'Time ran out!' : verdict.answered ? 'Not this time!' : 'No answer!';
+  return `${why} The ${what} in ${mine ? 'your' : escape(verdict.player.name) + '’s'} pot ${single ? 'goes' : 'go'} back on the tray.`;
+}
+function potOptions(party, escape, {reveal}) {
+  const q = party.question;
+  const chose = party.verdict?.choice;
+  return `<ol class="edge-options">${q.options.map((option, index) => `<li data-option="${index}"${reveal ? ` data-correct="${index === party.correct}"` : ''}${reveal && index === chose ? ' data-chosen="true"' : ''}><i>${letters[index]}</i><span>${escape(option)}</span></li>`).join('')}</ol>`;
+}
+
+function potTv(state, party, {canControl, escape, icons}) {
+  const phase = state.phase.replace('edge-', '');
+  const next = label => canControl ? `<button type="button" class="button primary" data-action="advance">${label}</button>` : '';
+  let head = '';
+  let actions = '';
+  let banner = '';
+  if (phase === 'drop' || phase === 'watch') {
+    const dropper = party.dropper ?? party.replay?.dropper;
+    if (phase === 'drop') {
+      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span><strong>${party.dropper.connected ? `drop ${party.pot.dropNumber} of ${party.pot.dropsTotal}: choose a chute` : 'their phone has gone quiet'}</strong>${dropClock(party)}</div>`;
+      if (party.canLater) actions = `<button type="button" class="button outline" data-action="edge-later">${party.laterTo ? `Pass the turn to ${escape(party.laterTo)}` : party.laterSkips ? 'Skip to their question' : party.laterKeeps ? 'Keep their turn for next round' : 'Let them go later'}</button>`;
+    } else {
+      const chute = party.chutes.find(entry => entry.id === party.replay.chute);
+      banner = `<div class="edge-banner" style="--seat:${dropper.colour}" role="status"><span>${chip(dropper, escape)}</span><strong>${party.replay.auto ? `ran out of time: chute ${chute.id} ${chute.symbol}` : `drops down chute ${chute.id} ${chute.symbol}`}</strong></div>`;
+      actions = next('Skip the replay');
+    }
+    head = `<header class="edge-strip is-drops"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)}</span>${potOrder(party, escape)}</div>
+      <div class="edge-drops-row">${potPanel(party, escape)}${banner}</div></header>`;
+  } else if (phase === 'pot') {
+    const q = party.question;
+    head = `<header class="edge-strip is-pot"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · FOR THE POT</span> ${questionLevelBadge(q.difficulty)}${potClock(party)}</div>
+      ${potPanel(party, escape, {big: true})}
+      <h2 class="edge-question">${escape(q.prompt)}</h2>${potOptions(party, escape, {reveal: false})}
+      <p class="edge-count" role="status">Only ${escape(party.pot.player.name)} answers.${party.playingAlong ? ` ${plural(party.playingAlong, 'player')} playing along.` : ''}</p></header>`;
+    if (canControl && !state.ends) actions = next('Close the question');
+  } else if (phase === 'verdict') {
+    const verdict = party.verdict;
+    const q = party.question;
+    head = `<header class="edge-strip is-verdict${verdict.right ? ' is-banked' : ''}"><div class="edge-strip-top"><span class="edge-kicker">${potKicker(party)} · ${verdict.empty ? 'EMPTY POT' : verdict.right ? 'BANKED' : 'BACK ON THE TRAY'}</span></div>
+      ${q && !verdict.empty ? `<h2 class="edge-question is-small">${escape(q.prompt)}</h2>${potOptions(party, escape, {reveal: true})}` : ''}
+      <p class="edge-verdict-line" data-right="${Boolean(verdict.right)}" role="status">${verdictLine(verdict, escape)}</p>
+      ${verdict.guessers ? `<p class="edge-count">Playing along: ${verdict.guessedRight} of ${verdict.guessers} got it.</p>` : ''}</header>`;
+    actions = next('Next turn');
+  } else if (phase === 'finished') {
+    return finishedView(state, party, {host: true, canControl, escape, icons});
+  }
+  const tallyText = party.replay ? replaySummary(party.replay) : '';
+  return `<section class="game-panel edge-game edge-tv is-pot-mode" data-edge="${phase}">${head}
+    <div class="edge-main"><div class="edge-stage" data-edge-stage role="img" aria-label="The counter tray: a moving brass shelf pushes counters towards the front edge.">
+      <p class="edge-tally" data-edge-tally hidden role="status">${tallyText}</p></div>${scoreboard(party, escape)}</div>
+    ${actions ? `<div class="actions edge-actions">${actions}</div>` : ''}</section>`;
+}
+
+function potPhone(state, party, {canControl, escape, icons}) {
+  const phase = state.phase.replace('edge-', '');
+  const next = label => canControl ? `<div class="actions edge-actions"><button type="button" class="button primary" data-action="advance">${label}</button></div>` : '';
+  const points = party.yourTeam ? `<p class="edge-mine">${teamBadge(party.yourTeam, escape)} has <strong>${pts(party.yourTeam.points)}</strong></p>`
+    : party.you ? `<p class="edge-mine">You have <strong>${pts(party.you.points)}</strong></p>` : '';
+  const badge = teamBadge(party.yourTeam, escape);
+  const kicker = `R${party.round + 1} OF ${party.rounds} · POT`;
+  const pot = party.pot;
+  let body = '';
+  if (phase === 'drop' && party.yourDrop) {
+    body = `<header class="edge-phone-head is-yours"><span class="edge-kicker">${party.yourTeam ? 'YOUR TEAM’S TURN' : 'YOUR TURN'}</span>${badge}<small>Drop ${pot.dropNumber} of ${pot.dropsTotal}</small></header>
+      <p class="edge-phone-pot">In your pot: <b>${pts(pot.points)}</b>${pot.lighthouse ? ' <span class="edge-lh">★</span>' : ''}</p>
+      <p class="edge-phone-prompt">Choose a chute</p>${dropClock(party, {mine: true})}${chuteButtons(party, escape)}
+      <p class="edge-note">After your last drop you answer one question for the whole pot.</p>
+      ${traySvg(party.picture, {label: 'The tray as it stands now. Counters near the front edge fall next.'})}`;
+  } else if (phase === 'drop' || phase === 'watch') {
+    const mine = pot?.yours;
+    const result = party.replay ? `<p class="edge-phone-result" style="animation-delay:${Math.max(0, party.replay.lead + party.replay.run - party.replay.elapsed)}ms" role="status">${mine ? 'Your drop' : escape(party.replay.dropper.name)}: ${replaySummary(party.replay)}</p>` : '';
+    body = `<header class="edge-phone-head${mine ? ' is-yours' : ''}"><span class="edge-kicker">${mine ? 'YOUR TURN' : kicker}</span>${badge}</header>
+      <p class="edge-note edge-watch"><strong>Watch the TV.</strong> ${mine ? (party.replay?.auto ? `Time ran out, so your counter dropped down chute ${chuteLabel(party, party.replay.chute)}.` : 'Your counter is dropping.')
+        : `${escape(pot?.player.name ?? 'A player')} is ${phase === 'watch' ? 'dropping' : 'choosing a chute'} (drop ${pot?.dropNumber ?? 1} of ${pot?.dropsTotal ?? 3}).`}</p>
+      ${pot ? `<p class="edge-phone-pot">${mine ? 'In your pot' : 'In the pot'}: ${potAmount(pot, party.replay, {phone: true})} <small>points</small></p>` : ''}
+      ${phase === 'drop' ? dropClock(party) : ''}${result}${traySvg(party.picture)}${points}${phase === 'watch' ? next('Skip the replay') : ''}`;
+  } else if (phase === 'pot') {
+    const q = party.question;
+    const buttons = `<div class="edge-answers">${q.options.map((option, index) => `<button type="button" class="edge-answer" data-action="edge-answer" data-option="${index}"><i>${letters[index]}</i><span>${escape(option)}</span></button>`).join('')}</div>`;
+    if (party.canAnswer) {
+      body = `<header class="edge-phone-head is-yours"><span class="edge-kicker">FOR ${pts(pot.points).toUpperCase()}</span> ${questionLevelBadge(q.difficulty)}${badge}</header>
+        <p class="edge-phone-question">${escape(q.prompt)}</p>${buttons}${potClock(party, {mine: true})}
+        <p class="edge-note">Right banks the pot. Wrong puts it back on the tray.</p>`;
+    } else if (party.canGuess) {
+      body = `<header class="edge-phone-head"><span class="edge-kicker">${kicker}</span>${badge}<small>Play along</small></header>
+        <p class="edge-note"><strong>${escape(pot.player.name)}</strong> is answering for <strong>${pts(pot.points)}</strong>. Lock your own guess: it stays private and scores nothing.</p>
+        <p class="edge-phone-question">${escape(q.prompt)}</p>${buttons}${potClock(party)}`;
+    } else if (party.selected !== undefined) {
+      body = `<header class="edge-phone-head"><span class="edge-kicker">${kicker}</span>${badge}</header>
+        <div class="edge-locked" role="status"><b>${letters[party.selected]}</b><div><strong>Your play-along guess</strong><span>${escape(q.options[party.selected])}</span></div></div>
+        <p class="edge-note">Waiting for ${escape(pot.player.name)} to answer for ${pts(pot.points)}.</p>${potClock(party)}${points}`;
+    } else {
+      body = `<header class="edge-phone-head"><span class="edge-kicker">${kicker}</span>${badge}</header>
+        <p class="edge-note edge-watch"><strong>Watch the TV.</strong> ${escape(pot.player.name)} is answering for ${pts(pot.points)}.</p>${points}`;
+    }
+  } else if (phase === 'verdict') {
+    const verdict = party.verdict;
+    const own = verdict.yours;
+    const guess = verdict.yourGuess;
+    body = `<header class="edge-phone-head"><span class="edge-kicker">${kicker} · RESULT</span>${badge}</header>
+      <div class="edge-verdict" data-right="${Boolean(verdict.right)}" role="status"><strong>${verdictLine(verdict, escape, {mine: own})}</strong>
+      ${party.question && !verdict.empty ? `<span>The answer: ${letters[party.correct]} · ${escape(party.question.options[party.correct])}</span>` : ''}
+      ${guess ? `<small>Your play-along guess was ${guess.right ? 'right' : 'wrong'}.</small>` : ''}</div>${points}${next('Next turn')}`;
+  } else if (phase === 'finished') {
+    return finishedView(state, party, {host: false, canControl, escape, icons});
+  }
+  return `<section class="game-panel edge-game edge-phone is-pot-mode" data-edge="${phase}">${body}</section>`;
+}
+
 export function edgeView(state, {host, canControl, escape, icons}) {
   const party = state.party;
   if (party?.type !== 'edge') return '';
+  if (party.style === 'pot') return host ? potTv(state, party, {canControl, escape, icons}) : potPhone(state, party, {canControl, escape, icons});
   return host ? tvView(state, party, {canControl, escape, icons}) : phoneView(state, party, {canControl, escape, icons});
 }
 

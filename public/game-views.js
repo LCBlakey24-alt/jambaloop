@@ -175,7 +175,8 @@ function partySummary(state) {
     case 'sketch': return `${rounds} · one artist draws, everyone else guesses`;
     case 'bloodmoon': return 'Secret roles · vampires bite by night, the village votes by day';
     case 'catchup': return phaseSeconds(state,'turn',60)?'One side sets a target against the clock, the other chases it, then they swap':'Untimed legs · host or captain ends each leg · sides swap';
-    case 'edge': return `${counted(state.total, 'question')} · right answers win counters · take turns to drop them`;
+    case 'edge': return state.edgeStyle === 'pot' ? `Pot mode · about ${counted(state.total, 'turn')} · drop 3 counters, then answer to bank what fell`
+      : `${counted(state.total, 'question')} · right answers win counters · take turns to drop them`;
     case 'shade': return 'One clue-giver a round, up to 8 rounds · three one-word clues a round';
     case 'dontlook': return 'Three rounds: speaking only, actions only, then anything goes';
     default: return rounds;

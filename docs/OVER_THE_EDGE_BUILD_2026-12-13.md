@@ -93,6 +93,58 @@ A trivia coin-pusher for 1–12 individual players, registered as game id `edge`
 
 **Shared files touched (one or two lines each):** `public/play-controls.js` (drop timer field), `public/team-play.js` (Teams allowed), `server.js` (settings check), `public/public-prompt.js` (question reader), `public/app.js` (settings help line), `public/game-views.js` (lobby line), `public/learning.js` (explainer), `test/team-play.test.js` (the deliberate Teams list).
 
+## Third pass (15 December 2026): Pot mode, "drop then answer"
+
+The owner asked for a second way to play Tumble Tray (game id `edge`) that reverses the order: drop first, then answer for what fell. It is a room setting, **Tumble Tray style**, in the game settings: **Answer, then drop (classic)**, which stays the default, or **Pot: drop, then answer**. Players see it called **Pot mode**. Branch `claude/tumble-tray-pot`, on top of `claude/over-the-edge-2`. Local commit only: not pushed, merged, deployed or playtested with a real group.
+
+**How a turn goes**
+
+1. Players (or teams) take turns in seat order. Each round everyone gets one turn, and the first seat moves on by one each round, as in the classic style.
+2. A turn is **three drops by one player**. They choose a chute for each, with the usual drop timer (20 seconds a drop by default). Whatever falls off the front goes into **their pot**, not their score. The TV shows the pot big: "Ben is playing for 7 points", with three dots for the drops. During a replay the number changes only when the counters land, as the tally does.
+3. Then **only that player** gets one question, from the same `makeQuestions` path (strict Easy/Medium/Hard bands, no repeats, unseen first). The TV shows the question and the pot; their phone shows the four answers and the pot timer.
+4. **Right:** they bank the whole pot. **Wrong, no answer, or the pot timer runs out:** the pot's counters go back onto the tray. The Lighthouse token in a pot is worth 15 as before; banked, it is theirs; missed, it goes back on the tray too.
+5. **An empty pot asks no question** ("Nothing fell, so there is no question this turn") and the next turn starts.
+
+**Decisions**
+
+- **Three drops a turn (measured).** In the shared simulation one drop scores nothing 57% of the time (mean 1.2 points, 600 random drops from 20 trays). One drop a turn would mean a question-less turn more often than not. Two drops: mean pot 3.3, empty 22%. **Three drops: mean pot 4.1, empty 12%**, and after a missed pot is returned the next pot averages 6.9. Three gives the "playing for 7" moment without long turns (about 30 seconds of drops plus the question).
+- **Where returned counters go.** The owner said "re-placed deterministically on the shelf so the next dropper benefits". Counters on the brass shelf's deck only reach the bed after a long push, so they are placed **along the front of the wooden bed, at the brink**, where the next drop is most likely to tip them. `returnToTray` in `public/over-the-edge/pusher.js` places the Lighthouse token first (the biggest), then each counter at the free spot nearest the front edge, scanning a fixed grid row by row from the front and from the middle outwards. A spot is free when the counter touches nothing on the bed and sits clear of the shelf's face and of the front edge, so a frozen tray never moves by itself. If the bed is full it tries the shelf deck the same way, and on a packed tray it uses the roomiest spot on the deck (the next drop's first step eases them apart), so a counter is never lost. Counters keep their ids, so they keep their colours. The server computes this and stores the tray; the TV and phones only draw it (the TV drops the returned counters back in over 0.9 s, and the flat tray rings them).
+- **Turns from the length setting.** Short, Standard and Long (6, 10 and 15) now mean "about that many turns", rounded up to whole rounds so everyone gets the same number: rounds = ceil(length ÷ players, or ÷ teams). So 3 players on 6 play 2 rounds (6 turns); 6 players on 10 play 2 rounds (12 turns); 12 players on 10 play 1 round (12 turns); solo on 15 plays 15. The room keeps the length setting, so Play again keeps it. If a very thin topic and band cannot supply enough questions, the rounds are cut to what it can supply.
+- **Pot question timer.** A new phase setting, **Pot question timer** (`field('pot', …, 20, false)` in `public/play-controls.js`), on by default at 20 seconds; the host can choose 15–180 seconds or switch it off. It is the room's shared clock, like the drop timer, so it shows on the TV and phones, pauses with Pause, and survives a handover with nothing new to seal. When it runs out the question counts as unanswered and the pot goes back on the tray. With the timer off, the host's **Close the question** does the same. While it runs and the answerer is connected, an early Next from the host is refused. The settings form shows the Pot question timer only in Pot mode, and hides the everyone-answers timer, which Pot mode does not use.
+- **Play-along guesses: private, no points.** Everyone else may lock one guess on their phone while the answerer thinks. It never closes the question, is never shown to anyone else (the TV shows only "2 players playing along"), and is revealed with the verdict ("Your play-along guess was right"). It **scores nothing**: with a mean pot of about 4, even 1 point a turn for every right guess would outweigh the pots over a game. Phones show a play-along tally at the end.
+- **Teams.** The team's dropper **drops the whole turn and answers** for the team's pot; the next team turn goes to the next member along (skipping away phones). Teammates can see the question on the TV and talk it over; their phones offer the private play-along. Points belong to the team, as in the classic style.
+- **Away players** (the drop timer and the 18-second reconnect grace, as before):
+  - away when their turn starts: it moves to the end of the round once; if they are still away then, the turn is **kept for next round** (they then take two turns in a row). A turn still kept at the end of the game is unused;
+  - away part-way through their drops: no more drops; their question opens with what is already in the pot, and the pot timer decides it if they do not come back;
+  - in Teams a connected teammate takes over the turn and answers;
+  - the host's button says **Let them go later**, **Keep their turn for next round**, **Skip to their question** or **Pass the turn to (teammate)**, as fits.
+- **Placings.** In Pot mode anyone who took a turn is placed (classic still places anyone who answered).
+- **Difficulty** does not change the pot (classic gives two counters at Hard; Pot mode's pot is whatever fell).
+
+**Authority and privacy (`edge-room.js`)**
+
+- The pot is computed by the server's deterministic simulation, drop by drop; the TV's replay ends on the server's stored tray as before. The landing seed never leaves the server or the sealed copy.
+- During the pot question no screen gets the answer key; it arrives with the verdict. The answerer's choice is shown only in the verdict.
+- Only the turn's player can drop (three drops, then refused) or answer for the pot; a stale question index is refused; a repeated answer changes nothing; drops keep their receipts.
+- New state is plain data in `room.party` (`style`, `rounds`, `round`, `pot`, `dropsLeft`, `verdict`, `asked`, `playAlong`). The verdict hold reuses the replay hold (`room.edgeTimer`, re-armed from `party.replayUntil`, which `reviveRoom` already shifts), and both new clocks use the room clock, so `room-handover.js` and `resumeTimers` needed no change.
+
+**Screens**
+
+- TV: round and "POT MODE" kicker, the turn order, the big pot panel, the dropper banner with the drop timer; for the question, the pot panel, the question, "Only Ben answers", the play-along count and the pot timer; for the verdict, the answer with their choice marked and "Ben banks 7 points!" or "Not this time! The 2 counters in Omar’s pot go back on the tray."
+- Phone: one action at a time: "YOUR TURN · Drop 1 of 3" with the pot and the chutes; "Watch the TV" with the pot; "FOR 5 POINTS" with the four answers and the timer; the play-along buttons; the result.
+- The TV's question reader (device voice only, when Sound and Read questions are on) also reads the pot question. No recording was made or is claimed.
+
+**Shared files touched (one or two lines each):** `public/play-controls.js` (the Pot question timer field), `server.js` (the `edgeStyle` setting: checked, stored and sent in state), `public/night-settings.js` (`edgeStyle` kept in Game Night entries), `public/app.js` (the style selector and its note, showing the right timer rows, the phase captions), `public/game-views.js` (the lobby line), `public/public-prompt.js` (the question reader), `public/learning.js` (one added sentence block, on its own line).
+
+**Tests (third pass)**
+
+- `test/over-the-edge-pot.test.js` (11 tests): rounds from the length (individuals and Teams) and the 20-second pot timer field; a turn of three drops with the pot equal to the server's own sum and nothing banked until the answer; a right answer banks and leaves the tray alone; a wrong one puts every counter back on the bed near the front, touching nothing, identically for the same seed, and the next player drops on that tray; `returnToTray` pure, deterministic, Lighthouse first, never losing a counter on a packed tray; the Lighthouse banked (+15) or returned; privacy (no key or seed in any view, a private play-along guess, a stale or second answer refused or ignored, guesses score nothing); the pot timer (an early Next refused, time running out returns the pot, the host closing it with the timer off); an empty pot asks nothing and a whole game ends after every turn with entrants; the away rules (moved, kept with two turns next round, part-way to the question); Teams (one member a turn, answering, next member next time, team points, a teammate taking over); the verdict hold.
+- `test/over-the-edge-handover.test.js` (+1, real servers): a Pot game handed over mid-pot-question with a play-along guess; the same pot and question, no key or seed, the guess kept, the pot timer re-armed and closing the question on the new server, the pot back on the tray, and the verdict hold moving on by itself.
+- `scripts/over-the-edge-browser.mjs` (+2 rooms): the Fire TV switches a room to Pot mode in the settings form (the Pot question timer appears, the answer timer goes); three players on a 1280×720 Fire TV (D-pad presses Next turn), a 320px phone, a 740×360 landscape phone and a reduced-motion 320px phone play six turns: the pot number changes only when the replay lands, a banked pot, a missed pot with its counters back on the tray, a pot timer running out after 15 seconds, private play-along guesses, no key or seed before the verdict, no sideways scroll. Then four players in two teams play a whole Pot game with each member taking a turn.
+- Full `npm test`: 1,813 tests, all passing (baseline on `claude/over-the-edge-2` at 642e3ff: 1,801, all passing). The browser script passed in full on a local server (all earlier rooms plus both Pot rooms; no page errors).
+- **Not verified:** a real group playtest (is three drops a turn right? does returning a missed pot to the brink snowball too much?), a real Fire TV device (the script uses a Fire TV user agent at 1280×720), and a thin topic that cannot supply enough questions (the rounds are then cut; covered by code, not a test). The lobby's timer summary still lists the everyone-answers timer in Pot mode (shared `timerSummary`, left alone).
+- **Owner decisions left open:** three drops a turn; returned counters to the bed's brink rather than the shelf deck (a one-line change in `returnToTray`); play-along guesses scoring nothing; an empty pot asking no question; the 20-second pot timer default; whether the Teams answerer should be able to pass the question to a teammate.
+
 ## Decisions taken where the brief left room
 
 1. **One drop window per counter.** A player with 2 counters drops twice in a row. Each drop is its own server action with its own receipt and replay, so authority, idempotency and handover all work per counter.
@@ -152,4 +204,4 @@ A trivia coin-pusher for 1–12 individual players, registered as game id `edge`
 
 ## Status
 
-Built and tested on the branch `claude/over-the-edge` (second pass on `claude/over-the-edge-2`), committed locally only. It has not been pushed, reviewed, merged, deployed or playtested with a real group.
+Built and tested on the branch `claude/over-the-edge` (second pass on `claude/over-the-edge-2`, Pot mode on `claude/tumble-tray-pot`), committed locally only. It has not been pushed, reviewed, merged, deployed or playtested with a real group.

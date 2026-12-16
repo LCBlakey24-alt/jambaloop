@@ -78,8 +78,15 @@ export function drawFlatTray(ctx, w, h, tray, extra = {}) {
     }
     ctx.globalAlpha = 1;
   };
-  for (const d of tray.discs) if (d.tier === 1) disc(d);
-  for (const d of tray.discs) if (d.tier === 0) disc(d);
+  const rising = extra.rising;
+  const alphaOf = d => rising?.ids.has(d.id) ? Math.max(0.15, rising.k) : 1;
+  for (const d of tray.discs) if (d.tier === 1) disc(d, alphaOf(d));
+  for (const d of tray.discs) if (d.tier === 0) disc(d, alphaOf(d));
+  // Counters a missed pot put back: a brass ring while they settle.
+  if (rising) for (const d of tray.discs) if (rising.ids.has(d.id)) {
+    ctx.strokeStyle = palette.lip; ctx.lineWidth = Math.max(1.5, scale * 0.7);
+    ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), radiusOf(d) * scale + 1.5, 0, Math.PI * 2); ctx.stroke();
+  }
   for (const d of extra.falling ?? []) disc({...d, tier: 1}, Math.max(0, 1 - d.t));
   if (extra.ghost) disc({id: extra.ghost.id ?? 0, kind: 'counter', tier: 0, x: extra.ghost.x, y: extra.ghost.y}, extra.ghost.alpha ?? 1);
   ctx.restore();

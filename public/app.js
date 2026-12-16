@@ -755,6 +755,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="twist-rules-field" hidden>Rules<select name="classicRules">${selected([['twist','Twist rules (new)'],['classic','Classic rules']],configured && setupState.classicRules ? 'classic' : 'twist')}</select><small data-twist-note aria-live="polite"></small></label>
+    <label id="edge-style-field" hidden>Tumble Tray style<select name="edgeStyle">${selected([['counters','Answer, then drop (classic)'],['pot','Pot: drop, then answer']],configured && setupState.mode === 'edge' && setupState.edgeStyle || 'counters')}</select><small data-edge-style-note></small></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && setupState.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
       <small id="score-interval-help">Correct answers are still revealed after each question.</small></label>
@@ -893,6 +894,11 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#moreless-difficulty-field').hidden = !moreLess;
       form.elements.moreLessDifficulty.disabled = !moreLess;
       form.querySelector('#rare-scoring-field').hidden=!rare;
+      form.querySelector('#edge-style-field').hidden = game !== 'edge';
+      form.elements.edgeStyle.disabled = game !== 'edge';
+      form.querySelector('[data-edge-style-note]').textContent = form.elements.edgeStyle.value === 'pot'
+        ? 'Each turn, one player drops 3 counters. Whatever falls goes in their pot; then only they answer. Right banks the pot; wrong puts it back on the tray for the next player. Questions sets about how many turns, rounded up so everyone gets the same number.'
+        : 'Everyone answers each question; right answers win counters to drop.';
       form.querySelector('#bluff-discussion-field').hidden=game!=='bluff';
       // Spin the Wheel and Dice Rally: their twist by default, or the earlier classic rules.
       const twistGame = twistModes.includes(game);
@@ -986,6 +992,11 @@ function openDialog(mode, value, gameMode, quizId) {
         }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
+      // Tumble Tray: Pot mode has its own question timer instead of the everyone-answers timer.
+      if (game === 'edge') for (const [id, shown] of [['answer', form.elements.edgeStyle.value !== 'pot'], ['pot', form.elements.edgeStyle.value === 'pot']]) {
+        const row = form.querySelector(`[data-phase-field="${id}"]`);
+        if (row) { row.hidden = !shown; row.style.display = shown ? '' : 'none'; }
+      }
       // Big groups (owner, 6 December 2026): with 8 or more seated, suggest a longer Spot the Bluff or Hot Potato
       // match. Only a suggestion: nothing changes until the host or captain taps it, and it goes once the setting is 5+.
       const seated = configured ? Number(setupState.playerCount) || 0 : 0;
@@ -1360,7 +1371,7 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
@@ -1528,7 +1539,7 @@ function phaseCaption(s) {
     'grid-pick': 'Choose a square',
     'grid-question': 'Question in play',
     'grid-reveal': 'Square resolved',
-    'edge-question': 'Question live', 'edge-reveal': 'Answer revealed', 'edge-drop': 'Choosing a chute', 'edge-watch': 'Counter dropping',
+    'edge-question': 'Question live', 'edge-reveal': 'Answer revealed', 'edge-drop': 'Choosing a chute', 'edge-watch': 'Counter dropping', 'edge-pot': 'Answering for the pot', 'edge-verdict': 'Pot result',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
     'strike-aim': s.strike?.active ? s.strike.active.name + ' to bowl' : 'Next ball',

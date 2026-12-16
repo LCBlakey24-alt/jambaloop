@@ -202,3 +202,62 @@ test('mid-countdown handover (Teams): the drop timer re-arms on the new server a
   assert.equal(auto.auto, true, 'a timed-out drop');
   assert.equal(auto.chute, 2, 'down the default chute');
 });
+
+test('mid-pot-question handover (Pot mode): the pot, the play-along guess and the pot timer survive; the key stays hidden', async t => {
+  // A 7.5-second pot timer (15 seconds, shortened for the test); quick replays.
+  const env = {EDGE_DROP_SCALE: '0.5', EDGE_REPLAY_SCALE: '0.2'};
+  const first = await startServer(t, env);
+  const room = await edgeRoom(t, first, 3, {edgeStyle: 'pot', phaseTimers: {pot: 15}});
+  let ids = 0;
+  let asked;
+  for (let guard = 0; guard < 60 && !asked; guard++) {
+    const now = await room.state();
+    assert.equal(now.party.style, 'pot');
+    if (now.phase === 'edge-pot') { asked = now; break; }
+    if (now.phase === 'edge-drop') {
+      const views = await Promise.all(room.keys.map(async key => [key, (await room.state(key)).party]));
+      const [key, view] = views.find(([, party]) => party.yourDrop);
+      await first.api(room.path + '/party', key, {game: now.game, index: now.index, action: 'drop', chute: 1 + (ids % 4), drop: view.drop, dropId: 'pot-handover-' + (++ids)});
+    } else if (['edge-watch', 'edge-verdict'].includes(now.phase)) await room.advance();
+    else assert.fail('unexpected phase ' + now.phase);
+  }
+  assert.ok(asked, 'a pot question opened');
+  assert.ok(asked.party.pot.points > 0);
+  assert.ok(asked.ends > Date.now(), 'the pot timer is running');
+  const views = await Promise.all(room.keys.map(async key => [key, (await room.state(key)).party]));
+  const answerer = views.find(([, party]) => party.canAnswer)[0];
+  const guesser = views.find(([, party]) => party.canGuess)[0];
+  await first.api(room.path + '/party', guesser, {game: asked.game, index: asked.index, action: 'answer', option: 2});
+  const copy = await keep(first, room);
+  const held = decode(copy);
+  assert.equal(held.party.answers.get(guesser), 2, 'the kept copy carries the play-along guess');
+  assert.equal(held.party.pot.points, asked.party.pot.points);
+  await first.stop();
+
+  const second = await startServer(t, env);
+  await second.api('/restore', room.host, {room: copy.room, faces: copy.faces}, 201);
+  const restored = await room.state(room.host, second);
+  assert.equal(restored.phase, 'edge-pot');
+  assert.equal(restored.party.question.prompt, asked.party.question.prompt);
+  assert.equal(restored.party.pot.points, asked.party.pot.points, 'the same pot');
+  assert.equal(restored.party.correct, undefined);
+  assert.doesNotMatch(JSON.stringify(restored), /"correct"|seed/);
+  assert.ok(restored.ends > Date.now(), 'the pot timer moved on by the time the room was away');
+  assert.equal((await room.state(guesser, second)).party.selected, 2);
+  assert.equal((await room.state(answerer, second)).party.canAnswer, true);
+  const discs = restored.party.tray.discs.length;
+  // Nobody answers: the re-armed pot timer closes the question on the new server and the pot goes back on the tray.
+  const verdict = await until(async () => {
+    const now = await room.state(room.host, second);
+    return now.phase === 'edge-verdict' ? now : undefined;
+  }, 'the pot timer was not re-armed after the handover', 20000);
+  assert.equal(verdict.party.verdict.timedOut, true);
+  assert.equal(typeof verdict.party.correct, 'number');
+  assert.equal(verdict.party.tray.discs.length, discs + verdict.party.verdict.returned + (verdict.party.verdict.lighthouse ? 1 : 0));
+  // The verdict hold moves the game on by itself.
+  const moved = await until(async () => {
+    const now = await room.state(room.host, second);
+    return now.phase !== 'edge-verdict' ? now : undefined;
+  }, 'the verdict hold did not move the game on', 10000);
+  assert.ok(['edge-drop', 'finished'].includes(moved.phase), moved.phase);
+});

@@ -245,3 +245,21 @@
 }
 
 .rr-guide-plate.rr-guide-portrait img {aspect-ratio:1;object-fit:contain}
+/* Phone look (16 December 2026): a phone held sideways shows the heroes and monsters side by side, three
+   characters a row each. Portrait beside name left the names about 50px wide, so they broke a letter or two per
+   line ("Lum/a Ree/d"). Sideways, each pick stands its portrait over its name, as the TV's roster does. */
+@media (min-width:560px) and (max-width:999px) and (orientation:landscape){
+  .ct-phone .rr-pick {grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "copy" "owner";justify-items:center;text-align:center;gap:3px;padding:7px 5px}
+  .ct-phone .rr-pick .rr-portrait {width:44px;height:44px}
+  .ct-phone .rr-pick-copy strong {font-size:14px;overflow-wrap:normal}
+  .ct-phone .rr-pick-copy small {font-size:11px}
+}
+/* Phone look (16 December 2026): the hand reads as cards from the TV's arena rather than plain boxes. Each card
+   gets the arena's inner gold frame and a parchment glow at the top; a card you can play now is lit in gold, and
+   a tap presses it down. The hand stays icon-first (no prints), so seven cards still fit a 320px phone. */
+.ct-phone .rr-hand-card {position:relative;background:linear-gradient(180deg,#3a3146 0%,#2a2335 46%,#221c2c 100%);box-shadow:inset 0 0 0 1px #d1b68e33,0 3px 0 #0007;transition:transform .08s ease-out}
+.ct-phone .rr-hand-card::before {content:"";position:absolute;inset:3px;border:1px solid #d1b68e40;border-radius:9px;pointer-events:none}
+.ct-phone .rr-hand-card.is-legal {background:linear-gradient(180deg,#4a3b4a 0%,#342a3d 50%,#2a2232 100%);box-shadow:inset 0 0 0 1px #eecb8566,0 3px 0 #0007,0 0 12px #eecb8526}
+.ct-phone .rr-hand-card:not(:disabled):active {transform:translateY(2px);box-shadow:inset 0 0 0 1px #eecb8566,0 1px 0 #0007}
+.ct-phone .rr-hand-card .rr-card-name {font-size:15px}
+@media (prefers-reduced-motion:reduce){.ct-phone .rr-hand-card {transition:none}}

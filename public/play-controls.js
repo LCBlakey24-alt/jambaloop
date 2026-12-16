@@ -52,4 +52,8 @@ export function validatePhaseTimers(mode, value) {
     Object.values(value).some(seconds => seconds !== 0 && !turnDurations.includes(seconds))) return;
   return {...value};
 }
-export const timerSummary = state => timerFieldsFor(state.mode).map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');
+// Tumble Tray has two styles and each uses one question clock: the everyone-answers timer in the classic style,
+// the pot question timer in Pot mode. The lobby lists only the one this room will use (16 December 2026).
+const unusedTimer = state => state.mode === 'edge' ? (state.edgeStyle === 'pot' ? 'answer' : 'pot') : undefined;
+export const timerSummary = state => timerFieldsFor(state.mode).filter(field => field.id !== unusedTimer(state))
+  .map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');

@@ -370,3 +370,19 @@ test('finishReplay ignores stale calls and a verdict hold re-arms from replayUnt
   assert.equal(room.phase, 'edge-drop', 'a stale call changes nothing');
   t.stop();
 });
+
+test('the lobby timer summary lists only the question clock the chosen Tumble Tray style uses', async () => {
+  const {timerSummary} = await import('../public/play-controls.js');
+  const classic = timerSummary({mode: 'edge', edgeStyle: 'counters'});
+  assert.match(classic, /Answer timer/);
+  assert.match(classic, /Drop timer/);
+  assert.doesNotMatch(classic, /Pot question timer/);
+  const pot = timerSummary({mode: 'edge', edgeStyle: 'pot'});
+  assert.match(pot, /Pot question timer/);
+  assert.match(pot, /Drop timer/);
+  assert.doesNotMatch(pot, /Answer timer/);
+  // A room saved before Pot mode has no style: it is the classic game.
+  assert.doesNotMatch(timerSummary({mode: 'edge'}), /Pot question timer/);
+  // Other games are untouched.
+  assert.match(timerSummary({mode: 'rare'}), /Answer timer/);
+});

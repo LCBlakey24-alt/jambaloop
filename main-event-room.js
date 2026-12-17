@@ -216,6 +216,8 @@ export function publicMainEvent(room, key, now = Date.now()) {
   const host = key === room.host;
   const view = engine.publicView(run.state, room.players.get(key)?.id ?? null);
   view.unlocks = host && view.unlocks ? clearedUnlocks(view.unlocks) : null;
+  // The whole turn log stays on the server: every screen needs only the latest turn, and the log grows each turn.
+  delete view.log;
   const roster = new Map([...room.players].map(([playerKey, player]) => [player.id, {player, playerKey}]));
   view.players = view.players.map(seat => {
     const entry = roster.get(seat.id);

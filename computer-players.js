@@ -7,6 +7,7 @@
 // racer's own question), plus, for a quiz answer, the answer key read at the moment the bot answers.
 
 import { ROSTER, STATS } from './public/slam-deck-roster.js';
+import { choose as mainEventChoose, react as mainEventReact, rngFrom } from './main-event-strategy.js';
 import { AIM_SPREAD } from './public/strike-meters.js';
 import { aimSpreadFor, stormRack } from './public/strike-modes.js';
 
@@ -541,4 +542,27 @@ export function slamSignature(level, stats, stat, random) {
   if (level === 'easy') return random() < 0.25;
   if (level === 'medium') return rank < 0.5 || random() < 0.2;
   return rank < 0.8;
+}
+
+/**
+ * Turnbuckle Tussle · Main Event: the bot's next step, from its own phone's view (`view.me`) and the strategies the
+ * balance simulation measured (main-event-strategy.js), which read only public hit points and momentum and the
+ * bot's own legal moves. Easy plays the random strategy, Medium the avenger (hits back), Hard the saver (keeps
+ * momentum for a Finisher). Picks are any free wrestler; reactions are the simulation's guesses.
+ */
+export const MAIN_EVENT_STRATEGY = Object.freeze({ easy: 'random', medium: 'avenger', hard: 'saver' });
+export function mainEventMove(level, view, state, random) {
+  const me = view.me;
+  const rng = rngFrom(random);
+  if (me.canPick) {
+    const free = (view.pool ?? []).filter(item => !item.takenBy);
+    return free.length ? { type: 'pick', wrestlerId: rng.pick(free).id } : undefined;
+  }
+  if (me.canSpin) return { type: 'spin' };
+  if (me.canReact) return { type: 'react', ...mainEventReact(rng) };
+  if (me.canAct) {
+    const choice = mainEventChoose(MAIN_EVENT_STRATEGY[level] ?? 'greedy', state, me.id, rng);
+    return choice.type === 'tag' ? { type: 'tag', partnerId: choice.partnerId } : { type: 'attack', targetId: choice.targetId, moveId: choice.moveId };
+  }
+  return undefined;
 }

@@ -6,14 +6,14 @@
   position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 460px;
   display: grid; justify-items: center; gap: 3px; text-align: center;
 }
-.tt-emblem-kicker { font-size: 12px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 0 var(--ink); }
+.tt-emblem-kicker { font-size: 26px; font-weight: 800; letter-spacing: .26em; text-transform: uppercase; color: var(--gold); text-shadow: 0 1px 0 var(--ink); }
 .tt-emblem b { font-family: Bungee, 'Arial Black', sans-serif; font-weight: 400; font-size: 30px; line-height: 1; color: #fff;
   text-shadow: 0 3px 0 var(--ink), 0 0 18px rgb(255 79 163 / .6); }
 .tt-order { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: nowrap; min-height: 24px; }
-.tt-order i { font-style: normal; font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .65); margin-right: 2px; }
-.tt-order span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; border-radius: 999px; background: rgb(26 16 51 / .85); border: 2px solid var(--plate); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.tt-order i { font-style: normal; font-size: 22px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .65); margin-right: 2px; }
+.tt-order span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; border-radius: 999px; background: rgb(26 16 51 / .85); border: 2px solid var(--plate); font-size: 26px; font-weight: 800; white-space: nowrap; }
 .tt-order span.is-now { background: var(--gold); color: var(--ink); border-color: #fff; box-shadow: 0 0 12px rgb(255 210 63 / .8); }
-.tt-order em { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--gold); color: var(--ink); font-style: normal; font-size: 12px; font-weight: 900; }
+.tt-order em { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: var(--ink); font-style: normal; font-size: 22px; font-weight: 900; }
 .tt-order span.is-now em { background: var(--ink); color: var(--gold); }
 .tt-mode-tag .tt-emblem { width: 420px; }
 .tt-mode-tag .tt-emblem b { font-size: 26px; }
@@ -23,7 +23,7 @@
   position: absolute; left: 50%; top: 126px; transform: translate(-50%, -8px); max-width: 860px;
   display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 10px; border-radius: 999px;
   background: rgb(10 5 26 / .86); border: 2px solid rgb(255 255 255 / .22); box-shadow: 0 6px 16px rgb(0 0 0 / .4);
-  font-size: 20px; font-weight: 700; color: #fff; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap;
+  font-size: 26px; font-weight: 700; color: #fff; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap;
 }
 .tt-announce i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pink); color: #fff; }
 .tt-announce svg { width: 18px; height: 18px; }
@@ -35,7 +35,7 @@
   --swing: 0deg;
   position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 4px;
   padding: 10px 12px; border-radius: 16px; background: rgb(10 5 26 / .86); border: 3px solid var(--gold);
-  font: 400 13px Bungee, 'Arial Black', sans-serif; color: var(--gold); opacity: 0; transition: opacity .15s;
+  font: 400 26px Bungee, 'Arial Black', sans-serif; color: var(--gold); opacity: 0; transition: opacity .15s;
 }
 .tt-bell i { display: grid; place-items: center; width: 54px; height: 54px; transform: rotate(var(--swing)); transform-origin: 50% 10%; }
 .tt-bell svg { width: 50px; height: 50px; color: var(--gold); filter: drop-shadow(0 2px 0 var(--ink)); }
@@ -58,10 +58,10 @@
 }
 .tt-die-row.is-set .tt-die { background: linear-gradient(160deg, #fff6c9, var(--gold)); }
 .tt-die-row.is-first .tt-die { background: linear-gradient(160deg, #fff, #8dffb1); }
-.tt-die-row span { font: 400 19px 'Lilita One', 'Arial Black', sans-serif; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
-.tt-die-row em { min-height: 22px; font-style: normal; font: 400 18px Bungee, 'Arial Black', sans-serif; color: var(--gold); }
+.tt-die-row span { font: 400 26px 'Lilita One', 'Arial Black', sans-serif; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; }
+.tt-die-row em { min-height: 22px; font-style: normal; font: 400 26px Bungee, 'Arial Black', sans-serif; color: var(--gold); }
 .tt-die-row.is-first em { color: #8dffb1; }
-.tt-roll-note { font-size: 15px; font-weight: 700; color: rgb(255 255 255 / .75); }
+.tt-roll-note { font-size: 26px; font-weight: 700; color: rgb(255 255 255 / .75); }
 
 /* Caption bar: the move name is the biggest thing on it. */
 .tt-caption {
@@ -74,10 +74,10 @@
 }
 .tt-caption.is-on { opacity: 1; transform: translate(-50%, 0); }
 .tt-cap-badge { display: none; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); padding: 3px 14px; border-radius: 999px;
-  font: 400 15px Bungee, 'Arial Black', sans-serif; font-style: normal; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-.tt-cap-kicker { font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .72); white-space: nowrap; }
+  font: 400 26px Bungee, 'Arial Black', sans-serif; font-style: normal; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.tt-cap-kicker { font-size: 26px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .72); white-space: nowrap; }
 .tt-caption b { white-space: nowrap; font-family: Bungee, 'Arial Black', sans-serif; font-weight: 400; font-size: 44px; line-height: 1.02; color: #fff; text-shadow: 0 3px 0 var(--ink); }
-.tt-caption > span { font-size: 21px; font-weight: 700; line-height: 1.2; color: rgb(255 255 255 / .92); }
+.tt-caption > span { font-size: 28px; font-weight: 700; line-height: 1.2; color: rgb(255 255 255 / .92); }
 .tt-cap-move b { color: var(--move); text-shadow: 0 3px 0 var(--ink), 0 0 14px rgb(0 0 0 / .45); filter: brightness(1.25); }
 .tt-cap-title b { font-size: 48px; background: linear-gradient(180deg, #fff6c9, var(--gold) 60%, #ff9f1c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 var(--ink)); }
 .tt-cap-round b, .tt-cap-info b { font-size: 34px; }
@@ -111,29 +111,29 @@
 }
 
 /* ---------- Stage 2: the ring box, scaled from 1280 × 720 to its slot ---------- */
-.me-stage-slot { position: relative; width: 100%; height: var(--me-height, auto); aspect-ratio: 16 / 9; max-height: 62vh; margin: 0 auto; }
-.me-stage { position: absolute; inset: 0; }
+.me-stage-slot { width: 100%; min-width: 0; }
+.me-stage { position: relative; overflow: hidden; }
+.me-stage::before { content: ''; display: block; height: var(--me-height, 360px); }
 .me-stage-inner { position: absolute; left: 50%; top: 0; width: 1280px; height: 720px; transform-origin: 50% 0; overflow: hidden;
   transform: translateX(-50%) scale(var(--me-scale, .5)); border-radius: 18px;
   background: radial-gradient(ellipse at 50% 40%, #2a1466, #0d0624 75%); }
 .me-stage-inner canvas { position: absolute; inset: 0; width: 1280px; height: 720px; display: block; }
 .me-stage-inner canvas[hidden] { display: none; }
-.me-stage .tt-emblem { top: 10px; }
-.me-plates { position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--me-plates-gap, 0px)); display: none; }
 
 /* Plates sit under the ring, one per wrestler, and wrap on narrow screens. */
-.me-ring-screen .me-plates-row, .me-plates { display: flex; }
-.me-plates { position: static; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+/* A lower third over the ring's apron, so the ring itself gets the whole height of the screen. */
+.me-plates { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; display: flex; flex-wrap: nowrap; gap: 8px; justify-content: center; pointer-events: none; }
 .me-ring-screen { display: grid; gap: 10px; }
-.me-plate { --plate: #888; display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px; max-width: 290px; padding: 6px 10px 6px 6px;
-  border-radius: 14px; background: linear-gradient(180deg, #2a1a4f, #170c33); border: 2px solid var(--plate); color: #fff; }
+.me-plate { --plate: #888; display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 0; max-width: 330px; padding: 6px 10px 6px 6px;
+  border-radius: 14px; background: linear-gradient(180deg, rgb(42 26 79 / .92), rgb(23 12 51 / .92)); border: 2px solid var(--plate); color: #fff; }
 .me-plate.is-turn { box-shadow: 0 0 0 3px #fff, 0 0 18px 3px rgb(255 210 63 / .75); }
 .me-plate.is-out { filter: grayscale(.85) brightness(.75); }
 .me-plate.is-apron { filter: saturate(.55) brightness(.85); }
-.me-plate.is-away::after { content: 'away'; font-size: 13px; font-weight: 800; color: #ffd27a; margin-left: auto; }
+.me-plate.is-away::after { content: 'away'; font-size: max(16px, 2.2vh); font-weight: 800; color: #ffd27a; margin-left: auto; }
 .me-plate-body { display: grid; gap: 3px; min-width: 0; flex: 1; }
-.me-plate-body > b { font-family: 'Lilita One', 'Arial Black', sans-serif; font-weight: 400; font-size: 20px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me-plate-body > small { font-size: 14px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-plate .me-hp { min-width: 0; }
+.me-plate-body > b { font-family: 'Lilita One', 'Arial Black', sans-serif; font-weight: 400; font-size: max(20px, 2.8vh); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-plate-body > small { font-size: max(16px, 2.2vh); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .me-portrait { --plate: #888; display: inline-grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; flex: none;
   background: var(--plate); box-shadow: 0 0 0 3px #1a1033; overflow: hidden; }
@@ -141,10 +141,10 @@
 .me-portrait.is-small { width: 56px; height: 56px; }
 .me-portrait.is-mini { width: 44px; height: 44px; }
 
-.me-hp { position: relative; display: block; height: 18px; border-radius: 10px; background: #2b1c4f; border: 2px solid #1a1033; overflow: hidden; min-width: 90px; }
+.me-hp { position: relative; display: block; height: max(20px, 2.6vh); border-radius: 10px; background: #2b1c4f; border: 2px solid #1a1033; overflow: hidden; min-width: 90px; }
 .me-hp i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #8dffb1, #1fd27a 55%, #0fa75c); transition: width .3s; }
 .me-hp.is-low i, .me-plate.is-low .me-hp i { background: linear-gradient(180deg, #ffd27a, #ff8a1f 55%, #e8590c); }
-.me-hp b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 13px Bungee, 'Arial Black', sans-serif; color: #fff; text-shadow: 0 1px 0 #1a1033; }
+.me-hp b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 max(16px, 2.2vh) Bungee, 'Arial Black', sans-serif; color: #fff; text-shadow: 0 1px 0 #1a1033; }
 .me-pips { display: inline-flex; gap: 4px; }
 .me-pips i { width: 14px; height: 9px; border-radius: 5px; background: #3a2a63; border: 2px solid #1a1033; }
 .me-pips i.on { background: linear-gradient(90deg, #ffd23f, #ff9f1c); }
@@ -222,3 +222,24 @@
   .me-moves, .me-targets, .me-pick-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .me-own { padding: 4px 8px; }
 }
+
+/* TV screens: their own night-ring panel, compact padding, rows packed to the top so the ring gets the height. */
+.me-tv, .me-results, .me-phone {
+  position: relative; color: #fff; border: 0; border-radius: 22px; padding: clamp(10px, 1.4vw, 20px);
+  background: radial-gradient(circle at 20% -10%, rgb(255 255 255 / .2), transparent 40%),
+    radial-gradient(circle at 80% -10%, rgb(255 210 63 / .22), transparent 42%), linear-gradient(180deg, #2a1466, #160c38 70%);
+}
+.me-tv { display: grid; gap: 8px; align-content: start; }
+.me-tv h1 { margin: 0; font-size: clamp(24px, 3vw, 48px); }
+.me-tv-head .eyebrow { margin: 0; }
+.me-ring-screen .me-status { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-ring-screen .actions { margin: 0; justify-content: center; }
+/* The screen head already names the show, so the ring's own emblem stays off on the TV. */
+.me-stage .tt-emblem { display: none; }
+body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-size: max(16px, 2.2vh); }
+.me-results small, .me-results p, .me-results .me-new { font-size: max(16px, 2.2vh); }
+/* Over the ring: the caption clears the plates, the announcer line takes the emblem's place, pips shrink to fit. */
+.me-stage .tt-caption { bottom: var(--me-plates-stage, 26px); }
+.me-stage .tt-announce { top: 22px; }
+.me-plate .me-pips { display: flex; width: 100%; }
+.me-plate .me-pips i { flex: 0 1 14px; min-width: 6px; width: auto; }

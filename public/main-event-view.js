@@ -547,9 +547,20 @@ function snapshotOf(view) {
 function fitStage() {
   const el = ring.el;
   if (!el?.isConnected) return;
-  const box = el.parentElement.getBoundingClientRect();
-  const scale = Math.max(.1, Math.min(box.width / 1280, (box.height || box.width * 9 / 16) / 720));
+  const slot = el.parentElement;
+  const box = slot.getBoundingClientRect();
+  // Fit the ring into the height left on screen once the status line and any button are placed, so a TV never scrolls.
+  // The plates sit over the ring's apron (a lower third), so they take no height of their own.
+  let below = 0;
+  for (let node = slot.nextElementSibling; node; node = node.nextElementSibling) below += node.getBoundingClientRect().height + 12;
+  const panel = slot.closest('.game-panel');
+  const padding = panel ? parseFloat(getComputedStyle(panel).paddingBottom) || 0 : 0;
+  const room = innerHeight - (box.top + scrollY) - below - padding - 24;
+  const scale = Math.max(.1, Math.min(box.width / 1280, Math.max(room, 150) / 720));
   el.style.setProperty('--me-scale', scale.toFixed(4));
+  // The move caption sits just above the plates (a lower third over the apron), in the ring's own 1280×720 units.
+  const plates = ring.plates?.getBoundingClientRect().height ?? 0;
+  el.style.setProperty('--me-plates-stage', ((plates + 14) / scale).toFixed(1) + 'px');
   el.parentElement.style.setProperty('--me-height', (720 * scale).toFixed(1) + 'px');
 }
 
@@ -682,6 +693,7 @@ async function mountRenderer(host) {
       useFlat(String(error?.message ?? error));
     }
   } else useFlat(reducedMotion() ? 'reduced motion' : 'no WebGL');
+  ring.platesFor = seats.map(p => p.id + p.wrestlerId).join(',');
   ring.mounting = false;
 }
 
@@ -708,11 +720,18 @@ export function disposeMainEvent() {
   if (globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
 }
 
+let resultsTimerFor = null;
 /** After each render: mount the TV's ring, act out a new update once, keep the house, and run the phone's clock. */
 export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
   tickClocks();
   const view = s?.mainEvent;
   if (!view) { if (ring.el) disposeMainEvent(); return; }
+  // Phones and the TV re-render once the last show beat is over, for the results screen (once per match).
+  const finishAt = view.showUntil - (Date.now() + offset);
+  if (view.phase === 'finished' && finishAt > 0 && resultsTimerFor !== view.gameId) {
+    resultsTimerFor = view.gameId;
+    setTimeout(() => lastCtx?.rerender?.(), finishAt + 60);
+  }
   if (!host) return;
   if (view.phase === 'finished' && view.unlocks) saveMatch(view.unlocks, view.gameId);
   const slot = app.querySelector('[data-me-stage-slot]');
@@ -726,6 +745,9 @@ export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
   if (!fresh) return;
   const before = ring.snapshot;
   ring.seenTurn = view.turnId;
+  // Plain markers for tests and support: the step this TV has drawn.
+  el.dataset.meTurn = view.turnId;
+  el.dataset.mePhase = view.phase;
   ring.snapshot = snapshotOf(view);
   const now = Date.now() + offset;
   const run = async () => {
@@ -739,13 +761,11 @@ export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
     enqueue({S, view, animate:Boolean(before) && (view.showUntil ?? 0) > now});
   };
   run().catch(error => { console.warn('Main Event ring:', error); });
-  // Phones and the TV re-render at the end of the show beat (for the results screen).
-  if (view.phase === 'finished' && view.showUntil > now) setTimeout(() => lastCtx?.rerender?.(), view.showUntil - now + 60);
 }
 
 /** The TV's measurements for the record (draw calls, texture megabytes). Read by scripts/main-event-browser.mjs. */
 export function mainEventStats() {
-  return {renderer:ring.mode, ...(ring.info?.() ?? {})};
+  return {renderer:ring.mode, ...(ring.el?.dataset.fallback && {fallback:ring.el.dataset.fallback}), ...(ring.info?.() ?? {})};
 }
 
 // The phone and TV clocks tick once a second without a full render.

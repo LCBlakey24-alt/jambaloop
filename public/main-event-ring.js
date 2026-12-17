@@ -252,16 +252,24 @@ export function createRing(canvas, firstStage, {textures, reduced, quality, onLo
   const ROPE_Y = [.5, .95, 1.4];
   const corners = [[-RING, -RING, 0xff3b30], [RING, -RING, 0x2f6bff], [-RING, RING, 0xf4f1ff], [RING, RING, 0xf4f1ff]];
   const padGeo = new THREE.BoxGeometry(.26, .22, .26);
-  for (const [x, z, colour] of corners) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.55, 10), postMat);
-    post.position.set(x, .45, z); scene.add(post);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), capMat); cap.position.set(x, 1.74, z); scene.add(cap);
-    const padMat = new THREE.MeshLambertMaterial({color:colour});
-    for (const y of ROPE_Y) {
-      const pad = new THREE.Mesh(padGeo, padMat);
-      pad.position.set(x - Math.sign(x) * .08, y, z - Math.sign(z) * .08); pad.rotation.y = Math.PI / 4; scene.add(pad);
-    }
-  }
+  // Posts, caps and pads are instanced: three draw calls for all twenty pieces, which keeps a Fire TV within budget.
+  const posts = new THREE.InstancedMesh(new THREE.CylinderGeometry(.08, .08, 2.55, 10), postMat, corners.length);
+  const caps = new THREE.InstancedMesh(new THREE.SphereGeometry(.11, 10, 8), capMat, corners.length);
+  const pads = new THREE.InstancedMesh(padGeo, new THREE.MeshLambertMaterial({color:0xffffff}), corners.length * ROPE_Y.length);
+  const place = new THREE.Object3D();
+  const set = (mesh, index, x, y, z, turn = 0) => {
+    place.position.set(x, y, z); place.rotation.set(0, turn, 0); place.updateMatrix(); mesh.setMatrixAt(index, place.matrix);
+  };
+  corners.forEach(([x, z, colour], corner) => {
+    set(posts, corner, x, .45, z);
+    set(caps, corner, x, 1.74, z);
+    ROPE_Y.forEach((y, level) => {
+      const index = corner * ROPE_Y.length + level;
+      set(pads, index, x - Math.sign(x) * .08, y, z - Math.sign(z) * .08, Math.PI / 4);
+      pads.setColorAt(index, new THREE.Color(colour));
+    });
+  });
+  scene.add(posts, caps, pads);
   const ropeColours = [0x2f6bff, 0xf4f1ff, 0xff3b30];
   const ropes = []; // {mesh, side, base:Float32Array, level}
   // No front ropes: like a TV game camera, the near side is left open so the ropes never cross a card.
@@ -281,7 +289,8 @@ export function createRing(canvas, firstStage, {textures, reduced, quality, onLo
 
   // Lighting truss, beams of light and the winner's spotlight.
   const trussMat = new THREE.MeshBasicMaterial({color:0x14101f});
-  for (const [w, d, x, z] of [[8.2, .16, 0, -4], [8.2, .16, 0, 4], [.16, 8.2, -4, 0], [.16, 8.2, 4, 0]]) {
+  // The truss sits above the camera's view on a TV; the low-quality setting (Fire TV) leaves it out.
+  if (quality !== 'low') for (const [w, d, x, z] of [[8.2, .16, 0, -4], [8.2, .16, 0, 4], [.16, 8.2, -4, 0], [.16, 8.2, 4, 0]]) {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(w, .16, d), trussMat); bar.position.set(x, 9.4, z); scene.add(bar);
   }
   const beamTex = keep(beamTexture());

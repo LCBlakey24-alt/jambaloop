@@ -26,6 +26,18 @@ export function presetLineup(preset, players = 0) {
   return [...candidates].filter(id => !queuedGameIssue(id, players)).slice(0, preferred.length);
 }
 
+// Draw without replacement. Prefer unplayed shows, then older picks. Leave the
+// current game for the explicit replay action, even in a small eligible pool.
+export function surpriseLineup(players, currentMode, recent = [], random = Math.random) {
+  const candidates = modes.map(([id]) => id).filter(id => id !== currentMode && !queuedGameIssue(id, players));
+  const history = recent.map(nightEntryMode);
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  return candidates.sort((a,b) => history.lastIndexOf(a) - history.lastIndexOf(b)).slice(0,5);
+}
+
 export const playlistGroupSize = state => (state?.playerCount ?? 0) + (state?.waitingCount ?? 0);
 
 /**
@@ -98,7 +110,11 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
     <div class="playlist-presets" aria-label="Playlist presets">${Object.keys(gameNightPresets).map(preset => {
       const size = presetLineup(preset, players).length;
       return `<button type="button" class="button outline small" data-night-edit="preset" data-minutes="${preset}" ${size ? '' : 'disabled'}>${presetNames[preset]} · ${size} ${size === 1 ? 'game' : 'games'}</button>`;
-    }).join('')}</div>
+    }).join('')}
+      <button type="button" class="button outline small" data-night-edit="surprise" aria-describedby="surprise-help" ${[...issues].some(([id,issue]) => id !== currentMode && !issue) ? '' : 'disabled'}>${icons('dices')} Surprise me</button>
+    </div>
+    <small id="surprise-help">Replace this draft with up to five different games. Edit before saving.</small>
+    <span role="status" class="sr-only" data-night-status></span>
     ${queue.length ? `<ol class="playlist-editor">${ordered}</ol>` : '<p class="playlist-empty">Your playlist is empty.</p>'}
     <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode" ${anyAvailable ? '' : 'disabled'}>
       ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id)}</option>`).join('')}</select></label>

@@ -171,3 +171,9 @@ html.mobile-deck #dialog-content .playlist-buttons .button { min-height:44px; mi
   .night-panel .actions .button { min-height:44px; }
   #dialog > .dialog-inner > .icon-button[data-action="close"] { min-width:44px; min-height:44px; }
 }
+
+.playlist-presets [data-night-edit="surprise"] {
+  border-color:var(--teal,#1dd9be);
+  background:linear-gradient(110deg,#1dd9be25,#8954ff29);
+}
+#surprise-help {display:block;color:var(--muted);margin:6px 0 12px;line-height:1.35}

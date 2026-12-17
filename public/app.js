@@ -29,7 +29,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
+import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
@@ -3470,7 +3470,10 @@ document.addEventListener('click', async event => {
     if (nightEdit === 'settings') return openDialog('night-entry', queue[Number(index)]?.id);
     if (nightEdit === 'cancel-settings') return openDialog('night', 'draft');
     if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players));
-    else if (nightEdit === 'add' && queue.length < playlistLimit) {
+    else if (nightEdit === 'surprise') {
+      const history = [...(state.night.results ?? []), ...queue.slice().reverse()];
+      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history));
+    } else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
       if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode])[0]);
     } else if (nightEdit === 'current' && queue.length < playlistLimit) {
@@ -3482,7 +3485,12 @@ document.addEventListener('click', async event => {
       if (from >= 0 && from < queue.length && to >= 0 && to < queue.length) [queue[from], queue[to]] = [queue[to], queue[from]];
     }
     renderPlaylistEditor();
-    const focused = nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
+    if (nightEdit === 'surprise') {
+      const names = playlistDraft.entries.map(entry => modes.find(([id]) => id === entry.mode)?.[1]);
+      content.querySelector('[data-night-status]').textContent = 'New draft. ' + names.join(', ');
+    }
+    const focused = nightEdit === 'surprise' ? content.querySelector('[data-night-edit="surprise"]')
+      : nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
       : nightEdit === 'add' || nightEdit === 'remove' ? content.querySelector('[name="queuedMode"]')
       : nightEdit === 'current' ? content.querySelector('[data-night-edit="current"]')
       : content.querySelector(`[data-index="${Number(index) + (nightEdit === 'up' ? -1 : 1)}"]:not(:disabled)`);

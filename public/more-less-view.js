@@ -9,7 +9,7 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
   const finished=state.phase==='finished';
   const reveal=state.phase==='moreless-reveal';
   const action=label=>canControl?`<div class="moreless-actions"><button class="button primary" data-action="advance">${label} ${icons('arrow-right')}</button></div>`:'';
-  if (finished) return `<section class="game-panel moreless-stage"><p class="moreless-kicker">MORE OR LESS</p><h1>Final results</h1>${partyFinale(state,{host,escape})}${canControl?replayButtons(state,icons):'<p>Stay here for the next game.</p>'}</section>`;
+  if (finished) return `<section class="game-panel moreless-stage"><p class="moreless-kicker">MORE OR LESS</p><h1>Final results</h1>${partyFinale(state,{host,escape,winner:true})}${canControl?replayButtons(state,icons):'<p>Stay here for the next game.</p>'}</section>`;
   const options=p.options.map((label,index)=>{
     const winner=reveal && p.correct===index;
     const body=`<span class="moreless-letter">${index===0?'A':'B'}</span><strong>${escape(label)}</strong>${reveal?`<span class="moreless-value">${escape(String(p.values[index]))} ${escape(p.unit)}</span>`:''}${winner?'<span class="moreless-correct">CORRECT</span>':''}`;

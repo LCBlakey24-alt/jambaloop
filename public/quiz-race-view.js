@@ -78,6 +78,7 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
     return `<section class="game-panel race-phone race-phone-finish" aria-label="Your Quiz Race result">
       <div class="eyebrow">CHEQUERED FLAG · QUIZ RACE</div>
       <h1>${teamRace ? teamWon ? 'Your team wins!' : 'Race complete!' : won ? 'You won!' : 'Race complete!'}</h1>
+      ${(teamRace ? !teamWon && winningTeam : !won && leader) ? `<p class="race-phone-winner" role="note"><small>${teamRace ? 'WINNING TEAM' : 'RACE WINNER'}</small><strong>${teamRace ? 'Team ' + name(winningTeam.name) : face(leader) + name(leader.name)}</strong></p>` : ''}
       <div class="race-personal-finish"><span>YOUR POSITION</span>
         <strong>#${placing ?? '-'} <small>of ${s.playerCount}</small></strong>
         <span>${name(result)}</span></div>

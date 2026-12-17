@@ -64,6 +64,15 @@ async function check(page, name, { fold = [] } = {}) {
         }
         return false;
       }).map(label),
+      // A dropdown too narrow for its chosen option's words, so they are cut short (second batch, 16 December
+      // 2026: Settings at 320px read "20 second:"). The words are measured with the dropdown's own font.
+      cut: controls.filter(el => el.matches('select') && el.selectedOptions[0]).filter(el => {
+        const s = getComputedStyle(el), context = document.createElement('canvas').getContext('2d');
+        context.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        // A native dropdown draws its arrow inside the content box (about 20px in Chromium).
+        const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 20);
+        return context.measureText(el.selectedOptions[0].text.trim()).width > room + 1;
+      }).map(el => (el.labels?.[0]?.firstChild?.textContent?.trim() || el.name || 'dropdown') + ' "' + el.selectedOptions[0].text.trim() + '"'),
       // A must-reach control is below the fold, above the top, or covered/clipped where a thumb would tap it.
       below: fold.flatMap(selector => [...document.querySelectorAll(selector)].filter(shown).filter(el => {
         const r = el.getBoundingClientRect();

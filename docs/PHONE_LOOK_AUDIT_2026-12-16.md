@@ -270,3 +270,98 @@ Automated checks:
   with phone sizes and touch emulation.
 - On-screen keyboards. The focused-field check uses `focus()` and does not open a keyboard.
 - Brain Ladder's mid-word break in a live game. It was only checked with a test page.
+
+## Second batch, 16 December 2026 (evening)
+
+Status: **built and tested on the local branch `claude/phone-look-2` only. Not pushed, not merged, not
+deployed, and not checked on a real phone.** It is based on `main` at 2cd8710. The batch 1 record above is
+unchanged; its "not fixed" notes for gaps 9 to 12 and the per-game items are answered here.
+
+No rule, score, timer, room state, API, SSE or server view changed, and no field was added to any state. A phone
+shows only what its own state already holds:
+- the finish: the public top ten (ranked by the server) that every phone already receives;
+- So Close and Way Off: the phone's own locked guess (`state.selection`).
+
+Waiting art is a picture only. It is the game's own cover (the same picture as its tile on the TV). It carries no
+player data, takes no layout space, sits behind the words, cannot be tapped (`pointer-events: none`) and does not
+move. High-contrast (forced colours) mode keeps the plain screen. No home-screen modules were added
+(`test/lazy-game-views.test.js` passes).
+
+### What was fixed
+
+| Fix | Files | Before / after |
+| --- | --- | --- |
+| Gap 9. Phone finales name the winner above "Your finish": Rare Answers, More or Less, Floor Time, Punchline Party, Fill the Blank and Grid Gambit. Quiz Race tells a phone that did not win who did. Hot Potato still names the player caught, not a winner, as before | `public/party-finale.js` (opt-in `winner` flag), `rare-find-view.js`, `more-less-view.js`, `debate-view.js`, `party-views.js`, `grid-gambit-view.js`, `quiz-race-view.js`, `rare-find.css`, `quiz-race.css` | [ba-finales-390.jpg](phone-look-2026-12-16-batch-2/ba-finales-390.jpg) |
+| Gap 10. Waiting screens on tall phones show the game's own art: Bank (watching), Grid Gambit (another player's turn), Don't Look! (the team describing), Rare Answers (answer locked), Catch Up (the other side's leg), So Close and Way Off (waiting for the answer) | `public/phone-simple.css` | [ba-waiting-390.jpg](phone-look-2026-12-16-batch-2/ba-waiting-390.jpg) |
+| So Close and Way Off: a waiting phone shows its own locked guess, and the ruler shows up to nine rows on a tall phone | `public/so-close-view.js`, `public/so-close.css`, `public/phone-simple.css` | Unit test; harness |
+| Gap 11. Held sideways: the Spin the Wheel and Dice Rally twist is one line; Hot Potato's holder sees all four answers, two by two; the captain's Pause sits in the top bar instead of taking a row | `public/phone-simple.css` | [ba-potato-sideways.jpg](phone-look-2026-12-16-batch-2/ba-potato-sideways.jpg) |
+| Gap 12. Settings dropdowns take the full width below 360px ("20 second:" is now "20 seconds") | `public/phone-simple.css` | [ba-settings-320.jpg](phone-look-2026-12-16-batch-2/ba-settings-320.jpg) |
+| Sketch Sprint: the paper lies on the TV's studio desk; the sheet ends where its content ends; bigger inks and brush buttons from 360px | `public/sketch-sprint.css` | [ba-sketch-390.jpg](phone-look-2026-12-16-batch-2/ba-sketch-390.jpg) |
+| Catch Up: line-ups wear the TV's shirts; on a short phone the captain's Start comes before the line-ups | `public/catch-up.css` | [ba-catchup-320.jpg](phone-look-2026-12-16-batch-2/ba-catchup-320.jpg) |
+| Colour Circuit: two whole rows of the hand at 320×568 | `public/card-table.css` | [ba-colourcircuit-320.jpg](phone-look-2026-12-16-batch-2/ba-colourcircuit-320.jpg) |
+| Grid Gambit: bigger topic rows on tall phones; the show's picture fills the empty arch | `public/grid-gambit.css`, `public/phone-simple.css` | [ba-waiting-390.jpg](phone-look-2026-12-16-batch-2/ba-waiting-390.jpg) |
+| Board Race: the name stays on one line beside the timer at 320px | `public/phone-simple.css` | Harness |
+| TV only: live guesses in So Close and Way Off are 24.8px at 1920×1080 (were 22px) and 16.6px at 1280×720 | `public/so-close.css` | Question harness |
+
+Found and fixed while checking: the moved Hot Potato Pause was first drawn behind the top bar, where nobody
+could see or tap it (the harness cannot see a covered control, so a unit test now pins its stacking). Practice
+potatoes keep their note and End button in their own row.
+
+### New scores
+
+A score in **bold** changed in this batch.
+
+| Game | Batch 1 | Batch 2 | Why |
+| --- | --- | --- | --- |
+| Sketch Sprint | 2 | **3** | Studio desk and readable tools. The artist's canvas is still small at 390×844 |
+| Rare Answers | 3 | **4** | Winner on the finale; art on the locked-answer screen |
+| More or Less | 3 | **4** | Winner on the finale |
+| Grid Gambit | 3 | **4** | Winner, arch art, bigger topics |
+| Catch Up | 3 | **4** | Shirts, Start on screen, art while watching |
+| Colour Circuit | 3 | **4** | Whole hand at 320px |
+| Bank | 3 | **4** | The vault fills the watching screen |
+| So Close | 3 | **4** | Bigger ruler, own guess and art while waiting |
+| Way Off | 3 | 3 | Own guess and art while waiting; sideways reveal still cramped |
+| Don't Look! | 3 | 3 | Art while the team describes; Correct and Pass still small |
+| Hot Potato, Spin the Wheel, Dice Rally, Board Race, Quiz Race, Punchline Party, Party Cards, Debate Club | 4 | 4 | Fixed items above; no change of grade |
+
+### Automated checks
+
+- `test/phone-look-2-2026-12-16.test.js`: 12 tests. They pin each view change (winner banner, Quiz Race winner
+  line, So Close own guess), the privacy limits (no other guess, no answer, TV unchanged, names escaped) and the
+  CSS for each fix.
+- `test/party-finales.test.js`: the Punchline Party test now expects the phone to name the winner (it used to
+  expect the opposite); the full podium is still TV only.
+- `scripts/phone-look-browser.mjs`: a new check fails when a dropdown cuts its chosen option's words short. It
+  fails on `main` ("Time per question: 20 seconds" at 320×568) and passes on this branch. The script is still
+  run by hand; it is not in the CI workflow.
+
+### Checks run on the branch
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 1,872 tests, 1,872 pass, 0 fail |
+| `scripts/screen-phases-party-browser.mjs --no-motion` (all 23 games) | 228 screens, 16 accepted findings, 0 layout problems. Bank did not finish its game in 2 of 4 runs ("did not finish"); the harness plays Bank through the API with a random deck and a 500-step limit, so screen styles cannot affect it. A Bank-only rerun passed |
+| `scripts/screen-phases-browser.mjs` (9 question games) | Pass, 6 accepted findings. On `main` it failed on the live-guess text (fixed here) and on Dice Rally's vote share at 1920×1080 (20.6px); the Dice finding depends on the votes and did not appear in this run |
+| `scripts/phone-look-browser.mjs` | Pass at 320×568, 390×844 and 844×390 (with the new dropdown check) |
+
+### Still open
+
+- Bloodmoon: waiting art was left out because the private role brief can open on the same screen; the village
+  art is still faint.
+- Sketch Sprint: the artist's canvas is not bigger at 390×844 (the live canvas was left alone).
+- Don't Look!: Correct and Pass are small on the clue phone.
+- Relic Riot: the lower third at 390×844 is empty.
+- Punchline Party and Shade: the waiting screens are plain.
+- Quiz Race: the replay ("Watch the TV") screen is still nearly empty. Art there landed over the text, so it was
+  taken out.
+- Grid Gambit: the reveal screen on another player's phone is half empty.
+- Way Off: the sideways reveal is cramped.
+- TV: Dice Rally's vote share is 20.6px at 1920×1080 (seen on `main`; not touched).
+
+### Not checked
+
+- Real phones, iOS Safari, Android Chrome and the installed-app mode. Every check ran in headless Chromium with
+  phone sizes and touch emulation.
+- Screen readers. The banner reuses the TV's existing markup (`role="note"`); the waiting art is a CSS picture
+  with no text.

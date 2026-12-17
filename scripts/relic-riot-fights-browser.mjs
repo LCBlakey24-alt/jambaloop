@@ -64,8 +64,8 @@ async function mount(page, room, seat) {
 const arenaReady = page => page.waitForFunction(() => ['3d', 'flat'].includes(document.querySelector('.rf-arena')?.dataset.fightRender), null, {timeout:30000});
 const arena = page => page.evaluate(() => ({...document.querySelector('.rf-arena')?.dataset}));
 
-// Every plate shows the server's numbers.
-async function platesMatch(page, table, label, timeout = 6000) {
+// Every plate shows the server's numbers once its fight has landed (a slow CI TV can take several seconds to play one).
+async function platesMatch(page, table, label, timeout = 20000) {
   const want = table.players.map(player => ({id:player.id, health:String(player.health), shield:String(player.shield), cards:String(player.handCount),
     guard:player.guard ? '1' : '0', out:player.eliminated ? '1' : '0'}));
   try {

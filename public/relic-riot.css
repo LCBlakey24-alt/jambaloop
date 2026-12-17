@@ -321,3 +321,29 @@
 .rr-fight-turn h1 {font-size:max(22px,4.4vh);line-height:1.15;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
 .rr-fight-turn h1 small {display:block;font-family:var(--body),sans-serif;font-size:var(--rf-text);font-weight:700;letter-spacing:0;line-height:1.25;color:#d8cfbf;margin-top:4px}
 .rr-fight-turn .rr-storm {font-size:var(--rf-text);margin-top:6px!important}
+
+/* Phone look, third batch (17 December 2026). On a tall phone the lower third of the hand screen was empty. The
+   phone's own health and shield now read as a clear strip under the header, the hand cards are bigger and (with
+   four cards or fewer) say what they do, and the lap note and field guide sit at the foot of the screen. Only
+   this phone's own character and own hand are shown: nothing here comes from another player. */
+.rr-hand-text {display:none}
+@media (orientation:portrait) and (min-height:700px) {
+  .ct-phone .rr-phone:not(.rr-out) > .rr-me {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:center}
+  .ct-phone .rr-phone:not(.rr-out) > .rr-me > div {display:contents}
+  .ct-phone .rr-phone:not(.rr-out) > .rr-me > .rr-portrait {grid-row:1 / span 2}
+  .ct-phone .rr-phone:not(.rr-out) > .rr-me > div > .ct-eyebrow {grid-column:2;grid-row:1;align-self:end}
+  .ct-phone .rr-phone:not(.rr-out) > .rr-me > div > h1 {grid-column:2;grid-row:2;align-self:start}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats {grid-column:1 / -1;grid-row:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin-top:8px!important}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats :is(.rr-health,.rr-shield) {display:flex;align-items:baseline;justify-content:center;gap:8px;min-width:0;padding:5px 10px;border-radius:10px;font-size:18px;line-height:1.2;background:#00000038;border:1px solid currentColor}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats :is(.rr-health,.rr-shield) b {font-size:26px;line-height:1.1}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats .rr-health::after {content:"health";font-size:13px;font-weight:700;color:#e8ddcc}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats .rr-shield::after {content:"shield";font-size:13px;font-weight:700;color:#e8ddcc}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats > :not(.rr-health,.rr-shield) {grid-column:1 / -1;justify-self:center;text-align:center}
+  .ct-phone .rr-phone:not(.rr-out) .rr-me-stats > .rr-guard {font-size:12px;padding:3px 10px}
+  .ct-phone .rr-hand {gap:9px}
+  .ct-phone .rr-hand-card {min-height:84px;padding:10px 11px}
+  .ct-phone .rr-hand-card .rr-card-name {font-size:17px}
+  .ct-phone .rr-hand-card .rr-card-icons {font-size:17px}
+  .ct-phone .rr-hand:not(:has(> :nth-child(5))) .rr-hand-text {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;font-size:13px;line-height:1.3;color:#ddd3c2}
+  .ct-phone .rr-phone:not(.rr-out) > .rr-note {margin-top:auto}
+}

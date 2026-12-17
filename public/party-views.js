@@ -196,7 +196,8 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ${outro}`;
     }
   } else if (writing) {
-    const waiting = party.wrote ? '<p role="status">Entry locked in.</p>' : '';
+    // Phone look, third batch: the phone's own "sent" screen is a clear status card, like "Vote locked in".
+    const waiting = party.wrote ? `<div class="party-vote-confirmation party-entry-locked" role="status"><strong>Entry locked in.</strong><span>${mode === 'cards' ? 'Your card is in.' : 'Your line is in.'} Watch the TV while everyone else finishes.</span></div>` : '';
     const editor = party.hand ? `<div class="bluff-replies">${party.hand.map((card, option) => `<button class="button outline play-card" data-action="social-card" data-option="${option}" data-hand-version="${party.handVersion ?? 0}">${escape(card)}</button>`).join('')}</div>
         <div class="party-hand-options">${party.redrawAvailable ? '<button class="button outline" type="button" data-action="social-redraw">Refresh my six cards</button><small>One free hand refresh each round, before you lock in.</small>' : '<small>Hand refresh already used for this round.</small>'}</div>`
       : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;

@@ -34,7 +34,8 @@
 .strike-upnext span, .strike-lastball span {font-weight:800;letter-spacing:.1em;color:var(--sn-cyan);margin-right:.4em}
 .strike-alley {position:relative;flex:1 1 auto;min-height:clamp(200px,40vh,560px);border-radius:14px;overflow:hidden;background:#0d0716;border:1px solid #4a2a6e}
 .strike-alley-canvas {position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.strike-alley[data-strike3d="ready"] .strike-flat {visibility:hidden}
+.strike-alley[data-strike3d="ready"] .strike-flat,
+.strike-alley:not([data-strike3d="ready"]) .strike-alley-canvas {visibility:hidden}
 .strike-flat {position:absolute;inset:0;width:100%;height:100%;display:block}
 .strike-flat .lane-gutter, .strike-phone-lane .lane-gutter {fill:#3a3346}
 .strike-flat .lane-wood, .strike-phone-lane .lane-wood {fill:var(--sn-wood)}

@@ -17,7 +17,7 @@ The upper row shows the original set renders. The lower row shows the new poster
 
 ![Turnbuckle Tussle selected on a 720p TV](tv-slamdeck.webp)
 
-The design rule for the next additions is one large, recognisable action or object above the title, using the show's palette, strong ink outlines and print texture. Keep lettering in the app. Test both the small and large versions. The four new 192 px files weigh 8,786–12,240 bytes each. All four large exports together cost about 78 KiB more than their previous versions. Only the selected large shelf card needs full detail.
+The design rule for the next additions is one large, recognisable action or object above the title, using the show's palette, strong ink outlines and print texture. Keep lettering in the app. Test both the small and large versions. The four new 192 px files weigh 8,786–12,240 bytes each. The four large exports total 195,288 bytes, up from 135,240 bytes. Only the selected large shelf card needs full detail.
 
 The bowling and wrestling previews now explain the alternative games available from Settings. Their guides use the new illustrations, the same power meter styling as the live game and a stable example when reduced motion is enabled. No audio was recorded. These two guides use device speech and captions.
 

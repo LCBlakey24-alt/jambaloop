@@ -105,6 +105,11 @@ async function playStep(g, ids) {
     }
     if (me.canSpin) { await g.api(g.path + '/main-event', key, command(s, 'spin')); return true; }
     if (me.canReact) { await g.api(g.path + '/main-event', key, command(s, 'react', {reaction:'brace'})); return true; }
+    if (me.canCall) {
+      const bout = s.mainEvent.bracket.rounds.flatMap(round => round.bouts).find(item => item.id === s.mainEvent.boutId);
+      await g.api(g.path + '/main-event', key, command(s, 'call', {winnerId:bout.players[0]}));
+      return true;
+    }
     if (me.canAct) {
       const targetId = me.targets[0];
       const move = me.moves[targetId].find(item => item.ok);
@@ -291,3 +296,118 @@ test('the house collection lives in the TV\'s storage only, counts each match on
   store.set(HOUSE_KEY, '{not json');
   assert.equal(loadHouse(storage), null, 'a damaged store plays as a new house');
 });
+
+// ---------- Match types (17 December 2026) ----------
+
+/** Play a match to the end through the phones and the TV's own advance (roll-offs and the Tournament's bout ends). */
+async function playOut(g, ids, guardLimit = 3000) {
+  for (let guard = 0; guard < guardLimit; guard++) {
+    const tv = await g.state();
+    assertPrivate(tv, g.keys, null, {host:true});
+    if (tv.mainEvent?.phase === 'finished') return tv;
+    if (['rolloff', 'bout-end'].includes(tv.mainEvent?.phase)) { await g.advance(g.host, tv, 204); continue; }
+    if (!(await playStep(g, ids))) await pause(25);
+  }
+  return g.state();
+}
+
+const idsOf = async g => {
+  const ids = [];
+  for (const key of g.keys) ids.push((await g.state(key)).mainEvent?.me?.id ?? (await g.state(key)).player?.id);
+  return ids;
+};
+
+test('match types: the server checks the type and each type\'s player count before the bell', async t => {
+  const server = await startServer(t);
+  await server.api('', undefined, {...base, mainEventRules:rules({matchType:'cage-match'})}, 400);
+  await server.api('', undefined, {...base, mainEventRules:rules({mode:'tag', matchType:'battle-royal'})}, 400);
+  const pair = await makeRoom(server, {mainEventRules:rules({matchType:'battle-royal'})}, ['Alex', 'Sam']);
+  const lobby = await pair.state();
+  assert.equal(lobby.mainEventRules.matchType, 'battle-royal');
+  assert.match((await pair.advance(pair.host, lobby, 409)).error, /Battle Royal needs 3 to 8 players/);
+  const three = await makeRoom(server, {mainEventRules:rules({matchType:'tournament'})});
+  assert.match((await three.advance(three.host, await three.state(), 409)).error, /Tournament needs 4 to 8 players/);
+  const standard = await makeRoom(server);
+  assert.equal((await standard.state()).mainEventRules.matchType, 'standard', 'Standard stays the default');
+});
+
+test('Battle Royal through the server: lock-ins stay on their own phone until the round plays, and it ends with places', async t => {
+  const server = await startServer(t, {MAIN_EVENT_TIME_SCALE:'0.5'});
+  const g = await makeRoom(server, {mainEventRules:rules({matchType:'battle-royal'})});
+  const ids = await idsOf(g);
+  await g.advance(g.host, await g.state());
+  const round = await until(() => g.state(), s => s.mainEvent?.phase === 'round', 'the bell rings for round one', 25000);
+  assert.equal(round.mainEvent.matchType, 'battle-royal');
+  const s0 = await g.state(g.keys[0]);
+  const targetId = s0.mainEvent.me.targets[0];
+  const moveId = s0.mainEvent.me.moves[targetId].find(item => item.ok).id;
+  await g.api(g.path + '/main-event', g.keys[0], command(s0, 'attack', {targetId, moveId}));
+  const mine = await g.state(g.keys[0]);
+  assert.deepEqual(mine.mainEvent.me.locked, {targetId, moveId});
+  const tv = await g.state();
+  assert.deepEqual(tv.mainEvent.lockedIn, [ids[0]]);
+  for (const view of [tv, await g.state(g.keys[1]), await g.state(g.keys[2])]) {
+    const text = JSON.stringify(view);
+    assert.equal(text.includes('"locked":{'), false, 'nobody else sees the lock-in');
+    assert.doesNotMatch(text, /"choices"/);
+  }
+  assert.doesNotMatch(server.logs(), /choices|"moveId"/, 'lock-ins never reach the server log');
+  const done = await playOut(g, ids);
+  assert.equal(done.mainEvent.phase, 'finished');
+  assert.equal(done.mainEvent.results.length, 3);
+  assert.ok(done.mainEvent.lastTurn.events.some(event => event.type === 'round-order'), 'the last round played in a D100 order');
+  assert.doesNotMatch(server.errors(), /error/i);
+});
+
+test('a sealed handover mid-round keeps the lock-ins private and sealed, and the re-armed clock plays the round', async t => {
+  const source = await startServer(t, {MAIN_EVENT_TIME_SCALE:'0.2'});
+  const g = await makeRoom(source, {mainEventRules:rules({matchType:'battle-royal'})});
+  await g.advance(g.host, await g.state());
+  await until(() => g.state(), s => s.mainEvent?.phase === 'round', 'round one', 40000);
+  const s0 = await g.state(g.keys[0]);
+  const targetId = s0.mainEvent.me.targets[0];
+  const moveId = s0.mainEvent.me.moves[targetId].find(item => item.ok).id;
+  const lock = command(s0, 'attack', {targetId, moveId});
+  await g.api(g.path + '/main-event', g.keys[0], lock);
+  const before = await g.state();
+  const sealed = await g.api(g.path + '/keep', g.host);
+  const {room} = openKept(sealKey, sealed.room, sealed.faces);
+  assert.equal(room.mainEventTimer, undefined, 'the timer is process-only');
+  assert.equal(room.mainEvent.state.phase, 'round');
+  assert.equal(Object.keys(room.mainEvent.state.choices).length, 1, 'the lock-in travels inside the sealed room');
+  const prepared = keepRoom(sealKey, room);
+  await source.stop();
+  const server = await startServer(t, {MAIN_EVENT_TIME_SCALE:'0.2'});
+  await server.api('/restore', g.host, {room:prepared.room, faces:prepared.faces}, 201);
+  const state = key => server.api(g.path, key ?? g.host);
+  const restored = await state();
+  assert.equal(restored.mainEvent.turnId, before.mainEvent.turnId);
+  assert.deepEqual(restored.mainEvent.lockedIn, before.mainEvent.lockedIn);
+  assert.deepEqual((await state(g.keys[0])).mainEvent.me.locked, {targetId, moveId});
+  assert.equal(JSON.stringify(await state(g.keys[1])).includes('"locked":{'), false);
+  await server.api(g.path + '/main-event', g.keys[0], lock, 204);
+  // Nobody else acts: the re-armed round clock plays the round with autopilot for the other two.
+  await until(() => state(), s => s.mainEvent.round > before.mainEvent.round || s.mainEvent.phase === 'finished', 'the restored round clock fires', 30000);
+});
+
+for (const [matchType, humans, bots] of [['gauntlet', ['Alex'], ['easy', 'medium', 'hard']], ['tournament', ['Alex', 'Sam'], ['easy', 'medium', 'hard']]]) {
+  test(`computer players play a whole ${matchType} through the same checks`, async t => {
+    const server = await startServer(t);
+    const g = await makeRoom(server, {mainEventRules:rules({matchType})}, humans);
+    const lobby = await g.state();
+    for (const level of bots) await g.api(g.path + '/computer', g.host, {game:lobby.game, action:'add', level});
+    const ids = await idsOf(g);
+    await g.advance(g.host, await g.state());
+    const done = await playOut(g, ids, 4000);
+    assert.equal(done.mainEvent.phase, 'finished', matchType + ' finishes');
+    assert.equal(done.mainEvent.results.length, humans.length + bots.length);
+    assert.equal(done.mainEvent.matchType, matchType);
+    if (matchType === 'gauntlet') assert.equal(done.mainEvent.gauntlet.entered, humans.length + bots.length);
+    if (matchType === 'tournament') {
+      const bouts = done.mainEvent.bracket.rounds.flatMap(round => round.bouts);
+      assert.ok(bouts.every(bout => bout.status === 'done' && bout.winnerId));
+      assert.ok(bouts.some(bout => bout.calls > 0), 'ringside calls were made');
+    }
+    assert.doesNotMatch(server.errors(), /error/i);
+  });
+}

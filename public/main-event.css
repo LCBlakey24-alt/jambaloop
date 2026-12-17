@@ -205,7 +205,7 @@
 .me-pick-list, .me-targets, .me-moves, .me-react, .me-tags { display: grid; gap: 8px; }
 .me-pick, .me-target, .me-move { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 14px;
   border: 2px solid rgb(255 255 255 / .25); background: rgb(255 255 255 / .1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.me-pick span, .me-target span { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.me-pick span:not(.me-portrait), .me-target span:not(.me-portrait) { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .me-pick small, .me-target small { font-size: 14px; opacity: .9; }
 .me-move { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; row-gap: 2px; }
 .me-move-name { font-size: 18px; font-weight: 800; }
@@ -243,3 +243,39 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
 .me-stage .tt-announce { top: 22px; }
 .me-plate .me-pips { display: flex; width: 100%; }
 .me-plate .me-pips i { flex: 0 1 14px; min-width: 6px; width: auto; }
+
+/* Match types (17 December 2026): the phone's ring list, the Tournament bracket and the Gauntlet entry strip. */
+.me-plate.is-waiting { opacity: .45; filter: saturate(.4); }
+.me-ring-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.me-ring-list li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 8px; border-radius: 12px; background: rgb(255 255 255 / .08); }
+.me-ring-list li > span:not(.me-portrait) { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.me-ring-list b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-target.is-static { cursor: default; }
+.me-bracket { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.me-bracket > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.me-bracket > li > b { flex: 0 0 100%; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; opacity: .8; }
+.me-bout { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px; max-width: 100%; padding: 4px 8px; border-radius: 10px;
+  border: 2px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .06); }
+.me-bout small { opacity: .75; margin-right: 2px; }
+.me-bout i { font-style: normal; font-weight: 700; overflow-wrap: anywhere; }
+.me-bout em { font-style: normal; opacity: .6; }
+.me-bout .is-winner { color: #ffd23f; }
+.me-bout .is-loser { opacity: .5; text-decoration: line-through; }
+.me-bout.is-now { border-color: #ffd23f; box-shadow: 0 0 12px rgb(255 210 63 / .45); }
+.me-tv .me-bracket { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: max(16px, 2.2vh); }
+.me-tv .me-bracket > li > b { flex-basis: auto; font-size: max(16px, 2vh); }
+.me-entries { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: max(16px, 2.2vh); }
+.me-entries li { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: rgb(255 255 255 / .1); }
+.me-entries li.is-in { background: rgb(31 210 122 / .3); }
+.me-entries li.is-out { opacity: .45; text-decoration: line-through; }
+.me-entries em { font-style: normal; color: #ffd23f; font-weight: 800; }
+/* Hall of Fame cards on the pick board: old gold on navy, the same as their card faces in the ring. */
+.me-card.is-hof { border-color: #c9a227; background: linear-gradient(180deg, rgb(29 53 87 / .85), rgb(11 16 32 / .85)); }
+.me-hof { font-style: normal; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #f2d675; }
+.me-pick.is-hof { border-color: #c9a227; }
+/* Five to eight places (Battle Royal, Gauntlet, Tournament, a big Standard match): two columns, so the TV fits. */
+.me-podium.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 4), auto); grid-auto-flow: column; }
+.me-podium.is-many li { padding: 4px 10px; gap: 10px; }
+.me-podium.is-many b, .me-podium.is-many small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 700px) { .me-podium.is-many { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; } }
+.me-podium.is-many li > span:not(.me-portrait):not(.me-place) { flex: 1; }

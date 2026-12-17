@@ -7,7 +7,7 @@
 // Showstoppers only), card faces use the code-drawn portraits from public/slam-deck-art.js (the look test's Canva
 // illustrations are not used), and the flat renderer can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
-import {SHOWSTOPPERS, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
+import {SHOWSTOPPERS, HALL_OF_FAME, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
 
 const TT = {};
 export default TT;
@@ -21,11 +21,11 @@ TT.RULE = {grapple:'Target at 85 HP or less', aerial:'Not two turns running', si
   finisher:'Full momentum · target at 35 HP or less', basic:'Always ready'};
 TT.WORD = WORD;
 TT.WRESTLERS = {};
-for (const w of SHOWSTOPPERS) {
-  TT.WRESTLERS[w.id] = {id:w.id, name:w.name, tag:w.gimmick, set:'showstoppers', stats:w.stats, plate:w.colours[0], accent:w.colours[1] ?? '#ffffff',
+for (const w of [...SHOWSTOPPERS, ...HALL_OF_FAME]) {
+  TT.WRESTLERS[w.id] = {id:w.id, name:w.name, tag:w.gimmick, set:w.set, stats:w.stats, plate:w.colours[0], accent:w.colours[1] ?? '#ffffff',
     no:w.no, art:true, moves:w.moves.map(m => ({...m, word:WORD[m.anim], rule:m.tier === 'special' ? (m.cls === 'strike' ? TT.RULE.basic : TT.RULE[m.cls]) : TT.RULE[m.tier]}))};
 }
-TT.SETS = {showstoppers:{label:'Showstoppers', count:SHOWSTOPPERS.length}};
+TT.SETS = {showstoppers:{label:'Showstoppers', count:SHOWSTOPPERS.length}, 'hall-of-fame':{label:'Hall of Fame', count:HALL_OF_FAME.length}};
 TT.damage = (wrestler, move) => damageFor(wrestler, move);
 
 // ---- from the look test: timeline.js ----
@@ -409,6 +409,9 @@ const STYLE = {
     banner:['#ff3b30', '#ff4fa3'], bannerEdge:INK, chip:'#fffdf7', chipEdge:INK, label:'SHOWSTOPPERS'},
   contenders: {frame:['#ffffff', '#c3ccda', '#6f7a8e', '#eef2f8'], panel:['#20242f', '#0d0f15'], text:'#f4f6fb', soft:'#a9b1c4',
     banner:['#b5121b', '#5a0a10'], bannerEdge:'#e9eef6', chip:'#262b38', chipEdge:'#4a5266', label:'CONTENDERS'},
+  // The Hall of Fame (17 December 2026): deep navy with an old-gold frame, so a veteran's card reads as the top tier.
+  'hall-of-fame': {frame:['#fff1c1', '#c9a227', '#7a5c12', '#f2d675'], panel:['#1b2440', '#0b1020'], text:'#fdf6e3', soft:'#c9b98a',
+    banner:['#1d3557', '#0b1a30'], bannerEdge:'#f2d675', chip:'#1b2440', chipEdge:'#c9a227', label:'HALL OF FAME'},
 };
 const RARITY = {
   standard: {label:'Standard', hp:0},
@@ -1303,7 +1306,9 @@ function create(canvas, S, {textures, reduced}) {
   const dimmed = {};
   const dimFace = key => {
     if (dimmed[key]) return dimmed[key];
-    const face = textures[key], c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
+    const face = textures[key];
+    if (!face) return null;
+    const c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
     const g = c.getContext('2d'); g.filter = 'grayscale(.7) brightness(.6)'; g.drawImage(face, 0, 0);
     return (dimmed[key] = c);
   };
@@ -1428,6 +1433,7 @@ function create(canvas, S, {textures, reduced}) {
     const [tl, tr, bl] = front ? [m([-w, h, d]), m([w, h, d]), m([-w, -h, d])] : [m([w, h, -d]), m([-w, h, -d]), m([w, -h, -d])];
     const A = project(tl), B = project(tr), D = project(bl);
     const image = front ? (p.ko > .5 ? dimFace(card.tex) : textures[card.tex]) : textures[card.back];
+    if (!image) return; // a face still being drawn: skip this card for a frame rather than stop the ring
     const W = image.width, H = image.height, radius = card.id ? W * 62 / 768 : 0;
     // Gold edge: a slightly offset copy underneath gives the card some thickness.
     ctx.save();

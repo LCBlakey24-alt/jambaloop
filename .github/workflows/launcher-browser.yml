@@ -67,6 +67,7 @@ on:
       - 'scripts/slam-deck-browser.mjs'
       - 'public/main-event*'
       - 'scripts/main-event-browser.mjs'
+      - 'scripts/main-event-types-browser.mjs'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
       - 'scripts/stuck-rooms-browser.mjs'
@@ -344,9 +345,10 @@ jobs:
             # Relic Riot's TV fights (2–7 minutes) sit here because Racing has the most time to spare.
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout relic-riot-fights
           # Turnbuckle Tussle's Main Event format (about 5–6 minutes: two whole matches and an eight-seat Fire TV
-          # measurement). Its own group, because Racing and New games are already near the time limit.
+          # measurement), then its match types (about 3–4 minutes: an eight-wrestler Battle Royal on a Fire TV, a
+          # Gauntlet and a Tournament). Its own group, because Racing and New games are already near the time limit.
           - group: Main Event
-            suites: main-event
+            suites: main-event main-event-types
           - group: Controllers
             suites: game-night player-live show-moments lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

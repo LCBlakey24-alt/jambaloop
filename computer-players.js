@@ -560,6 +560,14 @@ export function mainEventMove(level, view, state, random) {
   }
   if (me.canSpin) return { type: 'spin' };
   if (me.canReact) return { type: 'react', ...mainEventReact(rng) };
+  // Tournament ringside call: any wrestler in the bout on now (Hard backs the one with the most hit points).
+  if (me.canCall) {
+    const bout = view.bracket?.rounds.flatMap(round => round.bouts).find(item => item.id === view.boutId);
+    const fighters = (bout?.players ?? []).map(id => view.players.find(player => player.id === id)).filter(Boolean);
+    if (!fighters.length) return undefined;
+    const pick = level === 'hard' ? fighters.reduce((best, item) => item.hp > best.hp ? item : best) : rng.pick(fighters);
+    return { type: 'call', winnerId: pick.id };
+  }
   if (me.canAct) {
     const choice = mainEventChoose(MAIN_EVENT_STRATEGY[level] ?? 'greedy', state, me.id, rng);
     return choice.type === 'tag' ? { type: 'tag', partnerId: choice.partnerId } : { type: 'attack', targetId: choice.targetId, moveId: choice.moveId };

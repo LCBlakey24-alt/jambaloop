@@ -83,7 +83,10 @@ function slamFormatFields(saved) {
   const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
   return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · turn-based ring · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
     <div data-slam-for="main-event" hidden><div class="form-row">
-      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players']], rules.mode ?? 'free-for-all')}</select></label>
+      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players'],
+        ['battle-royal', 'Battle Royal · 3–8 · new, not yet group-playtested'], ['gauntlet', 'Gauntlet · 3–8 · new, not yet group-playtested'],
+        ['tournament', 'Tournament · 4–8 · new, not yet group-playtested']],
+        rules.matchType && rules.matchType !== 'standard' ? rules.matchType : rules.mode ?? 'free-for-all')}</select></label>
       <label>Teams<select name="meTeamFormat">${opt([['two-teams', 'Two teams'], ['pairs', 'Pairs · 6 or 8 players']], rules.teamFormat ?? 'two-teams')}</select></label>
       <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
       <label>Timers<select name="mePace">${opt([['standard', 'Standard · 15-second turns'], ['relaxed', 'Relaxed · 25-second turns']], rules.pace ?? 'standard')}</select></label>
@@ -1035,7 +1038,10 @@ function openDialog(mode, value, gameMode, quizId) {
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
       form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
-        ? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
+        ? ({'battle-royal':'Battle Royal (3–8 players): everyone is in the ring at once. Each round, every wrestler locks in a target and a named move on their phone, then the TV plays them all in a fresh D100 order. Knocked out means over the top rope. Last one standing wins. New: not yet group-playtested.',
+          gauntlet:'Gauntlet (3–8 players): the D100 draws the entry order. Two start; every two rounds the next wrestler enters, and those already in the ring catch their breath (up to 45 hit points back). Earlier entrants start with a little more health. The entry order is a fair random draw. Rounds are locked in on phones like a Battle Royal. Last one standing wins. New: not yet group-playtested.',
+          tournament:'Tournament (4–8 players): a bracket of short turn-based bouts. Odd numbers get a triple threat instead of a bye, so everyone fights in the first round, and a triple-threat winner takes 10 extra hit points into the next bout. The bracket is a random draw. Players not in the bout make a ringside call on their phone. New: not yet group-playtested.'})[form.elements.meMode?.value]
+          ?? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
         : game === 'slamdeck'
         ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
         : cardTable
@@ -1423,7 +1429,10 @@ document.addEventListener('submit', async event => {
       slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
       slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
       ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
-        mode:form.elements.meMode.value, teamFormat:form.elements.meTeamFormat.value, selection:form.elements.meSelection.value,
+        // One Match list: Free-for-all and Tag Team are Standard matches; the rest are match types (Free-for-all only).
+        mode:form.elements.meMode.value === 'tag' ? 'tag' : 'free-for-all',
+        matchType:['battle-royal', 'gauntlet', 'tournament'].includes(form.elements.meMode.value) ? form.elements.meMode.value : 'standard',
+        teamFormat:form.elements.meTeamFormat.value, selection:form.elements.meSelection.value,
         reaction:form.elements.meReaction.checked, pace:form.elements.mePace.value, openAllTogether:form.elements.meOpenAll.checked,
         announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',

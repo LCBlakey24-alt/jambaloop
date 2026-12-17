@@ -1,4 +1,5 @@
-// Turnbuckle Tussle · Main Event: the 32 wrestlers, their six named moves each, and the house unlock track.
+// Turnbuckle Tussle · Main Event: the 38 wrestlers (20 Showstoppers, 12 Contenders, 6 Hall of Fame), their six named
+// moves each, and the house unlock track.
 // Stage 1 data (16 December 2026). Design: docs/BRIEF_TURNBUCKLE_MAIN_EVENT_2026-12-13.md (Version 2) on
 // claude/turnbuckle-main-event, settled by docs/OWNER_DIRECTION_2026-12-16.md. Build record and every changed
 // number or name: docs/MAIN_EVENT_BUILD_2026-12-16.md.
@@ -8,7 +9,7 @@
 // clearance 'pending' and is left out of everything players can pick or pull until a name check is written up.
 // Basic move names are generic wrestling terms; every special, Signature and Finisher name is original.
 // Plain data only: it is shared by the engine, the simulation and (in stage 2) the views.
-import {ANIMS, BASICS, CLASSES, FINISHER_FLOOR, MOVE_SLOTS, POWER, SHOWSTOPPERS, STAT_DIVISOR, STAT_PIVOT, TIER_OF, UNLOCK_TRACK,
+import {ANIMS, BASICS, CLASSES, FINISHER_FLOOR, HALL_OF_FAME, MOVE_SLOTS, POWER, SHOWSTOPPERS, STAT_DIVISOR, STAT_PIVOT, TIER_OF, UNLOCK_TRACK,
   buildMoves, damageFor} from './public/main-event-roster.js';
 
 export {ANIMS, BASICS, CLASSES, FINISHER_FLOOR, MOVE_SLOTS, POWER, STAT_DIVISOR, STAT_PIVOT, TIER_OF, UNLOCK_TRACK};
@@ -35,6 +36,7 @@ export const WRESTLERS = Object.freeze([
   ...CONTENDER_ROWS.map(([id, name, nickname, style, [power, speed, agility, stamina, crowd], basics, specials, signature, finisher], index) =>
     Object.freeze({id, name, set:'contenders', no:index + 1, nickname, style, stats:Object.freeze({power, speed, agility, stamina, crowd}),
       clearance:'pending', moves:buildMoves(basics, specials, signature, finisher)})),
+  ...HALL_OF_FAME,
 ]);
 
 export const wrestlerById = new Map(WRESTLERS.map(item => [item.id, item]));
@@ -62,6 +64,7 @@ export const UNLOCK_ORDER = Object.freeze({
     && !NEW_HOUSE.showstoppers.includes(item.id)).map(item => item.id)]),
   contenders:Object.freeze([...NEW_HOUSE.contenders, ...WRESTLERS.filter(item => item.set === 'contenders'
     && !NEW_HOUSE.contenders.includes(item.id)).map(item => item.id)]),
+  hallOfFame:Object.freeze(HALL_OF_FAME.map(item => item.id)),
 });
 export function trackStep(matches) {
   const count = Number.isInteger(matches) && matches > 0 ? matches : 0;
@@ -72,7 +75,8 @@ export function trackStep(matches) {
 export function entitlement(matches) {
   const step = trackStep(matches);
   return {
-    wrestlers:[...UNLOCK_ORDER.showstoppers.slice(0, step.showstoppers), ...UNLOCK_ORDER.contenders.slice(0, step.contenders)],
+    wrestlers:[...UNLOCK_ORDER.showstoppers.slice(0, step.showstoppers), ...UNLOCK_ORDER.contenders.slice(0, step.contenders),
+      ...UNLOCK_ORDER.hallOfFame.slice(0, step.hallOfFame ?? 0)],
     extras:UNLOCK_TRACK.filter(item => item.matches <= step.matches).flatMap(item => item.extras),
   };
 }

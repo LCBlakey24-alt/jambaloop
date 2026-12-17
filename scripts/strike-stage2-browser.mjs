@@ -187,16 +187,29 @@ async function playVolleys(game, label, {apiAim = () => ({}), rollNowOn = 0, max
     assert.equal(strike.volley.throwId, undefined, 'the TV holds no throw ID');
     for (const row of v.bowlers) assert.equal(Object.hasOwn(row, 'aim') || Object.hasOwn(row, 'power'), false, 'no aims on the TV before the roll');
     const skipApi = rollNowOn === volleys;
-    // The phones throw one after the other; the TV shows who has locked in.
-    for (const [index, seat] of seats.slice(0, 2).entries()) {
-      if (!v.bowlers.some(row => row.id === seat.id)) continue;
-      if (!shots.has('aim-' + index)) {
+    const phones = [...seats.slice(0, 2).entries()].filter(([, seat]) => v.bowlers.some(row => row.id === seat.id));
+    if (volleys === 1) {
+      await Promise.all(phones.map(async ([index, seat]) => {
         await seat.page.locator('[data-strike-own][data-strike-step="aim"]').waitFor({timeout: 15000});
         await fit(seat.page, '.strike-stage, .strike-phone-lane');
         await fit(seat.page, '.strike-stop, .strike-style', {interactive: true});
         await capture(seat.page, label + (index ? '-landscape' : '-portrait') + '-aim');
-        shots.add('aim-' + index);
+      }));
+      // Cold WebGL startup and three screenshots can consume most of a normal 15 s window.
+      // Exercise the server's empty-window recovery before anyone locks in, so the first
+      // two real phone throws get a full window. Never retry an expired submission.
+      if (v.deadline - v.opensAt <= 20000) {
+        const {volley: before, revision} = (await game.snapshot()).strike;
+        assert.ok(before && before.bowlers.every(row => !row.locked), 'no throws before the first lock-in');
+        await tv.waitForFunction(revision => Number(document.querySelector('.strike-stage')?.dataset.strikeRevision) > revision,
+          revision, {timeout: 30000});
+        const reopened = (await game.snapshot()).strike.volley;
+        assert.equal(reopened?.n, v.n, 'an empty window does not spend a throw');
+        assert.ok(reopened.reopened > before.reopened && reopened.deadline > before.deadline, 'the same throw gets a fresh window');
       }
+    }
+    // The phones throw one after the other; the TV shows who has locked in.
+    for (const [index, seat] of phones) {
       await phoneThrow(seat.page, [250 + (volleys * 170 + index * 90) % 500, 300 + (volleys * 130 + index * 70) % 450]);
       if (index === 0 && !shots.has('lockins')) {
         await tv.locator('.strike-lockins li.locked').first().waitFor();

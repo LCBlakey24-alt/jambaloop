@@ -39,6 +39,7 @@ async function fit(page,label){
    if(!button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))problems.push(name+' is covered');
   }
   const canvas=document.querySelector('#sketch-board').getBoundingClientRect();
+  if(innerWidth>innerHeight && Math.abs(canvas.width*.68-canvas.height)>1)problems.push('drawing canvas is distorted');
   if(canvas.width<160||canvas.height<100)problems.push('drawing canvas is too small');
   if(canvas.bottom>innerHeight+1)problems.push('drawing canvas outside viewport');
   const prompt=document.querySelector('.sketch-secret strong');const range=document.createRange();range.selectNodeContents(prompt);

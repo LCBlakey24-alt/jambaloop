@@ -179,8 +179,10 @@ async function playOut(room, tv, pages, {onStep = async () => {}} = {}) {
     const state = await api(room.path, room.host);
     if (state.mainEvent.phase === 'finished') return taps;
     if (state.mainEvent.phase === 'rolloff') {
-      await tv.waitForSelector('[data-action="advance"]', {timeout:15000});
-      await tv.click('[data-action="advance"]');
+      // The roll-off rings the bell by itself after a few seconds, so on a slow machine the button can go before
+      // it is clicked. Try it briefly; either way the bell must ring.
+      const rang = await tv.locator('[data-action="advance"]').click({timeout:5000}).then(() => true, () => false);
+      taps['bell button'] = (taps['bell button'] ?? 0) + (rang ? 1 : 0);
       await until(() => api(room.path, room.host), next => next.mainEvent.phase !== 'rolloff', 'the bell rings');
       continue;
     }

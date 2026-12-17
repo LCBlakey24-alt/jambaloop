@@ -90,12 +90,12 @@ const host = {role:'host'};
  * Play one match to the end. strategies: one per seat in player order. Returns a summary row.
  */
 export function playMatch({players = 4, mode = 'free-for-all', selection = 'pick', reaction = false, teamFormat = 'two-teams',
-  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy'} = {}) {
+  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy', lapOrder, opening} = {}) {
   const ids = Array.from({length:players}, (_, index) => 'p' + index);
   const rng = seeded(seed ^ 0x5bd1e995);
   const plan = strategies ?? ids.map(() => strategy);
   let state = createGame({gameId:'sim-' + seed, players:ids.map(id => ({id, name:id})), mode, selection, reaction, teamFormat, house, seed},
-    {includePending:true});
+    {includePending:true, ...(lapOrder && {lapOrder}), ...(opening !== undefined && {opening})});
   for (let guard = 0; guard < 5000 && state.phase !== 'finished'; guard++) {
     if (state.phase === 'pick' || state.phase === 'rolloff') state = send(state, host, 'timeout');
     else if (state.phase === 'pack') state = send(state, {role:'player', playerId:state.seatOrder[state.seatIndex]}, 'spin');

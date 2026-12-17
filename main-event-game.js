@@ -15,7 +15,7 @@
 import {CLASSES, FINISHER_FLOOR, MOVE_SLOTS, matchUnlocks, moveDamage, moveOf, offeredWrestlers, sanitiseHouse,
   wrestlerById} from './main-event-roster.js';
 
-export const RULES_VERSION = 'main-event-2026-12-16';
+export const RULES_VERSION = 'main-event-2026-12-17';
 export const MODES = Object.freeze(['free-for-all', 'tag']);
 export const SELECTIONS = Object.freeze(['pick', 'pack']);
 export const PACES = Object.freeze(['standard', 'relaxed']);
@@ -58,7 +58,22 @@ export const RULES = Object.freeze({
   startMomentum:Object.freeze({2:Object.freeze([0, 4])}),
   /** The same for Tag Team with two teams: the second team's first legal wrestler starts with 2. */
   tagStartMomentum:Object.freeze({2:Object.freeze([0, 2])}),
+  /**
+   * Free-for-all lap order by player count (missing means 'fixed', the roll-off order every lap). Stage 2 tuning
+   * slot: 'snake' reverses the order every other lap, 'rotate' starts each lap one place later, 'reverse-second'
+   * reverses lap two only. See docs/MAIN_EVENT_STAGE2_BUILD_2026-12-17.md for what the simulation showed.
+   */
+  lapOrder:Object.freeze({}),
+  /**
+   * Opening exchange, by Free-for-all player count (missing means off): in the first lap each wrestler must attack
+   * the next wrestler in the order (the last attacks the first), so everyone deals and takes one hit before anyone
+   * chooses a target. Stage 2 fairness rule (17 December 2026): it took the first mover's edge from 1.34 to 1.15
+   * (3 players) and 1.30 to 1.10 (4 players) in mixed play; see docs/MAIN_EVENT_STAGE2_BUILD_2026-12-17.md. A lap
+   * order that reverses or rotates did not help on its own, so lapOrder stays fixed.
+   */
+  opening:Object.freeze({3:true, 4:true, 5:true, 6:true, 7:true, 8:true}),
 });
+export const LAP_ORDERS = Object.freeze(['fixed', 'snake', 'rotate', 'reverse-second']);
 
 /** Seconds for each step; the room adapter owns the clock. Relaxed is the existing slower setting. */
 export const TIMING = Object.freeze({
@@ -139,6 +154,11 @@ function nextStep(state) {
 export function createGame(options = {}, testing = {}) {
   const {gameId, players, mode = 'free-for-all', selection = 'pick', reaction = false, openAllTogether = false,
     teamFormat = 'two-teams', pace = 'standard', house = null, seed, teams = null} = options;
+  const lapOrder = testing.lapOrder ?? (mode === 'tag' ? 'fixed' : RULES.lapOrder[players?.length] ?? 'fixed');
+  const openingRule = testing.opening ?? RULES.opening[players?.length] ?? false;
+  const opening = mode !== 'tag' && Boolean(openingRule);
+  const openingBasics = opening && openingRule === 'basics';
+  if (!LAP_ORDERS.includes(lapOrder)) throw new TypeError('Unknown lap order.');
   if (typeof gameId !== 'string' || !TOKEN.test(gameId)) throw new TypeError('Supply a fresh non-secret gameId for each match.');
   if (!Number.isInteger(seed)) throw new TypeError('Supply a secret integer seed from the server.');
   if (!MODES.includes(mode)) throw new TypeError('Choose Free-for-all or Tag Team.');
@@ -167,7 +187,7 @@ export function createGame(options = {}, testing = {}) {
     teamFormat:mode === 'tag' ? teamFormat : null,
     rng:seed >>> 0, seq:0, turnId:'', revision:0, phase:selection,
     players:roster, pool:[...pool], seatOrder:[], seatIndex:0, packs:[],
-    rolloff:null, order:[], teams:[], teamOrder:[], cursor:0, lap:0, turnNumber:0, activeId:null,
+    rolloff:null, order:[], lapOrder, opening, openingBasics, ring:[], teams:[], teamOrder:[], cursor:0, lap:0, turnNumber:0, activeId:null,
     pending:null, lastTurn:null, log:[], winnerIds:[], winningTeam:null, draw:false, endReason:null, results:null,
     house:checkedHouse, unlocks:null, receipts:[],
   };
@@ -294,6 +314,7 @@ function beginMatch(state) {
     });
   }
   state.order = order;
+  state.ring = lapRing(state, 1);
   state.cursor = 0;
   state.lap = 1;
   state.turnNumber = 1;
@@ -302,7 +323,7 @@ function beginMatch(state) {
   if (state.mode === 'tag') {
     state.activeId = legalOf(state, state.teamOrder[0]);
     events.push(...apronRecovery(state, state.teamOrder[0]));
-  } else state.activeId = order[0];
+  } else state.activeId = state.ring[0];
   if (endIfDecided(state, events)) { state.lastTurn = {turnNumber:0, events}; return; }
   state.lastTurn = {turnNumber:0, events};
   nextStep(state);
@@ -330,6 +351,7 @@ function apronRecovery(state, teamIndex) {
 export function moveStatus(state, attacker, target, moveId) {
   const move = moveOf(attacker.wrestlerId, moveId);
   if (!move) return {ok:false, reason:'Unknown move'};
+  if (state.openingBasics && move.tier !== 'basic' && openingTarget(state, attacker.id)) return {ok:false, reason:'Opening exchange: basics only'};
   if (move.tier === 'special' && move.cls === 'grapple') {
     const limit = grappleLimit(target);
     if (target.hp > limit) return {ok:false, reason:`Target must be at ${limit} HP or less`};
@@ -350,8 +372,23 @@ export const grappleLimit = target => Math.floor(target.maxHp * RULES.grappleSha
 export function legalTargets(state, attackerId = state.activeId) {
   const attacker = playerById(state, attackerId);
   if (!attacker || !standing(attacker)) return [];
-  return state.players.filter(player => player.id !== attacker.id && standing(player)
+  const rivals = state.players.filter(player => player.id !== attacker.id && standing(player)
     && (state.mode !== 'tag' || player.team !== attacker.team)).map(player => player.id);
+  const next = openingTarget(state, attackerId);
+  return next && rivals.includes(next) ? [next] : rivals;
+}
+
+/** In the opening exchange (first lap only), the one rival this wrestler must attack: the next one standing. */
+export function openingTarget(state, attackerId) {
+  if (!state.opening || state.mode === 'tag' || state.lap !== 1 || state.phase === 'finished') return null;
+  const ring = state.ring?.length ? state.ring : state.order;
+  const at = ring.indexOf(attackerId);
+  if (at < 0) return null;
+  for (let step = 1; step < ring.length; step++) {
+    const id = ring[(at + step) % ring.length];
+    if (standing(playerById(state, id))) return id;
+  }
+  return null;
 }
 
 export function moveOptions(state, attackerId, targetId) {
@@ -468,17 +505,34 @@ function endIfDecided(state, events) {
   return false;
 }
 
+/**
+ * The Free-for-all order for one lap: the roll-off order, changed by the lap order style. Everyone keeps a place in
+ * every lap; knocked-out wrestlers are skipped as they come up.
+ */
+function lapRing(state, lap) {
+  const order = state.order;
+  const style = state.lapOrder ?? 'fixed';
+  if (style === 'snake' && lap % 2 === 0) return [...order].reverse();
+  if (style === 'reverse-second' && lap === 2) return [...order].reverse();
+  if (style === 'rotate') { const shift = (lap - 1) % order.length; return [...order.slice(shift), ...order.slice(0, shift)]; }
+  return order;
+}
+
 /** Move to the next turn, counting laps; the Final Bell rings after RULES.finalBellLaps laps. */
 function advanceTurn(state, events) {
   if (endIfDecided(state, events)) return;
-  const ring = state.mode === 'tag' ? state.teamOrder : state.order;
+  let ring = state.mode === 'tag' ? state.teamOrder : state.ring ?? state.order;
   const ok = state.mode === 'tag'
     ? index => state.teams[ring[index]].members.some(id => playerById(state, id).status === 'in')
     : index => standing(playerById(state, ring[index]));
   let index = state.cursor;
-  for (let step = 0; step < ring.length; step++) {
+  // Two passes at most: a new lap can bring a new ring, and someone is always standing (endIfDecided above).
+  for (let step = 0; step < ring.length * 2; step++) {
     index = (index + 1) % ring.length;
-    if (index === 0) state.lap++;
+    if (index === 0) {
+      state.lap++;
+      if (state.mode !== 'tag') ring = state.ring = lapRing(state, state.lap);
+    }
     if (ok(index)) break;
   }
   if (state.lap > RULES.finalBellLaps) {
@@ -800,6 +854,7 @@ export function publicView(state, viewerId = null) {
     revision:state.revision, phase:state.phase, mode:state.mode, selection:state.selection, reaction:state.reaction,
     pace:state.pace, openAllTogether:state.openAllTogether, teamFormat:state.teamFormat,
     timer:stepTimer(state), lap:state.lap, finalBellLaps:RULES.finalBellLaps, turnNumber:state.turnNumber,
+    opening:Boolean(state.opening), openingLap:Boolean(state.opening) && state.lap === 1 && ['turn', 'reaction'].includes(state.phase),
     players:state.players.map(player => publicPlayer(state, player, Boolean(player.wrestlerId))),
     seatOrder:[...state.seatOrder], currentSeatId:['pick', 'pack'].includes(state.phase) ? currentSeat(state) : null,
     pool:state.selection === 'pick' ? state.pool.map(id => ({id, takenBy:state.players.find(player => player.wrestlerId === id)?.id ?? null})) : null,

@@ -64,3 +64,30 @@
 @keyframes shade-drop { from { translate:0 -120%; opacity:0; } }
 @keyframes shade-found { from { scale:4; opacity:0; } }
 @keyframes shade-in { from { opacity:.6; } }
+
+/* Phone look, third batch (17 December 2026). The "Guess placed" waiting screen was one line of text in an empty
+   panel. The phone's own guesses (its own squares only) now show as colour chips, and on a tall phone the
+   show's gallery picture (the phone's small copy, already loaded for this game) sits under them in the flow of
+   the panel, so it never covers the words or the captain's button. */
+.shade-own-guesses { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 10px; }
+.shade-own-guess { display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+.shade-own-guess > i { display:inline-block; width:22px; height:22px; border-radius:6px; border:2px solid #fff; box-shadow:0 2px 6px #0008; }
+.shade-own-comma { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (orientation:portrait) and (min-height:700px) {
+  .game.player-only[data-mode="shade"] .shade-own-guess > i { width:30px; height:30px; border-radius:8px; }
+  .game.player-only[data-mode="shade"] .shade-own-guesses { font-size:1.1rem; padding-block:.8rem; }
+}
+@media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
+  .game.player-only[data-mode="shade"] .shade-game[data-shade^="clue"]:has(> .shade-own-guesses) > .actions { order:2; }
+  /* The picture is framed here, so the panel drops its faded copy at the foot rather than show it twice. */
+  html body.playing .game.player-only[data-mode="shade"] > .game-panel.shade-game[data-shade^="clue"]:has(> .shade-own-guesses) {
+    background:linear-gradient(to bottom,var(--id-surface2),var(--id-surface)) !important;
+  }
+  .game.player-only[data-mode="shade"] .shade-game[data-shade^="clue"]:has(> .shade-own-guesses)::after {
+    content:""; order:1; display:block; pointer-events:none; justify-self:center;
+    width:min(100%,340px); aspect-ratio:5 / 3; margin-top:clamp(8px,4dvh,40px);
+    border-radius:var(--hand-radius,8px); border:2px solid color-mix(in srgb,var(--id-accent,#ff8fbd) 70%,transparent);
+    background:var(--hand-scene,none) center / cover no-repeat,#252525;
+    box-shadow:0 14px 34px #0008,inset 0 0 0 3px #25252599;
+  }
+}

@@ -276,7 +276,7 @@ function phoneView(state, {escape, pending, selection}) {
         <button type="button" class="rr-back" data-action="table-back"${disabled}>${own ? 'Back to my cards' : 'Close'}</button></div></div>`;
   } else {
     body = `<div class="rr-hand-heading"><h2>Your cards <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
-      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape)}</button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
+      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape)}<span class="rr-hand-text" aria-hidden="true">${escape(card.description)}</span></button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
   }
   const impact = me && ownImpact(table.latestEvent, me.id);
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';

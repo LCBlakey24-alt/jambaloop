@@ -193,3 +193,24 @@ html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 @media (prefers-reduced-motion:no-preference){.race-replay-badge i{animation:race-replay-blink 1s steps(2,start) infinite}}
 @keyframes race-replay-blink{to{visibility:hidden}}
 .race-replay-phone h1{font-size:clamp(28px,8vw,40px)}
+
+/* Phone look, third batch (17 December 2026). The action replay ("Watch the TV") was a short card at the top of
+   an empty phone. The show's own track picture (the phone's small copy, already loaded for this game) now sits
+   between the words and the phone's own finish, in the flow of the card, so it can never land on the text. */
+@media (orientation:portrait) and (forced-colors:none) {
+  .game.player-only[data-mode="quizrace"] .race-replay-phone > :is(.race-personal-finish,.race-phone-winner,.actions) { order:2; }
+  .game.player-only[data-mode="quizrace"] .race-replay-phone::after {
+    content:""; order:1; display:block; flex:none; pointer-events:none; align-self:center;
+    width:100%; max-width:420px; aspect-ratio:5 / 3; max-height:30dvh;
+    border-radius:var(--hand-radius,12px); border:2px solid #ff4fd8aa;
+    background:var(--hand-scene,none) center / cover no-repeat,#100d26;
+    box-shadow:0 12px 30px #0009,inset 0 0 0 3px #100d2699;
+  }
+}
+@media (orientation:portrait) and (min-height:700px) {
+  .game.player-only[data-mode="quizrace"] .race-replay-phone { gap:16px; }
+  .game.player-only[data-mode="quizrace"] .race-replay-phone > p { font-size:15px; }
+}
+@media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
+  .game.player-only[data-mode="quizrace"] .race-replay-phone::after { aspect-ratio:4 / 3; max-height:36dvh; }
+}

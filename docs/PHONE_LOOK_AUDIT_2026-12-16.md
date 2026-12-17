@@ -365,3 +365,112 @@ A score in **bold** changed in this batch.
   phone sizes and touch emulation.
 - Screen readers. The banner reuses the TV's existing markup (`role="note"`); the waiting art is a CSS picture
   with no text.
+
+## Third batch, 17 December 2026
+
+Branch `claude/phone-look-3`, from `main` at b163963. Not pushed, merged or deployed.
+
+This batch works through the second batch's "Still open" list. It is mostly CSS, with four small view changes.
+No rule, score, timer, room state, API, SSE or server view changed, and no field was added to any state. Each new
+thing a phone shows comes from that phone's own state:
+
+- Relic Riot: each card's words, from the phone's own hand (the same text was already in each card's
+  `aria-label`);
+- Shade: the phone's own guesses (`party.mine`), now with a colour chip each;
+- Grid Gambit: the question, on the reveal only, when the server has already made it public to every phone (the
+  TV shows it too). While the question is live, another phone still does not receive it;
+- Punchline Party and Party Cards: a status card for the phone's own "Entry locked in".
+
+All waiting art uses pictures the phone already has: the phone's own small picture (`--hand-scene`,
+`/live-art/phone/<mode>.webp`) or the game's cover (`--id-cover`). It never fetches the TV's full-size background
+(`scripts/tv-all-modes.mjs` checks this and passes). The art is in the flow of the page, never laid on top, so it
+cannot cover words or controls. It cannot be tapped, it does not move, and high-contrast (forced colours) mode
+keeps the plain screen.
+
+### What was fixed
+
+Each picture shows before (top row) and after (bottom row) at 320×568, 390×844 and 844×390, and at 568×320 where
+that size was the problem.
+
+| Fix | Files | Before / after |
+| --- | --- | --- |
+| Don't Look!: Correct and Pass on the clue phone are never under 56px. They take the full width upright, and on a tall phone they fill the empty lower half (Correct 160px, Pass 110px at 390×844). Held sideways, the word sits beside the two keys, so both keys are on screen at 568×320 (before, they fell below the fold). The guesser's phone is unchanged | `public/dont-look.css` | [dont-look-clue-phone.jpg](phone-look-2026-12-17-batch-3/dont-look-clue-phone.jpg) |
+| Relic Riot: on a tall phone, health and shield are a two-chip strip, and the hand cards are bigger. With four cards or fewer, each card also shows its words, so the lower third is no longer empty | `public/relic-riot-view.js`, `public/relic-riot.css` | [relic-riot-hand.jpg](phone-look-2026-12-17-batch-3/relic-riot-hand.jpg) |
+| Punchline Party (and Party Cards): "Entry locked in." is a clear status card, in the same style as "Vote locked in", saying what to do next | `public/party-views.js` | [punchline-entry-locked.jpg](phone-look-2026-12-17-batch-3/punchline-entry-locked.jpg) |
+| Shade: "Guess placed" shows the phone's own guesses as colour chips. On a tall phone, the gallery picture sits framed below them; the panel drops its faded copy of the same picture | `public/shade-view.js`, `public/shade.css` | [shade-guess-placed.jpg](phone-look-2026-12-17-batch-3/shade-guess-placed.jpg) |
+| Grid Gambit: on another player's phone, the reveal shows the question above the correct answer (tall phones), and the game's cover stands in the empty arch | `public/grid-gambit-view.js`, `public/grid-gambit.css` | [grid-gambit-reveal-other-phone.jpg](phone-look-2026-12-17-batch-3/grid-gambit-reveal-other-phone.jpg) |
+| Way Off: held sideways, the final result is two columns: who is out on the left, the actual answer and the phone's own result on the right. At 568×320 the result and the source link are now on screen | `public/so-close.css` | [way-off-sideways-reveal.jpg](phone-look-2026-12-17-batch-3/way-off-sideways-reveal.jpg) |
+| Quiz Race: the replay ("Watch the TV") screen shows the track picture between the words and the phone's own finish. It is in the flow of the card, so it cannot land on the text (the second batch's attempt did) | `public/quiz-race.css` | [quiz-race-replay.jpg](phone-look-2026-12-17-batch-3/quiz-race-replay.jpg) |
+| Bloodmoon: upright, the village picture is clearly visible at the foot of every screen, and at full strength on a waiting screen (nothing to pick, no brief or cipher open). It is the panel's own background, not a layer, so it cannot cover or crowd the private brief. The day phases keep their warmer colour | `public/bloodmoon.css` | [bloodmoon-village.jpg](phone-look-2026-12-17-batch-3/bloodmoon-village.jpg) |
+| Sketch Sprint: on a tall phone, the artist's canvas is about 10% wider and taller (318×213 → 348×234 at 390×844; 288×193 → 318×214 at 360×740). Only the side padding and the paper border shrink. The canvas is still 1000×680 with the same shape | `public/sketch-sprint.css` | [sketch-artist-canvas.jpg](phone-look-2026-12-17-batch-3/sketch-artist-canvas.jpg) |
+| TV only: the vote share on a multiple-choice reveal keeps the TV floor when a long question steps its answers down: 24.0px at 1920×1080 (was 20.6px) and 16.0px at 1280×720. It was seen in Dice Rally, and on this branch's first run in Knockout too: the cause is shared, so the rule covers every multiple-choice reveal on the TV. `max()` only raises text that was under the floor, so an ordinary question, already at the floor, does not change | `public/tv-immersive.css` | [dice-tv-vote-share-1920.jpg](phone-look-2026-12-17-batch-3/dice-tv-vote-share-1920.jpg) |
+
+Sketch Sprint, checked before and after with a real touch drag in the browser (from 20%,30% to 80%,70% of the
+canvas, at 390×844, 320×568, 844×390 and 360×740): the stroke sent to the server starts at about (200, 300) and
+ends at about (800, 700) on the 1000×680 drawing, the same as before, so the line lands under the finger and other
+phones and the TV receive the same points. `pointAt` in `public/sketch-canvas.js` scales by the canvas's own
+on-screen box, so a CSS size change cannot move a stroke.
+
+Vote share: the two pictures are Dice Rally and show different questions. The before picture is the second batch's failing run (a
+long question, 20.6px). The after value was measured on the TV at 1920×1080 and 1280×720 with the question card
+forced to each fit step (`data-fit` 1, 3 and 6): the share stayed at 24.0px and 16.0px.
+
+### New scores
+
+A score in **bold** changed in this batch.
+
+| Game | Batch 2 | Batch 3 | Why |
+| --- | --- | --- | --- |
+| Don't Look! | 3 | **4** | Big Correct and Pass; both keys on screen held sideways |
+| Relic Riot | 3 | **4** | Health and shield strip, bigger cards with their words |
+| Way Off | 3 | **4** | The sideways result fits, source link included |
+| Grid Gambit | 4 | 4 | The other phone's reveal is full |
+| Quiz Race | 4 | 4 | The replay has the track picture |
+| Punchline Party, Shade | 4 | 4 | Clear status; Shade's own guesses in colour, with art |
+| Bloodmoon | 3 | 3 | The village is clearly visible, but the deal and night screens still have an empty middle |
+| Sketch Sprint | 3 | 3 | The canvas is bigger upright. Held sideways (844×390) the canvas is stretched: 314×138, a 2.28 ratio for a 1.47 drawing. This is the same on `main` |
+| Dice Rally, Knockout (TV) | 4 | 4 | Vote share at the TV floor |
+
+### Automated checks
+
+- `test/phone-look-3-2026-12-17.test.js`: 11 tests. They pin each view change and the CSS each fix depends on, and
+  the privacy limits. The Don't Look! guesser never gets the word or the keys. Relic Riot shows each phone only its
+  own hand's words, and the TV gets none. Shade shows only the phone's own guesses. Grid Gambit gives another phone
+  the question only at the reveal. The TV is unchanged in each game. No third-batch art fetches a picture by URL,
+  so the TV's full-size backgrounds stay off phones. The one TV rule is the vote-share floor, and it applies to the
+  TV only.
+
+### Checks run on the branch
+
+All were run against a local server on this branch, in headless Chromium.
+
+| Check | Result |
+| --- | --- |
+| `npm test` | 2,147 tests, 2,147 pass, 0 fail |
+| `scripts/phone-look-browser.mjs` | Pass at 320×568, 390×844 and 844×390 |
+| `scripts/screen-phases-party-browser.mjs --no-motion` (all 23 games) | Pass: 227 screens, 16 accepted findings, 0 layout problems. One earlier full run flagged Don't Look!'s TV "Stop the clock" as off-screen at 1280×720. That TV screen is unchanged by this batch (every Don't Look! rule here is phone-only), the same finding appeared once on `main` in this batch's own before-capture, and two Don't Look!-only reruns and the final full run passed. It is intermittent and predates this batch |
+| `scripts/screen-phases-browser.mjs` (9 question games) | Pass, 6 accepted findings. The first run on this branch failed on Knockout's vote share at 1920×1080 (20.6px): the same cause as Dice Rally. The floor now covers every multiple-choice reveal on the TV, and the rerun passed |
+| `scripts/tv-all-modes.mjs` | Pass, 102 checks. Each phone loads only its own `/live-art/phone/<mode>.webp`, never the TV's full-size set |
+
+The before pictures were taken on unchanged `main` code with the same scripts, plus an extended capture of the
+other seats at 390×844 (the standard party harness captures one seat at that size). That extended capture found
+one problem that is not in this batch's list and was not fixed: in Shade's magnifier, the squares are 43.4px
+tall at 390×844, just under the 44px target. It is the same on `main`.
+
+### Still open
+
+- Bloodmoon: the deal and night screens still have an empty middle. The village is now clearly visible below it.
+- Sketch Sprint: held sideways (844×390) the canvas is stretched (314×138 on a 1000×680 drawing). Strokes still
+  land under the finger, because `pointAt` scales each axis separately, but the drawing looks squashed while it is
+  drawn. This is the same on `main`. Fixing it means changing the sideways layout so the frame keeps its shape.
+- Shade: the magnifier's squares are 43.4px tall at 390×844, under the 44px target (on `main` too).
+- Don't Look!: the TV's "Stop the clock" was once found off-screen at 1280×720 (intermittent, on `main` too).
+- Relic Riot: with five or more cards, the cards' words stay hidden on a tall phone, so the hand fits.
+
+### Not checked
+
+- Real phones, iOS Safari, Android Chrome and the installed-app mode. Every check ran in headless Chromium with
+  phone sizes and touch emulation.
+- A real finger on the Sketch Sprint canvas. The stroke check used emulated touch (Chrome DevTools touch events).
+- Screen readers. The new status card uses `role="status"`. The Shade chips keep a hidden comma, so the guesses
+  are still read as a list. Relic Riot's card words repeat the `aria-label` and are hidden from screen readers.

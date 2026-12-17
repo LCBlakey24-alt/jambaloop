@@ -281,3 +281,12 @@
   /* While the card is measured, nothing in it is mid-animation. */
   body.playing .immersive .question-panel.fit-measuring, body.playing .immersive .question-panel.fit-measuring * { animation:none !important; transition:none !important; }
 }
+
+/* Phone look, third batch (17 December 2026), the one TV change. When a long question steps its answers down
+   (data-fit above), the vote share inside each answer (.answer-count, .57em of the answer) fell to 20.6px on a
+   1080p TV, under the TV floor of 24px there (16px on 720p). It was seen first in Dice Rally and then in Knockout;
+   the cause is shared by every multiple-choice reveal on the TV. The share now keeps the floor. max() only raises
+   text that was under it, so an ordinary question, already at the floor, does not change. */
+@media (min-width:761px) and (min-height:560px) {
+  body.playing .game.host-screen .question-panel .answers .answer .answer-count { font-size:max(.57em, 2.2223dvh, 16px) !important; }
+}

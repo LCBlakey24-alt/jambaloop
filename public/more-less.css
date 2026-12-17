@@ -97,3 +97,20 @@ button.moreless-option:focus-visible { outline:3px solid white; outline-offset:3
   .game.player-only[data-mode="moreless"] .moreless-options > .moreless-option.is-selected .moreless-letter {margin-top:17px}
   .game.player-only[data-mode="moreless"] :is(.moreless-status,.moreless-locked,.moreless-verdict) {font-size:13px;padding:1px 8px}
 }
+
+/* A long comparison plus the captain's controls and clock must fit together.
+   Keep the picked label and option letter in a separate column. */
+@media (orientation:portrait) and (max-height:630px) {
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-stage:has(.moreless-actions) {
+    gap:6px; padding-block:6px;
+  }
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-stage h1 {font-size:18px}
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-options > .moreless-option {
+    display:grid;grid-template-columns:38px minmax(0,1fr);min-height:68px;gap:6px;padding:9px 13px;
+  }
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-option strong {font-size:16px}
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-options > .moreless-option.is-selected::after {
+    inset:5px auto auto 9px!important;width:40px!important;padding:0!important;line-height:1.08;
+  }
+  .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-option.is-selected .moreless-letter {margin-top:20px}
+}

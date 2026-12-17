@@ -1,4 +1,6 @@
 // Live choice, private lock and personal result on short portrait and landscape phones.
+import {comparisons} from '../more-less-bank.js';
+import {brainPuzzleBank} from '../brain-ladder.js';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 import {questionCounts} from '../public/game-config.js';
 import {chromium} from 'playwright';
@@ -11,10 +13,64 @@ const errors = [];
 const streams = new AbortController();
 await mkdir('browser-screenshots', {recursive:true});
 
+// Exercise every authored prompt inside the captain's actual live layout,
+// retaining the real controls, fonts, padding and clock. No gameplay data changes.
+async function checkBrainBank(page) {
+  const problems = await page.evaluate(puzzles=>{
+    const find = selector => document.querySelector(selector);
+    const rect = selector => find(selector).getBoundingClientRect();
+    const prompt = find('.brain-readout h1');
+    const choices = [...document.querySelectorAll('.brain-answer > span')];
+    const original = [prompt,...choices].map(node=>node.textContent);
+    const failures = [];
+    for (const {id,text,options} of puzzles) {
+      prompt.textContent=text;
+      choices.forEach((choice,index)=>{choice.textContent=options[index];});
+      const timer=rect('.phase-timer-bar');
+      const action=rect('.brain-next');
+      const status=rect('.brain-status');
+      const heading=rect('.brain-readout h1');
+      const keys=rect('.brain-answers');
+      const fit=timer.top>=action.bottom-1 && timer.bottom<=innerHeight+1 &&
+        action.top>=status.bottom-1 && status.top>=keys.bottom-1 &&
+        keys.top>=heading.bottom-1 && heading.top>=rect('.brain-micro').bottom-1 &&
+        choices.every(choice=>{
+          const key=choice.parentElement.getBoundingClientRect();
+          const text=choice.getBoundingClientRect();
+          return key.width>=44 && key.height>=44 && text.top>=key.top && text.bottom<=key.bottom+1 &&
+            choice.scrollWidth<=choice.clientWidth+1;
+        });
+      if (!fit) failures.push({id,bottom:timer.bottom,action:action.top,status:status.bottom,keys:keys.bottom});
+    }
+    [prompt,...choices].forEach((node,index)=>{node.textContent=original[index];});
+    return failures;
+  },brainPuzzleBank.flat().map(({id,prompt,options})=>({id,text:prompt,options})));
+  assert.equal(problems.length,0,'Brain Ladder captain layout '+page.viewportSize().width+'px '+JSON.stringify(problems.slice(0,3)));
+}
+
+async function checkComparisons(page, phase) {
+  const overflow = await page.evaluate(questions => {
+    const heading = document.querySelector('.moreless-stage h1');
+    const labels = [...document.querySelectorAll('.moreless-option strong')];
+    const timer = document.querySelector('.phase-timer-bar');
+    const original = [heading,...labels].map(node=>node.textContent);
+    const failures = [];
+    for (const {id,prompt,options} of questions) {
+      heading.textContent = prompt;
+      labels.forEach((node,i)=>{node.textContent = options[i];});
+      const bottom = timer.getBoundingClientRect().bottom;
+      if (bottom > innerHeight + 1) failures.push({id,bottom});
+    }
+    [heading,...labels].forEach((node,i)=>{node.textContent = original[i];});
+    return failures;
+  },comparisons.map(({id,prompt,options})=>({id,prompt,options:options.map(o=>o.label)})));
+  assert.equal(overflow.length,0,'More or Less '+phase+' '+page.viewportSize().width+'px '+JSON.stringify(overflow.slice(0,3)));
+}
+
 async function check(mode) {
   const context = await browser.newContext({isMobile:true, hasTouch:true, reducedMotion:'reduce', viewport:{width:320,height:568}});
   const api = context.request;
-  const created = await api.post(site+'/api/rooms', {data:{mode,seconds:0,format:'choice',category:'mixed',count:questionCounts(mode,'choice','mixed')[0],playStyle:'individual'}});
+  const created = await api.post(site+'/api/rooms', {data:{mode,seconds:0,...(mode==='brain' ? {phaseTimers:{answer:120}} : {}),format:'choice',category:'mixed',count:questionCounts(mode,'choice','mixed')[0],playStyle:'individual'}});
   assert.equal(created.status(),201);
   const {code,host} = await created.json();
   const path = site+'/api/rooms/'+code;
@@ -58,6 +114,15 @@ async function check(mode) {
     for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(w=>window.innerWidth===w,width);
+      if (phase !== 'result' && width<height) {
+        const clock = await page.locator('.phase-timer-bar').boundingBox();
+        if (brain) assert.equal(await page.locator('.phase-timer-bar [data-action="clock"]').count(),1);
+        const action = await page.locator('[data-action="advance"]').first().boundingBox();
+        assert.ok(clock && action && clock.y>=action.y+action.height-1 && clock.y+clock.height<=height+1,
+          mode+' '+phase+' '+width+'px captain control and timer '+JSON.stringify({clock,action}));
+        if (brain && phase==='pick') await checkBrainBank(page);
+        if (!brain) await checkComparisons(page,phase);
+      }
       await page.screenshot({path:`browser-screenshots/quiz-fit-${mode}-${phase}-${width}.png`});
       const boxes = await page.locator(option+':visible').evaluateAll(nodes=>nodes.map(n=>{
         const {left,right,top,bottom,width,height}=n.getBoundingClientRect();

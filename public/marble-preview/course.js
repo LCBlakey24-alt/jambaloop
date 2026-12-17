@@ -6,8 +6,9 @@ import { broadcastOrder, fitBroadcast, followShot, packSize, plateName, shotLimi
 
 // Kenney Marble Kit 2.0 pieces (CC0). Every model shares the kit's Variation B
 // colormap (yellow rails, blue-violet track), stored as Textures/colormap.png.
-const models = ['straight-wide','fan-standing-four','support-color-single-bottom','support-color-single-middle',
-  'support-color-single-top','banner-hanging-double','banner-high','funnel','tree','tree-tall','marble-center-butterfly-low'];
+const trackModels = ['straight-wide','fan-standing-four','support-color-single-bottom','support-color-single-middle',
+  'support-color-single-top','banner-hanging-double','banner-high','funnel','tree','tree-tall'];
+const driverShell = 'marble-center-butterfly-low';
 // Yellow and violet, matched to the kit's Variation B colormap.
 const colors = { bed:'#5157b8',open:'#5d64c6',bank:'#474ea8',wall:'#3a2f7d',curb:'#ffc244',stripe:'#ff8a3d' };
 const clamp = THREE.MathUtils.clamp;
@@ -123,8 +124,11 @@ function marbleTexture(racer) {
   map.wrapS=THREE.RepeatWrapping;return map;
 }
 function makeRacer(scene, model, racer, view, mine=false) {
-  const head=new THREE.Group(),ball=model.clone(true),tone=new THREE.Color(racer.color);
-  ball.traverse(node=>{
+  // The whole-course shot only shows the patterned core. Keep its rotation
+  // parent but skip the hidden glass shell and its materials on that view.
+  const broadcast=view==='tv';
+  const head=new THREE.Group(),ball=broadcast?new THREE.Group():model.clone(true),tone=new THREE.Color(racer.color);
+  if(!broadcast)ball.traverse(node=>{
     if(!node.isMesh)return;
     const glass=node.material.name==='glass';
     node.material=new THREE.MeshStandardMaterial({
@@ -137,11 +141,7 @@ function makeRacer(scene, model, racer, view, mine=false) {
   ball.scale.setScalar(radius/.20);
   const material=new THREE.MeshStandardMaterial({map:marbleTexture(racer),metalness:racer.id%3===2?.29:.08,roughness:racer.id%3===1?.43:.24});
   const core=new THREE.Mesh(new THREE.SphereGeometry(.185,24,16),material);
-  // On the whole-course TV shot a marble is a few pixels wide: draw only its
-  // patterned core there, which saves two draw calls for every marble.
-  if(view==='tv')ball.traverse(node=>{if(node.isMesh)node.visible=false;});
   ball.add(core);head.add(ball);
-  const broadcast=view==='tv';
   // A phone watching the race sees its own marble labelled YOU, on cream, with
   // a wider ring. Everyone else carries a first-name plate on the TV and three
   // letters in a driver's view.
@@ -158,7 +158,9 @@ function makeRacer(scene, model, racer, view, mine=false) {
     tether=new THREE.Line(line,new THREE.LineBasicMaterial({color:racer.color,depthTest:false,depthWrite:false}));
     tether.frustumCulled=false;tether.renderOrder=11;scene.add(tether);
   }
-  const ring=new THREE.Mesh(new THREE.RingGeometry(radius*.83,radius*(mine&&broadcast?2.1:1.24),22),new THREE.MeshBasicMaterial({color:tone,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}));
+  // The locator is one flat annulus. Both faces remain visible from the
+  // broadcast and driver cameras without a second transparent draw per ball.
+  const ring=new THREE.Mesh(new THREE.RingGeometry(radius*.83,radius*(mine&&broadcast?2.1:1.24),22),new THREE.MeshBasicMaterial({color:tone,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));
   ring.rotation.x=-Math.PI/2;scene.add(ring);
   return {head,ball,core,ring,material,badgeTop,tether,widthRatio,radius,mine,position:new THREE.Vector3()};
 }
@@ -677,6 +679,7 @@ export async function mountCourse(element, options={}) {
   try{
     renderer.setClearColor(look.sky,1);renderer.outputColorSpace=THREE.SRGBColorSpace;
     const loader=new GLTFLoader();
+    const models=cameraView==='pov'?[...trackModels,driverShell]:trackModels;
     const loads=await Promise.allSettled(models.map(name=>loader.loadAsync(new URL('./assets/'+name+'.glb',import.meta.url).href)));
     const kit={};
     for(let i=0;i<loads.length;i++)if(loads[i].status==='fulfilled'){
@@ -891,7 +894,7 @@ export async function mountCourse(element, options={}) {
           for(const g of [entry.core.geometry,entry.ring.geometry,entry.tether?.geometry])g?.dispose();
           runners.delete(racer.id);entry=undefined;
         }
-        if(!entry){entry=makeRacer(scene,kit['marble-center-butterfly-low'],racer,cameraView,mine);runners.set(racer.id,entry);}
+        if(!entry){entry=makeRacer(scene,kit[driverShell],racer,cameraView,mine);runners.set(racer.id,entry);}
         const p=Number.isFinite(racer.stationMeters)?Math.min(1,racer.stationMeters/length):clamp(racer.progress,0,1);
         const f=frame(p),side=Number(racer.lateralMeters)||0,r=Number(racer.radius)||.17;
         const surface=floorAt(p,side),air=Number(racer.height)||0;

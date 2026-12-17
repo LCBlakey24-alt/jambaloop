@@ -157,21 +157,41 @@ export function mountFlatCourse(container, courseId, {markerScale = 1} = {}) {
         sprites.set(row.id,view);
       }
       const {lane,sprite,shadow,impact,halo} = view;
-      halo.setAttribute('visibility',row.id === selectedId ? 'visible' : 'hidden');
+      // The TV inset moves every marker on interpolated frames. Track the
+      // painted values, not row objects, so unchanged SVG attributes stay put.
+      const chosen = row.id === selectedId;
+      if (view.chosen !== chosen) {
+        halo.setAttribute('visibility',chosen ? 'visible' : 'hidden');
+        view.chosen = chosen;
+      }
       const at = current.pointAt(row.progress ?? 0);
       const offset = (row.lateral ?? 0) * (at.width - 6);
       const height = Math.min(26,Math.max(0,row.height ?? 0) * 12);
       const behindStart = Math.min(0,row.stationMeters ?? 0)*22;
       const size = (rows.length > 6 ? .71 : 1) * markerScale;
-      lane.setAttribute('transform',`translate(${at.x+at.nx*offset-at.ny*behindStart} ${at.y+at.ny*offset+at.nx*behindStart}) scale(${size})`);
-      lane.dataset.airborne = String(row.grounded === false);
-      lane.dataset.recovering = String(Boolean(row.recovering));
+      const transform = `translate(${at.x+at.nx*offset-at.ny*behindStart} ${at.y+at.ny*offset+at.nx*behindStart}) scale(${size})`;
+      if (view.transform !== transform) {
+        lane.setAttribute('transform',transform);
+        view.transform = transform;
+      }
+      const airborne = row.grounded === false, recovering = Boolean(row.recovering);
+      if (view.airborne !== airborne) lane.dataset.airborne = String(airborne);
+      if (view.recovering !== recovering) lane.dataset.recovering = String(recovering);
+      view.airborne = airborne;
+      view.recovering = recovering;
       const contact = row.lastCollision;
       const bump = contact?.type === 'marble' && contact.impulse >= .15 && elapsedMs-contact.timeMs < 450;
-      impact.setAttribute('visibility',bump ? 'visible' : 'hidden');
+      if (view.bump !== bump) {
+        impact.setAttribute('visibility',bump ? 'visible' : 'hidden');
+        view.bump = bump;
+      }
       const fallScale = Math.max(.45,1 + Math.min(0,row.height ?? 0)*.5);
-      sprite.setAttribute('transform',`translate(0 ${-height}) scale(${fallScale})`);
-      shadow.setAttribute('rx',String(Math.max(3,8 - height * .15)));
+      if (view.height !== height || view.fallScale !== fallScale) {
+        sprite.setAttribute('transform',`translate(0 ${-height}) scale(${fallScale})`);
+        if (view.height !== height) shadow.setAttribute('rx',String(Math.max(3,8 - height * .15)));
+        view.height = height;
+        view.fallScale = fallScale;
+      }
     }
     const owner = sprites.get(selectedId);
     if (owner && layer.lastElementChild !== owner.lane) layer.append(owner.lane);

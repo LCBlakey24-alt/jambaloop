@@ -35,15 +35,17 @@ export function soCloseRevealView(state,frame,host,escape){
   const difference=v=>formatNumber(v,unit==='year'?'years':unit);
   const rows=orderedGuesses(state);
   const final=frame.kind==='winner';
+  // The phone's own locked guess (its own state only) while it waits for the TV's reveal.
+  const ownGuess=`<p class="so-close-own-guess">${state.selection===undefined?'No guess submitted.':'Your locked guess: <b>'+measure(state.selection)+'</b>'}</p>`;
   const ruler=host?estimateRulerView(state,frame,escape):'';
-  if(frame.kind==='opening')return `<div class="so-close-reveal-head"><div class="eyebrow">GUESSING CLOSED</div><h2>All guesses are locked.</h2><p>${state.estimateReveal.count} guesses submitted. Let's see where they landed.</p></div>${ruler}`;
+  if(frame.kind==='opening')return `<div class="so-close-reveal-head"><div class="eyebrow">GUESSING CLOSED</div><h2>All guesses are locked.</h2><p>${state.estimateReveal.count} guesses submitted. Let's see where they landed.</p>${host?'':ownGuess}</div>${ruler}`;
   if(frame.kind==='guesses'){
     const current=rows.slice(frame.from,frame.shown);
     return `<div class="so-close-reveal-head"><div class="eyebrow">THE GUESSES · ${frame.shown} / ${state.estimateReveal.count}</div><h2>${host?'One guess at a time':'Look at the big screen'}</h2></div>
       ${host?`<div class="so-close-guess-cards">${current.map(row=>`<div class="so-close-guess-card" data-guess-id="${escape(row.id)}"><small>${face(row)}${escape(row.name)}</small><strong>${measure(row.guess)}</strong></div>`).join('')}</div>`:`<p>${state.selection===undefined?'No guess submitted.':'Your locked guess: '+measure(state.selection)}</p>`}
       ${ruler}`;
   }
-  if(frame.kind==='suspense')return `<div class="so-close-reveal-head"><div class="eyebrow">${frame.static?'GUESSES LOCKED':'MOMENT OF TRUTH'}</div><h2>${frame.static?'Waiting for the actual answer':'But what’s the actual answer?'}</h2>${frame.static?'':'<strong class="so-close-mystery" aria-hidden="true">?</strong>'}</div>${ruler}${frame.static&&host?`<p class="so-close-static-guesses">${rows.map(row=>`${escape(row.name)}: ${measure(row.guess)}`).join(' · ')}</p>`:''}`;
+  if(frame.kind==='suspense')return `<div class="so-close-reveal-head"><div class="eyebrow">${frame.static?'GUESSES LOCKED':'MOMENT OF TRUTH'}</div><h2>${frame.static?'Waiting for the actual answer':'But what’s the actual answer?'}</h2>${frame.static?'':'<strong class="so-close-mystery" aria-hidden="true">?</strong>'}${host?'':ownGuess}</div>${ruler}${frame.static&&host?`<p class="so-close-static-guesses">${rows.map(row=>`${escape(row.name)}: ${measure(row.guess)}`).join(' · ')}</p>`:''}`;
   const actualHeading=`<div class="so-close-reveal-head"><div class="eyebrow">THE ACTUAL ANSWER</div><strong class="so-close-actual">${measure(q.correct)}</strong></div>`;
   if(!final)return actualHeading+ruler+'<p>Who came closest?</p>';
   const winners=rows.filter(row=>row.won);

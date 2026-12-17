@@ -54,3 +54,15 @@
 .game.player-only .ct-hand-heading small, .game.player-only .ct-phone-actions span {font-size:11px}
 /* The "JUST DRAWN" tab is a short label: 9px, with a little less letter spacing so it still fits the card. */
 .game.player-only .ct-drawn-tag {font-size:9px;letter-spacing:0;white-space:nowrap}
+
+/* Phone look, second batch (16 December 2026). Colour Circuit on a short narrow phone (320x568) showed its hand
+   as one row and a sliver of the next. The cards are a little shorter there, so two whole rows fit in the hand
+   (eight cards; a bigger hand still scrolls). A long card name ends in an ellipsis on the card; tapping the card
+   shows it in full in the inspector, as before. */
+@media (orientation: portrait) and (max-width: 380px) and (max-height: 700px) {
+  .game.player-only[data-mode="colourcircuit"] .ct-hand {max-height:178px;min-height:0;gap:5px;padding-bottom:6px}
+  .game.player-only[data-mode="colourcircuit"] .ct-hand-card {min-height:80px;max-height:80px;aspect-ratio:auto}
+  .game.player-only[data-mode="colourcircuit"] .ct-hand .ct-card-face {padding:4px}
+  .game.player-only[data-mode="colourcircuit"] .ct-hand .ct-card-mark {font-size:24px;margin:9px 0 2px}
+  .game.player-only[data-mode="colourcircuit"] .ct-hand .ct-card-label {display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+}

@@ -16,9 +16,9 @@ const identities = {
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
   slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
-    'Every phone holds a secret pile of cartoon wrestler cards. 2–8 players; only you see your top card.',
-    'A quick-fire bell question opens each bout. The fastest right answer picks Power, Speed, Agility, Stamina or Crowd; a wrong answer costs your wrestler 10.',
-    'Spend a lightning charge on your Signature move, then the highest stat takes every card in the bout. Most cards after 15 bouts wins.',
+    'In Classic, each phone holds a secret pile of wrestlers. The fastest correct answer to the bell question picks the stat.',
+    'Spend a lightning charge on a Signature move. The highest stat wins the cards. Collect the most in 15 bouts or choose a Title match.',
+    'Try Main Event in Settings (new, not yet group-playtested). Take turns using moves until one wrestler or team remains. Tag Team needs at least four players.',
   ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',
@@ -36,9 +36,9 @@ const identities = {
     'Wrong guesses and pairs lose the run; a Joker also wipes the bank. Your last Bank chance is five points short of the target. Reach the target to win.',
   ]},
   strike: {lines:['PINFALL','PARTY'],strap:'STOP. STOP. STRIKE!',kind:'BOWLING',steps:[
-    'One to eight bowlers take turns in a shuffled order over 3, 5 or 10 frames. The ball starts somewhere different each time, the same spot for everyone.',
-    'On your phone, tap Stop to aim the swinging arrow, then Stop again with the power bar in the perfect zone. Watch the ball roll on the TV.',
-    'Standard ten-pin scoring: a strike scores 10 plus your next two balls, a spare 10 plus your next ball. Highest total wins; equal totals share.',
+    'Tap to stop the arrow, then tap again to set the power. In Classic, bowl 3, 5 or 10 frames. Strikes and spares earn bonus pins.',
+    'For simultaneous throws, try Pin Storm (most pins in three throws) or Last Pin Standing (first ball to hit the single pin).',
+    'In Final Pin, take turns at one big rack. Knock down the last pin to win the rack. All four games support teams. Classic also works with one bowler.',
   ]},
   gridgambit: {lines:['GRID','GAMBIT'],strap:'CHOOSE YOUR SQUARE',kind:'TRIVIA',steps:[
     'Six topics are drawn for the group. On your turn, choose an unused square from level 1 to 6.',

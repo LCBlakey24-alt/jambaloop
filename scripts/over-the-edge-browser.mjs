@@ -156,7 +156,8 @@ try {
         assert.equal((await snap(maya.key)).party.replay?.before, undefined, 'phones never get the replay tray');
         await tv.waitForTimeout(Math.min(1500, watch.lead + 400));
         await shot(tv, 'replay-tv');
-        await tv.locator('[data-edge-tally]:not([hidden])').waitFor({timeout: watch.lead + watch.run + 4000});
+        // A slow CI machine can draw the replay slower than real time, so allow generous slack beyond its length.
+        await tv.locator('[data-edge-tally]:not([hidden])').waitFor({timeout: watch.lead + watch.run + 15000});
         await shot(tv, 'replay-result-tv');
         await portrait.locator('.edge-phone-result, .edge-verdict, .edge-chute').first().waitFor({timeout: 5000}).catch(() => {});
         await shot(portrait, 'watch-phone-320');

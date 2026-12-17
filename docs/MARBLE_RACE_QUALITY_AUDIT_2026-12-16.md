@@ -161,6 +161,10 @@ with a long wait for stragglers.
 - Regroup the field more often (a lock timed to hold the leaders, a narrower pinch). Changes the physics of the heat;
   needs the fairness runs (`scripts/marble-fairness.mjs`) again.
 
+**17 December 2026:** the first proposal is built on the local branch `claude/marble-heat-finish`: the heat ends
+15 s after the winner and the rest are placed by distance. See
+[the heat finish record](MARBLE_HEAT_FINISH_2026-12-17.md). Not pushed, merged or deployed.
+
 ### 12. Technical quality (no fault found)
 
 | View | Draw calls | Triangles |

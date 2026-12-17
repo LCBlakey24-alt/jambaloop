@@ -106,7 +106,7 @@ async function checkPages(page,label,snapshot) {
     rank:starting?'':String(row.finished ? rows.filter(r=>r.finished && r.finish<row.finish).length+1 : index+1),
     owner:snapshot.picks.find(p=>p.id===row.id).player,
     winner:Boolean(row.finished && row.finish === rows[0].finish),
-    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':Math.floor(row.progress*100)+'%',
+    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':(snapshot.phase==='finished'?'DNF · ':'')+Math.min(99,Math.floor(row.progress*100))+'%',
   }));
   assert.deepEqual(observed,expected,label+' every racer, position and result across all pages');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { minimumPlayers, maximumPlayers, modes, roomCapacity } from '../public/game-config.js';
 import { requiredPlayers } from '../public/team-play.js';
 import {
-  gameNightPresets, gameNightView, playlistEditor, playlistGroupSize, presetLineup, queuedGameIssue, queuedSettings,
+  gameNightPresets, gameNightView, playlistEditor, playlistGroupSize, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings,
 } from '../public/game-night.js';
 
 const icons = () => '';
@@ -83,4 +83,24 @@ test('a catalogue mismatch leaves the old queue visible, skippable and safe to e
   assert.match(view, /data-action="night-next" disabled/);
   assert.match(view, /Edit playlist/);
   assert.doesNotMatch(playlistEditor(['classic'], escape, icons, 2), /type="submit" disabled/);
+});
+
+test('Surprise me draws an editable set of distinct, eligible alternatives, even with waiting players', () => {
+  for (let players = 0; players <= roomCapacity; players++) {
+    const eligible = modes.map(([id]) => id).filter(id => id !== 'classic' && !queuedGameIssue(id, players));
+    const draft = surpriseLineup(players,'classic',[],()=>0.5);
+    assert.equal(new Set(draft).size, Math.min(5,eligible.length));
+    assert.equal(draft.length, new Set(draft).size);
+    assert.ok(draft.every(id => eligible.includes(id)));
+    const next = surpriseLineup(players,'classic',draft.map(mode=>({mode})),()=>0.5);
+    assert.equal(next.filter(id => draft.includes(id)).length, Math.max(0,2*draft.length-eligible.length));
+  }
+});
+
+test('Surprise me uses oldest repeats first and leaves completed games and the draft intact', () => {
+  const eligible = modes.map(([id]) => id).filter(id => id !== 'classic' && !queuedGameIssue(id,4));
+  const history = Object.freeze([...eligible, {mode:eligible[0]}]);
+  assert.deepEqual(surpriseLineup(4,'classic',history),eligible.slice(1,6));
+  assert.notDeepEqual(surpriseLineup(4,'classic',[],()=>0), surpriseLineup(4,'classic',[],()=>0.999));
+  assert.match(playlistEditor([],escape,icons,4), /data-night-edit="surprise"/);
 });

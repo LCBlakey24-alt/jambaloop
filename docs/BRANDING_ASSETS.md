@@ -1,5 +1,7 @@
 # Jambaloop branding assets
 
+[Game illustrations, controller examples and export sizes](GAME_ART_DIRECTION.md)
+
 ## Note for AI assistants: the official logos (16 December 2026)
 
 - **Jambaloop's logo has not changed.** Use the files listed below exactly as they are: do not redraw,

@@ -191,6 +191,16 @@ async function expandedNightChecks(errors){
     // Two entries for the same mode must keep separate settings and quiz sources.
     await tv.setViewportSize({width:1280,height:720});
     await tv.locator('.night-panel [data-action="night"]').click();
+    const surprise = tv.locator('[data-night-edit="surprise"]');
+    await surprise.click();
+    assert.equal(await tv.locator('.playlist-editor > li').count(),5);
+    assert.equal(await surprise.evaluate(el => el === document.activeElement),true);
+    assert.equal(await tv.locator('.playlist-unfit').count(),0);
+    assert.match(await tv.locator('[data-night-status]').textContent(),/New draft/);
+    assert.deepEqual((await state()).night.queue,afterRefresh.night.queue);
+    await tv.keyboard.press('Escape');
+    await tv.locator('.night-panel [data-action="night"]').click();
+    assert.equal(await tv.locator('.playlist-editor > li').count(),0);
     await tv.locator('[data-night-edit="current"]').click();
     await tv.locator('#night-form [name="queuedMode"]').selectOption('classic');
     await tv.locator('[data-night-edit="add"]').click();

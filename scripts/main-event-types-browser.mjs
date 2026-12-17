@@ -90,16 +90,43 @@ async function watchPhone(page) {
   });
 }
 /** How often a phone's screen was rebuilt in the last ten seconds (for a failing tap's report). */
-const rebuildReport = page => page.evaluate(() => {
+const rebuildReport = page => !page ? Promise.resolve('no page') : page.evaluate(() => {
   const now = performance.now();
   const recent = (window.__meWatch?.rebuilds ?? []).filter(at => now - at < 10000);
   return `${recent.length} screen rebuilds in the last 10 s; latest revision ${window.__meWatch?.revision}`;
 }).catch(() => 'no report');
-/** Tap, and say how busy the phone's screen was if the tap cannot land. */
-const tap = (page, selector) => page.click(selector).catch(async error => {
-  error.message += ' · ' + await rebuildReport(page);
-  throw error;
-});
+/**
+ * A phone's tap (or wait) for one step of the match. The step has its own clock (seven seconds for a round here), and
+ * on a slow CI runner it can run out between reading the step and the tap landing: the server plays the autopilot
+ * move, the next step's screen replaces the buttons, and the old tap would wait for a button that is never coming
+ * back. So each try is short; between tries the server is asked whether the step is still this phone's. If it has
+ * moved on, the tap is given up (counted in `missed`, and the match carries on, like a player who was too slow); if
+ * the step is still open after 30 seconds, it fails with how often the phone's screen was rebuilt meanwhile.
+ */
+const missed = {count:0, notes:[]};
+async function forStep(room, seat, turnId, label, attempt) {
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try { await attempt(2500); return true; } catch (error) {
+      if (error?.name !== 'TimeoutError') throw error;
+      const now = await api(room.path, seat.key);
+      const me = now.mainEvent?.me;
+      if (now.mainEvent?.turnId !== turnId || !(me?.canPick || me?.canAct || me?.canCall)) {
+        missed.count++;
+        if (missed.notes.length < 6) missed.notes.push(`${label} (${await rebuildReport(error.page ?? null)})`);
+        return false;
+      }
+      if (Date.now() > deadline) {
+        const page = error.page;
+        error.message += ' · the step is still open · ' + await rebuildReport(page);
+        error.stack = error.message;
+        throw error;
+      }
+    }
+  }
+}
+const tryTap = (page, selector) => timeout => page.click(selector, {timeout}).catch(error => { error.page = page; throw error; });
+const tryWait = (page, selector) => timeout => page.waitForSelector(selector, {timeout}).catch(error => { error.page = page; throw error; });
 
 async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, fire = false, on = browser} = {}) {
   const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
@@ -229,14 +256,18 @@ async function apiStep(room, seat) {
   return false;
 }
 
-/** A seat with a page taps its own buttons: a pick, a ringside call, or a target then a move. */
+/**
+ * A seat with a page taps its own buttons: a pick, a ringside call, or a target then a move. Returns what was tapped,
+ * or null when there was nothing to tap or the step's clock ran out first (see forStep).
+ */
 async function tapStep(room, seat, page) {
   const s = await api(room.path, seat.key);
   const me = s.mainEvent?.me;
   if (!me || !(me.canPick || me.canAct || me.canCall)) return null;
-  await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
+  const step = (label, attempt) => forStep(room, seat, s.mainEvent.turnId, label, attempt);
+  if (!await step('buttons', tryWait(page, '[data-action^="me-"]:not([disabled])'))) return null;
   let label;
-  if (me.canPick) { await tap(page, '[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
+  if (me.canPick) { if (!await step('pick', tryTap(page, '[data-action="me-pick"]:not([disabled])'))) return null; label = 'pick'; }
   else if (me.canCall) {
     // The first ringside call on a phone is photographed before the tap.
     if (!shots.call) {
@@ -244,13 +275,13 @@ async function tapStep(room, seat, page) {
       await shot(page, `types-phone-${page.viewportSize().width === 320 ? '320' : 'landscape'}-ringside-call`);
       shots.call = true;
     }
-    await tap(page, '[data-action="me-call"]:not([disabled])');
+    if (!await step('call', tryTap(page, '[data-action="me-call"]:not([disabled])'))) return null;
     label = 'call';
   }
   else {
-    if (!(await page.$('.me-move:not([disabled])'))) await tap(page, '.me-target:not([disabled])');
-    await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
-    await tap(page, '.me-move:not([disabled])');
+    if (!(await page.$('.me-move:not([disabled])')) && !await step('target', tryTap(page, '.me-target:not([disabled])'))) return null;
+    if (!await step('moves', tryWait(page, '.me-move:not([disabled])'))) return null;
+    if (!await step('move', tryTap(page, '.me-move:not([disabled])'))) return null;
     label = s.mainEvent.phase === 'round' ? 'lock-in' : 'attack';
   }
   await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision, 'the tap reaches the server', 15000);
@@ -447,6 +478,7 @@ try {
     const done = await api(gauntlet.path, gauntlet.host);
     assert.equal(done.mainEvent.gauntlet.entered, 4, 'all four entered');
     assert.ok(entranceSeen, 'the TV showed a later entrance');
+    assert.ok(taps['lock-in'] >= 2, 'the phones locked in moves');
     for (const [index, page] of phones.entries()) {
       await page.waitForSelector('.me-finish', {timeout:20000});
       await noSideways(page, 'Gauntlet phone ' + index + ' finish');
@@ -493,6 +525,8 @@ try {
 
   assert.deepEqual(failedAssets, [], 'every asset loaded');
   assert.deepEqual(errors, [], 'no browser errors');
+  // Taps the step's clock beat (a slow runner): reported, so a run that misses many stands out.
+  console.log(`  Phone taps given up because the step's clock ran out first: ${missed.count}${missed.notes.length ? ' · ' + missed.notes.join('; ') : ''}`);
   console.log('Main Event match types browser check passed.');
 } finally {
   await browser.close().catch(() => {});

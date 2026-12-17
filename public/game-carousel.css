@@ -747,3 +747,33 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
   .mobile-deck .picker-phone .picker-controls .picker-settings { min-height:44px; }
   .mobile-deck .picker-phone .picker-night { min-height:44px; }
 }
+
+/* Illustrated guide steps. Keep the lower caption band clear and leave
+   the arrow and meter at a meaningful position with motion switched off. */
+.guide-print {
+  display:flex; align-items:center; gap:5vw; max-width:90vw;
+  color:var(--id-ink); text-align:center;
+}
+.guide-print-art {
+  width:min(34vw,45dvh); aspect-ratio:1; flex:none;
+  background:var(--id-cover) center / cover; border-radius:9%;
+  border:3px solid var(--id-accent); box-shadow:0 12px 0 var(--id-bg2),0 24px 48px #0006;
+  transform:rotate(-5deg);
+}
+.guide-print > div { display:grid; justify-items:center; gap:3dvh; }
+.guide-print strong {
+  font:var(--id-weight) min(6vw,10dvh)/1.06 var(--id-display);
+  text-transform:var(--id-case); color:var(--id-accent);
+}
+.guide-print b { font:700 min(3.1vw,5dvh)/1.35 var(--head); }
+.guide-aim-arrow {
+  font:900 min(13vw,20dvh)/1 'House Sans',sans-serif;
+  transform-origin:50% 90%; color:var(--id-accent2);
+}
+.guide-print .strike-power { --sn-gold:#ffd23f; width:100%; height:5dvh; }
+@media (prefers-reduced-motion:no-preference) {
+  .guide-aim-arrow { animation:guide-aim 1.7s ease-in-out 2; }
+  .guide-print .strike-power .marker { animation:guide-power 1.5s linear 2; }
+}
+@keyframes guide-aim { 25% { transform:rotate(36deg); } 75% { transform:rotate(-36deg); } }
+@keyframes guide-power { 14% { left:94%; } 64% { left:2%; } }

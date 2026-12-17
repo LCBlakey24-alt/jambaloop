@@ -63,7 +63,7 @@ test('More or Less keeps an unlocked answer focused when another phone votes', a
   await page.waitForFunction(button=>!button.isConnected,old);
   assert.equal(await pick.evaluate(button=>button===document.activeElement),true);
   await page.keyboard.press('Enter');
-  await page.getByText('Answer locked. Watch the TV.',{exact:true}).waitFor();
+  await page.getByText('Answer locked · B',{exact:true}).waitFor();
   await party(players[2],{action:'vote',option:1});
   await page.locator('.game[data-phase="moreless-reveal"]').waitFor();
   assert.notEqual(await page.evaluate(()=>document.activeElement?.dataset.action),'moreless-vote',

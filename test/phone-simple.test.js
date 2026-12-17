@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { gameNightView } from '../public/game-night.js';
 import { lobbyView } from '../public/game-views.js';
 import { modes } from '../public/game-config.js';
 
@@ -59,7 +60,7 @@ test('the phone lobby is one simple screen: ready, how to play, and the captain\
 test('the phone lobby and end screen leave out what belongs on the TV', () => {
   assert.match(app, /if \(host && !partyModes\.includes\(s\.mode\)\) body \+= `<section class="game-panel lobby-guide">/, 'answer guide on the TV only');
   assert.match(app, /\['lobby', 'waiting'\]\.includes\(s\.phase\) && !s\.picker && host\) body \+= gameNightView/, 'Game Night planning on the TV only');
-  assert.match(app, /const nextUp = gameNightView\(s, \{ canControl, escape, icons \}\);/, 'every finished phone can reach the recap, including an empty playlist');
+  assert.match(app, /const nextUp = gameNightView\(s, \{ canControl, escape, icons, host \}\);/, 'the finished view passes the actual screen role to Game Night');
   assert.match(app, /\(host \? awardView\(s\.awards, escape, icons\) : ''\)/, 'awards on the TV only');
   const css = read('public/phone-simple.css');
   assert.match(css, /\[data-phase="finished"\] \.personal-scorecard \{ display: none; \}/);
@@ -84,4 +85,18 @@ test('the captain\'s Settings on a phone are this game\'s settings only', () => 
   assert.match(css, /\.room-settings:not\(\.show-more\) \.advanced-setting \{ display: none; \}/);
   assert.match(css, /\.more-settings-toggle \{ display: none; \}/, 'the toggle is phone-only');
   assert.match(read('public/index.html'), /href="\/phone-simple\.css"/);
+});
+
+test('every finished phone can reach the recap, including an empty playlist', () => {
+  for (const canControl of [false, true]) {
+    for (const queue of [[], ['bank']]) {
+      const html = gameNightView({phase:'finished', playerCount:4, night:{
+        queue, played:1, completed:2, standings:[{name:'Ada',rank:1,stars:6,wins:2}],
+      }}, {...helpers, canControl});
+      assert.match(html, /<button[^>]+data-action="night-recap"[^>]*>[^<]*View recap/);
+      assert.doesNotMatch(html, /data-night-champions|night-cover|night-cup/);
+      assert.equal(html.includes('data-action="night-next"'), canControl && queue.length > 0);
+      assert.equal(html.includes('data-action="night"'), canControl);
+    }
+  }
 });

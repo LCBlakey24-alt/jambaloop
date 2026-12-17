@@ -243,7 +243,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
       ${nextButton(offer, canControl) || (done ? '<p class="offer-wait-note">Waiting for the next contestant.</p>' : turn.stage === 'reveal' ? '<p class="offer-wait-note">Watch the TV.</p>' : '')}
     </div>`;
   }
-  return `<section class="game-panel offer-stage ${host ? 'offer-tv' : 'offer-phone'}" data-offer-stage-name="${escape(turn?.stage ?? offer.phase)}" data-offer-game="${state.game}" data-offer-game-id="${escape(offer.gameId)}" data-offer-turn-id="${escape(offer.turnId ?? '')}" data-offer-revision="${offer.revision}" data-offer-round="${turn?.ask?.round ?? turn?.round ?? 0}" data-offer-offer-number="${turn?.offers.length ?? 0}"${turn?.reveal ? ` data-offer-reveal="${turn.reveal.stage}"` : ''}>
+  return `<section class="game-panel offer-stage ${host ? 'offer-tv' : 'offer-phone'}" ${!host && own && offer.availableActions?.some(action => action === 'pick' || action === 'open') ? 'data-locker-picker' : ''} data-offer-stage-name="${escape(turn?.stage ?? offer.phase)}" data-offer-game="${state.game}" data-offer-game-id="${escape(offer.gameId)}" data-offer-turn-id="${escape(offer.turnId ?? '')}" data-offer-revision="${offer.revision}" data-offer-round="${turn?.ask?.round ?? turn?.round ?? 0}" data-offer-offer-number="${turn?.offers.length ?? 0}"${turn?.reveal ? ` data-offer-reveal="${turn.reveal.stage}"` : ''}>
     <header class="offer-head"><span class="offer-wordmark">THE NIGHT BROKER</span><span>${sizeLabel}</span><span class="offer-fictional">Fictional points only</span></header>
     <div class="offer-body">${content}</div>
   </section>`;

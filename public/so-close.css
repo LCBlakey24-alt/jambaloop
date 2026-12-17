@@ -212,6 +212,7 @@
 .live-guess { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: .6rem; padding: clamp(6px, 1.2vh, 14px) clamp(8px, 1vw, 16px); border-radius: 12px;
   background: #0b1518cc; border: 2px solid color-mix(in srgb, var(--id-accent, #ffbf68) 35%, transparent); color: #fff; min-width: 0; }
 .live-guess .player-avatar { grid-row: 1 / span 2; width: clamp(34px, 6vh, 56px); height: clamp(34px, 6vh, 56px); }
+/* Phone look, second batch (16 December 2026): at 1920x1080 the names were 22px, under the TV harness floor of 24px. */
 .live-guess span { font-size: clamp(16px, 2.3vh, 26px); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
 .live-guess b { font: 800 clamp(22px, 4.4vh, 46px)/1.05 var(--head, 'House Sans'), sans-serif; font-variant-numeric: tabular-nums; color: var(--id-accent, #ffbf68); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .live-guess[data-locked] { border-color: #46d98c; background: #0f2a1dcc; }

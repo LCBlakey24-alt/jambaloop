@@ -770,7 +770,8 @@ function openDialog(mode, value, gameMode, quizId) {
     </div><small data-slam-for="classic">2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
-    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
+      <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
+    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck. Fights are pictures only: they never hold up a turn.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
     <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
@@ -1430,7 +1431,7 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
-      ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value} : {}),
+      ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value, relicFights:form.elements.relicFights?.value !== 'off'} : {}),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });

@@ -103,13 +103,50 @@ function seat(table, player, escape) {
   </article>`;
 }
 
+/** The card shown in the TV's caption: the last card played, the storm if it was the latest event, or the deck back. */
+function captionCard(table, escape) {
+  const event = table.latestEvent;
+  if (event?.type === 'storm') return `<span class="rr-card rr-card-big rr-card-storm"><span class="rr-card-name">The storm</span><span class="rr-card-icons"><span class="rr-icon rr-icon-hit" role="img" aria-label="Hits everyone for ${event.damage}"><i aria-hidden="true">⚡</i><b>${event.damage}</b></span></span><span class="rr-card-text">Shield cannot stop it.</span></span>`;
+  const played = lastPlayed(table);
+  return played ? cardFace(played.card, escape, true) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">';
+}
+const tableRule = table => table.openingProtection ? `First lap: no one can lose more than ${table.openingDamageLimit} health on one rival’s turn${table.openingFloor ? ` or drop below ${table.openingFloor}` : ''}.`
+  : table.reach ? `Big table: you can hit the ${table.reach} nearest rivals on each side.` : 'Shield ◇ soaks up hits. The storm ignores it.';
+
+/**
+ * The fights layout (16 December 2026): the arena takes the centre of the TV, with each seat's plate above its
+ * standing figure; the caption below holds the played card, the engine's message and whose turn it is.
+ * public/relic-fights.js moves its live arena into the slot. Until it arrives, or if it cannot, the plain plates in
+ * the slot show the same numbers.
+ */
+function tvFightArena(table, escape) {
+  const active = table.players.find(player => player.id === table.currentPlayerId);
+  const earlier = (table.log ?? []).filter(event => event.id !== table.latestEvent?.id && ['played', 'storm', 'passed', 'ended'].includes(event.type)).slice(-1);
+  const teams = table.battle === 'teams';
+  const plate = player => {
+    const isActive = player.id === table.currentPlayerId && table.phase === 'playing';
+    return `<li class="rr-fight-static-plate${isActive ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}${teams ? ' rr-side-' + player.side : ''}" data-seat-id="${escape(player.id)}" style="--rr-colour:${colourOf(player.hero)}">
+      <b>${escape(player.name)}</b><span>${escape(player.hero?.name ?? '')}</span><span class="rr-fight-static-stats"><span class="rr-health">♥ <b>${player.health}</b></span> <span class="rr-shield">◇ <b>${player.shield}</b></span> <span>▤ ${player.handCount}</span>${player.guard ? ' <span class="rr-guard">GUARD</span>' : ''}</span>
+      <small>${player.eliminated ? 'Knocked out' : isActive ? 'Playing now' : teams ? sideName(player.side) : escape(player.hero?.title ?? '')}</small></li>`;
+  };
+  return `<div class="rr-fight-tv" data-seat-count="${table.players.length}">
+    <div class="rr-fight-slot" data-rr-fight-slot data-tv-legibility="off"><ol class="rr-fight-static" aria-label="The seats">${table.players.map(plate).join('')}</ol></div>
+    <footer class="rr-fight-caption">
+      <div class="rr-fight-card">${captionCard(table, escape)}</div>
+      <div class="rr-fight-words"><p class="rr-story-now rr-fight-story" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(tableRule(table))}</p></div>
+      <div class="rr-fight-turn"><span class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
+        <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
+        <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
+    </footer>
+  </div>`;
+}
+
 function tvArena(table, escape) {
   const count = table.players.length, top = Math.ceil(count / 2);
   const active = table.players.find(player => player.id === table.currentPlayerId);
   const played = lastPlayed(table);
   const earlier = (table.log ?? []).filter(event => event.id !== table.latestEvent?.id && ['played', 'storm', 'passed', 'ended'].includes(event.type)).slice(-2);
-  const rule = table.openingProtection ? `First lap: no one can lose more than ${table.openingDamageLimit} health on one rival’s turn${table.openingFloor ? ` or drop below ${table.openingFloor}` : ''}.`
-    : table.reach ? `Big table: you can hit the ${table.reach} nearest rivals on each side.` : 'Shield ◇ soaks up hits. The storm ignores it.';
+  const rule = tableRule(table);
   return `<div class="rr-arena" data-seat-count="${count}" style="--rr-cols:${Math.max(top, count - top)}">
     <div class="rr-row">${table.players.slice(0, top).map(player => seat(table, player, escape)).join('')}</div>
     <div class="rr-centre">
@@ -248,6 +285,9 @@ function phoneView(state, {escape, pending, selection}) {
     <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p>${me?.heroId ? guideButton(me.heroId, escape) : ''}</div>`;
 }
 
+/** The host's "Fight animations on the TV" setting: on unless the room says off. */
+export const fightsOn = state => state.relicFights !== false;
+
 export function relicRiotView(state, options = {}) {
   const table = state.cardTable;
   const {host, escape, pending = false} = options;
@@ -255,18 +295,41 @@ export function relicRiotView(state, options = {}) {
   const reconnect = host && table.phase === 'playing' && table.activeConnected === false ? `<div class="ct-reconnect" role="status"><p>${escape(table.passWarning ?? 'The active phone is reconnecting. The turn stays here.')}</p>${table.canPass ? `<button type="button" data-action="table-pass"${pending ? ' disabled' : ''}>Pass disconnected turn</button>` : ''}</div>` : '';
   return `<section class="game-panel ct-stage rr-stage ${host ? 'ct-tv rr-tv' : 'ct-phone'} ct-relic" data-card-game="${state.game}" data-card-game-id="${escape(table.gameId)}" data-card-turn-id="${escape(table.turnId)}" data-card-revision="${table.revision}" data-card-phase="${escape(table.phase)}" data-seat-count="${table.players.length}" aria-label="Relic Riot card battle">
     ${host ? `<header class="ct-stage-heading"><span class="ct-wordmark">Relic Riot<i aria-hidden="true">✧</i></span><span>${finished ? 'FINAL RESULT' : picking ? 'PICK YOUR CHARACTER' : `LAP ${table.round}`}</span></header>` : ''}
-    ${finished ? finaleView(state, options) : picking ? pickView(state, options) : host ? tvArena(table, escape) + reconnect : phoneView(state, options)}
+    ${finished ? finaleView(state, options) : picking ? pickView(state, options) : host ? (fightsOn(state) ? tvFightArena(table, escape) : tvArena(table, escape)) + reconnect : phoneView(state, options)}
   </section>`;
 }
 
 /** Movement follows accepted server revisions only: transform and opacity, and none at all with reduced motion. */
 export function animateRelicChange(stage, previous, next, reducedMotion) {
   const moved = lastPlayed(previous)?.id !== lastPlayed(next)?.id;
-  if (reducedMotion) return moved;
+  // With fights on, the arena acts the play out (public/relic-fights.js); the classic cues would double it.
+  if (reducedMotion || stage.querySelector('[data-rr-fight-slot]')) return moved;
   // Short, silent spells from the acting seat to the seats it struck (public/relic-action-motion.js, PR #209).
   animateRelicActions(stage, previous, next);
   if (moved) stage.querySelector('.rr-last-card')?.animate?.([{transform:'translateY(-14px) rotate(-5deg)', opacity:.35}, {transform:'none', opacity:1}], {duration:320, easing:'ease-out'});
   for (const badge of stage.querySelectorAll('.rr-deltas')) badge.animate?.([{transform:'translateY(8px) scale(.8)', opacity:0}, {transform:'none', opacity:1}], {duration:380, easing:'ease-out'});
   if (previous.currentPlayerId !== next.currentPlayerId) stage.querySelector('.rr-seat.is-active')?.animate?.([{transform:'scale(.96)'}, {transform:'scale(1)'}], {duration:260, easing:'ease-out'});
   return moved;
+}
+
+// The fights module and three.js are fetched only by a TV that draws the fights layout (never by a phone).
+let fights = null, fightsLoading = null, pending = null;
+/**
+ * Called after every render of a Relic Riot screen, whatever changed (public/card-table-view.js). Hands the table to
+ * the fights module when the screen has a fight slot; tears the arena down when it does not.
+ */
+export function presentRelicStage(stage, next, reducedMotion) {
+  const slot = stage?.querySelector?.('[data-rr-fight-slot]');
+  if (!slot || !next) { pending = null; fights?.disposeRelicFights(); return; }
+  if (fights) return void fights.presentRelicFights(stage, next, {reducedMotion});
+  pending = {next, reducedMotion};
+  fightsLoading ??= import('./relic-fights.js').then(module => {
+    fights = module;
+    const live = document.querySelector('.rr-tv [data-rr-fight-slot]')?.closest('.rr-stage');
+    if (live && pending) fights.presentRelicFights(live, pending.next, {reducedMotion:pending.reducedMotion});
+  }).catch(error => {
+    // The plain plates already in the slot keep showing the table.
+    fightsLoading = null;
+    console.warn('Relic Riot fights could not load; the plain plates stay.', error);
+  });
 }

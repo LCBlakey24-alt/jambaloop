@@ -59,6 +59,7 @@ on:
       - 'public/relic-*.js'
       - 'public/relic-riot.css'
       - 'scripts/relic-guide-browser.mjs'
+      - 'scripts/relic-riot-fights-browser.mjs'
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
@@ -340,7 +341,8 @@ jobs:
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
-            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+            # Relic Riot's TV fights (2–7 minutes) sit here because Racing has the most time to spare.
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout relic-riot-fights
           # Turnbuckle Tussle's Main Event format (about 5–6 minutes: two whole matches and an eight-seat Fire TV
           # measurement). Its own group, because Racing and New games are already near the time limit.
           - group: Main Event

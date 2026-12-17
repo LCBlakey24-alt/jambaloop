@@ -1,0 +1,56 @@
+{
+  "measured": "2026-12-17",
+  "note": "Headless Chromium (Playwright, software rendering, no GPU), CDP Emulation.setCPUThrottlingRate. Draw includes rasterising (flush=1). A rough proxy only: not a Fire TV Stick. 12 s of the full-match loop per row.",
+  "results": [
+    {
+      "label": "1280×720, baked parts, no throttle",
+      "frames": 600,
+      "drawAvgMs": 6.06,
+      "drawP95Ms": 8.1,
+      "drawMaxMs": 11.3,
+      "fps": 60,
+      "frameGapP95Ms": 16.7,
+      "canvas": "1280×720"
+    },
+    {
+      "label": "1280×720, baked parts, CPU 4x slower",
+      "frames": 386,
+      "drawAvgMs": 27.57,
+      "drawP95Ms": 36,
+      "drawMaxMs": 58.4,
+      "fps": 32.1,
+      "frameGapP95Ms": 50,
+      "canvas": "1280×720"
+    },
+    {
+      "label": "1280×720, live paths (no baking), CPU 4x slower",
+      "frames": 317,
+      "drawAvgMs": 34.19,
+      "drawP95Ms": 51.6,
+      "drawMaxMs": 65,
+      "fps": 26.3,
+      "frameGapP95Ms": 50.1,
+      "canvas": "1280×720"
+    },
+    {
+      "label": "1280×720, pixel filter, CPU 4x slower",
+      "frames": 600,
+      "drawAvgMs": 11.8,
+      "drawP95Ms": 18.6,
+      "drawMaxMs": 24.6,
+      "fps": 56.8,
+      "frameGapP95Ms": 33.3,
+      "canvas": "1280×720"
+    },
+    {
+      "label": "1920×1080, baked parts, CPU 4x slower",
+      "frames": 192,
+      "drawAvgMs": 55.27,
+      "drawP95Ms": 72.3,
+      "drawMaxMs": 98.4,
+      "fps": 16,
+      "frameGapP95Ms": 83.4,
+      "canvas": "1920×1080"
+    }
+  ]
+}

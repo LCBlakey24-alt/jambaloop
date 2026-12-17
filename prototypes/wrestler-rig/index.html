@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrestler rig prototype</title>
+<style>
+  :root { color-scheme: dark; --bg: #0d0624; --panel: #1a1033; --ink: #f4efff; --accent: #ffd23f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 12px 16px 24px; }
+  h1 { font: 400 20px "Arial Black", Impact, sans-serif; margin: 0 0 4px; letter-spacing: .02em; }
+  p.note { margin: 0 0 10px; color: #cfc4ea; font-size: 13px; }
+  canvas#ring { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
+  #moves, #opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  button { font: 600 14px system-ui, sans-serif; color: var(--ink); background: var(--panel); border: 2px solid #4a3a7a; border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #22172e; border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #4cc9f0; outline-offset: 2px; }
+  label { display: inline-flex; gap: 6px; align-items: center; background: var(--panel); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  select { font: inherit; background: #0d0624; color: var(--ink); border: 1px solid #4a3a7a; border-radius: 6px; padding: 2px 4px; }
+  #hud { font: 12px ui-monospace, monospace; color: #a99fd0; margin-top: 8px; min-height: 1.4em; }
+  body.clean main { padding: 0; max-width: none; }
+  body.clean h1, body.clean p.note, body.clean #moves, body.clean #opts, body.clean #hud { display: none; }
+  body.clean canvas#ring { border-radius: 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wrestler rig · prototype</h1>
+  <p class="note">Not part of the game. Two Turnbuckle Tussle wrestlers built from code-drawn parts, jointed at the shoulders, elbows, hips and knees. Note: docs/WRESTLER_RIG_PROTOTYPE_2026-12-17.md</p>
+  <canvas id="ring" width="960" height="540" role="img" aria-label="Glitter Goliath and Neon Nightjar wrestling in the ring"></canvas>
+  <div id="moves" aria-label="Moves"></div>
+  <div id="opts">
+    <label>Attacker <select id="attacker"><option value="goliath">Glitter Goliath</option><option value="nightjar">Neon Nightjar</option></select></label>
+    <label><input type="checkbox" id="pixel"> Pixel filter</label>
+    <label><input type="checkbox" id="bones"> Show skeleton</label>
+    <label><input type="checkbox" id="slow"> Slow motion</label>
+    <label><input type="checkbox" id="reduced"> Reduced motion (key poses)</label>
+  </div>
+  <div id="hud" aria-live="off"></div>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

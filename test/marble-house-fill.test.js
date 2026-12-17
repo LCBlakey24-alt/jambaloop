@@ -5,7 +5,7 @@
 // docs/MARBLE_HEAT_FINISH_2026-12-17.md.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createHeat, houseFill, houseMarbles, marbles, resolveCourse, seededRandom, standings} from '../public/marble-preview/heat.js';
+import {createHeat, heatClock, houseFill, houseMarbles, marbles, resolveCourse, seededRandom, standings} from '../public/marble-preview/heat.js';
 import {marbleAction, marbleSnapshot, newMarbleRoom, playerWinners} from '../marble-room.js';
 
 const everyoneHere = {get:() => ({destroyed:false, writableEnded:false})};
@@ -104,6 +104,26 @@ test('the headline is the best-placed player, even when a house marble crosses f
     assert.deepEqual(end.winners, [end.racers[0].id], 'the marble that crossed first is still recorded');
     const best = end.racers.find(r => !r.house);
     assert.equal(end.playerWinners[0], best.id);
+  }
+  assert.ok(houseFirst > 0, 'a house marble crossed first in at least one seeded heat');
+});
+
+test('in a filled heat the countdown starts when the first player crosses, not a house marble', () => {
+  let houseFirst = 0;
+  for (let seed = 1; seed <= 60 && houseFirst < 4; seed++) {
+    const random = seededRandom(seed * 7919);
+    const ids = [7, 2];
+    const house = houseMarbles(ids, random);
+    const racers = createHeat(random, [...ids, ...house], 'switchback', {house});
+    standings(racers, 400000);
+    const finished = racers.filter(r => r.body.finish != null);
+    const first = Math.min(...finished.map(r => r.body.finish));
+    const players = racers.filter(r => !r.house);
+    assert.ok(players.some(r => r.body.finish != null), `seed ${seed}: a player crossed the line before the heat ended`);
+    const firstPlayer = Math.min(...players.filter(r => r.body.finish != null).map(r => r.body.finish));
+    const {cutoffMs} = heatClock(racers);
+    assert.ok(cutoffMs >= firstPlayer + 15000 && cutoffMs < firstPlayer + 15000 + 17, `seed ${seed}: the cut-off is 15 s after the first player`);
+    if (first < firstPlayer) houseFirst++;
   }
   assert.ok(houseFirst > 0, 'a house marble crossed first in at least one seeded heat');
 });

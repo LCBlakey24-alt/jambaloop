@@ -138,8 +138,11 @@ const progressOf = (body, courseLength) => body.finish!=null ? 1 : clamp(body.s/
 // (or for a heat with no cut-off).
 function cutoffTick(world) {
   if (world.cutoffAfterMs==null) return null;
+  // In a filled grid the countdown starts when the first *player* crosses, so a house marble never cuts a
+  // player's race short (17 December 2026). Without house marbles this is every marble, as before.
+  const players = world.racers?.some(racer=>racer.house) ? world.racers.filter(racer=>!racer.house).map(racer=>racer.body) : world.bodies;
   let first = Infinity;
-  for (const body of world.bodies) if (body.finish!=null && body.finish<first) first = body.finish;
+  for (const body of players) if (body.finish!=null && body.finish<first) first = body.finish;
   return Number.isFinite(first) ? Math.ceil((first+world.cutoffAfterMs)/stepMs-1e-9) : null;
 }
 

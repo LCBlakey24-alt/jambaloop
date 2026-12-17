@@ -22,8 +22,8 @@ export function newMarbleRoom(heat = 1, courseChoice = 'random', fill = true) {
 
 /**
  * The best-placed player marbles (never a house marble): tied finishers share it. While the heat runs only a
- * player who has crossed the line counts; once it is over, the best-placed player wins even if still rolling at
- * the cut-off (a house marble crossed first).
+ * player who has crossed the line counts; once it is over, the best-placed player wins. (The cut-off counts from
+ * the first player across, so in a filled heat at least one player has always finished.)
  */
 export function playerWinners(rows, over = false) {
   const players = rows.filter(row => !row.house);

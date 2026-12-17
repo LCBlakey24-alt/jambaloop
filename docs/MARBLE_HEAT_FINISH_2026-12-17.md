@@ -182,9 +182,10 @@ records: try it as a separate change that can be dropped.
 - **A player's place is always counted among the players.** The order column numbers the players 1, 2, 3 among
   themselves; a phone reads "You finished 1st of 2 players · 63.49 s." or "Did not finish · 2nd of 2 players, 98%
   of the course."
-- **If a house marble crosses first, the TV says so:** the caption reads "House marble Cherry crossed first", the
-  status line "House marble Cherry crossed first. Race ends in 10.", and at the end "House marble Cherry crossed
-  first. Priya wins!" The heading is always the best-placed player ("Priya wins!"). The server sends this as
+- **If a house marble crosses first, the TV says so:** the caption reads "House marble Cherry crossed first", and
+  at the end "House marble Cherry crossed first. Priya wins!" **In a filled grid the 15-second countdown starts when
+  the first player crosses, not a house marble** (changed at review, 17 December 2026), so a house marble never
+  cuts a player's race short. The heading is always the best-placed player ("Priya wins!"). The server sends this as
   `playerWinners`; while the heat runs it lists only a player who has crossed the line, and once it is over the
   best-placed player even if that player was still rolling at the cut-off.
 - **Lobby switch:** "Fill the grid", a fifth button in the course row for the TV host or captain (beside the
@@ -250,9 +251,10 @@ heat ends (same one-off run): in two-player heats 2% → 10% of players on Switc
 On the numbers it makes small heats better: a real pack, twice the overtaking, shorter races, and no slot
 advantage. The honest wording holds up in the pictures. Two things a group should judge:
 
-- In two-player Cascade heats a third of players do not finish, because a house marble starts the countdown. If
-  that feels wrong, the cut-off could count from the first **player** across the line in a filled heat; that is
-  a one-line change in `heat.js`, but it makes heats longer again, so I have not made it.
+- In two-player Cascade heats a third of players did not finish, because a house marble started the countdown.
+  **Changed at review:** in a filled heat the cut-off now counts from the first **player** across the line
+  (`cutoffTick` in `heat.js`). Heats in small groups run a little longer, and the winner-by-slot fairness is
+  unchanged because the physics are untouched; only the moment the heat ends moved.
 - Being beaten by "House · Cherry" may feel odd to some groups. The switch is there for that, and the headline is
   always a player.
 

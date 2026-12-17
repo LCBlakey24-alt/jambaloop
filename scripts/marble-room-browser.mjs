@@ -301,6 +301,13 @@ try {
   const rows = await tv.locator('#rankings li').allTextContents();
   for (const {name} of entrants) assert.ok(rows.some(row => row.includes(name)), `${name} missed from final results`);
   assert.equal(rows.length, entrants.length, 'One result per real entrant');
+  // The heat ends at the cut-off after the winner (17 December 2026): finishers show a time, anyone still
+  // rolling shows how far they got, and every finisher is listed above them.
+  const kinds = rows.map(row => / s$/.test(row) ? 'time' : /DNF · \d+%$/.test(row) ? 'dnf' : 'other');
+  assert.ok(!kinds.includes('other'), 'Every result is a time or a distance: ' + JSON.stringify(rows));
+  assert.ok(kinds[0] === 'time' && kinds.lastIndexOf('time') < (kinds.indexOf('dnf') + 1 || Infinity), 'Finishers above marbles that did not finish');
+  const ended = await tv.locator('#status').innerText();
+  assert.match(ended, kinds.includes('dnf') ? /crossed the line before the end/ : /have finished/);
   await reachable(tv, '#rematch');
   await snap(tv, 'final');
   await snap(phones[0], 'phone-final');

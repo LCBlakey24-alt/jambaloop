@@ -92,7 +92,7 @@ const marble = {
   href: '/marble-preview/room.html', lines: ['MARBLE', 'RACE'], kind: 'RACING',
   steps: ['Host on the TV and pick a course, or Random. Two to twelve players join on phones and choose a marble.',
     'Pick a marble, then watch gravity do the rest. Nobody steers: pegs, bumpers, funnels and the pack decide it.',
-    'First across the line wins. Everyone gets to finish.'],
+    'First across the line wins. The race ends 15 seconds later; the rest are placed by distance.'],
   theme: {title:'Switchback Circuit', display:'Marble Display', weight:800, scheme:'dark'},
 };
 const marbleVariables = "--id-display:'Marble Display';--id-weight:800;--id-case:uppercase;--id-question:'House Sans';--id-bg1:#215a59;--id-bg2:#082f35;--id-surface:#113e43;--id-surface2:#215a59;--id-ink:#fff2d8;--id-muted:#c1dcd3;--id-accent:#6fe4c0;--id-accent2:#ff7547;--id-radius:18px;--id-cover:url('/covers/marble.webp');--id-cover-small:url('/covers/marble-small.webp');--mode-type:'Marble Display';--mode-weight:800;--game-accent:#6fe4c0;--mode-backdrop:#082f35;--mode-panel:#113e43;--mode-edge:#6fe4c066";

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import test from 'node:test';
 import { marbleAction, marbleSnapshot, marbleWinners, newMarbleRoom } from '../marble-room.js';
-import { createHeat, marbles, resolveCourse, standings } from '../public/marble-preview/heat.js';
+import { createHeat, heatCutoffAfterMs, marbles, resolveCourse, standings } from '../public/marble-preview/heat.js';
 import { marbleRaceCapacity } from '../public/marble-preview/layout.js';
 
 function seeded(value = 17) {
@@ -290,7 +290,14 @@ test('twelve authenticated drivers can run the physical course and a thirteenth 
   await clock(300_000);
   const finish = (await call('/marble',fan)).body;
   assert.equal(finish.phase,'finished'); assert.equal(finish.racers.length,12);
-  assert.ok(finish.racers.every(r=>r.finished && Number.isFinite(r.finish)));
+  // The heat ends at the cut-off after the winner (17 December 2026): finishers first, in time order, then any
+  // marble still rolling, by distance, with no time.
+  const crossed = finish.racers.filter(r=>r.finished);
+  assert.ok(crossed.length >= 1 && crossed.every(r=>Number.isFinite(r.finish)));
+  assert.deepEqual(finish.racers.slice(0,crossed.length),crossed,'every finisher is placed above every marble still rolling');
+  for (const r of finish.racers.slice(crossed.length)) assert.ok(!('finish' in r) && r.progress < 1);
+  assert.ok(finish.elapsed <= crossed[0].finish + heatCutoffAfterMs + 17);
+  assert.ok(Math.abs(finish.endsAt - Math.ceil((crossed[0].finish + heatCutoffAfterMs)*60/1000 - 1e-9)*1000/60) < 1e-6);
   assert.deepEqual(finish.winners,finish.racers.filter(r=>r.finish===finish.racers[0].finish).map(r=>r.id));
   assert.equal((await call('/marble/rematch',host,{heat})).status,200);
   assert.equal((await call('/marble/pick',fan,{heat:heat+1,id:marbles[11].id})).status,200,'spectator may reserve a marble next race');
@@ -401,4 +408,51 @@ test('sealed marble grids, coupled heats and finish results resume on a new serv
   await fresh.clock({wallOffset:21*60000});
   assert.equal((await fresh.api('/restore',quiet.host,{room:held.room,faces:held.faces})).status,410);
   assert.equal((await fresh.api('/restore',quiet.host,{room:renewed.body.room,faces:held.faces})).status,201);
+});
+
+// The heat cut-off (17 December 2026) across the sealed room handover: a heat that is between the winner
+// finishing and the cut-off resumes on a new server, counts down to the same instant and ends with the same
+// finishers, the same marbles still rolling and the same order as the old server would have given.
+test('a heat sealed between the winner and the cut-off resumes and ends with the same result', async t => {
+  const env = {ROOM_SEAL_KEY:randomBytes(32).toString('hex')};
+  const old = await startServer(t, true, env);
+  const fresh = await startServer(t, true, env);
+  const {body:{code,host}} = await old.api('',null,{mode:'classic',category:'mixed',count:5,seconds:20,marblePreview:true});
+  const path = '/' + code;
+  const members = [];
+  for (const marble of marbles) {
+    const {body:{key}} = await old.api(path+'/join',null,{name:'Racer '+marble.id});
+    assert.equal((await old.api(path+'/marble/pick',key,{heat:1,id:marble.id})).status,200);
+    members.push(key);
+  }
+  await old.clock(1000);
+  assert.equal((await old.api(path+'/marble/start',host,{heat:1})).status,200);
+  let view;
+  for (let ms = 38000; ; ms += 3000) {
+    await old.clock(1000 + ms);
+    view = (await old.api(path+'/marble',members[0])).body;
+    if (view.winners.length) break;
+    assert.ok(ms < 150000,'someone finishes');
+  }
+  assert.equal(view.phase,'racing','the field is still rolling inside the countdown');
+  assert.ok(Number.isFinite(view.endsAt) && view.endsAt > view.elapsed);
+  await old.clock(1000 + view.elapsed + 4000);
+  const before = (await old.api(path+'/marble',members[3])).body;
+  assert.equal(before.phase,'racing');
+  const copy = (await old.api(path+'/keep',host)).body;
+  await fresh.clock(500);
+  assert.equal((await fresh.api('/restore',host,{room:copy.room,faces:copy.faces})).status,201);
+  const resumed = (await fresh.api(path+'/marble',members[3])).body;
+  assert.equal(resumed.phase,'racing');
+  assert.equal(resumed.endsAt,before.endsAt,'the same cut-off instant after the handover');
+  assert.deepEqual(resumed.racers,before.racers);
+  await old.clock(500000);
+  await fresh.clock(500000);
+  const oldEnd = (await old.api(path+'/marble',members[5])).body;
+  const freshEnd = (await fresh.api(path+'/marble',members[5])).body;
+  assert.equal(freshEnd.phase,'finished');
+  assert.equal(freshEnd.elapsed,freshEnd.endsAt,'ended at the cut-off');
+  assert.deepEqual(freshEnd.racers,oldEnd.racers,'same finishers, same stragglers, same order');
+  assert.deepEqual(freshEnd.winners,oldEnd.winners);
+  assert.ok(freshEnd.racers.some(row => !row.finished));
 });

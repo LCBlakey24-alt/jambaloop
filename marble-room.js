@@ -1,6 +1,6 @@
 // The room holds one heat for the whole table. Private room tokens are used
 // only as Map keys and never appear in snapshots, telemetry or invitations.
-import { attachHeatWorld, createHeatWorld, marbles, resolveCourse, standings } from './public/marble-preview/heat.js';
+import { attachHeatWorld, createHeatWorld, heatClock, marbles, resolveCourse, standings } from './public/marble-preview/heat.js';
 import { isCourseChoice } from './public/marble-preview/courses.js';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
 import { captainCovers, isConnected, longAway } from './room-presence.js';
@@ -16,13 +16,19 @@ export function newMarbleRoom(heat = 1, courseChoice = 'random') {
     courseChoice:isCourseChoice(courseChoice) ? courseChoice : 'random'};
 }
 
+// The heat ends when the shared simulation says so (heatClock in heat.js): when every marble has crossed the
+// line, or at the cut-off a set time after the winner, whichever comes first. Nothing here keeps a timer: the
+// end is worked out from the heat itself whenever anyone looks, so a restored room, a late joiner and every
+// screen reach the same instant and the same order. Marbles still rolling at the cut-off keep the place they
+// had reached, below every finisher.
 function observe(race, now) {
   if (race.phase === 'lobby') return [];
   if (race.phase === 'racing') race.elapsed = Math.max(race.elapsed, now - race.started);
   const rows = standings(race.world.racers, race.elapsed);
-  if (race.phase === 'racing' && rows.every(row => row.finished)) {
+  const {endMs} = heatClock(race.world.racers);
+  if (race.phase === 'racing' && endMs !== null) {
     race.phase = 'finished';
-    race.elapsed = Math.max(...rows.map(row => row.finish));
+    race.elapsed = endMs;
   }
   return rows;
 }
@@ -79,6 +85,8 @@ export function marbleSnapshot(room, key, now = performance.now(), wall = Date.n
     capacity:marbleRaceCapacity, canPick, spectating:member && own === null && !canPick,
     code:room.code, phase:race.phase, heat:race.heat,
     courseChoice:race.courseChoice ?? 'random', course:race.world?.course ?? null, clockVersion:room.clockVersion ?? 0, elapsed:race.elapsed, winners:marbleWinners(rows),
+    // The cut-off instant on the race clock once the winner is in (null before): the TV counts down to it.
+    endsAt:race.world ? heatClock(race.world.racers).cutoffMs : null,
     racers:rows.map(row => {
       const { finish, ...visible } = row;
       if (row.finished) visible.finish = finish;

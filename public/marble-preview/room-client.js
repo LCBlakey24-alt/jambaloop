@@ -9,6 +9,7 @@ import { buildWatcher, noteBuild } from '../app-build.js';
 import {closeRoomSafety, confirmAdultAccess, openRoomSafety} from '../room-safety.js';
 
 const $ = id => document.getElementById(id);
+const ordinal = place => place + (place % 100 >= 11 && place % 100 <= 13 ? 'th' : ['th','st','nd','rd'][place % 10] ?? 'th');
 const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const catalog = new Map(marbles.map(marble => [marble.id, marble]));
 const entryParams = new URLSearchParams(location.search);
@@ -267,8 +268,12 @@ function rankings(rows, owners, phase, away = new Set(), canFree = false) {
     text(item.children[0], phase === 'lobby' ? '' : String(rank));
     text(item.children[2], owners.get(row.id) ?? marble.name);
     const isAway = phase === 'lobby' && away.has(row.id);
-    const result = phase === 'lobby' ? isAway ? 'Away' : marble.name : row.finished ? (row.finish / 1000).toFixed(2) + ' s' : Math.floor(row.progress * 100) + '%';
+    const out = phase === 'finished' && !row.finished;
+    const result = phase === 'lobby' ? isAway ? 'Away' : marble.name : row.finished ? (row.finish / 1000).toFixed(2) + ' s' : (out ? 'DNF · ' : '') + percent(row) + '%';
     text(item.children[3], result);
+    if (out) item.children[3].setAttribute('aria-label', 'Did not finish, ' + percent(row) + '% of the course');
+    else item.children[3].removeAttribute('aria-label');
+    item.classList.toggle('dnf', out);
     item.classList.toggle('away', isAway);
     const releasable = isAway && canFree;
     item.classList.toggle('releasable', releasable);
@@ -285,6 +290,16 @@ function rankings(rows, owners, phase, away = new Set(), canFree = false) {
   }
 }
 
+// How far a marble that has not finished had got, as a whole percentage. Never 100 for a marble short of the line.
+const percent = row => Math.min(99, Math.floor(row.progress * 100));
+
+// Seconds left before the heat's cut-off (17 December 2026), counted on the heat's own race clock, so every
+// screen shows the same number. Null before the winner is in and once the heat is over.
+function secondsLeft(next) {
+  if (next.phase !== 'racing' || !Number.isFinite(next.endsAt)) return null;
+  return Math.max(0, Math.ceil((next.endsAt - next.elapsed) / 1000));
+}
+
 // Captions on the race picture (quality pass, 16 December 2026): the start,
 // lead changes (at most one every 2.5 s), the winner and how many are still
 // rolling. They come from the same snapshot every screen gets, so every TV
@@ -298,7 +313,10 @@ function raceCaption(next, owners) {
   const done = next.racers.filter(row => row.finished);
   if (done.length) {
     const first = done.filter(row => row.finish === leader.finish);
-    if (t - leader.finish < 4000) return first.length > 1 ? 'Dead heat!' : name(leader) + ' wins!';
+    if (t - leader.finish < 3000) return first.length > 1 ? 'Dead heat!' : name(leader) + ' wins!';
+    // The heat ends a set time after the winner: count down to it on the heat's clock.
+    const left = secondsLeft(next);
+    if (left !== null) return 'Race ends in ' + left;
     const rolling = next.racers.length - done.length;
     return rolling === 1 ? 'One still rolling' : rolling + ' still rolling';
   }
@@ -313,24 +331,28 @@ function raceCaption(next, owners) {
 }
 
 // The TV's podium over the finished race: second, first and third, each with
-// their marble and time. Ties share a place, as in the finish order.
+// their marble and time. Ties share a place, as in the finish order. A marble
+// that did not finish appears only when fewer than three crossed the line, with
+// how far it got instead of a time.
+const placeOf = (row, racers) => row.finished ? 1 + racers.filter(other => other.finished && other.finish < row.finish).length : 1 + racers.indexOf(row);
 function podium(racers, owners) {
   const list = $('podium');
-  const placed = racers.filter(row => row.finished).slice(0, 3);
+  const placed = racers.slice(0, 3);
   list.hidden = !placed.length;
-  const key = placed.map(row => row.id + ':' + row.finish + ':' + (owners.get(row.id) ?? row.name)).join('|');
+  const key = placed.map(row => row.id + ':' + (row.finished ? row.finish : 'dnf' + percent(row)) + ':' + (owners.get(row.id) ?? row.name)).join('|');
   if (list.dataset.key === key) return;
   list.dataset.key = key;
   list.replaceChildren(...placed.map(row => {
     const item = document.createElement('li');
     const marble = catalog.get(row.id);
-    const rank = 1 + placed.filter(other => other.finish < row.finish).length;
+    const rank = placeOf(row, racers);
     item.dataset.place = String(rank);
+    item.classList.toggle('dnf', !row.finished);
     item.style.setProperty('--paint', marble?.color ?? row.color);
     item.innerHTML = '<i class="ball"></i><b></b><small></small><span></span>';
     item.children[0].textContent = marble?.mark ?? '';
     item.children[1].textContent = owners.get(row.id) ?? row.name;
-    item.children[2].textContent = (row.finish / 1000).toFixed(2) + ' s';
+    item.children[2].textContent = row.finished ? (row.finish / 1000).toFixed(2) + ' s' : 'Did not finish · ' + percent(row) + '%';
     item.children[3].textContent = String(rank);
     return item;
   }));
@@ -378,7 +400,7 @@ function render(next) {
   if (next.course) { flat.setCourse(next.course); miniMap.setCourse(next.course); $('circuit').dataset.course = next.course; }
   const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
-  const driving = !host && driver && !driver.finished;
+  const driving = racing && !host && driver && !driver.finished;
   document.querySelector('main').dataset.winner = String(Boolean(winnerTitle) && !driving);
   const raceTitle = driving ? own.name : winnerTitle || (host ? 'Downhill race' : 'Race in progress');
   text($('phase-heading'), lobby ? 'Starting grid' : raceTitle);
@@ -420,17 +442,19 @@ function render(next) {
   podium(finished && host ? next.racers : [], owns);
   let finishStatus;
   if (finished) {
+    const crossed = next.racers.filter(row => row.finished).length;
     if (driver) {
-      const place = 1 + next.racers.filter(row => row.finish < driver.finish).length;
-      finishStatus = 'You finished ' + place + ' of ' + rows.length + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.';
+      const place = placeOf(driver, next.racers);
+      finishStatus = driver.finished ? 'You finished ' + place + ' of ' + rows.length + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.'
+        : 'Did not finish · ' + ordinal(place) + ', ' + percent(driver) + '% of the course.';
     } else {
-      finishStatus = 'All ' + rows.length + ' racers have finished.';
+      finishStatus = crossed === rows.length ? 'All ' + rows.length + ' racers have finished.' : crossed + ' of ' + rows.length + ' racers crossed the line before the end.';
     }
   }
   const awayNote = away.length === 1 ? ' ' + away[0].player + '’s phone is away.' : away.length ? ' ' + away.length + ' phones are away.' : '';
   const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') + awayNote :
     own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
-    finished ? finishStatus : driver && !host ?
+    finished ? finishStatus : secondsLeft(next) !== null && !(driver?.finished && !host) ? 'The winner is in. Race ends in ' + secondsLeft(next) + '.' : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
   text($('status'), status);

@@ -1,4 +1,4 @@
-import {courseModel, createHeat, marbles, practiceFieldIds, resolveCourse, standings} from './heat.js';
+import {courseModel, createHeat, heatClock, marbles, practiceFieldIds, resolveCourse, standings} from './heat.js';
 import {mountFlatCourse} from './flat-course.js';
 import {mountCoursePicker} from './course-picker.js';
 import {prepareMarbleScreen} from './screen.js';
@@ -174,7 +174,9 @@ function present() {
   }
   if (!map.hidden) flatCourse.draw(rows,playerId,elapsed);
   $('#needle').style.left = player.progress * 100 + '%';
-  label($('#clock'),clockText(phase === 'finished' || rows.every(row => row.finished) ? rows.at(-1).finish : elapsed));
+  // The heat ends a set time after the winner, or when every marble is in (heatClock, shared with the room).
+  const {cutoffMs, endMs} = heatClock(racers);
+  label($('#clock'),clockText(endMs ?? elapsed));
   label($('#sector-name'),phase === 'ready' ? 'Starting grid' : player.finished ? 'Finish line' : player.sector?.name ?? courseModel(heatCourseId).layout.sectors[0].name);
   if (phase === 'racing') {
     const completed = rows.filter(row => row.finished);
@@ -200,15 +202,24 @@ function present() {
       const messages = {cleared:`${player.name} came through ${name}.`, hit:`${player.name} got knocked about in ${name}.`};
       receipt(messages[outcome] ?? `${player.name} passed ${name}.`,3100);
     }
-    if (completed.length === rows.length) {
+    if (endMs !== null) {
       setPhase('finished');
       since = null;
-      const place = rows.filter(row => row.finish < player.finish).length;
-      const shared = rows.some(row => row.id !== player.id && row.finish === player.finish);
-      label($('#driver-title'),player.name + ' · ' + ordinal[place] + ' place');
-      label(status,player.name + (shared ? ' shares ' : ' takes ') + ordinal[place] + ' place in ' + timeText(player.finish) + '.');
+      if (player.finished) {
+        const place = rows.filter(row => row.finished && row.finish < player.finish).length;
+        const shared = rows.some(row => row.id !== player.id && row.finish === player.finish);
+        label($('#driver-title'),player.name + ' · ' + ordinal[place] + ' place');
+        label(status,player.name + (shared ? ' shares ' : ' takes ') + ordinal[place] + ' place in ' + timeText(player.finish) + '.');
+      } else {
+        // Still rolling at the cut-off: placed below every finisher by how far it got.
+        const place = rows.indexOf(player);
+        label($('#driver-title'),player.name + ' · did not finish');
+        label(status,player.name + ' did not finish: ' + ordinal[place] + ' place, ' + Math.min(99, Math.floor(player.progress*100)) + '% of the course.');
+      }
       label($('#charge-note'),'Chequered flag');
       $('#rematch').focus({preventScroll:true});
+    } else if (cutoffMs !== null) {
+      label(status, 'The winner is in. Race ends in ' + Math.max(0, Math.ceil((cutoffMs - elapsed) / 1000)) + '.');
     } else if (elapsed >= receiptUntil) {
       label(status, player.finished ? player.name + ' has finished. The remaining marbles are still racing.' : 'No buttons: gravity, bumps and the other marbles decide it.');
     }
@@ -221,7 +232,7 @@ function present() {
       const place = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : index + 1;
       view.row.classList.toggle('heat-winner', Boolean(row.finished && place === 1));
       label(view.rank,String(place));
-      label(view.result, row.finished ? timeText(row.finish) : phase === 'ready' ? row.id === playerId ? 'You' : 'Rival' : Math.floor(row.progress*100) + '%');
+      label(view.result, row.finished ? timeText(row.finish) : phase === 'ready' ? row.id === playerId ? 'You' : 'Rival' : (phase === 'finished' ? 'DNF · ' : '') + Math.min(99, Math.floor(row.progress*100)) + '%');
     });
   }
 }

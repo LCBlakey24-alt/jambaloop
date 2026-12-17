@@ -45,7 +45,8 @@ try {
       window.__course = await mountCourse(document.querySelector('#world'), {view:'tv', course, marbleId:mine, reserve});
       const probe = heat.createHeatWorld(heat.seededRandom(20261216), ids, course);
       let t = 0;
-      while (t < 150000 && !heat.standings(probe.racers, t).every(row => row.finished)) t += 500;
+      // To the end of the heat: the last finish, or the cut-off after the winner (17 December 2026).
+      while (t < 150000 && (heat.standings(probe.racers, t), heat.heatClock(probe.racers).endMs === null)) t += 500;
       return t;
     }, {course:run.course, field:run.field, mine:run.mine, reserve});
     let frames = 0, plates = 0;

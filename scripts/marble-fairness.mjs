@@ -7,13 +7,25 @@
 // and above 2.5 stuck or off-track recoveries per heat: each recovery is a
 // visible teleport back onto the track, so a course must not depend on them.
 //
-//   node scripts/marble-fairness.mjs [heats] [course ...]
+// Since the heat cut-off (17 December 2026) a heat ends a set time after the
+// winner and marbles still rolling are placed by distance. The winner is
+// untouched, so wins by slot are as before; the script also reports placing by
+// registration slot over the whole finishing order (mean place per slot and a
+// chi-squared test of place against slot, 121 degrees of freedom), and fails
+// when a heat never ends or when placing depends on the slot at p = .001
+// (critical value 174.9). The p = .05 value, 147.7, is printed for reference:
+// with every marble running to the line Switchback already scored 142.4 by
+// chance, so a .05 gate on 144 cells would fail one run in twenty on noise. --no-cutoff runs every marble to the line, as before.
+//
+//   node scripts/marble-fairness.mjs [heats] [course ...] [--no-cutoff]
 //
 // The figures are recorded in docs/MARBLE_RACE_COURSES_2026-12-07.md.
-import {advanceHeat, courseIds, courseModel, createHeatWorld, marbles, seededRandom, standings} from '../public/marble-preview/heat.js';
+import {advanceHeat, courseIds, courseModel, createHeatWorld, heatClock, marbles, seededRandom, standings} from '../public/marble-preview/heat.js';
 
 const heats = Number(process.argv[2]) || 600;
 const chosen = process.argv.slice(3).filter(id => courseIds.includes(id));
+const options = process.argv.includes('--no-cutoff') ? {cutoffAfterMs:null} : {};
+const placeCritical = 174.9;
 const critical = 19.68;
 const minimumLeadChanges = 4.5;
 const maximumRecoveries = 2.5;
@@ -22,9 +34,10 @@ let failed = false;
 
 for (const id of chosen.length ? chosen : courseIds) {
   const bySlot = new Array(12).fill(0), byCell = new Array(12).fill(0);
-  let winnerMs = 0, lastMs = 0, leadChanges = 0, contacts = 0, pegHits = 0, recoveries = 0, unfinished = 0;
+  let winnerMs = 0, lastMs = 0, leadChanges = 0, contacts = 0, pegHits = 0, recoveries = 0, unfinished = 0, stragglers = 0;
+  const places = Array.from({length:12}, () => new Array(12).fill(0));
   for (let k = 1; k <= heats; k++) {
-    const world = createHeatWorld(seededRandom(k*104729), ids, id);
+    const world = createHeatWorld(seededRandom(k*104729), ids, id, options);
     // A lead change counts when a new marble is strictly ahead (by more than a
     // millimetre) of the previous leader; a tie side by side at a gate does not.
     const millimetre = 1e-3/courseModel(id).profile.courseLength;
@@ -38,10 +51,14 @@ for (const id of chosen.length ? chosen : courseIds) {
       if (rows.every(r => r.finished)) break;
     }
     advanceHeat(world.racers, 150000);
-    const finishes = world.racers.map(r => r.body.finish);
-    if (finishes.some(f => f == null)) { unfinished++; continue; }
+    const {endMs} = heatClock(world.racers);
+    if (endMs === null) { unfinished++; continue; }
+    const finishes = world.racers.map(r => r.body.finish).filter(f => f != null);
     const first = Math.min(...finishes);
-    winnerMs += first; lastMs += Math.max(...finishes);
+    winnerMs += first; lastMs += endMs;
+    const order = standings(world.racers, 150000);
+    stragglers += order.filter(r => !r.finished).length;
+    order.forEach((r, place) => places[r.slot][place]++);
     for (const racer of world.racers) {
       contacts += racer.body.marbleContacts ?? 0;
       pegHits += racer.body.pegContacts ?? 0;
@@ -51,13 +68,18 @@ for (const id of chosen.length ? chosen : courseIds) {
   }
   const chi = counts => { const e = counts.reduce((a, b) => a + b, 0)/counts.length; return counts.reduce((s, o) => s + (o - e)**2/e, 0); };
   const done = heats - unfinished;
-  const row = {course:id, heats, winnerS:+(winnerMs/done/1000).toFixed(1), lastS:+(lastMs/done/1000).toFixed(1),
+  // Place against slot: a 12 × 12 table of counts, chi-squared test of independence (every cell expects done/12).
+  const chiPlace = places.flat().reduce((sum, o) => sum + (o - done/12)**2/(done/12), 0);
+  const meanPlace = places.map(row => +(row.reduce((sum, n, place) => sum + n*(place + 1), 0)/done).toFixed(2));
+  const row = {course:id, heats, winnerS:+(winnerMs/done/1000).toFixed(1), endS:+(lastMs/done/1000).toFixed(1), notFinishedPerHeat:+(stragglers/done).toFixed(2),
     leadChangesPerHeat:+(leadChanges/heats).toFixed(2), leadChangesPerMinute:+(leadChanges/(winnerMs/60000)).toFixed(2),
     contactsPerHeat:+(contacts/2/done).toFixed(0), pegHitsPerHeat:+(pegHits/done).toFixed(0), recoveriesPerHeat:+(recoveries/done).toFixed(2),
-    chiSlot:+chi(bySlot).toFixed(1), chiCell:+chi(byCell).toFixed(1), unfinished};
+    chiSlot:+chi(bySlot).toFixed(1), chiCell:+chi(byCell).toFixed(1), chiPlaceBySlot:+chiPlace.toFixed(1), meanPlaceBySlot:meanPlace.join(' '),
+    winsBySlot:bySlot.join(' '), unfinished};
   console.log(JSON.stringify(row));
   const problems = [];
-  if (unfinished) problems.push(`${unfinished} unfinished heats`);
+  if (unfinished) problems.push(`${unfinished} heats that never ended`);
+  if (row.chiPlaceBySlot > placeCritical) problems.push(`places by slot not uniform (chi-squared ${row.chiPlaceBySlot})`);
   if (row.chiSlot > critical) problems.push(`wins by slot not uniform (chi-squared ${row.chiSlot})`);
   if (row.chiCell > critical) problems.push(`wins by grid cell not uniform (chi-squared ${row.chiCell})`);
   if (row.winnerS < 40 || row.winnerS > 70) problems.push(`winner time ${row.winnerS} s is outside 40-70 s`);

@@ -47,7 +47,7 @@ function writtenGuide(unavailable = false) {
         <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
         <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>
         <li><strong>Nobody is knocked out.</strong> A marble that falls off or gets stuck is put back on the track a little further on.</li>
-        <li><strong>First across the line wins.</strong> Everyone gets to finish, then the host or captain can open another race.</li>
+        <li><strong>First across the line wins.</strong> Once the winner is in, the race ends 15 seconds later. Marbles still rolling then are placed by how far they got. Then the host or captain can open another race.</li>
       </ol><div class="marble-guide-actions">${filmWithdrawn ? '' : '<button type="button" data-guide-film>Play film</button>'}<button type="button" data-guide-close>Back to the race</button></div>
     </div>`;
   root.append(dialog);

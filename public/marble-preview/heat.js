@@ -63,7 +63,22 @@ export function seededRandom(seed) {
   return () => ((state = (Math.imul(1664525,state) + 1013904223) >>> 0) / 4294967296);
 }
 
-export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaultCourseId) {
+// The heat ends a set time after the winner (17 December 2026). Once the first
+// marble crosses the line the world runs on for heatCutoffAfterMs, rounded up to
+// the next physics tick, and then stops: marbles still rolling keep the place
+// they had reached at that instant. The cut-off is a property of the heat,
+// worked out from the winner's finish time inside this shared simulation, so
+// the server, every TV and phone, a late joiner and a restored room all agree.
+// The length is kept in the world (world.cutoffAfterMs, a plain number) so a
+// heat keeps the rule it started with across the sealed room handover; a heat
+// created before the cut-off existed has none and runs until every marble
+// finishes, as it always did. Pass {cutoffAfterMs:null} for a heat with no
+// cut-off (physics checks that need every marble to finish).
+// The figure comes from seeded heats on every course and field size: see
+// docs/MARBLE_HEAT_FINISH_2026-12-17.md.
+export const heatCutoffAfterMs = 15000;
+
+export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaultCourseId, {cutoffAfterMs=heatCutoffAfterMs}={}) {
   const model = courseModel(course);
   const field = [...new Set(ids)].map(id=>marbles.find(marble=>marble.id===id)).filter(Boolean).slice(0,marbleRaceCapacity);
   // Registration order and colour confer no preferred starting cell: the grid
@@ -76,7 +91,8 @@ export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaul
     body.cell = grid[slot];
     return {...skin,slot,body};
   });
-  const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0};
+  const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0,
+    cutoffAfterMs:Number.isFinite(cutoffAfterMs) && cutoffAfterMs>=0 ? cutoffAfterMs : null};
   attachHeatWorld(world);
   return world;
 }
@@ -88,8 +104,8 @@ export function attachHeatWorld(world) {
   for (const racer of world.racers) worlds.set(racer,world);
 }
 
-export function createHeat(random, ids, course) {
-  return createHeatWorld(random, ids, course).racers;
+export function createHeat(random, ids, course, options) {
+  return createHeatWorld(random, ids, course, options).racers;
 }
 
 /** The course id a heat runs on. */
@@ -100,16 +116,46 @@ export function heatCourse(racers) {
 
 const progressOf = (body, courseLength) => body.finish!=null ? 1 : clamp(body.s/courseLength);
 
+// The tick at which the heat stops: the winner's finish plus the cut-off,
+// rounded up to a whole tick. Tick k advances the race from k to k+1 steps and
+// a finish in it is timed inside that step, so every crossing timed at or before
+// the cut-off instant is counted and none after it. Null until someone finishes
+// (or for a heat with no cut-off).
+function cutoffTick(world) {
+  if (world.cutoffAfterMs==null) return null;
+  let first = Infinity;
+  for (const body of world.bodies) if (body.finish!=null && body.finish<first) first = body.finish;
+  return Number.isFinite(first) ? Math.ceil((first+world.cutoffAfterMs)/stepMs-1e-9) : null;
+}
+
 function advanceWorld(world, elapsed) {
   if (!Number.isFinite(elapsed) || elapsed<0) return;
   const target = Math.floor(elapsed*60/1000+1e-9);
   // Counting integer ticks avoids a different number of collision solves when
   // the caller renders at 30/60/120 Hz, or skips directly to a reconnect.
-  while (world.tick<target && world.bodies.some(body=>body.finish==null)) {
+  let stop = cutoffTick(world);
+  while (world.tick<target && (stop==null || world.tick<stop) && world.bodies.some(body=>body.finish==null)) {
     courseModel(world.course).dynamics.stepWorld(world.bodies,world.tick*stepMs,stepMs);
     world.tick++;
+    stop ??= cutoffTick(world);
   }
   world.latestMs = Math.max(world.latestMs,elapsed);
+}
+
+/**
+ * When the heat ends, as far as the world has been advanced: cutoffMs is the
+ * cut-off instant once a marble has finished (null before, or with no
+ * cut-off); endMs is the race time the heat ended at (the last finish when
+ * every marble crossed in time, otherwise the cut-off instant), or null while
+ * it is still running. Call it after standings() or advanceHeat().
+ */
+export function heatClock(racers) {
+  const world=worlds.get(racers) ?? worlds.get(racers?.[0]);
+  if (!world) return {cutoffMs:null, endMs:null};
+  const stop = cutoffTick(world);
+  const cutoffMs = stop==null ? null : stop*stepMs;
+  if (world.bodies.every(body=>body.finish!=null)) return {cutoffMs, endMs:Math.max(...world.bodies.map(body=>body.finish))};
+  return {cutoffMs, endMs:stop!=null && world.tick>=stop ? cutoffMs : null};
 }
 
 export function advanceHeat(racers, elapsed) {

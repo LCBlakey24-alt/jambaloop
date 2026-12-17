@@ -1,0 +1,12 @@
+/* Pinfall Party: The Starlight Lanes, an original night-alley set. Only the TV paints the large set. */
+.game[data-mode="strike"] {
+  --live-set: url('/live-art/strike-set.webp');
+  --live-set-position: center;
+  --live-set-base: #140a24;
+}
+.game.host-screen[data-mode="strike"] {
+  background: linear-gradient(#140a24c4, #140a24ee), var(--live-set) var(--live-set-position) / cover no-repeat fixed;
+}
+.game.host-screen[data-mode="strike"] .strike-stage {
+  background: radial-gradient(120% 90% at 50% 0%, #3a2160e6 0%, #22123af0 55%, #140a24 100%);
+}

@@ -1,7 +1,7 @@
 // The television presents the shared board. Each phone's topic menu is local:
 // only committing a tile or an answer sends a request to the room.
 import { categories } from './game-config.js';
-import { face } from './player-face.js';
+import { computerLevel, computerTag, face } from './player-face.js';
 import { replayButtons } from './game-night.js';
 import { winnerBanner } from './result-highlights.js';
 
@@ -46,7 +46,7 @@ function standings(players, escape, limit) {
   let rank = 0;
   return `<ol class="gg-standings" aria-label="Standings">${players.slice(0,limit).map((player,index) => {
     if (!index || players[index-1].score !== player.score) rank = index+1;
-    return `<li value="${rank}"><span class="gg-place" aria-label="Place ${rank}">${rank}</span>${face(player)}<span class="gg-name">${escape(player.name)}</span><strong>${score(player.score)}</strong></li>`;
+    return `<li value="${rank}"><span class="gg-place" aria-label="Place ${rank}">${rank}</span>${face(player)}<span class="gg-name">${escape(player.name)}${computerTag(player)}</span><strong>${score(player.score)}</strong></li>`;
   }).join('')}</ol>`;
 }
 
@@ -128,7 +128,7 @@ function sourceLink(reference, escape) {
 function follow(party, escape) {
   return `<div class="gg-follow" data-gg-follow>
     <span class="gg-player-seal">${face(party.active)}</span>
-    <h1>${escape(party.active.name)}’s turn</h1>
+    <h1>${escape(party.active.name)}’s turn${computerTag(party.active)}</h1>
     <p>${party.selected ? 'Watch the TV for their question.' : 'They’re choosing a tile.'}</p>
   </div>`;
 }
@@ -150,20 +150,22 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
   const party = state.party;
   if (party?.type !== 'gridgambit' || !party.board?.length) return '';
   const name = escape(party.active?.name ?? 'Player');
+  // A computer player's turn: it chooses and answers on the server, not on a phone.
+  const computer = Boolean(computerLevel(party.active));
   const active = !host && party.isActive;
   let content = '';
   let controls = '';
   if (state.phase === 'finished') content = final(state,host,canControl,escape,icons);
   else if (state.phase === 'grid-pick') {
     if (host) {
-      content = `<div class="gg-board-intro"><div>${face(party.active)}<h1>${name}’s move</h1></div><span>Choose a topic and value on your phone</span></div>${board(party,escape)}`;
+      content = `<div class="gg-board-intro"><div>${face(party.active)}<h1>${name}’s move${computerTag(party.active)}</h1></div><span>${computer ? 'The computer player is choosing a topic and value' : 'Choose a topic and value on your phone'}</span></div>${board(party,escape)}`;
       if (state.players?.length) content += standings(state.players,escape,4);
     } else content = active ? phoneBoard(state,escape,pending) : follow(party,escape);
   } else if (state.phase === 'grid-question') {
     content = ticket(party.selected,escape);
     if (host || active) {
       content += choices(party,active,false,escape,pending);
-      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} is answering on their phone</p>`;
+      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} ${computer ? 'is thinking' : 'is answering on their phone'}</p>`;
     } else content += follow(party,escape);
   } else if (state.phase === 'grid-reveal') {
     const result = party.result ?? {};

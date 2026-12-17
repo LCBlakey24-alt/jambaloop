@@ -3,6 +3,10 @@
 const families = {
   'card-tables': ['relicriot','colourcircuit'],
   bank: ['bank'],
+  strike: ['strike'],
+  offer: ['offer'],
+  edge: ['edge'],
+  'slam-deck': ['slamdeck'],
   trivia: ['classic', 'wheel', 'board', 'dice', 'knockout', 'gridgambit'],
   party: ['punchline', 'cards', 'tracks', 'bluff', 'samepage', 'debate'],
   action: ['quizrace', 'showdown', 'catchup', 'sketch', 'potato'],

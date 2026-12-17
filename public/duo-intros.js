@@ -44,11 +44,32 @@ export const duoIntros = {
     ['max', '[dramatic] Battle everyone, or Heroes against Monsters. The last one standing wins, and a storm keeps it moving.'],
     ['poppy', '[mischievously] Two to twelve players. Ready for a little trouble?'],
   ],
+  slamdeck: [
+    ['max', '[excited] Welcome to Turnbuckle Tussle! Your phone holds a secret pile of cartoon wrestlers.'],
+    ['poppy', '[playfully] Answer the bell question fastest and you pick the stat. Get it wrong and your wrestler loses ten.'],
+    ['max', '[cheerfully] Spend a lightning charge on a Signature move to twist the bout.'],
+    ['poppy', '[warmly] The highest stat takes every card. Ding ding!'],
+  ],
   colourcircuit: [
     ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
     ['poppy', '[warmly] Play a card, or draw one and decide whether to use it.'],
     ['max', '[playfully] Watch the direction, plan your next colour and be the first to empty your hand.'],
     ['poppy', '[excited] Your final card is announced automatically. Let the cards fly!'],
+  ],
+  // Pinfall Party (13 December 2026): written only. Not recorded; the device reads it aloud if Sound is on.
+  strike: [
+    ['max', '[warmly] Welcome to Pinfall Party. Your phone is the ball, and the TV is the alley.'],
+    ['poppy', '[playfully] Tap Stop to aim from wherever the ball starts, then stop the power bar in the perfect zone.'],
+    ['max', '[excited] Strikes and spares earn bonus pins. The highest total wins!'],
+    // Stage 2 (13 December 2026): written only, read by the device voice like the lines above.
+    ['poppy', '[playfully] Fancy something wilder? Pick Pin Storm, Last Pin Standing or Final Pin, on your own or in teams.'],
+  ],
+  // The Night Broker (13 December 2026): written and captioned only. Not recorded (game-media.js awaitingRecording).
+  offer: [
+    ['poppy', '[warmly] Welcome to The Night Broker. It is after midnight in the station’s left-luggage hall.'],
+    ['max', '[playfully] Keep one sealed locker, open the others, and weigh up the Broker’s offer on your phone.'],
+    ['poppy', '[mischievously] Everyone else secretly knows one locker. They can help you, or bluff.'],
+    ['max', '[confidently] Take the offer, or play on. Fictional points only. Ready?'],
   ],
   bank: [
     ['max', '[warmly] Welcome to Bank. Keep your starter or replace it once, then call Higher or Lower on your phone.'],
@@ -191,6 +212,12 @@ export const duoIntros = {
     ['poppy', '[cheerfully] The room splits in two. One side has sixty seconds to answer as many questions as it can.'],
     ['max', '[playfully] Then the other side gets sixty seconds to beat that number.'],
     ['poppy', '[laughs] And a wrong answer freezes your whole side. So no wild guessing, Max.'],
+  ],
+  edge: [
+    ['max', '[excited] Welcome to Tumble Tray!'],
+    ['poppy', '[cheerfully] Answer a question right and you win a counter. Then drop it down a chute onto a moving shelf.'],
+    ['max', '[playfully] The shelf shoves everything forward, and whatever falls off the front during your drop is yours.'],
+    ['poppy', '[laughs] And look out for the gold Lighthouse token. Fifteen points, Max. Try not to faint.'],
   ],
   shade: [
     ['poppy', '[excited] Welcome to Shade, the game of colourful language!'],

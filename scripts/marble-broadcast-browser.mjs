@@ -79,7 +79,11 @@ try {
       // Paint as a live screen does (it draws at most 30 times a second).
       await tab.waitForTimeout(36);
     }
-    if (output) await tab.screenshot({path:join(output, `broadcast-${run.course}-${run.field}-${width}.png`)});
+    // The review picture is not a check: every assertion above has already run. A software-drawn 3D page can
+    // take longer than the default 30 s to hand over a frame, so allow more time and carry on without the
+    // picture if it still does not arrive.
+    if (output) await tab.screenshot({path:join(output, `broadcast-${run.course}-${run.field}-${width}.png`), timeout:90000})
+      .catch(error => console.log(`note: no review picture for ${run.course} ${run.field} ${width}: ${String(error.message).split('\n')[0]}`));
     await tab.evaluate(() => window.__course.dispose());
     assert.deepEqual(errors, [], 'page errors');
     console.log(`${run.course}, ${run.field} marbles, ${width}×${height}${run.mine !== undefined ? ', own marble' : ''}: ${frames} frames, ${(plates / frames).toFixed(1)} plates a frame, followed marble always in the picture, no overlapping plates.`);

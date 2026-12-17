@@ -1,3 +1,4 @@
+import { nightCup, nightLeaders } from './game-night.js';
 import { modes } from './game-config.js';
 import { face } from './player-face.js';
 
@@ -31,7 +32,13 @@ export function gameNightRecapView(state, { escape = safe } = {}) {
   const shared = new Map();
   for (const player of participants) if (player.rank) shared.set(player.rank, (shared.get(player.rank) ?? 0) + 1);
   const countText = `${recap.completedIsLowerBound ? 'At least ' : ''}${plural(completed, 'completed game')}`;
-  return `<div class="night-recap-summary"><p>${escape(countText)} · ${escape(plural(participants.length, 'person', 'people'))}</p>
+  const leaders = nightLeaders(participants);
+  return `${leaders ? `<div class="night-honours">${nightCup}
+      <div><span>${leaders.shared ? 'SHARING FIRST PLACE' : 'FIRST PLACE'}</span>
+        <strong>${escape(leaders.title)}</strong></div>
+      <b>${escape(leaders.detail)}</b>
+    </div>` : ''}
+    <div class="night-recap-summary"><p>${escape(countText)} · ${escape(plural(participants.length, 'person', 'people'))}</p>
     <p class="night-recap-note">This room’s evening, with the same Game Night stars.</p></div>
     <section class="night-recap-section" aria-labelledby="night-recap-standings-title">
       <h3 id="night-recap-standings-title">Everyone’s Game Night</h3>

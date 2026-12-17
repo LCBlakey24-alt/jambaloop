@@ -1,5 +1,5 @@
 // Relic Riot fights on the TV (16 December 2026) in real browsers: a real room through the ordinary authenticated
-// API, with three phones and four TVs watching the same game (a 1280×720 TV and a 1920×1080 TV drawing the 3D
+// API: four players, three of them on phones (the fourth plays through the same API), and four TVs watching the same game (a 1280×720 TV and a 1920×1080 TV drawing the 3D
 // arena, a TV that prefers reduced motion and a TV with no WebGL). It plays until it has seen a shield steal, a
 // guard, a knock-out and the lap storm, and checks after every play:
 //  - each TV fits with no page scroll, and every word on it is at least the TV text floor;
@@ -107,10 +107,12 @@ async function fitTv(page, label) {
   assert.ok(okay, 'TV ' + label + ' ' + JSON.stringify(layout));
 }
 
-// Three phones, each with a character that makes the checked moments likely: Goblin's Snatch and Grab steals shield,
-// Whoops's Walk Through Walls and Bramble-8's Iron Trellis raise guards.
-const names = ['Alexandria Coast', 'Bailey', 'Charlie Meadows'];
-const characters = ['goblin', 'ghost', 'brass'];
+// Four players, each a character that makes the checked moments likely: Snaggle's Snatch and Grab steals shield,
+// Madame Moth's Pocket Wards give it shields to steal, and Whoops, Bramble-8 and Madame Moth can each raise a guard.
+// In an engine-only simulation of this script's player (16 December 2026), these four reached all four moments within
+// four games in 995 and 998 of 1,000 runs; three players reached them in 971 of 1,000.
+const names = ['Alexandria Coast', 'Bailey', 'Charlie Meadows', 'Darcy'];
+const characters = ['goblin', 'ghost', 'brass', 'moth'];
 async function makeRoom() {
   const created = await api('', null, {mode:'relicriot', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', relicBattle:'ffa'}, 201);
   const room = {...created, path:'/' + created.code, seats:[]};
@@ -130,7 +132,10 @@ function choose(state, seen) {
   const hand = table.hand.filter(card => table.legalCardIds.includes(card.id));
   const rivals = table.players.filter(player => table.targetIds.includes(player.id));
   const me = table.players.find(player => player.id === table.currentPlayerId);
-  const pick = (card, target) => ({cardId:card.id, ...(card.requiresTarget ? {targetId:(target ?? [...rivals].sort((a, b) => a.health - b.health)[0]).id} : {})});
+  // Until a steal has been seen, the Goblin is left alone so it stays in the game long enough to steal.
+  const spare = rivals.filter(player => seen.steal || !['goblin', 'wizard'].includes(player.heroId));
+  const weakest = () => [...(spare.length ? spare : rivals)].sort((a, b) => a.health - b.health)[0];
+  const pick = (card, target) => ({cardId:card.id, ...(card.requiresTarget ? {targetId:(target ?? weakest()).id} : {})});
   const guard = hand.find(card => ['walls', 'trellis', 'lamp'].includes(card.key));
   if (guard && !me.guard && !seen.guard) return pick(guard);
   const steal = hand.find(card => ['snatch', 'brolly'].includes(card.key));
@@ -142,10 +147,20 @@ function choose(state, seen) {
   if (attack && guarded && !seen.guard) return pick(attack, guarded);
   // Until a steal has been seen, the others build shields for the Goblin to take, and the Goblin waits for one.
   const shield = hand.find(card => !card.requiresTarget && card.icons.shield > 0);
-  if (shield && !seen.steal && me.heroId !== 'goblin' && me.shield < 3) return pick(shield);
-  if (!seen.steal && me.heroId === 'goblin' && steal) {
+  if (shield && !seen.steal && !['goblin', 'wizard'].includes(me.heroId) && me.shield < 3) return pick(shield);
+  if (!seen.steal && ['goblin', 'wizard'].includes(me.heroId) && steal) {
     const other = hand.find(card => card.id !== steal.id && (!card.requiresTarget || rivals.some(player => !player.shield)));
     if (other) return pick(other, rivals.find(player => !player.shield));
+  }
+  // A player still hunting its moment card (the Goblin its steal, Whoops or Bramble-8 a guard) draws to find it.
+  const draw = [...hand].filter(card => card.draw > 0 && !card.requiresTarget).sort((a, b) => b.draw - a.draw)[0];
+  const hunting = (!seen.steal && ['goblin', 'wizard'].includes(me.heroId) && !steal) || (!seen.guard && ['ghost', 'brass', 'moth'].includes(me.heroId) && !guard);
+  if (draw && hunting) return pick(draw);
+  // Until the storm, a steal and a guard have all come, play gently (heal, shield, draw, or the softest hit on the
+  // healthiest rival) so the game lasts long enough for them; after that, hit hard for a knock-out.
+  if (!seen.storm || !seen.steal || !seen.guard) {
+    const gentle = [...hand].sort((a, b) => a.attack - b.attack || (b.heal + b.shield) - (a.heal + a.shield))[0];
+    return pick(gentle, [...(spare.length ? spare : rivals)].sort((a, b) => b.health - a.health)[0]);
   }
   if (attack) return pick(attack);
   return pick([...hand].sort((a, b) => (b.extraPlays - a.extraPlays) || (b.attack - a.attack))[0]);
@@ -173,7 +188,8 @@ function moments(event) {
 const room = await makeRoom();
 const tv = await screen(), big = await screen({width:1920, height:1080});
 const still = await screen({reducedMotion:'reduce'}), flat = await screen({webgl:false});
-const phones = await Promise.all(names.map(() => screen({phone:true})));
+// Three phones; the fourth player has no page and plays through the same authenticated API.
+const phones = await Promise.all(names.slice(0, 3).map(() => screen({phone:true})));
 try {
   // The pick phase: each phone asks for its character; the cards are dealt when all three have chosen.
   for (const [index, seat] of room.seats.entries()) {
@@ -184,7 +200,7 @@ try {
   assert.equal(state.cardTable.phase, 'playing');
   const tvs = [['1280', tv], ['1920', big], ['reduced', still], ['no-webgl', flat]];
   for (const [, page] of tvs) { await mount(page, room); await arenaReady(page); }
-  for (const [index, seat] of room.seats.entries()) await mount(phones[index], room, seat);
+  for (const [index, seat] of room.seats.slice(0, 3).entries()) await mount(phones[index], room, seat);
 
   // The renderers: 3D where WebGL works; the flat picture with reduced motion or no WebGL.
   assert.equal((await arena(tv)).fightRender, '3d', 'the 1280 TV draws the 3D arena');
@@ -193,7 +209,7 @@ try {
   assert.deepEqual([(await arena(flat)).fightRender, (await arena(flat)).fightReason], ['flat', 'no-webgl']);
   for (const [name, page] of tvs) {
     assert.equal((await arena(page)).fightsPlayed, '0', `${name}: the table at the start is drawn as it stands`);
-    assert.equal(await page.locator('.rf-plate').count(), 3);
+    assert.equal(await page.locator('.rf-plate').count(), 4);
     assert.equal(await page.locator('[data-action="table-select"],.rr-hand-card').count(), 0, 'no hand markup on the TV');
     await platesMatch(page, state.cardTable, name + '-start');
     await fitTv(page, name + '-start');
@@ -204,10 +220,10 @@ try {
   let plays = 0, reloaded = false, sawStill = false;
   const fights = new Map(tvs.map(([name]) => [name, 0]));
   let games = 1;
-  for (let moves = 0; moves < 600; moves++) {
+  for (let moves = 0; moves < 1000; moves++) {
     state = await api(room.path, room.host);
     if (state.phase === 'finished' || state.cardTable.phase !== 'playing') {
-      if (Object.values(seen).every(Boolean) || games >= 3) break;
+      if (Object.values(seen).every(Boolean) || games >= 4) break;
       // Not every moment came up: play again in the same room. Every TV starts the new game as it stands.
       games++;
       await api(room.path + '/rematch', room.host, {game:state.game, sameGame:true});
@@ -232,7 +248,7 @@ try {
     const own = await api(room.path, seat.key);
     const choice = choose(own, seen);
     // The first plays go through the phones' own buttons; the rest through the same authenticated route the phones use.
-    if (plays < 4) await playOnPhone(phones[room.seats.indexOf(seat)], room, seat, choice);
+    if (plays < 4 && room.seats.indexOf(seat) < 3) await playOnPhone(phones[room.seats.indexOf(seat)], room, seat, choice);
     else await api(room.path + '/card-table', seat.key, envelope(own, 'play', choice));
     plays++;
     const after = await api(room.path, room.host);

@@ -55,7 +55,7 @@ try {
     await cell.waitFor({ timeout: 5000 });
     await page.waitForTimeout(350); // the magnifier scales in
     const box = await cell.boundingBox();
-    assert.ok(box.width >= 40 && box.height >= 40, 'magnified squares are finger-sized');
+    assert.ok(box.width >= 44 && box.height >= 44, 'magnified squares are finger-sized');
     await cell.click();
     await page.locator('[data-action="shade-place"]:not([disabled])').click();
   };
@@ -68,6 +68,35 @@ try {
   await first.page.locator('.shade-zoom').waitFor();
   await first.page.waitForTimeout(400);
   await first.page.screenshot({ path: 'browser-screenshots/shade-phone-zoom.png' });
+  for (const [width, height] of [[320,568], [380,800], [568,320], [844,390], [390,844]]) {
+    await first.page.setViewportSize({ width, height });
+    await first.page.waitForFunction(w => innerWidth === w, width);
+    const problems = await first.page.evaluate(() => {
+      const bad = [];
+      for (const button of document.querySelectorAll('.shade-zoom button, .shade-actions button')) {
+        const r = button.getBoundingClientRect();
+        if (!r.width) continue;
+        if (r.width < 44 || r.height < 44 || r.left < 0 || r.right > innerWidth) bad.push(button.textContent);
+        if (innerWidth > innerHeight && (r.top < 0 || r.bottom > innerHeight)) bad.push('off screen: ' + button.textContent);
+      }
+      return bad;
+    });
+    assert.deepEqual(problems, [], 'magnifier controls at ' + width + 'x' + height);
+    assert.ok(await first.page.locator(`[data-action="shade-select"][data-c="${target[0]}"][data-r="${target[1]}"]`).isVisible(), 'tapped square stays in the patch');
+  }
+  // A choice at the edge of the seven-wide patch must stay visible in
+  // the five-wide patch when the phone turns, without placing a guess.
+  const edge = first.page.locator('.shade-zoom button.is-outer').first();
+  const choice = await edge.innerText();
+  await edge.tap();
+  await first.page.setViewportSize({ width: 568, height: 320 });
+  await first.page.waitForFunction(() => innerWidth === 568);
+  const picked = first.page.locator('.shade-zoom [aria-pressed="true"]');
+  assert.ok(await picked.isVisible(), 'selected edge colour stays visible on rotation');
+  assert.equal(await picked.innerText(), choice);
+  assert.equal(await first.page.locator('.shade-zoom button:visible').count(), 25);
+  await first.page.screenshot({ path: 'browser-screenshots/shade-landscape-choice.png' });
+  await first.page.setViewportSize({ width: 390, height: 844 });
   await first.page.locator('[data-action="shade-back"]').click();
   await place(first.page, target);
   await tv.locator('.shade-pin').first().waitFor({ timeout: 8000 });

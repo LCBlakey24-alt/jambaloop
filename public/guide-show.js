@@ -40,8 +40,24 @@ const edgeTray = (small) => `<svg class="guide-edge-tray${small ? ' is-small' : 
   + `<g transform="rotate(38 154 74)"><rect x="150" y="70" width="10" height="6" rx="2" fill="#3fb8a7"/></g><path d="M150 80v6" stroke="#fff6e3" stroke-width="2" stroke-dasharray="2 2"/></svg>`;
 const bankCard = (id, label) => `<span class="guide-bank-card"><img src="/bank/cards/${id}.svg" alt=""><small>${label}</small></span>`;
 
+// The art comes from this game's shelf variables. These are demonstrations
+// with fixed labels, independent of the live controller and its timing.
+const illustratedStep = (title, action, demo = '') =>
+  `<div class="guide-print"><span class="guide-print-art"></span><div><strong>${title}</strong>${demo}<b>${action}</b></div></div>`;
+
 /** Every scene: (mode, detail) => HTML. Words on screen are labels, not rules text. */
 const scenes = {
+  laneFrames: () => illustratedStep('Classic', '3, 5 or 10 frames'),
+  laneAim: () => illustratedStep('Aim', 'Tap “Stop arrow”', '<span class="guide-aim-arrow">↑</span>'),
+  lanePower: () => illustratedStep('Power', 'Stop in the glowing zone',
+    '<span class="strike-power live"><span class="zone" style="--lo:.61;--hi:.75"></span><span class="marker" style="--power:.68"></span></span>'),
+  laneScore: () => illustratedStep('Bonus pins', 'Strike + next two balls<br>Spare + next ball'),
+  laneControls: () => illustratedStep('Your pace', 'Steady · half speed<br>Pick · no timing'),
+  laneRace: () => illustratedStep('All at once', 'Pin Storm · most pins<br>Last Pin Standing · first hit'),
+  laneFinal: () => illustratedStep('Final Pin', 'Last pin wins the rack'),
+  ringTurn: () => illustratedStep('Main Event', 'Pick a target and a move'),
+  ringTeams: () => illustratedStep('Tag Team', '4–8 players · last team standing'),
+
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),

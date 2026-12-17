@@ -3,9 +3,9 @@
 // ticket and the Broker as an unseen figure behind frosted glass. No text, no red boxes, no telephone, no studio.
 // Drawn here as vector shapes and exported to WebP through Chromium's canvas encoder:
 //   node scripts/build-offer-art.mjs
-// Writes public/covers/offer.webp (800), public/covers/offer-small.webp (360), public/live-art/offer-set.webp
+// Writes build/set-previews/offer.webp (800), build/set-previews/offer-small.webp (360), public/live-art/offer-set.webp
 // (1600×900, TV) and public/live-art/phone/offer.webp (480×288, phone; kept under 40 KiB).
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const c = { night:'#071a1e', deep:'#0b2328', teal:'#1f4b50', tealLight:'#2c6a6d', panel:'#16393f', brass:'#e8b04a',
@@ -65,9 +65,11 @@ function hall(width, height) {
 </svg>`;
 }
 
+// Keep the original square set previews separate from the illustrated shelf posters.
+mkdirSync(new URL('../build/set-previews/', import.meta.url), {recursive: true});
 const outputs = [
-  ['public/covers/offer.webp', 800, 800, .78],
-  ['public/covers/offer-small.webp', 360, 360, .72],
+  ['build/set-previews/offer.webp', 800, 800, .78],
+  ['build/set-previews/offer-small.webp', 360, 360, .72],
   ['public/live-art/offer-set.webp', 1600, 900, .74],
   ['public/live-art/phone/offer.webp', 480, 288, .62],
 ];

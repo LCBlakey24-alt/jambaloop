@@ -216,3 +216,12 @@ test('new card films and the revised More or Less film caption each recorded lin
     assert.equal(index, pages.length, mode + ' has no extra captions');
   }
 });
+
+test('the new illustrated guides distinguish the actual controls and alternative formats', () => {
+  const bowling = gameGuides.strike;
+  assert.match(bowling.find(line => line[2] === 'laneAim')[1], /Stop arrow/);
+  assert.match(bowling.find(line => line[2] === 'lanePower')[1], /Stop power/);
+  assert.match(bowling.map(line => line[1]).join(' '), /Classic.*Pin Storm.*Last Pin Standing.*Final Pin/);
+  assert.match(gameGuides.slamdeck.find(line => line[2] === 'ringTurn')[1], /Main Event.*move/);
+  assert.match(gameGuides.slamdeck.find(line => line[2] === 'ringTeams')[1], /Tag Team.*four/);
+});

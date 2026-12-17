@@ -45,10 +45,10 @@ export const duoIntros = {
     ['poppy', '[mischievously] Two to twelve players. Ready for a little trouble?'],
   ],
   slamdeck: [
-    ['max', '[excited] Welcome to Turnbuckle Tussle! Your phone holds a secret pile of cartoon wrestlers.'],
+    ['max', '[excited] Welcome to Turnbuckle Tussle! In Classic, your phone holds a secret pile of cartoon wrestlers.'],
     ['poppy', '[playfully] Answer the bell question fastest and you pick the stat. Get it wrong and your wrestler loses ten.'],
     ['max', '[cheerfully] Spend a lightning charge on a Signature move to twist the bout.'],
-    ['poppy', '[warmly] The highest stat takes every card. Ding ding!'],
+    ['poppy', '[warmly] The highest stat takes every card. Or try Main Event and take turns battling in the ring!'],
   ],
   colourcircuit: [
     ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],
@@ -60,7 +60,7 @@ export const duoIntros = {
   strike: [
     ['max', '[warmly] Welcome to Pinfall Party. Your phone is the ball, and the TV is the alley.'],
     ['poppy', '[playfully] Tap Stop to aim from wherever the ball starts, then stop the power bar in the perfect zone.'],
-    ['max', '[excited] Strikes and spares earn bonus pins. The highest total wins!'],
+    ['max', '[excited] In Classic, strikes and spares earn bonus pins. The highest total wins!'],
     // Stage 2 (13 December 2026): written only, read by the device voice like the lines above.
     ['poppy', '[playfully] Fancy something wilder? Pick Pin Storm, Last Pin Standing or Final Pin, on your own or in teams.'],
   ],

@@ -230,6 +230,18 @@ test('a sealed handover mid-turn keeps the match, its receipts and its clock, an
   await until(() => state(), s => s.mainEvent.phase !== 'pick', 'the restored timer fires', 20000);
 });
 
+test('a phone that joins mid-match watches until the next match and cannot act', async t => {
+  const server = await startServer(t);
+  const g = await makeRoom(server, {}, ['Alex', 'Sam']);
+  await g.advance(g.host, await g.state());
+  const pick = await until(() => g.state(), s => s.mainEvent?.phase === 'pick', 'picking opens');
+  const late = (await g.api(g.path + '/join', undefined, {name:'Late Lou'}, 201)).key;
+  const seen = await g.state(late);
+  assert.equal(seen.mainEvent, undefined, 'a waiting phone gets no match view');
+  assert.ok(!pick.mainEvent.players.some(player => player.name === 'Late Lou'));
+  await g.api(g.path + '/main-event', late, command(pick, 'spin'), 403);
+});
+
 test('computer players pick, fight and react through the same checks until the match ends', async t => {
   const server = await startServer(t);
   const g = await makeRoom(server, {mainEventRules:rules({reaction:true})}, ['Alex']);

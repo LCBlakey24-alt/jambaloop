@@ -369,9 +369,6 @@ jobs:
         env:
           SITE: http://127.0.0.1:32000
           SUITES: ${{ matrix.suites }}
-          # Resizing and capturing the pick board can outlast the accelerated six-second turn.
-          # Use normal in-game windows for the Main Event browser match on shared runners.
-          MAIN_EVENT_TIME_SCALE: '1'
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
           PORT=32000 node server.js > /tmp/jambaloop-rooms.log 2>&1 &

@@ -1,5 +1,5 @@
-// Turnbuckle Tussle · Main Event in real browsers (stage 2, 17 December 2026). Starts its own room server with a
-// shortened clock (MAIN_EVENT_TIME_SCALE) and plays two whole matches through the phones' own buttons:
+// Turnbuckle Tussle · Main Event in real browsers (stage 2, 17 December 2026). Starts its own room server with the
+// normal clock (override with MAIN_EVENT_TIME_SCALE) and plays two whole matches through the phones' own buttons:
 //   1. Pick, Free-for-all: a Fire TV (1280×720, the 3D ring) and three phones (320px portrait, short landscape and
 //      a reduced-motion phone). Checks the pick board, ring, results and the TV's house collection, the text floor
 //      and the no-scroll fit at 1280×720 and 1920×1080, and measures the ring's draw calls and texture memory.
@@ -22,7 +22,8 @@ await mkdir(output, {recursive:true});
 
 const server = spawn(process.execPath, ['server.js'], {cwd:new URL('..', import.meta.url).pathname,
   env:{...process.env, PORT:String(port), PUBLIC_URL:'', ROOM_HANDOVER_URL:'', RENDER_EXTERNAL_URL:'',
-    MAIN_EVENT_TIME_SCALE:process.env.MAIN_EVENT_TIME_SCALE || '0.3'},
+    // Capturing the board at both resolutions can outlast an accelerated pick window.
+    MAIN_EVENT_TIME_SCALE:process.env.MAIN_EVENT_TIME_SCALE || '1'},
   stdio:['ignore', 'pipe', 'inherit']});
 await once(server.stdout, 'data');
 server.stdout.resume();
@@ -144,16 +145,22 @@ async function tapStep(room, pages) {
     const page = pages[index];
     // Wait for this phone to show the step the server is on.
     await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
-    let label;
-    if (me.canPick) { await page.click('[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
-    else if (me.canSpin) { await page.click('[data-action="me-spin"]:not([disabled])'); label = 'spin'; }
-    else if (me.canReact) { await page.click('[data-action="me-react"]:not([disabled])'); label = 'react'; }
-    else {
-      if (!(await page.$('.me-move:not([disabled])'))) await page.click('.me-target:not([disabled])');
+    const label = me.canPick ? 'pick' : me.canSpin ? 'spin' : me.canReact ? 'react' : 'attack';
+    if (label === 'attack' && !(await page.$('.me-move:not([disabled])'))) {
+      await page.click('.me-target:not([disabled])');
       await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
-      await page.click('.me-move:not([disabled])');
-      label = 'attack';
     }
+    // A turn can advance by timeout even if an unrelated click handler swallowed the tap.
+    // Require the acting phone's own command and the server's acknowledgement for this turn.
+    const control = label === 'attack' ? 'move' : label;
+    const [reply] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/rooms' + room.path + '/main-event', {timeout:15000}),
+      page.click(`[data-action="me-${control}"]:not([disabled])`)
+    ]);
+    const command = reply.request().postDataJSON();
+    assert.equal(command.type, label);
+    assert.equal(command.turnId, s.mainEvent.turnId, 'the tap was for the current turn');
+    assert.equal(reply.status(), 204, 'the server accepted ' + label);
     await until(() => api(room.path, room.host), tv => tv.mainEvent.turnId !== s.mainEvent.turnId, 'the tap moves the match on', 15000);
     return {label, index};
   }

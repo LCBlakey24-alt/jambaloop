@@ -3441,7 +3441,8 @@ document.addEventListener('click', async event => {
     if (rows && context) rows.innerHTML = numberWheelRows(context.question, context.value);
     return;
   }
-  const edit = event.target.closest('[data-step], [data-move]');
+  // A Main Event attack also has a data-move. Only quiz editors own reorder and step controls.
+  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move]');
   if (edit) {
     const editor = edit.closest('[data-editor]');
     const context = editorContext(editor);

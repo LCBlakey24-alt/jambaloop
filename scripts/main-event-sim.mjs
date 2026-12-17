@@ -12,11 +12,12 @@
 //   --reaction also runs a row with the optional Defender reaction switched on
 // Every match is reproducible: the same seed gives the same report.
 import {pathToFileURL} from 'node:url';
-import {act, createGame, legalTargets, moveOptions, playerById, publicView} from '../main-event-game.js';
+import {act, createGame, playerById, publicView} from '../main-event-game.js';
+import {choose, react, STRATEGIES} from '../main-event-strategy.js';
 import {WRESTLERS} from '../main-event-roster.js';
 
 export const SECONDS_PER_TURN = 15;
-export const STRATEGIES = Object.freeze(['random', 'greedy', 'saver', 'avenger']);
+export {STRATEGIES};
 /** Every wrestler unlocked, pending ones included, so the simulation covers all 32. */
 export const FULL_HOUSE = Object.freeze({matches:20, unlocked:WRESTLERS.map(item => item.id)});
 
@@ -33,51 +34,6 @@ export function seeded(seed) {
   return {random, int:max => Math.floor(random() * max), pick:items => items[Math.floor(random() * items.length)]};
 }
 
-/** One choice for the active wrestler: {type:'attack', targetId, moveId} or {type:'tag', partnerId}. */
-export function choose(strategy, state, playerId, rng) {
-  const me = playerById(state, playerId);
-  const targets = legalTargets(state, playerId);
-  const options = targets.flatMap(targetId => moveOptions(state, playerId, targetId).filter(move => move.ok)
-    .map(move => ({targetId, target:playerById(state, targetId), ...move})));
-  if (state.mode === 'tag') {
-    const partners = state.teams[me.team].members.map(id => playerById(state, id)).filter(player => player.status === 'apron');
-    if (strategy === 'random' && partners.length && rng.random() < 0.1) return {type:'tag', partnerId:rng.pick(partners).id};
-    if (strategy !== 'random' && partners.length) {
-      const best = partners.reduce((top, player) => player.hp > top.hp ? player : top);
-      const finisherReady = options.some(move => move.tier === 'finisher');
-      if (!finisherReady && me.hp < me.maxHp * 0.3 && best.hp > me.hp + 20) return {type:'tag', partnerId:best.id};
-    }
-  }
-  if (strategy === 'random') {
-    const move = rng.pick(options);
-    return {type:'attack', targetId:move.targetId, moveId:move.id};
-  }
-  // Greedy and saver: knock out if possible, else the most damage, aimed at the rival whose bar is lowest (the share
-  // of their starting hit points, as the TV shows it). Equal choices are broken at random, so a rare card's few
-  // extra hit points do not make it the last target every time.
-  const value = move => {
-    const landed = Math.min(move.damage, move.target.hp);
-    const ko = move.damage >= move.target.hp ? 1000 : 0;
-    // The saver keeps momentum for a Finisher: a Signature only when it knocks the target out.
-    if (strategy === 'saver' && move.tier === 'signature' && !ko) return -1;
-    // The avenger hits back at whoever last hit them, while that rival is still in the ring.
-    const grudge = strategy === 'avenger' && move.targetId === me.lastHitBy ? 500 : 0;
-    return ko + grudge + landed * 10 - Math.round(move.target.hp / move.target.maxHp * 20) / 20;
-  };
-  const top = Math.max(...options.map(value));
-  const tied = options.filter(move => value(move) === top);
-  const best = tied[rng.int(tied.length)];
-  return {type:'attack', targetId:best.targetId, moveId:best.id};
-}
-
-/** The defender's optional reaction in the simulation: brace half the time, otherwise guess a class. */
-function react(rng) {
-  const roll = rng.random();
-  if (roll < 0.5) return {reaction:'brace'};
-  if (roll < 0.8) return {reaction:'counter', cls:rng.pick(['strike', 'grapple', 'aerial'])};
-  return {reaction:'none'};
-}
-
 let actionCounter = 0;
 function send(state, actor, type, extra = {}) {
   const result = act(state, actor, {gameId:state.gameId, turnId:state.turnId, actionId:'s' + (++actionCounter).toString(36), type, ...extra});
@@ -90,12 +46,12 @@ const host = {role:'host'};
  * Play one match to the end. strategies: one per seat in player order. Returns a summary row.
  */
 export function playMatch({players = 4, mode = 'free-for-all', selection = 'pick', reaction = false, teamFormat = 'two-teams',
-  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy'} = {}) {
+  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy', lapOrder, opening} = {}) {
   const ids = Array.from({length:players}, (_, index) => 'p' + index);
   const rng = seeded(seed ^ 0x5bd1e995);
   const plan = strategies ?? ids.map(() => strategy);
   let state = createGame({gameId:'sim-' + seed, players:ids.map(id => ({id, name:id})), mode, selection, reaction, teamFormat, house, seed},
-    {includePending:true});
+    {includePending:true, ...(lapOrder && {lapOrder}), ...(opening !== undefined && {opening})});
   for (let guard = 0; guard < 5000 && state.phase !== 'finished'; guard++) {
     if (state.phase === 'pick' || state.phase === 'rolloff') state = send(state, host, 'timeout');
     else if (state.phase === 'pack') state = send(state, {role:'player', playerId:state.seatOrder[state.seatIndex]}, 'spin');

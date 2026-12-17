@@ -159,7 +159,8 @@ function partySummary(state) {
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
     case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
-    case 'slamdeck': return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
+    case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
@@ -362,4 +363,11 @@ export function showdownPanels(state, showScores) {
     <ul>${state.teams.map(team => `<li style="--team:${team.color}"><span><b>${safeName(team.name)}</b><small>Captain ${safeName(team.captain)}</small></span>${showScores ? `<strong aria-label="${team.score} round wins">${team.score}</strong>` : ''}</li>`).join('')}</ul>
     ${state.showdownRound ? `<p class="showdown-verdict" role="status">${safeName(showdownRoundCopy(state))}</p>` : ''}
   </section>`;
+}
+
+// Turnbuckle Tussle · Main Event's setup line (stage 2, 17 December 2026): the lobby and Game Night summary.
+function mainEventSummary(rules = {}) {
+  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
+  const pick = rules.selection === 'pack' ? 'pack wheel' : 'pick your wrestler';
+  return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${rules.pace === 'relaxed' ? ' · relaxed timers' : ''} · turn-based, last one standing`;
 }

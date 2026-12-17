@@ -1,0 +1,343 @@
+// Turnbuckle Tussle · Main Event in real browsers (stage 2, 17 December 2026). Starts its own room server with a
+// shortened clock (MAIN_EVENT_TIME_SCALE) and plays two whole matches through the phones' own buttons:
+//   1. Pick, Free-for-all: a Fire TV (1280×720, the 3D ring) and three phones (320px portrait, short landscape and
+//      a reduced-motion phone). Checks the pick board, ring, results and the TV's house collection, the text floor
+//      and the no-scroll fit at 1280×720 and 1920×1080, and measures the ring's draw calls and texture memory.
+//   2. Pack wheel: a TV with WebGL switched off (the flat fallback) and a reduced-motion TV (the still), two phones.
+// It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
+//   CHROME_BIN=... ME_PORT=34210 node scripts/main-event-browser.mjs
+// Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {mkdir} from 'node:fs/promises';
+import {setTimeout as pause} from 'node:timers/promises';
+import {chromium} from 'playwright';
+
+const port = Number(process.env.ME_PORT) || 34210;
+const site = 'http://127.0.0.1:' + port;
+const output = process.env.ME_SCREENSHOTS || 'browser-screenshots';
+const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';
+await mkdir(output, {recursive:true});
+
+const server = spawn(process.execPath, ['server.js'], {cwd:new URL('..', import.meta.url).pathname,
+  env:{...process.env, PORT:String(port), PUBLIC_URL:'', ROOM_HANDOVER_URL:'', RENDER_EXTERNAL_URL:'',
+    MAIN_EVENT_TIME_SCALE:process.env.MAIN_EVENT_TIME_SCALE || '0.3'},
+  stdio:['ignore', 'pipe', 'inherit']});
+await once(server.stdout, 'data');
+server.stdout.resume();
+const launch = {args:['--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader', '--use-angle=swiftshader']};
+if (process.env.CHROME_BIN) launch.executablePath = process.env.CHROME_BIN;
+const browser = await chromium.launch(launch);
+// A second browser with WebGL switched off entirely, for the flat fallback.
+const noGl = await chromium.launch({...launch, args:['--no-sandbox', '--disable-dev-shm-usage', '--disable-webgl', '--disable-webgl2', '--disable-3d-apis']});
+const errors = [];
+const failedAssets = [];
+
+async function api(path, key, body, status = body === undefined ? 200 : 204) {
+  const response = await fetch(site + '/api/rooms' + path, {method:body === undefined ? 'GET' : 'POST',
+    headers:{'content-type':'application/json', ...(key ? {'x-game-key':key} : {})},
+    ...(body === undefined ? {} : {body:JSON.stringify(body)}), signal:AbortSignal.timeout(15000)});
+  if (Array.isArray(status) ? !status.includes(response.status) : response.status !== status) {
+    assert.fail(path + ': ' + response.status + ' ' + await response.text());
+  }
+  return response.status === 204 ? undefined : response.json().catch(() => undefined);
+}
+
+async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, on = browser} = {}) {
+  const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
+  const context = await on.newContext({viewport, isMobile:!tv, hasTouch:!tv, reducedMotion:reduced ? 'reduce' : 'no-preference',
+    ...(tv ? {userAgent:fireAgent} : {})});
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push('console: ' + message.text()); });
+  page.on('response', response => {
+    const path = new URL(response.url()).pathname;
+    if (response.status() >= 400 && /\.(svg|webp|css|js|mp3|png|jpg|woff2)$/.test(path)) failedAssets.push(path + ':' + response.status());
+  });
+  return page;
+}
+async function mount(page, room, seat) {
+  await page.goto(site, {waitUntil:'domcontentloaded'});
+  await page.evaluate(({code, key, host, name}) => {
+    sessionStorage.setItem('quizmas-session', JSON.stringify({code, key, host, ...(name ? {name} : {})}));
+    sessionStorage.setItem('jambaloop-welcomed', code);
+  }, {code:room.code, key:seat?.key ?? room.host, host:!seat, name:seat?.name});
+  await page.goto(site + (seat ? '' : '/?tv'), {waitUntil:'domcontentloaded'});
+}
+const settle = page => page.evaluate(async () => {
+  await document.fonts.ready;
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+});
+async function shot(page, name) {
+  await settle(page);
+  await page.screenshot({path:`${output}/${name}.jpg`, type:'jpeg', quality:72, animations:'allow'});
+}
+async function until(read, predicate, label, ms = 30000) {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    const value = await read();
+    if (predicate(value)) return value;
+    if (Date.now() > deadline) assert.fail(label + ' (phase ' + value?.mainEvent?.phase + ')');
+    await pause(60);
+  }
+}
+async function noSideways(page, label) {
+  const sizes = await page.evaluate(() => ({scroll:document.scrollingElement.scrollWidth, width:innerWidth}));
+  assert.ok(sizes.scroll <= sizes.width + 1, `${label}: no sideways scrolling (${sizes.scroll} > ${sizes.width})`);
+}
+/** The TV fits without scrolling, and no visible text is below the TV floor (the ring's own overlay at its drawn scale). */
+async function tvFits(page, label) {
+  await settle(page);
+  const report = await page.evaluate(async () => {
+    const {tvTextFloor} = await import('/tv-legibility.js');
+    const floor = tvTextFloor();
+    const small = [];
+    // The Main Event panel itself; the shared room chrome has its own checks.
+    const game = document.querySelector('.me-tv, .me-results') ?? document.body;
+    for (const element of game.querySelectorAll('*')) {
+      if (!element.offsetParent && getComputedStyle(element).position !== 'fixed') continue;
+      if (element.closest('svg, canvas, .sr-only, [hidden]')) continue;
+      const own = [...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim());
+      if (!own) continue;
+      const style = getComputedStyle(element);
+      if (style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+      // Text inside the ring is drawn at the ring's resting scale (entrance and hit animations are left out).
+      const stage = element.closest('.me-stage');
+      const scale = element.closest('.me-stage-inner') ? parseFloat(getComputedStyle(stage).getPropertyValue('--me-scale')) : 1;
+      const size = parseFloat(style.fontSize) * scale;
+      if (size < floor - 0.5) small.push(`${element.className || element.tagName}: ${size.toFixed(1)}px (${style.fontSize} at ×${scale.toFixed(2)}) "${element.textContent.trim().slice(0, 30)}"`);
+    }
+    const slot = document.querySelector('[data-me-stage-slot]');
+    const geometry = slot ? {top:Math.round(slot.getBoundingClientRect().top), width:Math.round(slot.getBoundingClientRect().width),
+      scale:getComputedStyle(document.querySelector('.me-stage')).getPropertyValue('--me-scale'), after:[...slot.parentElement.children].slice([...slot.parentElement.children].indexOf(slot) + 1).map(node => node.className + ':' + Math.round(node.getBoundingClientRect().height))} : null;
+    return {geometry, floor, small:[...new Set(small)], scroll:document.scrollingElement.scrollHeight, height:innerHeight,
+      wide:document.scrollingElement.scrollWidth, width:innerWidth};
+  });
+  assert.ok(report.scroll <= report.height + 1, `${label}: the TV must not scroll (${report.scroll} > ${report.height})`);
+  assert.ok(report.wide <= report.width + 1, `${label}: no sideways scrolling`);
+  assert.deepEqual(report.small.slice(0, 12), [], `${label}: text below the ${report.floor}px TV floor ${JSON.stringify(report.geometry)}`);
+  return report;
+}
+/** Each size the TV is checked at: 1280×720 and 1920×1080. */
+async function tvFitsBoth(page, label) {
+  const original = page.viewportSize();
+  for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({width, height});
+    await page.waitForFunction(() => true);
+    if (process.env.ME_DEBUG) await shot(page, `debug-${label.replace(/\W+/g, '-')}-${width}`);
+    await tvFits(page, `${label} ${width}×${height}`);
+  }
+  await page.setViewportSize(original);
+  await settle(page);
+}
+
+/**
+ * Take the acting seat's step on its own phone page: pick, spin, react, or a target then a move. Returns the label
+ * of what was tapped, or null when nobody on these pages may act.
+ */
+async function tapStep(room, pages) {
+  for (const [index, seat] of room.seats.entries()) {
+    const s = await api(room.path, seat.key);
+    const me = s.mainEvent?.me;
+    if (!me || !(me.canPick || me.canSpin || me.canReact || me.canAct)) continue;
+    const page = pages[index];
+    // Wait for this phone to show the step the server is on.
+    await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
+    let label;
+    if (me.canPick) { await page.click('[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
+    else if (me.canSpin) { await page.click('[data-action="me-spin"]:not([disabled])'); label = 'spin'; }
+    else if (me.canReact) { await page.click('[data-action="me-react"]:not([disabled])'); label = 'react'; }
+    else {
+      if (!(await page.$('.me-move:not([disabled])'))) await page.click('.me-target:not([disabled])');
+      await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
+      await page.click('.me-move:not([disabled])');
+      label = 'attack';
+    }
+    await until(() => api(room.path, room.host), tv => tv.mainEvent.turnId !== s.mainEvent.turnId, 'the tap moves the match on', 15000);
+    return {label, index};
+  }
+  return null;
+}
+
+async function makeRoom(rules, names) {
+  const created = await api('', null, {mode:'slamdeck', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual',
+    slamFormat:'main-event', mainEventRules:{mode:'free-for-all', teamFormat:'two-teams', selection:'pick', reaction:false, pace:'standard',
+      openAllTogether:false, announcer:false, bell:false, ...rules}}, 201);
+  const room = {...created, path:'/' + created.code, seats:[]};
+  for (const name of names) {
+    const joined = await api(room.path + '/join', null, {name}, 201);
+    room.seats.push({...joined, name, id:(await api(room.path, joined.key)).player.id});
+  }
+  return room;
+}
+
+/** Play to the end through the phones, ringing the bell on the TV after the roll-off. */
+async function playOut(room, tv, pages, {onStep = async () => {}} = {}) {
+  const taps = {};
+  for (let guard = 0; guard < 500; guard++) {
+    const state = await api(room.path, room.host);
+    if (state.mainEvent.phase === 'finished') return taps;
+    if (state.mainEvent.phase === 'rolloff') {
+      // The roll-off rings the bell by itself after a few seconds, so on a slow machine the button can go before
+      // it is clicked. Try it briefly; either way the bell must ring.
+      const rang = await tv.locator('[data-action="advance"]').click({timeout:5000}).then(() => true, () => false);
+      taps['bell button'] = (taps['bell button'] ?? 0) + (rang ? 1 : 0);
+      await until(() => api(room.path, room.host), next => next.mainEvent.phase !== 'rolloff', 'the bell rings');
+      continue;
+    }
+    const step = await tapStep(room, pages);
+    if (step) { taps[step.label] = (taps[step.label] ?? 0) + 1; await onStep(step, taps); } else await pause(60);
+  }
+  assert.fail('the match did not finish');
+}
+
+try {
+  // ME_ONLY=eight runs just the eight-seat Fire TV ring (handy while adjusting its layout).
+  if (process.env.ME_ONLY !== 'eight') {
+  // ---------------- Match 1: Pick, Free-for-all, Fire TV with the 3D ring ----------------
+  const room = await makeRoom({}, ['Alexandria Coast', 'Bailey Rivers', 'Charlie Meadows']);
+  const tv = await screen({tv:true});
+  const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
+  await mount(tv, room);
+  for (const [index, page] of phones.entries()) await mount(page, room, room.seats[index]);
+  await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  const lobbyText = await tv.evaluate(() => document.body.innerText);
+  assert.match(lobbyText, /Main Event/i, 'the TV lobby names the Main Event format');
+  const lobby = await api(room.path, room.host);
+  await api(room.path + '/advance', room.host, {game:lobby.game, phase:lobby.phase, index:lobby.index});
+  await tv.waitForSelector('.me-pick-screen .me-board', {timeout:15000});
+  // The title card plays over the first screen for two seconds; wait for it to leave.
+  await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
+  await tvFitsBoth(tv, 'pick board');
+  await shot(tv, 'tv-pick-board');
+  for (const [index, page] of phones.entries()) await noSideways(page, 'phone ' + index + ' pick');
+
+  let ringShot = false;
+  let phoneShot = false;
+  let fire = null;
+  const taps = await playOut(room, tv, phones, {onStep:async step => {
+    if (step.label !== 'attack') return;
+    const state = await api(room.path, room.host);
+    await tv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, state.mainEvent.turnId, {timeout:15000});
+    if (!fire) {
+      await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
+      fire = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+    }
+    if (!ringShot && state.mainEvent.phase === 'turn') {
+      // Mid-move: the caption for the move that was just played is on screen.
+      await tv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
+      await shot(tv, 'tv-ring-3d');
+      await tvFitsBoth(tv, 'ring');
+      ringShot = true;
+    }
+    if (!phoneShot) {
+      const next = await api(room.path, room.seats[0].key);
+      if (next.mainEvent?.me?.canAct) {
+        await phones[0].waitForSelector('.me-target:not([disabled]), .me-move:not([disabled])', {timeout:15000});
+        if (!(await phones[0].$('.me-move:not([disabled])'))) await phones[0].click('.me-target:not([disabled])');
+        await phones[0].waitForSelector('.me-move', {timeout:10000});
+        await noSideways(phones[0], 'phone 320 moves');
+        await shot(phones[0], 'phone-320-moves');
+        phoneShot = true;
+      }
+    }
+  }});
+  assert.ok(taps.attack >= 3, 'the phones played the match');
+  await tv.waitForSelector('.me-results', {timeout:30000});
+  await tvFitsBoth(tv, 'results');
+  await shot(tv, 'tv-results');
+  for (const [index, page] of phones.entries()) {
+    await page.waitForSelector('.me-finish', {timeout:15000});
+    await noSideways(page, 'phone ' + index + ' finish');
+  }
+  await shot(phones[1], 'phone-landscape-finish');
+  const house = await tv.evaluate(() => { try { return JSON.parse(localStorage.getItem('jambaloop.mainEvent.collection')); } catch { return null; } });
+  assert.equal(house?.matches, 1, 'the TV kept its house collection');
+  for (const page of phones) assert.equal(await page.evaluate(() => localStorage.getItem('jambaloop.mainEvent.collection')), null, 'phones keep no collection');
+  if (!fire) fire = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+  console.log('Fire TV ring (1280×720, Fire TV agent): ' + JSON.stringify(fire));
+  if (fire.renderer === '3d') {
+    assert.ok(fire.calls <= 100, `draw calls within the Fire TV budget (${fire.calls})`);
+    assert.ok(fire.textureMB <= 48, `texture memory within the Fire TV budget (${fire.textureMB} MB)`);
+  }
+  console.log(`  Pick match: ${JSON.stringify(taps)} taps; house ${JSON.stringify({matches:house.matches, unlocked:house.unlocked.length})}`);
+
+  // ---------------- Match 2: Pack wheel, no-WebGL TV and a reduced-motion TV ----------------
+  const pack = await makeRoom({selection:'pack', reaction:true}, ['Dominique Fairweather', 'Evangeline Price']);
+  const flatTv = await screen({tv:true, on:noGl});
+  const stillTv = await screen({tv:true, reduced:true});
+  const packPhones = [await screen({phone:true}), await screen({landscape:true})];
+  await mount(flatTv, pack);
+  await mount(stillTv, pack);
+  for (const [index, page] of packPhones.entries()) await mount(page, pack, pack.seats[index]);
+  await flatTv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  const packLobby = await api(pack.path, pack.host);
+  await api(pack.path + '/advance', pack.host, {game:packLobby.game, phase:packLobby.phase, index:packLobby.index});
+  await flatTv.waitForSelector('.me-pack-screen .me-wheel', {timeout:15000});
+  await tvFitsBoth(flatTv, 'pack wheel');
+  let wheelShot = false;
+  const packTaps = await playOut(pack, flatTv, packPhones, {onStep:async step => {
+    if (step.label === 'spin' && !wheelShot) {
+      await flatTv.waitForSelector('.me-pack.is-open', {timeout:15000});
+      await flatTv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
+      await shot(flatTv, 'tv-pack-wheel');
+      wheelShot = true;
+    }
+  }});
+  assert.ok(packTaps.spin >= 2, 'both phones spun the wheel');
+  for (const page of [flatTv, stillTv]) await page.waitForSelector('.me-results', {timeout:30000});
+  const rendered = async page => page.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer);
+  // The results replace the ring, so the renderer choice is read from the module's own record.
+  console.log(`  Pack match: ${JSON.stringify(packTaps)} taps; no-WebGL TV drew ${await rendered(flatTv)}, reduced-motion TV drew ${await rendered(stillTv)}`);
+  assert.equal(await rendered(flatTv), 'flat', 'a TV without WebGL draws the flat ring');
+  assert.equal(await rendered(stillTv), 'flat', 'a reduced-motion TV draws the still ring');
+  await shot(stillTv, 'tv-reduced-results');
+
+  }
+  // ---------------- Eight seats on the Fire TV: the heaviest ring, measured at its busiest ----------------
+  const big = await makeRoom({}, ['Ada', 'Ben', 'Cat', 'Dev', 'Eli', 'Fay', 'Gus', 'Hal']);
+  const bigTv = await screen({tv:true});
+  await mount(bigTv, big);
+  await bigTv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+  const bigLobby = await api(big.path, big.host);
+  await api(big.path + '/advance', big.host, {game:bigLobby.game, phase:bigLobby.phase, index:bigLobby.index});
+  let peak = {calls:0, textureMB:0};
+  let bigShot = false;
+  let sent = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    const state = await api(big.path, big.host);
+    if (state.mainEvent.phase === 'finished' || sent >= 16) break;
+    if (state.mainEvent.phase === 'rolloff') { await api(big.path + '/advance', big.host, {game:state.game, phase:state.phase, index:state.index}); continue; }
+    const seat = big.seats.find(item => [state.mainEvent.currentSeatId, state.mainEvent.activeId].includes(item.id) && state.mainEvent.phase !== 'reaction');
+    if (!seat) { await pause(60); continue; }
+    const mine = await api(big.path, seat.key);
+    const me = mine.mainEvent.me;
+    const body = {game:mine.game, gameId:mine.mainEvent.gameId, turnId:mine.mainEvent.turnId, actionId:'eight-' + guard};
+    if (me.canPick) await api(big.path + '/main-event', seat.key, {...body, type:'pick', wrestlerId:mine.mainEvent.pool.find(item => !item.takenBy).id});
+    else if (me.canAct) {
+      const targetId = me.targets[0];
+      await api(big.path + '/main-event', seat.key, {...body, type:'attack', targetId, moveId:me.moves[targetId].filter(move => move.ok).at(-1).id});
+      sent++;
+      const after = await api(big.path, big.host);
+      await bigTv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, after.mainEvent.turnId, {timeout:20000});
+      await bigTv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
+      const stats = await bigTv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+      if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
+      if (!bigShot) { await shot(bigTv, 'tv-ring-eight'); await tvFitsBoth(bigTv, 'eight-seat ring'); bigShot = true; }
+    } else await pause(60);
+  }
+  console.log('Fire TV ring, eight seats (peak over ' + sent + ' moves): ' + JSON.stringify(peak));
+  if (peak.renderer === '3d') {
+    assert.ok(peak.calls <= 100, `eight-seat draw calls within the Fire TV budget (${peak.calls})`);
+    assert.ok(peak.textureMB <= 48, `eight-seat texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+  }
+
+  assert.deepEqual(failedAssets, [], 'every asset loaded');
+  assert.deepEqual(errors, [], 'no browser errors');
+  console.log('Main Event browser check passed.');
+} finally {
+  await browser.close().catch(() => {});
+  await noGl.close().catch(() => {});
+  server.kill('SIGTERM');
+}

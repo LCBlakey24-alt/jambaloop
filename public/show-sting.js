@@ -20,8 +20,9 @@ export function stingFor(previousKey, s, host) {
 
 const escape = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
-export function stingView(kind, mode, finalLabel = 'Final round') {
-  const { lines, strap } = launcherCopy(mode);
+export function stingView(kind, mode, finalLabel = 'Final round', strapOverride) {
+  const { lines, strap: launcherStrap } = launcherCopy(mode);
+  const strap = strapOverride ?? launcherStrap;
   const title = kind === 'title' ? lines : finalLabel.split(' ');
   return `<div class="show-sting" data-kind="${kind}" data-mode="${mode}" style="${identityVariables(mode)}" aria-hidden="true">
     <i class="sting-bar"></i><i class="sting-bar"></i><i class="sting-bar"></i>
@@ -44,7 +45,9 @@ export function playSting(kind, s, { reducedMotion, onStart } = {}) {
   document.querySelector('.show-sting')?.remove();
   const holder = document.createElement('div');
   const finalLabel = ['question', 'ready'].includes(s.phase) && s.mode !== 'board' ? 'Final question' : 'Final round';
-  holder.innerHTML = stingView(kind, s.mode, finalLabel);
+  // Turnbuckle Tussle's Main Event format has no bell question, so it gets its own strapline.
+  const strap = s.mode === 'slamdeck' && s.slamFormat === 'main-event' ? 'MAIN EVENT · TAKE TURNS. LAND THE FINISHER.' : undefined;
+  holder.innerHTML = stingView(kind, s.mode, finalLabel, strap);
   const sting = holder.firstElementChild;
   document.body.append(sting);
   const remove = () => sting.remove();

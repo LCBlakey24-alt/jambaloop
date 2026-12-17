@@ -18,12 +18,13 @@ import { roomTask } from './room-clock.js';
 import { publicStrike, submitStrike } from './strike-room.js';
 import { publicOffer, submitOffer } from './offer-room.js';
 import { publicSlam, submitSlam } from './slam-room.js';
+import { liveMainEvent, mainEventStep, publicMainEvent, submitMainEvent } from './main-event-room.js';
 import { TRAY } from './public/over-the-edge/pusher.js';
 import { ROSTER } from './public/slam-deck-roster.js';
 import {
   COMPUTER_AVATAR, COMPUTER_KEY_PREFIX, COMPUTER_LEVELS, COMPUTER_LIMIT, answerDelay, bankMove, boardLane, bowlShot, bowlView, brainAnswer,
   brainQuestionLevel, brokerMove, chooseAnswer, circuitMove, computerLevelName, computerName, dangerPass, diceChoice, gridPick,
-  computerModes, isComputer, isComputerKey, moreLessVote, randomSource, slamSignature, slamStat, supportsComputers, symbolDelay, symbolTap,
+  computerModes, isComputer, isComputerKey, mainEventMove, moreLessVote, randomSource, slamSignature, slamStat, supportsComputers, symbolDelay, symbolTap,
   timeScale, trayChute, turnDelay,
 } from './computer-players.js';
 
@@ -192,6 +193,18 @@ function wantFor(room, key, player, now) {
     if (room.phase === 'edge-drop' && party.dropper === key) {
       return { kind: 'edge', ref: `edge:${room.game}:drop:${party.dropIndex}`, due: () => now + turnDelay(level, random, scale()) };
     }
+  }
+  // Turnbuckle Tussle · Main Event: its pick or spin, its move on its turn, and its reaction when it is the target.
+  // The bot waits for the TV's show beat like a person watching, then takes the usual turn pause, never past the clock.
+  if (liveMainEvent(room) && room.phase === 'main-event') {
+    const step = mainEventStep(room);
+    if (step?.actorId === player.id && ['pick', 'pack', 'turn', 'reaction'].includes(step.phase)) {
+      return { kind: 'turn', ref: `main-event:${room.game}:${step.turnId}`, due: () => {
+        const at = Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale());
+        return Number.isFinite(step.deadline) ? Math.max(now, Math.min(at, step.deadline - 300 * scale())) : at;
+      } };
+    }
+    return undefined;
   }
   // Turnbuckle Tussle: the bell question, the stat call as first striker, and the Signature choice.
   if (room.mode === 'slamdeck' && room.slam && room.phase === 'slam') {
@@ -379,6 +392,12 @@ function actTurn(room, key, player, level, random, hooks) {
     // One action id per decision: a retry of the same step is recognised, a new step never collides.
     body.actionId = ['computer', move.type, view.turnNumber, move.type === 'claim' ? 'r' + body.round : move.type === 'vote' ? move.stage + move.offerNumber : view.revision].join('-');
     return submitOffer(room, key, body, hooks.publish);
+  }
+  if (room.mode === 'slamdeck' && liveMainEvent(room)) {
+    const view = publicMainEvent(room, key);
+    const move = view?.me && mainEventMove(level, view, room.mainEvent.state, random);
+    if (!move) return;
+    return submitMainEvent(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, actionId: 'computer-' + view.turnId, ...move }, hooks.publish);
   }
   if (room.mode === 'slamdeck') {
     const view = publicSlam(room, key);

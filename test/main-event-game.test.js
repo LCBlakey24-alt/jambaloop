@@ -335,7 +335,8 @@ test('Defender reaction (host setting): brace, counter right and wrong, Signatur
 });
 
 test('autopilot: the strongest basic on the rival who last hit them, else a seeded rival', () => {
-  let state = atFirstTurn(3);
+  // Free targeting (the opening exchange has its own test below).
+  let state = atFirstTurn(3, {}, {opening:false});
   const [first, second, third] = state.order;
   state = send(state, as(first), 'attack', {targetId:second, moveId:'basic-1'});
   assert.equal(state.activeId, second);
@@ -468,7 +469,7 @@ test('Free-for-all placings, knock-outs skip the order, withdraw by the host', (
 });
 
 test('views: whitelist only, per-player actions, and a finished match reports its unlocks', () => {
-  let state = atFirstTurn(3);
+  let state = atFirstTurn(3, {}, {opening:false});
   const view = publicView(state);
   for (const key of ['rng', 'receipts', 'pending', 'house', 'seq']) assert.equal(key in view, false, key);
   assert.equal(view.me, undefined);
@@ -483,6 +484,35 @@ test('views: whitelist only, per-player actions, and a finished match reports it
   assert.equal(done.unlocks.house.matches, 1);
   assert.deepEqual(done.unlocks.newlyUnlocked.slice(0, 2), ['neon-nightjar', 'hailstorm-hattie']);
   assert.equal(done.results.length, 3);
+});
+
+test('opening exchange (stage 2): in the first lap each wrestler must hit the next one in the order, then targets are free', () => {
+  let state = atFirstTurn(4);
+  assert.equal(state.opening, true);
+  const order = [...state.order];
+  for (let index = 0; index < 4; index++) {
+    const next = order[(index + 1) % 4];
+    assert.deepEqual(legalTargets(state, order[index]), [next], 'lap one: only the next wrestler');
+    const mine = publicView(state, order[index]).me;
+    assert.deepEqual(mine.targets, [next]);
+    const wrong = order.find(id => id !== order[index] && id !== next);
+    refuse(state, as(order[index]), 'attack', {targetId:wrong, moveId:'basic-1'}, 'INVALID_TARGET');
+    state = send(state, as(order[index]), 'attack', {targetId:next, moveId:'basic-1'});
+  }
+  // Everyone has dealt one hit and taken one.
+  for (const player of state.players) assert.ok(player.hp < player.maxHp && player.damageDealt > 0, player.id);
+  assert.equal(state.lap, 2);
+  assert.equal(legalTargets(state).length, 3, 'from lap two, any rival');
+  // Autopilot in the opening lap also hits the next wrestler; Tag Team and two players never use it.
+  let auto = atFirstTurn(3);
+  auto = send(auto, host, 'timeout');
+  assert.equal(auto.lastTurn.events[0].targetId, auto.order[1]);
+  assert.equal(atFirstTurn(2).opening, false);
+  assert.equal(atFirstTurn(4, {mode:'tag'}).opening, false);
+  // A knocked-out next wrestler is skipped: the next one standing is the target.
+  let ko = atFirstTurn(3);
+  ko = setPlayer(ko, ko.order[1], {status:'out', hp:0});
+  assert.deepEqual(legalTargets(ko, ko.order[0]), [ko.order[2]]);
 });
 
 test('state is plain data: a JSON round trip mid-match plays on identically', () => {

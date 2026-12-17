@@ -99,11 +99,11 @@ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tool
 html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:11px;letter-spacing:.04em}
 
 /* Phone look, second batch (16 December 2026). The phone sat on plain off-white while the TV has the studio desk.
-   The phone's paper now lies on the same desk (the TV's workbench picture), and the sheet ends where its
+   The phone's paper now lies on the same desk (the phone's own small copy of the workbench picture, never the TV's full-size one), and the sheet ends where its
    content ends, so a tall phone shows desk rather than an empty page. The live canvas is unchanged. */
 @media (forced-colors: none) {
   html body.playing .game.player-only[data-mode="sketch"] {
-    background: linear-gradient(#10224a40, #10224a8c), url('/live-art/sketch-workbench.webp') 6% 50% / cover no-repeat, #1b2d55 !important;
+    background: linear-gradient(#10224a40, #10224a8c), url('/live-art/phone/sketch.webp') 100% 50% / cover no-repeat, #1b2d55 !important;
   }
 }
 html.mobile-deck body.playing .game.player-only[data-mode="sketch"]:not([data-phase="lobby"], [data-phase="waiting"]) > .game-panel { flex: 0 1 auto !important; }

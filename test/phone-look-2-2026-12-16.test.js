@@ -170,7 +170,9 @@ test('Colour Circuit fits two whole rows of the hand on a 320×568 phone', () =>
 
 test('Sketch Sprint: the desk shows round the paper on a phone, and its tools are thumb-sized', () => {
   const css = cssRules(read('public/sketch-sprint.css'));
-  assert.ok(css.some(rule => /player-only\[data-mode="sketch"\]$/.test(rule.selector) && /sketch-workbench\.webp/.test(declaration(rule, 'background') || '')));
+  // The desk is the phone's own small scene (already loaded for the controller), never the TV's full-size picture.
+  assert.ok(css.some(rule => /player-only\[data-mode="sketch"\]$/.test(rule.selector) && /\/live-art\/phone\/sketch\.webp/.test(declaration(rule, 'background') || '')));
+  assert.ok(!css.some(rule => /player-only/.test(rule.selector) && /sketch-workbench\.webp/.test(declaration(rule, 'background') || '')), 'a phone never fetches the TV workbench picture');
   assert.ok(css.some(rule => /data-mode="sketch"\].*> \.game-panel/.test(rule.selector) && declaration(rule, 'flex') === '0 1 auto'));
   assert.ok(css.some(rule => /sketch-tools .button/.test(rule.selector) && px(declaration(rule, 'min-height')) >= 48));
 });

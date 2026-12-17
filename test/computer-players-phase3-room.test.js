@@ -101,7 +101,10 @@ async function play(server, room, { onState, steps = 6000 } = {}) {
     const mark = (id, label) => { if (!seen.last.has(label)) { seen.last.add(label); return bots.has(id); } return false; };
     if (tv.strike?.last && mark(tv.strike.last.id ?? tv.strike.last.balls?.find(ball => bots.has(ball.id))?.id, 'strike:' + tv.strike.last.throwId)) seen.botThrows++;
     if (tv.offer?.turn) for (const id of tv.offer.turn.contestant.members) if (bots.has(id)) seen.botTurns.add(tv.offer.turnId);
-    if (tv.party?.lastDrop && mark(tv.party.lastDrop.dropper.id, 'drop:' + tv.party.drop)) seen.botDrops++;
+    // Every drop waits in edge-watch for the TV, so its replay (with the drop's own index) is always seen here;
+    // lastDrop alone is hidden during edge-watch and could miss drops made back to back.
+    if (tv.party?.replay && mark(tv.party.replay.dropper.id, 'drop:' + tv.party.replay.index)) seen.botDrops++;
+    else if (tv.party?.lastDrop && mark(tv.party.lastDrop.dropper.id, 'last-drop:' + tv.party.drop)) seen.botDrops++;
     if (tv.slam?.answers && mark([...bots].find(id => id in tv.slam.answers), 'answer:' + tv.slam.boutId)) seen.botAnswers++;
     if (tv.slam?.statBy === 'player' && mark(tv.slam.chooserId, 'choose:' + tv.slam.boutId)) seen.botChoices++;
     await onState?.(state, tv, seen);

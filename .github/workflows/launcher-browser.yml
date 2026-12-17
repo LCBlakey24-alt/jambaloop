@@ -46,6 +46,8 @@ on:
       - 'public/strike*'
       - 'public/live-art/strike.css'
       - 'scripts/strike-night-browser.mjs'
+      - 'scripts/strike-budget-browser.mjs'
+      - 'scripts/quiz-handsets-browser.mjs'
       - 'offer-*.js'
       - 'public/offer*'
       - 'public/live-art/offer*'
@@ -348,8 +350,11 @@ jobs:
           # measurement). Its own group, because Racing and New games are already near the time limit.
           - group: Main Event
             suites: main-event
+          # Keep the rendering budget and small phone checks out of the long controller run.
+          - group: Living room
+            suites: strike-budget quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,14 +1,16 @@
-# Strike Night (working title): bowling brief
+# Pinfall Party: bowling brief
 
 **13 December 2026 · owner request · documentation only** · **Updated 13 December 2026 (owner):** a moving start spot each ball, a sliding power bar with a perfect zone, a full 3D bowling alley on the TV, two wacky modes, **Pin Storm** (about 100 pins, everyone's ball rolls at once) and **Last Pin Standing** (one pin, everyone's ball rolls at once and they crash into each other, bumpers up, first to touch the pin wins), a strategic tournament mode, **Final Pin** (about 100 pins, turns in a random order, pins never reset, whoever knocks down the last pin wins), and a **Teams** mode. See [Owner update](#owner-update-13-december-2026).
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, asset or audio exists for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Offer, Over the Edge, Slam Deck. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
+**Update 13 December 2026: stage 1 (Classic, 3D alley) built on branch `claude/strike-night`; stage 2 (Pin Storm, Last Pin Standing, Final Pin and Teams) built on the local branch `claude/strike-night-stage2`, stacked on it. Neither is merged, deployed or playtested.** See [the stage 1 build record](STRIKE_NIGHT_BUILD_2026-12-13.md) and [the stage 2 build record](STRIKE_NIGHT_STAGE2_BUILD_2026-12-13.md) for what was built, the defaults chosen for the open questions (to confirm) and the known limits. Not built: bots, host-picked teams, "Pins only" scoring, audio. **Name:** the owner has chosen **Pinfall Party** as the display name (game id `strike` unchanged); it is applied on the integration branch `claude/new-games-integration`. The text below is the original brief.
+
+~~**Brief for owner approval. Not approved for build. Not built.**~~ (Superseded by the update above.) At the time of writing, no engine, view, tile, `released-games.js` entry, asset or audio existed for this game. The owner has asked for briefs now and for building to happen one game at a time **after the physical test night** ([checklist](TEST_NIGHT_CHECKLIST_2026-12-13.md)), in the order Bowling, The Night Broker, Tumble Tray, Turnbuckle Tussle. This brief replaces nothing: it develops the 30 November "Party Bowling" concept in [the expansion roadmap](GAME_EXPANSION_ROADMAP_2026.md#bowling--working-title-party-bowling).
 
 **Order note.** The [11 December audit](JAMBALOOP_HANDOFF_AUDIT_2026-12-11.md#new-game-ideas-ranked-by-what-they-add) ranked Edge Slide (2) above Party Bowling (4), and the 30 November roadmap proposed Edge Slide first because pucks are a smaller physics problem. The owner has now chosen bowling first. The owner's update asks for a full 3D alley and two extra modes, so this is now a **Large** build; it can still teach what Edge Slide would need later.
 
-**Name.** "Strike Night" is a working title. A name-clearance check (trade marks, app stores, existing games) is needed before any public release. Alternatives: **Pin Party**, **Ten Down**, **Lucky Lane**.
+**Name.** The owner chose **Pinfall Party** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "Strike Night", which clashed with an existing bowling game. The official UK, EU and US register searches listed in that record are still to be run before any public release.
 
 ## One-line pitch
 
@@ -20,9 +22,9 @@ Your ball starts somewhere different every time: stop the swinging arrow to aim 
 | --- | --- |
 | What do players physically do? | Two timed taps per ball on their own phone: direction, then power. |
 | What skill does it reward? | Hand-eye timing and learning how the lane responds. No questions, no votes, no hidden roles. Nothing in the current catalogue is a timing-skill game; Marble Race is watch-only, Quiz Race and Hot Potato reward knowledge under time pressure. |
-| Closest existing titles | **Marble Race** (shared physics, but nobody acts once the gun goes) and **Dice Rally** (luck with a risk choice). Strike Night is the only game where a player's own physical input decides the outcome. |
+| Closest existing titles | **Marble Race** (shared physics, but nobody acts once the gun goes) and **Dice Rally** (luck with a risk choice). Pinfall Party is the only game where a player's own physical input decides the outcome. |
 | Why a new game and not a mode? | No existing engine has turn-by-turn player-driven physics or a frame scorecard. |
-| Original look and terms | Original lane, pins, ball and scorecard art; the game's own terms ("Strike Night", "lane", "frame"). Bowling itself is a public sport; no venue chain, league or TV branding. |
+| Original look and terms | Original lane, pins, ball and scorecard art; the game's own terms ("Pinfall Party", "lane", "frame"). Bowling itself is a public sport; no venue chain, league or TV branding. |
 | Content upkeep | None: no question bank. Upkeep is physics tuning and accessibility. |
 
 ## Owner update (13 December 2026)
@@ -172,7 +174,7 @@ There is little private data. The server never logs throw values with player nam
 
 ## Content and art needs
 
-- **Original art:** lane with board grain and arrows, ten pins, one ball in each player's colour, scorecard, pin diagram, simple bowling-alley backdrop with an original Strike Night sign. Build pins with a three.js lathe and the ball as a sphere: no model pack needed.
+- **Original art:** lane with board grain and arrows, ten pins, one ball in each player's colour, scorecard, pin diagram, simple bowling-alley backdrop with an original Pinfall Party sign. Build pins with a three.js lathe and the ball as a sphere: no model pack needed.
 - If any third-party pack is used (for example a CC0 Kenney kit for background props), record it in [BRANDING_ASSETS.md](BRANDING_ASSETS.md) first, prefer CC0, use it only for this game, and do not borrow another game's identity (the Marble Race Variation B look stays with Marble Race).
 - **Sound:** pin crash, ball roll and gutter clunk. Prefer CC0 sources, recorded in BRANDING_ASSETS.md. Optional commentary later from an existing original presenter; **no new audio is promised** by this brief.
 - Not After Hours: no prompts.
@@ -194,14 +196,14 @@ There is little private data. The server never logs throw values with player nam
 5. **Assist and ranking:** should Steady and Pick scores rank alongside Standard and Pro (recommended, with an icon), or be shown separately?
 6. **Idle players:** keep "no automatic throw", or allow the host to "bowl a gentle centre ball for them" after 60 seconds? (In Pin Storm, a player who doesn't throw in the window simply sits that throw out.)
 7. **Waiting players:** add an optional, unscored "Call it" (predict Strike/Spare/Open) for people waiting, or keep phones quiet?
-8. **Name:** keep "Strike Night", or prefer Pin Party, Ten Down or Lucky Lane (subject to clearance)? Pin Storm also needs its own name check.
+8. **Name:** decided 13 December 2026: **Pinfall Party** (formerly "Strike Night"). Pin Storm still needs its own name check.
 9. **Order:** confirm bowling before Edge Slide, noting the audit preferred Edge Slide as the smaller first physics game.
 10. **Moving start spot:** move the ball's start spot on the lane (recommended), or also move the Stop button around the phone screen?
 11. **Perfect zone:** should the zone move each ball (recommended) or stay put? Is a Pro setting wanted?
 12. **Pin Storm:** about 100 pins and 3 throws. Right numbers?
 13. **Teams:** Baker format (members take turns bowling whole frames) for Classic? Up to 16 players in Teams?
 14. **Build in stages?** Recommended: Classic with the 3D alley first, then Pin Storm and Teams as a second release, so the physics is proven on ten pins before a hundred.
-15. **Last Pin Standing:** first to 3 round wins by default? Should the pin move a little each round? Should Pin Storm and Last Pin Standing be separate tiles in the lobby or modes inside Strike Night (recommended: modes inside one game, so the count of games stays honest)?
+15. **Last Pin Standing:** first to 3 round wins by default? Should the pin move a little each round? Should Pin Storm and Last Pin Standing be separate tiles in the lobby or modes inside Pinfall Party (recommended: modes inside one game, so the count of games stays honest)?
 16. **Final Pin:** about 100 pins? Three strike-out marks for balls that hit nothing, or a different anti-stalling rule? First to 3 racks for small groups and heats plus a final for 6 or more? Should heat losers get a consolation rack?
 ## Tests to write when built
 

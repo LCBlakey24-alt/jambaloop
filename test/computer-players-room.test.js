@@ -127,6 +127,28 @@ test('an unsupported game sets the bots aside with a clear lobby state, and they
   assert.equal(state.computers.benched, 0);
 });
 
+// Integration of 13 December 2026: the four games added that day benched the bots until phase 3 (16 December 2026),
+// which taught them to play. Each one now seats the bots, offers the add control, and keeps them for a supported game.
+test('Pinfall Party, The Night Broker, Tumble Tray and Turnbuckle Tussle seat the bots (phase 3)', { timeout: 90_000 }, async t => {
+  const server = await startServer(t, fast);
+  const room = await lobby(t, server, { mode: 'classic', ...quiz });
+  await add(server, room); await add(server, room);
+  const individual = { category: 'mixed', format: 'choice', seconds: 0, playStyle: 'individual' };
+  const setups = { strike: { ...individual, count: 1 }, offer: { ...individual, count: 1 }, edge: { ...individual, count: 6 }, slamdeck: { ...individual, count: 1 } };
+  for (const [mode, settings] of Object.entries(setups)) {
+    let state = await server.ok(room.path, room.host);
+    await server.ok(room.path + '/configure', room.host, { mode, ...settings, game: 1, lobbyVersion: state.lobbyVersion });
+    state = await server.ok(room.path, room.host);
+    assert.equal(state.mode, mode);
+    assert.equal(state.playerCount, 3, 'bots sit in ' + mode);
+    assert.deepEqual({ supported: state.computers.supported, benched: state.computers.benched, canAdd: state.computers.canAdd }, { supported: true, benched: 0, canAdd: true }, mode);
+    assert.equal(state.roster.filter(entry => entry.computer).length, 2, mode);
+  }
+  const state = await server.ok(room.path, room.host);
+  await server.ok(room.path + '/configure', room.host, { mode: 'classic', ...quiz, game: 1, lobbyVersion: state.lobbyVersion });
+  assert.equal((await server.ok(room.path, room.host)).playerCount, 3, 'still seated for Classic');
+});
+
 test('bots count towards the minimum, but a room needs one connected person to start', { timeout: 90_000 }, async t => {
   const server = await startServer(t, fast);
   const { code, host } = await server.ok('', undefined, { mode: 'bank', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual' }, 201);

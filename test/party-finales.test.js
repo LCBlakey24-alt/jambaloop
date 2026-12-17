@@ -72,7 +72,9 @@ test('Punchline Party phones show personal result with optional full scores, TV 
   assert.match(personal,/View all scores without a TV/);
   assert.match(personal,/<details class="party-phone-scores">/);
   assert.doesNotMatch(personal,/<ol class="ranking">/);
-  assert.doesNotMatch(personal,/SHARED VICTORY/);
+  // Phone look, second batch (16 December 2026): the phone also names the winner, from the public top ten it
+  // already receives; the full podium stays on the TV.
+  assert.match(personal,/SHARED VICTORY/);
   const tv = partyView(state,host);
   assert.match(tv,/SHARED VICTORY/);
   assert.match(tv,/<ol class="ranking">/);

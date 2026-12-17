@@ -4,7 +4,9 @@
 
 ## Status
 
-**Update 13 December 2026: the owner approved phase 1 and it is built on the branch `claude/computer-players` only (not merged, not deployed, not playtested).** See [the build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md) for what was built, the decisions taken and the limits. Phases 2 and 3 remain proposals.
+**Update 13 December 2026: the owner approved phase 1 and it was built on the branch `claude/computer-players`; it has since been merged to `main` (PR #250). Not playtested.** See [the build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md) for what was built, the decisions taken and the limits.
+
+**Update 13 December 2026 (later): phase 2 is built on the branch `claude/computer-players-2` (stacked on phase 1; not merged, not deployed, not playtested)** for Spin the Wheel, Dice Rally, So Close, Way Off, More or Less, Brain Ladder and Grid Gambit. Marble Race grid filling is **not** built yet (see the build record). Phase 3 remains a proposal.
 
 *Original status:* **Brief for owner approval. Not approved for build. Not built.** No bot code, setting or lobby control exists for the 30 registered games. (Marble Race's practice screen already races three computer marbles; that is a watch-only field, not a player who makes decisions.) This brief covers the owner's earlier request, "maybe we could have AI bots as well if someone wants to play solo".
 
@@ -50,7 +52,7 @@ A game suits bots when every bot decision can be made from structured data (answ
 | Floor Time (`debate`) | **Not suitable** | Speaking for up to 60 seconds and private ballots on the speeches. |
 | Shade (`shade`) | **Not suitable** | Clue-givers give word clues for colours; guessing depends on understanding a person's clue. |
 | Fork in the Tracks (`tracks`) | **Not suitable** | Choosing cards to build a persuasive or funny track, then the Driver's judgement. |
-| New: Strike Night, The Offer, Over the Edge, Slam Deck | Built bot-ready | Each brief has its own Bots section. |
+| New: Pinfall Party, The Night Broker, Tumble Tray, Turnbuckle Tussle | Built bot-ready | Each brief has its own Bots section. |
 
 ## Difficulty model
 
@@ -120,7 +122,7 @@ A wrong answer is chosen from the other options, weighted towards the closest di
 3. **Phase 3:** `relicriot`, `rare`; consider a computer side in Catch Up and a computer team in Team Showdown; revisit Hot Potato with a group.
 4. **Never (by design):** the social, creative and deduction games listed as not suitable.
 
-Bots should come after the physical test night and need not block the new games: the shared core can land with Strike Night or separately.
+Bots should come after the physical test night and need not block the new games: the shared core can land with Pinfall Party or separately.
 
 ## Risks and open questions for the owner
 

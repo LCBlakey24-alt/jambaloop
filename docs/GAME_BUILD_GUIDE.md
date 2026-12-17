@@ -14,7 +14,7 @@ Jambaloop is an original Rookie Quest Games party collection, not the parent sit
 
 ## Current game map
 
-30 registered IDs from [released-games.js](../released-games.js), plus the separate Marble Race entry. [Game configuration](../public/game-config.js) and the actual engines outrank the summaries below for limits and edge cases. This is a source inventory, not 31 independent device playthroughs.
+34 registered IDs from [released-games.js](../released-games.js), plus the separate Marble Race entry. Pinfall Party (`strike`), The Night Broker (`offer`), Tumble Tray (`edge`) and Turnbuckle Tussle (`slamdeck`) were added on 13 December 2026, are unplaytested, and are not summarised below yet; see their build records ([Pinfall Party](STRIKE_NIGHT_BUILD_2026-12-13.md), [The Night Broker](THE_OFFER_BUILD_2026-12-13.md), [Tumble Tray](OVER_THE_EDGE_BUILD_2026-12-13.md), [Turnbuckle Tussle](SLAM_DECK_BUILD_2026-12-13.md)). [Game configuration](../public/game-config.js) and the actual engines outrank the summaries below for limits and edge cases. This is a source inventory, not 35 independent device playthroughs.
 
 | Family | Existing experiences | Regression worth protecting |
 | --- | --- | --- |
@@ -22,10 +22,10 @@ Jambaloop is an original Rookie Quest Games party collection, not the parent sit
 | Puzzles and comparisons | Brain Ladder, More or Less, Grid Gambit, Rare Find, Top Answers | Strict selected difficulty for More or Less; six choices/difficulty rows per Grid topic and closed wrong squares; verified answers, synonyms and fair prompt reuse; Top Answers reflects actual room choices |
 | Estimates and timed play | So Close, Way Off, Catch Up, Hot Potato | Optional timers where supported; reveal preserves nearest/furthest and ties; Catch Up gives both sides the same time; deadline and presence edge cases don't score twice |
 | Social, drawing and deduction | Punchline Party, Fill the Blank, Fork in the Tracks, Spot the Bluff, Bloodmoon, Same Page, Shade, Don't Look!, Sketch Sprint, Floor Time | Private prompt/ballot/role isolation, anonymous public reveals until allowed, team turn/driver rotation, purposeful choices for waiting players and an unambiguous ending |
-| Card tables | Bank, Relic Riot, Colour Circuit | Bank is card-only with separate saved and at-risk points and Joker rules. Relic and Colour phones see only their own hands. Report why a card cannot be played without revealing secrets; final result and rematch must remain usable. |
+| Card tables | Bank, Relic Riot, Colour Circuit, Turnbuckle Tussle | Bank is card-only with separate saved and at-risk points and Joker rules. Relic, Colour and Turnbuckle Tussle phones see only their own hands (Turnbuckle Tussle shows only the top card); Turnbuckle Tussle answer keys stay on the server until the bout reveal. Report why a card cannot be played without revealing secrets; final result and rematch must remain usable. |
 | Separate race | Marble Race, shared lobby or solo practice | Players select marbles, then watch gravity. No boosts or race buttons; all viewers get the same result, each phone follows its own marble, and everyone can return to the same room. Not a scored Game Night playlist event. |
 
-Reference rules: [Bank](BANK_CARD_GAME_DESIGN.md), [Relic Riot (2–12 players, 12 characters)](RELIC_RIOT_RULES_2026-12-05.md) and its [shipped Field guide](RELIC_FIELD_GUIDE_RECOVERY_2026-12-10.md), [Colour Circuit](COLOUR_CIRCUIT_RULES_2026-11-30.md), [Bloodmoon](BLOODMOON_COUNCIL_DESIGN.md), [Marble courses](MARBLE_RACE_COURSES_2026-12-07.md), [Game Night](GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md).
+Reference rules: [Bank](BANK_CARD_GAME_DESIGN.md), [Relic Riot (2–12 players, 12 characters)](RELIC_RIOT_RULES_2026-12-05.md) and its [shipped Field guide](RELIC_FIELD_GUIDE_RECOVERY_2026-12-10.md), [Colour Circuit](COLOUR_CIRCUIT_RULES_2026-11-30.md), [Turnbuckle Tussle build](SLAM_DECK_BUILD_2026-12-13.md), [Bloodmoon](BLOODMOON_COUNCIL_DESIGN.md), [Marble courses](MARBLE_RACE_COURSES_2026-12-07.md), [Game Night](GAME_NIGHT_SETTINGS_AND_RECAP_2026-11-30.md).
 
 ## Where to work
 

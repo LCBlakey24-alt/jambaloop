@@ -2,7 +2,10 @@ import { winnerBanner, playerFinish } from './result-highlights.js';
 
 // Present the outcome already decided by each game. Hot Potato is an elimination
 // ending, not a score-based victory; the Trolley game has a separate judge verdict.
-export function partyFinale(state, { host, escape, variant = 'scores' }) {
+// `winner: true` (phone look, second batch, 16 December 2026): a phone whose finale has no headline naming the
+// winner also shows the winner banner above its own finish. It reads only the final standings every phone
+// already receives at the finish (the top ten, ranked by the server), so no private data is involved.
+export function partyFinale(state, { host, escape, variant = 'scores', winner = false }) {
   if (state.phase !== 'finished') return '';
 
   if (variant === 'potato') {
@@ -36,5 +39,6 @@ export function partyFinale(state, { host, escape, variant = 'scores' }) {
       players: [...state.party.roster].sort((a, b) => b.score - a.score || b.lives - a.lives || a.name.localeCompare(b.name)) }
     : state;
 
-  return host ? winnerBanner(displayState, escape) : playerFinish(state);
+  if (host) return winnerBanner(displayState, escape);
+  return (winner ? winnerBanner(displayState, escape) : '') + playerFinish(state);
 }

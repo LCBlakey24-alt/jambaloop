@@ -9,8 +9,11 @@
 /* ---------------------------------------------------------------- page -- */
 /* The page behind each show (generated from game-identities.js; a test keeps them in step). */
 body.playing:has(.game[data-mode="bank"]) { background:#081625; }
+body.playing:has(.game[data-mode="offer"]) { background:#071a1e; }
 body.playing:has(.game[data-mode="relicriot"]) { background:#1b1727; }
 body.playing:has(.game[data-mode="colourcircuit"]) { background:#091d2b; }
+body.playing:has(.game[data-mode="strike"]) { background:#140a24; }
+body.playing:has(.game[data-mode="slamdeck"]) { background:#150b3a; }
 body.playing:has(.game[data-mode="moreless"]) { background:#191528; }
 body.playing:has(.game[data-mode="debate"]) { background:#0d2426; }
 body.playing:has(.game[data-mode="classic"]) { background:#040b30; }
@@ -32,6 +35,7 @@ body.playing:has(.game[data-mode="rare"]) { background:#1e1107; }
 body.playing:has(.game[data-mode="sketch"]) { background:#ebe6d8; }
 body.playing:has(.game[data-mode="dontlook"]) { background:#6d0b38; }
 body.playing:has(.game[data-mode="catchup"]) { background:#0b0d52; }
+body.playing:has(.game[data-mode="edge"]) { background:#071a29; }
 body.playing:has(.game[data-mode="shade"]) { background:#16161b; }
 body.playing:has(.game[data-mode="wayoff"]) { background:#1b2006; }
 body.playing:has(.game[data-mode="gridgambit"]) { background:#102c26; }
@@ -200,7 +204,7 @@ html body .carousel-card[aria-hidden="true"] .tile-art[data-show] .tile-wordmark
 html body .tile-art[data-show] .tile-wordmark > span:last-child {
   color:var(--id-accent); text-shadow:none; filter:none;
 }
-html body .tile-art:is([data-show="tracks"],[data-show="spotlight"],[data-show="bluff"],[data-show="showdown"]) { --cover-type:10.8cqw; }
+html body .tile-art:is([data-show="tracks"],[data-show="spotlight"],[data-show="bluff"],[data-show="showdown"],[data-show="slamdeck"]) { --cover-type:10.8cqw; }
 html body .tile-art:is([data-show="knockout"],[data-show="sketch"],[data-show="shade"]) { --cover-type:15cqw; }
 html body .tile-art:is([data-show="cards"],[data-show="sketch"],[data-show="punchline"])::after {
   background:linear-gradient(to top,var(--id-surface) 10%,var(--id-surface) 19%,transparent 64%);

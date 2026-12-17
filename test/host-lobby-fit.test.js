@@ -30,7 +30,8 @@ test('a summary line that does not fit is dropped whole, most important lines fi
 });
 
 test('the room panel is compact enough for Board Race at 720p', () => {
-  assert.match(views, /<div class="roster-status">\$\{captain\}\$\{state\.connected \? `<div class="ready-meter">/, 'captain, ready count and who is connected share a line');
+  // Computer players phase 2: the ready meter counts the people present (`peopleHere`), not the bots.
+  assert.match(views, /<div class="roster-status">\$\{captain\}\$\{peopleHere \? `<div class="ready-meter">/, 'captain, ready count and who is connected share a line');
   assert.match(views, /<small class="auto-reveal-note">Auto-reveal is on<\/small>/, 'auto-reveal is a summary line, not a row of its own');
   assert.doesNotMatch(views, /<p class="lobby-rule">Auto-reveal is on<\/p>/);
   assert.match(css, /\.roster-panel \.lobby-switcher \{ grid-template-columns: auto minmax\(0, 1fr\) minmax\(0, 1fr\);/, 'the three ways to switch game share a row');

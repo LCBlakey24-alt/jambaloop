@@ -183,3 +183,57 @@ The owner ended with "I'll let you carry on with what you're doing", so work alr
 (the combined new-games pull request #264, computer players for the four new games, and the first
 question-bank batch for issue #255). The four items above are queued after that, wrestling first because a
 test already exists.
+
+## Later the same day: "Go with what you think is best"
+
+After the first releases and look tests, Claude listed the decisions that were the owner's: the wrestling
+numbers, rare cards, unlocks, the defender's reaction and art; whether Relic Riot's standing card figures
+are good enough to build; and two Marble Race ideas that change the race. The owner replied:
+
+> "Go with what you think is best"
+
+The choices below are **Claude's, made under that delegation**. They are not the owner's own words and the
+owner can change any of them. The delegation covered design choices. It did not cover putting the four new
+games live (the owner is still asked first), buying credits or art, or player accounts.
+
+### Wrestling (Turnbuckle Tussle Main Event)
+
+Every option the Version 2 brief marks "proposed" is taken. In particular:
+
+| Decision | Choice |
+| --- | --- |
+| Where it lives | A format inside Turnbuckle Tussle, not a new tile. |
+| First numbers | 100 hit points; momentum 0 to 5; Signature costs 3; Finisher needs full momentum and a target at 35 hit points or less. These are starting numbers: a simulation tunes them before any group plays. |
+| Turn order | D100 roll-off, order fixed for the match. The bell question is a host option, off by default. |
+| Defender's Brace or Counter | A host setting, **off by default**, so turns stay quick. |
+| Rare cards | Foil +5 hit points, Prism +10, at 80 / 17 / 3 in a hundred. Same wrestler, same moves. |
+| A rare that is pulled | A trophy in the house gallery; it plays as standard in Pick. |
+| Unlocks | After 1, 3, 5, 10 and 20 matches. They add choices and looks only, never stronger moves. |
+| Selection | Pick by default; the Pack wheel is a host option. Open all together for six or more players. |
+| A timed-out turn | Autopilot plays a basic move. |
+| Announcer and bell | On the TV only, opt-in with the room's sound, device voice for now. |
+| The 12 Contenders | Built with their brief names as working names. They are not shown to players until a name check is written up. |
+| Art | Nothing is bought. Wrestlers without cleared art use a drawn-in-code portrait. The seven Canva portraits stay out of the real game until their licence wording is checked. |
+
+### Relic Riot fights
+
+| Decision | Choice |
+| --- | --- |
+| Standing card figures | Good enough to build now. No new art is bought. |
+| Where the arena sits | It takes the centre of the TV; each seat's information stays visible as the plate above its figure. |
+| What animates | Plays aimed at another player, and the lap storm. Self-only cards keep a short effect in place. |
+| Plays arriving quickly | A running fight jumps to its end so the TV never falls behind the game. |
+| Guards | Whoops's guard stays a dodge; the others stay a wall or a lamp glow. |
+| On or off | On where the TV can draw it, with the flat version as the automatic fallback and a host switch to turn it off. |
+
+The fight is presentation of a result the server has already decided. It must not hold up a timer, reveal a
+hand, or replay old fights to a TV that reconnects.
+
+### Marble Race
+
+| Idea | Choice |
+| --- | --- |
+| The end drags | Build it: the heat ends a short, visible countdown after the winner, and marbles still rolling are placed by how far they got. The winner and the fairness of winning by grid slot are unchanged; the fairness runs are repeated to show it. |
+| Two-marble heats | Try it as a separate change that can be dropped: with few players, house marbles join so there is a pack. A player's result is always reported among the players. |
+
+Both are built on a branch and reviewed before release, like any other change to a live game.

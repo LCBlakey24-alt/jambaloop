@@ -29,7 +29,7 @@ The Relic Riot TV now draws the game as an arena: the characters stand as their 
 | `public/relic-riot.css` | The fights layout. Every word in it is at least the TV text floor. |
 | `server.js`, `public/app.js`, `public/night-settings.js`, `game-night-settings.js` | The "Fights on the TV" setting (`relicFights`, boolean, default on; anything else is refused). |
 | `test/relic-riot-fights.test.js` | New unit tests (below). |
-| `scripts/relic-riot-fights-browser.mjs` | New browser check (below), added to the Cards group of `.github/workflows/launcher-browser.yml` and to its paths filter. |
+| `scripts/relic-riot-fights-browser.mjs` | New browser check (below), added to the Racing group (it has the most time to spare) of `.github/workflows/launcher-browser.yml` and to its paths filter. |
 | `test/card-table-presentation.test.js`, `test/lazy-game-views.test.js`, `scripts/relic-riot-browser.mjs`, `scripts/relic-guide-browser.mjs` | Updated where the TV layout legitimately moved (below). |
 
 ## How the TV learns what happened, and what was added to public state
@@ -115,7 +115,7 @@ In `docs/relic-riot-fights-2026-12-16/` (JPEG, about 2.0 MB in all). The "before
 
 ## Rough edges
 
-- **The browser check's length.** It runs 2 to 7 minutes here, longer than the brief's two minutes, and depends on random card draws; a simulated miss rate of about 1 in 300 remains. It joins the Cards group, whose limit is 18 minutes; how close the group now runs to that limit was not checked in CI.
+- **The browser check's length.** It runs 2 to 7 minutes here, longer than the brief's two minutes, and depends on random card draws; a simulated miss rate of about 1 in 300 remains. It joins the Racing group, which ran in about 5 of its 18 minutes before this was added.
 
 - **The finishing blow is not acted out.** When a play ends the game, the result screen replaces the arena at once (so the TV's Play again controls are immediate), and the arena is gone before that fight could play.
 - **Badges at 10 to 12 seats.** A player's badge stack can sit over the plate in the row above it for a moment.

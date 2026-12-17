@@ -16,6 +16,9 @@
 /* Show faces: one per game (all SIL OFL, self-hosted). See game-identities.js. */
 @font-face { font-family: 'Show RelicRiot'; font-weight: 800; font-display: swap; src: url('/fonts/grandstander.woff2') format('woff2'); }
 @font-face { font-family: 'Show ColourCircuit'; font-weight: 800; font-display: swap; src: url('/fonts/rethinksans.woff2') format('woff2'); }
+@font-face { font-family: 'Show Strike'; font-weight: 400; font-display: swap; src: url('/fonts/shrikhand.woff2') format('woff2'); }
+@font-face { font-family: 'Show Offer'; font-weight: 700; font-display: swap; src: url('/fonts/bigshouldersstencil.woff2') format('woff2'); }
+@font-face { font-family: 'Show SlamDeck'; font-weight: 400; font-display: swap; src: url('/fonts/bowlbyone.woff2') format('woff2'); }
 @font-face { font-family: 'Show Bank'; font-weight: 400; font-display: swap; src: url('/fonts/archivoblack.woff2') format('woff2'); }
 @font-face { font-family: 'Show Classic'; font-weight: 700; font-display: swap; src: url('/fonts/outfit.woff2') format('woff2'); }
 @font-face { font-family: 'Show Wheel'; font-weight: 400; font-display: swap; src: url('/fonts/bungee.woff2') format('woff2'); }
@@ -45,3 +48,4 @@
 @font-face { font-family: 'Show MoreLess'; font-weight: 700; font-display: swap; src: url('/fonts/sora.woff2') format('woff2'); }
 
 @font-face { font-family: 'Show GridGambit'; font-weight: 400; font-display: swap; src: url('/fonts/youngserif.woff2') format('woff2'); }
+@font-face { font-family: 'Show Edge'; font-weight: 400; font-display: swap; src: url('/fonts/alfaslabone.woff2') format('woff2'); }

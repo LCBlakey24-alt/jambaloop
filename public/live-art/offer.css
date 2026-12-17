@@ -1,0 +1,15 @@
+/* The Night Broker's original left-luggage hall artwork (scripts/build-offer-art.mjs). Only the TV paints the large set. */
+.game[data-mode="offer"] {
+  --live-set: url('/live-art/offer-set.webp');
+  --live-set-position: center;
+  --live-set-base: #071a1e;
+}
+.game.host-screen[data-mode="offer"] {
+  background: linear-gradient(#071a1ec0, #071a1ee6), var(--live-set) var(--live-set-position) / cover no-repeat fixed;
+}
+.game.host-screen[data-mode="offer"] .offer-stage {
+  box-shadow: inset 0 0 0 3px #0e2a30, 0 16px 48px #0005;
+}
+.game.host-screen[data-mode="offer"] .offer-body {
+  background: linear-gradient(90deg, #08191cc8, #0e262be0);
+}

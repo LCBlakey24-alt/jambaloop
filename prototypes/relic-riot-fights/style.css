@@ -1,0 +1,76 @@
+/* Relic Riot fights look test. Colours, icons and type follow the real game (public/relic-riot.css, card-table.css):
+   plum night #1b1727, panel #241f30, gold #eecb85, Grandstander for display, DM Sans for text (both SIL OFL, already
+   in public/fonts and recorded in docs/BRANDING_ASSETS.md). */
+@font-face {font-family:'Show RelicRiot'; font-weight:800; font-display:swap; src:url('../../public/fonts/grandstander.woff2') format('woff2')}
+@font-face {font-family:'House Sans'; font-weight:400 700; font-display:swap; src:url('../../public/fonts/dmsans.woff2') format('woff2')}
+:root {color-scheme:dark; --gold:#eecb85; --ink:#17141f; --panel:#241f30; --night:#1b1727; --hit:#ff9a8c; --good:#9fe3b4; --shield:#9fd3f0; --heroes:#f3c96b; --monsters:#b79cf2;
+  --display:'Show RelicRiot', 'Arial Rounded MT Bold', sans-serif; --body:'House Sans', 'DM Sans', system-ui, sans-serif}
+* {box-sizing:border-box}
+html, body {margin:0; height:100%; background:#100d17; color:#f7f1e6; font-family:var(--body); overflow:hidden}
+.rf-viewport {position:fixed; inset:0}
+.rf-stage {position:absolute; width:1280px; height:720px; transform-origin:0 0; overflow:hidden; background:var(--night)}
+.rf-stage canvas {position:absolute; inset:0; width:1280px; height:720px; display:block}
+.rf-tint {position:absolute; inset:0; pointer-events:none}
+.rf-overlay {position:absolute; inset:0; pointer-events:none}
+.rf-badge-corner {position:absolute; right:10px; bottom:132px; font:700 12px var(--body); color:#bdb4a5; background:#0008; padding:3px 8px; border-radius:6px; z-index:5000}
+html.is-clean .rf-badge-corner {display:none}
+
+.rf-head {position:absolute; left:0; right:0; top:0; display:flex; justify-content:space-between; align-items:center; padding:14px 24px;
+  background:linear-gradient(#17141fdd, #17141f00); z-index:3000}
+.rf-wordmark {font:800 34px/1 var(--display); letter-spacing:-.02em}
+.rf-wordmark i {font-family:var(--body); font-style:normal; margin-left:.6em; font-size:.6em; color:var(--gold)}
+.rf-lap {font:800 15px var(--body); letter-spacing:.12em; color:var(--gold)}
+.rf-tag {position:absolute; top:62px; right:24px; font:700 15px var(--body); color:#f7f1e6; background:#241f30e6; border:1px solid #eecb8566; padding:5px 12px; border-radius:999px; z-index:3000}
+
+/* Seat plates: a small version of the real TV seat card. */
+.rf-plates, .rf-badges {position:absolute; inset:0}
+.rf-plate {position:absolute; left:0; top:0; transform-origin:50% 100%; min-width:150px; max-width:190px; padding:6px 10px 7px; border-radius:12px;
+  background:#241f30ee; border:2px solid #ffffff22; display:grid; gap:1px; text-align:center; box-shadow:0 6px 14px #0007}
+.rf-name {font:800 19px/1.1 var(--body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rf-hero {font:700 13px/1.15 var(--body); color:var(--c); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rf-stats {display:flex; justify-content:center; align-items:center; gap:10px; font:800 19px/1.25 var(--body)}
+.rf-health {color:var(--hit)} .rf-shield {color:var(--shield)} .rf-health b, .rf-shield b, .rf-cards b {color:#fff}
+.rf-cards {font-size:.72em; color:#cfc6b6}
+.rf-guard {font-size:.55em; letter-spacing:.06em; padding:2px 6px; border-radius:999px; background:var(--shield); color:var(--ink)}
+.rf-guard[hidden] {display:none}
+.rf-track {height:5px; border-radius:9px; background:#ffffff1c; overflow:hidden}
+.rf-track i {display:block; height:100%; border-radius:9px; background:linear-gradient(90deg, #ff8f7f, #ffcf8a)}
+.rf-seat-tag {font:800 10px var(--body); letter-spacing:.08em; text-transform:uppercase; color:#bdb4a5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rf-plate.is-active {border-color:var(--gold); background:#3a3044f2; box-shadow:0 0 0 3px #eecb8555, 0 6px 14px #0007}
+.rf-plate.is-active .rf-seat-tag {color:var(--gold)}
+.rf-plate.is-out {opacity:.5} .rf-plate.is-out .rf-track i {width:0 !important}
+.rf-side-heroes {border-top:5px solid var(--heroes)} .rf-side-monsters {border-top:5px solid var(--monsters)}
+
+.rf-badge {position:absolute; left:0; top:0; padding:3px 10px; border-radius:999px; font:900 20px/1.2 var(--body); color:var(--ink); white-space:nowrap; z-index:2000; box-shadow:0 3px 8px #0008}
+.rf-badge-hit {background:var(--hit)} .rf-badge-block {background:var(--shield)} .rf-badge-good {background:var(--good)}
+.rf-badge-out {background:#f7f1e6; letter-spacing:.06em} .rf-badge-again {background:#d9b8ff}
+
+/* Caption strip: the played card and the game's own sentence, as in the centre of the real TV. */
+.rf-caption {position:absolute; left:16px; right:16px; bottom:12px; min-height:96px; display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center;
+  padding:10px 18px 10px 10px; border-radius:16px; background:#17141fee; border:2px solid #eecb8577; z-index:4000}
+.rf-caption-card:empty {display:none}
+.rf-card {display:grid; grid-template-columns:auto; gap:3px; width:190px; padding:6px 8px 8px; border-radius:12px; background:#1b1826; border:2px solid var(--gold); text-align:left}
+.rf-card img {width:100%; height:62px; object-fit:cover; border-radius:7px; display:block}
+.rf-card strong {font:800 17px/1.1 var(--body)}
+.rf-card.is-power strong::after {content:' ✦'; color:var(--gold)}
+.rf-card-hero {border-color:var(--c); width:110px; text-align:center}
+.rf-card-storm {border-color:#b9c8ff}
+.rf-chips {display:flex; flex-wrap:wrap; gap:4px; font-size:15px}
+.rr-icon {display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:999px; font-weight:900; line-height:1.25; background:#ffffff14; white-space:nowrap}
+.rr-icon i {font-style:normal}
+.rr-icon-hit {background:#ff9a8c2e; color:#ffc3ba} .rr-icon-shield {background:#9fd3f02b; color:#c5e6f8} .rr-icon-heal {background:#9fe3b42b; color:#c4f0d0}
+.rr-icon-draw {background:#eecb8530; color:#f6dfab} .rr-icon-again {background:#d9b8ff2e; color:#e5d0ff} .rr-icon-power {background:#ffffff1f; color:#fff}
+.rf-eyebrow {margin:0 0 4px; font:800 13px var(--body); letter-spacing:.12em; color:var(--gold)}
+.rf-story {margin:0; font:800 27px/1.2 var(--body)}
+.rf-story.is-long {font-size:22px}
+.rf-stills {position:absolute; top:62px; left:24px; display:flex; gap:8px; z-index:3000}
+.rf-stills[hidden] {display:none}
+.rf-stills span {font:800 15px var(--body); padding:5px 12px; border-radius:999px; background:#241f30e6; color:#bdb4a5; border:2px solid #ffffff22}
+.rf-stills span.is-on {background:var(--gold); color:var(--ink); border-color:var(--gold)}
+.rf-fade {position:absolute; inset:0; background:#0c0a12; opacity:0; z-index:6000}
+
+/* Controls (not part of the design; hidden with ?clean). */
+.rf-controls {position:fixed; left:0; right:0; bottom:0; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:6px; background:#0c0a12e6; z-index:10}
+.rf-controls a, .rf-controls button, .rf-controls select {font:700 13px var(--body); color:#f7f1e6; background:#241f30; border:1px solid #eecb8555; border-radius:8px; padding:6px 10px; text-decoration:none; cursor:pointer}
+.rf-controls [aria-current="true"] {background:var(--gold); color:var(--ink)}
+html.is-clean .rf-controls {display:none}

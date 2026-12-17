@@ -60,7 +60,9 @@ async function mount(page, room, seat) {
   return state;
 }
 async function makeRoom(count, battle) {
-  const created = await api('', null, {mode:'relicriot', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', relicBattle:battle}, 201);
+  // Fights off: this script checks the seat-card layout (the host's "Fights on the TV: Off" choice). The fights layout,
+  // the default since 16 December 2026, has its own check in scripts/relic-riot-fights-browser.mjs.
+  const created = await api('', null, {mode:'relicriot', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual', relicBattle:battle, relicFights:false}, 201);
   const room = {...created, path:'/' + created.code, count, battle, seats:[]};
   for (let index = 0; index < count; index++) {
     const joined = await api(room.path + '/join', null, {name:names[index]}, 201);

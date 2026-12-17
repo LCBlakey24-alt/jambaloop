@@ -414,7 +414,9 @@ try {
     await flatTv.locator('[data-strike-call]:not([hidden])').waitFor({timeout: 20000});
     const after = await (await tv.request.get(url, {headers: {'x-game-key': room.host}})).json();
     const standing = after.strike.last.after.filter(pin => !pin.down).length;
-    await flatTv.waitForTimeout(300);
+    // The flat lane settles a moment after the call shows, so wait (up to 5 s) for it to match the stored pins.
+    await flatTv.waitForFunction(count => document.querySelectorAll('[data-strike-flat-wide] .wide-pin:not(.down)').length === count,
+      standing, {timeout: 5000}).catch(() => {});
     const shownStanding = await flatTv.locator('[data-strike-flat-wide] .wide-pin:not(.down)').count();
     assert.equal(shownStanding, standing, 'the flat lane rests on the server\'s stored pins');
     await fit(flatTv, '.strike-stage.strike-tv, .strike-board');

@@ -1,7 +1,7 @@
 import {computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {lastRelicPlay, relicImpact, animateCardTableChange as animateTableChange} from './card-table-moments.js';
-import {relicRiotView, animateRelicChange} from './relic-riot-view.js';
+import {relicRiotView, animateRelicChange, presentRelicStage} from './relic-riot-view.js';
 
 export const circuitColours = Object.freeze([
   {id:'coral',name:'Coral',shape:'●',colour:'#ff998e'},
@@ -166,9 +166,12 @@ export function cardTableView(state, {host,canControl,escape,icons,pending=false
 // Relic Riot's own screens (rr-stage) bring their own cues; every other table keeps the shared ones.
 export function animateCardTableChange(stage, previous, next, options = {}) {
   if (stage?.classList?.contains('rr-stage')) {
-    if (!previous || !next || previous.gameId !== next.gameId || next.revision !== previous.revision + 1) return false;
     const reducedMotion = options.reducedMotion ?? globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    // Every render, not just a new revision: the fight arena re-attaches after presence updates without replaying.
+    presentRelicStage(stage, next, reducedMotion);
+    if (!previous || !next || previous.gameId !== next.gameId || next.revision !== previous.revision + 1) return false;
     return animateRelicChange(stage, previous, next, reducedMotion);
   }
+  presentRelicStage(null);
   return animateTableChange(stage, previous, next, options);
 }

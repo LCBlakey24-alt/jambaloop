@@ -263,3 +263,61 @@
 .ct-phone .rr-hand-card:not(:disabled):active {transform:translateY(2px);box-shadow:inset 0 0 0 1px #eecb8566,0 1px 0 #0007}
 .ct-phone .rr-hand-card .rr-card-name {font-size:15px}
 @media (prefers-reduced-motion:reduce){.ct-phone .rr-hand-card {transition:none}}
+
+/* TV fights layout (16 December 2026): the arena in the centre, a plate above each standing figure, a caption below.
+   Every word here is at least the TV text floor (max(16px, 2.2% of the height)); public/relic-fights.js draws the arena. */
+.rr-fight-tv {--rf-text:max(16px,2.25vh);flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:clamp(6px,1vh,14px);padding:0 clamp(10px,1.4vw,26px) clamp(8px,1.2vh,16px)}
+.rr-fight-slot {position:relative;min-height:0;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#2c2440 0%,#17141f 72%)}
+.rr-fight-static {height:100%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:10px;padding:12px}
+.rr-fight-slot:has(.rf-arena) .rr-fight-static {display:none}
+.rr-fight-static-plate {display:grid;gap:2px;min-width:0;width:clamp(150px,15vw,260px);padding:8px 12px;border-radius:14px;background:var(--rr-panel);border:2px solid var(--rr-line);border-top:5px solid var(--rr-colour);font-size:var(--rf-text);line-height:1.2}
+.rr-fight-static-plate>b {font-family:var(--id-display),var(--body),sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr-fight-static-plate>span:first-of-type,.rr-fight-static-plate small {color:#d8cfbf;font-size:var(--rf-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr-fight-static-plate.is-active {border-color:var(--rr-gold);background:#3a3044}
+.rr-fight-static-plate.is-out {opacity:.6;filter:grayscale(.8)}
+.rr-fight-static-stats {display:flex;flex-wrap:wrap;gap:4px 10px;font-weight:900}
+.rr-fight-static-plate .rr-guard,.rf-plate .rr-guard {font-size:var(--rf-text);line-height:1.1;padding:1px 7px}
+
+.rf-arena {position:absolute;inset:0;overflow:hidden;font-size:var(--rf-text)}
+.rf-canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+.rf-tint {position:absolute;inset:0;pointer-events:none}
+.rf-plates,.rf-badges {position:absolute;inset:0;pointer-events:none}
+.rf-plate {position:absolute;left:0;top:0;width:var(--rf-plate-w,180px);display:grid;gap:1px;padding:5px 9px 6px;border-radius:12px;background:#241f30ee;border:2px solid var(--rr-line);border-top:5px solid var(--rr-colour);font-size:var(--rf-text);line-height:1.15;text-align:center;box-shadow:0 6px 14px #0007;will-change:transform}
+.rf-plate[class*="rr-side-"] {border-bottom:4px solid var(--rr-side)}
+.rf-name {font-family:var(--id-display),var(--body),sans-serif;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-hero,.rf-tag {font-size:var(--rf-text);color:var(--rr-colour);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-tag {color:#d8cfbf}
+.rf-tag:empty {display:none}
+.rf-stats {display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;font-weight:900;white-space:nowrap}
+.rf-cards {color:var(--rr-gold)}.rf-cards b {color:#fff}
+.rf-track {height:5px;border-radius:999px;background:#ffffff1f;overflow:hidden;margin:1px 0}
+.rf-track i {display:block;height:100%;width:100%;background:var(--rr-hit);border-radius:inherit}
+.rf-plate.is-active {border-color:var(--rr-gold);border-top-color:var(--rr-gold);background:#3a3044f2;box-shadow:0 0 0 3px #eecb8566,0 6px 14px #0007}
+.rf-plate.is-active .rf-tag {color:var(--rr-gold);font-weight:800}
+.rf-plate.is-out {opacity:.62;filter:grayscale(.85)}
+/* Ten to twelve seats: narrow plates drop the hero line (the figure carries the hero's name); numbers and names stay. */
+.rf-arena:is([data-seat-count="10"],[data-seat-count="11"],[data-seat-count="12"]) .rf-hero {display:none}
+.rf-badge {position:absolute;left:0;top:0;font-size:var(--rf-text);padding:2px 9px;box-shadow:0 3px 8px #0008;will-change:transform,opacity}
+.rr-delta-again {background:#d9b8ff}
+.rf-stills {position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px;font-size:var(--rf-text);font-weight:800}
+.rf-stills span {padding:3px 12px;border-radius:999px;background:#17141fcc;color:#b9b0a2;border:2px solid var(--rr-line)}
+.rf-stills span.is-on {background:var(--rr-gold);color:var(--rr-ink);border-color:var(--rr-gold)}
+.rf-stills[hidden] {display:none}
+
+.rr-fight-caption {display:grid;grid-template-columns:auto minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:clamp(12px,1.8vw,32px);min-height:0;padding:clamp(6px,1vh,12px) clamp(10px,1.2vw,20px);border-radius:16px;background:#17141fe8;border:2px solid var(--rr-line)}
+.rr-fight-card .rr-card-big,.rr-fight-card .rr-deck-back {padding:clamp(8px,1.2vh,14px);border-radius:14px;background:#1b1826;border:2px solid var(--rr-gold);width:clamp(240px,24vw,440px)}
+/* The caption keeps the card short: its print sits beside the words, so the arena keeps the height. */
+.rr-fight-card .rr-card-printed {display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:10px;row-gap:3px;align-items:start}
+.rr-fight-card .rr-card-printed .rr-card-print {grid-row:1/4;width:auto;height:min(12vh,130px);aspect-ratio:1;max-height:none}
+.rr-fight-card .rr-deck-back {display:block;width:auto;height:clamp(90px,15vh,150px);padding:0;border:0;background:none}
+.rr-fight-card .rr-card-name,.rr-fight-card .rr-card-icons {font-size:max(18px,2.7vh)}
+.rr-fight-card .rr-card-text {font-size:var(--rf-text)}
+.rr-fight-card .rr-card-storm {border-color:#b9c8ff}
+.rr-fight-words {min-width:0;display:grid;gap:4px}
+.rr-fight-words .rr-story-now {font-size:max(18px,2.8vh)}
+.rr-fight-words .rr-story-then,.rr-fight-words .rr-rule {font-size:var(--rf-text)}
+.rr-fight-turn {min-width:0;text-align:right}
+.rr-fight-turn .ct-eyebrow {font-size:var(--rf-text)}
+.rr-fight-turn h1 {font-size:max(22px,4.4vh);line-height:1.15;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+.rr-fight-turn h1 small {display:block;font-family:var(--body),sans-serif;font-size:var(--rf-text);font-weight:700;letter-spacing:0;line-height:1.25;color:#d8cfbf;margin-top:4px}
+.rr-fight-turn .rr-storm {font-size:var(--rf-text);margin-top:6px!important}

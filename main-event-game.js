@@ -29,7 +29,7 @@ export const MAX_PLAYERS = 8;
  */
 export const RULES = Object.freeze({
   hp:Object.freeze({2:100, 3:150, 4:200, 5:170, 6:130, 7:120, 8:110}),
-  tagHp:Object.freeze({2:100, 3:70, 4:45}),
+  tagHp:Object.freeze({2:100, 3:70, 4:50}),
   /** Tag Team in pairs (6 or 8 players), by number of teams. */
   pairsHp:Object.freeze({3:100, 4:80}),
   rarityBonus:Object.freeze({standard:0, foil:5, prism:10}),

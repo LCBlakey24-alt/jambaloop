@@ -109,7 +109,7 @@ test('pending wrestlers are never offered; the house is checked and the unlock t
 
 test('tuned numbers stay inside their ranges', () => {
   assert.deepEqual({...RULES.hp}, {2:100, 3:150, 4:200, 5:170, 6:130, 7:120, 8:110});
-  assert.deepEqual({...RULES.tagHp}, {2:100, 3:70, 4:45});
+  assert.deepEqual({...RULES.tagHp}, {2:100, 3:70, 4:50});
   assert.deepEqual({...RULES.pairsHp}, {3:100, 4:80});
   assert.deepEqual({...RULES.rarityBonus}, {standard:0, foil:5, prism:10});
   assert.deepEqual({...RULES.rarityOdds}, {standard:80, foil:17, prism:3});

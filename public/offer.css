@@ -176,3 +176,29 @@ button.offer-locker:disabled {cursor:default}
 @media (prefers-reduced-motion:reduce) {
   .offer-stage * {transition:none!important;animation:none!important}
 }
+
+/* Borrow space from the second wordmark, never from the touch targets.
+   The game bar already names the show. Keep the points disclaimer visible. */
+.offer-phone[data-locker-picker] .offer-body {padding:clamp(6px,2vw,14px)}
+.offer-phone[data-locker-picker] .offer-controller {gap:clamp(6px,1.3dvh,12px)}
+.offer-phone[data-locker-picker] .offer-locker {padding:2px;gap:1px}
+.offer-phone[data-locker-picker] .offer-locker-ticket {padding:2px;letter-spacing:0}
+.offer-phone[data-locker-picker] .offer-locker:enabled:active {transform:translateY(2px);filter:brightness(1.15)}
+@media (max-width:360px) and (min-width:320px) {
+  .offer-phone .offer-lockers-choose {grid-template-columns:repeat(var(--offer-columns),minmax(0,1fr));gap:4px}
+}
+@media (max-height:700px), (max-width:360px) {
+  .offer-phone[data-locker-picker] .offer-wordmark {display:none}
+  .offer-phone[data-locker-picker] .offer-head {justify-content:center;padding:4px}
+  .offer-phone[data-locker-picker] .offer-fictional {border:0;padding:0}
+  .offer-phone[data-locker-picker] .offer-locker {min-height:clamp(44px,8.1dvh,54px)}
+  .offer-phone[data-locker-picker] .offer-headline p {font-size:15px;line-height:1.18}
+  .offer-phone[data-locker-picker] .offer-ask {min-height:44px;padding:4px 8px}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .offer-phone[data-locker-picker] .offer-controller {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px}
+  .offer-phone[data-locker-picker] .offer-headline {display:flex;align-items:center;gap:8px}
+  .offer-phone[data-locker-picker] .offer-headline h1 {font-size:20px;flex-shrink:0}
+  .offer-phone[data-locker-picker] .offer-controller > :not(.offer-eyebrow,.offer-headline) {grid-column:1/-1}
+  .offer-phone[data-locker-picker] .offer-locker-plate {min-width:1.8em;font-size:16px;padding:1px 4px}
+}

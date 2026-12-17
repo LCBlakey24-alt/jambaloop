@@ -619,6 +619,21 @@ function frameScore(frame) {
   return `<span class="frame-total">${frame.score ?? ''}</span>`;
 }
 
+// Keep the active frame and recent history together, including on a ten-frame card.
+// Use the same masked marks and unresolved bonuses as the broadcast scorecard.
+function phoneFrames(strike, card) {
+  const count = Math.min(strike.frames, 5);
+  const start = Math.max(0, strike.round - count);
+  return `<ol class="strike-recent" aria-label="${card.team ? 'Team' : 'Your'} frames">${Array.from({length:count}, (_, offset) => {
+    const number = start + offset + 1;
+    const frame = card.frames[number - 1];
+    return `<li${number === strike.round ? ' aria-current="step"' : ''}>
+      <span class="frame-number"><span class="sr-only">Frame </span>${number}</span>
+      <span class="boxes">${frameBoxes(frame, number === strike.frames)}</span>${frameScore(frame)}
+    </li>`;
+  }).join('')}</ol>`;
+}
+
 function scorecard(strike, {compact = false, highlight} = {}) {
   const count = strike.frames;
   const head = Array.from({length: count}, (_, index) => `<th scope="col">${index + 1}</th>`).join('');
@@ -934,9 +949,10 @@ export function strikeView(state, ctx) {
     const detail = justMine ? (shownCall ? pinSummary(last) + (last.launch.perfect ? ' Perfect power!' : ' ' + last.word + '.') : 'Watch the TV.') : 'Watch the TV.';
     const place = strike.upNext?.findIndex(row => row.id === state.player?.id) ?? -1;
     return `<section class="strike-stage strike-phone" data-strike-game="${safe(strike.gameId)}" data-strike-mode="classic" data-strike-phase="${safe(strike.phase)}" data-strike-watching>
+      <div class="strike-watch-art" aria-hidden="true"></div>
       <div class="strike-phone-head"><p class="strike-eyebrow">${justMine ? 'YOUR BALL' : `FRAME ${strike.round} OF ${strike.frames}`}</p>
         <h1 class="${justMine && shownCall ? 'call-' + safe(last.call) : ''}">${safe(title)}</h1><p>${safe(detail)}</p></div>
-      ${own ? `<div class="strike-own"><span>${own.team ? safe(own.name) : 'Your score'}</span><strong>${own.total}</strong>${place >= 0 ? `<span class="strike-queue">${place === 0 ? 'You’re up next' : `${place + 1} balls away`}</span>` : ''}</div>` : '<p class="strike-wait-note">You’re watching this match. You’ll join the next game.</p>'}
+      ${own ? `<div class="strike-own"><span>${own.team ? safe(own.name) : 'Your score'}</span><strong>${own.total}</strong>${place >= 0 ? `<span class="strike-queue">${place === 0 ? 'You’re up next' : `${place + 1} balls away`}</span>` : ''}</div>${phoneFrames(strike, own)}` : '<p class="strike-wait-note">You’re watching this match. You’ll join the next game.</p>'}
       ${absentControls(strike, {host})}
       ${strike.canSkip && canControl ? '<button type="button" class="button outline small strike-skip" data-action="advance">Skip replay</button>' : ''}
     </section>`;

@@ -59,6 +59,7 @@ on:
       - 'public/relic-*.js'
       - 'public/relic-riot.css'
       - 'scripts/relic-guide-browser.mjs'
+      - 'scripts/relic-riot-fights-browser.mjs'
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
@@ -338,7 +339,8 @@ jobs:
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
-            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+            # Relic Riot's TV fights (2–7 minutes) sit here because Racing has the most time to spare.
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout relic-riot-fights
           - group: Controllers
             suites: game-night player-live show-moments lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:

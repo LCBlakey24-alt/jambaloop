@@ -274,6 +274,10 @@ The 384 px portraits live at `public/card-table/<character>.webp`. Their 144 px 
 
 The accurate written guide now uses the illustrated scout and troll. Relic Riot’s withdrawn old film remains subject to its existing rule-version guard.
 
+### Relic Riot fights on the TV (16 December 2026)
+
+The fights arena on the Relic Riot TV ([build note](RELIC_RIOT_FIGHTS_BUILD_2026-12-16.md)) adds no new image, font, sound or third-party file, and nothing was bought or downloaded. Everything new is drawn in code at run time: the arena floor, rim, lanterns and backdrop (`public/relic-fight-arena3d.js`), the flat fallback picture (`public/relic-fight-draw.js`), and every effect (bursts, bolts, shield bubbles, the trellis wall, the lamp glow, chains, storm clouds, lightning, dust and hearts). Each standing figure is a card drawn in code around the character's existing Moonmoss portrait (`public/card-table/<id>.webp`, or the casting pose in `public/card-table/hero-poses/` for the four that have one), with the name in Grandstander and the title in DM Sans, the fonts already registered above. Face-down cards use the existing Moonmoss card back. three.js is the copy the game already serves at `/vendor/three.module.js` from its installed `three` package (MIT licence), the same one the other 3D screens use.
+
 ### Grid Gambit knowledge theatre, 10 December 2026
 
 `public/live-art/trivia-gridgambit-set.webp` is an original AI-assisted 2D illustration created for the live Grid Gambit set. It follows the existing cover, green-ink presenter and Classic Quiz print treatment: bottle-green theatre arches, engraved amber rails, a globe and books. Its quiet centre contains no printed board, answers, names or scores; the real 36-square board remains HTML. The earlier cover and film plates are retained.

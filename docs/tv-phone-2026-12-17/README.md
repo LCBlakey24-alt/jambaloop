@@ -40,7 +40,7 @@ These counts come from one forced WebGL frame per camera per course. The TV load
 
 ![Brain Ladder reveal in landscape with the captain button in view](quiz-fit-brain-result-568.webp)
 
-The phone shows the chosen letter while the answer is private. After the reveal it explains the outcome, including reprieves and shared finishes. The browser checks cover choosing, locking and revealing at 320×568, 390×844, 568×320 and 844×390. Longer prompts, text zoom and physical devices warrant additional testing.
+The phone shows the chosen letter while the answer is private. After the reveal it explains the outcome, including reprieves and shared finishes. The browser checks cover choosing, locking and revealing at 320×568, 390×844, 568×320 and 844×390. At both portrait sizes the checks also insert all 600 Brain Ladder puzzles and all 308 More or Less comparisons into the live captain layout. They check that the clock fits below the controls. Text zoom and physical devices still need testing.
 
 ## Game Night
 

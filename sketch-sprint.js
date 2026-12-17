@@ -21,6 +21,7 @@ export function startSketchRound(room,publish){
  if(keys.length<3){room.phase='finished';room.ends=0;stopDeadline(room);publish(room);return;}
  const artist=nextArtist(room,keys);
  const prompt=chooseSketchPrompt(room.seen,room.sketchDifficulty);
+ room.seen.delete('sketch:'+prompt.id);
  room.seen.add('sketch:'+prompt.id);
  room.party={type:'sketch',artist,prompt,strokes:[],points:0,guesses:new Map(),wrong:new Map(),earned:new Map(),correctOrder:[],clears:0};
  room.opened=Date.now();room.ends=phaseSeconds(room,'draw',roundSeconds)?room.opened+phaseSeconds(room,'draw',roundSeconds)*1000:0;

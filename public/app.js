@@ -75,6 +75,25 @@ import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
+// Turnbuckle Tussle's two formats (Main Event: stage 2, 17 December 2026). Main Event is new and has not been tried
+// with a real group yet, so its label says so. Announcer and bell are TV-only and off by default.
+function slamFormatFields(saved) {
+  const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
+  const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
+  const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
+  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · turn-based ring · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
+    <div data-slam-for="main-event" hidden><div class="form-row">
+      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players']], rules.mode ?? 'free-for-all')}</select></label>
+      <label>Teams<select name="meTeamFormat">${opt([['two-teams', 'Two teams'], ['pairs', 'Pairs · 6 or 8 players']], rules.teamFormat ?? 'two-teams')}</select></label>
+      <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
+      <label>Timers<select name="mePace">${opt([['standard', 'Standard · 15-second turns'], ['relaxed', 'Relaxed · 25-second turns']], rules.pace ?? 'standard')}</select></label>
+    </div>
+    ${box('meReaction', rules.reaction === true, 'Brace or Counter', 'The wrestler being hit gets a few seconds to brace or name the move’s class. Off by default.')}
+    ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
+    ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
+    ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
+    <small>House collection: this TV keeps its own unlocks (no account). Pulled Foil and Prism cards are kept as trophies; in Pick every card plays as standard.</small></div>`;
+}
 // Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
 const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
@@ -83,6 +102,7 @@ const strikeView = viewCall('strike-view', 'strikeView');
 const offerView = viewCall('offer-view', 'offerView');
 const cardTableView = viewCall('card-table-view', 'cardTableView');
 const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
+const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const shadeLens = viewCall('shade-view', 'shadeLens');
@@ -744,10 +764,10 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
       <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
     </div><small>2–12 players. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
-    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend><div class="form-row">
+    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
       <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
       <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
-    </div><small>2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
+    </div><small data-slam-for="classic">2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
@@ -850,6 +870,11 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#slam-setup').hidden = game !== 'slamdeck';
       form.querySelector('#slam-setup').disabled = game !== 'slamdeck';
       if (game === 'slamdeck') { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
+      if (game === 'slamdeck') {
+        // Main Event (stage 2): its own settings replace the Classic match and bell.
+        const format = form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic';
+        for (const field of form.querySelectorAll('[data-slam-for]')) field.hidden = field.dataset.slamFor !== format;
+      }
       if (bank || strike || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
@@ -1008,7 +1033,9 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = game === 'slamdeck'
+      form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
+        ? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
+        : game === 'slamdeck'
         ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
         : cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
@@ -1393,6 +1420,11 @@ document.addEventListener('submit', async event => {
     });
     if (mode === 'slamdeck') Object.assign(settings, partySettings(mode, theme), {
       slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
+      slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
+      ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
+        mode:form.elements.meMode.value, teamFormat:form.elements.meTeamFormat.value, selection:form.elements.meSelection.value,
+        reaction:form.elements.meReaction.checked, pace:form.elements.mePace.value, openAllTogether:form.elements.meOpenAll.checked,
+        announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
@@ -1548,6 +1580,7 @@ function phaseCaption(s) {
     'offer-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
     slam: s.slam ? escape(slamRoundLabel(s)) : 'Turnbuckle Tussle',
+    'main-event': escape(gameViews.module('main-event-view')?.mainEventLabel(s) ?? 'Main Event'),
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1705,6 +1738,11 @@ function render(s) {
     body = offerView(s, {host, canControl, escape, icons, pending:offerActionIsPending(s)});
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
+  } else if (s.mode === 'slamdeck' && s.mainEvent) {
+    const mainEventSession = session;
+    body = mainEventView(s, {host, canControl, escape, icons, now:Date.now() + offset,
+      send:(path, command) => api('/' + mainEventSession.code + path, command, mainEventSession.key),
+      rerender:() => { if (session === mainEventSession && state?.mainEvent) render(state); }});
   } else if (s.mode === 'slamdeck' && s.slam) {
     body = slamDeckView(s, {host, canControl, escape, icons, pending:slamActionIsPending(s)});
   } else if (s.party) {
@@ -2068,6 +2106,12 @@ function render(s) {
   if (!racing && (race3d || race3dLoading)) disposeRace3d();
   // Pinfall Party: the TV's alley and animation, the phone's meters (public/strike-view.js).
   gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset});
+  // Turnbuckle Tussle · Main Event: the TV's ring and house collection, the phone's clock (public/main-event-view.js).
+  gameViews.module('main-event-view')?.mainEventAfterRender(app, s, {host, offset});
+  if (host && s.phase === 'lobby' && s.mode === 'slamdeck' && s.slamFormat === 'main-event') {
+    const houseSession = session;
+    gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
+  }
   if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
@@ -3454,6 +3498,7 @@ document.addEventListener('click', async event => {
   if (action.startsWith('strike-') && gameViews.module('strike-view')?.strikeAction(button, event)) return;
   if (['offer-pick','offer-open','offer-ask','offer-decide','offer-claim','offer-spot','offer-pass'].includes(action)) return sendOffer(button);
   if (['slam-answer','slam-choose','slam-peek','slam-signature','slam-withdraw'].includes(action)) return sendSlam(button);
+  if (action.startsWith('me-') && gameViews.module('main-event-view')?.mainEventAction(button)) return;
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;

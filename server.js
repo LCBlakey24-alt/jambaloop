@@ -33,6 +33,7 @@ import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTab
 import {startOffer, submitOffer, advanceOffer, passOffer, publicOffer, offerRanks, armOfferTimer, clearOfferTimer, offerPresence, reviveOffer} from './offer-room.js';
 import {readOfferRules} from './offer-game.js';
 import {armSlam, publicSlam, shiftSlam, skipSlamReveal, slamBells, slamMatches, slamRanks, startSlam, stopSlam, submitSlam, tickSlam, withdrawSlam} from './slam-room.js';
+import {advanceMainEvent, armMainEvent, mainEventRanks, mainEventStartIssue, publicMainEvent, readMainEventRules, setMainEventHouse, shiftMainEvent, slamFormats, startMainEvent, stopMainEvent, submitMainEvent, tickMainEvent} from './main-event-room.js';
 import {moreLessDifficulties} from './public/more-less-settings.js';
 import {addComputer, humanCount, humanEntries, makeRoomForPerson, planComputers, publicComputers, raceComputers, removeComputer, reviveComputers, seatComputers, stopComputers} from './computer-room.js';
 import {isComputer, isComputerKey} from './computer-players.js';
@@ -218,6 +219,10 @@ function readSettings(body = {}) {
   const slamBell = body?.slamBell ?? 'standard';
   if (mode === 'slamdeck' && (!slamMatches.includes(slamMatch) || !slamBells.includes(slamBell)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null || afterDark)) return;
+  // Main Event (stage 2, 17 December 2026): a turn-based format inside the same tile, with its own host rules.
+  const slamFormat = body?.slamFormat ?? 'classic';
+  const mainEventRules = mode === 'slamdeck' && slamFormat === 'main-event' ? readMainEventRules(body?.mainEventRules) : undefined;
+  if (mode === 'slamdeck' && (!slamFormats.includes(slamFormat) || (slamFormat === 'main-event' && !mainEventRules))) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
@@ -254,7 +259,7 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, edgeStyle:mode==='edge'?edgeStyle:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, slamFormat:mode === 'slamdeck' ? slamFormat : undefined, mainEventRules, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, edgeStyle:mode==='edge'?edgeStyle:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
@@ -294,10 +299,11 @@ function resetGame(room, settings) {
   clearStrikeTimers(room);
   clearOfferTimer(room);
   stopSlam(room);
+  stopMainEvent(room);
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, mainEvent: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -776,7 +782,9 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     cardTable: waiting ? undefined : publicCardTable(room, key),
     offer: waiting ? undefined : publicOffer(room, key), offerRules: room.mode === 'offer' ? room.offerRules : undefined,
     slam: waiting ? undefined : publicSlam(room, key),
-    slamMatch: room.slamMatch, slamBell: room.slamBell,
+    slamMatch: room.slamMatch, slamBell: room.slamBell, slamFormat: room.mode === 'slamdeck' ? room.slamFormat ?? 'classic' : undefined,
+    mainEventRules: room.mode === 'slamdeck' && room.slamFormat === 'main-event' ? room.mainEventRules : undefined,
+    mainEvent: waiting ? undefined : publicMainEvent(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     wayLevel: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayLevel : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? holdOutcome ? heldRemaining : room.remaining : undefined,
@@ -966,7 +974,7 @@ function finishRanks(room, rows, compare) {
   // Pinfall Party: finishers by total; a bowler who did not finish has no place (as Hot Potato's watchers).
   if (room.mode === 'strike') return strikeRanks(room);
   if (room.mode === 'offer') return offerRanks(room);
-  if (room.mode === 'slamdeck') return slamRanks(room);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? mainEventRanks(room) : slamRanks(room);
   if (room.mode === 'potato') return potatoPlacings(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return sidePlaces;
@@ -977,7 +985,7 @@ function finishRanks(room, rows, compare) {
 function nightPlacings(room) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
   if (room.mode === 'offer') return offerRanks(room);
-  if (room.mode === 'slamdeck') return slamRanks(room);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? mainEventRanks(room) : slamRanks(room);
   if (room.mode === 'bloodmoon') {
     const places = new Map();
     const {winner, roles} = room.party ?? {};
@@ -1278,6 +1286,19 @@ app.post('/api/rooms/:code/card-table', (req, res) => {
 
 app.post('/api/rooms/:code/slam', (req, res) => {
   const [status, message] = submitSlam(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/main-event', (req, res) => {
+  const [status, message] = submitMainEvent(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+// The TV's own house collection (Main Event unlocks), checked and kept with the room. Never sent to a phone.
+app.post('/api/rooms/:code/main-event-house', (req, res) => {
+  const [status, message] = setMainEventHouse(res.locals.room, res.locals.key, req.body);
   if (message) return res.status(status).json({error:message});
   res.sendStatus(status);
 });
@@ -1755,7 +1776,7 @@ function startGame(room) {
   if (room.mode === 'strike') return startStrike(room, publish);
   if (room.mode === 'offer') return startOffer(room, publish);
   if (cardTableModes.includes(room.mode)) return startCardTable(room, publish);
-  if (room.mode === 'slamdeck') return startSlam(room, publish);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? startMainEvent(room, publish) : startSlam(room, publish);
   if (partyModes.includes(room.mode)) return startParty(room, publish);
   if (room.privateQuestions) for (const key of room.players.keys()) room.privateReview.set(key, []);
   if (room.mode === 'wayoff') {
@@ -1987,6 +2008,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     if (tooMany) return res.status(409).json({ error: tooMany });
     const strikeIssue = room.mode === 'strike' && strikeStartIssue(room);
     if (strikeIssue) return res.status(409).json({ error: strikeIssue });
+    const mainEventIssue = mainEventStartIssue(room);
+    if (mainEventIssue) return res.status(409).json({ error: mainEventIssue });
     startGame(room);
   } else if (room.mode === 'bank') {
     const [status, message] = advanceBank(room, key, publish);
@@ -1999,6 +2022,9 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     if (message) return res.status(status).json({error:message});
   } else if (cardTableModes.includes(room.mode)) {
     return res.status(409).json({error:'The active player chooses on their phone. A disconnected turn can only be passed explicitly on the TV.'});
+  } else if (room.mode === 'slamdeck' && room.slamFormat === 'main-event') {
+    const [status, message] = advanceMainEvent(room, key, publish);
+    if (message) return res.status(status).json({error:message});
   } else if (room.mode === 'slamdeck') {
     // Next during a bout's reveal starts the next bell straight away; every other step runs on its own clock.
     if (!skipSlamReveal(room, publish)) return res.status(409).json({error:'Each bout moves on by itself when its timer ends.'});
@@ -2613,6 +2639,7 @@ setInterval(() => {
       clearStrikeTimers(room);
       clearOfferTimer(room);
       stopSlam(room);
+      stopMainEvent(room);
       rooms.delete(code);
     }
   }
@@ -2633,7 +2660,7 @@ setInterval(() => {
     room.presence = presence;
     publish(room, !['bank', 'strike', 'slamdeck'].includes(room.mode) && !handedOn && !freed);
     // Turnbuckle Tussle: a phone going away can complete a bell (everyone still here has answered) or hand over a choice.
-    if (room.mode === 'slamdeck') tickSlam(room, publish);
+    if (room.mode === 'slamdeck') { if (room.slamFormat === 'main-event') tickMainEvent(room, publish); else tickSlam(room, publish); }
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
     // The Night Broker: a claim window or team vote can complete when an away phone's grace runs out.
@@ -2727,6 +2754,7 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.marble) resumeMarble(room.marble);
   reviveComputers(room, gap);
   shiftSlam(room, gap);
+  shiftMainEvent(room, gap);
   resumeTimers(room, now);
 }
 
@@ -2754,6 +2782,7 @@ function resumeTimers(room, now = Date.now()) {
   armOfferTimer(room, publish);
   armEdge(room, publish, now);
   armSlam(room, publish);
+  armMainEvent(room, publish);
 }
 
 // Hand every room over: give each TV a final copy down its live stream, close every stream so the phones
@@ -2770,6 +2799,7 @@ function moveOut(reason) {
     clearStrikeTimers(room);
     clearOfferTimer(room);
     stopSlam(room);
+    stopMainEvent(room);
     const line = JSON.stringify({ $keep: keepBody(room, currentKeep(room, true)) }) + '\n';
     for (const [client, key] of room.clients) {
       if (client.destroyed || client.writableEnded) continue;

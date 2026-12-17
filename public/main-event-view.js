@@ -1,0 +1,788 @@
+// Turnbuckle Tussle · Main Event: the TV and phone screens (stage 2, 17 December 2026).
+// Build record: docs/MAIN_EVENT_STAGE2_BUILD_2026-12-17.md. The server (main-event-room.js) decides everything; this
+// module only shows the whitelist view it is given (s.mainEvent) and sends the player's own choice.
+//
+// TV: the pick board or the pack wheel, then the ring. Each update's stored events (the roll-off, who hit whom with
+// which named move and for how much, knockouts, tags, the Final Bell) become a short stage that the 3D ring or the
+// flat canvas acts out once. A reconnect or a repeated update shows the settled state and never replays a turn.
+// Reduced motion shows the last frame of each turn as a still; a device without WebGL gets the flat canvas.
+// Phone: one current action at a time (pick or spin, a target, a move, an optional Brace/Counter), otherwise a
+// short waiting line. A phone's view carries only its own moves (the server sends `me` to that player alone).
+// Sound is opt-in and TV only: a bell made with Web Audio and the device's speech voice reading short lines.
+import {SHOWSTOPPERS, showstopperById, UNLOCK_TRACK} from './main-event-roster.js';
+import {portraitSvg} from './slam-deck-art.js';
+import {replayButtons} from './game-night.js';
+import {loadHouse, nextStep, saveMatch} from './main-event-house.js';
+import TT from './main-event-show.js';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const wrestler = id => showstopperById.get(id);
+const wrestlerName = id => wrestler(id)?.name ?? 'Wrestler';
+const shortName = name => String(name).replace(/^The /, '');
+const TIER_LABEL = {basic:'Basic', special:'Special', signature:'Signature', finisher:'Finisher'};
+const CLASS_LABEL = {strike:'Strike', grapple:'Grapple', aerial:'Aerial'};
+const RARITY_LABEL = {standard:'Standard', foil:'Foil', prism:'Prism'};
+const reducedMotion = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+const uuid = () => globalThis.crypto?.randomUUID?.() ?? 'me-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+
+let lastCtx;
+let lastState;
+let sending;
+let notice;
+let choice = {turnId:null, targetId:null};
+
+// ---------- Small pieces ----------
+
+function portrait(id, cls = '') {
+  return `<span class="me-portrait ${cls}" style="--plate:${esc(wrestler(id)?.colours[0] ?? '#888')}">${portraitSvg(id, {label:wrestlerName(id)})}</span>`;
+}
+const playerOf = (view, id) => view.players.find(player => player.id === id);
+const nameOf = (view, id) => playerOf(view, id)?.name ?? 'A player';
+function pips(momentum) {
+  return `<span class="me-pips" aria-label="Momentum ${momentum} of 5">${[0, 1, 2, 3, 4].map(n => `<i class="${n < momentum ? 'on' : ''}"></i>`).join('')}</span>`;
+}
+function hpBar(hp, maxHp) {
+  const share = maxHp ? Math.max(0, Math.min(1, hp / maxHp)) : 0;
+  return `<span class="me-hp${hp <= 35 && hp > 0 ? ' is-low' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${maxHp}" aria-valuenow="${hp}" aria-label="Hit points"><i style="width:${(share * 100).toFixed(1)}%"></i><b>${hp} HP</b></span>`;
+}
+function clock(view, now) {
+  if (!Number.isFinite(view.deadline) || view.phase === 'finished') return '';
+  const left = Math.max(0, Math.ceil((view.deadline - now) / 1000));
+  return `<span class="me-clock" data-me-deadline="${view.deadline}" data-me-offset="${now - Date.now()}" role="timer">${left}s</span>`;
+}
+const token = s => s?.mainEvent ? [s.game, s.mainEvent.gameId, s.mainEvent.turnId].join('|') : '';
+const pending = s => Boolean(sending && sending.token === token(s));
+const errorFor = s => notice && notice.token === token(s) ? notice.message : '';
+const newLabel = '<span class="me-new" title="New format: not yet tried with a real group">New · not yet group-playtested</span>';
+
+/** The round label in the TV header. */
+export function mainEventLabel(s) {
+  const view = s?.mainEvent;
+  if (!view) return 'Main Event';
+  if (view.phase === 'pick') return 'Main Event · picking wrestlers';
+  if (view.phase === 'pack') return 'Main Event · pack wheel';
+  if (view.phase === 'rolloff') return 'Main Event · roll for order';
+  if (view.phase === 'finished') return 'Main Event · final bell';
+  return `Main Event · turn ${view.turnNumber}`;
+}
+
+// ---------- Phone ----------
+
+function ownCard(view, me) {
+  if (!me?.wrestlerId) return '';
+  return `<div class="me-own">${portrait(me.wrestlerId, 'is-small')}<div class="me-own-body"><b>${esc(wrestlerName(me.wrestlerId))}</b>
+    ${me.rarity && me.rarity !== 'standard' ? `<em class="me-rarity is-${me.rarity}">${RARITY_LABEL[me.rarity]}</em>` : ''}
+    ${hpBar(me.hp, me.maxHp)}${pips(me.momentum)}</div></div>`;
+}
+
+function pickList(view, busy) {
+  const free = (view.pool ?? []).filter(item => !item.takenBy && wrestler(item.id));
+  return `<h2>Pick your wrestler</h2><div class="me-pick-list">${free.map(item => {
+    const w = wrestler(item.id);
+    return `<button class="me-pick" data-action="me-pick" data-wrestler="${esc(item.id)}" ${busy ? 'disabled' : ''}>
+      ${portrait(item.id, 'is-small')}<span><b>${esc(w.name)}</b><small>POW ${w.stats.power} · SPD ${w.stats.speed} · AGI ${w.stats.agility} · STA ${w.stats.stamina}</small>
+      <small>Finisher: ${esc(w.moves.find(m => m.tier === 'finisher').name)}</small></span></button>`;
+  }).join('')}</div>`;
+}
+
+function moveButtons(view, me, targetId, busy) {
+  const moves = me.moves[targetId] ?? [];
+  return `<div class="me-moves">${moves.map(move => `<button class="me-move is-${move.tier} is-${move.cls}" data-action="me-move" data-move="${esc(move.id)}" data-target="${esc(targetId)}" ${busy || !move.ok ? 'disabled' : ''}>
+    <span class="me-move-name">${esc(move.name)}</span><span class="me-move-meta">${TIER_LABEL[move.tier]} · ${CLASS_LABEL[move.cls]}</span>
+    <span class="me-move-dmg">${move.damage}</span>${move.ok ? '' : `<span class="me-move-why">${esc(move.reason)}</span>`}</button>`).join('')}</div>`;
+}
+
+function actView(view, me, busy) {
+  if (choice.turnId !== view.turnId) choice = {turnId:view.turnId, targetId:null};
+  const targets = me.targets;
+  const target = targets.length === 1 ? targets[0] : targets.includes(choice.targetId) ? choice.targetId : null;
+  const partners = me.tagPartners ?? [];
+  const tagRow = partners.length ? `<div class="me-tags">${partners.map(id => `<button class="button outline" data-action="me-tag" data-partner="${esc(id)}" ${busy ? 'disabled' : ''}>Tag in ${esc(nameOf(view, id))}</button>`).join('')}</div>` : '';
+  if (!target) {
+    return `<h2>Your turn: choose who to hit</h2><div class="me-targets">${targets.map(id => {
+      const p = playerOf(view, id);
+      return `<button class="me-target" data-action="me-target" data-target="${esc(id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}
+        <span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`;
+    }).join('')}</div>${tagRow}`;
+  }
+  const p = playerOf(view, target);
+  const forced = view.openingLap && targets.length === 1;
+  return `<h2>Your turn: hit ${esc(p.name)}</h2>
+    ${forced ? '<p class="me-note">Opening exchange: everyone hits the next wrestler first.</p>' : ''}
+    <p class="me-target-line">${esc(wrestlerName(p.wrestlerId))} · ${p.hp} HP${targets.length > 1 ? ` · <button class="me-link" data-action="me-retarget">Change target</button>` : ''}</p>
+    ${moveButtons(view, me, target, busy)}${tagRow}`;
+}
+
+function reactView(view, busy) {
+  const attacker = playerOf(view, view.incoming?.attackerId);
+  const b = (attrs, label, cls = 'button primary') => `<button class="${cls}" data-action="me-react" ${attrs} ${busy ? 'disabled' : ''}>${label}</button>`;
+  return `<h2>${esc(attacker?.name ?? 'A rival')} is coming for you</h2><p class="me-note">Brace takes a quarter off. Name the right class to reverse it; the wrong one hurts more.</p>
+    <div class="me-react">${b('data-reaction="brace"', 'Brace')}
+    ${b('data-reaction="counter" data-cls="strike"', 'Counter a Strike', 'button outline')}
+    ${b('data-reaction="counter" data-cls="grapple"', 'Counter a Grapple', 'button outline')}
+    ${b('data-reaction="counter" data-cls="aerial"', 'Counter an Aerial', 'button outline')}
+    ${b('data-reaction="none"', 'Take it', 'button outline')}</div>`;
+}
+
+function waitLine(view, me) {
+  if (me?.status === 'out') return 'You are out. Cheer on the others from ringside.';
+  if (me?.status === 'apron') return 'You are on the apron. Your partner can tag you in.';
+  if (view.phase === 'pick') return `${esc(nameOf(view, view.currentSeatId))} is picking a wrestler.`;
+  if (view.phase === 'pack') return `${esc(nameOf(view, view.currentSeatId))} is spinning the pack wheel.`;
+  if (view.phase === 'rolloff') return 'Rolling the D100 for turn order. Watch the TV.';
+  if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking. Watch the TV.`;
+  return `${esc(nameOf(view, view.activeId))} is choosing a move. Watch the TV.`;
+}
+
+function finishPhone(s, view, ctx) {
+  const mine = view.results?.find(row => row.playerId === view.me?.id)
+    ?? view.results?.find(row => row.teamId && view.teams.find(team => team.id === row.teamId)?.members.includes(view.me?.id));
+  const won = view.winnerIds.includes(view.me?.id);
+  return `<section class="game-panel me-phone me-finish"><div class="eyebrow">MAIN EVENT</div>
+    <h1>${won ? (view.draw ? 'A draw at the top' : 'You win!') : mine ? 'Place ' + mine.place : 'Match over'}<span class="brand-dot">.</span></h1>
+    <p>${view.endReason === 'final-bell' ? 'The Final Bell rang: hit points left decided it.' : 'Decided by knockout.'}</p>
+    ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : '<p class="me-wait">Stay here for the next game.</p>'}</section>`;
+}
+
+function phoneView(s, view, ctx) {
+  if (view.phase === 'finished' && !(view.showUntil > ctx.now)) return finishPhone(s, view, ctx);
+  const me = view.me;
+  const busy = pending(s);
+  let body;
+  if (me?.canPick) body = pickList(view, busy);
+  else if (me?.canSpin) body = `<h2>Your spin</h2><p class="me-note">Spin the wheel for a sealed pack. Foil and Prism cards are rare.</p>
+    <div class="actions"><button class="button primary me-big" data-action="me-spin" ${busy ? 'disabled' : ''}>Spin the wheel</button></div>`;
+  else if (me?.canAct) body = actView(view, me, busy);
+  else if (me?.canReact) body = reactView(view, busy);
+  else body = `<p class="me-wait">${waitLine(view, me)}</p>`;
+  const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact);
+  return `<section class="game-panel me-phone${acting ? ' is-acting' : ''}" data-me-phone>
+    <div class="me-phone-top"><span class="eyebrow">MAIN EVENT</span>${acting ? clock(view, ctx.now) : ''}</div>
+    ${ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
+}
+
+// ---------- TV ----------
+
+function pickBoard(s, view, ctx) {
+  const house = view.house;
+  const trophies = new Map((house?.rares ?? []).map(item => [item.id, item.rarity]));
+  const frames = new Set(house?.extras ?? []);
+  const frame = frames.has('legend-frames') ? ' is-legend' : frames.has('gold-frames') ? ' is-gold' : '';
+  return `<div class="me-board">${view.pool.filter(item => wrestler(item.id)).map(item => {
+    const w = wrestler(item.id);
+    const taken = item.takenBy ? nameOf(view, item.takenBy) : '';
+    return `<div class="me-card${frame}${taken ? ' is-taken' : ''}">${portrait(item.id)}<b>${esc(w.name)}</b>
+      <small>POW ${w.stats.power} · SPD ${w.stats.speed} · AGI ${w.stats.agility} · STA ${w.stats.stamina}</small>
+      ${trophies.has(item.id) ? `<em class="me-trophy is-${trophies.get(item.id)}">${RARITY_LABEL[trophies.get(item.id)]} trophy</em>` : ''}
+      ${taken ? `<span class="me-taken">${esc(taken)}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+
+function packWheel(s, view, ctx) {
+  const latest = [...(view.lastTurn?.events ?? [])].reverse().find(event => event.type === 'pack-opened');
+  return `<div class="me-wheel${reducedMotion() ? ' is-still' : ''}">${view.packs.map(pack => {
+    const fresh = latest && latest.slot === pack.slot && view.showUntil > ctx.now;
+    if (!pack.opened) return `<div class="me-pack is-${pack.wrapper}"><span>Sealed</span></div>`;
+    return `<div class="me-pack is-open is-${pack.rarity}${fresh ? ' is-new' : ''}">${portrait(pack.wrestlerId)}<b>${esc(wrestlerName(pack.wrestlerId))}</b>
+      <em class="me-rarity is-${pack.rarity}">${RARITY_LABEL[pack.rarity]}</em><small>${esc(nameOf(view, pack.openedBy))}</small></div>`;
+  }).join('')}</div>${latest && latest.rarity !== 'standard' && view.showUntil > ctx.now
+    ? `<p class="me-rare-call is-${latest.rarity}" role="status">${RARITY_LABEL[latest.rarity]}! ${esc(nameOf(view, latest.playerId))} pulls ${esc(wrestlerName(latest.wrestlerId))}</p>` : ''}`;
+}
+
+function statusLine(view, ctx) {
+  if (view.phase === 'rolloff') return 'Rolling the D100 for turn order. Highest goes first.';
+  if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking ${esc(nameOf(view, view.incoming?.targetId))}: brace or counter on your phone.`;
+  if (view.phase === 'turn') {
+    const lapNote = view.lap >= view.finalBellLaps - 1 ? ` · Final Bell after lap ${view.finalBellLaps}` : '';
+    return `Turn ${view.turnNumber} · lap ${view.lap}${lapNote} · ${esc(nameOf(view, view.activeId))} to move${view.openingLap ? ' · Opening exchange: hit the next wrestler' : ''}`;
+  }
+  return '';
+}
+
+function resultsView(s, view, ctx) {
+  const rows = view.mode === 'tag'
+    ? view.results.map(row => {
+      const team = view.teams.find(item => item.id === row.teamId);
+      return {place:row.place, title:team.members.map(id => nameOf(view, id)).join(' & '), detail:`${row.hpLeft} HP left · ${row.damageDealt} damage dealt`, corner:team.corner};
+    })
+    : view.results.map(row => {
+      const p = playerOf(view, row.playerId);
+      return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail:`${esc(wrestlerName(p.wrestlerId))} · ${row.hp} HP left · ${row.knockouts} KO`};
+    });
+  const house = ctx.host && view.unlocks ? houseNote(view) : '';
+  const headline = view.draw ? 'A draw at the top!' : view.mode === 'tag'
+    ? `${rows[0].title} win!` : `${esc(rows[0].title)} wins!`;
+  return `<section class="game-panel me-results"><div class="eyebrow">MAIN EVENT · ${view.endReason === 'final-bell' ? 'FINAL BELL' : 'KNOCKOUT'}</div>
+    <h1>${headline}<span class="brand-dot">.</span></h1>
+    <ol class="me-podium">${rows.map(row => `<li class="${row.place === 1 ? 'is-first' : ''}${row.corner ? ' is-' + row.corner : ''}"><span class="me-place">${row.place}</span>
+      ${row.wrestlerId ? portrait(row.wrestlerId, 'is-small') : ''}<span><b>${esc(row.title)}</b><small>${row.detail}</small></span></li>`).join('')}</ol>
+    ${house}
+    ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : ''}</section>`;
+}
+
+function houseNote(view) {
+  const unlocks = view.unlocks;
+  const matches = unlocks.house.matches;
+  const next = nextStep(matches);
+  const names = unlocks.newlyUnlocked.filter(id => wrestler(id)).map(wrestlerName);
+  const extras = {'entrance-flourishes':'entrance flourishes', 'gold-frames':'gold card frames', 'legend-frames':'legend card frames',
+    'alternative-specials':'alternative specials (not written yet)'};
+  const lines = [
+    names.length ? `New in the house: ${names.map(esc).join(', ')}.` : '',
+    unlocks.newExtras.length ? `New look: ${unlocks.newExtras.map(id => extras[id] ?? id).join(', ')}.` : '',
+    unlocks.newRares.length ? `Trophy shelf: ${unlocks.newRares.map(item => `${RARITY_LABEL[item.rarity]} ${esc(wrestlerName(item.id))}`).join(', ')}.` : '',
+  ].filter(Boolean);
+  return `<div class="me-house"><b>House collection · ${matches} ${matches === 1 ? 'match' : 'matches'}</b>
+    ${lines.map(line => `<p>${line}</p>`).join('')}<p>${next ? `Next unlock after ${next} matches.` : 'Every wrestler and look is unlocked.'} Kept on this TV only.</p></div>`;
+}
+
+function tvView(s, view, ctx) {
+  const now = ctx.now;
+  if (view.phase === 'finished' && !(view.showUntil > now)) return resultsView(s, view, ctx);
+  const head = `<div class="me-tv-head"><span class="eyebrow">TURNBUCKLE TUSSLE · MAIN EVENT</span>${newLabel}${clock(view, now)}</div>`;
+  if (view.phase === 'pick') {
+    return `<section class="game-panel me-tv me-pick-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, pick your wrestler<span class="brand-dot">.</span></h1>
+      <p class="me-sub">Pick ${view.players.filter(p => p.wrestlerId).length + 1} of ${view.players.length} · choose on your phone</p>${pickBoard(s, view, ctx)}</section>`;
+  }
+  if (view.phase === 'pack') {
+    return `<section class="game-panel me-tv me-pack-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, spin the pack wheel<span class="brand-dot">.</span></h1>
+      <p class="me-sub">Every pack is sealed until it is opened. Foil and Prism cards start with a few extra hit points.</p>${packWheel(s, view, ctx)}
+      ${ctx.canControl && view.openAllTogether ? '<div class="actions"><button class="button outline" data-action="advance">Open every pack together</button></div>' : ''}</section>`;
+  }
+  return `<section class="game-panel me-tv me-ring-screen">${head}
+    <div class="me-stage-slot" data-me-stage-slot></div>
+    <p class="me-status" role="status">${statusLine(view, ctx)}</p>
+    ${ctx.canControl && view.phase === 'rolloff' ? '<div class="actions"><button class="button primary" data-action="advance">Ring the bell</button></div>' : ''}</section>`;
+}
+
+/** The whole Main Event screen for the TV or a phone. */
+export function mainEventView(s, ctx) {
+  lastCtx = ctx;
+  lastState = s;
+  const view = s.mainEvent;
+  if (!view) return '<section class="game-panel"><p>Loading the Main Event…</p></section>';
+  return ctx.host ? tvView(s, view, ctx) : phoneView(s, view, ctx);
+}
+
+// ---------- Sending ----------
+
+async function send(fields) {
+  const s = lastState;
+  const ctx = lastCtx;
+  const view = s?.mainEvent;
+  if (!view || !ctx?.send || pending(s)) return;
+  const current = token(s);
+  sending = {token:current};
+  notice = undefined;
+  ctx.rerender?.();
+  try {
+    await ctx.send('/main-event', {game:s.game, gameId:view.gameId, turnId:view.turnId, actionId:uuid(), ...fields});
+  } catch (error) {
+    notice = {token:current, message:error?.message ?? 'That did not go through. Try again.'};
+  } finally {
+    if (sending?.token === current) sending = undefined;
+    ctx.rerender?.();
+  }
+}
+
+/** Click handler for every data-action that starts with "me-". Returns true when it handled the click. */
+export function mainEventAction(button) {
+  const action = button?.dataset?.action;
+  if (!action?.startsWith('me-') || button.disabled) return false;
+  if (action === 'me-pick') send({type:'pick', wrestlerId:button.dataset.wrestler});
+  else if (action === 'me-spin') send({type:'spin'});
+  else if (action === 'me-target') { choice = {turnId:lastState?.mainEvent?.turnId, targetId:button.dataset.target}; lastCtx?.rerender?.(); }
+  else if (action === 'me-retarget') { choice = {turnId:lastState?.mainEvent?.turnId, targetId:null}; lastCtx?.rerender?.(); }
+  else if (action === 'me-move') send({type:'attack', targetId:button.dataset.target, moveId:button.dataset.move});
+  else if (action === 'me-tag') send({type:'tag', partnerId:button.dataset.partner});
+  else if (action === 'me-react') send({type:'react', reaction:button.dataset.reaction, ...(button.dataset.cls && {cls:button.dataset.cls})});
+  else return false;
+  return true;
+}
+
+// ---------- The ring on the TV ----------
+
+const ring = {el:null, renderer:null, mode:null, textures:{}, texturesFor:'', overlay:null, plates:null, plateRows:new Map(),
+  queue:[], current:null, gameId:null, seenTurn:null, snapshot:null, raf:0, audioLast:-1, info:null};
+const CARD_FACE = {w:512, h:768};
+
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function loadSvg(id) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSvg(id, {label:wrestlerName(id)}).replace('<svg ', '<svg width="600" height="600" '));
+  });
+}
+/** Card faces for this match's wrestlers, drawn once and shrunk to 512 × 768 for the Fire TV texture budget. */
+async function prepareTextures(view) {
+  const wanted = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId)).map(p => `${p.wrestlerId}:${p.rarity ?? 'standard'}`).sort().join(',');
+  if (ring.texturesFor === wanted) return;
+  const textures = {};
+  for (const p of view.players) {
+    if (!p.wrestlerId || !wrestler(p.wrestlerId)) continue;
+    const rarity = p.rarity ?? 'standard';
+    const key = `face:${p.wrestlerId}:${rarity}`;
+    if (textures[key]) continue;
+    const art = await loadSvg(p.wrestlerId);
+    const big = TT.drawCardFace(makeCanvas(1, 1), p.wrestlerId, {art, rarity, level:1, look:rarity === 'standard' ? 'Classic look' : RARITY_LABEL[rarity]});
+    const small = makeCanvas(CARD_FACE.w, CARD_FACE.h);
+    small.getContext('2d').drawImage(big, 0, 0, CARD_FACE.w, CARD_FACE.h);
+    textures[key] = small;
+    if (!textures[`mask:${rarity}`]) textures[`mask:${rarity}`] = TT.drawFoilMask(makeCanvas(1, 1), rarity);
+  }
+  const back = TT.drawCardBack(makeCanvas(1, 1));
+  const smallBack = makeCanvas(CARD_FACE.w, CARD_FACE.h);
+  smallBack.getContext('2d').drawImage(back, 0, 0, CARD_FACE.w, CARD_FACE.h);
+  textures.back = smallBack;
+  textures['mask:back'] = TT.drawBackMask(makeCanvas(1, 1));
+  // Same object, new contents: the ring and the flat canvas look textures up by key when a stage arrives.
+  for (const key of Object.keys(ring.textures)) delete ring.textures[key];
+  Object.assign(ring.textures, textures);
+  ring.texturesFor = wanted;
+}
+
+/** Where each wrestler stands: by the number in the ring, or by team in Tag Team. */
+function layout(view, before) {
+  const seats = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId));
+  const status = id => before?.get(id)?.status ?? playerOf(view, id).status;
+  const homes = new Map();
+  let mode = 'duo';
+  let sc = 1;
+  if (view.mode === 'tag') {
+    mode = 'tag'; sc = .78;
+    const teams = view.teams;
+    const ringSpots = teams.length === 2 ? [{x:-1.35, z:.35, ry:.3}, {x:1.35, z:.35, ry:-.3}]
+      : [{x:-2.2, z:.2, ry:.3}, {x:2.2, z:.2, ry:-.3}, {x:-.75, z:.6, ry:.12}, {x:.75, z:.6, ry:-.12}];
+    teams.forEach((team, index) => {
+      const spot = ringSpots[index];
+      const side = Math.sign(spot.x) || 1;
+      let apron = 0;
+      for (const id of team.members) {
+        if (!seats.some(p => p.id === id)) continue;
+        if (status(id) === 'in') homes.set(id, {...spot});
+        else homes.set(id, teams.length === 2 ? {x:side * 3.42, z:-2.1 + apron++ * 1.25, ry:-side * -.55}
+          : {x:spot.x, z:-3.45, ry:0});
+      }
+    });
+  } else {
+    const n = seats.length;
+    if (n === 2) { seats.forEach((p, i) => homes.set(p.id, i ? {x:1.5, z:.25, ry:-.3} : {x:-1.5, z:.25, ry:.3})); }
+    else if (n <= 4) {
+      sc = .86;
+      const xs = n === 3 ? [-2.1, 0, 2.1] : [-2.4, -.8, .8, 2.4];
+      const zs = n === 3 ? [.2, .7, .2] : [.1, .6, .6, .1];
+      seats.forEach((p, i) => homes.set(p.id, {x:xs[i], z:zs[i], ry:-xs[i] * .12}));
+    } else {
+      mode = 'tag'; sc = .72;
+      const front = Math.ceil(n / 2);
+      seats.forEach((p, i) => {
+        const row = i < front ? 0 : 1;
+        const k = row ? i - front : i;
+        const count = row ? n - front : front;
+        const x = (k - (count - 1) / 2) * (row ? 1.75 : 1.65);
+        homes.set(p.id, {x, z:row ? -1.25 : .75, ry:-x * .08});
+      });
+    }
+  }
+  return {seats, homes, mode, sc};
+}
+
+/** Plain-language lines for the announcer strip (always shown) and the optional speech voice. */
+const lines = {
+  bell:() => 'Ladies and gentlemen, this is the Main Event!',
+  rolloff:(view, event) => `${nameOf(view, event.order[0])} rolls highest and goes first.`,
+  attack:(view, event) => event.tier === 'finisher' ? `${nameOf(view, event.attackerId)} goes for the Finisher!`
+    : event.tier === 'signature' ? `Here comes the Signature from ${nameOf(view, event.attackerId)}!`
+      : `${nameOf(view, event.attackerId)} with the ${wrestler(playerOf(view, event.attackerId)?.wrestlerId)?.moves.find(m => m.id === event.moveId)?.name ?? 'move'}!`,
+  knockout:(view, event) => `${nameOf(view, event.playerId)} is out!`,
+  tag:(view, event) => `${nameOf(view, event.fromId)} tags in ${nameOf(view, event.toId)}!`,
+  finalBell:() => 'That is the Final Bell!',
+  winner:(view, event) => event.draw ? 'It is a draw at the top!' : `Your winner… ${event.winnerIds.map(id => nameOf(view, id)).join(' and ')}!`,
+};
+
+/**
+ * One update's stage: every wrestler at their spot as it stood before the update, then the stored events acted
+ * out in order. `before` is the TV's own snapshot from the previous update (hp, momentum, status by player id);
+ * without one (a reload or a reconnect) the stage is just the settled picture, with nothing replayed.
+ */
+function buildStage(view, before, events) {
+  const {seats, homes, mode, sc} = layout(view, before);
+  const B = TT.createStage(mode, {sc, plates:null, title:view.mode === 'tag' ? 'Tag Team' : 'Main Event'});
+  const index = new Map();
+  for (const p of seats) {
+    const home = homes.get(p.id);
+    const was = before?.get(p.id) ?? p;
+    const base = {...home};
+    if (was.status === 'out') Object.assign(base, {z:home.z - B.H / 2, cy:.04, spinX:-Math.PI / 2, ko:1});
+    if (was.status === 'withdrawn') base.show = 0;
+    const i = B.wrestler(p.wrestlerId, p.rarity ?? 'standard', {base, hp0:p.maxHp || 100, team:p.team});
+    B.hpSet(i, 0, was.hp ?? p.hp);
+    B.mom(i, 0, was.momentum ?? p.momentum);
+    if (view.mode === 'tag') B.legal(0, i, was.status === 'in');
+    index.set(p.id, i);
+  }
+  const order = (view.order?.length ? view.order : seats.map(p => p.id)).filter(id => index.has(id)).map(id => index.get(id));
+  let t = .25;
+  const pipsEnd = [];
+  const say = (t0, text, length = 2.2) => B.announce(t0, t0 + length, text);
+  const list = before ? events : [];
+  for (let n = 0; n < list.length; n++) {
+    const event = list[n];
+    if (event.type === 'rolloff') {
+      const rolls = event.order.filter(id => index.has(id)).map((id, k) => ({card:index.get(id), value:event.rolls[id], settle:t + .9 + k * .35}));
+      B.roll(t, t + 3.6, rolls);
+      say(t + 2.2, lines.rolloff(view, event), 1.8);
+      B.order(t + 3.6, 1e9, event.order.filter(id => index.has(id)).map(id => index.get(id)), 'Turn order');
+      t += 3.8;
+    } else if (event.type === 'opening-bell') {
+      B.bell(t, 3);
+      B.caption(t, t + 2.2, 'title', view.mode === 'tag' ? 'Tag Team Main Event' : 'Main Event', `${seats.length} wrestlers · ${view.mode === 'tag' ? 'teams take turns' : 'last one standing'}`);
+      say(t + .2, lines.bell(), 2.1);
+      if ((view.house?.extras ?? []).includes('entrance-flourishes')) {
+        for (const i of order) { B.key(i, t + .3, {ry:B.now(i).ry + Math.PI * 2, cy:B.now(i).cy + .25}, 'out'); B.key(i, t + .9, {cy:B.H / 2}, 'in', true); }
+      }
+      B.order(t, 1e9, order, 'Turn order');
+      t += 2.4;
+    } else if (event.type === 'incoming') {
+      const a = index.get(event.attackerId);
+      const b = index.get(event.targetId);
+      if (a === undefined || b === undefined) continue;
+      B.turn(t, a, view.turnNumber);
+      B.caption(t, t + 1.2, 'info', `${shortName(nameOf(view, event.attackerId))} is coming!`, `${nameOf(view, event.targetId)} can brace or counter`);
+      B.key(a, t + .5, {lean:.18 * B.dirTo(a, b)}, 'out');
+      B.key(a, t + .9, {lean:0}, 'in');
+      t += 1;
+    } else if (event.type === 'attack') {
+      const a = index.get(event.attackerId);
+      const b = index.get(event.targetId);
+      if (a === undefined || b === undefined) continue;
+      const attacker = playerOf(view, event.attackerId);
+      const move = wrestler(attacker.wrestlerId)?.moves.find(m => m.id === event.moveId);
+      if (!move) continue;
+      const moveObj = TT.WRESTLERS[attacker.wrestlerId].moves.find(m => m.id === event.moveId);
+      const ko = list.slice(n + 1).some(next => next.type === 'knockout' && next.playerId === event.targetId);
+      const reversed = event.result === 'reversed';
+      const braced = event.reaction?.kind === 'brace' && event.reaction.applied;
+      if (braced) B.flash(t + .1, B.S.cards[b].base.x, B.H * 1.05, B.S.cards[b].base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
+      say(t, lines.attack(view, event), 1.8);
+      const resultText = reversed ? `Reversed! ${nameOf(view, event.targetId)} counters · ${nameOf(view, event.attackerId)} −${event.reversalDamage ?? 0} HP`
+        : ko ? `${nameOf(view, event.targetId)} is down!`
+          : `Hits! ${nameOf(view, event.targetId)} −${event.damage} HP${braced ? ' (braced)' : event.reaction?.kind === 'counter' && event.reaction.applied ? ' (wrong counter)' : ''}`;
+      const end = TT.perform(B, a, b, t, {moveObj, turn:view.turnNumber, ko, dmg:reversed ? 0 : event.damage, noDamage:reversed, result:resultText,
+        lead:`${nameOf(view, event.attackerId)} → ${nameOf(view, event.targetId)}`});
+      B.hpSet(a, end, event.attackerHp);
+      B.hpSet(b, end, event.targetHp);
+      for (const [id, value] of Object.entries(event.momentum ?? {})) if (index.has(id)) B.mom(index.get(id), end, value);
+      pipsEnd.push(end);
+      t = end + .3;
+    } else if (event.type === 'knockout') {
+      const i = index.get(event.playerId);
+      if (i === undefined) continue;
+      B.big(Math.max(.1, t - .8), 1.3, view.mode === 'tag' ? 'OUT!' : 'KNOCKOUT!', 'ko');
+      say(t - .4, lines.knockout(view, event), 1.6);
+      B.hpSet(i, t - .4, 0);
+      t += .6;
+    } else if (event.type === 'tag') {
+      const out = index.get(event.fromId);
+      const inn = index.get(event.toId);
+      if (out === undefined || inn === undefined) continue;
+      B.turn(t, out, view.turnNumber);
+      const r = TT.tag(B, out, inn, t);
+      B.caption(t - .2, r.end + .3, 'tag', 'Tag!', `${nameOf(view, event.fromId)} tags in ${nameOf(view, event.toId)} (+1 momentum)`);
+      say(r.impact, lines.tag(view, event), 1.8);
+      B.mom(inn, r.impact + .6, event.momentum);
+      t = r.end + .3;
+    } else if (event.type === 'climb-in') {
+      const i = index.get(event.playerId);
+      if (i === undefined) continue;
+      B.legal(t, i, true);
+      B.caption(t, t + 1.4, 'info', `${shortName(nameOf(view, event.playerId))} climbs in`, 'The next partner takes over');
+      t += 1.2;
+    } else if (event.type === 'apron-recovery') {
+      const i = index.get(event.playerId);
+      if (i !== undefined) B.hpSet(i, t, event.hp);
+    } else if (event.type === 'withdrawn') {
+      const i = index.get(event.playerId);
+      if (i !== undefined) B.key(i, Math.max(t, B.last(i)) + .3, {show:0}, 'lin', true);
+      B.caption(t, t + 1.4, 'info', `${shortName(nameOf(view, event.playerId))} has left the match`, '');
+      t += .6;
+    } else if (event.type === 'final-bell') {
+      B.bell(t, 5);
+      B.big(t, 1.6, 'FINAL BELL', 'fin');
+      say(t, lines.finalBell(), 1.6);
+      t += 1.8;
+    } else if (event.type === 'winner') {
+      const winners = event.winnerIds.filter(id => index.has(id));
+      B.bell(t, 3);
+      B.big(t + .2, 2.6, event.draw ? 'DRAW!' : 'WINNER', 'win');
+      say(t + .2, lines.winner(view, event), 2.4);
+      if (winners.length === 1 && !reducedMotion()) t = TT.celebrate(B, index.get(winners[0]), t + .2);
+      else t += 2.6;
+    } else if (event.type === 'next-turn') {
+      const i = index.get(event.playerId);
+      if (i !== undefined) B.turn(t, i, event.turnNumber);
+    }
+  }
+  // Settled values at the end, whatever happened in between (and the whole picture after a reconnect).
+  const settle = Math.max(t, B.S.duration, ...pipsEnd);
+  for (const p of seats) {
+    const i = index.get(p.id);
+    B.hpSet(i, settle, p.hp);
+    B.mom(i, settle, p.momentum);
+  }
+  if (view.activeId && index.has(view.activeId)) B.turn(settle, index.get(view.activeId), view.turnNumber);
+  B.end(settle + .1);
+  const S = B.finish();
+  S.seatIds = seats.map(p => p.id);
+  S.index = index;
+  return S;
+}
+
+function snapshotOf(view) {
+  return new Map(view.players.map(p => [p.id, {hp:p.hp, momentum:p.momentum, status:p.status}]));
+}
+
+function fitStage() {
+  const el = ring.el;
+  if (!el?.isConnected) return;
+  const box = el.parentElement.getBoundingClientRect();
+  const scale = Math.max(.1, Math.min(box.width / 1280, (box.height || box.width * 9 / 16) / 720));
+  el.style.setProperty('--me-scale', scale.toFixed(4));
+  el.parentElement.style.setProperty('--me-height', (720 * scale).toFixed(1) + 'px');
+}
+
+function buildPlates(view) {
+  const seats = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId));
+  ring.plates.innerHTML = seats.map(p => `<div class="me-plate" data-me-plate="${esc(p.id)}" style="--plate:${esc(wrestler(p.wrestlerId).colours[0])}">
+    ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><b>${esc(p.name)}</b><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
+    <span class="me-hp"><i></i><b></b></span><span class="me-pips">${'<i></i>'.repeat(5)}</span></div></div>`).join('');
+  ring.plateRows = new Map([...ring.plates.querySelectorAll('[data-me-plate]')].map(node => [node.dataset.mePlate,
+    {node, fill:node.querySelector('.me-hp i'), num:node.querySelector('.me-hp b'), pips:[...node.querySelectorAll('.me-pips i')], last:''}]));
+  ring.platesFor = seats.map(p => p.id + p.wrestlerId).join(',');
+}
+
+function updatePlates(S, T, view) {
+  for (const [id, row] of ring.plateRows) {
+    const i = S.index?.get(id);
+    const p = playerOf(view, id);
+    if (i === undefined || !p) continue;
+    const card = S.cards[i];
+    const hp = Math.round(TT.hpAt(S, i, T, reducedMotion()));
+    const mom = TT.momAt(S, i, T);
+    const turn = S.turns.filter(item => item.t <= T).pop();
+    const key = [hp, mom, turn?.card === i, p.status, p.away].join('|');
+    if (key === row.last) continue;
+    row.last = key;
+    row.fill.style.width = `${Math.max(0, Math.min(100, hp / (card.hp0 || 1) * 100))}%`;
+    row.num.textContent = `${hp} HP`;
+    row.pips.forEach((pip, n) => pip.classList.toggle('on', n < mom));
+    row.node.classList.toggle('is-turn', turn?.card === i && view.phase !== 'finished');
+    row.node.classList.toggle('is-low', hp > 0 && hp <= 35);
+    row.node.classList.toggle('is-out', p.status === 'out' && hp === 0);
+    row.node.classList.toggle('is-apron', p.status === 'apron');
+    row.node.classList.toggle('is-away', Boolean(p.away));
+    row.node.classList.toggle('is-full', mom >= 5);
+  }
+}
+
+let audioOn = false;
+function sound(S, T, from) {
+  const view = lastState?.mainEvent;
+  if (!view || (!view.announcer && !view.bell)) return;
+  if (!audioOn) { audioOn = true; try { TT.audio.setEnabled(true); } catch { /* no audio on this device */ } }
+  for (const b of S.bell) if (view.bell && b.t > from && b.t <= T) TT.audio.ring?.(b.rings);
+  for (const a of S.announce) if (view.announcer && a.t0 > from && a.t0 <= T) TT.audio.say?.(a.text);
+}
+
+function paint(T) {
+  const item = ring.current;
+  if (!item || !ring.renderer) return;
+  TT.updateOverlay(item.S, T, reducedMotion());
+  ring.renderer.draw(T);
+  updatePlates(item.S, T, item.view);
+  sound(item.S, T, ring.audioLast);
+  ring.audioLast = T;
+}
+
+function startItem(item) {
+  ring.current = item;
+  ring.audioLast = -1;
+  TT.buildOverlay(ring.overlay, item.S);
+  ring.renderer.setStage(item.S);
+  item.started = performance.now();
+  const reduce = reducedMotion();
+  // A still for reduced motion and for a settled picture; otherwise act the stage out once, fitted to the show beat.
+  if (reduce || !item.animate) { paint(item.S.duration); ring.current.done = true; return; }
+  const beat = Math.max(0, (item.view.showUntil ?? 0) - (item.view.stepAt ?? 0)) / 1000;
+  item.rate = beat > .5 ? Math.min(2.4, Math.max(1, item.S.duration / beat)) : 1;
+  loop();
+}
+
+function loop() {
+  cancelAnimationFrame(ring.raf);
+  const step = now => {
+    const item = ring.current;
+    if (!item || !ring.el?.isConnected) return;
+    const T = (now - item.started) / 1000 * (item.rate ?? 1);
+    if (T >= item.S.duration) {
+      paint(item.S.duration);
+      item.done = true;
+      const next = ring.queue.shift();
+      if (next) startItem(next);
+      return;
+    }
+    paint(T);
+    ring.raf = requestAnimationFrame(step);
+  };
+  ring.raf = requestAnimationFrame(step);
+}
+
+function enqueue(item) {
+  if (!ring.current || ring.current.done) { startItem(item); return; }
+  // One update may wait for the running one; anything more and the running one jumps to its end.
+  if (ring.queue.length >= 1) {
+    ring.queue.push(item);
+    const skip = ring.queue.shift();
+    paint(ring.current.S.duration);
+    ring.current.done = true;
+    startItem(skip);
+    return;
+  }
+  ring.queue.push(item);
+}
+
+async function mountRenderer(host) {
+  if (ring.renderer || ring.mounting) return;
+  ring.mounting = true;
+  const gl = ring.el.querySelector('canvas.me-gl');
+  const flat = ring.el.querySelector('canvas.me-flat');
+  const first = ring.pendingStage;
+  const useFlat = why => {
+    try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
+    gl.hidden = true; flat.hidden = false;
+    ring.renderer = TT.createFlat(flat, ring.current?.S ?? first, {textures:ring.textures, reduced:reducedMotion()});
+    ring.mode = 'flat';
+    ring.el.dataset.renderer = 'flat';
+    if (why) ring.el.dataset.fallback = why;
+  };
+  let wantGl = !globalThis.__mainEventForceFlat;
+  try { wantGl &&= Boolean(makeCanvas(1, 1).getContext('webgl2') || makeCanvas(1, 1).getContext('webgl')); } catch { wantGl = false; }
+  if (wantGl && !reducedMotion()) {
+    try {
+      const module = await import('./main-event-ring.js');
+      ring.renderer = module.createRing(gl, first, {textures:ring.textures, reduced:false, quality:host.lowPower ? 'low' : 'normal',
+        onLost:() => useFlat('WebGL context lost')});
+      gl.hidden = false; flat.hidden = true;
+      ring.mode = '3d';
+      ring.el.dataset.renderer = '3d';
+      ring.info = () => ring.renderer?.info?.();
+    } catch (error) {
+      useFlat(String(error?.message ?? error));
+    }
+  } else useFlat(reducedMotion() ? 'reduced motion' : 'no WebGL');
+  ring.mounting = false;
+}
+
+function ensureStageEl() {
+  if (ring.el) return ring.el;
+  const el = document.createElement('div');
+  el.className = 'me-stage';
+  el.innerHTML = `<div class="me-stage-inner"><canvas class="me-gl" width="1280" height="720" hidden></canvas>
+    <canvas class="me-flat" width="1280" height="720" hidden></canvas><div class="tt-overlay" data-me-overlay></div></div><div class="me-plates" data-me-plates></div>`;
+  ring.el = el;
+  ring.overlay = el.querySelector('[data-me-overlay]');
+  ring.plates = el.querySelector('[data-me-plates]');
+  addEventListener('resize', fitStage);
+  return el;
+}
+
+/** Stop the ring and free WebGL (a new game, the lobby, or leaving the room). */
+export function disposeMainEvent() {
+  cancelAnimationFrame(ring.raf);
+  try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
+  ring.el?.remove();
+  Object.assign(ring, {el:null, renderer:null, mode:null, texturesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
+    gameId:null, seenTurn:null, snapshot:null, info:null, pendingStage:null, mounting:false});
+  if (globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
+}
+
+/** After each render: mount the TV's ring, act out a new update once, keep the house, and run the phone's clock. */
+export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
+  tickClocks();
+  const view = s?.mainEvent;
+  if (!view) { if (ring.el) disposeMainEvent(); return; }
+  if (!host) return;
+  if (view.phase === 'finished' && view.unlocks) saveMatch(view.unlocks, view.gameId);
+  const slot = app.querySelector('[data-me-stage-slot]');
+  if (ring.gameId && ring.gameId !== view.gameId) disposeMainEvent();
+  if (!slot) return;
+  ring.gameId = view.gameId;
+  const el = ensureStageEl();
+  if (el.parentElement !== slot) slot.append(el);
+  fitStage();
+  const fresh = ring.seenTurn !== view.turnId;
+  if (!fresh) return;
+  const before = ring.snapshot;
+  ring.seenTurn = view.turnId;
+  ring.snapshot = snapshotOf(view);
+  const now = Date.now() + offset;
+  const run = async () => {
+    await prepareTextures(view);
+    if (ring.platesFor !== view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId)).map(p => p.id + p.wrestlerId).join(',')) buildPlates(view);
+    const S = buildStage(view, before, view.lastTurn?.events ?? []);
+    ring.pendingStage = S;
+    await mountRenderer({lowPower:/AFT|Silk|Fire TV/i.test(navigator.userAgent ?? '')});
+    if (!ring.renderer) return;
+    // A reconnect, or an update whose show beat is already over, draws the settled picture only.
+    enqueue({S, view, animate:Boolean(before) && (view.showUntil ?? 0) > now});
+  };
+  run().catch(error => { console.warn('Main Event ring:', error); });
+  // Phones and the TV re-render at the end of the show beat (for the results screen).
+  if (view.phase === 'finished' && view.showUntil > now) setTimeout(() => lastCtx?.rerender?.(), view.showUntil - now + 60);
+}
+
+/** The TV's measurements for the record (draw calls, texture megabytes). Read by scripts/main-event-browser.mjs. */
+export function mainEventStats() {
+  return {renderer:ring.mode, ...(ring.info?.() ?? {})};
+}
+
+// The phone and TV clocks tick once a second without a full render.
+let clockTimer;
+function tickClocks() {
+  clearInterval(clockTimer);
+  const nodes = () => [...document.querySelectorAll('[data-me-deadline]')];
+  if (!nodes().length) return;
+  clockTimer = setInterval(() => {
+    const list = nodes();
+    if (!list.length) { clearInterval(clockTimer); return; }
+    for (const node of list) {
+      const left = Math.max(0, Math.ceil((Number(node.dataset.meDeadline) - (Date.now() + Number(node.dataset.meOffset || 0))) / 1000));
+      node.textContent = left + 's';
+    }
+  }, 500);
+}
+
+// ---------- The lobby: the TV sends its house collection before a match ----------
+
+let houseSent = '';
+/** Called on the TV in the lobby when Main Event is the chosen format. Sends the stored collection once a lobby. */
+export function mainEventLobby(s, send) {
+  if (!s || s.mode !== 'slamdeck' || s.slamFormat !== 'main-event' || s.phase !== 'lobby') return;
+  const key = [s.code, s.game, s.lobbyVersion ?? 0].join('|');
+  if (houseSent === key) return;
+  houseSent = key;
+  const house = loadHouse();
+  send('/main-event-house', {house:house ? {v:1, matches:house.matches, unlocked:house.unlocked, rares:house.rares, extras:house.extras} : null})
+    .catch(() => { houseSent = ''; });
+}
+
+/** For the TV's lobby panel: what the house has so far (from this TV's own storage). */
+export function houseSummary() {
+  const house = loadHouse();
+  const matches = house?.matches ?? 0;
+  const next = nextStep(matches);
+  const step = [...UNLOCK_TRACK].reverse().find(item => item.matches <= matches) ?? UNLOCK_TRACK[0];
+  return {matches, showstoppers:Math.min(step.showstoppers, SHOWSTOPPERS.length), next, trophies:house?.rares?.length ?? 0};
+}

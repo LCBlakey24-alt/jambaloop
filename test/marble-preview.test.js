@@ -13,6 +13,8 @@ import {crosswind, stuckCapMs, stuckMs} from '../public/marble-preview/dynamics.
 
 const randomSeed = seededRandom;
 const allIds = marbles.map(marble => marble.id);
+// Physics checks run every marble to the line: the heat cut-off (17 December 2026) is tested in marble-heat-finish.test.js.
+const noCutoff = {cutoffAfterMs:null};
 
 test('all twelve distinct designs work in rooms; practice randomly seats three other racers', () => {
   assert.equal(marbleRaceCapacity, 12);
@@ -59,7 +61,7 @@ test('gravity edition: there are no controls, charges or computer plans anywhere
 
 test('a fixed seed always gives the same finishing order and times, whatever the frame rate or reconnect gaps', () => {
   function run(seed,mode) {
-    const world=createHeatWorld(randomSeed(seed),allIds);
+    const world=createHeatWorld(randomSeed(seed),allIds,undefined,noCutoff);
     if (mode==='dense') for (let t=0;t<120000;t+=16.7) standings(world.racers,t);
     else if (mode==='gaps') for (const t of [450,9000,9001,31234,60000,90000]) advanceHeat(world.racers,t);
     const rows=standings(world.racers,120000);
@@ -78,7 +80,7 @@ test('a fixed seed always gives the same finishing order and times, whatever the
 test('a fair start: every grid cell wins and places alike over many twelve-marble heats', () => {
   const heats=72, wins=new Array(12).fill(0), place=new Array(12).fill(0);
   for (let seed=1;seed<=heats;seed++) {
-    const world=createHeatWorld(randomSeed(seed*104729),allIds);
+    const world=createHeatWorld(randomSeed(seed*104729),allIds,undefined,noCutoff);
     standings(world.racers,130000);
     const order=[...world.racers].sort((a,b)=>a.body.finish-b.body.finish);
     assert.ok(order.every(r=>r.body.finish!=null));
@@ -94,7 +96,7 @@ test('a fair start: every grid cell wins and places alike over many twelve-marbl
 
 test('the stuck marshal returns a trapped marble to an open lane further on; nobody is eliminated', () => {
   assert.ok(stuckMs<stuckCapMs);
-  const world=createHeatWorld(randomSeed(5),[3,7]);
+  const world=createHeatWorld(randomSeed(5),[3,7],undefined,noCutoff);
   const {body}=world.racers[0];
   // Hold the marble still in the first peg field, as if wedged in a pocket.
   const pocket=hazards.find(h=>h.kind==='pegs').from*courseLength+.4;
@@ -114,7 +116,7 @@ test('the stuck marshal returns a trapped marble to an open lane further on; nob
 });
 
 test('a marble knocked off the track is put back on the road and keeps racing', () => {
-  const world=createHeatWorld(randomSeed(8),[2,4]);
+  const world=createHeatWorld(randomSeed(8),[2,4],undefined,noCutoff);
   const {body}=world.racers[0];
   const s=40, half=roadProfile(s/courseLength).width/2;
   Object.assign(body,{s,furthest:s,x:half+.5,vx:1,vs:3,y:-.3,vy:-2,grounded:false});
@@ -241,7 +243,7 @@ test('seeded twelve-marble heats: 40–75 s winners, every sector and obstacle, 
   assert.ok(courseLength>140 && courseLength<190,'a compact course: '+courseLength.toFixed(1));
   let changes=0;
   for (let seed=1;seed<=4;seed++) {
-    const field=createHeat(randomSeed(seed),allIds), visited=new Set(), receipts=new Set();
+    const field=createHeat(randomSeed(seed),allIds,undefined,noCutoff), visited=new Set(), receipts=new Set();
     let done=false, leader=null;
     for (let t=0;t<=130000;t+=200) {
       const rows=standings(field,t);

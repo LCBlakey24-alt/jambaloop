@@ -58,6 +58,9 @@ async function startServer(t, env = {}) {
 async function grid(server, names, picks) {
   const { body: { code, host } } = await server.api('', null, { mode: 'classic', category: 'mixed', count: 5, seconds: 20, marblePreview: true });
   const path = '/' + code;
+  // These tests are about the players' own picks: Fill the grid (17 December 2026) is switched off, so no house
+  // marbles join the small fields here. It is covered in marble-house-fill.test.js.
+  assert.equal((await server.api(path + '/marble/fill', host, { heat: 1, fill: false })).status, 200);
   const keys = [];
   for (const [index, name] of names.entries()) {
     const key = (await server.api(path + '/join', null, { name })).body.key;
@@ -281,7 +284,7 @@ test('the starting grid survives a sealed handover: away picks keep their grace,
 function room(seenAt) {
   // `seenAt` gives each phone's last sign of life on the test's wall clock; none has a live stream open.
   return { code: '543210', host: 'tv', captain: 'a', players: new Map(Object.keys(seenAt).map(key => [key, { id: 'p-' + key, name: key.toUpperCase() }])),
-    lastSeen: new Map(Object.entries(seenAt)), liveConnections: new Map(), marble: marbleRoom.newMarbleRoom(3) };
+    lastSeen: new Map(Object.entries(seenAt)), liveConnections: new Map(), marble: marbleRoom.newMarbleRoom(3, 'random', false) };
 }
 
 test('rules: a pick is released only after the grace, only in the lobby, and only once', () => {

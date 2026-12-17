@@ -13,6 +13,8 @@ import {
 import {courseChoices, courses, defaultCourseId} from '../public/marble-preview/courses.js';
 
 const allIds = marbles.map(marble => marble.id);
+// Physics checks run every marble to the line: the heat cut-off (17 December 2026) is tested in marble-heat-finish.test.js.
+const noCutoff = {cutoffAfterMs:null};
 
 test('Switchback Circuit keeps exactly the results recorded for its chaos rebuild', () => {
   // Updated deliberately on 8 December 2026: the owner approved rebuilding
@@ -26,7 +28,7 @@ test('Switchback Circuit keeps exactly the results recorded for its chaos rebuil
   const sample = {};
   for (let seed = 1; seed <= 30; seed++) {
     const field = seed % 3 ? allIds : [5,0,9,2];
-    const world = seed % 2 ? createHeatWorld(seededRandom(seed*7919), field) : createHeatWorld(seededRandom(seed*7919), field, 'switchback');
+    const world = seed % 2 ? createHeatWorld(seededRandom(seed*7919), field, undefined, noCutoff) : createHeatWorld(seededRandom(seed*7919), field, 'switchback', noCutoff);
     for (let t = 0; t <= 130000; t += 1000) {
       const rows = standings(world.racers, t);
       digest.update(JSON.stringify(rows.map(r => [r.id, r.stationMeters, r.lateralMeters, r.height, r.finish])));
@@ -65,7 +67,7 @@ for (const id of courseIds) {
 
   test(`${model.name}: a fixed seed gives the same race whatever the frame rate or reconnect gaps`, () => {
     function run(seed, mode) {
-      const world = createHeatWorld(seededRandom(seed), allIds, id);
+      const world = createHeatWorld(seededRandom(seed), allIds, id, noCutoff);
       if (mode === 'dense') for (let t = 0; t < 130000; t += 16.7) standings(world.racers, t);
       else if (mode === 'sparse') for (let t = 0; t < 130000; t += 1234) advanceHeat(world.racers, t);
       else if (mode === 'gaps') for (const t of [450, 9000, 9001, 31234, 60000, 90000]) advanceHeat(world.racers, t);
@@ -84,7 +86,7 @@ for (const id of courseIds) {
     const heats = 48, wins = new Array(12).fill(0), place = new Array(12).fill(0), slotPlace = new Array(12).fill(0);
     let winner = 0, changes = 0, recoveries = 0;
     for (let seed = 1; seed <= heats; seed++) {
-      const world = createHeatWorld(seededRandom(seed*104729), allIds, id);
+      const world = createHeatWorld(seededRandom(seed*104729), allIds, id, noCutoff);
       let leader = null;
       for (let t = 3000; t <= 140000; t += 400) {
         const [top] = standings(world.racers, t);
@@ -113,7 +115,7 @@ for (const id of courseIds) {
 
   test(`${model.name}: the stuck marshal frees a wedged marble, and a marble off the track is put back`, () => {
     const pegs = model.layout.hazards.find(h => h.kind === 'bumpers' || h.kind === 'pegs');
-    const world = createHeatWorld(seededRandom(5), [3, 7], id);
+    const world = createHeatWorld(seededRandom(5), [3, 7], id, noCutoff);
     const {body} = world.racers[0];
     const pocket = pegs.from*courseLength + .4;
     let t = 0;
@@ -126,7 +128,7 @@ for (const id of courseIds) {
     assert.ok(body.s > pocket && Math.abs(body.x) <= roadProfile(body.s/courseLength).width/2 - body.radius, 'placed on the road further on');
     assert.ok(standings(world.racers, 140000).every(r => r.finished), 'the trapped marble still finishes');
 
-    const fallen = createHeatWorld(seededRandom(8), [2, 4], id);
+    const fallen = createHeatWorld(seededRandom(8), [2, 4], id, noCutoff);
     const marble = fallen.racers[0].body, s = courseLength*.4, half = roadProfile(.4).width/2;
     Object.assign(marble, {s, furthest:s, x:half + .5, vx:1, vs:3, y:-.3, vy:-2, grounded:false});
     t = 0;
@@ -151,13 +153,13 @@ test('clock gates hold the front-runners on the race clock alone, and a held que
       assert.ok(layout.hazards.some(h => h.id === gate.id));
     }
     // The renderers read the gates from the first row of the snapshot.
-    const world = createHeatWorld(seededRandom(3), [0, 1, 2], id);
+    const world = createHeatWorld(seededRandom(3), [0, 1, 2], id, noCutoff);
     const rows = standings(world.racers, 5000);
     const first = rows.find(r => r.slot === 0);
     assert.deepEqual(first.gates.map(g => g.id), dynamics.clockGates.map(g => g.id));
     assert.ok(rows.filter(r => r.slot !== 0).every(r => !('gates' in r)));
     // Twelve marbles reach the first lock: nobody waiting behind a closed gate is put back by the marshal.
-    const heat = createHeatWorld(seededRandom(41), allIds, id);
+    const heat = createHeatWorld(seededRandom(41), allIds, id, noCutoff);
     const gate = locks[0];
     let held = 0;
     for (let t = 0; t <= 140000; t += 100) {
@@ -175,7 +177,7 @@ test('spinners turn on the race clock alone, ride on the first row, and the mars
   for (const id of courseIds) {
     const {dynamics, layout, profile} = courseModel(id);
     assert.ok(dynamics.spinners.length >= 2, `${id} has spinners`);
-    const world = createHeatWorld(seededRandom(6), allIds, id);
+    const world = createHeatWorld(seededRandom(6), allIds, id, noCutoff);
     const rows = standings(world.racers, 7000);
     const first = rows.find(r => r.slot === 0);
     assert.deepEqual(first.spinners.map(s => s.id), dynamics.spinners.map(s => s.id));
@@ -190,7 +192,7 @@ test('spinners turn on the race clock alone, ride on the first row, and the mars
     }
     // A marble stuck just before a spinner is put back clear of its sweep.
     const spinner = dynamics.spinners[0];
-    const heat = createHeatWorld(seededRandom(9), [3, 7], id);
+    const heat = createHeatWorld(seededRandom(9), [3, 7], id, noCutoff);
     const {body} = heat.racers[0];
     let t = 0;
     while (!body.recoveries && t < 8000) {

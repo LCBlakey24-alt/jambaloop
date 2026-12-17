@@ -197,6 +197,13 @@ try {
     await watcher.waitForFunction(() => document.querySelector('#notice').textContent.includes('no longer available'));
     await tv.bringToFront();
   }
+  // Fill the grid (17 December 2026) is on by default; this run is about the three players' own marbles, so the
+  // TV switches it off, which also exercises the switch. House marbles are covered in marble-house-fill.test.js.
+  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'true', 'Fill the grid starts on');
+  assert.match(await tv.locator('#status').innerText(), /House marbles make it six/);
+  await tv.locator('#fill-grid').click();
+  await tv.locator('#fill-grid[aria-pressed="false"]').waitFor();
+  assert.ok(!/House marbles/.test(await tv.locator('#status').innerText()));
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log(`All three entrants locked on ${chosenCourse}. Race started.`);
@@ -301,6 +308,13 @@ try {
   const rows = await tv.locator('#rankings li').allTextContents();
   for (const {name} of entrants) assert.ok(rows.some(row => row.includes(name)), `${name} missed from final results`);
   assert.equal(rows.length, entrants.length, 'One result per real entrant');
+  // The heat ends at the cut-off after the winner (17 December 2026): finishers show a time, anyone still
+  // rolling shows how far they got, and every finisher is listed above them.
+  const kinds = rows.map(row => / s$/.test(row) ? 'time' : /DNF · \d+%$/.test(row) ? 'dnf' : 'other');
+  assert.ok(!kinds.includes('other'), 'Every result is a time or a distance: ' + JSON.stringify(rows));
+  assert.ok(kinds[0] === 'time' && kinds.lastIndexOf('time') < (kinds.indexOf('dnf') + 1 || Infinity), 'Finishers above marbles that did not finish');
+  const ended = await tv.locator('#status').innerText();
+  assert.match(ended, kinds.includes('dnf') ? /crossed the line before the end/ : /have finished/);
   await reachable(tv, '#rematch');
   await snap(tv, 'final');
   await snap(phones[0], 'phone-final');

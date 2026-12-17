@@ -58,6 +58,9 @@ time,#place{font-variant-numeric:tabular-nums}
 #rankings li:last-child{border-bottom:0}
 #rankings li.releasable{grid-template-columns:1.5em 1.5em minmax(0,1fr) auto auto}
 #rankings li.away small{font-style:italic}
+/* A marble still rolling at the cut-off: placed by distance, shown as a percentage, not a time. */
+#rankings li.dnf small{font-style:italic;white-space:nowrap}
+#rankings li.dnf b{opacity:.85}
 #rankings .free-pick{min-height:36px;padding:.2em .8em;font-size:.85em}
 #rankings li b{font-size:1em;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 #rankings small,#no-picks{font-size:.85em;color:var(--soft)}
@@ -152,6 +155,24 @@ main[data-role=phone][data-phase=finished] #rankings li b{
 main[data-role=tv][data-phase=lobby] .leaderboard{grid-row:span 2}
 #course-panel{padding:clamp(10px,1.3vw,24px)}
 #course-panel .course-picker{margin-top:0}
+/* Fill the grid (17 December 2026): the switch is a fifth button in the course row, so the lobby keeps its height on
+   the TV and on a captain's 320×568 phone. Its explanation is read out (aria-describedby) and given in the status. */
+#course-panel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;align-items:stretch;align-content:start}
+#course-choice{display:contents}
+.fill-grid{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;min-height:44px;padding:.32em .28em;
+  border:1px solid #7a68c9;border-radius:10px;background:#241c55;color:#fff2d8;font:700 clamp(.6875rem,.9vw,1rem)/1.12 'House Sans',system-ui,sans-serif;text-align:center}
+.fill-grid b{padding:.12em .6em;border-radius:999px;background:var(--line);color:var(--ink)}
+.fill-grid[aria-pressed=true] b{background:#ffc244;color:#2a2160}
+.fill-grid:focus-visible{outline:3px solid white;outline-offset:1px}
+#fill-note{display:none}
+/* A narrow or sideways phone keeps four readable course names: the switch moves up beside the COURSE label. */
+@media (max-width:420px), (max-height:480px) and (orientation:landscape){
+  #course-panel{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 10px}
+  #course-panel .course-picker-label{grid-column:1/3;grid-row:1;align-self:center}
+  .fill-grid{grid-column:3/5;grid-row:1;justify-self:end;display:inline-flex;align-items:center;gap:.5em;padding:.2em .45em .2em .75em}
+}
+@media (min-width:1100px) and (min-height:600px){main[data-role=tv] .fill-grid{font-size:clamp(16px,2.25vh,26px)}}
+#rankings li.house b{font-style:italic;opacity:.8}
 @media(max-height:480px) and (orientation:landscape){
   main[data-role=phone] #course-panel{padding:6px 10px}
   /* A captain's phone held sideways: the marbles and the course; the TV shows the grid. */
@@ -182,6 +203,7 @@ main[data-role=tv][data-phase=lobby] .leaderboard{grid-row:span 2}
 #podium .ball{width:2.3em;height:2.3em;font-size:1em;border-width:3px}
 #podium b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-weight:400;font-size:1.15em}
 #podium small{font-variant-numeric:tabular-nums;font-size:.85em}
+#podium li.dnf small{font-style:italic;line-height:1.15}
 #podium span{font:400 2em/1 var(--display)}
 main[data-phase=finished] #mini-map{display:none}
 main[data-role=phone] #mini-map{width:34%;right:6px;bottom:6px;border-radius:8px}

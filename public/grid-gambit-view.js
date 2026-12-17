@@ -173,7 +173,8 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong></div>`;
     if (host) content += choices(party,false,true,escape,false);
     else if (party.question && Number.isInteger(result.correct)) {
-      content += `<div class="gg-reveal-phone"><small>Correct answer</small><p>${escape(party.question.options[result.correct])}</p></div>`;
+      // The question is already public at the reveal (the TV shows it); a tall phone shows it above the answer.
+      content += `<div class="gg-reveal-phone"><small class="gg-reveal-asked">The question</small><p class="gg-reveal-prompt">${escape(party.question.prompt ?? '')}</p><small>Correct answer</small><p>${escape(party.question.options[result.correct])}</p></div>`;
     }
     if (host) controls = sourceLink(party.question?.source,escape);
     if (canControl) controls += `<button type="button" class="gg-next" data-action="advance">${party.remaining ? 'Next turn' : 'Final scores'} <span aria-hidden="true">→</span></button>`;

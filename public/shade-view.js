@@ -108,7 +108,7 @@ export function shadeView(state, { host, canControl, escape, icons }) {
   } else if (guessing) {
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span><h1>${party.mine ? 'Guess placed' : 'Watch the TV'}</h1>
         <p>${party.mine ? (phase === 'shade-clue3' ? 'All three guesses are in. Watch the TV for the reveal.' : 'Wait for the next word. One more guess after each.') : 'You joined after this game began. You can play the next one.'}</p></header>
-      ${party.mine?.length ? `<p class="shade-note" role="status">Your guesses: ${party.mine.map(square => shadeName(...square)).join(', ')}</p>` : ''}
+      ${party.mine?.length ? `<p class="shade-note shade-own-guesses" role="status">Your guesses: ${party.mine.map(square => `<span class="shade-own-guess"><i style="background:${shadeColour(...square)}" aria-hidden="true"></i>${shadeName(...square)}</span>`).join('<span class="shade-own-comma">, </span>')}</p>` : ''}
       ${canControl ? `<div class="actions">${next(onward)}</div>` : ''}`;
   } else if (phase === 'shade-reveal') {
     const row = party.result?.rows.find(entry => entry.id === state.player?.id);

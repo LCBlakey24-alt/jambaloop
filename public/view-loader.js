@@ -60,7 +60,7 @@ export const viewExports = Object.freeze({
   'offer-view': ['offerView', 'animateOfferChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
   'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange', 'fitSlamReveal'],
-  'main-event-view': ['mainEventView', 'mainEventAction', 'mainEventAfterRender', 'mainEventLabel', 'mainEventLobby', 'disposeMainEvent', 'mainEventStats'],
+  'main-event-view': ['mainEventView', 'mainEventAction', 'mainEventAfterRender', 'mainEventLabel', 'mainEventPhoneKey', 'mainEventLobby', 'disposeMainEvent', 'mainEventStats'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],

@@ -244,7 +244,9 @@ export function publicMainEvent(room, key, now = Date.now()) {
       ...(entry?.player.avatar && {avatar:entry.player.avatar})};
   });
   const rules = room.mainEventRules ?? DEFAULT_MAIN_EVENT_RULES;
-  return {...view, serverNow:now, stepAt:run.stepAt, showUntil:run.showUntil, deadline:run.deadline,
+  // No send-time clock in here: screens already get the room's `now`, and a value that changes on every update
+  // made every screen rebuild for updates that changed nothing it shows (17 December 2026).
+  return {...view, stepAt:run.stepAt, showUntil:run.showUntil, deadline:run.deadline,
     ...(host && {announcer:rules.announcer, bell:rules.bell, house:clearedHouse(room.mainEventHouse ?? sanitiseHouse(null))})};
 }
 

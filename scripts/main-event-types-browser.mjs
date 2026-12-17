@@ -10,6 +10,7 @@
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
 //   CHROME_BIN=... ME_TYPES_PORT=34212 node scripts/main-event-types-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
+// ME_PHONE_THROTTLE=4 slows the phones' CPU four times, to reproduce a slow runner locally.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -50,11 +51,66 @@ async function api(path, key, body, status = body === undefined ? 200 : 204) {
   return response.status === 204 ? undefined : response.json().catch(() => undefined);
 }
 
+/**
+ * Phones only, for the checks below and for the report when a tap fails: when the screen was rebuilt (a new
+ * section.game) and the latest match revision the phone has received on its live stream. The stream is read through
+ * a copy (tee), so the page itself reads it exactly as before.
+ */
+async function watchPhone(page) {
+  await page.addInitScript(() => {
+    const watch = window.__meWatch = {rebuilds:[], revision:-1};
+    new MutationObserver(list => {
+      for (const change of list) for (const node of change.addedNodes) {
+        if (node.nodeType === 1 && node.matches('section.game')) watch.rebuilds.push(Math.round(performance.now()));
+      }
+    }).observe(document, {childList:true, subtree:true});
+    const original = window.fetch;
+    window.fetch = async (...args) => {
+      const response = await original(...args);
+      if (!String(args[0]).endsWith('/live') || !response.body) return response;
+      const [shown, copy] = response.body.tee();
+      (async () => {
+        const reader = copy.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        for (;;) {
+          const {value, done} = await reader.read();
+          if (done) return;
+          buffer += decoder.decode(value, {stream:true});
+          let at;
+          while ((at = buffer.indexOf('\n')) >= 0) {
+            const line = buffer.slice(0, at);
+            buffer = buffer.slice(at + 1);
+            try { const revision = JSON.parse(line).mainEvent?.revision; if (Number.isFinite(revision)) watch.revision = revision; } catch { /* a keep-alive */ }
+          }
+        }
+      })().catch(() => {});
+      return new Response(shown, {status:response.status, statusText:response.statusText, headers:response.headers});
+    };
+  });
+}
+/** How often a phone's screen was rebuilt in the last ten seconds (for a failing tap's report). */
+const rebuildReport = page => page.evaluate(() => {
+  const now = performance.now();
+  const recent = (window.__meWatch?.rebuilds ?? []).filter(at => now - at < 10000);
+  return `${recent.length} screen rebuilds in the last 10 s; latest revision ${window.__meWatch?.revision}`;
+}).catch(() => 'no report');
+/** Tap, and say how busy the phone's screen was if the tap cannot land. */
+const tap = (page, selector) => page.click(selector).catch(async error => {
+  error.message += ' · ' + await rebuildReport(page);
+  throw error;
+});
+
 async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, fire = false, on = browser} = {}) {
   const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
   const context = await on.newContext({viewport, isMobile:!tv && !wide, hasTouch:!tv && !wide, reducedMotion:reduced ? 'reduce' : 'no-preference',
     ...(fire ? {userAgent:fireAgent} : {})});
   const page = await context.newPage();
+  if (!tv && !wide) await watchPhone(page);
+  // ME_PHONE_THROTTLE=4 slows every phone's CPU (a slow CI runner or an old phone) for local reproduction.
+  if (!tv && !wide && Number(process.env.ME_PHONE_THROTTLE) > 1) {
+    await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate:Number(process.env.ME_PHONE_THROTTLE)});
+  }
   page.on('pageerror', error => errors.push(error.stack || error.message));
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push('console: ' + message.text()); });
   page.on('response', response => {
@@ -180,7 +236,7 @@ async function tapStep(room, seat, page) {
   if (!me || !(me.canPick || me.canAct || me.canCall)) return null;
   await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
   let label;
-  if (me.canPick) { await page.click('[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
+  if (me.canPick) { await tap(page, '[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
   else if (me.canCall) {
     // The first ringside call on a phone is photographed before the tap.
     if (!shots.call) {
@@ -188,17 +244,47 @@ async function tapStep(room, seat, page) {
       await shot(page, `types-phone-${page.viewportSize().width === 320 ? '320' : 'landscape'}-ringside-call`);
       shots.call = true;
     }
-    await page.click('[data-action="me-call"]:not([disabled])');
+    await tap(page, '[data-action="me-call"]:not([disabled])');
     label = 'call';
   }
   else {
-    if (!(await page.$('.me-move:not([disabled])'))) await page.click('.me-target:not([disabled])');
+    if (!(await page.$('.me-move:not([disabled])'))) await tap(page, '.me-target:not([disabled])');
     await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
-    await page.click('.me-move:not([disabled])');
+    await tap(page, '.me-move:not([disabled])');
     label = s.mainEvent.phase === 'round' ? 'lock-in' : 'attack';
   }
   await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision, 'the tap reaches the server', 15000);
   return label;
+}
+
+/**
+ * A phone still choosing in a round keeps its buttons while other wrestlers lock in (17 December 2026): rebuilding
+ * them under a thumb loses the tap, and in CI it timed out this check's own taps. Returns false, to be tried again
+ * next round, when this round is not a fair test (the phone is not choosing, someone has locked in already, or the
+ * round ended while checking, which rightly rebuilds the phone).
+ */
+async function keepsButtons(room, pages) {
+  const views = await Promise.all(room.seats.map(seat => api(room.path, seat.key)));
+  const s = views[0];
+  if (s.mainEvent.phase !== 'round' || s.mainEvent.lockedIn.length) return false;
+  const index = pages.findIndex((page, n) => page && views[n].mainEvent.me?.canAct);
+  const others = room.seats.filter((seat, n) => !pages[n] && views[n].mainEvent.me?.canAct).slice(0, 2);
+  if (index < 0 || !others.length) return false;
+  const [page, seat] = [pages[index], room.seats[index]];
+  const shown = rev => page.waitForFunction(rev => window.__meWatch.revision >= rev, rev, {timeout:15000})
+    // The page reads the same stream chunk; a task and two frames later it has drawn whatever it was going to draw.
+    .then(() => page.evaluate(() => new Promise(resolve => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 0))));
+  await shown(views[index].mainEvent.revision);
+  await page.waitForSelector('[data-me-phone] .me-target:not([disabled]), [data-me-phone] .me-move:not([disabled])', {timeout:15000});
+  await page.evaluate(() => { document.querySelector('[data-me-phone]').dataset.kept = 'yes'; });
+  for (const other of others) await apiStep(room, other);
+  const after = await api(room.path, seat.key);
+  if (after.mainEvent.turnId !== s.mainEvent.turnId || after.mainEvent.lockedIn.length < others.length) return false;
+  await shown(after.mainEvent.revision);
+  if ((await api(room.path, seat.key)).mainEvent.turnId !== s.mainEvent.turnId) return false;
+  const kept = await page.evaluate(() => document.querySelector('[data-me-phone]')?.dataset.kept === 'yes');
+  assert.ok(kept, 'a phone still choosing must not be rebuilt when other wrestlers lock in · ' + await rebuildReport(page));
+  return true;
 }
 
 /**
@@ -256,9 +342,11 @@ try {
     await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
     let peak = {calls:0, textureMB:0};
     let seen = null;
-    let ringShot = false, lockShot = false, outShot = false;
+    let ringShot = false, lockShot = false, outShot = false, buttonsKept = false;
     const taps = await playOut(royal, [...phones, null, null, null, null, null], {onPass:async tv1 => {
       const me = tv1.mainEvent;
+      // While a phone is still choosing, two other wrestlers lock in: its buttons must stay put.
+      if (!buttonsKept && me.phase === 'round') buttonsKept = await keepsButtons(royal, [...phones, null, null, null, null, null]);
       if (me.phase === 'round' && seen !== me.turnId) {
         seen = me.turnId;
         if (!lockShot && me.round >= 2 && (await api(royal.path, royal.seats[0].key)).mainEvent.me?.canAct) {
@@ -295,6 +383,7 @@ try {
       }
     }});
     assert.ok(taps['lock-in'] >= 3, 'the phones locked in moves');
+    assert.ok(buttonsKept, 'the phone kept its buttons while other wrestlers locked in');
     await tv.waitForSelector('.me-results', {timeout:40000});
     await tvFitsBoth(tv, 'Battle Royal results');
     await placesVisible(tv, 'Battle Royal results 1280×720');

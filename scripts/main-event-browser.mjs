@@ -7,6 +7,7 @@
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
 //   CHROME_BIN=... ME_PORT=34210 node scripts/main-event-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
+// ME_PHONE_THROTTLE=4 slows the phones' CPU four times, to reproduce a slow runner locally.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -44,12 +45,30 @@ async function api(path, key, body, status = body === undefined ? 200 : 204) {
   return response.status === 204 ? undefined : response.json().catch(() => undefined);
 }
 
+/** Tap, and say how often the phone's screen was rebuilt in the last ten seconds if the tap cannot land. */
+const tap = (page, selector) => page.click(selector).catch(async error => {
+  const recent = await page.evaluate(() => (window.__meRebuilds ?? []).filter(at => performance.now() - at < 10000).length).catch(() => '?');
+  error.message += ` · ${recent} screen rebuilds in the last 10 s`;
+  throw error;
+});
+
 async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, on = browser} = {}) {
   const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
   const context = await on.newContext({viewport, isMobile:!tv, hasTouch:!tv, reducedMotion:reduced ? 'reduce' : 'no-preference',
     ...(tv ? {userAgent:fireAgent} : {})});
   const page = await context.newPage();
+  // Phones: when the screen was rebuilt, for the report if a tap cannot land.
+  if (!tv && !wide) await page.addInitScript(() => {
+    const rebuilds = window.__meRebuilds = [];
+    new MutationObserver(list => {
+      for (const change of list) for (const node of change.addedNodes) if (node.nodeType === 1 && node.matches('section.game')) rebuilds.push(performance.now());
+    }).observe(document, {childList:true, subtree:true});
+  });
   page.on('pageerror', error => errors.push(error.message));
+  // ME_PHONE_THROTTLE=4 slows every phone's CPU (a slow CI runner or an old phone) for local reproduction.
+  if (!tv && !wide && Number(process.env.ME_PHONE_THROTTLE) > 1) {
+    await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate:Number(process.env.ME_PHONE_THROTTLE)});
+  }
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push('console: ' + message.text()); });
   page.on('response', response => {
     const path = new URL(response.url()).pathname;
@@ -145,13 +164,13 @@ async function tapStep(room, pages) {
     // Wait for this phone to show the step the server is on.
     await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
     let label;
-    if (me.canPick) { await page.click('[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
-    else if (me.canSpin) { await page.click('[data-action="me-spin"]:not([disabled])'); label = 'spin'; }
-    else if (me.canReact) { await page.click('[data-action="me-react"]:not([disabled])'); label = 'react'; }
+    if (me.canPick) { await tap(page, '[data-action="me-pick"]:not([disabled])'); label = 'pick'; }
+    else if (me.canSpin) { await tap(page, '[data-action="me-spin"]:not([disabled])'); label = 'spin'; }
+    else if (me.canReact) { await tap(page, '[data-action="me-react"]:not([disabled])'); label = 'react'; }
     else {
-      if (!(await page.$('.me-move:not([disabled])'))) await page.click('.me-target:not([disabled])');
+      if (!(await page.$('.me-move:not([disabled])'))) await tap(page, '.me-target:not([disabled])');
       await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
-      await page.click('.me-move:not([disabled])');
+      await tap(page, '.me-move:not([disabled])');
       label = 'attack';
     }
     await until(() => api(room.path, room.host), tv => tv.mainEvent.turnId !== s.mainEvent.turnId, 'the tap moves the match on', 15000);

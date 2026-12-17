@@ -2413,6 +2413,12 @@ function receive(next, current) {
   const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, ...stable } = next;
   // The lobby carousel glides in place; only opening or closing it re-renders.
   stable.pickerOpen = Boolean(picker);
+  // Turnbuckle Tussle · Main Event: a phone compares what it shows, so another wrestler's lock-in, ringside call or
+  // connection does not rebuild the buttons a player is about to tap (public/main-event-view.js, mainEventPhoneKey).
+  const phoneKey = !current.host && next.mode === 'slamdeck' && next.mainEvent
+    ? gameViews.module('main-event-view')?.mainEventPhoneKey?.(next, {host:false, canControl:Boolean(next.isCaptain), escape, icons, now:Date.now() + offset})
+    : undefined;
+  if (phoneKey !== undefined) stable.mainEvent = phoneKey;
   const raceSignature = race && { question:race.own?.question?.id, feedback:race.own?.feedback?.outcome, paused:race.paused, finished:race.finished };
   const lobbyStatus = next.phase === 'lobby' ? { connected } : undefined;
   const raceStable = next.mode==='quizrace' ? { ...stable, players: next.phase==='finished' ? stable.players : undefined, player: stable.player ? {...stable.player, score: undefined} : undefined } : stable;

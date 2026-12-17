@@ -223,6 +223,9 @@ the match's card faces (eight at most), so a bout that is still playing out neve
   and a whole Tournament.
 - `test/main-event-roster.test.js` and `test/main-event-game.test.js`: updated for 38 wrestlers, the Hall of Fame
   totals, clearance and unlock track.
+- `test/main-event-phone-redraw.test.js` (new, 3 tests): the room's projection has no send-time clock, so the same
+  match gives the same update; a choosing phone's screen is unchanged by other wrestlers' lock-ins, their connection
+  and its own ticking clock, and changes with its own lock-in and with each new step.
 
 ### Browser check
 
@@ -239,7 +242,10 @@ the match's card faces (eight at most), so a bout that is still playing out neve
 3. **Tournament, five seats** on a TV with WebGL switched off (the flat ring): the triple-threat bracket, a ringside
    call tapped on a phone, the bracket during a later bout, the placings.
 
-It fails on any page error, console error or missing asset.
+In the Battle Royal it also checks that a phone still choosing keeps its buttons (the same screen, not a rebuilt
+one) while two other seats lock in. It fails on any page error, console error or missing asset, and a tap that
+cannot land reports how often that phone's screen was rebuilt in the last ten seconds (both scripts).
+`ME_PHONE_THROTTLE=4` slows the phones' CPU to reproduce a slow runner locally.
 
 ### Screenshots (`docs/main-event-match-types-2026-12-17/`)
 
@@ -264,6 +270,19 @@ It fails on any page error, console error or missing asset.
 - **The flat ring could stop on a missing card face** (a Tournament's next bout replacing the faces while the last
   bout was still playing). Faces are now kept for the whole match, and the flat renderer skips a face it does not
   have yet instead of throwing.
+
+- **Phones rebuilt their buttons for updates that changed nothing on them** (found in CI, 17 December 2026). The
+  first two CI runs of this branch timed out tapping a phone's move button ("element was detached from the DOM")
+  in the Battle Royal, the Gauntlet and once in the Standard check (main passed it). Two causes of needless
+  rebuilds: every Main Event update carried a send-time clock (`serverNow`, unused by any screen), so each update,
+  even a presence-only one, redrew every screen; and in a Battle Royal or Gauntlet round every other wrestler's
+  lock-in redrew the phones still choosing (14 rebuilds in 10 seconds on one phone in a local eight-seat run, where
+  CI's slower runner could not finish a click between them). For a real player that loses a tap that lands as the
+  buttons are replaced. The failures did not reproduce locally, even with the phones' CPU slowed eight times, so the
+  Standard case is put down to the clock field (the only rebuild there that changed nothing) on a slow runner. `serverNow` is gone from the projection, and a phone now compares what it would show
+  (`mainEventPhoneKey` in `public/main-event-view.js`, used by `public/app.js`): the step ids, the header label and
+  the phone's own markup with the ticking clock left out. The TV still redraws for every lock-in, as it shows the
+  count.
 
 ## Not done
 

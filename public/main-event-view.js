@@ -370,6 +370,21 @@ export function mainEventView(s, ctx) {
   return ctx.host ? tvView(s, view, ctx) : phoneView(s, view, ctx);
 }
 
+/**
+ * What a phone shows for this update, for app.js to compare with the last one it drew (17 December 2026). A phone's
+ * buttons are rebuilt only when something on the phone changes: not when another wrestler locks in a round, makes a
+ * ringside call or drops their connection, which change the TV and nothing here. Rebuilding the buttons under a
+ * thumb loses the tap (and, on a slow machine, a browser check's click). The ticking clock is left out (it updates
+ * in place) and the step's ids are kept in, so a send always uses the step on screen.
+ */
+export function mainEventPhoneKey(s, ctx) {
+  const view = s?.mainEvent;
+  if (!view || ctx?.host) return undefined;
+  const markup = phoneView(s, view, ctx)
+    .replace(/(<span class="me-clock" data-me-deadline="[^"]*")[^>]*>[^<]*<\/span>/g, '$1>');
+  return [s.game, view.gameId, view.turnId, view.phase, mainEventLabel(s), markup].join('\n');
+}
+
 // ---------- Sending ----------
 
 async function send(fields) {

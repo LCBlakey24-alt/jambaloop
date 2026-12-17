@@ -5,9 +5,11 @@ import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
+// CI runners have no GPU. Chrome no longer falls back to software WebGL by
+// itself, so ask for SwiftShader explicitly, as the other 3D checks do.
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
-  args: ['--no-sandbox', '--disable-dev-shm-usage'],
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const context = await browser.newContext({viewport: {width: 1280, height: 720}});
 const page = await context.newPage();

@@ -317,3 +317,22 @@ Turnbuckle Tussle is an original stat-card game with twenty original cartoon wre
 - **Ring set, covers and phone scene:** `public/live-art/slamdeck-set.webp`, `public/covers/slamdeck.webp`, `public/covers/slamdeck-small.webp` and `public/live-art/phone/slamdeck.webp` are rendered from original vector drawings by `scripts/build-slam-deck-art.mjs` (Chromium rasterises, ImageMagick writes WebP). The panel scene `public/scenes/slamdeck.svg` comes from `public/show-scenes.js`, and the handset badge is a new cell in `public/live-art/controls/show-marks.svg`.
 - **Typeface:** Bowlby One, self-hosted at `public/fonts/bowlbyone.woff2` (Latin subset from the Google Fonts distribution), SIL Open Font License 1.1; copyright and licence in `public/fonts/bowlbyone-OFL.txt`. [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/bowlbyone)
 - **Sound:** the game reuses the house ring bell, `bell.mp3` (made with ElevenLabs Sound Effects for the house set, see `scripts/generate-sfx.mjs`), at the start of each bout, and the shared `card-slide.mp3` on each reveal. **No Turnbuckle Tussle voice, theme, title sting or film has been recorded.** The introduction and guide are written scripts read by the device voice with captions, and the game is listed in `awaitingRecording` (`public/game-media.js`).
+
+## Illustrated shelf update, 17 December 2026
+
+The four covers below supersede the original square set renders in the 13 December entries.
+The TV sets, phone backdrops, character rosters, fonts and official logos are unchanged.
+
+| Cover | Illustration |
+| --- | --- |
+| Pinfall Party (`strike`) | An orange bowling ball streaks through the pins under the Starlight Lanes stars. |
+| The Night Broker (`offer`) | A brass-trimmed suitcase catches the light inside a teal station locker. |
+| Tumble Tray (`edge`) | The lighthouse counter tips over the lip of the tray with the pier behind it. |
+| Turnbuckle Tussle (`slamdeck`) | Two original masked wrestlers on opposing cards, separated by the ring's lightning bolt. These are cover illustrations, not new playable characters. |
+
+Created for Jambaloop with image generation using our existing cover and phone art as the style reference.
+No stock art, external character references or embedded titles. The shelf supplies each show's real lettering.
+The four 627 px cells of the square sheet were exported with Lanczos resampling to opaque WebP at 410 px
+(quality 81) and 192 px (quality 78) in `public/covers/`. The scene builders for edge, offer and slamdeck
+now write their original square comparison renders to `build/set-previews/` so rebuilding a TV or phone set
+cannot overwrite a poster.

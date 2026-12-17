@@ -1,10 +1,10 @@
-// Turnbuckle Tussle's raster artwork, drawn in code and exported offline: the TV ring set, the two shelf covers
+// Turnbuckle Tussle's raster artwork, drawn in code and exported offline: the TV ring set, two square set previews
 // and the compact phone scene. Everything here is original vector art (no third-party pack, no real
 // wrestlers, promotions, belts or logos); the wrestlers are the same code-drawn portraits the cards use.
 // Chromium (Playwright) rasterises the SVG and ImageMagick writes the WebP files.
 //   node scripts/build-slam-deck-art.mjs
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -81,6 +81,8 @@ const phone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" wid
   ${bolt(318, 60, 64)}
 </svg>`;
 
+// Keep the original square set previews separate from the illustrated shelf posters.
+mkdirSync(new URL('../build/set-previews/', import.meta.url), {recursive: true});
 const scratch = mkdtempSync(join(tmpdir(), 'slam-art-'));
 const browser = await chromium.launch();
 try {
@@ -96,8 +98,8 @@ try {
   const setPng = await shot(set, 1600, 900, 'set');
   webp(setPng, 'public/live-art/slamdeck-set.webp', ['-quality', '74']);
   const coverPng = await shot(cover, 800, 800, 'cover');
-  webp(coverPng, 'public/covers/slamdeck.webp', ['-define', 'webp:target-size=82000', '-define', 'webp:pass=6', '-quality', '80']);
-  webp(coverPng, 'public/covers/slamdeck-small.webp', ['-filter', 'Lanczos', '-resize', '360x360', '-define', 'webp:target-size=22500', '-define', 'webp:pass=6', '-quality', '80']);
+  webp(coverPng, 'build/set-previews/slamdeck.webp', ['-define', 'webp:target-size=82000', '-define', 'webp:pass=6', '-quality', '80']);
+  webp(coverPng, 'build/set-previews/slamdeck-small.webp', ['-filter', 'Lanczos', '-resize', '360x360', '-define', 'webp:target-size=22500', '-define', 'webp:pass=6', '-quality', '80']);
   const phonePng = await shot(phone, 400, 400, 'phone');
   webp(phonePng, 'public/live-art/phone/slamdeck.webp', ['-define', 'webp:target-size=30000', '-define', 'webp:pass=6', '-quality', '76']);
   if (process.argv.includes('--keep-svg')) for (const [name, svg] of Object.entries({set, cover, phone})) writeFileSync(join(scratch, name + '.svg'), svg);
@@ -105,4 +107,4 @@ try {
   await browser.close();
   if (!process.argv.includes('--keep-svg')) rmSync(scratch, {recursive:true, force:true});
 }
-console.log('Wrote the Turnbuckle Tussle set, covers and phone scene.');
+console.log('Wrote the Turnbuckle Tussle set, previews and phone scene.');

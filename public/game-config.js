@@ -65,10 +65,10 @@ export const modes = [
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
   ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
-  ['strike', 'Pinfall Party', 'Stop the swinging arrow, stop the power bar in the perfect zone, and watch your ball crash into the pins on the TV.', 'circle-dot', '#ff7a45'],
+  ['strike', 'Pinfall Party', 'Bowl a Classic match, race for a single pin or send a whole crowd of pins flying. Play solo, head to head or in teams.', 'circle-dot', '#ff7a45'],
   ['offer', 'The Night Broker', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
   ['edge', 'Tumble Tray', 'Answer to earn counters, pick a chute and let the moving shelf shove counters off the front for you.', 'coins', '#e9b64f'],
-  ['slamdeck', 'Turnbuckle Tussle', 'Secret cartoon wrestler cards. Answer the bell question fastest to pick the stat; the highest stat wins the cards.', 'bell-ring', '#ff5a36'],
+  ['slamdeck', 'Turnbuckle Tussle', 'Win wrestler cards with quick answers in Classic, or take turns landing moves in Main Event.', 'bell-ring', '#ff5a36'],
 ];
 
 export const defaultTheme = 'club';

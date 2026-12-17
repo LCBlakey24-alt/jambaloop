@@ -49,6 +49,16 @@ let caption = {heat:null};
 const coursePicker = mountCoursePicker($('course-choice'), choice => {
   if (current?.phase === 'lobby' && current.canControl && choice !== current.courseChoice) action('course', {course:choice});
 });
+// Fill the grid (17 December 2026; separable): the lobby switch beside the course. House marbles are named as
+// such everywhere ("House · Lagoon"; the TV plate reads "House"), and a player's place is counted among players.
+$('fill-grid').addEventListener('click', () => {
+  if (current?.phase === 'lobby' && current.canControl) action('fill', {fill:!(current.fill !== false)});
+});
+const houseLabel = row => 'House · ' + row.name;
+const labelFor = (row, owners) => owners.get(row.id) ?? (row.house ? houseLabel(row) : row.name);
+const players = racers => racers.filter(row => !row.house);
+/** Place among the players only (ties among finishers share it); null for a house marble. */
+const playerPlace = (row, racers) => row.house ? null : placeOf(row, players(racers));
 const rankRows = new Map();
 const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','roll','spin'];
 let joinedHere = false;
@@ -263,10 +273,13 @@ function rankings(rows, owners, phase, away = new Set(), canFree = false) {
       rankRows.set(row.id, item);
     }
     if (list.children[index] !== item) list.insertBefore(item, list.children[index] ?? null);
-    const rank = row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : offset + index + 1;
-    item.classList.toggle('heat-winner', Boolean(row.finished && rank === 1));
-    text(item.children[0], phase === 'lobby' ? '' : String(rank));
-    text(item.children[2], owners.get(row.id) ?? marble.name);
+    // With house marbles in the heat, players are numbered among the players and house rows carry no number.
+    const withHouse = rows.some(other => other.house);
+    const rank = withHouse ? playerPlace(row, rows) : row.finished ? rows.filter(other => other.finished && other.finish < row.finish).length + 1 : offset + index + 1;
+    item.classList.toggle('heat-winner', Boolean(rank === 1 && (row.finished || withHouse && phase === 'finished')));
+    item.classList.toggle('house', Boolean(row.house));
+    text(item.children[0], phase === 'lobby' ? '' : rank === null ? '–' : String(rank));
+    text(item.children[2], row.house ? houseLabel(row) : owners.get(row.id) ?? marble.name);
     const isAway = phase === 'lobby' && away.has(row.id);
     const out = phase === 'finished' && !row.finished;
     const result = phase === 'lobby' ? isAway ? 'Away' : marble.name : row.finished ? (row.finish / 1000).toFixed(2) + ' s' : (out ? 'DNF · ' : '') + percent(row) + '%';
@@ -308,12 +321,12 @@ function raceCaption(next, owners) {
   if (next.phase === 'lobby') { caption = {heat:null}; return ''; }
   if (caption.heat !== next.heat) caption = {heat:next.heat, leader:null, text:'', until:0, changedAt:-Infinity};
   const t = next.elapsed, leader = next.racers[0];
-  const name = row => owners.get(row.id) ?? row.name;
+  const name = row => labelFor(row, owners);
   if (!leader || next.phase === 'finished') return '';
   const done = next.racers.filter(row => row.finished);
   if (done.length) {
     const first = done.filter(row => row.finish === leader.finish);
-    if (t - leader.finish < 3000) return first.length > 1 ? 'Dead heat!' : name(leader) + ' wins!';
+    if (t - leader.finish < 3000) return leader.house ? 'House marble ' + leader.name + ' crossed first' : first.length > 1 ? 'Dead heat!' : name(leader) + ' wins!';
     // The heat ends a set time after the winner: count down to it on the heat's clock.
     const left = secondsLeft(next);
     if (left !== null) return 'Race ends in ' + left;
@@ -335,11 +348,13 @@ function raceCaption(next, owners) {
 // that did not finish appears only when fewer than three crossed the line, with
 // how far it got instead of a time.
 const placeOf = (row, racers) => row.finished ? 1 + racers.filter(other => other.finished && other.finish < row.finish).length : 1 + racers.indexOf(row);
-function podium(racers, owners) {
+function podium(all, owners) {
   const list = $('podium');
+  // House marbles never stand on the podium: it shows the players, placed among themselves.
+  const racers = players(all);
   const placed = racers.slice(0, 3);
   list.hidden = !placed.length;
-  const key = placed.map(row => row.id + ':' + (row.finished ? row.finish : 'dnf' + percent(row)) + ':' + (owners.get(row.id) ?? row.name)).join('|');
+  const key = placed.map(row => row.id + ':' + (row.finished ? row.finish : 'dnf' + percent(row)) + ':' + labelFor(row, owners)).join('|');
   if (list.dataset.key === key) return;
   list.dataset.key = key;
   list.replaceChildren(...placed.map(row => {
@@ -351,7 +366,7 @@ function podium(racers, owners) {
     item.style.setProperty('--paint', marble?.color ?? row.color);
     item.innerHTML = '<i class="ball"></i><b></b><small></small><span></span>';
     item.children[0].textContent = marble?.mark ?? '';
-    item.children[1].textContent = owners.get(row.id) ?? row.name;
+    item.children[1].textContent = labelFor(row, owners);
     item.children[2].textContent = row.finished ? (row.finish / 1000).toFixed(2) + ' s' : 'Did not finish · ' + percent(row) + '%';
     item.children[3].textContent = String(rank);
     return item;
@@ -396,10 +411,17 @@ function render(next) {
   $('course-panel').hidden = !lobby || !next.canControl || (!host && next.spectating);
   document.querySelector('main').dataset.courseControl = String(!$('course-panel').hidden);
   if (lobby && next.canControl) coursePicker.set(choice, pending.has('course'));
+  const fill = next.fill !== false;
+  $('fill-grid').setAttribute('aria-pressed', String(fill));
+  $('fill-grid').disabled = pending.has('fill');
+  text($('fill-state'), fill ? 'On' : 'Off');
   flat.setMarkerScale(host ? 1.5 : 1);
   if (next.course) { flat.setCourse(next.course); miniMap.setCourse(next.course); $('circuit').dataset.course = next.course; }
-  const winners = next.racers.filter(r => r.finished && r.finish === leader?.finish);
-  const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? (owns.get(leader.id) ?? leader.name) + ' wins!' : '';
+  // The headline is the best-placed player (playerWinners); a house marble that crossed first is named honestly.
+  const best = (next.playerWinners ?? []).map(id => next.racers.find(row => row.id === id)).filter(Boolean);
+  const winners = next.racers.some(r => r.house) ? best : next.racers.filter(r => r.finished && r.finish === leader?.finish);
+  const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? labelFor(winners[0], owns) + ' wins!' : '';
+  const houseFirst = leader?.house && leader.finished ? 'House marble ' + leader.name + ' crossed first. ' : '';
   const driving = racing && !host && driver && !driver.finished;
   document.querySelector('main').dataset.winner = String(Boolean(winnerTitle) && !driving);
   const raceTitle = driving ? own.name : winnerTitle || (host ? 'Downhill race' : 'Race in progress');
@@ -444,17 +466,20 @@ function render(next) {
   if (finished) {
     const crossed = next.racers.filter(row => row.finished).length;
     if (driver) {
-      const place = placeOf(driver, next.racers);
-      finishStatus = driver.finished ? 'You finished ' + place + ' of ' + rows.length + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.'
-        : 'Did not finish · ' + ordinal(place) + ', ' + percent(driver) + '% of the course.';
+      // With house marbles in the heat a player's place is counted among the players only.
+      const field = players(next.racers), among = field.length < rows.length;
+      const place = placeOf(driver, field), of = among ? field.length + ' players' : String(rows.length);
+      finishStatus = (driver.finished ? 'You finished ' + place + ' of ' + of + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.'
+        : 'Did not finish · ' + ordinal(place) + (among ? ' of ' + of : '') + ', ' + percent(driver) + '% of the course.');
     } else {
-      finishStatus = crossed === rows.length ? 'All ' + rows.length + ' racers have finished.' : crossed + ' of ' + rows.length + ' racers crossed the line before the end.';
+      finishStatus = houseFirst ? houseFirst + winnerTitle : crossed === rows.length ? 'All ' + rows.length + ' racers have finished.' : crossed + ' of ' + rows.length + ' racers crossed the line before the end.';
     }
   }
   const awayNote = away.length === 1 ? ' ' + away[0].player + '’s phone is away.' : away.length ? ' ' + away.length + ' phones are away.' : '';
-  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') + awayNote :
+  const houseNote = fill && next.picks.length < 4 ? ' House marbles make it six.' : '';
+  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') + houseNote + awayNote :
     own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
-    finished ? finishStatus : secondsLeft(next) !== null && !(driver?.finished && !host) ? 'The winner is in. Race ends in ' + secondsLeft(next) + '.' : driver && !host ?
+    finished ? finishStatus : secondsLeft(next) !== null && !(driver?.finished && !host) ? (houseFirst || 'The winner is in. ') + 'Race ends in ' + secondsLeft(next) + '.' : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
   text($('status'), status);
@@ -470,10 +495,10 @@ function render(next) {
   // sample. Keep the phone controls live without restarting the GPU interpolation.
   const newFrame = reset || next.elapsed !== previousElapsed || next.racers.some((row, index) => {
     const before = positions[index];
-    return !before || row.id !== before.id || (owns.get(row.id) ?? row.name) !== before.name;
+    return !before || row.id !== before.id || labelFor(row, owns) !== before.name;
   });
   if ((racing || finished) && newFrame) {
-    const labelled = next.racers.map(row => ({...row, name: owns.get(row.id) ?? row.name}));
+    const labelled = next.racers.map(row => ({...row, name: labelFor(row, owns)}));
     sample(labelled, reset);
   }
   // A phone rides with its own marble; once it finishes (or a spectator

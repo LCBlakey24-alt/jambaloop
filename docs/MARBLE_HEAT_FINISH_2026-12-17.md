@@ -164,6 +164,108 @@ course when the heat ends). Headless Chromium with the software renderer.
 
 Before, the same heat ran another 19 seconds after the winner (the last marble finished at 64.7 s).
 
+## Change B: small fields get a pack (separate, can be dropped)
+
+This answers problem 10 of the audit ("two-marble heats are slow and processional"), as the owner direction
+records: try it as a separate change that can be dropped.
+
+### What it does
+
+- **With fewer than four players, house marbles join so that six marbles race.** Two players get four house
+  marbles; three get three. Four or more players race alone, exactly as before.
+- **House marbles are ordinary catalogue marbles nobody picked**, drawn from the heat's own seed (after the course,
+  before the grid), entered after the players so they take the next slots, and placed on the shuffled grid like
+  everyone else. Same physics. They are not anyone's pick, so they never block a phone from choosing a colour.
+- **They are labelled as house marbles everywhere they are named:** "House · Cherry" (in italics) in the order
+  column, "House" on the 3D plates (a plate shows the first word), and no place number in the order column (a
+  dash). The podium shows players only.
+- **A player's place is always counted among the players.** The order column numbers the players 1, 2, 3 among
+  themselves; a phone reads "You finished 1st of 2 players · 63.49 s." or "Did not finish · 2nd of 2 players, 98%
+  of the course."
+- **If a house marble crosses first, the TV says so:** the caption reads "House marble Cherry crossed first", the
+  status line "House marble Cherry crossed first. Race ends in 10.", and at the end "House marble Cherry crossed
+  first. Priya wins!" The heading is always the best-placed player ("Priya wins!"). The server sends this as
+  `playerWinners`; while the heat runs it lists only a player who has crossed the line, and once it is over the
+  best-placed player even if that player was still rolling at the cut-off.
+- **Lobby switch:** "Fill the grid", a fifth button in the course row for the TV host or captain (beside the
+  "Course" label on a narrow or sideways phone, so a captain's 320×568 lobby still fits), on by default. It is a
+  plain value in the room (`fill`) kept for a rematch, as the course choice is (and, like the course choice, reset
+  when Marble Race is entered again from the games-night lobby). The TV's lobby status adds "House marbles make it
+  six." while it applies. With it off, the heat draws exactly the same numbers as before: same grid, same race.
+- **The heat's cut-off counts from the first marble across the line, house or not**, because it is a property of
+  the heat.
+
+### Where it lives (how to remove it)
+
+All in the commit "Marble Race: house marbles fill small fields" on top of Change A:
+
+- `public/marble-preview/heat.js`: `houseFill`, `houseMarbles()`, the `house` option of `createHeatWorld()` and the
+  `house` flag on a racer and its row;
+- `marble-room.js`: the `fill` field, the `fill` action, `playerWinners()`, and three lines in `start`;
+- `public/marble-preview/room-client.js`, `room.html`, `room.css`: the switch, the labels and the wording;
+- `test/marble-house-fill.test.js`; the abandoned-picks, reliability and room tests switch the fill off (or count
+  the house marbles) where they test other things; `scripts/marble-room-browser.mjs` switches it off through the
+  real button; the house section of `scripts/marble-fairness.mjs`; this section of the record and three pictures.
+
+Reverting that one commit removes it completely and leaves Change A as it is.
+
+### Fairness and pace with house marbles
+
+From `scripts/marble-fairness.mjs` (300 heats per course, field size and setting; seeds `k × 15485863 + players`;
+the players' colours are a seeded choice). "Best player by slot" counts, for each player slot, the heats in which
+that player was the best-placed player. With the fill on, the players hold slots 1 to n and house marbles the
+rest; the grid cells are shuffled across all six.
+
+| Course | Players | Fill | Best player by slot | χ² | Winner (mean) | Lead changes per heat | House marble first |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Switchback | 2 | off | 134 166 | 3.41 | 59.5 s | 2.16 | – |
+| Switchback | 2 | on | 159 141 | 1.08 | 53.9 s | 4.07 | 66% |
+| Switchback | 3 | off | 89 112 99 | 2.66 | 56.5 s | 2.79 | – |
+| Switchback | 3 | on | 105 89 106 | 1.82 | 54.2 s | 4.11 | 49% |
+| Whirlpool | 2 | off | 149 151 | 0.01 | 62.4 s | 1.92 | – |
+| Whirlpool | 2 | on | 145 155 | 0.33 | 57.4 s | 3.67 | 66% |
+| Whirlpool | 3 | off | 108 97 95 | 0.98 | 61.0 s | 2.77 | – |
+| Whirlpool | 3 | on | 108 98 94 | 1.04 | 57.7 s | 3.76 | 52% |
+| Cascade | 2 | off | 146 154 | 0.21 | 65.5 s | 1.84 | – |
+| Cascade | 2 | on | 146 154 | 0.21 | 58.3 s | 4.11 | 69% |
+| Cascade | 3 | off | 98 100 102 | 0.08 | 62.7 s | 2.65 | – |
+| Cascade | 3 | on | 104 92 104 | 0.96 | 58.4 s | 3.98 | 47% |
+
+The p = .05 lines are 3.84 (two players) and 5.99 (three). **Every run is well inside them: with house marbles
+in, a player's chance of being the best-placed player does not depend on the slot.** The script fails at p = .001
+(10.83 and 13.82), because twelve tests at .05 would fail about half the runs on noise. A house marble crosses
+first about as often as chance says it should (4 in 6 for two players, 3 in 6 for three).
+
+**Pace:** with the fill on, the lead changes about twice as often (1.8 to 2.2 lead changes per heat become 3.7 to
+4.1), the winner is home 2 to 7 seconds sooner, and each player's marble touches another marble about four times
+as often (from a one-off run, 200 heats each: 2.4 to 2.7 contacts per player in a two-player heat, 10.9 to 12.6
+with the fill on).
+
+**The cost:** a house marble can win, and the cut-off counts from it, so more players are still rolling when the
+heat ends (same one-off run): in two-player heats 2% → 10% of players on Switchback, 2.5% → 16.5% on Whirlpool and
+13% → 33% on Cascade; in three-player heats 5% → 10%, 6% → 15% and 21% → 31%.
+
+### My view
+
+On the numbers it makes small heats better: a real pack, twice the overtaking, shorter races, and no slot
+advantage. The honest wording holds up in the pictures. Two things a group should judge:
+
+- In two-player Cascade heats a third of players do not finish, because a house marble starts the countdown. If
+  that feels wrong, the cut-off could count from the first **player** across the line in a filled heat; that is
+  a one-line change in `heat.js`, but it makes heats longer again, so I have not made it.
+- Being beaten by "House · Cherry" may feel odd to some groups. The switch is there for that, and the headline is
+  always a player.
+
+### Pictures (Change B)
+
+Seed 36 on Switchback, two players (Priya and Sam) and four house marbles; Cherry, a house marble, crosses first.
+
+| | |
+| --- | --- |
+| TV in the countdown | ![](marble-heat-finish-2026-12-17/house-tv-countdown.jpg) |
+| TV at the end | ![](marble-heat-finish-2026-12-17/house-tv-finished.jpg) |
+| Sam's phone at the end (did not finish) | ![](marble-heat-finish-2026-12-17/house-phone-finished.jpg) |
+
 ## Not checked
 
 - A real Fire TV Stick, real phones, and a real group: nobody has watched a countdown in a room.
@@ -171,3 +273,8 @@ Before, the same heat ran another 19 seconds after the winner (the last marble f
 - The 3D nameplates on marbles that did not finish: they keep their plates on the finish picture, as marbles
   still rolling always did. `course.js` was not changed (draft pull request #232 overlaps it).
 - The withdrawn explanation film still says everyone gets to finish.
+- Change B in a browser with a real server: the room browser script switches the fill off through the real
+  button; the house labels were checked in the pictures above (a mocked room fed real snapshots), not in a full
+  run with phones.
+- The gold "1" badge on the 3D plate marks the first marble across the line, which can be a house marble
+  ("1 House"). That is in `course.js`, which was not changed.

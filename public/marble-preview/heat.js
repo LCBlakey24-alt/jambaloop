@@ -78,7 +78,22 @@ export function seededRandom(seed) {
 // docs/MARBLE_HEAT_FINISH_2026-12-17.md.
 export const heatCutoffAfterMs = 15000;
 
-export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaultCourseId, {cutoffAfterMs=heatCutoffAfterMs}={}) {
+// Small fields get a pack (17 December 2026; a separate change that can be
+// dropped). When fewer than houseFill.below players race, house marbles join
+// until houseFill.to marbles are on the grid. They are ordinary catalogue
+// marbles nobody picked, drawn from the heat's own random draws, entered after
+// the players (so they take the next slots), and obey the same physics.
+export const houseFill = {below:4, to:6};
+
+/** The house marbles a field of player marbles `ids` gets: none at four players or more. */
+export function houseMarbles(ids, random=Math.random, {below=houseFill.below, to=houseFill.to}={}) {
+  const taken = new Set(ids);
+  if (taken.size >= below) return [];
+  const free = marbles.map(marble=>marble.id).filter(id=>!taken.has(id));
+  return shuffle(free,random).slice(0,Math.max(0,to-taken.size));
+}
+
+export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaultCourseId, {cutoffAfterMs=heatCutoffAfterMs, house=[]}={}) {
   const model = courseModel(course);
   const field = [...new Set(ids)].map(id=>marbles.find(marble=>marble.id===id)).filter(Boolean).slice(0,marbleRaceCapacity);
   // Registration order and colour confer no preferred starting cell: the grid
@@ -89,7 +104,7 @@ export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaul
     body.id = skin.id;
     body.slot = slot;
     body.cell = grid[slot];
-    return {...skin,slot,body};
+    return house.includes(skin.id) ? {...skin,slot,house:true,body} : {...skin,slot,body};
   });
   const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0,
     cutoffAfterMs:Number.isFinite(cutoffAfterMs) && cutoffAfterMs>=0 ? cutoffAfterMs : null};
@@ -172,7 +187,7 @@ export function progressAt(racer, elapsed) {
 }
 
 function snapshot(racer,now,model) {
-  const {body,id,name,color,pattern,mark,slot} = racer;
+  const {body,id,name,color,pattern,mark,slot,house} = racer;
   const {courseLength, roadProfile} = model.profile, {hazards, sectors} = model.layout;
   const progress = progressOf(body, courseLength);
   const finished = body.finish!=null;
@@ -181,7 +196,7 @@ function snapshot(racer,now,model) {
   const next = finished ? undefined : hazards.find(hazard=>hazard.at>progress && hazard.id!==lastHazard?.id);
   const distance = next ? Math.max(0,next.at-progress) : 0;
   return {
-    id,name,color,pattern,mark,slot,progress,finished,finish:body.finish??null,sector:sectorAt(progress, sectors),
+    id,name,color,pattern,mark,slot,...(house ? {house:true} : {}),progress,finished,finish:body.finish??null,sector:sectorAt(progress, sectors),
     recovering:!finished && body.nextRecoveryAt!=null,
     lateral:Math.max(-1,Math.min(1,body.x/Math.max(body.radius,width/2-body.radius))),
     stationMeters:body.s,lateralMeters:body.x,height:body.y,radius:body.radius,grounded:body.grounded,

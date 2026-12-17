@@ -70,6 +70,9 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   assert.equal((await call('/marble', kit)).body.canPick, true);
   assert.equal((await call('/marble/pick', kit, { heat, id: 2 })).status, 200);
   // The captain (Iris, the first to join) is asleep: another phone cannot start, the TV can.
+  // This heat is about the players' own marbles: Fill the grid is switched off (it is on by default).
+  assert.equal((await call('/marble/fill', rowan, { heat, fill: false })).status, 403, 'only the TV or captain');
+  assert.equal((await call('/marble/fill', room.host, { heat, fill: false })).status, 200);
   assert.equal((await call('/marble/start', rowan, { heat })).status, 403);
   const starts = await Promise.all([call('/marble/start', room.host, { heat }), call('/marble/start', room.host, { heat })]);
   assert.deepEqual(starts.map(start => start.status).sort(), [200, 409], 'a double press starts one race');

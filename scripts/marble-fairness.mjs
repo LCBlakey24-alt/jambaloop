@@ -17,10 +17,10 @@
 // with every marble running to the line Switchback already scored 142.4 by
 // chance, so a .05 gate on 144 cells would fail one run in twenty on noise. --no-cutoff runs every marble to the line, as before.
 //
-//   node scripts/marble-fairness.mjs [heats] [course ...] [--no-cutoff]
+//   node scripts/marble-fairness.mjs [heats] [course ...] [--no-cutoff] [--no-house]
 //
 // The figures are recorded in docs/MARBLE_RACE_COURSES_2026-12-07.md.
-import {advanceHeat, courseIds, courseModel, createHeatWorld, heatClock, marbles, seededRandom, standings} from '../public/marble-preview/heat.js';
+import {advanceHeat, courseIds, courseModel, createHeatWorld, heatClock, houseMarbles, marbles, seededRandom, standings} from '../public/marble-preview/heat.js';
 
 const heats = Number(process.argv[2]) || 600;
 const chosen = process.argv.slice(3).filter(id => courseIds.includes(id));
@@ -86,5 +86,46 @@ for (const id of chosen.length ? chosen : courseIds) {
   if (row.leadChangesPerHeat < minimumLeadChanges) problems.push(`only ${row.leadChangesPerHeat} lead changes per heat (at least ${minimumLeadChanges})`);
   if (row.recoveriesPerHeat > maximumRecoveries) problems.push(`${row.recoveriesPerHeat} recoveries per heat (at most ${maximumRecoveries})`);
   for (const problem of problems) { console.error(`${id}: ${problem}`); failed = true; }
+}
+// Small fields with house marbles (Fill the grid, 17 December 2026; separable). For two and three players, with
+// the fill on and off: the best-placed player's slot (players hold slots 1..n; house marbles the rest), the
+// winner's time and lead changes among all marbles. Fails when the best-placed player depends on the slot
+// at p = .001 (chi-squared 10.83 for two players, 13.82 for three): twelve such tests in one run would fail
+// about half the runs on noise at p = .05 (3.84 and 5.99, given in the record). `--no-house` skips it.
+const houseHeats = Math.max(1, Math.round(heats / 2));
+if (!process.argv.includes('--no-house')) for (const id of chosen.length ? chosen : courseIds) {
+  for (const players of [2, 3]) for (const fill of [false, true]) {
+    const best = new Array(players).fill(0);
+    let winnerMs = 0, leadChanges = 0, houseFirst = 0, done = 0, unfinished = 0;
+    for (let k = 1; k <= houseHeats; k++) {
+      const random = seededRandom(k*15485863 + players);
+      // Which players' marbles: a seeded choice, so colours vary between heats.
+      const pool = [...ids], picked = [];
+      for (let i = 0; i < players; i++) picked.push(pool.splice(Math.floor(random()*pool.length), 1)[0]);
+      const house = fill ? houseMarbles(picked, random) : [];
+      const world = createHeatWorld(random, [...picked, ...house], id, {house, ...options});
+      const millimetre = 1e-3/courseModel(id).profile.courseLength;
+      let leader = null;
+      for (let t = 3000; t <= 150000; t += 200) {
+        const rows = standings(world.racers, t), top = rows[0];
+        if (top.finished) break;
+        if (leader !== null && top.id !== leader && top.progress > rows.find(r => r.id === leader).progress + millimetre) { leadChanges++; leader = top.id; }
+        if (leader === null) leader = top.id;
+      }
+      advanceHeat(world.racers, 150000);
+      if (heatClock(world.racers).endMs === null) { unfinished++; continue; }
+      done++;
+      const rows = standings(world.racers, 150000);
+      winnerMs += rows[0].finish;
+      if (rows[0].house) houseFirst++;
+      best[rows.find(r => !r.house).slot]++;
+    }
+    const e = done/players, chiBest = best.reduce((sum, o) => sum + (o - e)**2/e, 0);
+    const row = {course:id, players, fill, heats:houseHeats, bestPlayerBySlot:best.join(' '), chiBest:+chiBest.toFixed(2),
+      winnerS:+(winnerMs/done/1000).toFixed(1), leadChangesPerHeat:+(leadChanges/houseHeats).toFixed(2), houseFirst:+(houseFirst/done).toFixed(2), unfinished};
+    console.log(JSON.stringify(row));
+    if (unfinished) { console.error(`${id} ${players} players: ${unfinished} heats that never ended`); failed = true; }
+    if (chiBest > [0, 0, 10.83, 13.82][players]) { console.error(`${id} ${players} players, fill ${fill}: best-placed player depends on the slot (chi-squared ${row.chiBest})`); failed = true; }
+  }
 }
 if (failed) process.exitCode = 1;

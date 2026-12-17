@@ -197,6 +197,13 @@ try {
     await watcher.waitForFunction(() => document.querySelector('#notice').textContent.includes('no longer available'));
     await tv.bringToFront();
   }
+  // Fill the grid (17 December 2026) is on by default; this run is about the three players' own marbles, so the
+  // TV switches it off, which also exercises the switch. House marbles are covered in marble-house-fill.test.js.
+  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'true', 'Fill the grid starts on');
+  assert.match(await tv.locator('#status').innerText(), /House marbles make it six/);
+  await tv.locator('#fill-grid').click();
+  await tv.locator('#fill-grid[aria-pressed="false"]').waitFor();
+  assert.ok(!/House marbles/.test(await tv.locator('#status').innerText()));
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log(`All three entrants locked on ${chosenCourse}. Race started.`);

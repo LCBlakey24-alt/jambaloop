@@ -42,7 +42,7 @@ function writtenGuide(unavailable = false) {
     <div class="marble-guide-copy" data-marble-text-guide>
       <p>${filmWithdrawn ? 'Pick a marble, then watch gravity do the rest.' : unavailable ? 'The film could not play. You can still use this written guide.' : 'A written guide is available for reduced motion.'}</p>
       <ol>
-        <li><strong>Choose your marble.</strong> Two to twelve people join on their phones and pick an available marble. The host or captain starts. Solo practice races you against three other marbles.</li>
+        <li><strong>Choose your marble.</strong> Two to twelve people join on their phones and pick an available marble. The host or captain starts. With fewer than four players, house marbles join so six race (the host or captain can switch this off). Solo practice races you against three other marbles.</li>
         <li><strong>Then watch gravity do the rest.</strong> There are no buttons during the race. Every marble leaves the same start line together.</li>
         <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
         <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>

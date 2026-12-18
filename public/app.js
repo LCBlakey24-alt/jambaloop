@@ -81,18 +81,34 @@ function slamFormatFields(saved) {
   const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
   const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
   const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
-  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · turn-based ring · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
+  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · card wrestling · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
     <div data-slam-for="main-event" hidden><div class="form-row">
-      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players']], rules.mode ?? 'free-for-all')}</select></label>
+      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players'],
+        ['battle-royal', 'Battle Royal · 3–8 · new, not yet group-playtested'], ['gauntlet', 'Gauntlet · 3–8 · new, not yet group-playtested'],
+        ['tournament', 'Tournament · 4–8 · new, not yet group-playtested']],
+        rules.matchType && rules.matchType !== 'standard' ? rules.matchType : rules.mode ?? 'free-for-all')}</select></label>
       <label>Teams<select name="meTeamFormat">${opt([['two-teams', 'Two teams'], ['pairs', 'Pairs · 6 or 8 players']], rules.teamFormat ?? 'two-teams')}</select></label>
       <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
-      <label>Timers<select name="mePace">${opt([['standard', 'Standard · 15-second turns'], ['relaxed', 'Relaxed · 25-second turns']], rules.pace ?? 'standard')}</select></label>
+      <label>Timers<select name="mePace">${opt([['standard', 'Standard'], ['relaxed', 'Relaxed']], rules.pace ?? 'standard')}</select></label>
     </div>
     ${box('meReaction', rules.reaction === true, 'Brace or Counter', 'The wrestler being hit gets a few seconds to brace or name the move’s class. Off by default.')}
     ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
     ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
     ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
     <small>House collection: this TV keeps its own unlocks (no account). Pulled Foil and Prism cards are kept as trophies; in Pick every card plays as standard.</small></div>`;
+}
+// Battle Royal and Gauntlet lock moves simultaneously. Keep the controls mounted so
+// switching back to a turn-based match or Pack wheel restores the host's choices.
+function updateMainEventFields(fields) {
+  const match = fields.meMode.value;
+  const rounds = match === 'battle-royal' || match === 'gauntlet';
+  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'], [fields.meReaction, !rounds],
+    [fields.meOpenAll, fields.meSelection.value === 'pack']]) {
+    control.closest('label').hidden = control.disabled = !enabled;
+  }
+  const pace = fields.mePace.options;
+  pace[0].textContent = rounds ? 'Standard · 20-second rounds' : 'Standard · 15-second turns';
+  pace[1].textContent = rounds ? 'Relaxed · 30-second rounds' : 'Relaxed · 25-second turns';
 }
 // Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
@@ -875,6 +891,7 @@ function openDialog(mode, value, gameMode, quizId) {
         // Main Event (stage 2): its own settings replace the Classic match and bell.
         const format = form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic';
         for (const field of form.querySelectorAll('[data-slam-for]')) field.hidden = field.dataset.slamFor !== format;
+        if (format === 'main-event') updateMainEventFields(form.elements);
       }
       if (bank || strike || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
@@ -1035,7 +1052,10 @@ function openDialog(mode, value, gameMode, quizId) {
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
       form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
-        ? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
+        ? ({'battle-royal':'Battle Royal (3–8 players): everyone is in the ring at once. Each round, every wrestler locks in a target and a named move on their phone, then the TV plays them all in a fresh D100 order. Knocked out means over the top rope. Last one standing wins. New: not yet group-playtested.',
+          gauntlet:'Gauntlet (3–8 players): the D100 draws the entry order. Two start; every two rounds the next wrestler enters, and those already in the ring catch their breath (up to 45 hit points back). Earlier entrants start with a little more health. The entry order is a fair random draw. Rounds are locked in on phones like a Battle Royal. Last one standing wins. New: not yet group-playtested.',
+          tournament:'Tournament (4–8 players): a bracket of short turn-based bouts. Odd numbers get a triple threat instead of a bye, so everyone fights in the first round, and a triple-threat winner takes 10 extra hit points into the next bout. The bracket is a random draw. Players not in the bout make a ringside call on their phone. New: not yet group-playtested.'})[form.elements.meMode?.value]
+          ?? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
         : game === 'slamdeck'
         ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
         : cardTable
@@ -1423,8 +1443,13 @@ document.addEventListener('submit', async event => {
       slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
       slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
       ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
-        mode:form.elements.meMode.value, teamFormat:form.elements.meTeamFormat.value, selection:form.elements.meSelection.value,
-        reaction:form.elements.meReaction.checked, pace:form.elements.mePace.value, openAllTogether:form.elements.meOpenAll.checked,
+        // One Match list: Free-for-all and Tag Team are Standard matches; the rest are match types (Free-for-all only).
+        mode:form.elements.meMode.value === 'tag' ? 'tag' : 'free-for-all',
+        matchType:['battle-royal', 'gauntlet', 'tournament'].includes(form.elements.meMode.value) ? form.elements.meMode.value : 'standard',
+        teamFormat:form.elements.meTeamFormat.disabled ? 'two-teams' : form.elements.meTeamFormat.value,
+        selection:form.elements.meSelection.value, pace:form.elements.mePace.value,
+        reaction:!form.elements.meReaction.disabled && form.elements.meReaction.checked,
+        openAllTogether:!form.elements.meOpenAll.disabled && form.elements.meOpenAll.checked,
         announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
@@ -2404,6 +2429,12 @@ function receive(next, current) {
   const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, ...stable } = next;
   // The lobby carousel glides in place; only opening or closing it re-renders.
   stable.pickerOpen = Boolean(picker);
+  // Turnbuckle Tussle · Main Event: a phone compares what it shows, so another wrestler's lock-in, ringside call or
+  // connection does not rebuild the buttons a player is about to tap (public/main-event-view.js, mainEventPhoneKey).
+  const phoneKey = !current.host && next.mode === 'slamdeck' && next.mainEvent
+    ? gameViews.module('main-event-view')?.mainEventPhoneKey?.(next, {host:false, canControl:Boolean(next.isCaptain), escape, icons, now:Date.now() + offset})
+    : undefined;
+  if (phoneKey !== undefined) stable.mainEvent = phoneKey;
   const raceSignature = race && { question:race.own?.question?.id, feedback:race.own?.feedback?.outcome, paused:race.paused, finished:race.finished };
   const lobbyStatus = next.phase === 'lobby' ? { connected } : undefined;
   const raceStable = next.mode==='quizrace' ? { ...stable, players: next.phase==='finished' ? stable.players : undefined, player: stable.player ? {...stable.player, score: undefined} : undefined } : stable;

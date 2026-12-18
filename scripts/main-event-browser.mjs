@@ -7,6 +7,7 @@
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
 //   CHROME_BIN=... ME_PORT=34210 node scripts/main-event-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
+// ME_PHONE_THROTTLE=4 slows the phones' CPU four times, to reproduce a slow runner locally.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -45,12 +46,58 @@ async function api(path, key, body, status = body === undefined ? 200 : 204) {
   return response.status === 204 ? undefined : response.json().catch(() => undefined);
 }
 
+/** How often a phone's screen was rebuilt in the last ten seconds (for a failing tap's report). */
+const rebuildReport = page => !page ? Promise.resolve('no page') : page.evaluate(() =>
+  (window.__meRebuilds ?? []).filter(at => performance.now() - at < 10000).length + ' screen rebuilds in the last 10 s').catch(() => 'no report');
+/**
+ * A phone's tap (or wait) for one step. The step has its own clock, and on a slow CI
+ * runner it can run out between reading the step and the tap landing: the server plays the autopilot move and the
+ * next screen replaces the buttons, so the old tap would wait for a button that is never coming back. Each try is
+ * short; between tries the server is asked whether the step is still this phone's. If it moved on, the tap is given
+ * up (counted in `missed`; the match carries on, like a player who was too slow). If the step is still open after 30
+ * seconds, it fails with how often the phone's screen was rebuilt meanwhile.
+ */
+const missed = {count:0, notes:[]};
+async function forStep(room, seat, turnId, label, attempt) {
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try { await attempt(2500); return true; } catch (error) {
+      if (error?.name !== 'TimeoutError') throw error;
+      const now = await api(room.path, seat.key);
+      const me = now.mainEvent?.me;
+      if (now.mainEvent?.turnId !== turnId || !(me?.canPick || me?.canSpin || me?.canReact || me?.canAct)) {
+        missed.count++;
+        if (missed.notes.length < 6) missed.notes.push(`${label} (${await rebuildReport(error.page)})`);
+        return false;
+      }
+      if (Date.now() > deadline) {
+        error.message += ' · the step is still open · ' + await rebuildReport(error.page);
+        error.stack = error.message;
+        throw error;
+      }
+    }
+  }
+}
+const tryTap = (page, selector) => timeout => page.click(selector, {timeout}).catch(error => { error.page = page; throw error; });
+const tryWait = (page, selector) => timeout => page.waitForSelector(selector, {timeout}).catch(error => { error.page = page; throw error; });
+
 async function screen({phone = false, landscape = false, reduced = false, tv = false, wide = false, on = browser} = {}) {
   const viewport = wide ? {width:1920, height:1080} : tv ? {width:1280, height:720} : landscape ? {width:568, height:320} : phone ? {width:320, height:568} : {width:375, height:667};
   const context = await on.newContext({viewport, isMobile:!tv, hasTouch:!tv, reducedMotion:reduced ? 'reduce' : 'no-preference',
     ...(tv ? {userAgent:fireAgent} : {})});
   const page = await context.newPage();
+  // Phones: when the screen was rebuilt, for the report if a tap cannot land.
+  if (!tv && !wide) await page.addInitScript(() => {
+    const rebuilds = window.__meRebuilds = [];
+    new MutationObserver(list => {
+      for (const change of list) for (const node of change.addedNodes) if (node.nodeType === 1 && node.matches('section.game')) rebuilds.push(performance.now());
+    }).observe(document, {childList:true, subtree:true});
+  });
   page.on('pageerror', error => errors.push(error.message));
+  // ME_PHONE_THROTTLE=4 slows every phone's CPU (a slow CI runner or an old phone) for local reproduction.
+  if (!tv && !wide && Number(process.env.ME_PHONE_THROTTLE) > 1) {
+    await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate:Number(process.env.ME_PHONE_THROTTLE)});
+  }
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push('console: ' + message.text()); });
   page.on('response', response => {
     const path = new URL(response.url()).pathname;
@@ -135,7 +182,7 @@ async function tvFitsBoth(page, label) {
 
 /**
  * Take the acting seat's step on its own phone page: pick, spin, react, or a target then a move. Returns the label
- * of what was tapped, or null when nobody on these pages may act.
+ * of what was tapped, or null when nobody on these pages may act or the step's clock ran out first (see forStep).
  */
 async function tapStep(room, pages) {
   for (const [index, seat] of room.seats.entries()) {
@@ -144,8 +191,12 @@ async function tapStep(room, pages) {
     if (!me || !(me.canPick || me.canSpin || me.canReact || me.canAct)) continue;
     const page = pages[index];
     // Wait for this phone to show the step the server is on.
-    await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
+    const step = (label, attempt) => forStep(room, seat, s.mainEvent.turnId, label, attempt);
     const label = me.canPick ? 'pick' : me.canSpin ? 'spin' : me.canReact ? 'react' : 'attack';
+    const control = label === 'attack' ? 'move' : label;
+    const selector = `[data-action="me-${control}"]:not([disabled])`;
+    const buttons = label === 'attack' ? '.me-target:not([disabled]), ' + selector : selector;
+    if (!await step('buttons', tryWait(page, buttons))) return null;
     if (label === 'react') {
       const controls = await page.locator('.me-react button').evaluateAll(buttons => buttons.map(button => {
         const {top,bottom,left,right,height} = button.getBoundingClientRect();
@@ -153,17 +204,25 @@ async function tapStep(room, pages) {
       }));
       assert.deepEqual(controls, [true,true,true,true,true], 'all timed reactions fit before Playwright can scroll');
     }
-    if (label === 'attack' && !(await page.$('.me-move:not([disabled])'))) {
-      await page.click('.me-target:not([disabled])');
-      await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});
+    if (label === 'attack' && !(await page.$(selector))) {
+      if (!await step('target', tryTap(page, '.me-target:not([disabled])'))) return null;
+      if (!await step('moves', tryWait(page, selector))) return null;
     }
     // A turn can advance by timeout even if an unrelated click handler swallowed the tap.
-    // Require the acting phone's own command and the server's acknowledgement for this turn.
-    const control = label === 'attack' ? 'move' : label;
-    const [reply] = await Promise.all([
-      page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/rooms' + room.path + '/main-event', {timeout:15000}),
-      page.click(`[data-action="me-${control}"]:not([disabled])`)
-    ]);
+    // Listen across click retries, then remove the listener even when the button expires.
+    let reply;
+    const capture = response => {
+      if (response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/rooms' + room.path + '/main-event') {
+        reply ??= response;
+      }
+    };
+    page.on('response', capture);
+    try {
+      if (!await step(label, tryTap(page, selector))) return null;
+      await until(() => reply, Boolean, 'the phone submitted ' + label, 15000);
+    } finally {
+      page.off('response', capture);
+    }
     const command = reply.request().postDataJSON();
     assert.equal(command.type, label);
     assert.equal(command.turnId, s.mainEvent.turnId, 'the tap was for the current turn');
@@ -307,6 +366,7 @@ try {
     }
   }});
   assert.ok(packTaps.spin >= 2, 'both phones spun the wheel');
+  assert.ok(packTaps.react >= 1, 'a phone made a timed defence');
   for (const page of [flatTv, stillTv]) await page.waitForSelector('.me-results', {timeout:30000});
   const rendered = async page => page.evaluate(async () => (await import('/main-event-view.js')).mainEventStats().renderer);
   // The results replace the ring, so the renderer choice is read from the module's own record.
@@ -357,6 +417,7 @@ try {
 
   assert.deepEqual(failedAssets, [], 'every asset loaded');
   assert.deepEqual(errors, [], 'no browser errors');
+  console.log(`  Phone taps given up because the step's clock ran out first: ${missed.count}${missed.notes.length ? ' · ' + missed.notes.join('; ') : ''}`);
   console.log('Main Event browser check passed.');
 } finally {
   await browser.close().catch(() => {});

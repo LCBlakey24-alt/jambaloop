@@ -1,5 +1,5 @@
-// Turnbuckle Tussle · Main Event roster (stage 1): 32 wrestlers with the full move set, unique names, pending
-// Contenders never offered, the house unlock track, the tuned numbers, and a small seeded balance check.
+// Turnbuckle Tussle · Main Event roster (stage 1, Hall of Fame 17 December 2026): 38 wrestlers with the full move set,
+// unique names, pending Contenders never offered, the house unlock track, the tuned numbers, and a seeded balance check.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {ROSTER as SHOWSTOPPER_CARDS} from '../public/slam-deck-roster.js';
@@ -8,8 +8,8 @@ import {BASICS, CLASSES, FINISHER_FLOOR, MOVE_SLOTS, NEW_HOUSE, POWER, UNLOCK_OR
 import {RULES, TIMING} from '../main-event-game.js';
 import {runRow} from '../scripts/main-event-sim.mjs';
 
-test('32 wrestlers: the 20 Showstoppers keep their Turnbuckle Tussle ids, names and stats; 12 Contenders are pending', () => {
-  assert.equal(WRESTLERS.length, 32);
+test('38 wrestlers: the 20 Showstoppers keep their Turnbuckle Tussle ids, names and stats; 12 Contenders are pending; 6 Hall of Famers', () => {
+  assert.equal(WRESTLERS.length, 38);
   const showstoppers = WRESTLERS.filter(item => item.set === 'showstoppers');
   const contenders = WRESTLERS.filter(item => item.set === 'contenders');
   assert.equal(showstoppers.length, 20);
@@ -25,8 +25,16 @@ test('32 wrestlers: the 20 Showstoppers keep their Turnbuckle Tussle ids, names 
     assert.equal(item.clearance, 'pending', item.id);
     assert.ok(item.nickname && item.style, item.id);
   }
-  assert.equal(new Set(WRESTLERS.map(item => item.id)).size, 32);
-  assert.equal(new Set(WRESTLERS.map(item => item.name)).size, 32);
+  assert.equal(new Set(WRESTLERS.map(item => item.id)).size, 38);
+  assert.equal(new Set(WRESTLERS.map(item => item.name)).size, 38);
+  // The Hall of Fame: cleared, a small step up (five stats add to 365 where everyone else adds to 350), no extra HP.
+  const legends = WRESTLERS.filter(item => item.set === 'hall-of-fame');
+  assert.equal(legends.length, 6);
+  for (const item of WRESTLERS) {
+    const total = Object.values(item.stats).reduce((sum, value) => sum + value, 0);
+    assert.equal(total, item.set === 'hall-of-fame' ? 365 : 350, item.id);
+  }
+  for (const item of legends) assert.equal(item.clearance, 'checked', item.id);
 });
 
 test('every wrestler has two basics, two specials, a Signature and a Finisher, with unique names', () => {
@@ -51,7 +59,7 @@ test('every wrestler has two basics, two specials, a Signature and a Finisher, w
     }
     assert.equal(new Set(item.moves.filter(move => move.tier === 'special').map(move => move.cls)).size, 2, item.id + ' specials differ in class');
   }
-  assert.equal(unique.size, 32 * 4);
+  assert.equal(unique.size, 38 * 4);
 });
 
 test('damage follows the formula and the brief’s printed numbers', () => {
@@ -81,9 +89,9 @@ test('original names only: the two names that echoed real wrestling moves were c
 test('pending wrestlers are never offered; the house is checked and the unlock track adds choices only', () => {
   const everything = {matches:20, unlocked:WRESTLERS.map(item => item.id)};
   const offered = offeredWrestlers(everything);
-  assert.equal(offered.length, 20);
+  assert.equal(offered.length, 26, '20 Showstoppers and 6 Hall of Famers');
   assert.ok(offered.every(id => wrestlerById.get(id).clearance !== 'pending'));
-  assert.equal(offeredWrestlers(everything, {includePending:true}).length, 32);
+  assert.equal(offeredWrestlers(everything, {includePending:true}).length, 38);
   assert.deepEqual(offeredWrestlers(null), [...NEW_HOUSE.showstoppers]);
   // A new house: 12 wrestlers (8 offered while the Contenders are pending), enough for 8 players.
   assert.equal(sanitiseHouse(null).unlocked.length, 12);
@@ -95,9 +103,12 @@ test('pending wrestlers are never offered; the house is checked and the unlock t
   assert.deepEqual(sanitiseHouse({matches:'lots', unlocked:'all'}).matches, 0);
   for (const step of UNLOCK_TRACK) {
     const allowed = entitlement(step.matches);
-    assert.equal(allowed.wrestlers.length, step.showstoppers + step.contenders);
+    assert.equal(allowed.wrestlers.length, step.showstoppers + step.contenders + step.hallOfFame);
   }
-  assert.equal(entitlement(20).wrestlers.length, 32);
+  assert.equal(entitlement(20).wrestlers.length, 38);
+  // The Hall of Fame opens from 5 matches: two at 5, four at 10, all six at 20.
+  assert.deepEqual(UNLOCK_TRACK.map(step => step.hallOfFame), [0, 0, 0, 2, 4, 6]);
+  assert.equal(entitlement(4).wrestlers.some(id => wrestlerById.get(id).set === 'hall-of-fame'), false);
   assert.deepEqual(UNLOCK_ORDER.showstoppers.slice(0, 8), [...NEW_HOUSE.showstoppers]);
   const after = matchUnlocks(null, [{id:'dot-dynamo', rarity:'prism'}, {id:'granite-gran', rarity:'standard'}]);
   assert.equal(after.house.matches, 1);

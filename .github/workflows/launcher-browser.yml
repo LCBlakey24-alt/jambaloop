@@ -70,6 +70,7 @@ on:
       - 'scripts/slam-deck-browser.mjs'
       - 'public/main-event*'
       - 'scripts/main-event-browser.mjs'
+      - 'scripts/main-event-types-browser.mjs'
       - 'scripts/collector-cards-browser.mjs'
       - 'public/ink/turnbuckle/**'
       - 'public/captain-cover-view.js'
@@ -346,12 +347,13 @@ jobs:
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
-            # Relic Riot's TV fights (2–7 minutes) sit here because Racing has the most time to spare.
-            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout relic-riot-fights
-          # Turnbuckle Tussle's Main Event format (about 5–6 minutes: two whole matches and an eight-seat Fire TV
-          # measurement). Its own group, because Racing and New games are already near the time limit.
+            suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+          # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
+          - group: Relic Riot
+            suites: relic-riot-fights
+          # Standard matches plus Battle Royal, Gauntlet and Tournament on TV and phones.
           - group: Main Event
-            suites: main-event
+            suites: main-event main-event-types
           # Keep the rendering budget and small phone checks out of the long controller run.
           - group: Living room
             suites: strike-budget collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell

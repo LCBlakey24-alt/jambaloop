@@ -274,12 +274,76 @@ const art = {
     ${mouth('smile', 118)}`,
 };
 
-// Only public roster IDs may resolve to a portrait. No guessed path for a sealed pack.
-export const portraitPath = (id, small = false) => Object.hasOwn(art, id)
+/**
+ * Turnbuckle Tussle's Hall of Fame (17 December 2026): six original veterans for the Main Event's top tier, in the same
+ * medallion style. Kept apart from `art` so Slam Deck's own roster (portraitIds) is unchanged.
+ */
+const legends = {
+  'lighthouse-lionel':() => `${backdrop('lionel', '#fff3c4', '#1d3557')}
+    <path d="M150 40 l10 0 l6 50 l-22 0 Z" fill="#fff" ${thin}/><path d="M151 52 h12 M149 66 h16" stroke="#e63946" stroke-width="6"/><path d="M146 40 h18 l-9 -10 Z" fill="#ffd23f" ${thin}/>
+    <path d="M158 34 l30 -10 l0 20 Z" fill="#fff8b0" opacity=".7"/>
+    ${shoulders('#e63946', '#ffffff', `<path d="M30 190 h140 M26 204 h148" stroke="#fff" stroke-width="7"/>`)}
+    ${neck('#e8b48a')}${ears('#e8b48a')}${head('#e8b48a', {rx:38, ry:42})}
+    <path d="M62 96 C58 120 74 146 100 146 C126 146 142 120 138 96 C132 116 120 122 100 122 C80 122 68 116 62 96 Z" fill="#f1f3f5" ${line}/>
+    <path d="M62 74 C62 44 138 44 138 74 Z" fill="#1d3557" ${line}/><path d="M56 76 h88 l-6 8 h-76 Z" fill="#0b1a30" ${line}/><circle cx="100" cy="62" r="7" fill="#ffd23f" ${thin}/>
+    ${eyes({y:96, gap:15})}${brows({y:84, gap:15, tilt:2, colour:'#f1f3f5', w:14})}${nose(110)}
+    <path d="M86 124 q14 -8 28 0" fill="none" ${line}/>`,
+
+  'clockwork-clara':() => `${backdrop('clara', '#ffe8cc', '#b5651d')}
+    <g transform="translate(152 52)"><circle r="20" fill="#d4a373" ${line}/><circle r="8" fill="#ffe8cc" ${thin}/>${[0, 1, 2, 3, 4, 5].map(i => `<rect x="-4" y="-27" width="8" height="9" fill="#d4a373" ${thin} transform="rotate(${i * 60})"/>`).join('')}</g>
+    ${shoulders('#6f4518', '#d4a373', `<circle cx="100" cy="184" r="12" fill="#fff8e7" ${thin}/><path d="M100 184 v-8 M100 184 h6" stroke="${K}" stroke-width="2.4" stroke-linecap="round"/>`)}
+    ${neck('#f5d0b5')}${ears('#f5d0b5')}${head('#f5d0b5')}
+    <path d="M62 92 C56 48 144 48 138 92 C134 72 118 62 100 62 C82 62 66 72 62 92 Z" fill="#7f5539" ${line}/>
+    <circle cx="100" cy="44" r="16" fill="#7f5539" ${line}/><path d="M84 44 h32" stroke="#d4a373" stroke-width="4"/>
+    <circle cx="116" cy="94" r="13" fill="#ffffff66" stroke="#b08968" stroke-width="5"/><path d="M129 96 q10 10 4 30" fill="none" stroke="#b08968" stroke-width="2.4"/>
+    ${eyes({y:94, gap:16})}${brows({y:80, gap:16, tilt:-1})}${nose(108)}${mouth('smirk', 118)}`,
+
+  'volcano-vera':() => `${backdrop('vera', '#ffd6a5', '#9d0208')}
+    <path d="M44 120 C30 70 50 30 74 46 C72 20 104 10 108 36 C118 14 150 24 140 52 C166 48 172 90 156 120 Z" fill="#e85d04" ${line}/>
+    <path d="M60 110 C54 80 66 56 82 64 C86 44 110 40 112 60 C124 46 144 60 134 80 C150 82 148 104 142 112 Z" fill="#ffba08" ${line}/>
+    ${shoulders('#370617', '#f48c06', `<path d="M60 196 l14 -20 l12 14 l14 -22 l14 22 l12 -14 l14 20" fill="none" stroke="#f48c06" stroke-width="4" stroke-linejoin="round"/>`)}
+    ${neck('#8d5524')}${ears('#8d5524')}${head('#8d5524')}
+    <path d="M64 78 C80 70 120 70 136 78 L134 88 C118 80 82 80 66 88 Z" fill="#dc2f02" ${line}/>
+    ${eyes({y:98, gap:15})}${brows({y:87, gap:15, tilt:4, w:13})}${nose(110)}${mouth('grin', 122)}`,
+
+  'stormchaser-sid':() => `${backdrop('sid', '#e0fbfc', '#3d5a80')}
+    <path d="M30 60 C30 44 52 40 60 50 C64 34 92 34 94 52 C104 46 116 54 110 64 Z" fill="#98c1d9" ${thin}/>
+    <path d="M150 40 l-14 26 h12 l-10 24 l24 -32 h-12 l10 -18 Z" fill="#ffd23f" ${thin}/>
+    ${shoulders('#293241', '#ee6c4d', `<path d="M90 176 l12 -10 l-4 12 l12 -4 l-14 18 l4 -12 Z" fill="#ffd23f" ${thin}/>`)}
+    ${neck('#f1c6a8')}${ears('#f1c6a8')}${head('#f1c6a8')}
+    <path d="M62 86 C58 54 90 46 112 52 C130 46 150 58 146 74 C138 66 128 66 124 72 C110 62 84 64 62 86 Z" fill="#dee2e6" ${line}/>
+    <path d="M60 92 C70 80 130 80 140 92 L140 104 C130 96 70 96 60 104 Z" fill="#ee6c4d" ${line}/>
+    <path d="M66 68 h68" stroke="#495057" stroke-width="6"/><circle cx="84" cy="68" r="10" fill="#98c1d9" ${thin}/><circle cx="116" cy="68" r="10" fill="#98c1d9" ${thin}/>
+    ${eyes({y:98, gap:15, colour:'#fff'})}${nose(112)}${mouth('open', 122)}`,
+
+  'barnacle-bea':() => `${backdrop('bea', '#d8f3dc', '#1b4332')}
+    <g transform="translate(152 150) rotate(-15)"><path d="M0 -26 v44 M-14 -14 h28 M-20 10 q20 22 40 0" fill="none" stroke="#adb5bd" stroke-width="6" stroke-linecap="round"/><circle cy="-30" r="6" fill="none" stroke="#adb5bd" stroke-width="5"/></g>
+    ${shoulders('#14213d', '#fca311', `<circle cx="78" cy="180" r="4" fill="#fca311" ${thin}/><circle cx="78" cy="198" r="4" fill="#fca311" ${thin}/><circle cx="122" cy="180" r="4" fill="#fca311" ${thin}/><circle cx="122" cy="198" r="4" fill="#fca311" ${thin}/>`)}
+    ${neck('#d4a373')}${ears('#d4a373')}${head('#d4a373')}
+    <path d="M60 96 C52 120 58 140 66 148 C70 130 68 112 70 98 Z" fill="#ced4da" ${line}/><path d="M140 96 C148 120 142 140 134 148 C130 130 132 112 130 98 Z" fill="#ced4da" ${line}/>
+    <path d="M58 80 C60 44 140 44 142 80 Z" fill="#fff" ${line}/><path d="M50 80 h100 l-8 10 h-84 Z" fill="#14213d" ${line}/><path d="M86 64 h28" stroke="#fca311" stroke-width="5"/>
+    ${eyes({y:100, gap:14, kind:'happy'})}${brows({y:90, gap:14, tilt:-2, colour:'#ced4da'})}${nose(112)}${mouth('grin', 122)}
+    <path d="M76 110 l-6 4 M124 110 l6 4" stroke="${K}" stroke-width="2" opacity=".5"/>`,
+
+  'the-headmistress':() => `${backdrop('head', '#f8edeb', '#6d2e46')}
+    <g transform="translate(150 150) rotate(12)"><rect x="-8" y="-40" width="16" height="64" rx="3" fill="#e9c46a" ${line}/><path d="M-8 -30 h16 M-8 -20 h16" stroke="${K}" stroke-width="1.6"/></g>
+    ${shoulders('#6d2e46', '#d5bdaf', `<circle cx="100" cy="176" r="7" fill="#d5bdaf" ${thin}/><circle cx="100" cy="176" r="3" fill="#a26769"/>`)}
+    ${neck('#f3d3bd')}${ears('#f3d3bd')}${head('#f3d3bd')}
+    <path d="M62 92 C56 52 144 52 138 92 C132 76 120 66 100 66 C80 66 68 76 62 92 Z" fill="#dee2e6" ${line}/>
+    <ellipse cx="100" cy="48" rx="20" ry="14" fill="#dee2e6" ${line}/><path d="M86 46 q14 8 28 0" fill="none" ${thin}/>
+    ${eyes({y:94, gap:16})}${brows({y:82, gap:16, tilt:-4, w:14})}
+    <path d="M72 100 h20 a10 6 0 0 1 -20 0 Z M108 100 h20 a10 6 0 0 1 -20 0 Z" fill="#ffffff55" ${thin}/><path d="M92 100 h16" ${thin}/>
+    ${nose(112)}${mouth('shush', 122)}`,
+};
+
+// Only a cleared roster ID can resolve a file. Keep the Classic indexes separate.
+const portraits = new Map(Object.entries({...art, ...legends}));
+export const portraitPath = (id, small = false) => portraits.has(id)
   ? '/ink/turnbuckle/' + id + (small ? '-small' : '') + '.webp' : null;
 
+/** Inline medallion fallback under the handheld print, or a neutral silhouette for an unknown ID. */
 export function portraitSvg(id, {label = '', illustrated = true} = {}) {
-  const draw = Object.hasOwn(art, id) ? art[id] : null;
+  const draw = portraits.get(id);
   const title = label ? `<title>${label.replace(/[<&>"]/g, '')}</title>` : '';
   const body = draw ? draw() : `${backdrop('none', '#eee', '#999')}<circle cx="100" cy="90" r="34" fill="#666"/>${shoulders('#666')}`;
   const clipId = 'sd-c-' + (draw ? id : 'none');
@@ -290,3 +354,5 @@ export function portraitSvg(id, {label = '', illustrated = true} = {}) {
 }
 
 export const portraitIds = Object.freeze(Object.keys(art));
+/** The Main Event Hall of Fame portraits (not part of Slam Deck's roster). */
+export const legendPortraitIds = Object.freeze(Object.keys(legends));

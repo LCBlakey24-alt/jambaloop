@@ -1,5 +1,5 @@
 import { motionInput } from '../handset-input.js';
-import { games, makeHeat, sensorType, duration, advance, strike, onBeat, standings } from './engine.js';
+import { games, makeHeat, sensorType, duration, advance, strike, onBeat, target, standings } from './engine.js';
 import { stage, emblem } from './stage.js';
 
 const main=document.getElementById('lab'), sound=document.getElementById('sound');
@@ -176,9 +176,11 @@ function play(r){
     if(!steady)b.onclick=()=>direct(dir);
     else {
       b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);direct(dir);};
-      b.onlostpointercapture=()=>direct(0);
+      // The old button can blur after pointerdown has already changed sides.
+      const release=()=>{if(s.lane===dir)direct(0);};
+      b.onlostpointercapture=release;
       b.onkeydown=e=>{if([' ','Enter'].includes(e.key))direct(dir);};
-      b.onkeyup=b.onblur=()=>direct(0);
+      b.onkeyup=b.onblur=release;
     }
   }
   const hit=main.querySelector('[data-hit]');
@@ -196,7 +198,11 @@ function play(r){
     advance(s,next-s.time);
     if(s.time>=duration-1e-6)return finish(r);
     r.clap?.();
-    if(hit&&!dodge){
+    if(hit&&!hit.disabled&&!target(s).complete){
+      hit.disabled=true;
+      hit.textContent='Finish';
+    }
+    if(hit&&!hit.disabled&&!dodge){
       const lit=onBeat(s)&&!s.used;
       const prompt=lit?'Tap now':s.used?'Next beat…':'Tap on cue';
       if(hit.textContent!==prompt){

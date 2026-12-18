@@ -65,6 +65,19 @@ try {
       await tap('#tap');
       await page.clock.runFor(90);
       await check(tag+' '+id+' play');
+      if(id==='steady'&&width===390){
+        // Pointerdown on the second button precedes blur on the first.
+        for(const side of [-1,1]){
+          const paddle=page.locator('[data-dir="'+side+'"]');
+          await paddle.hover();
+          await page.mouse.down();
+          await page.clock.runFor(40);
+          assert.equal(await paddle.getAttribute('aria-pressed'),'true','hold side '+side);
+          await page.mouse.up();
+          await page.clock.runFor(40);
+          assert.equal(await paddle.getAttribute('aria-pressed'),'false');
+        }
+      }
       const action=['shake','sound'].includes(id)?'[data-hit]':'[data-dir="1"]';
       if(action==='[data-hit]'){
         await page.clock.fastForward(780);

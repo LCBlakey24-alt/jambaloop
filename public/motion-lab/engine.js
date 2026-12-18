@@ -23,7 +23,8 @@ const clamp=x=>Math.max(-1.18,Math.min(1.18,x));
 export function target(s) {
   const period = s.id === 'shake' ? 1.45 : s.id === 'sound' ? 1.2 : 1.14;
   const phase = s.time/period;
-  return {index:Math.floor(phase), progress:phase%1, lane:s.sequence[Math.floor(phase)], next:s.sequence[Math.floor(phase)+1]};
+  const index = Math.floor(phase);
+  return {index, progress:phase%1, lane:s.sequence[index], next:s.sequence[index+1], complete:(index+1)*period<=duration};
 }
 export const onBeat = s => {
   const p = target(s).progress;
@@ -37,7 +38,8 @@ function feedback(s,note,points) {
 export function strike(s) {
   if (s.time >= duration || s.used || !['dodge','sound','shake'].includes(s.id)) return;
   const goal = target(s);
-  if(s.id === 'dodge' && goal.progress < .08) return;
+  // A partial target at the buzzer would give a very short bonus window.
+  if(!goal.complete || (s.id === 'dodge' && goal.progress < .08)) return;
   s.used = true;
   if(s.id === 'dodge') {
     const hit = Math.abs(s.x-goal.next)<.43;

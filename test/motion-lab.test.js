@@ -79,3 +79,14 @@ test('Steady Hands rewards time inside the centre. Scores use tied competition r
   assert.ok(Math.abs(s.score-1)<1e-5);
   assert.deepEqual(standings([0,5,5,2]).map(x=>[x.rank,x.player]),[[1,2],[1,3],[3,4],[4,1]]);
 });
+
+test('Dodgeball offers exactly 13 full targets, with no split-second bonus throw', () => {
+  const s=makeHeat('dodge',123);
+  advance(s,14.96);
+  assert.equal(target(s).index,13);
+  s.x=target(s).next;
+  const before=s.score;
+  strike(s);
+  assert.equal(s.score,before);
+  assert.equal(s.used,false);
+});

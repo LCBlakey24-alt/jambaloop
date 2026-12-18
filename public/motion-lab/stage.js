@@ -62,6 +62,11 @@ export function stage(canvas,id) {
     const move=reduced?0:s.time;
     rect(0,0,w,h,backdrop);
     for(let i=0;i<32;i++)rect((i*138.71)%w,(i*41.3+move*12)%h,2,2,'#ffffff32');
+    if(id!=='steady'&&!goal.complete){
+      label('FINISH',mid,h*.44,unit*.1,accent);
+      label(s.flash?s.message:Math.floor(s.score)+' points',mid,h*.61,unit*.064);
+      return;
+    }
     if(id==='steady'){
       const x=mid+s.x*w*.35, y=h*.57, r=unit*.08;
       circle(mid,y,unit*.36,accent+'19');circle(mid,y,unit*.36,accent+'40',2);

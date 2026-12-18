@@ -237,7 +237,7 @@ export function mountRaceDriver({key,track,course,playerId,reducedMotion}) {
         const own=r.id===playerId;
         let car=cars.get(r.id);
         if(!car){car=kart(r.color,r.marker,own,material);cars.set(r.id,car);scene.add(car);}
-        const {u,lane,scale}=kartPlacement(r,racers.length,length,courseLength,ahead);
+        const {u,lane,scale}=kartPlacement(r,racers.length,length,courseLength,ahead,racers);
         curve.getPointAt(u,p); curve.getTangentAt(u,t); side.set(-t.z,0,t.x).normalize();
         car.position.copy(p).addScaledVector(side,lane);car.scale.setScalar(scale);
         car.rotation.y=Math.atan2(-t.z,t.x);car.rotation.z=Math.asin(t.y);

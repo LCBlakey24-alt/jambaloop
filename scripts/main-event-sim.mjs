@@ -10,15 +10,20 @@
 //   --matches  matches per row and yardstick (default 2000, as in the build record)
 //   --seed     base seed (default 20261216); each row and match derives its own seed from it
 //   --reaction also runs a row with the optional Defender reaction switched on
+//   --match-types  reports the Battle Royal, Gauntlet and Tournament rows instead (17 December 2026; default seed
+//                  20261217); results in docs/MAIN_EVENT_MATCH_TYPES_2026-12-17.md
 // Every match is reproducible: the same seed gives the same report.
 import {pathToFileURL} from 'node:url';
-import {act, createGame, playerById, publicView} from '../main-event-game.js';
+import {act, createGame, playerById, publicView, roundPending, stepTimer} from '../main-event-game.js';
+import {showBeatMs} from '../public/main-event-beats.js';
 import {choose, react, STRATEGIES} from '../main-event-strategy.js';
-import {WRESTLERS} from '../main-event-roster.js';
+import {WRESTLERS, wrestlerById} from '../main-event-roster.js';
 
 export const SECONDS_PER_TURN = 15;
+/** Match types' clock model: the share of a step's timer a player takes to choose (see playMatch). */
+export const THINK_SHARE = 0.5;
 export {STRATEGIES};
-/** Every wrestler unlocked, pending ones included, so the simulation covers all 32. */
+/** Every wrestler unlocked, pending ones included, so the simulation covers all 38 (Hall of Fame included). */
 export const FULL_HOUSE = Object.freeze({matches:20, unlocked:WRESTLERS.map(item => item.id)});
 
 /** A small seeded generator for the strategies' own choices (separate from the match's rng). */
@@ -46,20 +51,45 @@ const host = {role:'host'};
  * Play one match to the end. strategies: one per seat in player order. Returns a summary row.
  */
 export function playMatch({players = 4, mode = 'free-for-all', selection = 'pick', reaction = false, teamFormat = 'two-teams',
-  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy', lapOrder, opening} = {}) {
+  seed = 1, strategies = null, house = FULL_HOUSE, strategy = 'greedy', lapOrder, opening, matchType = 'standard', ...tuning} = {}) {
   const ids = Array.from({length:players}, (_, index) => 'p' + index);
   const rng = seeded(seed ^ 0x5bd1e995);
   const plan = strategies ?? ids.map(() => strategy);
-  let state = createGame({gameId:'sim-' + seed, players:ids.map(id => ({id, name:id})), mode, selection, reaction, teamFormat, house, seed},
-    {includePending:true, ...(lapOrder && {lapOrder}), ...(opening !== undefined && {opening})});
-  for (let guard = 0; guard < 5000 && state.phase !== 'finished'; guard++) {
-    if (state.phase === 'pick' || state.phase === 'rolloff') state = send(state, host, 'timeout');
-    else if (state.phase === 'pack') state = send(state, {role:'player', playerId:state.seatOrder[state.seatIndex]}, 'spin');
-    else if (state.phase === 'reaction') state = send(state, {role:'player', playerId:state.pending.targetId}, 'react', react(rng));
+  let state = createGame({gameId:'sim-' + seed, players:ids.map(id => ({id, name:id})), mode, selection, reaction, teamFormat, house, seed, matchType},
+    {includePending:true, ...(lapOrder && {lapOrder}), ...(opening !== undefined && {opening}), ...tuning});
+  let steps = 0;
+  let seconds = 0;
+  const seatOf = {};
+  // The clock model: a step where someone chooses takes THINK_SHARE of its timer, a step nobody presses (the roll-off,
+  // a bout's result) its whole timer, and every step then adds the TV's show beat for what happened.
+  const timed = (before, after, chooses) => {
+    if (after.turnId === before.turnId) return after;
+    const timer = stepTimer(before);
+    seconds += (timer ? timer.seconds * (chooses ? THINK_SHARE : 1) : 0) + showBeatMs(after.lastTurn?.events) / 1000;
+    return after;
+  };
+  for (let guard = 0; guard < 20000 && state.phase !== 'finished'; guard++) {
+    const before = state;
+    if (state.phase === 'round') {
+      // Everyone in the ring locks in from the same picture of the ring (the strategies read public numbers only).
+      const picture = state;
+      const choices = roundPending(state).map(id => [id, choose(plan[ids.indexOf(id)], picture, id, rng)]);
+      for (const [id, choice] of choices) state = send(state, {role:'player', playerId:id}, 'attack', choice);
+      state = timed(before, state, true);
+      steps++;
+      continue;
+    }
+    if (state.phase === 'rolloff' && matchType === 'tournament' && state.boutIndex === 0 && !Object.keys(seatOf).length) {
+      for (const bout of state.bracket.rounds[0].bouts) bout.players.forEach(id => { seatOf[id] = bout.players.length === 3 ? 'triple threat' : 'singles'; });
+    }
+    if (state.phase === 'pick' || state.phase === 'rolloff' || state.phase === 'bout-end') state = timed(before, send(state, host, 'timeout'), state.phase === 'pick');
+    else if (state.phase === 'pack') state = timed(before, send(state, {role:'player', playerId:state.seatOrder[state.seatIndex]}, 'spin'), true);
+    else if (state.phase === 'reaction') state = timed(before, send(state, {role:'player', playerId:state.pending.targetId}, 'react', react(rng)), true);
     else {
       const id = state.activeId;
       const choice = choose(plan[ids.indexOf(id)], state, id, rng);
-      state = send(state, {role:'player', playerId:id}, choice.type, choice);
+      state = timed(before, send(state, {role:'player', playerId:id}, choice.type, choice), true);
+      steps++;
     }
   }
   if (state.phase !== 'finished') throw new Error('Match did not finish');
@@ -67,12 +97,15 @@ export function playMatch({players = 4, mode = 'free-for-all', selection = 'pick
   const finalKo = [...last].reverse().find(event => event.type === 'knockout');
   const winners = new Set(state.winnerIds);
   const winningUnits = mode === 'tag' ? new Set(state.winnerIds.map(id => playerById(state, id).team)).size : winners.size;
+  const brawl = matchType === 'battle-royal' || matchType === 'gauntlet';
+  const position = player => matchType === 'gauntlet' ? player.entry - 1 : matchType === 'battle-royal' ? 'slot ' + (ids.indexOf(player.id) + 1)
+    : matchType === 'tournament' ? seatOf[player.id] : mode === 'tag' ? state.teamOrder.indexOf(player.team) : state.order.indexOf(player.id);
   return {
-    turns:state.turnNumber, endReason:state.endReason, draw:state.draw,
+    turns:brawl ? state.round : state.turnNumber, steps, seconds, endReason:state.endReason, draw:state.draw,
     finisherEnded:state.endReason === 'knockout' && Boolean(finalKo?.finisher),
     finishers:state.log.flatMap(turn => turn.events).filter(event => event.type === 'attack' && event.tier === 'finisher').length,
     seats:state.players.map(player => ({id:player.id, wrestlerId:player.wrestlerId, rarity:player.rarity, strategy:plan[ids.indexOf(player.id)],
-      position:mode === 'tag' ? state.teamOrder.indexOf(player.team) : state.order.indexOf(player.id),
+      set:wrestlerById.get(player.wrestlerId).set, position:position(player),
       team:player.team, lead:player.team === null || state.teams[player.team].members[0] === player.id,
       teamSize:player.team === null ? 1 : state.teams[player.team].members.length, won:winners.has(player.id), share:winners.has(player.id) ? 1 / winningUnits : 0})),
     view:publicView(state),
@@ -118,7 +151,10 @@ export function runRow({label, matches = 2000, seed = 20261216, mixed = false, .
     draws:rows.filter(row => row.draw).length / matches,
     byWrestler:tally(seat => seat.wrestlerId),
     byRarity:tally(seat => seat.rarity),
-    byPosition:tally(seat => 'position ' + (seat.position + 1), teams),
+    byPosition:tally(seat => typeof seat.position === 'string' ? seat.position : 'position ' + (seat.position + 1), teams),
+    bySet:tally(seat => seat.set),
+    clock:(() => { const list = rows.map(row => row.seconds / 60).sort((a, b) => a - b);
+      return {mean:list.reduce((sum, value) => sum + value, 0) / list.length, p10:list[Math.floor(list.length * 0.1)], p90:list[Math.floor(list.length * 0.9)]}; })(),
     byTeamSize:teams ? tally(seat => 'team of ' + seat.teamSize, true) : null,
     byStrategy:mixed ? tally(seat => seat.strategy) : null,
   };
@@ -182,7 +218,29 @@ export function report({matches = 2000, seed = 20261216, reaction = false} = {})
   return lines.join('\n');
 }
 
+/** The match types (17 December 2026): Battle Royal, Gauntlet and Tournament at each player count they allow. */
+export const MATCH_TYPE_ROWS = Object.freeze([3, 4, 5, 6, 7, 8].map(players => ({label:`Battle Royal, ${players} players`, players, matchType:'battle-royal'}))
+  .concat([3, 4, 5, 6, 7, 8].map(players => ({label:`Gauntlet, ${players} players`, players, matchType:'gauntlet'})))
+  .concat([4, 5, 6, 7, 8].map(players => ({label:`Tournament, ${players} players`, players, matchType:'tournament'}))));
+
+export function matchTypesReport({matches = 2000, seed = 20261217} = {}) {
+  const lines = [`Main Event match types · seed ${seed} · ${matches} matches a row, mixed strategies`, '',
+    'Minutes use the clock model (half of each choice timer, plus the TV show beat for what happened). "By place" is the',
+    'grid slot for a Battle Royal, the entry number for a Gauntlet, and the first-round bout for a Tournament. 1.00 is an',
+    'even share.', '',
+    '| Row | Minutes mean (p10–p90) | Final Bell | By place (1.00 = even) | By set (1.00 = even) |', '| --- | --- | --- | --- | --- |'];
+  MATCH_TYPE_ROWS.forEach((row, index) => {
+    const result = runRow({...row, matches, seed:seed + index * 1000, mixed:true});
+    const places = [...result.byPosition].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, {numeric:true}))
+      .map(item => `${item.name.replace('position ', 'No. ')} ${item.relative.toFixed(2)}`).join(', ');
+    const sets = result.bySet.map(item => `${item.name} ${item.relative.toFixed(2)}`).join(', ');
+    lines.push(`| ${row.label} | ${result.clock.mean.toFixed(1)} (${result.clock.p10.toFixed(1)}–${result.clock.p90.toFixed(1)}) | ${pct(result.finalBell)} | ${places} | ${sets} |`);
+  });
+  return lines.join('\n');
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const arg = name => { const index = process.argv.indexOf(name); return index > 0 ? Number(process.argv[index + 1]) : undefined; };
-  console.log(report({matches:arg('--matches') ?? 2000, seed:arg('--seed') ?? 20261216, reaction:process.argv.includes('--reaction')}));
+  if (process.argv.includes('--match-types')) console.log(matchTypesReport({matches:arg('--matches') ?? 2000, seed:arg('--seed') ?? 20261217}));
+  else console.log(report({matches:arg('--matches') ?? 2000, seed:arg('--seed') ?? 20261216, reaction:process.argv.includes('--reaction')}));
 }

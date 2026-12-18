@@ -177,3 +177,58 @@ html.mobile-deck #dialog-content .playlist-buttons .button { min-height:44px; mi
   background:linear-gradient(110deg,#1dd9be25,#8954ff29);
 }
 #surprise-help {display:block;color:var(--muted);margin:6px 0 12px;line-height:1.35}
+
+/* Keep the programme art inside the existing four lines of next-game copy.
+   Shorter lobby bars retain the remote-friendly compact icon dimensions. */
+body.playing .game.host-screen[data-phase="finished"] .night-panel .night-icon:has(.night-cover) {
+  width:clamp(54px,9dvh,90px) !important;height:clamp(54px,9dvh,90px) !important;
+}
+body.playing .game.host-screen[data-phase="finished"] .game-panel.night-panel {
+  background:linear-gradient(110deg,var(--id-surface2),var(--id-surface)) !important;
+}
+.host-screen .night-icon .night-cover {
+  width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit;
+  box-shadow:0 0 0 2px var(--ink),0 3px 8px #0005;
+}
+.host-screen .night-panel[data-night-champions] .night-icon {
+  width:clamp(44px,7dvh,68px) !important;height:clamp(44px,7dvh,68px) !important;
+  background:#24164b;box-shadow:0 0 0 2px #ffcf50,0 3px 8px #0004;
+}
+.night-icon .night-cup {width:100%;height:100%;display:block}
+.host-screen .night-panel .night-standings li[data-night-first] {
+  background:#24164b;border-color:#ffcf50;color:#fff;
+}
+.host-screen .night-standings [data-night-first] :is(b,strong) {color:#ffe285}
+.host-screen .night-standings [data-night-first] small {color:#ded5ff}
+.host-screen .night-panel[data-night-champions] .night-main h2 {
+  white-space:nowrap;max-width:clamp(180px,24vw,460px);overflow:hidden;text-overflow:ellipsis;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .host-screen.phase-enter .night-icon :is(.night-cover,.night-cup) {animation:night-trophy-in .32s ease-out}
+  .night-honours .night-cup {animation:night-trophy-in .38s ease-out}
+}
+@keyframes night-trophy-in {
+  from {transform:translateY(4px) rotate(-9deg) scale(.84)}
+  65% {transform:translateY(-2px) rotate(3deg) scale(1.05)}
+  to {transform:none}
+}
+
+/* The full recap is requested on demand. Its leader strip uses only public ranks. */
+.night-honours {
+  position:relative;grid-column:1/-1;display:grid;align-items:center;
+  grid-template-columns:72px minmax(0,1fr) auto;gap:16px;padding:12px 20px;
+  border:1px solid #ffcf50;border-radius:18px;color:#fff;
+  background:radial-gradient(circle at 6% 35%,#8666fc66,transparent 28%),
+    repeating-linear-gradient(120deg,transparent 0 14px,#ffffff06 14px 17px),
+    linear-gradient(110deg,#341d68,#1e1748 55%,#102745);
+}
+.night-honours .night-cup {width:100%;display:block}
+.night-honours span {font-size:.75rem;font-weight:850;letter-spacing:.12em;color:#ffe285}
+.night-honours strong {display:block;overflow-wrap:anywhere;font:750 clamp(24px,3vw,38px)/1.12 var(--head)}
+.night-honours b {font-size:1.05rem;color:#fff1ba;text-align:right}
+@media(max-width:720px) {
+  .night-honours {grid-template-columns:48px minmax(0,1fr);gap:5px 10px;padding:12px}
+  .night-honours .night-cup {grid-row:1/3}
+  .night-honours b {text-align:left;grid-column:2;font-size:.85rem}
+  .night-honours span {font-size:.67rem;letter-spacing:.06em}
+}

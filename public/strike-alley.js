@@ -5,6 +5,7 @@
 // Stage 2: the main lane can be extra wide (Pin Storm, Last Pin Standing, Final Pin), with bumper rails in Last Pin
 // Standing; pins are one instanced mesh (up to 128, so a hundred-pin rack is a single draw call on a Fire TV) and
 // any number of balls, each in its bowler's or team's colour.
+import {alleyBuffer, compactAlley} from './strike-render.js';
 import * as THREE from '/vendor/three.module.js';
 import {frameAt, LANE, laneFor, BALL_RADIUS, PIN_RADIUS} from './strike-sim.js';
 
@@ -25,8 +26,8 @@ function canvasTexture(width, height, draw) {
 }
 
 // The lane's maple boards, with the target arrows, the guide dots and the foul line. Drawn once, original art.
-function laneTexture(half = LANE.halfWidth) {
-  return canvasTexture(half > LANE.halfWidth ? 512 : 256, 4096, (ctx, w, h) => {
+function laneTexture(half, compact) {
+  return canvasTexture(half > LANE.halfWidth ? 512 : 256, compact ? 2048 : 4096, (ctx, w, h) => {
     const boards = Math.round(39 * half / LANE.halfWidth);
     for (let i = 0; i < boards; i++) {
       const shade = 0.86 + ((i * 37) % 11) / 90;
@@ -45,13 +46,13 @@ function laneTexture(half = LANE.halfWidth) {
     for (const board of arrowBoards) {
       const x = w / 2 + board * w / boards;
       const y = yAt(4.6 + Math.abs(board) * 0.06);
-      ctx.beginPath(); ctx.moveTo(x, y - 44); ctx.lineTo(x - 7, y + 12); ctx.lineTo(x + 7, y + 12); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, y - 44 * h / 4096); ctx.lineTo(x - 7, y + 12 * h / 4096); ctx.lineTo(x + 7, y + 12 * h / 4096); ctx.closePath(); ctx.fill();
     }
     for (const board of [-15, -10, -5, 5, 10, 15]) {
       ctx.beginPath(); ctx.arc(w / 2 + board * w / boards, yAt(2.1), 3, 0, Math.PI * 2); ctx.fill();
     }
     ctx.fillStyle = '#20141f';
-    ctx.fillRect(0, h - 10, w, 10);
+    ctx.fillRect(0, h - h / 410, w, h / 410);
   });
 }
 
@@ -68,10 +69,10 @@ function approachTexture() {
 }
 
 // A pin's outline (radius against height) for the lathe, close to the regulation shape.
-function pinGeometry() {
+function pinGeometry(compact) {
   const profile = [[0, 0], [0.026, 0], [0.04, 0.03], [0.058, 0.1], [0.0605, 0.14], [0.055, 0.18], [0.034, 0.25],
     [0.022, 0.285], [0.024, 0.31], [0.03, 0.34], [0.031, 0.355], [0.026, 0.372], [0.012, 0.38], [0, PIN_HEIGHT]];
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 20);
+  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), compact ? 14 : 20);
 }
 
 function pinTexture() {
@@ -91,7 +92,7 @@ function ballTexture(colour) {
     ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 6;
     for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(w * (0.2 + i * 0.22), h * 0.5, 30 + i * 6, 0.4, 2.6); ctx.stroke(); }
     ctx.fillStyle = '#120a1c';
-    for (const [x, y] of [[0.72, 0.36], [0.78, 0.36], [0.75, 0.56]]) { ctx.beginPath(); ctx.arc(w * x, h * y, 5, 0, Math.PI * 2); ctx.fill(); }
+    for (const [x, y] of [[0.19, 0.27], [0.28, 0.27], [0.235, 0.43]]) { ctx.beginPath(); ctx.arc(w * x, h * y, 5, 0, Math.PI * 2); ctx.fill(); }
   });
 }
 
@@ -108,20 +109,36 @@ function boardTexture(lines) {
   });
 }
 
-// The back wall: a night sky of small stars with two neon stripes, so the far end never reads as a black hole.
+// One panoramic mural. The perspective lines point back towards the
+// pin deck, keeping the centre quiet for the score and the moving balls.
 function wallTexture() {
-  return canvasTexture(1024, 512, (ctx, w, h) => {
+  return canvasTexture(2048, 512, (ctx, w, h) => {
     const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#3a2160'); gradient.addColorStop(0.7, '#1b0d2e'); gradient.addColorStop(1, '#140a24');
+    gradient.addColorStop(0, '#140a24'); gradient.addColorStop(0.48, '#482674');
+    gradient.addColorStop(0.78, '#21113f'); gradient.addColorStop(1, '#10091f');
     ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < 510; i++) {
       ctx.fillStyle = i % 6 === 0 ? '#5fe0ff' : i % 9 === 0 ? '#ff8a4c' : '#fff4ea';
-      ctx.globalAlpha = 0.35 + (i % 5) / 8;
-      ctx.beginPath(); ctx.arc((i * 263) % w, (i * 151) % (h * 0.7), 1 + (i % 3) * 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.28 + (i % 5) / 8;
+      const x = (i * 263) % w, y = (i * 151) % 388;
+      ctx.beginPath(); ctx.arc(x, y, 0.7 + (i % 3) * 0.52, 0, Math.PI * 2); ctx.fill();
+      if (i % 19 === 0) {
+        ctx.fillRect(x - 6, y - 0.6, 12, 1.2); ctx.fillRect(x - 0.6, y - 8, 1.2, 16);
+      }
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#ff8a4c'; ctx.fillRect(0, h * 0.72, w, 5);
-    ctx.fillStyle = '#5fe0ff'; ctx.fillRect(0, h * 0.75, w, 3);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(w / 2, 0); ctx.scale(side, 1);
+      for (let line = 0; line < 3; line++) {
+        ctx.strokeStyle = ctx.shadowColor = ['#ff8a4c','#ffc666','#5fe0ff'][line];
+        ctx.shadowBlur = 10; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 385 + 10 * line);
+        ctx.lineTo(340, 385 + 10 * line); ctx.lineTo(560, 258 + 10 * line);
+        ctx.lineTo(w / 2, 258 + 10 * line); ctx.stroke();
+      }
+      ctx.restore();
+    }
   });
 }
 
@@ -138,15 +155,15 @@ function maskTexture() {
 }
 
 /**
- * @param {{key:string}} options
- * @returns {{key:string, attach(container:HTMLElement):void, draw(play:object, view:object):void, dispose():void}}
+ * @param {{key:string, lane?:object, wake?:Function}} options
+ * @returns {{key:string, attach(container:HTMLElement):void, draw(play:object, view:object):boolean, dispose():void}}
  */
-export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
+export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () => {}}) {
   LANE_END = mainLane.deckEnd;
   MAIN_HALF = mainLane.halfWidth;
   const wide = MAIN_HALF > LANE.halfWidth + 1e-9;
-  const renderer = new THREE.WebGLRenderer({antialias: true, alpha: false, powerPreference: 'high-performance'});
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  const compact = compactAlley();
+  const renderer = new THREE.WebGLRenderer({antialias: !compact, alpha: false, powerPreference: 'high-performance'});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.setClearColor('#140a24');
   const canvas = renderer.domElement;
@@ -164,8 +181,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   const neon = new THREE.PointLight('#5fe0ff', 3, 12, 1.4); neon.position.set(-2.4, 2.4, -6); scene.add(neon);
   const neon2 = new THREE.PointLight('#ff8a4c', 3, 12, 1.4); neon2.position.set(2.4, 2.4, -2); scene.add(neon2);
 
-  const laneMap = laneTexture();
-  const mainMap = wide ? laneTexture(MAIN_HALF) : laneMap;
+  const laneMap = laneTexture(LANE.halfWidth, compact);
+  const mainMap = wide ? laneTexture(MAIN_HALF, compact) : laneMap;
   const laneMaterial = new THREE.MeshStandardMaterial({map: mainMap, roughness: 0.32, metalness: 0.05});
   const sideLaneMaterial = new THREE.MeshStandardMaterial({map: laneMap, roughness: 0.4, color: '#c9b49a'});
   const gutterMaterial = new THREE.MeshStandardMaterial({color: '#3a3346', roughness: 0.35, metalness: 0.6, side: THREE.DoubleSide});
@@ -173,6 +190,9 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   const darkMaterial = new THREE.MeshStandardMaterial({color: '#0d0716', roughness: 0.9});
   const approachMaterial = new THREE.MeshStandardMaterial({map: approachTexture(), roughness: 0.5});
 
+  // All five masking panels carry the same painted sign.
+  const sign = maskTexture();
+  const signMaterial = new THREE.MeshStandardMaterial({map: sign, emissive: '#ffffff', emissiveIntensity: 0.35, emissiveMap: sign, roughness: 0.7});
   function addLane(offset, main) {
     const half = main ? MAIN_HALF : LANE.halfWidth;
     const length = main ? LANE_END : laneFor(4).deckEnd;
@@ -181,7 +201,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
     lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0, -length / 2); group.add(lane);
     for (const side of [-1, 1]) {
       // A half-pipe gutter each side, and a capping board between lanes.
-      const gutter = new THREE.Mesh(new THREE.CylinderGeometry(LANE.gutterWidth / 2, LANE.gutterWidth / 2, length, 14, 1, true, Math.PI / 2, Math.PI), gutterMaterial);
+      const gutter = new THREE.Mesh(new THREE.CylinderGeometry(LANE.gutterWidth / 2, LANE.gutterWidth / 2, length, 14, 1, true, -Math.PI / 2, Math.PI), gutterMaterial);
       gutter.rotation.x = Math.PI / 2; gutter.rotation.y = 0;
       gutter.rotation.z = Math.PI;
       gutter.position.set(side * (half + LANE.gutterWidth / 2), 0, -length / 2);
@@ -201,8 +221,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
     pit.position.set(0, -0.31, -length - 0.45); group.add(pit);
     const curtain = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2, 0.7), darkMaterial);
     curtain.position.set(0, 0.35, -length - 0.85); group.add(curtain);
-    const mask = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2 + 0.2, 0.55), new THREE.MeshStandardMaterial({map: maskTexture(), emissive: '#ffffff', emissiveIntensity: 0.35, emissiveMap: null, roughness: 0.7}));
-    mask.material.emissiveMap = mask.material.map;
+    const mask = new THREE.Mesh(new THREE.PlaneGeometry(half * 2 + LANE.gutterWidth * 2 + 0.2, 0.55), signMaterial);
     mask.position.set(0, 1.0, -length + 0.2); group.add(mask);
     if (main && mainLane.bumpers) {
       // Bumper rails along both edges (Last Pin Standing): balls bounce off them and stay on the lane.
@@ -226,8 +245,8 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 10), new THREE.MeshStandardMaterial({color: '#2a1644', roughness: 0.95}));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, -0.01, 9.4); scene.add(floor);
   const wall = wallTexture();
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(14 + MAIN_HALF * 4, 6), new THREE.MeshStandardMaterial({map: wall, emissiveMap: wall, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 1}));
-  back.position.set(0, 2.2, -LANE_END - 1.2); scene.add(back);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(68 + MAIN_HALF * 4, 13), new THREE.MeshStandardMaterial({map: wall, emissiveMap: wall, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 1}));
+  back.position.set(0, 3.35, -LANE_END - 1.2); scene.add(back);
   const hood = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.5, 6, 12), new THREE.MeshStandardMaterial({color: '#5fe0ff', roughness: 0.3, metalness: 0.4}));
   hood.rotation.x = Math.PI / 2; hood.position.set(sideStart / 2, 0.32, 5.2); scene.add(hood);
   const rack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 1.2), capMaterial);
@@ -245,7 +264,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   board.position.set(0, wide ? 3.95 : 2.2, -3.2); board.rotation.x = 0.18; scene.add(board);
 
   // Pins (one instanced mesh) and the balls.
-  const pinGeo = pinGeometry();
+  const pinGeo = pinGeometry(compact);
   const pinMaterial = new THREE.MeshStandardMaterial({map: pinTexture(), roughness: 0.25, metalness: 0.02});
   const pinSet = new THREE.InstancedMesh(pinGeo, pinMaterial, MAX_PINS);
   pinSet.frustumCulled = false;
@@ -309,15 +328,22 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
   let lost = false;
   let lastTime = 0;
   let drawnKey = '';
+  let displayWidth, displayHeight;
 
   function resize() {
     if (!container) return;
     const {clientWidth: width, clientHeight: height} = container;
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
+    const buffer = alleyBuffer(width, height, window.devicePixelRatio, compact);
+    if (width === displayWidth && height === displayHeight &&
+        canvas.width === buffer.width && canvas.height === buffer.height) return;
+    displayWidth = width;
+    displayHeight = height;
+    renderer.setSize(buffer.width, buffer.height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     drawnKey = '';
+    wake();
   }
 
   function scoreboard(lines) {
@@ -332,13 +358,13 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
 
   // Camera targets for the regulation lane (Classic) and for the wide lanes (everything else).
   function aimCamera(spot) {
-    if (!wide) { wantPosition.set(spot * 0.5, 1.05, 2.2); wantTarget.set(spot * 0.15, 0.2, -14); return; }
+    if (!wide) { wantPosition.set(spot * 0.5, 0.92, 2.95); wantTarget.set(spot * 0.15, 0.2, -14); return; }
     wantPosition.set(0, 2.2 + MAIN_HALF * 0.7, 3.6 + MAIN_HALF * 0.6);
     wantTarget.set(0, 0, -15);
   }
 
   function draw(play, view) {
-    if (lost || !container?.isConnected) return;
+    if (lost || !container?.isConnected) return false;
     const time = performance.now();
     const dt = Math.min(0.1, (time - (lastTime || time)) / 1000);
     lastTime = time;
@@ -352,6 +378,9 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
       setup.balls.forEach((entry, index) => {
         const mesh = ballMesh(index);
         ballColour(mesh, view.colourOf(entry.id));
+        // Present the grip towards the bowler before each delivery.
+        mesh.rotation.set(0, 0, 0);
+        mesh.userData.roll = 0;
         place(mesh, entry.x, -0.15, BALL_RADIUS);
       });
       showBalls(setup.balls.length);
@@ -403,12 +432,15 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
       }
     }
     for (const slot of pinSlots.values()) if (!shown.has(slot)) pinSet.setMatrixAt(slot, hidden);
+    // The buffer can hold a hundred-pin volley, but most games use just ten.
+    pinSet.count = Math.min(MAX_PINS, pinSlots.size);
     pinSet.instanceMatrix.needsUpdate = true;
     if (!cameraReady) { cameraPosition.copy(wantPosition); cameraTarget.copy(wantTarget); cameraReady = true; }
     // A still scene (waiting to bowl, or the pins at rest) is not redrawn once the camera has arrived.
     const still = play.stage === 'aim' || play.stage === 'rest' || play.stage === 'idle';
     const stillKey = still ? [play.stage, throwId, play.setupKey, boardLines.join('|'), renderer.domElement.width, renderer.domElement.height].join('/') : '';
-    if (still && stillKey === drawnKey && cameraPosition.distanceToSquared(wantPosition) < 1e-6 && cameraTarget.distanceToSquared(wantTarget) < 1e-6) return;
+    const moving = () => cameraPosition.distanceToSquared(wantPosition) >= 1e-6 || cameraTarget.distanceToSquared(wantTarget) >= 1e-6;
+    if (still && stillKey === drawnKey && !moving()) return false;
     drawnKey = stillKey;
     const ease = 1 - Math.exp(-dt * (play.stage === 'live' ? 7 : 3.5));
     cameraPosition.lerp(wantPosition, ease);
@@ -416,9 +448,10 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
     camera.position.copy(cameraPosition);
     camera.lookAt(cameraTarget);
     renderer.render(scene, camera);
+    return moving();
   }
 
-  const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.strike3d; };
+  const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.strike3d; wake(); };
   canvas.addEventListener('webglcontextlost', onLost);
 
   return {
@@ -450,6 +483,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4)}) {
       renderer.forceContextLoss();
       canvas.remove();
       if (container) delete container.dataset.strike3d;
+      container = undefined;
     },
   };
 }

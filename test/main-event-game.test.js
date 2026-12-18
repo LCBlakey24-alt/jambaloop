@@ -110,9 +110,9 @@ test('Pick: seat order, no duplicates, a timeout picks a random free wrestler, t
 test('pending Contenders are never offered unless a test asks for them', () => {
   const plain = newGame(2, {house:FULL_HOUSE});
   assert.ok(plain.pool.every(id => wrestlerById.get(id).clearance !== 'pending'));
-  assert.equal(plain.pool.length, 20);
+  assert.equal(plain.pool.length, 26, '20 Showstoppers and 6 Hall of Famers');
   const testing = newGame(2, {house:FULL_HOUSE}, {includePending:true});
-  assert.equal(testing.pool.length, 32);
+  assert.equal(testing.pool.length, 38);
   // A brand-new house still seats 8 players with no duplicates.
   const fresh = newGame(8);
   assert.equal(fresh.pool.length, 8);

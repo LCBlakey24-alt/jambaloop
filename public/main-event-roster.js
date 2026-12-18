@@ -88,6 +88,33 @@ export function buildMoves(basics, specials, signature, finisher) {
 }
 
 const cardById = new Map(SHOWSTOPPER_CARDS.map(card => [card.id, card]));
+
+/**
+ * The Hall of Fame (17 December 2026): a top tier above the Showstoppers, earned by playing (UNLOCK_TRACK). Original
+ * veteran characters, a small step up: their five stats add up to 365, where every Contender and Showstopper adds up
+ * to 350, with the same six-move card and no extra hit points. The simulation keeps their edge small (370 gave them
+ * up to 1.29 times an even share in an 8-player Tournament; 365 keeps them within about 0.95 to 1.10 in every match
+ * type): docs/MAIN_EVENT_MATCH_TYPES_2026-12-17.md. Names had a general web search for
+ * clashes with real wrestlers (none found); no trade mark register was searched.
+ * [id, name, gimmick, [power, speed, agility, stamina, crowd], [plate, accent], [basics], [specials], signature, finisher]
+ */
+export const HALL_OF_FAME_ROWS = [
+  ['lighthouse-lionel', 'Lighthouse Lionel', 'Retired lighthouse keeper, seven feet tall, whose stare can be seen from the sea',
+    [91, 47, 55, 89, 83], ['#1d3557', '#ffd23f'], ['bigboot', 'lariat'], [['Foghorn Slam', 'bodyslam'], ['Beacon Splash', 'splash']], ['Lamp Room Lariat', 'clothesline'], ['Rocks Ahead Drop', 'fin-lift']],
+  ['clockwork-clara', 'Clockwork Clara', 'Master clockmaker who has never once been late for a bell',
+    [74, 76, 77, 85, 53], ['#7b2cbf', '#e9c46a'], ['forearm', 'chop'], [['Pendulum Suplex', 'suplex'], ['Cuckoo Crossbody', 'crossbody']], ['Second Hand Kick', 'dropkick'], ['Grandfather Clock', 'fin-lift']],
+  ['volcano-vera', 'Volcano Vera', 'Island powerhouse who has been rumbling for thirty years',
+    [94, 51, 55, 89, 76], ['#9d0208', '#ffba08'], ['shoulder', 'punch'], [['Lava Flow Slam', 'bodyslam'], ['Ash Cloud Elbow', 'elbow']], ['Magma Lariat', 'clothesline'], ['Caldera Crash', 'fin-lift']],
+  ['stormchaser-sid', 'Stormchaser Sid', 'Veteran high-flyer who chases weather fronts on his days off',
+    [51, 87, 93, 71, 63], ['#264653', '#90e0ef'], ['dropkick', 'chop'], [['Twister Moonsault', 'moonsault'], ['Eye of the Storm Suplex', 'suplex']], ['Thunderclap Kick', 'dropkick'], ['Supercell Dive', 'fin-rocket']],
+  ['barnacle-bea', 'Barnacle Bea', 'Old sea captain who has been wrestling longer than the ring has existed',
+    [87, 49, 65, 89, 75], ['#2a9d8f', '#f4a261'], ['punch', 'clothesline'], [['Gangplank Backbreaker', 'backbreaker'], ['Crow’s Nest Elbow', 'elbow']], ['Broadside Lariat', 'clothesline'], ['Man Overboard', 'fin-lift']],
+  ['the-headmistress', 'The Headmistress', 'Strict, silver-haired and unbeaten at parents’ evening',
+    [75, 75, 87, 73, 55], ['#3c096c', '#f8f9fa'], ['chop', 'forearm'], [['Detention Suplex', 'suplex'], ['Bell Tower Missile', 'missile']], ['Hundred Lines Kick', 'dropkick'], ['Top of the Class', 'fin-rocket']],
+];
+export const HALL_OF_FAME = Object.freeze(HALL_OF_FAME_ROWS.map(([id, name, gimmick, [power, speed, agility, stamina, crowd], colours, basics, specials, signature, finisher], index) =>
+  Object.freeze({id, name, set:'hall-of-fame', no:index + 1, gimmick, stats:Object.freeze({power, speed, agility, stamina, crowd}),
+    colours:Object.freeze([...colours]), clearance:'checked', moves:buildMoves(basics, specials, signature, finisher)})));
 const freezeStats = stats => Object.freeze({power:stats.power, speed:stats.speed, agility:stats.agility, stamina:stats.stamina, crowd:stats.crowd});
 
 export const SHOWSTOPPERS = Object.freeze(SHOWSTOPPER_MOVES.map(([id, basics, specials, signature, finisher], index) => {
@@ -96,7 +123,10 @@ export const SHOWSTOPPERS = Object.freeze(SHOWSTOPPER_MOVES.map(([id, basics, sp
   return Object.freeze({id, name:card.name, set:'showstoppers', no:index + 1, gimmick:card.gimmick, stats:freezeStats(card.stats),
     colours:Object.freeze([...card.colours]), clearance:'existing', moves:buildMoves(basics, specials, signature, finisher)});
 }));
-export const showstopperById = new Map(SHOWSTOPPERS.map(item => [item.id, item]));
+/** Every wrestler the TV and phones can draw (the cleared sets), by id. The name is kept from stage 2. */
+export const showstopperById = new Map([...SHOWSTOPPERS, ...HALL_OF_FAME].map(item => [item.id, item]));
+/** The cleared wrestlers in card order: the Showstoppers, then the Hall of Fame. */
+export const CLEARED = Object.freeze([...SHOWSTOPPERS, ...HALL_OF_FAME]);
 
 /** Damage = power + (class stat − 60) ÷ 10, rounded half up. A Finisher never does less than FINISHER_FLOOR. */
 export function damageFor(wrestler, move) {
@@ -104,13 +134,16 @@ export function damageFor(wrestler, move) {
   return Math.max(move.tier === 'finisher' ? FINISHER_FLOOR : 1, raw);
 }
 
-/** After this many finished matches the house has this many of each set, plus the named cosmetic extras. */
+/**
+ * After this many finished matches the house has this many of each set, plus the named cosmetic extras. The Hall of
+ * Fame joins from 5 matches (two at a time), so a new house never meets it and every guest can still pick it.
+ */
 export const UNLOCK_TRACK = Object.freeze([
-  Object.freeze({matches:0, showstoppers:8, contenders:4, extras:Object.freeze([])}),
-  Object.freeze({matches:1, showstoppers:10, contenders:5, extras:Object.freeze([])}),
-  Object.freeze({matches:3, showstoppers:12, contenders:6, extras:Object.freeze(['entrance-flourishes'])}),
-  Object.freeze({matches:5, showstoppers:14, contenders:7, extras:Object.freeze(['gold-frames'])}),
-  Object.freeze({matches:10, showstoppers:18, contenders:9, extras:Object.freeze(['alternative-specials'])}),
-  Object.freeze({matches:20, showstoppers:20, contenders:12, extras:Object.freeze(['legend-frames'])}),
+  Object.freeze({matches:0, showstoppers:8, contenders:4, hallOfFame:0, extras:Object.freeze([])}),
+  Object.freeze({matches:1, showstoppers:10, contenders:5, hallOfFame:0, extras:Object.freeze([])}),
+  Object.freeze({matches:3, showstoppers:12, contenders:6, hallOfFame:0, extras:Object.freeze(['entrance-flourishes'])}),
+  Object.freeze({matches:5, showstoppers:14, contenders:7, hallOfFame:2, extras:Object.freeze(['gold-frames'])}),
+  Object.freeze({matches:10, showstoppers:18, contenders:9, hallOfFame:4, extras:Object.freeze(['alternative-specials'])}),
+  Object.freeze({matches:20, showstoppers:20, contenders:12, hallOfFame:6, extras:Object.freeze(['legend-frames'])}),
 ]);
 

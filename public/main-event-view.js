@@ -10,7 +10,7 @@
 // short waiting line. A phone's view carries only its own moves (the server sends `me` to that player alone).
 // Sound is opt-in and TV only: a bell made with Web Audio and the device's speech voice reading short lines.
 import {SHOWSTOPPERS, showstopperById, UNLOCK_TRACK} from './main-event-roster.js';
-import {portraitSvg} from './slam-deck-art.js';
+import {portraitPath, portraitSvg} from './slam-deck-art.js';
 import {replayButtons} from './game-night.js';
 import {loadHouse, nextStep, saveMatch} from './main-event-house.js';
 import TT from './main-event-show.js';
@@ -54,15 +54,24 @@ const token = s => s?.mainEvent ? [s.game, s.mainEvent.gameId, s.mainEvent.turnI
 const pending = s => Boolean(sending && sending.token === token(s));
 const errorFor = s => notice && notice.token === token(s) ? notice.message : '';
 const newLabel = '<span class="me-new" title="New format: not yet tried with a real group">New · not yet group-playtested</span>';
+const TYPE_LABEL = {standard:'Main Event', 'battle-royal':'Battle Royal', gauntlet:'Gauntlet', tournament:'Tournament'};
+const typeLabel = view => TYPE_LABEL[view?.matchType] ?? 'Main Event';
+const brawl = view => view?.matchType === 'battle-royal' || view?.matchType === 'gauntlet';
+const bouts = view => view?.bracket?.rounds.flatMap(round => round.bouts.map(bout => ({...bout, roundName:round.name}))) ?? [];
+const boutOf = view => bouts(view).find(bout => bout.id === view?.boutId) ?? null;
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 /** The round label in the TV header. */
 export function mainEventLabel(s) {
   const view = s?.mainEvent;
   if (!view) return 'Main Event';
-  if (view.phase === 'pick') return 'Main Event · picking wrestlers';
-  if (view.phase === 'pack') return 'Main Event · pack wheel';
-  if (view.phase === 'rolloff') return 'Main Event · roll for order';
-  if (view.phase === 'finished') return 'Main Event · final bell';
+  const label = typeLabel(view);
+  if (view.phase === 'pick') return `${label} · picking wrestlers`;
+  if (view.phase === 'pack') return `${label} · pack wheel`;
+  if (view.phase === 'finished') return `${label} · final bell`;
+  if (view.matchType === 'tournament') return `Tournament · ${boutOf(view)?.roundName ?? 'bracket'}`;
+  if (view.phase === 'rolloff') return `${label} · ${view.matchType === 'gauntlet' ? 'draw for entry order' : 'roll for order'}`;
+  if (view.phase === 'round') return `${label} · round ${view.round}`;
   return `Main Event · turn ${view.turnNumber}`;
 }
 
@@ -75,13 +84,34 @@ function ownCard(view, me) {
     ${hpBar(me.hp, me.maxHp)}${pips(me.momentum)}</div></div>`;
 }
 
+const PAGE_SIZE = 4;
+let browse = {turn:null, page:0};
+function cardPrint(w) {
+  const ratings = [['POW','power'],['SPD','speed'],['AGI','agility'],['STA','stamina']];
+  const veteran = w.set === 'hall-of-fame';
+  const serial = (veteran ? 'H' : '#') + String(w.no).padStart(2,'0');
+  return `<span class="me-print">${portrait(w.id)}<span class="me-serial">${serial}</span>${veteran ? '<em class="me-hof">Hall of Fame</em>' : ''}</span>
+    <b class="me-name">${esc(w.name)}</b>
+    <span class="me-ratings">${ratings.map(([label, stat]) =>
+      `<span aria-label="${stat} ${w.stats[stat]}">${label} <strong>${w.stats[stat]}</strong></span>`).join('')}</span>`;
+}
+
 function pickList(view, busy) {
   const free = (view.pool ?? []).filter(item => !item.takenBy && wrestler(item.id));
-  return `<h2>Pick your wrestler</h2><div class="me-pick-list">${free.map(item => {
+  const pages = Math.ceil(free.length / PAGE_SIZE);
+  const turn = view.gameId + ':' + view.turnId;
+  if (browse.turn !== turn) browse = {turn, page:0};
+  const page = Math.min(Math.max(0, pages - 1), browse.page);
+  const start = page * PAGE_SIZE;
+  const pager = pages > 1 ? `<nav class="me-browse" aria-label="Available wrestlers">
+    <button data-action="me-page" data-dir="-1" aria-label="Previous wrestlers">‹</button>
+    <span aria-live="polite">${page + 1} / ${pages}</span>
+    <button data-action="me-page" data-dir="1" aria-label="Next wrestlers">›</button></nav>` : '';
+  return `<div class="me-pick-head"><h2>Pick your wrestler</h2>${pager}</div>
+    <div class="me-pick-list">${free.slice(start, start + PAGE_SIZE).map(item => {
     const w = wrestler(item.id);
-    return `<button class="me-pick" data-action="me-pick" data-wrestler="${esc(item.id)}" ${busy ? 'disabled' : ''}>
-      ${portrait(item.id, 'is-small')}<span><b>${esc(w.name)}</b><small>POW ${w.stats.power} · SPD ${w.stats.speed} · AGI ${w.stats.agility} · STA ${w.stats.stamina}</small>
-      <small>Finisher: ${esc(w.moves.find(m => m.tier === 'finisher').name)}</small></span></button>`;
+    return `<button class="me-pick me-trading${w.set === 'hall-of-fame' ? ' is-hof' : ''}" data-action="me-pick" data-wrestler="${esc(item.id)}" style="--ink-plate:${w.colours[0]}" ${busy ? 'disabled' : ''}>
+      ${cardPrint(w)}<small>★ ${esc(w.moves.find(m => m.tier === 'finisher').name)}</small></button>`;
   }).join('')}</div>`;
 }
 
@@ -98,8 +128,10 @@ function actView(view, me, busy) {
   const target = targets.length === 1 ? targets[0] : targets.includes(choice.targetId) ? choice.targetId : null;
   const partners = me.tagPartners ?? [];
   const tagRow = partners.length ? `<div class="me-tags">${partners.map(id => `<button class="button outline" data-action="me-tag" data-partner="${esc(id)}" ${busy ? 'disabled' : ''}>Tag in ${esc(nameOf(view, id))}</button>`).join('')}</div>` : '';
+  const round = view.phase === 'round';
+  const lockNote = round ? '<p class="me-note">Everyone locks in at once. A D100 roll sets the order the moves play in.</p>' : '';
   if (!target) {
-    return `<h2>Your turn: choose who to hit</h2><div class="me-targets">${targets.map(id => {
+    return `<h2>${round ? `Round ${view.round}: choose who to hit` : 'Your turn: choose who to hit'}</h2>${lockNote}<div class="me-targets">${targets.map(id => {
       const p = playerOf(view, id);
       return `<button class="me-target" data-action="me-target" data-target="${esc(id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}
         <span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`;
@@ -107,8 +139,8 @@ function actView(view, me, busy) {
   }
   const p = playerOf(view, target);
   const forced = view.openingLap && targets.length === 1;
-  return `<h2>Your turn: hit ${esc(p.name)}</h2>
-    ${forced ? '<p class="me-note">Opening exchange: everyone hits the next wrestler first.</p>' : ''}
+  return `<h2>${round ? `Round ${view.round}: lock in a move on ${esc(p.name)}` : `Your turn: hit ${esc(p.name)}`}</h2>
+    ${forced ? '<p class="me-note">Opening lap · hit the next wrestler.</p>' : ''}
     <p class="me-target-line">${esc(wrestlerName(p.wrestlerId))} · ${p.hp} HP${targets.length > 1 ? ` · <button class="me-link" data-action="me-retarget">Change target</button>` : ''}</p>
     ${moveButtons(view, me, target, busy)}${tagRow}`;
 }
@@ -116,20 +148,48 @@ function actView(view, me, busy) {
 function reactView(view, busy) {
   const attacker = playerOf(view, view.incoming?.attackerId);
   const b = (attrs, label, cls = 'button primary') => `<button class="${cls}" data-action="me-react" ${attrs} ${busy ? 'disabled' : ''}>${label}</button>`;
-  return `<h2>${esc(attacker?.name ?? 'A rival')} is coming for you</h2><p class="me-note">Brace takes a quarter off. Name the right class to reverse it; the wrong one hurts more.</p>
-    <div class="me-react">${b('data-reaction="brace"', 'Brace')}
-    ${b('data-reaction="counter" data-cls="strike"', 'Counter a Strike', 'button outline')}
-    ${b('data-reaction="counter" data-cls="grapple"', 'Counter a Grapple', 'button outline')}
-    ${b('data-reaction="counter" data-cls="aerial"', 'Counter an Aerial', 'button outline')}
+  return `<h2>${esc(attacker?.name ?? 'A rival')} attacks!</h2>
+    <p class="me-note">Guess the move type to reverse it. A miss hurts more. Signatures beat counters. Finishers always land.</p>
+    <div class="me-react">${b('data-reaction="brace"', 'Brace · 25% less damage')}
+    ${b('data-reaction="counter" data-cls="strike"', 'Counter strike', 'button outline')}
+    ${b('data-reaction="counter" data-cls="grapple"', 'Counter grapple', 'button outline')}
+    ${b('data-reaction="counter" data-cls="aerial"', 'Counter aerial', 'button outline')}
     ${b('data-reaction="none"', 'Take it', 'button outline')}</div>`;
 }
 
+// While another player chooses a move, the phone doubles as the owner's card.
+// No opponent hand, pending move or unopened pack enters this markup.
+function ringsideCard(me) {
+  const w = wrestler(me?.wrestlerId);
+  if (!w) return '';
+  const finish = w.moves.find(move => move.tier === 'finisher');
+  return `<div class="me-trading me-keepsake${w.set === 'hall-of-fame' ? ' is-hof' : ''} is-${esc(me.rarity)}" style="--ink-plate:${w.colours[0]}">
+    ${cardPrint(w)}
+    <span class="me-ribbon">★ ${esc(finish.name)}</span></div>`;
+}
+
 function waitLine(view, me) {
+  if (view.matchType === 'tournament' && view.bracket) return '';
+  if (me?.status === 'out' && brawl(view)) {
+    const left = view.players.filter(p => p.status === 'in' || p.status === 'waiting').length;
+    return `You went over the top rope. ${left} still in it.`;
+  }
+  if (me?.status === 'waiting' && view.gauntlet) {
+    const n = view.gauntlet.nextIn;
+    return view.gauntlet.nextId === me.id
+      ? `You are entrant No. ${me.entry}. You enter ${n > 1 ? `in ${n} rounds` : 'after this round'}.`
+      : `You are entrant No. ${me.entry}. Watch the TV for your entrance.`;
+  }
+  if (me?.locked) {
+    const left = view.players.filter(p => p.status === 'in').length - view.lockedIn.length;
+    return `Locked in: ${esc(wrestler(me.wrestlerId)?.moves.find(m => m.id === me.locked.moveId)?.name ?? 'your move')} on ${esc(nameOf(view, me.locked.targetId))}. ${left > 0 ? `Waiting for ${left} more.` : 'Playing the round.'}`;
+  }
+  if (view.phase === 'round') return 'The round is playing on the TV.';
   if (me?.status === 'out') return 'You are out. Cheer on the others from ringside.';
   if (me?.status === 'apron') return 'You are on the apron. Your partner can tag you in.';
   if (view.phase === 'pick') return `${esc(nameOf(view, view.currentSeatId))} is picking a wrestler.`;
   if (view.phase === 'pack') return `${esc(nameOf(view, view.currentSeatId))} is spinning the pack wheel.`;
-  if (view.phase === 'rolloff') return 'Rolling the D100 for turn order. Watch the TV.';
+  if (view.phase === 'rolloff') return view.matchType === 'gauntlet' ? 'Rolling the D100 for the entry order. Highest goes in first.' : 'Rolling the D100 for turn order. Watch the TV.';
   if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking. Watch the TV.`;
   return `${esc(nameOf(view, view.activeId))} is choosing a move. Watch the TV.`;
 }
@@ -138,9 +198,11 @@ function finishPhone(s, view, ctx) {
   const mine = view.results?.find(row => row.playerId === view.me?.id)
     ?? view.results?.find(row => row.teamId && view.teams.find(team => team.id === row.teamId)?.members.includes(view.me?.id));
   const won = view.winnerIds.includes(view.me?.id);
-  return `<section class="game-panel me-phone me-finish"><div class="eyebrow">MAIN EVENT</div>
-    <h1>${won ? (view.draw ? 'A draw at the top' : 'You win!') : mine ? 'Place ' + mine.place : 'Match over'}<span class="brand-dot">.</span></h1>
-    <p>${view.endReason === 'final-bell' ? 'The Final Bell rang: hit points left decided it.' : 'Decided by knockout.'}</p>
+  const how = view.matchType === 'tournament' ? (won ? 'You won the Tournament.' : mine?.reached ? `You went out in the ${esc(mine.reached.toLowerCase())}.${mine.calls ? ` Ringside calls right: ${mine.calls}.` : ''}` : '')
+    : view.endReason === 'final-bell' ? 'The Final Bell rang: hit points left decided it.' : brawl(view) ? 'Last one standing in the ring.' : 'Decided by knockout.';
+  return `<section class="game-panel me-phone me-finish"><div class="eyebrow">${esc(typeLabel(view).toUpperCase())}</div>
+    <h1>${won ? (view.draw ? 'A draw at the top' : view.matchType === 'tournament' ? 'Champion!' : 'You win!') : mine ? 'Place ' + mine.place : 'Match over'}<span class="brand-dot">.</span></h1>
+    <p>${how}</p>
     ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : '<p class="me-wait">Stay here for the next game.</p>'}</section>`;
 }
 
@@ -154,11 +216,53 @@ function phoneView(s, view, ctx) {
     <div class="actions"><button class="button primary me-big" data-action="me-spin" ${busy ? 'disabled' : ''}>Spin the wheel</button></div>`;
   else if (me?.canAct) body = actView(view, me, busy);
   else if (me?.canReact) body = reactView(view, busy);
-  else body = `<p class="me-wait">${waitLine(view, me)}</p>`;
-  const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact);
-  return `<section class="game-panel me-phone${acting ? ' is-acting' : ''}" data-me-phone>
-    <div class="me-phone-top"><span class="eyebrow">MAIN EVENT</span>${acting ? clock(view, ctx.now) : ''}</div>
-    ${ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
+  else if (view.matchType === 'tournament' && view.bracket) body = ringsideView(view, me, busy);
+  else body = `<p class="me-wait" role="status">${waitLine(view, me)}</p>${brawl(view) && ['waiting','out'].includes(me?.status) ? ringList(view) : ringsideCard(me)}`;
+  const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact || me.canCall);
+  const layout = me?.canPick ? ' is-picker' : me?.canAct ? ' is-fighter' : me?.canReact ? ' is-defending' : me?.canCall ? ' is-calling' : '';
+  const header = me?.canReact ? hpBar(me.hp, me.maxHp) : `<span class="eyebrow">${esc(typeLabel(view).toUpperCase())}</span>`;
+  return `<section class="game-panel me-phone${layout}${acting ? ' is-acting' : ''}" data-me-phone>
+    <div class="me-phone-top">${header}${acting ? clock(view, ctx.now) : ''}</div>
+    ${me?.canCall || me?.canReact ? '' : ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
+}
+
+
+/** Who is still in the ring, with their hit points: something to watch for a phone that is out or waiting. */
+function ringList(view) {
+  const inRing = view.players.filter(p => p.status === 'in');
+  if (!inRing.length) return '';
+  return `<ul class="me-ring-list" aria-label="In the ring">${inRing.map(p => `<li>${portrait(p.wrestlerId, 'is-mini')}<span><b>${esc(p.name)}</b>${hpBar(p.hp, p.maxHp)}</span></li>`).join('')}</ul>`;
+}
+
+/**
+ * Tournament phone when this player is not fighting: the bout on now with live hit points, a ringside call (once a
+ * bout, until the end of its first lap) and the bracket so far.
+ */
+function ringsideView(view, me, busy) {
+  const bout = boutOf(view);
+  const fighters = (bout?.players ?? []).filter(Boolean).map(id => playerOf(view, id)).filter(Boolean);
+  const out = me?.status === 'out';
+  const head = view.phase === 'bout-end' ? 'Bout over' : `${esc(bout?.roundName ?? 'Tournament')}: on now`;
+  const callLine = me?.call ? `<p class="me-note">Your call: ${esc(nameOf(view, me.call))}.</p>`
+    : me?.canCall ? '<p class="me-note">Who wins this bout? Right calls break ties in the placings.</p>' : '';
+  const card = fighters.map(p => me?.canCall
+    ? `<button class="me-target" data-action="me-call" data-winner="${esc(p.id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}<span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`
+    : `<div class="me-target is-static">${portrait(p.wrestlerId, 'is-small')}<span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></div>`).join('');
+  const status = out ? 'You are out of the Tournament. Keep making ringside calls.' : me?.status === 'waiting' ? 'You are through. Rest up for your next bout.' : '';
+  // A call is this phone's one current action, so its buttons come straight after the heading.
+  return me?.canCall ? `<h2>Ringside call</h2>${callLine}<div class="me-targets">${card}</div>${status ? `<p class="me-wait">${status}</p>` : ''}${bracketList(view, 'is-phone')}`
+    : `<h2>${head}</h2>${status ? `<p class="me-wait">${status}</p>` : ''}${callLine}<div class="me-targets">${card}</div>${bracketList(view, 'is-phone')}`;
+}
+
+/** The bracket as a compact list: each bout, who is in it (or who it waits for) and the winner. */
+function bracketList(view, cls = '') {
+  if (!view.bracket) return '';
+  const label = id => id ? esc(shortName(nameOf(view, id))) : '';
+  return `<ol class="me-bracket ${cls}" aria-label="Tournament bracket">${view.bracket.rounds.map(round => `<li><b>${esc(round.name)}</b>${round.bouts.map(bout => {
+    const names = bout.players.map((id, n) => id ? label(id) : `Winner of ${esc(bout.from[n].replace('b', 'bout '))}`);
+    return `<span class="me-bout is-${bout.status}${bout.id === view.boutId && bout.status === 'live' ? ' is-now' : ''}"><small>Bout ${esc(bout.id.slice(1))}</small>${names.map((name, n) =>
+      `<i class="${bout.winnerId && bout.players[n] === bout.winnerId ? 'is-winner' : bout.winnerId && bout.players[n] ? 'is-loser' : ''}">${name}</i>`).join('<em>v</em>')}</span>`;
+  }).join('')}</li>`).join('')}</ol>`;
 }
 
 // ---------- TV ----------
@@ -168,11 +272,13 @@ function pickBoard(s, view, ctx) {
   const trophies = new Map((house?.rares ?? []).map(item => [item.id, item.rarity]));
   const frames = new Set(house?.extras ?? []);
   const frame = frames.has('legend-frames') ? ' is-legend' : frames.has('gold-frames') ? ' is-gold' : '';
-  return `<div class="me-board">${view.pool.filter(item => wrestler(item.id)).map(item => {
+  const cards = view.pool.filter(item => wrestler(item.id));
+  const rows = cards.length > 14 ? 3 : 2;
+  const columns = Math.ceil(cards.length / rows);
+  return `<div class="me-board${columns > 5 ? ' is-wide' : ''}${rows === 3 ? ' is-full' : ''}${cards.length > 21 ? ' is-expanded' : ''}" style="--me-columns:${columns};--me-four-rows:${Math.ceil(cards.length / 4)}">${cards.map(item => {
     const w = wrestler(item.id);
     const taken = item.takenBy ? nameOf(view, item.takenBy) : '';
-    return `<div class="me-card${frame}${taken ? ' is-taken' : ''}">${portrait(item.id)}<b>${esc(w.name)}</b>
-      <small>POW ${w.stats.power} · SPD ${w.stats.speed} · AGI ${w.stats.agility} · STA ${w.stats.stamina}</small>
+    return `<div class="me-card me-trading${frame}${w.set === 'hall-of-fame' ? ' is-hof' : ''}${taken ? ' is-taken' : ''}" style="--ink-plate:${w.colours[0]}">${cardPrint(w)}
       ${trophies.has(item.id) ? `<em class="me-trophy is-${trophies.get(item.id)}">${RARITY_LABEL[trophies.get(item.id)]} trophy</em>` : ''}
       ${taken ? `<span class="me-taken">${esc(taken)}</span>` : ''}</div>`;
   }).join('')}</div>`;
@@ -190,11 +296,27 @@ function packWheel(s, view, ctx) {
 }
 
 function statusLine(view, ctx) {
+  if (view.phase === 'round') {
+    const inRing = view.players.filter(p => p.status === 'in').length;
+    const entry = view.gauntlet?.nextId ? ` · next in: ${esc(nameOf(view, view.gauntlet.nextId))} (No. ${playerOf(view, view.gauntlet.nextId)?.entry ?? ''}) ${view.gauntlet.nextIn > 1 ? `in ${view.gauntlet.nextIn} rounds` : 'after this round'}` : '';
+    const bell = view.round >= view.roundLimit - 1 ? ` · Final Bell after round ${view.roundLimit}` : '';
+    return `Round ${view.round}${bell} · lock in your move on your phone · ${view.lockedIn.length} of ${inRing} locked in${entry}`;
+  }
+  if (view.phase === 'bout-end') {
+    const bout = boutOf(view);
+    return `${esc(nameOf(view, bout?.winnerId))} wins the bout · next bout coming up`;
+  }
+  if (view.phase === 'rolloff' && view.matchType === 'gauntlet') return 'Drawing the entry order with a D100. Highest goes in first; two start.';
+  if (view.phase === 'rolloff' && view.matchType === 'tournament') {
+    const bout = boutOf(view);
+    return `${esc(bout?.roundName ?? 'Bout')}: ${(bout?.players ?? []).map(id => esc(nameOf(view, id))).join(' v ')} · rolling for turn order · make your ringside calls`;
+  }
   if (view.phase === 'rolloff') return 'Rolling the D100 for turn order. Highest goes first.';
   if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking ${esc(nameOf(view, view.incoming?.targetId))}: brace or counter on your phone.`;
   if (view.phase === 'turn') {
     const lapNote = view.lap >= view.finalBellLaps - 1 ? ` · Final Bell after lap ${view.finalBellLaps}` : '';
-    return `Turn ${view.turnNumber} · lap ${view.lap}${lapNote} · ${esc(nameOf(view, view.activeId))} to move${view.openingLap ? ' · Opening exchange: hit the next wrestler' : ''}`;
+    const bout = view.matchType === 'tournament' ? `${esc(boutOf(view)?.roundName ?? '')} · ` : '';
+    return `${bout}Turn ${view.turnNumber} · lap ${view.lap}${lapNote} · ${esc(nameOf(view, view.activeId))} to move${view.openingLap ? ' · Opening exchange: hit the next wrestler' : ''}`;
   }
   return '';
 }
@@ -207,15 +329,20 @@ function resultsView(s, view, ctx) {
     })
     : view.results.map(row => {
       const p = playerOf(view, row.playerId);
-      return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail:`${esc(wrestlerName(p.wrestlerId))} · ${row.hp} HP left · ${row.knockouts} KO`};
+      const detail = view.matchType === 'tournament'
+        ? `${esc(wrestlerName(p.wrestlerId))} · ${row.reached === 'Champion' ? 'Champion' : `out in the ${esc(String(row.reached ?? '').toLowerCase())}`} · ${row.knockouts} KO${row.calls ? ` · ${row.calls} right call${row.calls === 1 ? '' : 's'}` : ''}`
+        : `${esc(wrestlerName(p.wrestlerId))} · ${row.hp} HP left · ${row.knockouts} KO`;
+      return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail};
     });
   const house = ctx.host && view.unlocks ? houseNote(view) : '';
   const headline = view.draw ? 'A draw at the top!' : view.mode === 'tag'
-    ? `${rows[0].title} win!` : `${esc(rows[0].title)} wins!`;
-  return `<section class="game-panel me-results"><div class="eyebrow">MAIN EVENT · ${view.endReason === 'final-bell' ? 'FINAL BELL' : 'KNOCKOUT'}</div>
+    ? `${rows[0].title} win!` : view.matchType === 'tournament' ? `${esc(rows[0].title)} is the champion!` : `${esc(rows[0].title)} wins!`;
+  const kicker = view.matchType === 'tournament' ? 'TOURNAMENT' : brawl(view) ? `${typeLabel(view).toUpperCase()} · ${view.endReason === 'final-bell' ? 'FINAL BELL' : 'LAST ONE STANDING'}`
+    : `MAIN EVENT · ${view.endReason === 'final-bell' ? 'FINAL BELL' : 'KNOCKOUT'}`;
+  return `<section class="game-panel me-results"><div class="eyebrow">${kicker}</div>
     <h1>${headline}<span class="brand-dot">.</span></h1>
-    <ol class="me-podium">${rows.map(row => `<li class="${row.place === 1 ? 'is-first' : ''}${row.corner ? ' is-' + row.corner : ''}"><span class="me-place">${row.place}</span>
-      ${row.wrestlerId ? portrait(row.wrestlerId, 'is-small') : ''}<span><b>${esc(row.title)}</b><small>${row.detail}</small></span></li>`).join('')}</ol>
+    <ol class="me-podium${rows.length > 4 ? ' is-many' : ''}" style="--rows:${Math.ceil(rows.length / 2)}">${rows.map(row => `<li class="${row.place === 1 ? 'is-first' : ''}${row.corner ? ' is-' + row.corner : ''}"><span class="me-place">${row.place}</span>
+      ${row.wrestlerId ? portrait(row.wrestlerId, rows.length > 4 ? 'is-mini' : 'is-small') : ''}<span><b>${esc(row.title)}</b><small>${row.detail}</small></span></li>`).join('')}</ol>
     ${house}
     ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : ''}</section>`;
 }
@@ -224,11 +351,14 @@ function houseNote(view) {
   const unlocks = view.unlocks;
   const matches = unlocks.house.matches;
   const next = nextStep(matches);
-  const names = unlocks.newlyUnlocked.filter(id => wrestler(id)).map(wrestlerName);
+  const fresh = unlocks.newlyUnlocked.filter(id => wrestler(id));
+  const legends = fresh.filter(id => wrestler(id).set === 'hall-of-fame').map(wrestlerName);
+  const names = fresh.filter(id => wrestler(id).set !== 'hall-of-fame').map(wrestlerName);
   const extras = {'entrance-flourishes':'entrance flourishes', 'gold-frames':'gold card frames', 'legend-frames':'legend card frames',
     'alternative-specials':'alternative specials (not written yet)'};
   const lines = [
     names.length ? `New in the house: ${names.map(esc).join(', ')}.` : '',
+    legends.length ? `Into the Hall of Fame: ${legends.map(esc).join(', ')}.` : '',
     unlocks.newExtras.length ? `New look: ${unlocks.newExtras.map(id => extras[id] ?? id).join(', ')}.` : '',
     unlocks.newRares.length ? `Trophy shelf: ${unlocks.newRares.map(item => `${RARITY_LABEL[item.rarity]} ${esc(wrestlerName(item.id))}`).join(', ')}.` : '',
   ].filter(Boolean);
@@ -239,7 +369,7 @@ function houseNote(view) {
 function tvView(s, view, ctx) {
   const now = ctx.now;
   if (view.phase === 'finished' && !(view.showUntil > now)) return resultsView(s, view, ctx);
-  const head = `<div class="me-tv-head"><span class="eyebrow">TURNBUCKLE TUSSLE · MAIN EVENT</span>${newLabel}${clock(view, now)}</div>`;
+  const head = `<div class="me-tv-head"><span class="eyebrow">TURNBUCKLE TUSSLE · ${esc(typeLabel(view).toUpperCase())}</span>${newLabel}${clock(view, now)}</div>`;
   if (view.phase === 'pick') {
     return `<section class="game-panel me-tv me-pick-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, pick your wrestler<span class="brand-dot">.</span></h1>
       <p class="me-sub">Pick ${view.players.filter(p => p.wrestlerId).length + 1} of ${view.players.length} · choose on your phone</p>${pickBoard(s, view, ctx)}</section>`;
@@ -252,7 +382,20 @@ function tvView(s, view, ctx) {
   return `<section class="game-panel me-tv me-ring-screen">${head}
     <div class="me-stage-slot" data-me-stage-slot></div>
     <p class="me-status" role="status">${statusLine(view, ctx)}</p>
-    ${ctx.canControl && view.phase === 'rolloff' ? '<div class="actions"><button class="button primary" data-action="advance">Ring the bell</button></div>' : ''}</section>`;
+    ${view.matchType === 'tournament' ? bracketList(view, 'is-tv') : view.gauntlet ? entryStrip(view) : ''}
+    ${ctx.canControl && view.phase === 'rolloff' ? '<div class="actions"><button class="button primary" data-action="advance">Ring the bell</button></div>' : ''}
+    ${ctx.canControl && view.phase === 'bout-end' ? '<div class="actions"><button class="button primary" data-action="advance">Next bout</button></div>' : ''}</section>`;
+}
+
+/** The Gauntlet's entry order on the TV: who is in, who is out and who is still to come (with the countdown). */
+function entryStrip(view) {
+  const g = view.gauntlet;
+  return `<ol class="me-entries" aria-label="Entry order">${g.entryOrder.map(id => {
+    const p = playerOf(view, id);
+    const state = p.status === 'in' ? 'is-in' : p.status === 'out' ? 'is-out' : p.status === 'withdrawn' ? 'is-out' : 'is-waiting';
+    const note = id === g.nextId && g.nextIn !== null ? `<em>${g.nextIn > 1 ? `in ${g.nextIn}` : 'next'}</em>` : '';
+    return `<li class="${state}"><small>No. ${p.entry ?? ''}</small><b>${esc(shortName(p.name))}</b>${note}</li>`;
+  }).join('')}</ol>`;
 }
 
 /** The whole Main Event screen for the TV or a phone. */
@@ -262,6 +405,21 @@ export function mainEventView(s, ctx) {
   const view = s.mainEvent;
   if (!view) return '<section class="game-panel"><p>Loading the Main Event…</p></section>';
   return ctx.host ? tvView(s, view, ctx) : phoneView(s, view, ctx);
+}
+
+/**
+ * What a phone shows for this update, for app.js to compare with the last one it drew (17 December 2026). A phone's
+ * buttons are rebuilt only when something on the phone changes: not when another wrestler locks in a round, makes a
+ * ringside call or drops their connection, which change the TV and nothing here. Rebuilding the buttons under a
+ * thumb loses the tap (and, on a slow machine, a browser check's click). The ticking clock is left out (it updates
+ * in place) and the step's ids are kept in, so a send always uses the step on screen.
+ */
+export function mainEventPhoneKey(s, ctx) {
+  const view = s?.mainEvent;
+  if (!view || ctx?.host) return undefined;
+  const markup = phoneView(s, view, ctx)
+    .replace(/(<span class="me-clock" data-me-deadline="[^"]*")[^>]*>[^<]*<\/span>/g, '$1>');
+  return [s.game, view.gameId, view.turnId, view.phase, mainEventLabel(s), markup].join('\n');
 }
 
 // ---------- Sending ----------
@@ -289,44 +447,84 @@ async function send(fields) {
 export function mainEventAction(button) {
   const action = button?.dataset?.action;
   if (!action?.startsWith('me-') || button.disabled) return false;
-  if (action === 'me-pick') send({type:'pick', wrestlerId:button.dataset.wrestler});
+  if (action === 'me-page') {
+    const view = lastState?.mainEvent;
+    if (!view?.me?.canPick) return true;
+    const pages = Math.ceil(view.pool.filter(p => !p.takenBy && wrestler(p.id)).length / PAGE_SIZE);
+    const dir = button.dataset.dir === '-1' ? -1 : 1;
+    if (pages > 1) {
+      browse.page = (browse.page + dir + pages) % pages;
+      lastCtx.rerender();
+      document.querySelector(`[data-action="me-page"][data-dir="${dir}"]`)?.focus({preventScroll:true});
+    }
+  } else if (action === 'me-pick') send({type:'pick', wrestlerId:button.dataset.wrestler});
   else if (action === 'me-spin') send({type:'spin'});
   else if (action === 'me-target') { choice = {turnId:lastState?.mainEvent?.turnId, targetId:button.dataset.target}; lastCtx?.rerender?.(); }
   else if (action === 'me-retarget') { choice = {turnId:lastState?.mainEvent?.turnId, targetId:null}; lastCtx?.rerender?.(); }
   else if (action === 'me-move') send({type:'attack', targetId:button.dataset.target, moveId:button.dataset.move});
   else if (action === 'me-tag') send({type:'tag', partnerId:button.dataset.partner});
   else if (action === 'me-react') send({type:'react', reaction:button.dataset.reaction, ...(button.dataset.cls && {cls:button.dataset.cls})});
+  else if (action === 'me-call') send({type:'call', winnerId:button.dataset.winner});
   else return false;
   return true;
 }
 
 // ---------- The ring on the TV ----------
 
-const ring = {el:null, renderer:null, mode:null, textures:{}, texturesFor:'', overlay:null, plates:null, plateRows:new Map(),
+const ring = {el:null, renderer:null, mode:null, textures:{}, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(),
   queue:[], current:null, gameId:null, seenTurn:null, snapshot:null, raf:0, audioLast:-1, info:null};
 const CARD_FACE = {w:512, h:768};
 
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-function loadSvg(id) {
+function loadImage(src) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(portraitSvg(id, {label:wrestlerName(id)}).replace('<svg ', '<svg width="600" height="600" '));
+    img.src = src;
   });
 }
-/** Card faces for this match's wrestlers, drawn once and shrunk to 512 × 768 for the Fire TV texture budget. */
-async function prepareTextures(view) {
-  const wanted = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId)).map(p => `${p.wrestlerId}:${p.rarity ?? 'standard'}`).sort().join(',');
+async function loadFace(id) {
+  const url = portraitPath(id);
+  if (url) {
+    // A stalled network should not hold the match behind its artwork.
+    let timer;
+    const art = await Promise.race([loadImage(url), new Promise(resolve => { timer = setTimeout(resolve, 2200); })]);
+    clearTimeout(timer);
+    if (art) return art;
+  }
+  const fallback = portraitSvg(id, {label:wrestlerName(id), illustrated:false});
+  return loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fallback.replace('<svg ', '<svg width="600" height="600" ')));
+}
+/**
+ * The wrestlers this TV draws in the ring now: everyone with a card, or in a Tournament only the bout's wrestlers
+ * (so a bout of two draws two cards, whatever the field).
+ */
+function stageSeats(view) {
+  const seats = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId));
+  if (view.matchType !== 'tournament') return seats;
+  const ids = (boutOf(view)?.players ?? []).filter(Boolean);
+  return ids.length ? seats.filter(p => ids.includes(p.id)) : seats;
+}
+
+// Prepare the entire field once. A queued tournament bout may still be using the
+// previous pair of faces. For variable starting HP, only the live meters show health.
+async function prepareTextures(view, el) {
+  const variableHp = ['tournament', 'gauntlet'].includes(view.matchType);
+  const wanted = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId)).map(p => `${p.wrestlerId}:${p.rarity ?? 'standard'}:${variableHp ? 'live' : p.maxHp}`).sort().join(',');
   if (ring.texturesFor === wanted) return;
   const textures = {};
+  const ids = [...new Set(view.players.map(p => p.wrestlerId).filter(id => wrestler(id)))];
+  const artById = new Map(await Promise.all(ids.map(async id => [id, await loadFace(id)])));
+  if (ring.el !== el) return;
   for (const p of view.players) {
     if (!p.wrestlerId || !wrestler(p.wrestlerId)) continue;
     const rarity = p.rarity ?? 'standard';
     const key = `face:${p.wrestlerId}:${rarity}`;
     if (textures[key]) continue;
-    const art = await loadSvg(p.wrestlerId);
-    const big = TT.drawCardFace(makeCanvas(1, 1), p.wrestlerId, {art, rarity, level:1, look:rarity === 'standard' ? 'Classic look' : RARITY_LABEL[rarity]});
+    const art = artById.get(p.wrestlerId);
+    const maxHp = variableHp ? undefined : p.maxHp;
+    const big = TT.drawCardFace(makeCanvas(1, 1), p.wrestlerId, {art, rarity, maxHp});
     const small = makeCanvas(CARD_FACE.w, CARD_FACE.h);
     small.getContext('2d').drawImage(big, 0, 0, CARD_FACE.w, CARD_FACE.h);
     textures[key] = small;
@@ -345,7 +543,7 @@ async function prepareTextures(view) {
 
 /** Where each wrestler stands: by the number in the ring, or by team in Tag Team. */
 function layout(view, before) {
-  const seats = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId));
+  const seats = stageSeats(view);
   const status = id => before?.get(id)?.status ?? playerOf(view, id).status;
   const homes = new Map();
   let mode = 'duo';
@@ -407,16 +605,24 @@ const lines = {
  * out in order. `before` is the TV's own snapshot from the previous update (hp, momentum, status by player id);
  * without one (a reload or a reconnect) the stage is just the settled picture, with nothing replayed.
  */
-function buildStage(view, before, events) {
-  const {seats, homes, mode, sc} = layout(view, before);
-  const B = TT.createStage(mode, {sc, plates:null, title:view.mode === 'tag' ? 'Tag Team' : 'Main Event'});
+export function buildStage(view, before, events) {
+  // A fresh bout resets both finalists. Gauntlet health is assigned only after the draw.
+  // In both cases the previous broadcast belongs to a different starting lineup.
+  const reset = (view.matchType === 'tournament' && view.phase === 'rolloff') ||
+    (view.matchType === 'gauntlet' && events.some(event => event.type === 'opening-bell'));
+  const previous = reset ? null : before;
+  const {seats, homes, mode, sc} = layout(view, previous);
+  const B = TT.createStage(mode, {sc, plates:null, title:view.mode === 'tag' ? 'Tag Team' : typeLabel(view)});
   const index = new Map();
+  // A Gauntlet entrant appears on their entrance; a Battle Royal or Gauntlet wrestler who went over the top rope is gone.
+  const entering = new Set((before ? events : []).filter(event => event.type === 'entrance').map(event => event.playerId));
   for (const p of seats) {
     const home = homes.get(p.id);
-    const was = before?.get(p.id) ?? p;
+    const was = previous?.get(p.id) ?? p;
     const base = {...home};
     if (was.status === 'out') Object.assign(base, {z:home.z - B.H / 2, cy:.04, spinX:-Math.PI / 2, ko:1});
-    if (was.status === 'withdrawn') base.show = 0;
+    if (was.status === 'withdrawn' || was.status === 'out' && brawl(view)) base.show = 0;
+    if (view.matchType === 'gauntlet' && (was.status === 'waiting' || p.status === 'waiting' || entering.has(p.id))) base.show = 0;
     const i = B.wrestler(p.wrestlerId, p.rarity ?? 'standard', {base, hp0:p.maxHp || 100, team:p.team});
     B.hpSet(i, 0, was.hp ?? p.hp);
     B.mom(i, 0, was.momentum ?? p.momentum);
@@ -433,12 +639,48 @@ function buildStage(view, before, events) {
     if (event.type === 'rolloff') {
       const rolls = event.order.filter(id => index.has(id)).map((id, k) => ({card:index.get(id), value:event.rolls[id], settle:t + .9 + k * .35}));
       B.roll(t, t + 3.6, rolls);
-      say(t + 2.2, lines.rolloff(view, event), 1.8);
-      B.order(t + 3.6, 1e9, event.order.filter(id => index.has(id)).map(id => index.get(id)), 'Turn order');
+      say(t + 2.2, event.purpose === 'entry' ? `${nameOf(view, event.order[0])} rolls highest and goes in first.` : lines.rolloff(view, event), 1.8);
+      B.order(t + 3.6, 1e9, event.order.filter(id => index.has(id)).map(id => index.get(id)), event.purpose === 'entry' ? 'Entry order' : 'Turn order');
       t += 3.8;
+    } else if (event.type === 'round-order') {
+      // Each Battle Royal or Gauntlet round: a quick D100 for the order its locked-in moves play in.
+      const ids = event.order.filter(id => index.has(id));
+      B.roll(t, t + 1.3, ids.map((id, k) => ({card:index.get(id), value:event.rolls[id], settle:t + .3 + k * .08})));
+      B.order(t + 1.3, 1e9, ids.map(id => index.get(id)), `Round ${event.round}`);
+      t += 1.4;
+    } else if (event.type === 'entrance') {
+      const i = index.get(event.playerId);
+      if (i === undefined) continue;
+      const home = B.home(i);
+      const t0 = Math.max(t, B.last(i));
+      B.key(i, t0, {show:1, z:home.z - 3.2, cy:B.H / 2, ry:0}, 'lin', true);
+      B.key(i, t0 + 1.1, {z:home.z, ry:home.ry}, 'out');
+      B.caption(t, t + 2.3, 'title', `Entrant No. ${event.number}`, `${nameOf(view, event.playerId)} · ${wrestlerName(playerOf(view, event.playerId)?.wrestlerId)}`);
+      say(t + .2, `Entrant number ${event.number}… ${nameOf(view, event.playerId)}!`, 2);
+      if (event.number > 2) B.bell(t, 1);
+      t += 2.4;
+    } else if (event.type === 'recover') {
+      const i = index.get(event.playerId);
+      if (i !== undefined) B.hpSet(i, t, event.hp);
+    } else if (event.type === 'missed') {
+      B.caption(t, t + .8, 'info', `${shortName(nameOf(view, event.playerId))} is already over the rope`, 'Their move is lost');
+      t += .5;
+    } else if (event.type === 'bracket') {
+      B.caption(t, t + 2.2, 'title', 'The bracket is drawn', `${event.rounds[0].bouts.length} first-round bouts · winners go through`);
+      t += 2.4;
+    } else if (event.type === 'bout-winner') {
+      const i = index.get(event.winnerId);
+      B.bell(t, 3);
+      B.big(t + .2, 2, event.reason === 'walkover' ? 'WALKOVER' : event.final ? 'CHAMPION' : 'THROUGH!', 'win');
+      say(t + .2, `${nameOf(view, event.winnerId)} ${event.final ? 'wins the Tournament!' : 'goes through!'}`, 2.2);
+      if (event.calls) B.caption(t + .4, t + 2.8, 'info', `${event.calledRight.length} of ${event.calls} ringside calls were right`, '');
+      if (i !== undefined && !reducedMotion() && !event.final) t = TT.celebrate(B, i, t + .2);
+      else t += 2.6;
     } else if (event.type === 'opening-bell') {
       B.bell(t, 3);
-      B.caption(t, t + 2.2, 'title', view.mode === 'tag' ? 'Tag Team Main Event' : 'Main Event', `${seats.length} wrestlers · ${view.mode === 'tag' ? 'teams take turns' : 'last one standing'}`);
+      const sub = view.matchType === 'battle-royal' ? 'everyone at once · over the top rope' : view.matchType === 'gauntlet' ? `two start · a new entrant every ${view.gauntlet?.every ?? 2} rounds`
+        : view.mode === 'tag' ? 'teams take turns' : 'last one standing';
+      B.caption(t, t + 2.2, 'title', view.mode === 'tag' ? 'Tag Team Main Event' : view.matchType === 'tournament' ? boutOf(view)?.roundName ?? 'Tournament' : typeLabel(view), `${seats.length} wrestlers · ${sub}`);
       say(t + .2, lines.bell(), 2.1);
       if ((view.house?.extras ?? []).includes('entrance-flourishes')) {
         for (const i of order) { B.key(i, t + .3, {ry:B.now(i).ry + Math.PI * 2, cy:B.now(i).cy + .25}, 'out'); B.key(i, t + .9, {cy:B.H / 2}, 'in', true); }
@@ -461,16 +703,21 @@ function buildStage(view, before, events) {
       const attacker = playerOf(view, event.attackerId);
       const move = wrestler(attacker.wrestlerId)?.moves.find(m => m.id === event.moveId);
       if (!move) continue;
+      if (event.brawl) B.turn(t, a, event.round);
       const moveObj = TT.WRESTLERS[attacker.wrestlerId].moves.find(m => m.id === event.moveId);
-      const ko = list.slice(n + 1).some(next => next.type === 'knockout' && next.playerId === event.targetId);
       const reversed = event.result === 'reversed';
+      const hitId = reversed ? event.attackerId : event.targetId;
+      // A whole brawl resolves in one update. A later hit may eliminate this same target.
+      const ko = list[n + 1]?.type === 'knockout' && list[n + 1].playerId === hitId;
       const braced = event.reaction?.kind === 'brace' && event.reaction.applied;
-      if (braced) B.flash(t + .1, B.S.cards[b].base.x, B.H * 1.05, B.S.cards[b].base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
       say(t, lines.attack(view, event), 1.8);
       const resultText = reversed ? `Reversed! ${nameOf(view, event.targetId)} counters · ${nameOf(view, event.attackerId)} −${event.reversalDamage ?? 0} HP`
         : ko ? `${nameOf(view, event.targetId)} is down!`
           : `Hits! ${nameOf(view, event.targetId)} −${event.damage} HP${braced ? ' (braced)' : event.reaction?.kind === 'counter' && event.reaction.applied ? ' (wrong counter)' : ''}`;
-      const end = TT.perform(B, a, b, t, {moveObj, turn:view.turnNumber, ko, dmg:reversed ? 0 : event.damage, noDamage:reversed, result:resultText,
+      // A Battle Royal or Gauntlet move is named by its round (the turn number would count rounds plus one).
+      const kicker = event.brawl ? [`Round ${event.round}`, wrestlerName(attacker.wrestlerId), TIER_LABEL[move.tier], CLASS_LABEL[move.cls]].join(' · ') : undefined;
+      const end = TT.perform(B, a, b, t, {moveObj, turn:event.brawl ? null : view.turnNumber, kicker, ko, dmg:event.damage, braced, reversed,
+        reversalDamage:event.reversalDamage, result:resultText,
         lead:`${nameOf(view, event.attackerId)} → ${nameOf(view, event.targetId)}`});
       B.hpSet(a, end, event.attackerHp);
       B.hpSet(b, end, event.targetHp);
@@ -480,10 +727,19 @@ function buildStage(view, before, events) {
     } else if (event.type === 'knockout') {
       const i = index.get(event.playerId);
       if (i === undefined) continue;
-      B.big(Math.max(.1, t - .8), 1.3, view.mode === 'tag' ? 'OUT!' : 'KNOCKOUT!', 'ko');
-      say(t - .4, lines.knockout(view, event), 1.6);
+      const toss = event.how === 'over-the-top';
+      B.big(Math.max(.1, t - .8), 1.3, toss ? 'OVER THE TOP!' : view.mode === 'tag' ? 'OUT!' : 'KNOCKOUT!', 'ko');
+      say(t - .4, toss ? `${nameOf(view, event.playerId)} goes over the top rope!` : lines.knockout(view, event), 1.6);
       B.hpSet(i, t - .4, 0);
-      t += .6;
+      if (toss) {
+        // Up, over the back rope and out of sight.
+        const home = B.home(i);
+        const t0 = Math.max(t, B.last(i));
+        B.key(i, t0 + .05, {show:1, cy:B.H * .9, z:home.z - .6, spinX:-.4, spinZ:0, ko:0}, 'out', true);
+        B.key(i, t0 + .55, {cy:B.H * 1.3, z:home.z - 3.4, spinX:-1.4}, 'out');
+        B.key(i, t0 + .95, {cy:.2, z:home.z - 5, show:0}, 'in', true);
+        t = t0 + .6;
+      } else t += .6;
     } else if (event.type === 'tag') {
       const out = index.get(event.fromId);
       const inn = index.get(event.toId);
@@ -565,7 +821,7 @@ function fitStage() {
 }
 
 function buildPlates(view) {
-  const seats = view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId));
+  const seats = stageSeats(view);
   ring.plates.innerHTML = seats.map(p => `<div class="me-plate" data-me-plate="${esc(p.id)}" style="--plate:${esc(wrestler(p.wrestlerId).colours[0])}">
     ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><b>${esc(p.name)}</b><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
     <span class="me-hp"><i></i><b></b></span><span class="me-pips">${'<i></i>'.repeat(5)}</span></div></div>`).join('');
@@ -593,6 +849,7 @@ function updatePlates(S, T, view) {
     row.node.classList.toggle('is-low', hp > 0 && hp <= 35);
     row.node.classList.toggle('is-out', p.status === 'out' && hp === 0);
     row.node.classList.toggle('is-apron', p.status === 'apron');
+    row.node.classList.toggle('is-waiting', p.status === 'waiting' && view.matchType === 'gauntlet');
     row.node.classList.toggle('is-away', Boolean(p.away));
     row.node.classList.toggle('is-full', mom >= 5);
   }
@@ -619,6 +876,8 @@ function paint(T) {
 
 function startItem(item) {
   ring.current = item;
+  // Change the lower third with the visible bout, even when the next bout is queued.
+  if (ring.platesFor !== stageSeats(item.view).map(p => p.id + p.wrestlerId).join(',')) buildPlates(item.view);
   ring.audioLast = -1;
   TT.buildOverlay(ring.overlay, item.S);
   ring.renderer.setStage(item.S);
@@ -670,7 +929,9 @@ async function mountRenderer(host) {
   const gl = ring.el.querySelector('canvas.me-gl');
   const flat = ring.el.querySelector('canvas.me-flat');
   const first = ring.pendingStage;
+  const el = ring.el;
   const useFlat = why => {
+    if (ring.el !== el) return;
     try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
     gl.hidden = true; flat.hidden = false;
     ring.renderer = TT.createFlat(flat, ring.current?.S ?? first, {textures:ring.textures, reduced:reducedMotion()});
@@ -683,6 +944,7 @@ async function mountRenderer(host) {
   if (wantGl && !reducedMotion()) {
     try {
       const module = await import('./main-event-ring.js');
+      if (ring.el !== el) return;
       ring.renderer = module.createRing(gl, first, {textures:ring.textures, reduced:false, quality:host.lowPower ? 'low' : 'normal',
         onLost:() => useFlat('WebGL context lost')});
       gl.hidden = false; flat.hidden = true;
@@ -693,7 +955,6 @@ async function mountRenderer(host) {
       useFlat(String(error?.message ?? error));
     }
   } else useFlat(reducedMotion() ? 'reduced motion' : 'no WebGL');
-  ring.platesFor = seats.map(p => p.id + p.wrestlerId).join(',');
   ring.mounting = false;
 }
 
@@ -713,9 +974,12 @@ function ensureStageEl() {
 /** Stop the ring and free WebGL (a new game, the lobby, or leaving the room). */
 export function disposeMainEvent() {
   cancelAnimationFrame(ring.raf);
+  removeEventListener('resize', fitStage);
+  ring.ready = null;
+  ring.textures = {};
   try { ring.renderer?.dispose?.(); } catch { /* already gone */ }
   ring.el?.remove();
-  Object.assign(ring, {el:null, renderer:null, mode:null, texturesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
+  Object.assign(ring, {el:null, renderer:null, mode:null, texturesFor:'', platesFor:'', overlay:null, plates:null, plateRows:new Map(), queue:[], current:null,
     gameId:null, seenTurn:null, snapshot:null, info:null, pendingStage:null, mounting:false});
   if (globalThis.speechSynthesis) try { speechSynthesis.cancel(); } catch { /* nothing to stop */ }
 }
@@ -751,12 +1015,16 @@ export function mainEventAfterRender(app, s, {host = false, offset = 0} = {}) {
   ring.snapshot = snapshotOf(view);
   const now = Date.now() + offset;
   const run = async () => {
-    await prepareTextures(view);
-    if (ring.platesFor !== view.players.filter(p => p.wrestlerId && wrestler(p.wrestlerId)).map(p => p.id + p.wrestlerId).join(',')) buildPlates(view);
+    // Multiple turns can arrive while the Fire TV is loading the first faces.
+    // Complete one mount, then enqueue each incoming turn once, in server order.
+    if (!ring.ready) ring.ready = prepareTextures(view, el);
+    await ring.ready;
+    if (ring.el !== el) return;
     const S = buildStage(view, before, view.lastTurn?.events ?? []);
     ring.pendingStage = S;
-    await mountRenderer({lowPower:/AFT|Silk|Fire TV/i.test(navigator.userAgent ?? '')});
-    if (!ring.renderer) return;
+    if (!ring.renderer && !ring.mounting) ring.ready = mountRenderer({lowPower:/AFT|Silk|Fire TV/i.test(navigator.userAgent ?? '')});
+    await ring.ready;
+    if (ring.el !== el || !ring.renderer) return;
     // A reconnect, or an update whose show beat is already over, draws the settled picture only.
     enqueue({S, view, animate:Boolean(before) && (view.showUntil ?? 0) > now});
   };
@@ -804,5 +1072,5 @@ export function houseSummary() {
   const matches = house?.matches ?? 0;
   const next = nextStep(matches);
   const step = [...UNLOCK_TRACK].reverse().find(item => item.matches <= matches) ?? UNLOCK_TRACK[0];
-  return {matches, showstoppers:Math.min(step.showstoppers, SHOWSTOPPERS.length), next, trophies:house?.rares?.length ?? 0};
+  return {matches, showstoppers:Math.min(step.showstoppers, SHOWSTOPPERS.length), hallOfFame:step.hallOfFame ?? 0, next, trophies:house?.rares?.length ?? 0};
 }

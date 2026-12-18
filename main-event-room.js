@@ -20,13 +20,14 @@ import {isComputerKey} from './computer-players.js';
 import {isConnected, liveConnection} from './room-presence.js';
 
 export const slamFormats = Object.freeze(['classic', 'main-event']);
+export const MATCH_TYPE_LABEL = Object.freeze({standard:'Main Event', 'battle-royal':'Battle Royal', gauntlet:'Gauntlet', tournament:'Tournament'});
 export const DEFAULT_MAIN_EVENT_RULES = Object.freeze({mode:'free-for-all', teamFormat:'two-teams', selection:'pick', reaction:false,
-  pace:'standard', openAllTogether:false, announcer:false, bell:false});
+  pace:'standard', openAllTogether:false, announcer:false, bell:false, matchType:'standard'});
 /** A phone whose live stream has been closed this long has its step played on autopilot (after the show beat). */
 export const AWAY_GRACE_MS = 5000;
 // Browser checks only: shorten every step and show beat. Never set in production.
 const timeScale = Math.min(1, Math.max(0.05, Number(process.env.MAIN_EVENT_TIME_SCALE) || 1));
-const PLAYER_ACTIONS = new Set(['pick', 'spin', 'attack', 'tag', 'react']);
+const PLAYER_ACTIONS = new Set(['pick', 'spin', 'attack', 'tag', 'react', 'call']);
 const liveMainEvent = room => room.mode === 'slamdeck' && room.slamFormat === 'main-event' && Boolean(room.mainEvent?.state);
 const keyFor = (room, id) => [...room.players].find(([, player]) => player.id === id)?.[0];
 const statusFor = code => code === 'FORBIDDEN' ? 403
@@ -40,7 +41,9 @@ export function readMainEventRules(raw) {
   const rules = {...DEFAULT_MAIN_EVENT_RULES};
   for (const key of Object.keys(DEFAULT_MAIN_EVENT_RULES)) if (raw[key] !== undefined) rules[key] = raw[key];
   if (!engine.MODES.includes(rules.mode) || !['two-teams', 'pairs'].includes(rules.teamFormat) || !engine.SELECTIONS.includes(rules.selection)
-    || !engine.PACES.includes(rules.pace)) return undefined;
+    || !engine.PACES.includes(rules.pace) || !engine.MATCH_TYPES.includes(rules.matchType)) return undefined;
+  // Battle Royal, Gauntlet and Tournament are every-wrestler-for-themselves; Tag Team stays a Standard match.
+  if (rules.matchType !== 'standard' && rules.mode !== 'free-for-all') return undefined;
   for (const key of ['reaction', 'openAllTogether', 'announcer', 'bell']) if (typeof rules[key] !== 'boolean') return undefined;
   return rules;
 }
@@ -51,6 +54,9 @@ export function mainEventStartIssue(room) {
   const count = room.players.size;
   if (count < engine.MIN_PLAYERS || count > engine.MAX_PLAYERS) return 'Main Event takes 2 to 8 players.';
   const rules = room.mainEventRules ?? DEFAULT_MAIN_EVENT_RULES;
+  const matchType = rules.matchType ?? 'standard';
+  const [fewest, most] = engine.MATCH_TYPE_PLAYERS[matchType];
+  if (count < fewest || count > most) return `${MATCH_TYPE_LABEL[matchType]} needs ${fewest} to ${most} players. Choose another match, or wait for more players.`;
   if (rules.mode === 'tag') {
     if (count < 4) return 'Tag Team needs at least 4 players. Choose Free-for-all, or wait for more players.';
     if (!engine.TEAM_SIZES[count]?.[rules.teamFormat]) return 'Tag Team in pairs needs exactly 6 or 8 players. Choose two teams instead.';
@@ -58,21 +64,33 @@ export function mainEventStartIssue(room) {
   return undefined;
 }
 
-/** Who must act at this step (a public player id), or null when only the clock moves it on. */
-function stepActor(state) {
-  if (state.phase === 'pick' || state.phase === 'pack') return state.seatOrder[state.seatIndex] ?? null;
-  if (state.phase === 'turn') return state.activeId;
-  if (state.phase === 'reaction') return state.pending?.targetId ?? null;
-  return null;
+/**
+ * Who must act at this step (public player ids): one player, or in a Battle Royal or Gauntlet round everyone in the
+ * ring who has not locked in. Empty when only the clock moves it on.
+ */
+function stepActors(state) {
+  if (state.phase === 'pick' || state.phase === 'pack') return [state.seatOrder[state.seatIndex]].filter(Boolean);
+  if (state.phase === 'turn') return [state.activeId].filter(Boolean);
+  if (state.phase === 'reaction') return [state.pending?.targetId].filter(Boolean);
+  if (state.phase === 'round') return engine.roundPending(state);
+  return [];
 }
 
-/** When the acting phone counts as away (its stream closed AWAY_GRACE_MS ago), or Infinity while it is here. */
+/**
+ * When the step may be played for the phones that are away: once every phone still to act has had its stream closed
+ * for AWAY_GRACE_MS. Infinity while any of them is here or is a computer player (which acts by itself).
+ */
 function awayDue(room, now) {
   const run = room.mainEvent;
-  const id = stepActor(run.state);
-  const key = id && keyFor(room, id);
-  if (!key || isComputerKey(key) || liveConnection(room, key)) return Infinity;
-  return Math.max(run.showUntil ?? now, (room.lastSeen.get(key) ?? 0) + AWAY_GRACE_MS);
+  const ids = stepActors(run.state);
+  if (!ids.length) return Infinity;
+  let due = run.showUntil ?? now;
+  for (const id of ids) {
+    const key = keyFor(room, id);
+    if (!key || isComputerKey(key) || liveConnection(room, key)) return Infinity;
+    due = Math.max(due, (room.lastSeen.get(key) ?? 0) + AWAY_GRACE_MS);
+  }
+  return due;
 }
 
 function placeMap(state) {
@@ -153,7 +171,8 @@ export function startMainEvent(room, publish, {seed = randomInt(0, 2 ** 32 - 1),
   const rules = room.mainEventRules ?? DEFAULT_MAIN_EVENT_RULES;
   const players = [...room.players.values()].map(({id, name}) => ({id, name:String(name).slice(0, 60)}));
   const state = engine.createGame({gameId, players, mode:rules.mode, teamFormat:rules.teamFormat, selection:rules.selection,
-    reaction:rules.reaction, openAllTogether:rules.openAllTogether, pace:rules.pace, house:room.mainEventHouse ?? null, seed});
+    reaction:rules.reaction, openAllTogether:rules.openAllTogether, pace:rules.pace, house:room.mainEventHouse ?? null, seed,
+    matchType:rules.matchType ?? 'standard'});
   room.mainEvent = {state, turnId:null, stepAt:now, showUntil:now, deadline:null};
   room.ceremony = undefined;
   settle(room, publish, now);
@@ -165,7 +184,7 @@ export function submitMainEvent(room, key, body, publish, now = Date.now()) {
   if (!liveMainEvent(room) || body?.game !== room.game) return [409, 'This match has moved on.'];
   if (!PLAYER_ACTIONS.has(body?.type)) return [400, 'Choose one of the actions on your controller.'];
   const command = {gameId:text(body.gameId), turnId:text(body.turnId), actionId:text(body.actionId), type:body.type};
-  for (const field of ['wrestlerId', 'targetId', 'moveId', 'partnerId', 'reaction', 'cls']) if (text(body[field]) !== undefined) command[field] = body[field];
+  for (const field of ['wrestlerId', 'targetId', 'moveId', 'partnerId', 'reaction', 'cls', 'winnerId']) if (text(body[field]) !== undefined) command[field] = body[field];
   const result = engine.act(room.mainEvent.state, {role:'player', playerId:room.players.get(key).id}, command);
   if (!result.ok) return [statusFor(result.error.code), result.error.message];
   if (result.duplicate) return [204];
@@ -174,12 +193,12 @@ export function submitMainEvent(room, key, body, publish, now = Date.now()) {
   return [204];
 }
 
-/** Next on the TV or the captain's phone: start the bell after the roll-off, or open every pack. */
+/** Next on the TV or the captain's phone: start the bell after the roll-off, the next Tournament bout, or open every pack. */
 export function advanceMainEvent(room, key, publish, now = Date.now()) {
   if (!liveMainEvent(room)) return [409, 'This match has moved on.'];
   if (key !== room.host && key !== room.captain) return [403, 'Only the TV host or the captain can move the match on.'];
   const state = room.mainEvent.state;
-  const type = state.phase === 'rolloff' ? 'begin' : state.phase === 'pack' && state.openAllTogether ? 'open-all' : null;
+  const type = state.phase === 'rolloff' || state.phase === 'bout-end' ? 'begin' : state.phase === 'pack' && state.openAllTogether ? 'open-all' : null;
   if (!type) return [409, 'Each turn moves on by itself when its timer ends.'];
   const result = engine.act(state, {role:'host'}, {gameId:state.gameId, turnId:state.turnId, actionId:'next-' + state.seq, type});
   if (!result.ok) return [statusFor(result.error.code), result.error.message];
@@ -225,7 +244,9 @@ export function publicMainEvent(room, key, now = Date.now()) {
       ...(entry?.player.avatar && {avatar:entry.player.avatar})};
   });
   const rules = room.mainEventRules ?? DEFAULT_MAIN_EVENT_RULES;
-  return {...view, serverNow:now, stepAt:run.stepAt, showUntil:run.showUntil, deadline:run.deadline,
+  // No send-time clock in here: screens already get the room's `now`, and a value that changes on every update
+  // made every screen rebuild for updates that changed nothing it shows (17 December 2026).
+  return {...view, stepAt:run.stepAt, showUntil:run.showUntil, deadline:run.deadline,
     ...(host && {announcer:rules.announcer, bell:rules.bell, house:clearedHouse(room.mainEventHouse ?? sanitiseHouse(null))})};
 }
 
@@ -246,11 +267,20 @@ export function stopMainEvent(room) {
   room.mainEventTimer = undefined;
 }
 
-/** Whose step it is (for the computer players): the public id, the step's turnId and when the show beat ends. */
+/**
+ * Whose step it is (for the computer players): the public ids still to act, the step's turnId and when the show beat
+ * ends; in a Tournament also who may still make a ringside call for the bout on now.
+ */
 export function mainEventStep(room) {
   if (!liveMainEvent(room) || room.mainEvent.state.phase === 'finished') return undefined;
   const run = room.mainEvent;
-  return {actorId:stepActor(run.state), turnId:run.state.turnId, phase:run.state.phase, showUntil:run.showUntil, deadline:run.deadline};
+  const state = run.state;
+  const view = engine.publicView(state);
+  const bout = engine.currentBout(state);
+  const callerIds = view.callsOpen ? state.players.filter(player => !bout.players.includes(player.id) && !Object.hasOwn(bout.calls, player.id)
+    && player.status !== 'withdrawn').map(player => player.id) : [];
+  return {actorIds:stepActors(state), actorId:stepActors(state)[0] ?? null, turnId:state.turnId, phase:state.phase,
+    showUntil:run.showUntil, deadline:run.deadline, boutId:bout?.id ?? null, callerIds};
 }
 
 export {liveMainEvent};

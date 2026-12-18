@@ -3,11 +3,10 @@
 // moves.js, flat.js, audio.js), turned into one ES module. Nothing here decides anything: main-event-view.js builds a
 // stage for each update from the server's stored events (who hit whom, with which named move, for how much), and the
 // 3D ring (main-event-ring.js) or the flat canvas (createFlat, below) draws that stage at any clock time.
-// Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, the 20
-// Showstoppers only), card faces use the code-drawn portraits from public/slam-deck-art.js (the look test's Canva
-// illustrations are not used), and the flat renderer can take a new stage without being rebuilt.
+// Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, both
+// Showstoppers and Hall of Fame), card faces use the roster's illustrated portraits with a code-drawn fallback, and the flat renderer can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
-import {SHOWSTOPPERS, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
+import {CLEARED, SHOWSTOPPERS, HALL_OF_FAME, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
 
 const TT = {};
 export default TT;
@@ -21,11 +20,11 @@ TT.RULE = {grapple:'Target at 85 HP or less', aerial:'Not two turns running', si
   finisher:'Full momentum · target at 35 HP or less', basic:'Always ready'};
 TT.WORD = WORD;
 TT.WRESTLERS = {};
-for (const w of SHOWSTOPPERS) {
-  TT.WRESTLERS[w.id] = {id:w.id, name:w.name, tag:w.gimmick, set:'showstoppers', stats:w.stats, plate:w.colours[0], accent:w.colours[1] ?? '#ffffff',
+for (const w of CLEARED) {
+  TT.WRESTLERS[w.id] = {id:w.id, name:w.name, tag:w.gimmick, set:w.set, stats:w.stats, plate:w.colours[0], accent:w.colours[1] ?? '#ffffff',
     no:w.no, art:true, moves:w.moves.map(m => ({...m, word:WORD[m.anim], rule:m.tier === 'special' ? (m.cls === 'strike' ? TT.RULE.basic : TT.RULE[m.cls]) : TT.RULE[m.tier]}))};
 }
-TT.SETS = {showstoppers:{label:'Showstoppers', count:SHOWSTOPPERS.length}};
+TT.SETS = {showstoppers:{label:'Showstoppers', count:SHOWSTOPPERS.length}, 'hall-of-fame':{label:'Hall of Fame', count:HALL_OF_FAME.length}};
 TT.damage = (wrestler, move) => damageFor(wrestler, move);
 
 // ---- from the look test: timeline.js ----
@@ -188,6 +187,15 @@ function poseAt(card, T, reduced) {
     for (const k of keys) { if (k.t > T) break; if (k.cut) pose = k; }
     return pose;
   }
+  // Hold the two colliding cards for a few frames, then ease back onto their
+  // original timeline. The sparks, camera, HP and server clock keep moving.
+  if (card.contacts) for (const contact of card.contacts) {
+    const age = T - contact.t;
+    if (age < 0 || age >= contact.hold + .32) continue;
+    if (age < contact.hold) T = contact.t;
+    else T -= contact.hold * (1 - EASE.inout((age - contact.hold) / .32));
+    break;
+  }
   if (T <= keys[0].t) return keys[0];
   let lo = 0, hi = keys.length - 1;
   if (T >= keys[hi].t) return keys[hi];
@@ -202,7 +210,8 @@ function hpAt(S, i, T, reduced = false) {
   let hp = S.cards[i].hp0;
   for (const h of S.hp) {
     if (h.card !== i || h.t > T) continue;
-    const f = reduced ? 1 : Math.min(1, (T - h.t) / .45);
+    // The zero-time key is the previous snapshot (or a reconnect), never a heal.
+    const f = reduced || h.t === 0 ? 1 : Math.min(1, (T - h.t) / .45);
     if (f < 1) return lerp(hp, h.to, EASE.out(f));
     hp = h.to;
   }
@@ -398,8 +407,8 @@ Object.assign(TT, {CARD, EASE, FIELDS, REST, HOMES, cameraHome, hash, createStag
 {
 
 const W = 768, H = 1152, INK = '#14092b';
-const NAME_FONT = '"Lilita One", "Arial Black", system-ui, sans-serif';
-const CALL_FONT = 'Bungee, "Arial Black", Impact, system-ui, sans-serif';
+const NAME_FONT = '"Show Potato", "Arial Black", system-ui, sans-serif';
+const CALL_FONT = '"Show Wheel", "Arial Black", Impact, system-ui, sans-serif';
 const BODY_FONT = 'Outfit, "Segoe UI", system-ui, sans-serif';
 const font = (weight, size, family) => `${weight} ${size}px ${family}`;
 
@@ -409,6 +418,9 @@ const STYLE = {
     banner:['#ff3b30', '#ff4fa3'], bannerEdge:INK, chip:'#fffdf7', chipEdge:INK, label:'SHOWSTOPPERS'},
   contenders: {frame:['#ffffff', '#c3ccda', '#6f7a8e', '#eef2f8'], panel:['#20242f', '#0d0f15'], text:'#f4f6fb', soft:'#a9b1c4',
     banner:['#b5121b', '#5a0a10'], bannerEdge:'#e9eef6', chip:'#262b38', chipEdge:'#4a5266', label:'CONTENDERS'},
+  // The Hall of Fame (17 December 2026): deep navy with an old-gold frame, so a veteran's card reads as the top tier.
+  'hall-of-fame': {frame:['#fff1c1', '#c9a227', '#7a5c12', '#f2d675'], panel:['#1b2440', '#0b1020'], text:'#fdf6e3', soft:'#c9b98a',
+    banner:['#1d3557', '#0b1a30'], bannerEdge:'#f2d675', chip:'#1b2440', chipEdge:'#c9a227', label:'HALL OF FAME'},
 };
 const RARITY = {
   standard: {label:'Standard', hp:0},
@@ -480,8 +492,8 @@ function silhouette(ctx, cx, top, scale, colour) {
   ctx.restore();
 }
 
-/** Draws a wrestler's card face. opts: {art (Image or null), rarity, look, level} */
-function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Classic look', level = 1} = {}) {
+/** Draws a wrestler's card face. opts: {art (Image or null), rarity, maxHp} */
+function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp} = {}) {
   const w = TT.WRESTLERS[id], st = STYLE[w.set], ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   const prism = rarity === 'prism', foil = rarity === 'foil';
@@ -504,7 +516,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.restore();
   }
   rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fillStyle = INK; ctx.fill();
-  rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.fillStyle = grad(ctx, 0, 0, 0, H, st.panel); ctx.fill();
+  rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.fillStyle = grad(ctx, 0, 0, W, H, [INK,shade(w.plate,-.44),INK]); ctx.fill();
   if (prism) { // a faint starburst behind the move list on the top-tier card
     ctx.save(); rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.clip(); ctx.globalAlpha = .13;
     for (let i = 0; i < 28; i++) {
@@ -528,7 +540,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.fillStyle = cone; ctx.fillRect(PX, PY, PW, PH);
     silhouette(ctx, W / 2, PY + 150, 1.02, 'rgba(8,10,18,.72)');
     ctx.font = font(400, 22, CALL_FONT); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.8)';
-    ctx.fillText('ART TO COME', W / 2, PY + 112);
+
   } else {
     ctx.fillStyle = grad(ctx, 0, PY, 0, PY + PH, [shade(w.plate, .25), shade(w.plate, -.45)]); ctx.fillRect(PX, PY, PW, PH);
     ctx.globalAlpha = .22; ctx.fillStyle = w.accent;
@@ -544,7 +556,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.font = font(400, 150, NAME_FONT); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText(initials, W / 2, 342);
     ctx.fillStyle = '#fff'; ctx.fillText(initials, W / 2, 342);
-    ctx.font = font(400, 22, CALL_FONT); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('ART TO COME', W / 2, 545);
+    ctx.font = font(400, 22, CALL_FONT); ctx.fillStyle = 'rgba(255,255,255,.85)';
   }
   if (prism) { // holographic wash over the art
     ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .5;
@@ -560,92 +572,92 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
   ctx.restore();
   rr(ctx, PX, PY, PW, PH, 28); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
 
-  // Set badge, roster number, look and level, hit points.
-  const pill = (x, y, wdt, h, fill, edge) => { rr(ctx, x, y, wdt, h, h / 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = edge; ctx.stroke(); };
+  // The foil facets belong to the card. No additional planes or per-frame canvas painting.
+  const metal = prism ? rainbow(ctx, 0, 0, W, H) : grad(ctx, 0, 0, W, H,
+    foil ? ['#b9e1ff','#fff','#8ab2d3','#fff','#a7a9ff'] : ['#ffe591','#fffcd3','#d88014','#fffbb4','#ea9a28']);
+  function facet(points, fill, edge = INK, width = 5) {
+    ctx.beginPath();
+    for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    if (width) { ctx.lineWidth = width; ctx.strokeStyle = edge; ctx.stroke(); }
+  }
+  ctx.lineJoin = 'round';
+  const veteran = w.set === 'hall-of-fame';
+  const dark = veteran ? st.panel[0] : shade(w.plate, -.76);
+  // Paired embossed rails and the champion's crest, centred clear of the face.
+  for (let side = 0; side < 2; side++) {
+    ctx.save();
+    if (side) { ctx.translate(W,0); ctx.scale(-1,1); }
+    facet([30,170,68,117,54,240,34,277],metal);
+    facet([28,425,97,602,196,664,32,674],metal);
+    facet([41,511,124,652,64,642],w.plate);
+    for (let n = 0; n < 3; n++) {
+      const y = 327 + n * 28;
+      facet([28,y,55,y-23,55,y-5,28,y+18],metal,INK,3);
+    }
+    ctx.restore();
+  }
   ctx.textBaseline = 'middle';
-  ctx.font = font(400, 19, CALL_FONT);
-  const setW = ctx.measureText(st.label).width + 74;
-  pill(66, 66, setW, 46, 'rgba(20,9,43,.82)', grad(ctx, 0, 66, 0, 112, st.frame));
-  if (w.set === 'showstoppers') { star(ctx, 92, 89, 14); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
-  else { ctx.beginPath(); ctx.moveTo(80, 76); ctx.lineTo(104, 76); ctx.lineTo(104, 92); ctx.quadraticCurveTo(104, 104, 92, 108); ctx.quadraticCurveTo(80, 104, 80, 92); ctx.closePath(); ctx.fillStyle = '#e9eef6'; ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(st.label, 114, 90);
-  const total = TT.SETS[w.set].count, num = `${String(w.no).padStart(2, '0')}/${total}`;
-  ctx.font = font(400, 22, CALL_FONT); const numW = ctx.measureText(num).width + 36;
-  pill(W - 66 - numW, 66, numW, 46, 'rgba(20,9,43,.82)', grad(ctx, 0, 66, 0, 112, st.frame));
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(num, W - 66 - numW / 2, 90);
-  // Look and level marker (for the unlock idea).
-  const lookText = rarity === 'standard' ? `${look.toUpperCase()} · LV ${level}` : `${RARITY[rarity].label.toUpperCase()} · LV ${level}`;
-  ctx.font = font(400, 16, CALL_FONT); const lookW = ctx.measureText(lookText).width + 30;
-  pill(W - 66 - lookW, 120, lookW, 34, prism ? rainbow(ctx, W - 66 - lookW, 0, W - 66, 0) : foil ? '#ffd23f' : 'rgba(20,9,43,.7)', INK);
-  ctx.fillStyle = prism || foil ? INK : '#fff'; ctx.fillText(lookText, W - 66 - lookW / 2, 138);
-  // Hit points chip.
-  const hp = 100 + RARITY[rarity].hp;
-  pill(66, PY + PH - 92, 170, 52, '#fff', INK);
-  ctx.font = font(400, 18, CALL_FONT); ctx.fillStyle = '#d61f45'; ctx.textAlign = 'left'; ctx.fillText('HP', 86, PY + PH - 65);
-  ctx.font = font(400, 40, NAME_FONT); ctx.fillStyle = INK; ctx.fillText(String(hp), 128, PY + PH - 63);
+  ctx.textAlign = 'center';
+  facet([45,46,163,46,131,116,49,142],metal);
+  ctx.font = font(400,35,CALL_FONT); ctx.fillStyle = INK;
+  ctx.fillText((veteran ? 'H' : '#') + String(w.no).padStart(2,'0'),94,86,98);
+  // The same number exists in both sets. A premium finish never replaces the Hall distinction.
+  const finish = rarity === 'standard' ? '' : RARITY[rarity].label.toUpperCase();
+  const badge = veteran ? [st.label, finish].filter(Boolean).join(' · ') : finish || 'SHOWSTOPPER';
+  const bw = veteran && finish ? 342 : rarity === 'standard' ? 240 : 138;
+  facet([W-bw-54,47,W-44,47,W-44,103,W-bw-26,103],INK,metal,4);
+  ctx.font = font(400,23,CALL_FONT); ctx.fillStyle = '#fff7ca';
+  ctx.fillText(badge,W-44-bw/2+6,77,bw-12);
+  // Printed maximum is the server's match-specific figure. Live HP stays on the ring plate.
+  if (Number.isFinite(maxHp) && maxHp > 0) {
+    facet([W-208,546,W-48,546,W-48,603,W-230,603],INK,metal,5);
+    ctx.fillStyle = '#fff'; ctx.font = font(400,30,CALL_FONT);
+    ctx.fillText(maxHp+' HP',W-134,577,145);
+  } else {
+    // A tournament can reset starting HP between bouts. Leave those numbers on the live plate.
+    facet([W-170,523,W-57,523,W-74,601,W-119,628,W-161,601],INK,metal,6);
+    facet([W-147,540,W-87,540,W-94,562,W-112,576,W-112,593,W-99,598,
+      W-99,603,W-134,603,W-134,598,W-122,593,W-122,576,W-140,562],metal,INK,2);
+    star(ctx,W-117,553,10,5,.46); ctx.fillStyle=INK; ctx.fill();
+  }
 
-  // Name banner across the foot of the portrait.
-  const BY = 628, BH = 116;
-  ctx.beginPath(); ctx.moveTo(20, BY + 10); ctx.lineTo(W - 20, BY); ctx.lineTo(W - 20, BY + BH - 10); ctx.lineTo(20, BY + BH); ctx.closePath();
-  ctx.fillStyle = grad(ctx, 0, BY, W, BY + BH, st.banner); ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = st.bannerEdge; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(40, BY + 14, W - 80, 10);
-  const nameSize = fit(ctx, w.name, W - 110, 74, 400, NAME_FONT);
-  ctx.textAlign = 'center'; ctx.font = font(400, nameSize, NAME_FONT); ctx.lineJoin = 'round';
-  ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.strokeText(w.name, W / 2, BY + 50); ctx.fillStyle = '#fff'; ctx.fillText(w.name, W / 2, BY + 50);
-  const tagSize = fit(ctx, w.tag, W - 120, 26, 800, BODY_FONT);
-  ctx.font = font(800, tagSize, BODY_FONT); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(w.tag, W / 2, BY + 94);
-
-  // Stats line.
-  const s = w.stats, statText = [['POW', s.power], ['SPD', s.speed], ['AGI', s.agility], ['STA', s.stamina]];
-  statText.forEach(([label, value], i) => {
-    const cx = 132 + i * 168;
-    ctx.font = font(400, 17, CALL_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'right'; ctx.fillText(label, cx, 772);
-    ctx.font = font(400, 32, NAME_FONT); ctx.fillStyle = st.text; ctx.textAlign = 'left'; ctx.fillText(String(value), cx + 8, 773);
+  // Tilted championship sash. Use the same name, stats and move data as the phone.
+  ctx.save();
+  ctx.translate(W/2,673); ctx.rotate(-.045);
+  facet([-372,-59,368,-53,352,56,-355,61],metal);
+  facet([-357,-47,353,-41,342,44,-346,49],grad(ctx,-340,0,330,0,[dark,'#170d32',dark]),INK,2);
+  const title = w.name.toUpperCase();
+  ctx.font = font(400, fit(ctx,title,636,80,400,NAME_FONT), NAME_FONT);
+  ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.strokeText(title,0,5,641);
+  ctx.fillStyle = grad(ctx,0,-32,0,36,['#ffffff','#fffce7','#ffdb82']); ctx.fillText(title,0,2,641);
+  ctx.restore();
+  for (const x of [42, W - 44]) {
+    star(ctx, x, x < 100 ? 649 : 706, 35, 4, .19); ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  const stats = [['POW',w.stats.power],['SPD',w.stats.speed],['AGI',w.stats.agility],['STA',w.stats.stamina]];
+  stats.forEach(([label,value],i) => {
+    const x = 54 + i * 167;
+    facet([x+12,761,x+166,761,x+154,855,x,855],grad(ctx,x,761,x+167,851,[dark,INK]),metal,3);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe08a'; ctx.font = font(400,23,CALL_FONT);
+    ctx.fillText(label,x+85,784);
+    ctx.fillStyle = '#fff'; ctx.font = font(400,52,NAME_FONT); ctx.fillText(value,x+82,823);
   });
-
-  // The four move tiers. Numbers are the damage the move does for this wrestler (stat adjustment included).
-  const hit = m => TT.damage(w, m);
-  const moves = w.moves, basics = moves.filter(m => m.tier === 'basic'), specials = moves.filter(m => m.tier === 'special');
-  const sig = moves.find(m => m.tier === 'signature'), fin = moves.find(m => m.tier === 'finisher');
-  // Basics: one compact line.
-  rr(ctx, 50, 796, W - 100, 44, 14); ctx.fillStyle = st.chip; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = st.chipEdge; ctx.stroke();
-  ctx.font = font(400, 15, CALL_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'left'; ctx.fillText('BASICS', 68, 819);
-  const basicText = basics.map(b => b.name).join('  ·  ');
-  const bs = fit(ctx, basicText, W - 300, 24, 800, BODY_FONT);
-  ctx.font = font(800, bs, BODY_FONT); ctx.fillStyle = st.text; ctx.fillText(basicText, 150, 819);
-  ctx.font = font(400, 26, NAME_FONT); ctx.textAlign = 'right'; ctx.fillText(basics.map(b => hit(b)).join(' · '), W - 66, 820);
-  // Specials: one row each, with class icon, name, rule and power.
-  specials.forEach((m, i) => {
-    const y = 848 + i * 54;
-    rr(ctx, 50, y, W - 100, 48, 14); ctx.fillStyle = st.chip; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = st.chipEdge; ctx.stroke();
-    classIcon(ctx, m.cls, 78, y + 24, 17);
-    const ns = fit(ctx, m.name, 330, 27, 800, BODY_FONT);
-    ctx.font = font(800, ns, BODY_FONT); ctx.textAlign = 'left'; ctx.fillStyle = st.text; ctx.fillText(m.name, 106, y + 25);
-    ctx.font = font(600, 16, BODY_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'right'; ctx.fillText(m.rule, W - 120, y + 25);
-    ctx.font = font(400, 32, NAME_FONT); ctx.fillStyle = st.text; ctx.fillText(String(hit(m)), W - 66, y + 26);
-  });
-  // Signature: gold bar.
-  const SY = 962;
-  rr(ctx, 50, SY, W - 100, 54, 16); ctx.fillStyle = grad(ctx, 0, SY, W, SY + 54, ['#fff1a8', '#ffd23f', '#e7a514']); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  star(ctx, 80, SY + 27, 15); ctx.fillStyle = INK; ctx.fill();
-  ctx.font = font(400, 14, CALL_FONT); ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText('SIGNATURE', 104, SY + 18);
-  const ss = fit(ctx, sig.name, 400, 31, 400, NAME_FONT);
-  ctx.font = font(400, ss, NAME_FONT); ctx.fillText(sig.name, 104, SY + 38);
-  ctx.font = font(600, 15, BODY_FONT); ctx.textAlign = 'right'; ctx.fillText(sig.rule, W - 122, SY + 28);
-  ctx.font = font(400, 34, NAME_FONT); ctx.fillText(String(hit(sig)), W - 66, SY + 29);
-  // Finisher: the biggest bar, red-hot on ink.
-  const FY = 1024;
-  rr(ctx, 46, FY, W - 92, 72, 18); ctx.fillStyle = grad(ctx, 0, FY, W, FY + 72, ['#2a0610', '#a3001b', '#ff4d1a']); ctx.fill();
-  ctx.lineWidth = 5; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
-  ctx.save(); ctx.translate(82, FY + 36); // a flame mark
-  ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(22, -2, 12, 18); ctx.quadraticCurveTo(0, 26, -12, 18); ctx.quadraticCurveTo(-20, 2, -4, -8);
-  ctx.quadraticCurveTo(-2, 2, 4, 4); ctx.quadraticCurveTo(8, -10, 0, -24); ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.restore();
-  ctx.font = font(400, 15, CALL_FONT); ctx.fillStyle = '#ffd23f'; ctx.textAlign = 'left'; ctx.fillText('FINISHER', 110, FY + 20);
-  const fs = fit(ctx, fin.name, 410, 38, 400, NAME_FONT);
-  ctx.font = font(400, fs, NAME_FONT); ctx.fillStyle = '#fff'; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(fin.name, 110, FY + 48); ctx.fillText(fin.name, 110, FY + 48);
-  ctx.font = font(600, 14, BODY_FONT); ctx.textAlign = 'right'; ctx.fillStyle = '#ffe9b0'; ctx.fillText('Full momentum', W - 130, FY + 26); ctx.fillText('target ≤ 35 HP', W - 130, FY + 46);
-  ctx.font = font(400, 40, NAME_FONT); ctx.fillStyle = '#fff'; ctx.fillText(String(hit(fin)), W - 66, FY + 38);
+  // The controls describe the move requirements. Reserve the in-ring print for the two
+  // headliners, their class, and the actual damage of an unblocked hit.
+  for (const [i,tier] of ['signature','finisher'].entries()) {
+    const m = w.moves.find(move => move.tier === tier), y = 872 + i * 117;
+    const panel = i ? ['#670e36','#af1233','#4c1036'] : [dark,'#281943',INK];
+    facet([65,y,721,y,704,y+103,47,y+103],grad(ctx,50,0,718,0,panel),metal,5);
+    classIcon(ctx, m.cls, 108, y+52, 35);
+    ctx.textAlign = 'left'; ctx.font = font(400,21,CALL_FONT); ctx.fillStyle = '#ffe281';
+    ctx.fillText(tier.toUpperCase(),163,y+27);
+    ctx.font = font(400,fit(ctx,m.name,422,45,400,NAME_FONT),NAME_FONT);
+    ctx.fillStyle = '#fff'; ctx.fillText(m.name,162,y+67,425);
+    facet([615,y+6,714,y+6,699,y+97,599,y+97],metal,INK,3);
+    ctx.font = font(400,52,NAME_FONT); ctx.fillStyle = INK; ctx.textAlign = 'center';
+    ctx.fillText(TT.damage(w,m),656,y+54);
+  }
   return canvas;
 }
 
@@ -660,9 +672,9 @@ function drawFoilMask(canvas, rarity = 'standard') {
   ctx.fillStyle = '#000'; rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fill();
   ctx.fillStyle = prism ? '#6a6a6a' : foil ? '#3a3a3a' : '#1c1c1c'; rr(ctx, 50, 50, W - 100, 612, 28); ctx.fill(); // art
   ctx.fillStyle = prism ? '#7a7a7a' : '#8a8a8a'; ctx.fillRect(20, 628, W - 40, 116); // banner
-  ctx.fillStyle = prism ? '#ffffff' : '#bbbbbb'; rr(ctx, 50, 962, W - 100, 54, 16); ctx.fill(); // signature
-  ctx.fillStyle = prism ? '#ffffff' : '#c8c8c8'; rr(ctx, 46, 1024, W - 92, 72, 18); ctx.fill(); // finisher
-  if (prism) { ctx.fillStyle = '#505050'; ctx.fillRect(35, 760, W - 70, 196); }
+  ctx.fillStyle = prism ? '#ffffff' : '#bbbbbb'; rr(ctx, 50, 872, W - 100, 103, 16); ctx.fill(); // signature
+  ctx.fillStyle = prism ? '#ffffff' : '#c8c8c8'; rr(ctx, 46, 989, W - 92, 103, 18); ctx.fill(); // finisher
+  if (prism) { ctx.fillStyle = '#505050'; ctx.fillRect(35, 760, W - 70, 95); }
   return canvas;
 }
 
@@ -777,7 +789,7 @@ function takeHit(B, b, t, d, o, k = 1) {
   if (o.ko || o.down) {
     B.key(b, t + .3, {x:p.x + .5 * d * B.sc * k, lean:-.42 * d, hit:.5, cy:H / 2 + .08}, 'out');
     B.fall(b, t + .32, .5, {x:p.x + .6 * d * B.sc * k, lean:0});
-    if (o.ko) { B.key(b, t + 1.6, {ko:1, hit:0}, 'lin'); return t + 1.2; }
+    if (o.ko) { B.key(b, t + 1.6, {ko:1, hit:0}, 'lin', true); return t + 1.2; }
     return B.rise(b, t + 1.35);
   }
   B.key(b, t + .36, {x:p.x + .6 * d * B.sc * k, lean:-.4 * d * k, ry:p.ry + .45 * d * k, hit:.2}, 'out');
@@ -787,7 +799,7 @@ function takeHit(B, b, t, d, o, k = 1) {
 }
 // A target already lying down either stays (o.ko) or gets up and goes home.
 const afterDown = (B, b, t, o) => {
-  if (o.ko) { B.key(b, Math.max(t, B.last(b)) + .2, {ko:1, hit:0}, 'lin'); return t; }
+  if (o.ko) { B.key(b, Math.max(t, B.last(b)) + .2, {ko:1, hit:0}, 'lin', true); return t; }
   return B.rise(b, t);
 };
 
@@ -827,10 +839,13 @@ ANIM.chop = (B, a, b, t0, o) => {
   B.key(a, tb, {ry:A.ry + .38 * d, lean:-.32 * d, x:stand + .12 * d, s:1.02}, 'in', true); // snap round
   B.key(a, tb + .3, {ry:A.ry, lean:0, x:stand, s:1}, 'out');
   impact(B, b, tb, P.x - d * .3 * sc, H * .72, P.z + .35, o, .16);
-  hold(B, b, tb);
-  [[.05, .34], [.14, -.2], [.24, .13], [.36, -.06], [.5, 0]].forEach(([dt, w], n) => // the target shudders
-    B.key(b, tb + dt, {ry:P.ry + w * d, lean:-.18 * d * (1 - n / 4), hit:n < 2 ? 1 : .2, x:P.x + .14 * d}, 'out', n === 0));
-  B.key(b, tb + .9, {...P, hit:0}, 'inout', true);
+  if (o.ko) takeHit(B, b, tb, d, o);
+  else {
+    hold(B, b, tb);
+    [[.05, .34], [.14, -.2], [.24, .13], [.36, -.06], [.5, 0]].forEach(([dt, w], n) => // the target shudders
+      B.key(b, tb + dt, {ry:P.ry + w * d, lean:-.18 * d * (1 - n / 4), hit:n < 2 ? 1 : .2, x:P.x + .14 * d}, 'out', n === 0));
+    B.key(b, tb + .9, {...P, hit:0}, 'inout', true);
+  }
   const tEnd = B.walk(a, tb + .5, tb + 1.1, A).t;
   camBeat(B, t0, tb - .05, tEnd + .1, {dx:(stand + P.x) * .3, dy:-.5, dz:-2.1}, {dx:(stand + P.x) * .48, dy:.25});
   return {impact:tb, end:Math.max(tEnd, tb + .9)};
@@ -1097,7 +1112,7 @@ function topRope(style) {
     B.cam(t, null, null);
     B.cam(tb + .05, {dx:st.spot.x * .4, dy:fin ? .1 : -.15, dz:fin ? -.2 : -.7}, {dx:st.spot.x * .45, dy:-.2}, 'out');
     if (o.ko) { // stay down for the pin
-      B.key(b, tb + 1.2, {ko:1}, 'lin');
+      B.key(b, tb + 1.2, {ko:1, hit:0}, 'lin', true);
       const tA = B.rise(a, tb + 1.0, {to:{...A, x:st.lying ? st.lying.x - d * 1.3 * sc : A.x}});
       B.cam(tb + .9, null, null); B.cam(tA, {dx:0, dy:0, dz:0}, {dx:0, dy:0});
       return {impact:tb, end:tA};
@@ -1143,7 +1158,7 @@ ANIM['fin-lift'] = (B, a, b, t0, o) => {
   B.cam(t0 + 2.6, {dx:ax * .3 + 1.6, dy:-.45, dz:-1.3}, {dx:ax * .4, dy:1.05}, 'inout');
   B.cam(tb + .08, {dx:landX * .3, dy:.1, dz:.4}, {dx:landX * .35, dy:-.3}, 'out');
   let end;
-  if (o.ko) { B.key(b, tb + 1.2, {ko:1}, 'lin'); end = B.walk(a, tb + 1.2, tb + 1.7, {...A, x:landX - d * 2.0 * sc}).t; }
+  if (o.ko) { B.key(b, tb + 1.2, {ko:1, hit:0}, 'lin', true); end = B.walk(a, tb + 1.2, tb + 1.7, {...A, x:landX - d * 2.0 * sc}).t; }
   else end = Math.max(B.walk(a, tb + 1.2, tb + 1.8, A).t, B.rise(b, tb + 1.3));
   B.cam(tb + 1.0, null, null); B.cam(end, {dx:0, dy:0, dz:0}, {dx:0, dy:0});
   void o;
@@ -1170,6 +1185,7 @@ function tag(B, out, inn, t0) {
   arc(B, inn, slap + .35, slap + 1.0, {x:I.x, z:I.z, cy:H / 2}, {x:side * 2.4, z:I.z + .45, cy:H / 2}, 1.55, {ry:[-side * .35, -side * .3]}, 5, 5);
   arc(B, out, slap + .55, slap + 1.2, {x:reach.x, z:reach.z, cy:H / 2}, {x:I.x, z:I.z, cy:H / 2}, 1.5, {ry:[reach.ry, I.ry]}, 5, 5);
   B.dust(slap + 1.0, side * 2.4, I.z + .45, .7 * B.sc);
+  B.sweep(slap + .75, inn, 1);
   const tIn = B.walk(inn, slap + 1.15, slap + 1.85, legalHome).t;
   B.setHome(inn, legalHome); B.setHome(out, apronHome);
   B.legal(slap + .6, inn, true); B.legal(slap + .6, out, false);
@@ -1209,24 +1225,55 @@ function celebrate(B, a, t0, spot = {x:0, z:.95}) {
   B.key(a, t0 + 2.6, {cy:H / 2 + .35}, 'inout');
   B.key(a, t0 + 3.6, {cy:H / 2 + .2}, 'inout');
   B.confetti(t0 + 1.45, spot.x, spot.z);
+  B.sweep(t0 + 1.55, a, 1.15);
   B.spot(t0 + .5, t0 + 30, a);
   B.cam(t0 + .3, null, null);
   B.cam(t0 + 1.4, {dx:spot.x * .3, dy:-.35, dz:-.5}, {dx:spot.x * .3, dy:.05}, 'inout');
   return t0 + 4.4;
 }
 
+// The attacker commits to the move. The defender dips, turns edge-on and
+// springs back through the attack. Only the attacking card can take the fall.
+function counter(B, a, b, t0, o, cls) {
+  const {H, sc} = B, A = B.home(a), P = B.home(b), d = B.dirTo(a, b);
+  const x = Math.max(-1.6, Math.min(1.6, (A.x + P.x) / 2));
+  const z = Math.max(.2, A.z, P.z), t = t0 + .94;
+  hold(B, a, t0); hold(B, b, t0);
+  B.key(a, t0 + .24, {lean:.19 * d, s:.9}, 'inout');
+  B.key(a, t - .2, {x:x - d * sc, z, lean:-.22 * d, s:1, cy:H * (cls === 'aerial' ? .91 : .55)}, 'out');
+  B.key(a, t, {x:x - d * .49 * sc, lean:-.15 * d, cy:H * .52, spinZ:cls === 'aerial' ? d * .6 : 0}, 'in', true);
+  B.key(b, t - .26, {x:x + d * .87 * sc, z:z + .15, ry:-1.05 * d, s:.78, lean:-.21 * d}, 'inout', true);
+  B.key(b, t, {x:x + d * .54 * sc, ry:.15 * d, s:1.09, lean:.32 * d}, 'in', true);
+  impact(B, a, t, x, H * .64, z + .35, o, .16);
+  B.key(b, t + .24, {lean:.12 * d, s:1}, 'out');
+  B.walk(b, t + .58, t + 1.22, P);
+  const landing = x - 1.38 * d * sc;
+  B.key(a, t + .1, {hit:1, x:x - d * .86 * sc, lean:.28 * d, spinZ:0, cy:H * .68}, 'out', true);
+  B.key(a, t + .38, {hit:.2, x:landing, cy:H / 2, lean:0, ry:0, s:.9}, 'in');
+  B.dust(t + .38, landing, z, .72 * sc);
+  if (o.ko) {
+    B.fall(a, t + .38, .45, {s:1, hit:0});
+    B.key(a, t + 1.28, {ko:1}, 'out', true);
+  } else {
+    B.key(a, t + .64, {s:1, lean:-.09 * d, hit:0}, 'back');
+    B.walk(a, t + .74, t + 1.28, A);
+  }
+  const end = t + 1.42;
+  camBeat(B, t0, t, end, {dx:x * .4, dy:-.25, dz:-1.45}, {dx:x * .6, dy:0});
+  return {impact:t, end};
+}
+
 // ---------- A whole turn: caption, tier treatment, damage and momentum ----------
 const TIER = {basic:'Basic', special:'Special', signature:'Signature', finisher:'Finisher'};
-/** Plays wrestler a's named move on b. opts: {move (name or anim), turn, ko, braced, dmg, gallery, note}. */
+/** Plays the server's move on b, or the counter on a. Damage and KO refer to whoever took the hit. */
 function perform(B, a, b, t0, opts) {
   const S = B.S, ca = S.cards[a], cb = S.cards[b];
   const w = TT.WRESTLERS[ca.id], target = TT.WRESTLERS[cb.id];
   const m = opts.moveObj || w.moves.find(x => x.name === opts.move) || w.moves.find(x => x.anim === opts.move);
   if (!m) throw new Error(`${w.name} has no move ${opts.move}`);
   const cls = TT.CLASSES[m.cls];
-  let dmg = opts.dmg ?? TT.damage(w, m);
-  if (opts.braced) dmg = Math.round(dmg * .75);
-  if (opts.noDamage) dmg = 0;
+  // Live damage already includes the defender's action. Never reduce it twice.
+  const dmg = opts.noDamage ? 0 : opts.dmg ?? TT.damage(w, m);
   const o = {anim:m.anim, word:m.word, colour:cls.colour, dmg, ko:!!opts.ko, size:m.tier === 'finisher' ? 1.45 : m.tier === 'signature' ? 1.2 : 1,
     heavy:m.tier === 'finisher'};
   if (opts.turn != null) B.turn(t0 - .5, a, opts.turn);
@@ -1235,22 +1282,31 @@ function perform(B, a, b, t0, opts) {
   const kicker = opts.kicker || [opts.turn != null ? `Turn ${opts.turn}` : '', w.name, TIER[m.tier], cls.label].filter(Boolean).join(' · ');
   if (m.tier === 'finisher') B.big(t0 - .1, 1.25, 'FINISHER!', 'fin');
   if (m.tier === 'signature') B.big(t0 - .1, 1.1, 'SIGNATURE!', 'sig');
-  if (opts.braced) B.flash(t0 + .1, cb.base.x, B.H * 1.05, cb.base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
-  const r = ANIM[m.anim](B, a, b, t0, o);
+  if (opts.braced) {
+    B.flash(t0 + .1, cb.base.x, B.H * 1.05, cb.base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
+    B.sweep(t0, b, .65);
+  }
+  const r = opts.reversed
+    ? counter(B, a, b, t0, {...o, anim:'counter', word:'COUNTER!', colour:'#26c6bc', dmg:opts.reversalDamage}, m.cls)
+    : ANIM[m.anim](B, a, b, t0, o);
   const tHit = r.impact;
+  const contact = {t:tHit + .035, hold:o.heavy ? .11 : m.tier === 'signature' || opts.reversed ? .085 : .055};
+  for (const card of [ca, cb]) (card.contacts ??= []).push(contact);
+  if (!o.heavy) B.sweep(tHit - .58, opts.reversed ? b : a, .8);
   const badge = m.tier === 'finisher' ? 'Finisher' : m.tier === 'signature' ? 'Signature' : '';
   B.caption(t0 - .35, tHit, kind, m.name, opts.lead || `${w.name} → ${target.name}`, {kicker, colour:cls.colour, badge});
-  const result = opts.result || (opts.ko ? `${target.name} is down!` : `Hits! ${target.name} −${dmg} HP${opts.braced ? ' (braced: −25%)' : ''}`);
+  const result = opts.result || (opts.reversed ? `Reversed! ${w.name} −${opts.reversalDamage} HP`
+    : opts.ko ? `${target.name} is down!` : `Hits! ${target.name} −${dmg} HP${opts.braced ? ' (braced)' : ''}`);
   B.caption(tHit, Math.min(r.end + .2, tHit + 2.6), kind, m.name, result, {kicker, colour:cls.colour, badge});
   // Signature and Finisher get the stage treatment: spotlight on the attacker; a Finisher also takes the lights down.
   if (m.tier === 'signature') { B.spot(t0, tHit + .7, a); B.dim(t0 + .1, tHit + .6, .35); }
   if (m.tier === 'finisher') { B.spot(t0 + .2, tHit + .3, a); B.dim(t0 + .2, tHit + .9, .78); B.sweep(tHit - .4, a, 1.2); }
-  // Momentum (proposal): +1 for landing a basic or special, +1 for being hit; a Signature spends 3, a Finisher all 5.
-  if (!opts.gallery) {
+  // Only landed hits award momentum. A knocked-out defender never earns another pip.
+  if (!opts.gallery && !opts.reversed) {
     if (m.tier === 'signature') B.mom(a, t0 + .1, ca.momNow - 3);
     else if (m.tier === 'finisher') B.mom(a, t0 + .1, 0);
     else B.mom(a, tHit + .1, ca.momNow + 1);
-    B.mom(b, tHit + .15, cb.momNow + 1);
+    if (!opts.ko) B.mom(b, tHit + .15, cb.momNow + 1);
   }
   return r.end;
 }
@@ -1300,12 +1356,15 @@ function create(canvas, S, {textures, reduced}) {
   };
 
   // Dimmed copies of a face for knocked-out cards, made when first needed.
-  const dimmed = {};
+  const dimmed = new WeakMap();
   const dimFace = key => {
-    if (dimmed[key]) return dimmed[key];
-    const face = textures[key], c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
+    const face = textures[key];
+    if (!face) return null;
+    if (dimmed.has(face)) return dimmed.get(face);
+    const c = document.createElement('canvas'); c.width = face.width; c.height = face.height;
     const g = c.getContext('2d'); g.filter = 'grayscale(.7) brightness(.6)'; g.drawImage(face, 0, 0);
-    return (dimmed[key] = c);
+    dimmed.set(face, c);
+    return c;
   };
 
   // The crowd behind the ring, drawn once.
@@ -1390,7 +1449,7 @@ function create(canvas, S, {textures, reduced}) {
     const apron = (x1, z1, x2, z2, fill) => poly([P(x1, 0, z1), P(x2, 0, z2), P(x2, -.82, z2), P(x1, -.82, z1)], fill, '#1a1033', 2);
     apron(-R, -R, -R, R, '#a3122e'); apron(R, -R, R, R, '#a3122e'); apron(-R, R, R, R, '#d7263d');
     const a = P(0, -.4, R);
-    ctx.font = `400 ${Math.round(430 / a.z)}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `400 ${Math.round(430 / a.z)}px "Show Wheel", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 5; ctx.strokeStyle = '#1a1033'; ctx.strokeText('TURNBUCKLE TUSSLE', a.x, a.y); ctx.fillStyle = '#fff'; ctx.fillText('TURNBUCKLE TUSSLE', a.x, a.y);
     // Mat with its blue band and faint star.
     poly([P(-R, 0, -R), P(R, 0, -R), P(R, 0, R), P(-R, 0, R)], '#2f6bff', '#1a1033', 3);
@@ -1421,13 +1480,14 @@ function create(canvas, S, {textures, reduced}) {
     };
   }
 
-  function drawCard(card, p) {
+  function drawCard(card, p, sweep) {
     const m = cardMatrix(card, p), w = card.w / 2, h = card.h / 2, d = C.d / 2;
     const centre = m([0, 0, 0]), normal = sub(m([0, 0, 1]), centre);
     const front = dot(normal, sub(cam.pos, centre)) > 0;
     const [tl, tr, bl] = front ? [m([-w, h, d]), m([w, h, d]), m([-w, -h, d])] : [m([w, h, -d]), m([-w, h, -d]), m([w, -h, -d])];
     const A = project(tl), B = project(tr), D = project(bl);
     const image = front ? (p.ko > .5 ? dimFace(card.tex) : textures[card.tex]) : textures[card.back];
+    if (!image) return; // a face still being drawn: skip this card for a frame rather than stop the ring
     const W = image.width, H = image.height, radius = card.id ? W * 62 / 768 : 0;
     // Gold edge: a slightly offset copy underneath gives the card some thickness.
     ctx.save();
@@ -1437,6 +1497,25 @@ function create(canvas, S, {textures, reduced}) {
     ctx.setTransform((B.x - A.x) / W, (B.y - A.y) / W, (D.x - A.x) / H, (D.y - A.y) / H, A.x, A.y);
     ctx.globalAlpha = 1; ctx.drawImage(image, 0, 0);
     if (p.hit > .02 && front) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.hit * .55); ctx.drawImage(image, 0, 0); }
+    // The same one-pass glint as the 3D card. Keep the portrait and stats
+    // readable under the reflection, with no extra textures on low-end TVs.
+    if (sweep >= 0 && front && !p.ko) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(0, 0, W, H, radius);
+      else ctx.rect(0, 0, W, H);
+      ctx.clip();
+      const x = W * (sweep * 2 - .5);
+      const band = ctx.createLinearGradient(x - W * .25, H / 2, x + W * .25, H * .62);
+      band.addColorStop(0, 'transparent');
+      band.addColorStop(.42, card.rarity === 'prism' ? '#77eaff' : '#ffda77');
+      band.addColorStop(.5, '#fff');
+      band.addColorStop(.61, card.rarity === 'prism' ? '#ff6ed2' : '#ffe9bf');
+      band.addColorStop(1, 'transparent');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = card.rarity === 'standard' ? .2 : .34;
+      ctx.fillStyle = band;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.restore();
   }
 
@@ -1475,8 +1554,8 @@ function create(canvas, S, {textures, reduced}) {
       starPath(ctx, c.x, c.y, r, 14, .62, rot); ctx.fillStyle = f.colour; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1033'; ctx.stroke();
       starPath(ctx, c.x, c.y, r * .75, 12, .7, rot); ctx.fillStyle = '#fff6c4'; ctx.fill();
       ctx.translate(c.x, c.y); ctx.rotate(-.12 + rot);
-      ctx.font = `400 ${Math.round(r * (f.word.length > 6 ? .32 : .46))}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4);
+      ctx.font = `400 ${Math.round(r * (f.word.length > 6 ? .32 : .46))}px "Show Wheel", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4, r * 1.72); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4, r * 1.72);
       ctx.restore();
     });
     const spot = TT.spotAt(S, T);
@@ -1510,10 +1589,10 @@ function create(canvas, S, {textures, reduced}) {
     // Lights down: darken the arena behind the cards (the cards themselves stay bright).
     const dim = TT.dimAt(S, T, reduced);
     if (dim > 0) { ctx.fillStyle = `rgba(5,2,15,${(dim * .62).toFixed(3)})`; ctx.fillRect(0, 0, 1280, 720); }
-    const poses = S.cards.map(card => ({card, p:TT.poseAt(card, T, reduced)})).filter(q => q.p.show > .01);
+    const poses = S.cards.map((card, i) => ({card, i, p:TT.poseAt(card, T, reduced)})).filter(q => q.p.show > .01);
     for (const {card, p} of poses) if (card.shadow) drawShadow(card, p);
     poses.sort((a, b) => project([b.p.x, b.p.cy, b.p.z]).z - project([a.p.x, a.p.cy, a.p.z]).z);
-    for (const {card, p} of poses) drawCard(card, p);
+    for (const {card, p, i} of poses) drawCard(card, p, reduced ? -1 : TT.sweepAt(S, i, T));
     drawPost(-RING, RING, '#f4f1ff'); drawPost(RING, RING, '#f4f1ff');
     drawEffects(T);
   }

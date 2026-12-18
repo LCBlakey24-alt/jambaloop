@@ -198,7 +198,11 @@ function wantFor(room, key, player, now) {
   // The bot waits for the TV's show beat like a person watching, then takes the usual turn pause, never past the clock.
   if (liveMainEvent(room) && room.phase === 'main-event') {
     const step = mainEventStep(room);
-    if (step?.actorId === player.id && ['pick', 'pack', 'turn', 'reaction'].includes(step.phase)) {
+    // A Tournament spectator makes its ringside call for the bout, a beat after the roll-off shows.
+    if (step?.callerIds?.includes(player.id)) {
+      return { kind: 'turn', ref: `main-event:${room.game}:call:${step.boutId}`, due: () => Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale()) };
+    }
+    if (step?.actorIds?.includes(player.id) && ['pick', 'pack', 'turn', 'reaction', 'round'].includes(step.phase)) {
       return { kind: 'turn', ref: `main-event:${room.game}:${step.turnId}`, due: () => {
         const at = Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale());
         return Number.isFinite(step.deadline) ? Math.max(now, Math.min(at, step.deadline - 300 * scale())) : at;
@@ -395,9 +399,12 @@ function actTurn(room, key, player, level, random, hooks) {
   }
   if (room.mode === 'slamdeck' && liveMainEvent(room)) {
     const view = publicMainEvent(room, key);
-    const move = view?.me && mainEventMove(level, view, room.mainEvent.state, random);
+    // The bot reads the match without anyone's locked-in round choices or ringside calls (they are private).
+    const state = room.mainEvent.state;
+    const move = view?.me && mainEventMove(level, view, { ...state, choices: {} }, random);
     if (!move) return;
-    return submitMainEvent(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, actionId: 'computer-' + view.turnId, ...move }, hooks.publish);
+    const actionId = move.type === 'call' ? 'computer-call-' + view.boutId : 'computer-' + view.turnId;
+    return submitMainEvent(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, actionId, ...move }, hooks.publish);
   }
   if (room.mode === 'slamdeck') {
     const view = publicSlam(room, key);

@@ -367,7 +367,13 @@ export function showdownPanels(state, showScores) {
 
 // Turnbuckle Tussle · Main Event's setup line (stage 2, 17 December 2026): the lobby and Game Night summary.
 function mainEventSummary(rules = {}) {
-  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
   const pick = rules.selection === 'pack' ? 'pack wheel' : 'pick your wrestler';
-  return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${rules.pace === 'relaxed' ? ' · relaxed timers' : ''} · turn-based, last one standing`;
+  const pace = rules.pace === 'relaxed' ? ' · relaxed timers' : '';
+  // Match types (17 December 2026): new and not yet group-playtested, so the line says so.
+  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–8 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–8 players',
+    tournament:'Tournament (new, not yet group-playtested) · 4–8 players'};
+  const how = {'battle-royal':'everyone at once, over the top rope', gauntlet:'a new entrant every two rounds', tournament:'a bracket of short bouts'};
+  if (types[rules.matchType]) return `Main Event · ${types[rules.matchType]} · ${pick}${pace} · ${how[rules.matchType]}`;
+  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
+  return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${pace} · turn-based, last one standing`;
 }

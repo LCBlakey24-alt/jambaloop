@@ -338,3 +338,11 @@ The four 627 px cells of the square sheet were exported with Lanczos resampling 
 (quality 81) and 192 px (quality 78) in `public/covers/`. The scene builders for edge, offer and slamdeck
 now write their original square comparison renders to `build/set-previews/` so rebuilding a TV or phone set
 cannot overwrite a poster.
+
+### Turnbuckle Tussle trading cards, 18 December 2026
+
+The 20 Showstoppers in `public/ink/turnbuckle/` are original comic portraits generated for Jambaloop from the house roster descriptions. They use no photographs, outside promotion marks or third-party card artwork. The 224 px prints are for small cards and nameplates. The 512 px prints are loaded for active wrestlers on the TV. `scripts/pack-wrestler-art.mjs` packs five four-panel master sheets in Classic roster order. The local masters are unnecessary for gameplay.
+
+The original medallions in `public/slam-deck-art.js` remain as fallbacks. Main Event draws the card frames, roster numbers, names, stats, starting HP and moves from the playable roster and the current match. Relic Riot reuses its existing Moonmoss illustrations with new frames and action emblems drawn in code.
+
+The six additional Hall of Fame portraits use the original veteran designs and the same inked style as the Showstoppers. The 3 × 2 original sheet runs from Lighthouse Lionel, Clockwork Clara and Volcano Vera to Stormchaser Sid, Barnacle Bea and The Headmistress. Each panel was inset four pixels and exported to 512 px and 224 px WebP at quality 84. The match renderer draws the metallic frames and the H01–H06 serials. The live plates show changing health in Gauntlet and Tournament. [See the six rendered cards](previews/ringside-2026-12-18/hall-of-fame-collection.webp).

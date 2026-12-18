@@ -34,7 +34,7 @@ import {startOffer, submitOffer, advanceOffer, passOffer, publicOffer, offerRank
 import {readOfferRules} from './offer-game.js';
 import {armSlam, publicSlam, shiftSlam, skipSlamReveal, slamBells, slamMatches, slamRanks, startSlam, stopSlam, submitSlam, tickSlam, withdrawSlam} from './slam-room.js';
 import {advanceMainEvent, armMainEvent, mainEventRanks, mainEventStartIssue, publicMainEvent, readMainEventRules, setMainEventHouse, shiftMainEvent, slamFormats, startMainEvent, stopMainEvent, submitMainEvent, tickMainEvent} from './main-event-room.js';
-import {moreLessDifficulties} from './public/more-less-settings.js';
+import {defaultMoreLessDifficulty, moreLessDifficulties} from './public/more-less-settings.js';
 import {addComputer, humanCount, humanEntries, makeRoomForPerson, planComputers, publicComputers, raceComputers, removeComputer, reviveComputers, seatComputers, stopComputers} from './computer-room.js';
 import {isComputer, isComputerKey} from './computer-players.js';
 import express from 'express';
@@ -194,7 +194,7 @@ function readSettings(body = {}) {
   if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![0, 60, 90, 120, 180].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
-  const moreLessDifficulty = body?.moreLessDifficulty === undefined ? 'easy' : body.moreLessDifficulty;
+  const moreLessDifficulty = body?.moreLessDifficulty === undefined ? defaultMoreLessDifficulty : body.moreLessDifficulty;
   if (mode === 'moreless' && !moreLessDifficulties.some(([id]) => id === moreLessDifficulty)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
@@ -820,7 +820,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     } : undefined,
     ceremony: isHost && phase === 'finished' ? room.ceremony : undefined,
     awards: !waiting && phase === 'finished' ? room.awards : undefined,
-    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? 'easy'):undefined, rareScoring:room.rareScoring, edgeStyle:room.mode==='edge'?(room.edgeStyle ?? 'counters'):undefined, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
+    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? defaultMoreLessDifficulty):undefined, rareScoring:room.rareScoring, edgeStyle:room.mode==='edge'?(room.edgeStyle ?? 'counters'):undefined, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
     raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, tvAway: key === room.captain && tvAway(room) || undefined, captainId: captain?.id, captainName: captain?.name,

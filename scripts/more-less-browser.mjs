@@ -13,7 +13,7 @@ const api=async(path,key,data)=>{
 };
 await mkdir('browser-screenshots',{recursive:true});
 try {
- for (const [style,tier,levels] of [['points','easy',[1,2]],['elimination','easy',[1,2]],['points','medium',[3,4]],['points','hard',[5,6]]]) {
+ for (const [style,tier,levels] of [['points','regular',[3,4]],['points','easy',[1,2]],['elimination','easy',[1,2]],['points','medium',[3,4]],['points','hard',[5,6]]]) {
   const {code,host}=await api('',null,{mode:'moreless',moreLessStyle:style,category:'mixed',format:'choice',count:3,seconds:0});
   const path='/'+code;
   async function screen(key,isHost) {
@@ -32,14 +32,14 @@ try {
    const {key}=await api(path+'/join',null,{name});
    seats.push({key,page:await screen(key,false)});
   }
-  assert.equal((await api(path,host)).moreLessDifficulty,'easy','Every fresh quick-start room defaults to Easy');
+  assert.equal((await api(path,host)).moreLessDifficulty,'regular','Every fresh quick-start room defaults to Regular');
   // Exercise the captain's actual phone settings, including reopening them.
   const captain=seats[0].page;
   await captain.locator('[data-action="configure"]').click();
   const select=captain.locator('select[name="moreLessDifficulty"]');
   await select.waitFor({state:'visible'});
-  assert.equal(await select.inputValue(),'easy');
-  assert.deepEqual(await select.locator('option').allTextContents(),['Easy · levels 1–2','Medium · levels 3–4','Hard · levels 5–6']);
+  assert.equal(await select.inputValue(),'regular');
+  assert.deepEqual(await select.locator('option').allTextContents(),['Regular · close calls 3–4','Easy · levels 1–2','Medium · mixed 3–4','Hard · levels 5–6']);
   await select.selectOption(tier);
   await captain.getByRole('button',{name:'Save settings',exact:true}).click();
   await captain.locator('#configure-form').waitFor({state:'hidden'});
@@ -56,6 +56,7 @@ try {
    s=await api(path,host);
    assert.equal(s.moreLessDifficulty,tier);
    assert.ok(levels.includes(s.party.difficulty),`${tier} only serves its chosen levels`);
+   if (tier==='regular') assert.equal(s.party.difficulty,3+i%2,'fresh Regular starts at 3 and alternates with 4');
    const q=comparisons.find(item=>item.id===s.party.id);
    const values=q.options.map(item=>item.value);
    const wanted=q.direction==='less'?Math.min(...values):Math.max(...values);
@@ -92,5 +93,5 @@ try {
   for(const page of [tv,...seats.map(seat=>seat.page)]) await page.close();
  }
  assert.deepEqual(errors,[]);
- console.log('PASS: More or Less Easy quick start, phone tier settings and persistence, all three level bands, points and elimination on TV and phone');
+ console.log('PASS: More or Less Regular quick start, phone tier settings and persistence, all four settings, points and elimination on TV and phone');
 } finally {await browser.close();}

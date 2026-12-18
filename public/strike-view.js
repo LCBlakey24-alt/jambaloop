@@ -494,6 +494,12 @@ let alleyLoading;
 let alleyFailed;
 let tvState;
 
+// Live rolls sample the server timeline. Park the loop as soon as the
+// camera settles. A new snapshot, resize or context loss wakes it once.
+function wakeAlley() {
+  if (tvState && !tvLoop) tvLoop = requestAnimationFrame(tvTick);
+}
+
 function tvTick() {
   tvLoop = 0;
   const root = document.querySelector('.strike-stage.strike-tv');
@@ -504,9 +510,11 @@ function tvTick() {
   const play = withSim(playbackAt(strike, serverNow, {reduced}));
   play.setup = setupScene(strike);
   play.setupKey = play.setup.balls.map(ball => ball.id + ':' + ball.x).join(',') + '/' + play.setup.pins.length;
-  if (isWide(strike)) drawWide(root, play, strike.phase === 'roll' ? strike.last?.lane ?? strike.lane : strike.lane);
-  else drawFlat(root, play);
-  alley?.draw(play, {...tvState.view, board: boardLines(strike, play)});
+  const moving = alley?.draw(play, {...tvState.view, board: boardLines(strike, play)});
+  if (!root.querySelector('[data-strike3d="ready"]')) {
+    if (isWide(strike)) drawWide(root, play, strike.phase === 'roll' ? strike.last?.lane ?? strike.lane : strike.lane);
+    else drawFlat(root, play);
+  }
   // Show the call once the ball reaches the pins.
   const call = root.querySelector('[data-strike-call]');
   if (call) call.hidden = !(play.stage === 'rest' || play.stage === 'replay');
@@ -517,12 +525,14 @@ function tvTick() {
       // A team scores each pin once, however many team-mates share it.
       const added = ids.length > 1 ? play.last.after.filter((pin, index) => pin.down && (play.stage === 'rest' || play.sim.down[index] <= play.tick)
         && (pin.by ?? []).some(id => ids.includes(id))).length : counts[ids[0]] ?? 0;
-      element.textContent = String(Number(element.dataset.base) + added);
+      const total = String(Number(element.dataset.base) + added);
+      if (element.textContent !== total) element.textContent = total;
     }
     const left = root.querySelector('[data-pins-left]');
-    if (left) left.textContent = String(play.last.before.length - down);
+    const remaining = String(play.last.before.length - down);
+    if (left && left.textContent !== remaining) left.textContent = remaining;
   }
-  if (!reduced && (play.stage === 'live' || play.stage === 'replay' || alley)) tvLoop = requestAnimationFrame(tvTick);
+  if (!reduced && (play.stage === 'live' || play.stage === 'replay' || moving)) wakeAlley();
 }
 
 /** The overhead scoreboard's two lines in the 3D alley. */
@@ -563,24 +573,25 @@ export function strikeAfterRender(root, state, {host, offset = 0} = {}) {
     cards: strike.cards, finished: strike.phase === 'finished'}};
   const stage = root.querySelector('[data-strike-alley]');
   const key = [state.code, state.game, strike.gameId].join('/');
-  if (alley && (alley.key !== key || !stage)) { alley.dispose(); alley = undefined; }
+  if (alley && (alley.key !== key || !stage || reducedMotion())) { alley.dispose(); alley = undefined; }
   if (stage && !alley && !reducedMotion() && alleyLoading !== key && alleyFailed !== key) {
     alleyLoading = key;
     const lane = strike.lane ?? laneFor(4);
     import('./strike-alley.js').then(module => {
       if (alleyLoading !== key) return;
-      alleyLoading = undefined;
       const current = document.querySelector('[data-strike-alley]');
-      if (!current || alley) return;
-      alley = module.mountStrikeAlley({key, lane});
-      alley.attach(current);
-      if (!tvLoop) tvLoop = requestAnimationFrame(tvTick);
+      if (current && !alley && !reducedMotion()) {
+        alley = module.mountStrikeAlley({key, lane, wake:wakeAlley});
+        alley.attach(current);
+        wakeAlley();
+      }
+      alleyLoading = undefined;
     }).catch(() => {
       if (alleyLoading === key) { alleyLoading = undefined; alleyFailed = key; } // no WebGL: the flat lane stays
     });
   }
   alley?.attach(stage);
-  if (!tvLoop) tvLoop = requestAnimationFrame(tvTick);
+  wakeAlley();
 }
 
 export function disposeStrike() {

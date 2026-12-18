@@ -157,7 +157,7 @@ try {
   const originalPrompt = (await comparisons.state()).party.prompt;
   const before = await Promise.all([tv, landscape].map(entries));
   await phone.locator('[data-action="moreless-vote"]').first().click();
-  await phone.getByText('Answer locked. Watch the TV.', {exact:true}).waitFor();
+  await phone.getByText('Answer locked · A', {exact:true}).waitFor();
   await tv.getByText('1 of 3 answers locked', {exact:true}).waitFor();
   assert.deepEqual(await entries(tv), before[0], 'An answer count does not re-enter the TV screen');
   assert.deepEqual(await entries(landscape), before[1], 'Another player answering does not re-enter this phone');
@@ -180,7 +180,7 @@ try {
   assert.deepEqual({enabled:during.enabled, reachable:during.reachable, midEntrance:during.midEntrance},
     {enabled:true, reachable:true, midEntrance:true}, 'The real answer button works during the entrance');
   assert.ok(during.opacity >= .8, 'Question is readable from its first animated frame');
-  await phone.getByText('Answer locked. Watch the TV.', {exact:true}).waitFor();
+  await phone.getByText('Answer locked · A', {exact:true}).waitFor();
   assert.equal((await comparisons.state(comparisons.players[0].key)).party.locked, true);
   assert.equal(await tv.locator('.moreless-stage').count(), 1, 'Only the new question exists');
   assert.ok(!(await tv.locator('.moreless-stage').innerText()).includes(originalPrompt), 'No outgoing question is retained');

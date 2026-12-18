@@ -16,7 +16,7 @@
 .rr-icon-draw {background:#eecb8530;color:#f6dfab}.rr-icon-again {background:#d9b8ff2e;color:#e5d0ff}.rr-icon-power {background:#ffffff1f;color:#fff}
 .rr-card {display:flex;flex-direction:column;gap:5px;min-width:0;text-align:left}
 .rr-card-name {font-weight:800;font-size:15px;line-height:1.15;overflow-wrap:anywhere}
-.rr-card-power .rr-card-name::after {content:' ✦';color:var(--rr-gold)}
+.rr-card-power.rr-card-big .rr-card-name::after {content:' ✦';color:var(--rr-gold)}
 .rr-card-icons {display:flex;flex-wrap:wrap;gap:4px;font-size:15px}
 .rr-card-text {font-size:15px;line-height:1.3;color:#e4dccd}
 .rr-card-big .rr-card-name {font-size:20px}.rr-card-big .rr-card-icons {font-size:21px}
@@ -322,6 +322,121 @@
 .rr-fight-turn h1 small {display:block;font-family:var(--body),sans-serif;font-size:var(--rf-text);font-weight:700;letter-spacing:0;line-height:1.25;color:#d8cfbf;margin-top:4px}
 .rr-fight-turn .rr-storm {font-size:var(--rf-text);margin-top:6px!important}
 
+/* Moonmoss trading cards. A border of hammered brass, a dark reading panel and a coloured
+   enamel seal tie a move in the hand to the same move on the TV. No extra UI or font loads. */
+.rr-stage .rr-card-icons {align-items:center}
+.rr-stage .rr-card-name {font-family:var(--id-display),var(--body),sans-serif;letter-spacing:.01em;color:#fff4db;text-shadow:0 2px 1px #170e1d}
+.rr-stage .rr-medal {
+  display:grid;place-items:center;flex:none;margin-left:auto;width:1.82em;height:1.82em;
+  border:1px solid #ffe3a3;border-radius:50%;
+  color:var(--rr-enamel);background:radial-gradient(circle at 45% 40%,#523546,#21152c 70%);
+  box-shadow:0 0 0 2px #402333,0 0 0 3px currentColor,0 3px 3px #120d19;
+  pointer-events:none;
+}
+.rr-stage .rr-medal svg,.rr-stage .rr-medal img {display:block;width:100%;height:100%;max-width:none;object-fit:cover;border-radius:inherit;filter:none}
+.rr-stage .rr-medal svg {width:88%;height:88%}
+.rr-stage .rr-card-power .rr-medal {border-radius:50% 50% 18% 18%}
+.rr-stage .rr-medal {margin-right:3px}
+.rr-stage .rr-hand-card .rr-card-power .rr-medal {position:relative}
+.rr-stage .rr-hand-card .rr-card-power .rr-medal::after {content:"✦";position:absolute;bottom:-7px;right:-5px;color:var(--rr-gold);text-shadow:0 1px 3px #210d2a}
+.rr-stage .rr-card-icons .rr-icon {line-height:1.25;border-radius:7px;box-shadow:inset 0 0 0 1px #fff1c524,0 2px 0 #120d1980}
+.rr-stage .rr-hand-card .rr-icon {padding:2px 4px;gap:2px}
+.rr-stage .rr-hand-card .rr-card-icons {column-gap:3px}
+.rr-stage .rr-hand-card .rr-medal {width:1.6em;height:1.6em}
+.rr-stage .rr-hand-card,.rr-stage .rr-card-big,.rr-stage .rr-pick,.rr-stage .rr-me {
+  --rr-rim:linear-gradient(120deg,#bf8753,#ffe8a8 20%,#805232 55%,#ffdf8e 84%,#b97647);
+  isolation:isolate;position:relative;
+}
+.rr-stage .rr-hand-card,.rr-stage .rr-pick,.rr-stage .rr-me {
+  background:linear-gradient(130deg,#3b3046,#1e192b 70%) padding-box,linear-gradient(125deg,#997a58,#523846 54%,#997a58) border-box;
+  border-color:transparent;box-shadow:inset 0 0 0 2px #211324,0 3px 0 #0b0815a8;
+}
+.rr-stage .rr-hand-card.is-legal,.rr-stage .rr-card-big:not(.rr-card-storm),.rr-stage .rr-me.is-turn,.rr-stage .rr-pick.is-mine {
+  background:linear-gradient(135deg,#3f334b,#211a30 70%) padding-box,var(--rr-rim) border-box;
+  border-color:transparent;box-shadow:inset 0 0 0 2px #251521,0 3px 0 #0b0815a8,0 0 12px #eecb8526;
+}
+.rr-stage .rr-hand-card::before,.rr-stage .rr-card-big::before,.rr-stage .rr-pick::before {
+  content:"";position:absolute;inset:3px;border:1px solid #ddb3735c;border-radius:8px;pointer-events:none;z-index:-1;
+  background:linear-gradient(135deg,#ffe7b5 0 4px,transparent 4px) left top,
+    linear-gradient(-45deg,#ffe7b5 0 4px,transparent 4px) right bottom;
+}
+.rr-stage .rr-card:not(.rr-card-storm)::after {
+  content:"";position:absolute;inset:4px;pointer-events:none;border-radius:8px;z-index:-1;opacity:.36;
+  color:var(--rr-enamel);background:radial-gradient(ellipse at 100% 40%,currentColor,transparent 65%),
+    repeating-conic-gradient(from 0deg at 90% 60%,#ffdc992f 0deg 4deg,transparent 5deg 14deg);
+}
+.rr-stage .rr-pick .rr-portrait,.rr-stage .rr-me .rr-portrait,.rr-stage .rr-pick-own .rr-portrait {
+  border-radius:50% 50% 13% 13%;box-shadow:0 0 0 1px #140d1c,0 0 0 3px var(--rr-colour),0 0 0 4px #140d1c;
+}
+.rr-stage .rr-pick {background:linear-gradient(0deg,#221a2c 38%,transparent 108%) padding-box,
+  repeating-conic-gradient(from 4deg at 50% 46%,#453854 0deg 5deg,#342943 5deg 14deg) padding-box,var(--rr-rim) border-box}
+.rr-stage .rr-pick.is-taken {border-color:var(--rr-colour)}
+.rr-stage .rr-pick.is-mine {box-shadow:0 0 0 2px var(--rr-colour),inset 0 0 14px #ffdb8f4a}
+.rr-tv .rr-pick:not(.is-taken) {opacity:1}
+.rr-tv .rr-pick-copy strong {font-family:var(--id-display),var(--body),sans-serif;color:#fff0cf}
+.rr-tv .rr-pick-copy {margin-top:3px}
+.rr-tv .rr-pick .rr-portrait {width:clamp(56px,10vh,110px);height:clamp(56px,10vh,110px)}
+.rr-stage .rr-last-card:has(.rr-card-big) {padding:0;background:none;border:0}
+.rr-stage .rr-last-card .rr-card-big {border:2px solid transparent;border-radius:16px;padding:clamp(10px,1.6vh,18px)}
+.rr-stage .rr-card-big .rr-card-print {border:1px solid #ffdb97;position:relative}
+.rr-stage .rr-card-big .rr-card-text {color:#f7efe6}
+.rr-stage .rr-card-big .rr-medal {width:1.5em;height:1.5em}
+.rr-stage .rr-hand-card:focus-visible,.rr-stage .rr-pick:focus-visible {outline:3px solid #fff;outline-offset:1px}
+@media (prefers-reduced-motion:no-preference) {
+  .rr-stage .rr-pick .rr-portrait,.rr-stage .rr-hand-card .rr-medal {transition:transform .18s ease-out}
+  .rr-stage .rr-pick:is(:hover,:focus-visible,.is-mine) .rr-portrait {transform:translateY(-2px) rotate(-4deg)}
+  .rr-stage .rr-hand-card:is(:hover,:focus-visible) .rr-medal {transform:rotate(9deg) scale(1.07)}
+  .rr-stage .rr-chosen .rr-card-big {animation:rr-open-card .24s ease-out}
+  .rr-stage .rr-chosen .rr-card-print::after {
+    content:"";position:absolute;inset:0;pointer-events:none;transform:translateX(110%);
+    background:linear-gradient(115deg,transparent 36%,#fff3c754 50%,transparent 64%);animation:rr-catch-light .62s ease-out;
+  }
+}
+@keyframes rr-open-card {from {transform:translateY(5px) rotate(-1deg);opacity:.8}}
+@keyframes rr-catch-light {from {transform:translateX(-110%)}}
+
+/* Use the shelf's height for art at sofa distance. Names and owners stay live text. */
+@media (min-width:1100px) and (min-height:700px) {
+  .rr-tv .rr-pick .rr-portrait {width:min(9vw,15vh);height:13vh;object-position:center 42%}
+  .rr-tv .rr-pick-copy strong {font-size:max(16px,2.4vh)}
+  .rr-tv .rr-pick-copy small {font-size:max(12px,1.8vh);color:#f0e5ce}
+  .rr-tv .rr-pick-owner {font-size:max(14px,2vh)}
+}
+/* On a compact screen, make room for a target and the Play button beside the art.
+   The proof of the last accepted action is retained on screen. */
+@media (max-height:700px) {
+  .ct-phone .rr-phone {padding:6px;gap:6px}
+  .ct-phone .rr-me {padding:6px 9px;gap:8px}
+  .ct-phone .rr-me .rr-portrait {width:42px;height:42px}
+  .ct-phone .rr-me h1 {font-size:18px}
+  .ct-phone .rr-me-stats {margin-top:0!important}
+  .ct-phone .rr-chosen {gap:6px}
+  .ct-phone .rr-chosen .rr-card-big {padding:8px}
+  .ct-phone .rr-chosen .rr-card-name {font-size:17px}
+  .ct-phone .rr-chosen .rr-card-text {font-size:14px}
+  .ct-phone .rr-chosen .rr-card-printed {display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px}
+  .ct-phone .rr-chosen .rr-card-print {grid-row:1/3;width:68px;height:100%;min-height:58px;max-height:78px}
+  .ct-phone .rr-chosen .rr-card-text {grid-column:1/-1}
+  .ct-phone .rr-chosen-actions {grid-template-columns:1.25fr 1fr;gap:6px}
+  .ct-phone .rr-chosen-actions button {padding:5px;min-height:46px;font-size:15px}
+  .ct-phone .rr-person {min-height:44px}
+  .ct-phone .rr-person .rr-portrait {width:28px;height:28px}
+  .ct-phone .rr-hand-card {padding:7px 9px}
+  .ct-phone .rr-people {gap:4px}
+}
+@media (min-width:560px) and (orientation:landscape) and (max-height:500px) {
+  .ct-phone .rr-hand-heading h2,.ct-phone .rr-chosen .rr-subhead {font-size:16px!important}
+  .ct-phone .rr-phone:has(.rr-chosen) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);align-content:start}
+  .ct-phone .rr-phone:has(.rr-chosen) > :not(.rr-chosen) {grid-column:1}
+  .ct-phone .rr-chosen {grid-column:2;grid-row:1/7;align-self:start}
+  .ct-phone .rr-chosen .rr-people {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ct-phone .rr-chosen .rr-people[data-count="1"] {grid-template-columns:1fr}
+  .ct-phone .rr-chosen .rr-card-print {grid-row:1/4;width:90px;max-height:90px}
+  .ct-phone .rr-chosen .rr-card-printed .rr-card-text {grid-column:2}
+  .ct-phone .rr-phone:has(.rr-chosen) .rr-me {flex-wrap:wrap}
+  .ct-phone .rr-phone:has(.rr-chosen) .rr-me > div {flex:1 1 115px}
+}
+
 /* Phone look, third batch (17 December 2026). On a tall phone the lower third of the hand screen was empty. The
    phone's own health and shield now read as a clear strip under the header, the hand cards are bigger and (with
    four cards or fewer) say what they do, and the lap note and field guide sit at the foot of the screen. Only
@@ -340,7 +455,17 @@
   .ct-phone .rr-phone:not(.rr-out) .rr-me-stats .rr-shield::after {content:"shield";font-size:13px;font-weight:700;color:#e8ddcc}
   .ct-phone .rr-phone:not(.rr-out) .rr-me-stats > :not(.rr-health,.rr-shield) {grid-column:1 / -1;justify-self:center;text-align:center}
   .ct-phone .rr-phone:not(.rr-out) .rr-me-stats > .rr-guard {font-size:12px;padding:3px 10px}
+  .ct-phone .rr-phone:has(.rr-chosen):not(.rr-out) .rr-me-stats {display:flex;grid-column:2;gap:4px 9px;margin:0!important}
+  .ct-phone .rr-phone:has(.rr-chosen):not(.rr-out) .rr-me-stats :is(.rr-health,.rr-shield) {padding:0;border:none;background:none;gap:4px}
+  .ct-phone .rr-phone:has(.rr-chosen):not(.rr-out) .rr-me-stats :is(.rr-health,.rr-shield)::after {content:none}
+  .ct-phone .rr-phone:has(.rr-chosen):not(.rr-out) .rr-me-stats :is(.rr-health,.rr-shield) b {font-size:19px}
+  .ct-phone .rr-phone:has(.rr-chosen):not(.rr-out) > .rr-me > .rr-portrait {grid-row:1 / span 3}
   .ct-phone .rr-hand {gap:9px}
+  .ct-phone .rr-hand-card {display:flex;flex-direction:column;align-items:stretch;justify-content:center}
+  .ct-phone .rr-hand:not(:has(> :nth-child(5))) .rr-hand-card .rr-medal {width:2.25em;height:2.25em}
+  .ct-phone .rr-hand:not(:has(> :nth-child(5))) .rr-card-icons {min-height:44px}
+  .ct-phone .rr-hand:not(:has(> :nth-child(5))) .rr-hand-card {justify-content:start}
+  .ct-phone .rr-hand:not(:has(> :nth-child(5))) .rr-hand-text {border-top:1px solid #ffe0a760;padding-top:3px}
   .ct-phone .rr-hand-card {min-height:84px;padding:10px 11px}
   .ct-phone .rr-hand-card .rr-card-name {font-size:17px}
   .ct-phone .rr-hand-card .rr-card-icons {font-size:17px}

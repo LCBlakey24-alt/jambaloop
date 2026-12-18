@@ -37,39 +37,72 @@ function archPath(g, inset, bottom) {
   g.closePath();
 }
 
-/** One standee face: the portrait in an arch, with the character's name and title on a plate. */
+/** The same foil artwork is baked once per portrait for the 3D ring and the flat fallback.
+ * Leave the silhouette and name plate where the projector expects them. */
 export function drawFace(img, hero, fonts) {
   const {w, h, px} = STANDEE;
   return canvasOf(w * px, h * px, (g, W, H) => {
     const colour = /^#[0-9a-f]{6}$/i.test(hero?.colour ?? '') ? hero.colour : '#eecb85';
-    g.fillStyle = '#eecb85'; g.fillRect(0, 0, W, H);
-    archPath(g, 10, H - 10); g.fillStyle = '#6b4a2a'; g.fill();
-    archPath(g, 16, H - 16); g.fillStyle = colour; g.fill();
-    archPath(g, 26, 532); g.save(); g.clip();
+    const mid = W / 2;
+    const foil = g.createLinearGradient(0, 40, W, H);
+    ['#7e441e', '#ffc076', '#fff2b4', '#a8602b', '#ffd284', '#fff3b4', '#ad602c', '#ffda95'].forEach((c, i) => foil.addColorStop(i / 7, c));
+    const rim = (inset, fill) => { archPath(g, inset, H - inset); g.fillStyle = fill; g.fill(); };
+    g.fillStyle = '#351927'; g.fillRect(0, 0, W, H);
+    rim(4, foil);
+    rim(15, '#351927');
+    rim(20, colour);
+
+    // Keep a dark inner edge even for very pale characters.
+    archPath(g, 27, 535); g.save(); g.clip();
     g.fillStyle = '#241f30'; g.fillRect(0, 0, W, H);
     if (img) {
-      g.drawImage(img, (W - 512) / 2, 22, 512, 512);
-      const v = g.createRadialGradient(W / 2, 300, 120, W / 2, 300, 330);
-      v.addColorStop(0, 'rgba(27,23,39,0)'); v.addColorStop(1, 'rgba(27,23,39,.55)');
+      g.drawImage(img, (W - 512) / 2, 23, 512, 512);
+      const v = g.createRadialGradient(mid, 276, 130, mid, 276, 300);
+      v.addColorStop(0, 'rgba(27,23,39,0)'); v.addColorStop(1, 'rgba(27,23,39,.68)');
       g.fillStyle = v; g.fillRect(0, 0, W, H);
     } else {
       g.fillStyle = colour; g.globalAlpha = .35;
-      g.beginPath(); g.arc(W / 2, 300, 150, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      g.beginPath(); g.arc(mid, 300, 150, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
       g.fillStyle = '#f7f1e6'; g.font = `800 150px ${fonts.display}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText((hero?.name ?? '?')[0], W / 2, 310);
+      g.fillText((hero?.name ?? '?')[0], mid, 310);
     }
     g.restore();
-    archPath(g, 26, 532); g.lineWidth = 5; g.strokeStyle = '#eecb85'; g.stroke();
-    g.fillStyle = '#17141f'; g.fillRect(26, 540, W - 52, 134);
-    g.fillStyle = colour; g.fillRect(26, 540, W - 52, 8);
+    archPath(g, 27, 535); g.lineWidth = 5; g.strokeStyle = '#351927'; g.stroke();
+
+    // A pair of engraved wings rises from the plate. The faceted four-point gem
+    // repeats the Moonmoss deck back without lettering over the illustration.
+    const plate = g.createLinearGradient(0, 534, 0, H);
+    plate.addColorStop(0, '#46283e'); plate.addColorStop(.5, '#191526'); plate.addColorStop(1, '#282036');
+    g.fillStyle = plate; g.fillRect(25, 534, W - 50, H - 560);
+    g.lineWidth = 8; g.strokeStyle = '#351927'; g.strokeRect(25, 534, W - 50, H - 560);
+    g.lineWidth = 4; g.strokeStyle = foil; g.strokeRect(25, 534, W - 50, H - 560);
+    for (const side of [-1, 1]) {
+      g.save(); g.translate(mid, 534); g.scale(side, 1);
+      g.fillStyle = foil;
+      g.beginPath(); g.moveTo(0, -21); g.lineTo(54, -10); g.lineTo(135, -10);
+      g.quadraticCurveTo(213, -10, 238, -93); g.lineTo(238, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+      g.strokeStyle = '#351927'; g.lineWidth = 4; g.stroke();
+      g.beginPath(); g.moveTo(190, -11); g.lineTo(225, -42); g.lineTo(225, -11); g.closePath();
+      g.fillStyle = colour; g.fill();
+      for (const y of [-10, 120]) {
+        star(g, 230, y, 16, 9, 4); g.fillStyle = '#351927'; g.fill();
+        star(g, 230, y, 10, 5, 4); g.fillStyle = '#fff0af'; g.fill();
+      }
+      g.restore();
+    }
+    star(g, mid, 529, 40, 19, 4); g.strokeStyle = '#351927'; g.lineWidth = 7; g.stroke();
+    g.fillStyle = foil; g.fill();
+    star(g, mid, 529, 24, 10, 4); g.lineWidth = 4; g.stroke(); g.fillStyle = colour; g.fill();
+    star(g, mid, 529, 12, 5, 4); g.fillStyle = '#fffadb'; g.fill();
+
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const name = hero?.name ?? '';
     let size = 58;
     g.font = `800 ${size}px ${fonts.display}`;
     while (g.measureText(name).width > W - 80 && size > 30) g.font = `800 ${--size}px ${fonts.display}`;
-    g.fillStyle = '#f7f1e6'; g.fillText(name, W / 2, 594);
-    g.font = `700 26px ${fonts.body}`; g.fillStyle = colour;
-    g.fillText(String(hero?.title ?? '').toUpperCase(), W / 2, 645);
+    g.fillStyle = '#fff4df'; g.fillText(name, mid, 597);
+    g.font = `700 28px ${fonts.body}`; g.fillStyle = colour;
+    g.fillText(String(hero?.title ?? '').toUpperCase(), mid, 645, W - 110);
   });
 }
 

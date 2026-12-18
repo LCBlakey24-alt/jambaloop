@@ -115,7 +115,7 @@ try {
   await first.page.locator('.shade-zoom').waitFor();
   await first.page.waitForTimeout(400);
   await first.page.screenshot({ path: 'browser-screenshots/shade-phone-zoom.png' });
-  for (const [width, height] of [[320,568], [380,800], [568,320], [844,390], [390,844]]) {
+  const checkLens = async (width, height) => {
     await first.page.setViewportSize({ width, height });
     // Let the orientation transition finish before attempting the next rotation.
     await first.page.waitForTimeout(400);
@@ -139,11 +139,18 @@ try {
     });
     assert.deepEqual(problems, [], 'magnifier controls at ' + width + 'x' + height);
     assert.ok(await first.page.locator(`[data-action="shade-select"][data-c="${target[0]}"][data-r="${target[1]}"]`).isVisible(), 'tapped square stays in the patch');
+  };
+  for (const [width, height] of [[320,568], [380,700], [380,800], [568,320], [844,390], [390,844]]) {
+    await checkLens(width, height);
   }
   // A choice at the edge of the seven-wide patch must stay visible in
   // the five-wide patch when the phone turns, without placing a guess.
   await first.page.locator('.shade-size').tap();
-  assert.equal(await grid.locator('button:visible').count(), 49);
+  // The 7 × 7 lens needs at least 320px after padding even at its first breakpoint.
+  for (const [width, height] of [[380,700], [380,844], [414,736], [390,844]]) {
+    await checkLens(width, height);
+    assert.equal(await grid.locator('button:visible').count(), 49);
+  }
   const edge = first.page.locator('.shade-zoom button.is-outer').first();
   const choice = await edge.innerText();
   await edge.tap();

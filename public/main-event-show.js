@@ -188,6 +188,15 @@ function poseAt(card, T, reduced) {
     for (const k of keys) { if (k.t > T) break; if (k.cut) pose = k; }
     return pose;
   }
+  // Hold the two colliding cards for a few frames, then ease back onto their
+  // original timeline. The sparks, camera, HP and server clock keep moving.
+  if (card.contacts) for (const contact of card.contacts) {
+    const age = T - contact.t;
+    if (age < 0 || age >= contact.hold + .32) continue;
+    if (age < contact.hold) T = contact.t;
+    else T -= contact.hold * (1 - EASE.inout((age - contact.hold) / .32));
+    break;
+  }
   if (T <= keys[0].t) return keys[0];
   let lo = 0, hi = keys.length - 1;
   if (T >= keys[hi].t) return keys[hi];
@@ -202,7 +211,8 @@ function hpAt(S, i, T, reduced = false) {
   let hp = S.cards[i].hp0;
   for (const h of S.hp) {
     if (h.card !== i || h.t > T) continue;
-    const f = reduced ? 1 : Math.min(1, (T - h.t) / .45);
+    // The zero-time key is the previous snapshot (or a reconnect), never a heal.
+    const f = reduced || h.t === 0 ? 1 : Math.min(1, (T - h.t) / .45);
     if (f < 1) return lerp(hp, h.to, EASE.out(f));
     hp = h.to;
   }
@@ -777,7 +787,7 @@ function takeHit(B, b, t, d, o, k = 1) {
   if (o.ko || o.down) {
     B.key(b, t + .3, {x:p.x + .5 * d * B.sc * k, lean:-.42 * d, hit:.5, cy:H / 2 + .08}, 'out');
     B.fall(b, t + .32, .5, {x:p.x + .6 * d * B.sc * k, lean:0});
-    if (o.ko) { B.key(b, t + 1.6, {ko:1, hit:0}, 'lin'); return t + 1.2; }
+    if (o.ko) { B.key(b, t + 1.6, {ko:1, hit:0}, 'lin', true); return t + 1.2; }
     return B.rise(b, t + 1.35);
   }
   B.key(b, t + .36, {x:p.x + .6 * d * B.sc * k, lean:-.4 * d * k, ry:p.ry + .45 * d * k, hit:.2}, 'out');
@@ -787,7 +797,7 @@ function takeHit(B, b, t, d, o, k = 1) {
 }
 // A target already lying down either stays (o.ko) or gets up and goes home.
 const afterDown = (B, b, t, o) => {
-  if (o.ko) { B.key(b, Math.max(t, B.last(b)) + .2, {ko:1, hit:0}, 'lin'); return t; }
+  if (o.ko) { B.key(b, Math.max(t, B.last(b)) + .2, {ko:1, hit:0}, 'lin', true); return t; }
   return B.rise(b, t);
 };
 
@@ -827,10 +837,13 @@ ANIM.chop = (B, a, b, t0, o) => {
   B.key(a, tb, {ry:A.ry + .38 * d, lean:-.32 * d, x:stand + .12 * d, s:1.02}, 'in', true); // snap round
   B.key(a, tb + .3, {ry:A.ry, lean:0, x:stand, s:1}, 'out');
   impact(B, b, tb, P.x - d * .3 * sc, H * .72, P.z + .35, o, .16);
-  hold(B, b, tb);
-  [[.05, .34], [.14, -.2], [.24, .13], [.36, -.06], [.5, 0]].forEach(([dt, w], n) => // the target shudders
-    B.key(b, tb + dt, {ry:P.ry + w * d, lean:-.18 * d * (1 - n / 4), hit:n < 2 ? 1 : .2, x:P.x + .14 * d}, 'out', n === 0));
-  B.key(b, tb + .9, {...P, hit:0}, 'inout', true);
+  if (o.ko) takeHit(B, b, tb, d, o);
+  else {
+    hold(B, b, tb);
+    [[.05, .34], [.14, -.2], [.24, .13], [.36, -.06], [.5, 0]].forEach(([dt, w], n) => // the target shudders
+      B.key(b, tb + dt, {ry:P.ry + w * d, lean:-.18 * d * (1 - n / 4), hit:n < 2 ? 1 : .2, x:P.x + .14 * d}, 'out', n === 0));
+    B.key(b, tb + .9, {...P, hit:0}, 'inout', true);
+  }
   const tEnd = B.walk(a, tb + .5, tb + 1.1, A).t;
   camBeat(B, t0, tb - .05, tEnd + .1, {dx:(stand + P.x) * .3, dy:-.5, dz:-2.1}, {dx:(stand + P.x) * .48, dy:.25});
   return {impact:tb, end:Math.max(tEnd, tb + .9)};
@@ -1097,7 +1110,7 @@ function topRope(style) {
     B.cam(t, null, null);
     B.cam(tb + .05, {dx:st.spot.x * .4, dy:fin ? .1 : -.15, dz:fin ? -.2 : -.7}, {dx:st.spot.x * .45, dy:-.2}, 'out');
     if (o.ko) { // stay down for the pin
-      B.key(b, tb + 1.2, {ko:1}, 'lin');
+      B.key(b, tb + 1.2, {ko:1, hit:0}, 'lin', true);
       const tA = B.rise(a, tb + 1.0, {to:{...A, x:st.lying ? st.lying.x - d * 1.3 * sc : A.x}});
       B.cam(tb + .9, null, null); B.cam(tA, {dx:0, dy:0, dz:0}, {dx:0, dy:0});
       return {impact:tb, end:tA};
@@ -1143,7 +1156,7 @@ ANIM['fin-lift'] = (B, a, b, t0, o) => {
   B.cam(t0 + 2.6, {dx:ax * .3 + 1.6, dy:-.45, dz:-1.3}, {dx:ax * .4, dy:1.05}, 'inout');
   B.cam(tb + .08, {dx:landX * .3, dy:.1, dz:.4}, {dx:landX * .35, dy:-.3}, 'out');
   let end;
-  if (o.ko) { B.key(b, tb + 1.2, {ko:1}, 'lin'); end = B.walk(a, tb + 1.2, tb + 1.7, {...A, x:landX - d * 2.0 * sc}).t; }
+  if (o.ko) { B.key(b, tb + 1.2, {ko:1, hit:0}, 'lin', true); end = B.walk(a, tb + 1.2, tb + 1.7, {...A, x:landX - d * 2.0 * sc}).t; }
   else end = Math.max(B.walk(a, tb + 1.2, tb + 1.8, A).t, B.rise(b, tb + 1.3));
   B.cam(tb + 1.0, null, null); B.cam(end, {dx:0, dy:0, dz:0}, {dx:0, dy:0});
   void o;
@@ -1170,6 +1183,7 @@ function tag(B, out, inn, t0) {
   arc(B, inn, slap + .35, slap + 1.0, {x:I.x, z:I.z, cy:H / 2}, {x:side * 2.4, z:I.z + .45, cy:H / 2}, 1.55, {ry:[-side * .35, -side * .3]}, 5, 5);
   arc(B, out, slap + .55, slap + 1.2, {x:reach.x, z:reach.z, cy:H / 2}, {x:I.x, z:I.z, cy:H / 2}, 1.5, {ry:[reach.ry, I.ry]}, 5, 5);
   B.dust(slap + 1.0, side * 2.4, I.z + .45, .7 * B.sc);
+  B.sweep(slap + .75, inn, 1);
   const tIn = B.walk(inn, slap + 1.15, slap + 1.85, legalHome).t;
   B.setHome(inn, legalHome); B.setHome(out, apronHome);
   B.legal(slap + .6, inn, true); B.legal(slap + .6, out, false);
@@ -1209,24 +1223,55 @@ function celebrate(B, a, t0, spot = {x:0, z:.95}) {
   B.key(a, t0 + 2.6, {cy:H / 2 + .35}, 'inout');
   B.key(a, t0 + 3.6, {cy:H / 2 + .2}, 'inout');
   B.confetti(t0 + 1.45, spot.x, spot.z);
+  B.sweep(t0 + 1.55, a, 1.15);
   B.spot(t0 + .5, t0 + 30, a);
   B.cam(t0 + .3, null, null);
   B.cam(t0 + 1.4, {dx:spot.x * .3, dy:-.35, dz:-.5}, {dx:spot.x * .3, dy:.05}, 'inout');
   return t0 + 4.4;
 }
 
+// The attacker commits to the move. The defender dips, turns edge-on and
+// springs back through the attack. Only the attacking card can take the fall.
+function counter(B, a, b, t0, o, cls) {
+  const {H, sc} = B, A = B.home(a), P = B.home(b), d = B.dirTo(a, b);
+  const x = Math.max(-1.6, Math.min(1.6, (A.x + P.x) / 2));
+  const z = Math.max(.2, A.z, P.z), t = t0 + .94;
+  hold(B, a, t0); hold(B, b, t0);
+  B.key(a, t0 + .24, {lean:.19 * d, s:.9}, 'inout');
+  B.key(a, t - .2, {x:x - d * sc, z, lean:-.22 * d, s:1, cy:H * (cls === 'aerial' ? .91 : .55)}, 'out');
+  B.key(a, t, {x:x - d * .49 * sc, lean:-.15 * d, cy:H * .52, spinZ:cls === 'aerial' ? d * .6 : 0}, 'in', true);
+  B.key(b, t - .26, {x:x + d * .87 * sc, z:z + .15, ry:-1.05 * d, s:.78, lean:-.21 * d}, 'inout', true);
+  B.key(b, t, {x:x + d * .54 * sc, ry:.15 * d, s:1.09, lean:.32 * d}, 'in', true);
+  impact(B, a, t, x, H * .64, z + .35, o, .16);
+  B.key(b, t + .24, {lean:.12 * d, s:1}, 'out');
+  B.walk(b, t + .58, t + 1.22, P);
+  const landing = x - 1.38 * d * sc;
+  B.key(a, t + .1, {hit:1, x:x - d * .86 * sc, lean:.28 * d, spinZ:0, cy:H * .68}, 'out', true);
+  B.key(a, t + .38, {hit:.2, x:landing, cy:H / 2, lean:0, ry:0, s:.9}, 'in');
+  B.dust(t + .38, landing, z, .72 * sc);
+  if (o.ko) {
+    B.fall(a, t + .38, .45, {s:1, hit:0});
+    B.key(a, t + 1.28, {ko:1}, 'out', true);
+  } else {
+    B.key(a, t + .64, {s:1, lean:-.09 * d, hit:0}, 'back');
+    B.walk(a, t + .74, t + 1.28, A);
+  }
+  const end = t + 1.42;
+  camBeat(B, t0, t, end, {dx:x * .4, dy:-.25, dz:-1.45}, {dx:x * .6, dy:0});
+  return {impact:t, end};
+}
+
 // ---------- A whole turn: caption, tier treatment, damage and momentum ----------
 const TIER = {basic:'Basic', special:'Special', signature:'Signature', finisher:'Finisher'};
-/** Plays wrestler a's named move on b. opts: {move (name or anim), turn, ko, braced, dmg, gallery, note}. */
+/** Plays the server's move on b, or the counter on a. Damage and KO refer to whoever took the hit. */
 function perform(B, a, b, t0, opts) {
   const S = B.S, ca = S.cards[a], cb = S.cards[b];
   const w = TT.WRESTLERS[ca.id], target = TT.WRESTLERS[cb.id];
   const m = opts.moveObj || w.moves.find(x => x.name === opts.move) || w.moves.find(x => x.anim === opts.move);
   if (!m) throw new Error(`${w.name} has no move ${opts.move}`);
   const cls = TT.CLASSES[m.cls];
-  let dmg = opts.dmg ?? TT.damage(w, m);
-  if (opts.braced) dmg = Math.round(dmg * .75);
-  if (opts.noDamage) dmg = 0;
+  // Live damage already includes the defender's action. Never reduce it twice.
+  const dmg = opts.noDamage ? 0 : opts.dmg ?? TT.damage(w, m);
   const o = {anim:m.anim, word:m.word, colour:cls.colour, dmg, ko:!!opts.ko, size:m.tier === 'finisher' ? 1.45 : m.tier === 'signature' ? 1.2 : 1,
     heavy:m.tier === 'finisher'};
   if (opts.turn != null) B.turn(t0 - .5, a, opts.turn);
@@ -1235,22 +1280,31 @@ function perform(B, a, b, t0, opts) {
   const kicker = opts.kicker || [opts.turn != null ? `Turn ${opts.turn}` : '', w.name, TIER[m.tier], cls.label].filter(Boolean).join(' · ');
   if (m.tier === 'finisher') B.big(t0 - .1, 1.25, 'FINISHER!', 'fin');
   if (m.tier === 'signature') B.big(t0 - .1, 1.1, 'SIGNATURE!', 'sig');
-  if (opts.braced) B.flash(t0 + .1, cb.base.x, B.H * 1.05, cb.base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
-  const r = ANIM[m.anim](B, a, b, t0, o);
+  if (opts.braced) {
+    B.flash(t0 + .1, cb.base.x, B.H * 1.05, cb.base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
+    B.sweep(t0, b, .65);
+  }
+  const r = opts.reversed
+    ? counter(B, a, b, t0, {...o, anim:'counter', word:'COUNTER!', colour:'#26c6bc', dmg:opts.reversalDamage}, m.cls)
+    : ANIM[m.anim](B, a, b, t0, o);
   const tHit = r.impact;
+  const contact = {t:tHit + .035, hold:o.heavy ? .11 : m.tier === 'signature' || opts.reversed ? .085 : .055};
+  for (const card of [ca, cb]) (card.contacts ??= []).push(contact);
+  if (!o.heavy) B.sweep(tHit - .58, opts.reversed ? b : a, .8);
   const badge = m.tier === 'finisher' ? 'Finisher' : m.tier === 'signature' ? 'Signature' : '';
   B.caption(t0 - .35, tHit, kind, m.name, opts.lead || `${w.name} → ${target.name}`, {kicker, colour:cls.colour, badge});
-  const result = opts.result || (opts.ko ? `${target.name} is down!` : `Hits! ${target.name} −${dmg} HP${opts.braced ? ' (braced: −25%)' : ''}`);
+  const result = opts.result || (opts.reversed ? `Reversed! ${w.name} −${opts.reversalDamage} HP`
+    : opts.ko ? `${target.name} is down!` : `Hits! ${target.name} −${dmg} HP${opts.braced ? ' (braced)' : ''}`);
   B.caption(tHit, Math.min(r.end + .2, tHit + 2.6), kind, m.name, result, {kicker, colour:cls.colour, badge});
   // Signature and Finisher get the stage treatment: spotlight on the attacker; a Finisher also takes the lights down.
   if (m.tier === 'signature') { B.spot(t0, tHit + .7, a); B.dim(t0 + .1, tHit + .6, .35); }
   if (m.tier === 'finisher') { B.spot(t0 + .2, tHit + .3, a); B.dim(t0 + .2, tHit + .9, .78); B.sweep(tHit - .4, a, 1.2); }
-  // Momentum (proposal): +1 for landing a basic or special, +1 for being hit; a Signature spends 3, a Finisher all 5.
-  if (!opts.gallery) {
+  // Only landed hits award momentum. A knocked-out defender never earns another pip.
+  if (!opts.gallery && !opts.reversed) {
     if (m.tier === 'signature') B.mom(a, t0 + .1, ca.momNow - 3);
     else if (m.tier === 'finisher') B.mom(a, t0 + .1, 0);
     else B.mom(a, tHit + .1, ca.momNow + 1);
-    B.mom(b, tHit + .15, cb.momNow + 1);
+    if (!opts.ko) B.mom(b, tHit + .15, cb.momNow + 1);
   }
   return r.end;
 }
@@ -1421,7 +1475,7 @@ function create(canvas, S, {textures, reduced}) {
     };
   }
 
-  function drawCard(card, p) {
+  function drawCard(card, p, sweep) {
     const m = cardMatrix(card, p), w = card.w / 2, h = card.h / 2, d = C.d / 2;
     const centre = m([0, 0, 0]), normal = sub(m([0, 0, 1]), centre);
     const front = dot(normal, sub(cam.pos, centre)) > 0;
@@ -1437,6 +1491,25 @@ function create(canvas, S, {textures, reduced}) {
     ctx.setTransform((B.x - A.x) / W, (B.y - A.y) / W, (D.x - A.x) / H, (D.y - A.y) / H, A.x, A.y);
     ctx.globalAlpha = 1; ctx.drawImage(image, 0, 0);
     if (p.hit > .02 && front) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.hit * .55); ctx.drawImage(image, 0, 0); }
+    // The same one-pass glint as the 3D card. Keep the portrait and stats
+    // readable under the reflection, with no extra textures on low-end TVs.
+    if (sweep >= 0 && front && !p.ko) {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(0, 0, W, H, radius);
+      else ctx.rect(0, 0, W, H);
+      ctx.clip();
+      const x = W * (sweep * 2 - .5);
+      const band = ctx.createLinearGradient(x - W * .25, H / 2, x + W * .25, H * .62);
+      band.addColorStop(0, 'transparent');
+      band.addColorStop(.42, card.rarity === 'prism' ? '#77eaff' : '#ffda77');
+      band.addColorStop(.5, '#fff');
+      band.addColorStop(.61, card.rarity === 'prism' ? '#ff6ed2' : '#ffe9bf');
+      band.addColorStop(1, 'transparent');
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = card.rarity === 'standard' ? .2 : .34;
+      ctx.fillStyle = band;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.restore();
   }
 
@@ -1476,7 +1549,7 @@ function create(canvas, S, {textures, reduced}) {
       starPath(ctx, c.x, c.y, r * .75, 12, .7, rot); ctx.fillStyle = '#fff6c4'; ctx.fill();
       ctx.translate(c.x, c.y); ctx.rotate(-.12 + rot);
       ctx.font = `400 ${Math.round(r * (f.word.length > 6 ? .32 : .46))}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4);
+      ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4, r * 1.72); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4, r * 1.72);
       ctx.restore();
     });
     const spot = TT.spotAt(S, T);
@@ -1510,10 +1583,10 @@ function create(canvas, S, {textures, reduced}) {
     // Lights down: darken the arena behind the cards (the cards themselves stay bright).
     const dim = TT.dimAt(S, T, reduced);
     if (dim > 0) { ctx.fillStyle = `rgba(5,2,15,${(dim * .62).toFixed(3)})`; ctx.fillRect(0, 0, 1280, 720); }
-    const poses = S.cards.map(card => ({card, p:TT.poseAt(card, T, reduced)})).filter(q => q.p.show > .01);
+    const poses = S.cards.map((card, i) => ({card, i, p:TT.poseAt(card, T, reduced)})).filter(q => q.p.show > .01);
     for (const {card, p} of poses) if (card.shadow) drawShadow(card, p);
     poses.sort((a, b) => project([b.p.x, b.p.cy, b.p.z]).z - project([a.p.x, a.p.cy, a.p.z]).z);
-    for (const {card, p} of poses) drawCard(card, p);
+    for (const {card, p, i} of poses) drawCard(card, p, reduced ? -1 : TT.sweepAt(S, i, T));
     drawPost(-RING, RING, '#f4f1ff'); drawPost(RING, RING, '#f4f1ff');
     drawEffects(T);
   }

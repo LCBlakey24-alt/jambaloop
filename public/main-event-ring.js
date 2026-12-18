@@ -102,7 +102,7 @@ function crowdTexture() {
         }
         if (row >= 3 && hash(n + 5) > .985) { // a home-made sign, only in the nearer rows
           const colours = ['#ff4fa3', '#ffd23f', '#ff3b30'];
-          ctx.globalAlpha = .85; ctx.fillStyle = colours[Math.floor(hash(n + 6) * 4)];
+          ctx.globalAlpha = .85; ctx.fillStyle = colours[Math.floor(hash(n + 6) * colours.length)];
           ctx.fillRect(x + jitter - size * 1.6, y - size * 2.2, size * 3.2, size * 1.6);
         }
       }
@@ -167,8 +167,8 @@ function burstTexture(word, colour) {
     const size = word.length > 7 ? 64 : word.length > 6 ? 76 : 110;
     ctx.font = `400 ${size}px ${CALL}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.save(); ctx.translate(256, 262); ctx.rotate(-.12);
-    ctx.lineWidth = 18; ctx.strokeStyle = '#1a1033'; ctx.strokeText(word, 0, 0);
-    ctx.fillStyle = colour; ctx.fillText(word, 0, 0);
+    ctx.lineWidth = 18; ctx.strokeStyle = '#1a1033'; ctx.strokeText(word, 0, 0, 408);
+    ctx.fillStyle = colour; ctx.fillText(word, 0, 0, 408);
     ctx.restore();
   });
 }
@@ -501,13 +501,15 @@ export function createRing(canvas, firstStage, {textures, reduced, quality, onLo
       const bright = 1 + p.hit * .85, dim = 1 - p.ko * .42;
       o.faceMat.color.setRGB(bright * dim, bright * dim, bright * dim * (1 + p.ko * .12));
       // The foil band slides as the card turns, leans and flips, and sweeps right across for a big moment.
-      const sweep = TT.sweepAt(S, i, T);
+      const sweep = reduced ? -1 : TT.sweepAt(S, i, T);
       const slide = p.ry * .55 + p.lean * .45 + p.spinZ * .22 + p.spinX * .18 + p.x * .05 + (reduced ? 0 : Math.sin(T * .35 + i) * .04);
-      const across = sweep >= 0 ? -1.1 + sweep * 2.2 : 0;
+      // One wrap returns the foil to its original offset without a visible jump.
+      const across = sweep >= 0 ? sweep : 0;
+      const strength = sweep >= 0 ? 1 + .6 * Math.sin(sweep * Math.PI) : 1;
       for (const layer of [o.sheen, o.backSheen]) {
         if (!layer) continue;
         layer.material.map.offset.x = slide + across;
-        layer.material.opacity = o.base * (sweep >= 0 ? 1.6 : 1) * (1 - p.ko * .6);
+        layer.material.opacity = o.base * strength * (1 - p.ko * .6);
       }
       if (o.shadow) {
         const flat = Math.min(1, Math.abs(Math.sin(p.spinX)));

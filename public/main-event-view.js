@@ -407,7 +407,7 @@ const lines = {
  * out in order. `before` is the TV's own snapshot from the previous update (hp, momentum, status by player id);
  * without one (a reload or a reconnect) the stage is just the settled picture, with nothing replayed.
  */
-function buildStage(view, before, events) {
+export function buildStage(view, before, events) {
   const {seats, homes, mode, sc} = layout(view, before);
   const B = TT.createStage(mode, {sc, plates:null, title:view.mode === 'tag' ? 'Tag Team' : 'Main Event'});
   const index = new Map();
@@ -462,15 +462,16 @@ function buildStage(view, before, events) {
       const move = wrestler(attacker.wrestlerId)?.moves.find(m => m.id === event.moveId);
       if (!move) continue;
       const moveObj = TT.WRESTLERS[attacker.wrestlerId].moves.find(m => m.id === event.moveId);
-      const ko = list.slice(n + 1).some(next => next.type === 'knockout' && next.playerId === event.targetId);
       const reversed = event.result === 'reversed';
+      const hitId = reversed ? event.attackerId : event.targetId;
+      const ko = list.slice(n + 1).some(next => next.type === 'knockout' && next.playerId === hitId);
       const braced = event.reaction?.kind === 'brace' && event.reaction.applied;
-      if (braced) B.flash(t + .1, B.S.cards[b].base.x, B.H * 1.05, B.S.cards[b].base.z + .4, 'BRACE!', '#4cc9f0', .6 * B.sc);
       say(t, lines.attack(view, event), 1.8);
       const resultText = reversed ? `Reversed! ${nameOf(view, event.targetId)} counters · ${nameOf(view, event.attackerId)} −${event.reversalDamage ?? 0} HP`
         : ko ? `${nameOf(view, event.targetId)} is down!`
           : `Hits! ${nameOf(view, event.targetId)} −${event.damage} HP${braced ? ' (braced)' : event.reaction?.kind === 'counter' && event.reaction.applied ? ' (wrong counter)' : ''}`;
-      const end = TT.perform(B, a, b, t, {moveObj, turn:view.turnNumber, ko, dmg:reversed ? 0 : event.damage, noDamage:reversed, result:resultText,
+      const end = TT.perform(B, a, b, t, {moveObj, turn:view.turnNumber, ko, dmg:event.damage, braced, reversed,
+        reversalDamage:event.reversalDamage, result:resultText,
         lead:`${nameOf(view, event.attackerId)} → ${nameOf(view, event.targetId)}`});
       B.hpSet(a, end, event.attackerHp);
       B.hpSet(b, end, event.targetHp);
@@ -693,7 +694,6 @@ async function mountRenderer(host) {
       useFlat(String(error?.message ?? error));
     }
   } else useFlat(reducedMotion() ? 'reduced motion' : 'no WebGL');
-  ring.platesFor = seats.map(p => p.id + p.wrestlerId).join(',');
   ring.mounting = false;
 }
 

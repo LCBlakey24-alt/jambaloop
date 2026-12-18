@@ -37,10 +37,39 @@ export function iconChips(card) {
     icons.draw && chip('draw', '▤', icons.draw, `Draw ${icons.draw}`), icons.again && chip('again', '↻', 0, 'Go again')].filter(Boolean);
   return chips.join('') || chip('power', '✦', 0, 'Special card');
 }
-// Only the big card (the phone's chosen card and the TV's last play) shows a print: the hand stays icon-first so
-// seven cards, the rivals and Play still fit a 320 px phone.
-const cardFace = (card, escape, big = false) => `<span class="rr-card${card.power ? ' rr-card-power' : ''}${big ? ' rr-card-big' : ''}${big && movePrint(card) ? ' rr-card-printed' : ''}">
-  ${big && movePrint(card) ? printArt(movePrint(card), escape) : ''}<span class="rr-card-name">${escape(card.label)}</span><span class="rr-card-icons">${iconChips(card)}</span>${big ? `<span class="rr-card-text">${escape(card.description)}</span>` : ''}</span>`;
+// Moonmoss enamel tokens sit beside the numerical icons. The seven shared moves have a
+// fixed symbol each. A named power carries the portrait of its caster, never the next player.
+const enamel = {
+  rattle:['#ffae72', '<path d="M24 3 31 17 45 24 31 31 24 45 17 31 3 24 17 17Z" fill="#ffbb5c"/><path d="M24 4V24H5L17 17ZM24 44V24H43L31 31Z" fill="#fff0a1" stroke="none"/><path d="M24 14 33 24 24 34 15 24Z" fill="#a44825"/><path d="M24 18 28 24 24 30 20 24Z" fill="#fff7bc" stroke="none"/>'],
+  jab:['#ff8c83', '<path d="m7 34 10-8 5 5-8 10z" fill="#ca8353"/><path d="m13 25 19-19 11-1-2 11-18 18z" fill="#fff8da"/><path d="m19 29 23-23-3 9-17 17z" fill="#8dbfdb" stroke="none"/><path d="m10 21 17 17-4 4L6 25z" fill="#ffc463"/><circle cx="8" cy="39" r="4" fill="#ff7862"/>'],
+  ward:['#8edcff', '<path d="M24 3 42 11Q41 34 24 44 7 34 6 11Z" fill="#ffe298"/><path d="M24 9 36 15Q36 30 24 37 12 30 12 15Z" fill="#3483bb"/><path d="M24 11V35Q33 29 34 16Z" fill="#8fddff" stroke="none"/><path d="m24 14 3 6 6 2-6 3-3 6-3-6-6-3 6-2Z" fill="#fffbd5" stroke="none"/>'],
+  mend:['#94eca3', '<path d="M24 18Q19 7 13 5M23 14Q29 0 41 6 34 17 23 14Z" fill="#99dc5f"/><path d="M24 17C5 5 0 30 15 41Q19 45 24 42 29 45 33 41C48 30 43 5 24 17Z" fill="#ff6d59"/><path d="M12 26Q12 20 17 21" stroke="#fff4bd" stroke-width="4" fill="none"/>'],
+  idea:['#ffdc78', '<path d="M18 34C18 28 10 26 10 17A14 14 0 1 1 38 17C38 26 30 28 30 34Z" fill="#ffcf46"/><path d="M16 16Q17 10 23 9" fill="none" stroke="#fffde4" stroke-width="4"/><path d="M24 34V25L19 20M24 25L29 20" fill="none"/><path d="M17 34H31L29 42 24 45 19 42Z" fill="#b6d7d1"/>'],
+  bash:['#82e5dd', '<path d="M5 11 22 4 38 11Q37 34 22 43 6 34 5 11Z" fill="#68cbbd"/><path d="M25 6 10 28 23 27 18 43 42 17 30 19 37 6Z" fill="#ffe28f"/>'],
+  swipe:['#ff99c9', '<path d="M6 33Q10 13 26 5L10 33ZM12 39Q16 17 37 6L17 39ZM21 43Q25 26 43 16L26 43Z" fill="#ffd1dd" stroke="#702047" stroke-width="1.5"/>'],
+};
+
+function medal(card, hero) {
+  if (card.power && known.has(hero?.id)) {
+    return [colourOf(hero), `<img src="/card-table/${hero.id}-small.webp" alt="" draggable="false">`];
+  }
+  if (!Object.hasOwn(enamel, card.key)) return ['#eecb85', ''];
+  const [colour, symbol] = enamel[card.key];
+  return [colour, `<svg viewBox="0 0 48 48" stroke="#29142b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${symbol}</svg>`];
+}
+
+// The hand is icon-first. Only the phone's selected card and TV's settled play request a full painting.
+function cardFace(card, escape, hero, big = false) {
+  const print = big && movePrint(card);
+  const [accent, artwork] = medal(card, hero);
+  const stamp = !print && artwork ? `<span class="rr-medal" aria-hidden="true">${artwork}</span>` : '';
+  return `<span class="rr-card${card.power ? ' rr-card-power' : ''}${big ? ' rr-card-big' : ''}${print ? ' rr-card-printed' : ''}" style="--rr-enamel:${accent}">
+    ${print ? printArt(print, escape) : ''}<span class="rr-card-name">${escape(card.label)}</span><span class="rr-card-icons">${iconChips(card)}${stamp}</span>${big ? `<span class="rr-card-text">${escape(card.description)}</span>` : ''}</span>`;
+}
+
+function playedFace(table, played, escape) {
+  return cardFace(played.card, escape, table.players.find(player => player.id === played.playerId)?.hero, true);
+}
 
 function lastPlayed(table) {
   for (let index = (table.log?.length ?? 0) - 1; index >= 0; index--) if (table.log[index].type === 'played') return table.log[index];
@@ -108,7 +137,7 @@ function captionCard(table, escape) {
   const event = table.latestEvent;
   if (event?.type === 'storm') return `<span class="rr-card rr-card-big rr-card-storm"><span class="rr-card-name">The storm</span><span class="rr-card-icons"><span class="rr-icon rr-icon-hit" role="img" aria-label="Hits everyone for ${event.damage}"><i aria-hidden="true">⚡</i><b>${event.damage}</b></span></span><span class="rr-card-text">Shield cannot stop it.</span></span>`;
   const played = lastPlayed(table);
-  return played ? cardFace(played.card, escape, true) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">';
+  return played ? playedFace(table, played, escape) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">';
 }
 const tableRule = table => table.openingProtection ? `First lap: no one can lose more than ${table.openingDamageLimit} health on one rival’s turn${table.openingFloor ? ` or drop below ${table.openingFloor}` : ''}.`
   : table.reach ? `Big table: you can hit the ${table.reach} nearest rivals on each side.` : 'Shield ◇ soaks up hits. The storm ignores it.';
@@ -153,7 +182,7 @@ function tvArena(table, escape) {
       <div class="rr-turn"><span class="ct-eyebrow">${table.battle === 'teams' ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
         <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
         <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
-      <div class="rr-last-card">${played ? cardFace(played.card, escape, true) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">'}</div>
+      <div class="rr-last-card">${played ? playedFace(table, played, escape) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">'}</div>
       <div class="rr-story"><p class="rr-story-now" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(rule)}</p></div>
     </div>
     <div class="rr-row">${table.players.slice(top).reverse().map(player => seat(table, player, escape)).join('')}</div>
@@ -269,14 +298,14 @@ function phoneView(state, {escape, pending, selection}) {
   let body;
   if (selected) {
     const mayPlay = own && legal.has(selected.id);
-    body = `<div class="rr-chosen">${cardFace(selected, escape, true)}
+    body = `<div class="rr-chosen">${cardFace(selected, escape, me?.hero, true)}
       ${mayPlay && selected.requiresTarget ? `<h2 class="rr-subhead">Who do you hit?</h2><div class="rr-people rr-rivals" role="group" aria-label="Choose a rival" data-count="${targets.length}">${targets.map(player => personButton(player, escape, {action:'table-target', attribute:'data-target-id', pressed:target?.id === player.id, disabled, tag:''})).join('')}</div>` : ''}
       ${mayPlay && selected.friendly && friends.length > 1 ? `<h2 class="rr-subhead">Who is it for?</h2><div class="rr-people rr-friends" role="group" aria-label="Choose yourself or a teammate">${friends.map(player => personButton(player, escape, {action:'table-target', attribute:'data-target-id', pressed:friend?.id === player.id, disabled, tag:player.id === me?.id ? 'YOU' : 'TEAMMATE'})).join('')}</div>` : ''}
       <div class="rr-chosen-actions">${own ? `<button type="button" class="rr-play" data-action="table-play"${canPlay ? '' : ' disabled'}>${pending ? 'Sending…' : selected.requiresTarget && !target ? 'Choose a rival above' : `Play ${escape(selected.label)}`}</button>` : ''}
         <button type="button" class="rr-back" data-action="table-back"${disabled}>${own ? 'Back to my cards' : 'Close'}</button></div></div>`;
   } else {
     body = `<div class="rr-hand-heading"><h2>Your cards <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
-      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape)}<span class="rr-hand-text" aria-hidden="true">${escape(card.description)}</span></button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
+      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape, me?.hero)}<span class="rr-hand-text" aria-hidden="true">${escape(card.description)}</span></button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
   }
   const impact = me && ownImpact(table.latestEvent, me.id);
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';

@@ -295,11 +295,21 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
 .me-board.is-full .me-ratings span { display:block; }
 .me-board.is-full .me-ratings strong { font-size:inherit; }
 .me-board.is-full .me-serial { display:none; }
-/* Leave space for nine columns on a 4:3 tablet or a compact TV browser. */
+/* The TV boosts text to a screen-height floor after layout. Use a fourth row
+   on 4:3 screens so names, ratings and portraits still fit at that size. */
+@media (max-aspect-ratio:3/2) {
+  .me-pick-screen .me-board.is-expanded {
+    grid-template-columns:repeat(var(--me-four-rows),minmax(0,1fr));
+    gap:clamp(5px,.8vh,12px);
+  }
+  .me-board.is-expanded .me-trading { height:16.8vh; }
+}
 @media (max-aspect-ratio:3/2), (max-width:1120px) {
-  .me-board.is-full .me-name { font-size:clamp(14px,1.45vw,22px); letter-spacing:-.02em; }
-  .me-board.is-full .me-ratings span { font-size:clamp(14px,1.45vw,21px); }
-  .me-board.is-full .me-card .me-hof { font-size:clamp(12px,1.3vw,20px); }
+  .me-board.is-full .me-ratings strong { font-family:'Club Knockout',sans-serif; }
+  .me-board.is-full .me-ratings span { letter-spacing:-.02em; }
+}
+@media (max-width:1120px) and (min-aspect-ratio:3/2) {
+  .me-board.is-expanded :is(.me-name,.me-hof) { font:700 16px/1.05 'Club Knockout',sans-serif; }
 }
 .me-pack { overflow:hidden; }
 .me-pack:not(.is-open) { background-image:repeating-linear-gradient(112deg,transparent 0 5px,#fff3 5px 7px),var(--wrap,linear-gradient(145deg,#2f2255,#150c2c)); border-color:#edb83e; color:#fff; }

@@ -275,7 +275,7 @@ function pickBoard(s, view, ctx) {
   const cards = view.pool.filter(item => wrestler(item.id));
   const rows = cards.length > 14 ? 3 : 2;
   const columns = Math.ceil(cards.length / rows);
-  return `<div class="me-board${columns > 5 ? ' is-wide' : ''}${rows === 3 ? ' is-full' : ''}" style="--me-columns:${columns}">${cards.map(item => {
+  return `<div class="me-board${columns > 5 ? ' is-wide' : ''}${rows === 3 ? ' is-full' : ''}${cards.length > 21 ? ' is-expanded' : ''}" style="--me-columns:${columns};--me-four-rows:${Math.ceil(cards.length / 4)}">${cards.map(item => {
     const w = wrestler(item.id);
     const taken = item.takenBy ? nameOf(view, item.takenBy) : '';
     return `<div class="me-card me-trading${frame}${w.set === 'hall-of-fame' ? ' is-hof' : ''}${taken ? ' is-taken' : ''}" style="--ink-plate:${w.colours[0]}">${cardPrint(w)}

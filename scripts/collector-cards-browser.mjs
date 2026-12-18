@@ -22,10 +22,12 @@ try {
   await page.goto(site+'/card-proof');
   await page.evaluate(async () => {
     const {mainEventView, mainEventAction} = await import('/main-event-view.js');
+    const {enforceTvLegibility} = await import('/tv-legibility.js');
     const table = document.querySelector('#table');
     window.show = (view,host) => {
       const ctx = {host, now:0, rerender(){table.innerHTML=mainEventView({game:1,mainEvent:view},ctx);}};
       ctx.rerender();
+      if(host) enforceTvLegibility(table);
     };
     table.addEventListener('click',e=>{
       const button = e.target.closest('[data-action="me-page"]');

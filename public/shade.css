@@ -43,18 +43,18 @@
 .shade-game:has(.shade-picker) .shade-head p { font-size:clamp(14px,3.8vw,17px); }
 .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-kicker { font-size:12px; letter-spacing:.09em; }
 /* A long display name must not displace the last row or the confirm button. */
-@media (max-height:700px) {
+@media (max-height:960px) {
   .shade-game:has(.shade-picker) .shade-head h1 bdi {
     display:inline-block; max-width:calc(100% - 6em); vertical-align:bottom;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
 }
-@media (orientation:portrait) and (max-height:700px) {
+@media (orientation:portrait) and (max-height:820px) {
   html.mobile-deck body.playing .game.player-only[data-mode="shade"] > .shade-game:has(.shade-picker) {
     padding:6px 9px; gap:6px;
   }
   html.mobile-deck .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-head h1 {
-    font-size:20px; margin:2px 0;
+    font-size:clamp(20px,3.1dvh,26px); margin:2px 0;
   }
   html.mobile-deck .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-head p { font-size:14px; }
   .game.player-only[data-mode="shade"]:has(.shade-picker) > .phase-timer-bar:has(> strong):not(:has(button)) { display:none; }
@@ -78,7 +78,7 @@
 }
 .shade-zoom {
   display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--cell-gap);
-  width:min(100%,max(244px,48dvh)); cursor:grab;
+  width:min(100%,max(244px,45dvh)); cursor:grab;
 }
 .shade-zoom:active { cursor:grabbing; }
 .shade-zoom button {
@@ -102,8 +102,11 @@
 .shade-actions .primary { flex:1; }
 .shade-actions .primary i { width:23px; height:23px; border-radius:6px; border:2px solid #141624; }
 @media (min-width:380px) and (min-height:700px) {
+  /* Seven 44px cells and six 2px gutters need 320px of clear space.
+     Cap the lens by height so the timer and captain note still fit. */
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"] > .shade-game:has(.shade-picker) { padding-inline:8px; }
   .shade-actions .shade-size { display:inline-flex; }
-  .shade-picker.is-wide .shade-zoom { grid-template-columns:repeat(7,minmax(0,1fr)); width:100%; gap:3px; }
+  .shade-picker.is-wide .shade-zoom { grid-template-columns:repeat(7,minmax(0,1fr)); width:min(100%,max(320px,45dvh)); gap:2px; }
   .shade-picker.is-wide .shade-zoom button.is-outer { display:block; }
   .shade-picker.is-wide .shade-mini b { --size:7; --col:var(--x); --row:var(--y); }
 }
@@ -111,11 +114,11 @@
   .shade-zoom { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .shade-zoom button.is-outer { display:none; }
 }
-@media (max-height:670px) {
+@media (max-height:820px) {
   .game.player-only .shade-game:has(.shade-picker) { padding:7px 9px; gap:7px; }
   .shade-picker { gap:7px; --cell-gap:4px; }
-  .shade-zoom { width:min(100%,max(236px,42dvh)); }
-  .shade-mini { height:46px; }
+  .shade-zoom { width:min(100%,clamp(236px,100dvh - 385px,45dvh)); }
+  .shade-mini { height:clamp(46px,100dvh - 682px,72px); }
   .shade-actions button { min-height:44px; }
 }
 @media (orientation:landscape) and (max-height:520px) and (min-width:540px) {

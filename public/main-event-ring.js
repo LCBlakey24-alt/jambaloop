@@ -22,8 +22,8 @@ function canvasTexture(width, height, draw, {repeat} = {}) {
   if (repeat) { texture.wrapS = THREE.RepeatWrapping; texture.repeat.set(repeat, 1); }
   return texture;
 }
-const CALL = 'Bungee, "Arial Black", Impact, sans-serif';
-const NAME = '"Lilita One", "Arial Black", sans-serif';
+const CALL = '"Show Wheel", "Arial Black", Impact, sans-serif';
+const NAME = '"Show Potato", "Arial Black", sans-serif';
 
 function starPath(ctx, cx, cy, r, points, inner) {
   ctx.beginPath();

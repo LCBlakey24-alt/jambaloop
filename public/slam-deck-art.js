@@ -1,7 +1,5 @@
-// Turnbuckle Tussle portraits: one original cartoon medallion per wrestler, drawn in code as inline SVG.
-// First-pass art for owner review (13 December 2026). No third-party art, real people or promotions.
-// Every portrait shares one style: a 200×200 round medallion, a spotlight backdrop, a thick ink outline,
-// flat colours with one soft shade, and a head-and-shoulders pose.
+// The handheld print sits over a matching hand-drawn SVG fallback. The ring uses
+// the larger print, or the SVG alone when an illustration fails to load.
 
 const K = '#22172e';
 const line = `stroke="${K}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"`;
@@ -276,15 +274,19 @@ const art = {
     ${mouth('smile', 118)}`,
 };
 
-/** The SVG portrait for a wrestler id, or a neutral silhouette for an unknown id. */
-export function portraitSvg(id, {label = ''} = {}) {
-  const draw = art[id];
+// Only public roster IDs may resolve to a portrait. No guessed path for a sealed pack.
+export const portraitPath = (id, small = false) => Object.hasOwn(art, id)
+  ? '/ink/turnbuckle/' + id + (small ? '-small' : '') + '.webp' : null;
+
+export function portraitSvg(id, {label = '', illustrated = true} = {}) {
+  const draw = Object.hasOwn(art, id) ? art[id] : null;
   const title = label ? `<title>${label.replace(/[<&>"]/g, '')}</title>` : '';
   const body = draw ? draw() : `${backdrop('none', '#eee', '#999')}<circle cx="100" cy="90" r="34" fill="#666"/>${shoulders('#666')}`;
   const clipId = 'sd-c-' + (draw ? id : 'none');
   return `<svg class="sd-portrait" viewBox="0 0 200 200" role="img" aria-label="${label.replace(/[<&>"]/g, '')}" xmlns="http://www.w3.org/2000/svg">${title}
     <defs><clipPath id="${clipId}"><circle cx="100" cy="100" r="96"/></clipPath></defs>
-    <g clip-path="url(#${clipId})">${body}</g><circle cx="100" cy="100" r="96" fill="none" stroke="${K}" stroke-width="5"/></svg>`;
+    <g clip-path="url(#${clipId})">${body}</g><circle cx="100" cy="100" r="96" fill="none" stroke="${K}" stroke-width="5"/>
+    ${illustrated && draw ? `<image href="${portraitPath(id,true)}" x="0" y="0" width="200" height="200" preserveAspectRatio="xMidYMid slice"/>` : ''}</svg>`;
 }
 
 export const portraitIds = Object.freeze(Object.keys(art));

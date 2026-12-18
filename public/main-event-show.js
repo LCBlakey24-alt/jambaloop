@@ -4,8 +4,7 @@
 // stage for each update from the server's stored events (who hit whom, with which named move, for how much), and the
 // 3D ring (main-event-ring.js) or the flat canvas (createFlat, below) draws that stage at any clock time.
 // Changes from the look test: the wrestler data comes from the cleared roster (public/main-event-roster.js, the 20
-// Showstoppers only), card faces use the code-drawn portraits from public/slam-deck-art.js (the look test's Canva
-// illustrations are not used), and the flat renderer can take a new stage without being rebuilt.
+// Showstoppers only), card faces use the roster's illustrated portraits with a code-drawn fallback, and the flat renderer can take a new stage without being rebuilt.
 // Sound (TT.audio) is opt-in and TV only: a Web Audio bell and the device's own speech voice, never a recording.
 import {SHOWSTOPPERS, CLASSES as ROSTER_CLASSES, damageFor} from './main-event-roster.js';
 
@@ -408,8 +407,8 @@ Object.assign(TT, {CARD, EASE, FIELDS, REST, HOMES, cameraHome, hash, createStag
 {
 
 const W = 768, H = 1152, INK = '#14092b';
-const NAME_FONT = '"Lilita One", "Arial Black", system-ui, sans-serif';
-const CALL_FONT = 'Bungee, "Arial Black", Impact, system-ui, sans-serif';
+const NAME_FONT = '"Show Potato", "Arial Black", system-ui, sans-serif';
+const CALL_FONT = '"Show Wheel", "Arial Black", Impact, system-ui, sans-serif';
 const BODY_FONT = 'Outfit, "Segoe UI", system-ui, sans-serif';
 const font = (weight, size, family) => `${weight} ${size}px ${family}`;
 
@@ -490,8 +489,8 @@ function silhouette(ctx, cx, top, scale, colour) {
   ctx.restore();
 }
 
-/** Draws a wrestler's card face. opts: {art (Image or null), rarity, look, level} */
-function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Classic look', level = 1} = {}) {
+/** Draws a wrestler's card face. opts: {art (Image or null), rarity, maxHp} */
+function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp} = {}) {
   const w = TT.WRESTLERS[id], st = STYLE[w.set], ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   const prism = rarity === 'prism', foil = rarity === 'foil';
@@ -514,7 +513,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.restore();
   }
   rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fillStyle = INK; ctx.fill();
-  rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.fillStyle = grad(ctx, 0, 0, 0, H, st.panel); ctx.fill();
+  rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.fillStyle = grad(ctx, 0, 0, W, H, [INK,shade(w.plate,-.44),INK]); ctx.fill();
   if (prism) { // a faint starburst behind the move list on the top-tier card
     ctx.save(); rr(ctx, 35, 35, W - 70, H - 70, 36); ctx.clip(); ctx.globalAlpha = .13;
     for (let i = 0; i < 28; i++) {
@@ -538,7 +537,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.fillStyle = cone; ctx.fillRect(PX, PY, PW, PH);
     silhouette(ctx, W / 2, PY + 150, 1.02, 'rgba(8,10,18,.72)');
     ctx.font = font(400, 22, CALL_FONT); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.8)';
-    ctx.fillText('ART TO COME', W / 2, PY + 112);
+
   } else {
     ctx.fillStyle = grad(ctx, 0, PY, 0, PY + PH, [shade(w.plate, .25), shade(w.plate, -.45)]); ctx.fillRect(PX, PY, PW, PH);
     ctx.globalAlpha = .22; ctx.fillStyle = w.accent;
@@ -554,7 +553,7 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
     ctx.font = font(400, 150, NAME_FONT); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = INK; ctx.strokeText(initials, W / 2, 342);
     ctx.fillStyle = '#fff'; ctx.fillText(initials, W / 2, 342);
-    ctx.font = font(400, 22, CALL_FONT); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('ART TO COME', W / 2, 545);
+    ctx.font = font(400, 22, CALL_FONT); ctx.fillStyle = 'rgba(255,255,255,.85)';
   }
   if (prism) { // holographic wash over the art
     ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .5;
@@ -570,92 +569,83 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', look = 'Clas
   ctx.restore();
   rr(ctx, PX, PY, PW, PH, 28); ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.stroke();
 
-  // Set badge, roster number, look and level, hit points.
-  const pill = (x, y, wdt, h, fill, edge) => { rr(ctx, x, y, wdt, h, h / 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = edge; ctx.stroke(); };
+  // The foil facets belong to the card. No additional planes or per-frame canvas painting.
+  const metal = prism ? rainbow(ctx, 0, 0, W, H) : grad(ctx, 0, 0, W, H,
+    foil ? ['#b9e1ff','#fff','#8ab2d3','#fff','#a7a9ff'] : ['#ffe591','#fffcd3','#d88014','#fffbb4','#ea9a28']);
+  function facet(points, fill, edge = INK, width = 5) {
+    ctx.beginPath();
+    for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    if (width) { ctx.lineWidth = width; ctx.strokeStyle = edge; ctx.stroke(); }
+  }
+  ctx.lineJoin = 'round';
+  const dark = shade(w.plate, -.76);
+  // Paired embossed rails and the champion's crest, centred clear of the face.
+  for (let side = 0; side < 2; side++) {
+    ctx.save();
+    if (side) { ctx.translate(W,0); ctx.scale(-1,1); }
+    facet([30,170,68,117,54,240,34,277],metal);
+    facet([28,425,97,602,196,664,32,674],metal);
+    facet([41,511,124,652,64,642],w.plate);
+    for (let n = 0; n < 3; n++) {
+      const y = 327 + n * 28;
+      facet([28,y,55,y-23,55,y-5,28,y+18],metal,INK,3);
+    }
+    ctx.restore();
+  }
   ctx.textBaseline = 'middle';
-  ctx.font = font(400, 19, CALL_FONT);
-  const setW = ctx.measureText(st.label).width + 74;
-  pill(66, 66, setW, 46, 'rgba(20,9,43,.82)', grad(ctx, 0, 66, 0, 112, st.frame));
-  if (w.set === 'showstoppers') { star(ctx, 92, 89, 14); ctx.fillStyle = '#ffd23f'; ctx.fill(); }
-  else { ctx.beginPath(); ctx.moveTo(80, 76); ctx.lineTo(104, 76); ctx.lineTo(104, 92); ctx.quadraticCurveTo(104, 104, 92, 108); ctx.quadraticCurveTo(80, 104, 80, 92); ctx.closePath(); ctx.fillStyle = '#e9eef6'; ctx.fill(); }
-  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(st.label, 114, 90);
-  const total = TT.SETS[w.set].count, num = `${String(w.no).padStart(2, '0')}/${total}`;
-  ctx.font = font(400, 22, CALL_FONT); const numW = ctx.measureText(num).width + 36;
-  pill(W - 66 - numW, 66, numW, 46, 'rgba(20,9,43,.82)', grad(ctx, 0, 66, 0, 112, st.frame));
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(num, W - 66 - numW / 2, 90);
-  // Look and level marker (for the unlock idea).
-  const lookText = rarity === 'standard' ? `${look.toUpperCase()} · LV ${level}` : `${RARITY[rarity].label.toUpperCase()} · LV ${level}`;
-  ctx.font = font(400, 16, CALL_FONT); const lookW = ctx.measureText(lookText).width + 30;
-  pill(W - 66 - lookW, 120, lookW, 34, prism ? rainbow(ctx, W - 66 - lookW, 0, W - 66, 0) : foil ? '#ffd23f' : 'rgba(20,9,43,.7)', INK);
-  ctx.fillStyle = prism || foil ? INK : '#fff'; ctx.fillText(lookText, W - 66 - lookW / 2, 138);
-  // Hit points chip.
-  const hp = 100 + RARITY[rarity].hp;
-  pill(66, PY + PH - 92, 170, 52, '#fff', INK);
-  ctx.font = font(400, 18, CALL_FONT); ctx.fillStyle = '#d61f45'; ctx.textAlign = 'left'; ctx.fillText('HP', 86, PY + PH - 65);
-  ctx.font = font(400, 40, NAME_FONT); ctx.fillStyle = INK; ctx.fillText(String(hp), 128, PY + PH - 63);
+  ctx.textAlign = 'center';
+  facet([45,46,163,46,131,116,49,142],metal);
+  ctx.font = font(400,35,CALL_FONT); ctx.fillStyle = INK;
+  ctx.fillText('#' + String(w.no).padStart(2,'0'),94,86);
+  const badge = rarity === 'standard' ? 'SHOWSTOPPER' : RARITY[rarity].label.toUpperCase();
+  const bw = rarity === 'standard' ? 240 : 138;
+  facet([W-bw-54,47,W-44,47,W-44,103,W-bw-26,103],INK,metal,4);
+  ctx.font = font(400,23,CALL_FONT); ctx.fillStyle = '#fff7ca';
+  ctx.fillText(badge,W-44-bw/2+6,77,bw-12);
+  // Printed maximum is the server's match-specific figure. Live HP stays on the ring plate.
+  if (Number.isFinite(maxHp) && maxHp > 0) {
+    facet([W-208,546,W-48,546,W-48,603,W-230,603],INK,metal,5);
+    ctx.fillStyle = '#fff'; ctx.font = font(400,30,CALL_FONT);
+    ctx.fillText(maxHp+' HP',W-134,577);
+  }
 
-  // Name banner across the foot of the portrait.
-  const BY = 628, BH = 116;
-  ctx.beginPath(); ctx.moveTo(20, BY + 10); ctx.lineTo(W - 20, BY); ctx.lineTo(W - 20, BY + BH - 10); ctx.lineTo(20, BY + BH); ctx.closePath();
-  ctx.fillStyle = grad(ctx, 0, BY, W, BY + BH, st.banner); ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = st.bannerEdge; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(40, BY + 14, W - 80, 10);
-  const nameSize = fit(ctx, w.name, W - 110, 74, 400, NAME_FONT);
-  ctx.textAlign = 'center'; ctx.font = font(400, nameSize, NAME_FONT); ctx.lineJoin = 'round';
-  ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.strokeText(w.name, W / 2, BY + 50); ctx.fillStyle = '#fff'; ctx.fillText(w.name, W / 2, BY + 50);
-  const tagSize = fit(ctx, w.tag, W - 120, 26, 800, BODY_FONT);
-  ctx.font = font(800, tagSize, BODY_FONT); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillText(w.tag, W / 2, BY + 94);
-
-  // Stats line.
-  const s = w.stats, statText = [['POW', s.power], ['SPD', s.speed], ['AGI', s.agility], ['STA', s.stamina]];
-  statText.forEach(([label, value], i) => {
-    const cx = 132 + i * 168;
-    ctx.font = font(400, 17, CALL_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'right'; ctx.fillText(label, cx, 772);
-    ctx.font = font(400, 32, NAME_FONT); ctx.fillStyle = st.text; ctx.textAlign = 'left'; ctx.fillText(String(value), cx + 8, 773);
+  // Tilted championship sash. Use the same name, stats and move data as the phone.
+  ctx.save();
+  ctx.translate(W/2,673); ctx.rotate(-.045);
+  facet([-372,-59,368,-53,352,56,-355,61],metal);
+  facet([-357,-47,353,-41,342,44,-346,49],grad(ctx,-340,0,330,0,[dark,'#170d32',dark]),INK,2);
+  const title = w.name.toUpperCase();
+  ctx.font = font(400, fit(ctx,title,636,80,400,NAME_FONT), NAME_FONT);
+  ctx.lineWidth = 10; ctx.strokeStyle = INK; ctx.strokeText(title,0,5,641);
+  ctx.fillStyle = grad(ctx,0,-32,0,36,['#ffffff','#fffce7','#ffdb82']); ctx.fillText(title,0,2,641);
+  ctx.restore();
+  for (const x of [42, W - 44]) {
+    star(ctx, x, x < 100 ? 649 : 706, 35, 4, .19); ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  const stats = [['POW',w.stats.power],['SPD',w.stats.speed],['AGI',w.stats.agility],['STA',w.stats.stamina]];
+  stats.forEach(([label,value],i) => {
+    const x = 54 + i * 167;
+    facet([x+12,761,x+166,761,x+154,855,x,855],grad(ctx,x,761,x+167,851,[dark,INK]),metal,3);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe08a'; ctx.font = font(400,23,CALL_FONT);
+    ctx.fillText(label,x+85,784);
+    ctx.fillStyle = '#fff'; ctx.font = font(400,52,NAME_FONT); ctx.fillText(value,x+82,823);
   });
-
-  // The four move tiers. Numbers are the damage the move does for this wrestler (stat adjustment included).
-  const hit = m => TT.damage(w, m);
-  const moves = w.moves, basics = moves.filter(m => m.tier === 'basic'), specials = moves.filter(m => m.tier === 'special');
-  const sig = moves.find(m => m.tier === 'signature'), fin = moves.find(m => m.tier === 'finisher');
-  // Basics: one compact line.
-  rr(ctx, 50, 796, W - 100, 44, 14); ctx.fillStyle = st.chip; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = st.chipEdge; ctx.stroke();
-  ctx.font = font(400, 15, CALL_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'left'; ctx.fillText('BASICS', 68, 819);
-  const basicText = basics.map(b => b.name).join('  ·  ');
-  const bs = fit(ctx, basicText, W - 300, 24, 800, BODY_FONT);
-  ctx.font = font(800, bs, BODY_FONT); ctx.fillStyle = st.text; ctx.fillText(basicText, 150, 819);
-  ctx.font = font(400, 26, NAME_FONT); ctx.textAlign = 'right'; ctx.fillText(basics.map(b => hit(b)).join(' · '), W - 66, 820);
-  // Specials: one row each, with class icon, name, rule and power.
-  specials.forEach((m, i) => {
-    const y = 848 + i * 54;
-    rr(ctx, 50, y, W - 100, 48, 14); ctx.fillStyle = st.chip; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = st.chipEdge; ctx.stroke();
-    classIcon(ctx, m.cls, 78, y + 24, 17);
-    const ns = fit(ctx, m.name, 330, 27, 800, BODY_FONT);
-    ctx.font = font(800, ns, BODY_FONT); ctx.textAlign = 'left'; ctx.fillStyle = st.text; ctx.fillText(m.name, 106, y + 25);
-    ctx.font = font(600, 16, BODY_FONT); ctx.fillStyle = st.soft; ctx.textAlign = 'right'; ctx.fillText(m.rule, W - 120, y + 25);
-    ctx.font = font(400, 32, NAME_FONT); ctx.fillStyle = st.text; ctx.fillText(String(hit(m)), W - 66, y + 26);
-  });
-  // Signature: gold bar.
-  const SY = 962;
-  rr(ctx, 50, SY, W - 100, 54, 16); ctx.fillStyle = grad(ctx, 0, SY, W, SY + 54, ['#fff1a8', '#ffd23f', '#e7a514']); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
-  star(ctx, 80, SY + 27, 15); ctx.fillStyle = INK; ctx.fill();
-  ctx.font = font(400, 14, CALL_FONT); ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.fillText('SIGNATURE', 104, SY + 18);
-  const ss = fit(ctx, sig.name, 400, 31, 400, NAME_FONT);
-  ctx.font = font(400, ss, NAME_FONT); ctx.fillText(sig.name, 104, SY + 38);
-  ctx.font = font(600, 15, BODY_FONT); ctx.textAlign = 'right'; ctx.fillText(sig.rule, W - 122, SY + 28);
-  ctx.font = font(400, 34, NAME_FONT); ctx.fillText(String(hit(sig)), W - 66, SY + 29);
-  // Finisher: the biggest bar, red-hot on ink.
-  const FY = 1024;
-  rr(ctx, 46, FY, W - 92, 72, 18); ctx.fillStyle = grad(ctx, 0, FY, W, FY + 72, ['#2a0610', '#a3001b', '#ff4d1a']); ctx.fill();
-  ctx.lineWidth = 5; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
-  ctx.save(); ctx.translate(82, FY + 36); // a flame mark
-  ctx.beginPath(); ctx.moveTo(0, -24); ctx.quadraticCurveTo(22, -2, 12, 18); ctx.quadraticCurveTo(0, 26, -12, 18); ctx.quadraticCurveTo(-20, 2, -4, -8);
-  ctx.quadraticCurveTo(-2, 2, 4, 4); ctx.quadraticCurveTo(8, -10, 0, -24); ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.restore();
-  ctx.font = font(400, 15, CALL_FONT); ctx.fillStyle = '#ffd23f'; ctx.textAlign = 'left'; ctx.fillText('FINISHER', 110, FY + 20);
-  const fs = fit(ctx, fin.name, 410, 38, 400, NAME_FONT);
-  ctx.font = font(400, fs, NAME_FONT); ctx.fillStyle = '#fff'; ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.strokeText(fin.name, 110, FY + 48); ctx.fillText(fin.name, 110, FY + 48);
-  ctx.font = font(600, 14, BODY_FONT); ctx.textAlign = 'right'; ctx.fillStyle = '#ffe9b0'; ctx.fillText('Full momentum', W - 130, FY + 26); ctx.fillText('target ≤ 35 HP', W - 130, FY + 46);
-  ctx.font = font(400, 40, NAME_FONT); ctx.fillStyle = '#fff'; ctx.fillText(String(hit(fin)), W - 66, FY + 38);
+  // The controls describe the move requirements. Reserve the in-ring print for the two
+  // headliners, their class, and the actual damage of an unblocked hit.
+  for (const [i,tier] of ['signature','finisher'].entries()) {
+    const m = w.moves.find(move => move.tier === tier), y = 872 + i * 117;
+    const panel = i ? ['#670e36','#af1233','#4c1036'] : [dark,'#281943',INK];
+    facet([65,y,721,y,704,y+103,47,y+103],grad(ctx,50,0,718,0,panel),metal,5);
+    classIcon(ctx, m.cls, 108, y+52, 35);
+    ctx.textAlign = 'left'; ctx.font = font(400,21,CALL_FONT); ctx.fillStyle = '#ffe281';
+    ctx.fillText(tier.toUpperCase(),163,y+27);
+    ctx.font = font(400,fit(ctx,m.name,422,45,400,NAME_FONT),NAME_FONT);
+    ctx.fillStyle = '#fff'; ctx.fillText(m.name,162,y+67,425);
+    facet([615,y+6,714,y+6,699,y+97,599,y+97],metal,INK,3);
+    ctx.font = font(400,52,NAME_FONT); ctx.fillStyle = INK; ctx.textAlign = 'center';
+    ctx.fillText(TT.damage(w,m),656,y+54);
+  }
   return canvas;
 }
 
@@ -670,9 +660,9 @@ function drawFoilMask(canvas, rarity = 'standard') {
   ctx.fillStyle = '#000'; rr(ctx, 30, 30, W - 60, H - 60, 40); ctx.fill();
   ctx.fillStyle = prism ? '#6a6a6a' : foil ? '#3a3a3a' : '#1c1c1c'; rr(ctx, 50, 50, W - 100, 612, 28); ctx.fill(); // art
   ctx.fillStyle = prism ? '#7a7a7a' : '#8a8a8a'; ctx.fillRect(20, 628, W - 40, 116); // banner
-  ctx.fillStyle = prism ? '#ffffff' : '#bbbbbb'; rr(ctx, 50, 962, W - 100, 54, 16); ctx.fill(); // signature
-  ctx.fillStyle = prism ? '#ffffff' : '#c8c8c8'; rr(ctx, 46, 1024, W - 92, 72, 18); ctx.fill(); // finisher
-  if (prism) { ctx.fillStyle = '#505050'; ctx.fillRect(35, 760, W - 70, 196); }
+  ctx.fillStyle = prism ? '#ffffff' : '#bbbbbb'; rr(ctx, 50, 872, W - 100, 103, 16); ctx.fill(); // signature
+  ctx.fillStyle = prism ? '#ffffff' : '#c8c8c8'; rr(ctx, 46, 989, W - 92, 103, 18); ctx.fill(); // finisher
+  if (prism) { ctx.fillStyle = '#505050'; ctx.fillRect(35, 760, W - 70, 95); }
   return canvas;
 }
 
@@ -1444,7 +1434,7 @@ function create(canvas, S, {textures, reduced}) {
     const apron = (x1, z1, x2, z2, fill) => poly([P(x1, 0, z1), P(x2, 0, z2), P(x2, -.82, z2), P(x1, -.82, z1)], fill, '#1a1033', 2);
     apron(-R, -R, -R, R, '#a3122e'); apron(R, -R, R, R, '#a3122e'); apron(-R, R, R, R, '#d7263d');
     const a = P(0, -.4, R);
-    ctx.font = `400 ${Math.round(430 / a.z)}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `400 ${Math.round(430 / a.z)}px "Show Wheel", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 5; ctx.strokeStyle = '#1a1033'; ctx.strokeText('TURNBUCKLE TUSSLE', a.x, a.y); ctx.fillStyle = '#fff'; ctx.fillText('TURNBUCKLE TUSSLE', a.x, a.y);
     // Mat with its blue band and faint star.
     poly([P(-R, 0, -R), P(R, 0, -R), P(R, 0, R), P(-R, 0, R)], '#2f6bff', '#1a1033', 3);
@@ -1548,7 +1538,7 @@ function create(canvas, S, {textures, reduced}) {
       starPath(ctx, c.x, c.y, r, 14, .62, rot); ctx.fillStyle = f.colour; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#1a1033'; ctx.stroke();
       starPath(ctx, c.x, c.y, r * .75, 12, .7, rot); ctx.fillStyle = '#fff6c4'; ctx.fill();
       ctx.translate(c.x, c.y); ctx.rotate(-.12 + rot);
-      ctx.font = `400 ${Math.round(r * (f.word.length > 6 ? .32 : .46))}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `400 ${Math.round(r * (f.word.length > 6 ? .32 : .46))}px "Show Wheel", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 7; ctx.strokeStyle = '#1a1033'; ctx.strokeText(f.word, 0, 4, r * 1.72); ctx.fillStyle = f.colour; ctx.fillText(f.word, 0, 4, r * 1.72);
       ctx.restore();
     });

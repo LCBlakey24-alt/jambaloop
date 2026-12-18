@@ -345,3 +345,35 @@
 @media (prefers-reduced-motion: reduce) {
   .sd-clock-bar i { animation: none; transform: scaleX(var(--sd-start)); }
 }
+
+/* Classic uses the same illustrated stock as Main Event. Let the title sit on
+   ink, keeping all five live stat bars, the picked stat and the special readable. */
+.sd-card { background:linear-gradient(120deg,#fffbea,#f6e9c9 72%,#e8d4a9); }
+.sd-card .sd-card-plate {
+  background:repeating-linear-gradient(125deg,transparent 0 7px,#ffffff0a 7px 9px),
+    linear-gradient(110deg,var(--sd-plate),#1b1034 43%,#2b1743 86%,var(--sd-plate));
+  box-shadow:inset 0 0 0 1px #ffecb58c;
+}
+.sd-card .sd-card-medallion { border-radius:12%; overflow:hidden; transform:rotate(-3deg); }
+.sd-card-title h3 { font-family:'Show Potato','Arial Black',sans-serif; font-weight:400; }
+.sd-stat-bar i { background:linear-gradient(98deg,#542d88,var(--sd-plate)); }
+.sd-card .sd-special {
+  background:linear-gradient(110deg,#521545,#a10f38 72%,#721039);
+  box-shadow:inset 0 0 0 1px #ffdd806e;
+}
+.sd-stat.is-picked .sd-stat-bar i { background:linear-gradient(100deg,#ad1344,#fc4237); }
+.sd-strip .sd-portrait,.sd-mini .sd-portrait { border-radius:15%; }
+.sd-stage.is-tv .sd-bout-card .sd-card-medallion {
+  width:min(100%,calc(78 * var(--sd-u,1px))); position:relative; transform:none; border-radius:7%;
+  box-shadow:0 0 0 2px var(--sd-gold);
+}
+.sd-stage.is-tv .sd-bout-card .sd-card-medallion .sd-portrait {
+  position:absolute; width:100%; height:auto; top:35%; left:0; transform:translateY(-35%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .sd-card-medallion { position:relative; }
+  .sd-card-medallion::after { content:""; pointer-events:none; position:absolute; inset:0;
+    background:linear-gradient(120deg,transparent 32%,#fffa 49%,transparent 59%);
+    transform:translateX(-132%); animation:sd-print-glint .6s .18s ease-out both; }
+  @keyframes sd-print-glint { to { transform:translateX(135%); } }
+}

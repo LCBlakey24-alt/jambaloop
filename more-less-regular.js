@@ -36,6 +36,11 @@ export function regularChoices(fresh, used, round) {
   const preferredLevel = round % 2 === 0 ? 3 : 4;
   const atLevel = fresh.filter(q => q.difficulty === preferredLevel);
   const candidates = atLevel.length ? atLevel : fresh;
+  // Open with a dated statistic when one is fresh at the preferred level.
+  if (round === 0) {
+    const statistics = candidates.filter(q => q.regularTopic && q.asOf);
+    if (statistics.length) return statistics;
+  }
   const counts = new Map();
   for (const q of used) {
     const topic = regularTopic(q);

@@ -103,6 +103,7 @@ test('a fresh Regular game alternates levels and rotates topics in both scoring 
       startMoreLess(room,noop);
       const q = room.party.question;
       assert.equal(q.difficulty, 3 + i % 2);
+      if (!i) assert.ok(q.asOf && q.prompt.includes(String(q.asOf)), q.id);
       assert.ok(regularTopic(q));
       if (i < 5) assert.ok(!topics.has(regularTopic(q)), q.id);
       topics.add(regularTopic(q));
@@ -129,4 +130,20 @@ test('Regular prioritises the last unseen level 4 over a familiar level 3, then 
   room.index = 0;
   startMoreLess(room,noop);
   assert.equal(room.party.question.id,oldest[3].id);
+});
+
+test('a new game prefers fresh statistics without repeating them once the dated openers run out', () => {
+  const room = roomFor('regular');
+  const openers = comparisons.filter(q=>q.difficulty===3 && q.regularTopic && q.asOf);
+  assert.ok(openers.length>=18);
+  const remaining = new Set(openers.map(q=>q.id));
+  while (remaining.size) {
+    startMoreLess(room,noop);
+    assert.ok(remaining.delete(room.party.question.id),room.party.question.id);
+  }
+  startMoreLess(room,noop);
+  const q = room.party.question;
+  assert.equal(q.difficulty,3);
+  assert.ok(regularTopic(q));
+  assert.ok(!openers.some(opener=>opener.id===q.id));
 });

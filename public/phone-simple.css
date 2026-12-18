@@ -423,6 +423,58 @@ html.mobile-deck .game.player-only .so-close-own-guess b { color: var(--id-accen
 }
 /* ===== End of phone look, second batch ===== */
 
+/* Standard quiz number controls only. The 34px drag pitch is unchanged. */
+html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) { gap: 5px; }
+html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) { margin: 0; }
+html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) > .button { margin-top: 5px; min-height: 44px; }
+html.mobile-deck #app .game.player-only .number-editor {
+  --dial-rows: 3; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 5px; padding: 4px; margin: 0;
+}
+html.mobile-deck #app .game.player-only .number-editor .number-field { display: flex; align-items: end; gap: 5px; grid-column: 1 / -1; }
+html.mobile-deck #app .game.player-only .number-editor .number-field label { flex: 1; min-width: 0; gap: 2px; }
+html.mobile-deck #app .game.player-only .number-editor .number-field button { min-width: 44px; min-height: 44px; }
+html.mobile-deck #app .game.player-only .number-editor .number-scroller { display: contents; }
+html.mobile-deck #app .game.player-only .number-editor [data-step] { grid-row: 2; align-self: center; }
+html.mobile-deck #app .game.player-only .number-editor [data-step="1"] { grid-column: 3; }
+html.mobile-deck #app .game.player-only .number-editor .ruler-wheel {
+  grid-column: 2; grid-row: 2; height: calc(var(--dial-rows) * var(--pitch) + 2px); margin: 0;
+  grid-template-columns: 20% minmax(0,1fr);
+}
+html.mobile-deck #app .game.player-only .number-editor .ruler-wheel .ruler-rows { margin-top: calc((var(--dial-rows) - 9) * var(--pitch) / 2); }
+html.mobile-deck #app .game.player-only .number-editor .ruler-wheel .ruler-number { padding-left: 5px; }
+html.mobile-deck #app .game.player-only .number-editor .estimate-precision { grid-column: 1 / -1; grid-row: 3; }
+html.mobile-deck #app .game.player-only .number-editor .estimate-precision button { flex: 1 0 calc(25% - 4px); width: auto; min-width: 44px; min-height: 44px; padding-inline: 2px; }
+@media (min-height: 769px) {
+  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 5; gap: 8px; padding: 8px; }
+}
+@media (min-height: 900px) {
+  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 7; }
+}
+html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .question-guide {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+@media (max-height: 620px) {
+  html.mobile-deck #app .game.player-only:has(.player-timer) .question-panel:has(.number-editor) > .time-track { display: none; }
+  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > h2 { margin-block: 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 490px) {
+  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) {
+    display: grid; grid-template-columns: 2fr 3fr; align-items: end; padding-block: 5px;
+  }
+  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > * { grid-column: 1 / -1; }
+  html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) { display: contents; }
+  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .round-footer { grid-column: 2; margin: 0; }
+  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .round-kicker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 2; grid-column: 1 / -1; grid-template-columns: 42% 44px minmax(0, 1fr) 44px; }
+  html.mobile-deck #app .game.player-only .number-editor .number-field { grid-column: 1; }
+  html.mobile-deck #app .game.player-only .number-editor .ruler-wheel { grid-row: 1; grid-column: 3; }
+  html.mobile-deck #app .game.player-only .number-editor .ruler-ticks { background-position: right 0 top calc(-1.5px + var(--shift)), right 0 top calc(-1px + var(--shift)); }
+  html.mobile-deck #app .game.player-only .number-editor [data-step] { grid-row: 1; grid-column: 2; }
+  html.mobile-deck #app .game.player-only .number-editor [data-step="1"] { grid-column: 4; }
+  html.mobile-deck #app .game.player-only .number-editor .estimate-precision { grid-row: 2; }
+  html.mobile-deck #app .game.player-only .number-editor .estimate-precision button { flex: 1 0 44px; }
+}
+
 /* ===== Phone home and less chrome in the room (fix/phone-home, 28 November 2026) =====
    Before joining, a phone shows one simple screen: the logo, Resume, a big Join card and one line for whoever is
    hosting (phone-home.js). "See the games" brings back the full launcher. In a room the game's own bar is the only
@@ -485,55 +537,3 @@ html.mobile-deck #app .game .game-top .game-controls > :is([data-action="leave"]
 
 /* The phone home's install offer sits above the hosting line, full width like the Join card. */
 html.mobile-deck .phone-home-install { width: 100%; }
-
-/* Standard quiz number controls only. The 34px drag pitch is unchanged. */
-html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) { gap: 5px; }
-html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) { margin: 0; }
-html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) > .button { margin-top: 5px; min-height: 44px; }
-html.mobile-deck #app .game.player-only .number-editor {
-  --dial-rows: 3; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 5px; padding: 4px; margin: 0;
-}
-html.mobile-deck #app .game.player-only .number-editor .number-field { display: flex; align-items: end; gap: 5px; grid-column: 1 / -1; }
-html.mobile-deck #app .game.player-only .number-editor .number-field label { flex: 1; min-width: 0; gap: 2px; }
-html.mobile-deck #app .game.player-only .number-editor .number-field button { min-width: 44px; min-height: 44px; }
-html.mobile-deck #app .game.player-only .number-editor .number-scroller { display: contents; }
-html.mobile-deck #app .game.player-only .number-editor [data-step] { grid-row: 2; align-self: center; }
-html.mobile-deck #app .game.player-only .number-editor [data-step="1"] { grid-column: 3; }
-html.mobile-deck #app .game.player-only .number-editor .ruler-wheel {
-  grid-column: 2; grid-row: 2; height: calc(var(--dial-rows) * var(--pitch) + 2px); margin: 0;
-  grid-template-columns: 20% minmax(0,1fr);
-}
-html.mobile-deck #app .game.player-only .number-editor .ruler-wheel .ruler-rows { margin-top: calc((var(--dial-rows) - 9) * var(--pitch) / 2); }
-html.mobile-deck #app .game.player-only .number-editor .ruler-wheel .ruler-number { padding-left: 5px; }
-html.mobile-deck #app .game.player-only .number-editor .estimate-precision { grid-column: 1 / -1; grid-row: 3; }
-html.mobile-deck #app .game.player-only .number-editor .estimate-precision button { flex: 1 0 calc(25% - 4px); width: auto; min-width: 44px; min-height: 44px; padding-inline: 2px; }
-@media (min-height: 769px) {
-  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 5; gap: 8px; padding: 8px; }
-}
-@media (min-height: 900px) {
-  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 7; }
-}
-html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .question-guide {
-  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
-}
-@media (max-height: 620px) {
-  html.mobile-deck #app .game.player-only:has(.player-timer) .question-panel:has(.number-editor) > .time-track { display: none; }
-  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > h2 { margin-block: 0; }
-}
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 490px) {
-  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) {
-    display: grid; grid-template-columns: 2fr 3fr; align-items: end; padding-block: 5px;
-  }
-  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > * { grid-column: 1 / -1; }
-  html.mobile-deck #app .game.player-only .answer-editor:has(> .number-editor) { display: contents; }
-  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .round-footer { grid-column: 2; margin: 0; }
-  html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .round-kicker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  html.mobile-deck #app .game.player-only .number-editor { --dial-rows: 2; grid-column: 1 / -1; grid-template-columns: 42% 44px minmax(0, 1fr) 44px; }
-  html.mobile-deck #app .game.player-only .number-editor .number-field { grid-column: 1; }
-  html.mobile-deck #app .game.player-only .number-editor .ruler-wheel { grid-row: 1; grid-column: 3; }
-  html.mobile-deck #app .game.player-only .number-editor .ruler-ticks { background-position: right 0 top calc(-1.5px + var(--shift)), right 0 top calc(-1px + var(--shift)); }
-  html.mobile-deck #app .game.player-only .number-editor [data-step] { grid-row: 1; grid-column: 2; }
-  html.mobile-deck #app .game.player-only .number-editor [data-step="1"] { grid-column: 4; }
-  html.mobile-deck #app .game.player-only .number-editor .estimate-precision { grid-row: 2; }
-  html.mobile-deck #app .game.player-only .number-editor .estimate-precision button { flex: 1 0 44px; }
-}

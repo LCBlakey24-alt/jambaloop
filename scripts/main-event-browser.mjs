@@ -229,6 +229,10 @@ try {
     await tv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, state.mainEvent.turnId, {timeout:15000});
     if (!fire) {
       await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
+      await tv.waitForFunction(() => {
+        const figures = [...document.querySelectorAll('.me-plate-body .me-hp b')];
+        return figures.length === 3 && figures.every(el => /\d/.test(el.textContent));
+      }, null, {timeout:15000});
       fire = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
     }
     if (!ringShot && state.mainEvent.phase === 'turn') {
@@ -270,6 +274,9 @@ try {
   }
   console.log(`  Pick match: ${JSON.stringify(taps)} taps; house ${JSON.stringify({matches:house.matches, unlocked:house.unlocked.length})}`);
 
+  // Release completed rooms before another set of tabs starts competing with live reaction clocks.
+  await Promise.all([tv, ...phones].map(page => page.context().close()));
+
   // ---------------- Match 2: Pack wheel, no-WebGL TV and a reduced-motion TV ----------------
   const pack = await makeRoom({selection:'pack', reaction:true}, ['Dominique Fairweather', 'Evangeline Price']);
   const flatTv = await screen({tv:true, on:noGl});
@@ -300,6 +307,7 @@ try {
   assert.equal(await rendered(flatTv), 'flat', 'a TV without WebGL draws the flat ring');
   assert.equal(await rendered(stillTv), 'flat', 'a reduced-motion TV draws the still ring');
   await shot(stillTv, 'tv-reduced-results');
+  await Promise.all([flatTv, stillTv, ...packPhones].map(page => page.context().close()));
 
   }
   // ---------------- Eight seats on the Fire TV: the heaviest ring, measured at its busiest ----------------

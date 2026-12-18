@@ -1,8 +1,8 @@
 # Hot Potato and Spot the Bluff — Party Games 2.0 phase 2 (6 December 2026)
 
 Branch `work/potato-bluff`, from `claude/marvel-race-continuation-ejnw29` at `ede64d9`. This finishes
-[issue #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40). **Status:** built and tested locally; not
-pushed, not in a PR, not merged, not deployed. No real-device or real-group playtest. No audio recorded or muted.
+[issue #40](https://github.com/LCBlakey24-alt/jambaloop/issues/40). **Status (updated 13 December 2026):** merged and deployed through #215
+(the owner follow-ups through #216). The original status said built locally, not pushed or merged. No real-device or real-group playtest. No audio recorded or muted.
 No `factsCheckedOn` change (Bluff prompts are not facts).
 
 **Owner decisions, 6 December 2026 (follow-up).** The owner confirmed that **the bluffer's own vote is not

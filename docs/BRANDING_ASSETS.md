@@ -1,5 +1,24 @@
 # Jambaloop branding assets
 
+[Game illustrations, controller examples and export sizes](GAME_ART_DIRECTION.md)
+
+## Note for AI assistants: the official logos (16 December 2026)
+
+- **Jambaloop's logo has not changed.** Use the files listed below exactly as they are: do not redraw,
+  regenerate, recolour, stretch or crop them, and do not retype the lettering in another font.
+  `/branding/jambaloop-logo-white.webp` goes on dark backgrounds, `/branding/jambaloop-logo-navy.webp` on
+  light ones, and `/branding/jambaloop-icon.png` is the emblem on its own.
+- **Lettering:** Fredoka (`public/fonts/`). **Colours:** brand navy `#101226`; the four controller buttons run
+  clockwise from the top in green, orange, purple and red.
+- **The "Rookie Quest Games" credit** uses `/branding/rookie-quest-games-symbol.webp` (vector original:
+  `rookie-quest-games-symbol.svg` beside it): a gold compass ring with a play triangle at its centre, gold
+  `#CAA55B`. It was refreshed on 16 December 2026 to match the family's current symbol. Do not use an older
+  copy or draw a new one.
+- The whole Rookie Quest family (every logo, colour and font) is listed in the hub repository's
+  `docs/BRAND.md` (`LCBlakey24-alt/Rookie-Quest`). Only the owner changes a logo.
+
+## Files
+
 The two supplied logo designs are stored, unmodified, in `public/branding/originals/`:
 
 - `jambaloop-logo-navy-original.png` — dark navy lettering on a transparent background.
@@ -13,8 +32,23 @@ sources use the same artwork. An installed APK receives those resources on its n
 The site loads display-ready transparent WebP files:
 - `/branding/jambaloop-logo-navy.webp` on light backgrounds.
 - `/branding/jambaloop-logo-white.webp` on dark and Arcade backgrounds.
-- `/branding/jambaloop-icon.png` as the browser favicon / touch icon.
-- `/app-icons/` (28 November 2026): the home-screen icons for installing Jambaloop as an app on a phone (192 and 512 pixels, a 512-pixel maskable icon with extra margin, and a 180-pixel iPhone icon). They are the symbol from `jambaloop-logo-navy-original.png`, cut out at full resolution and centred on white, so the controller's dark half stays visible. No new artwork.
+- `/branding/jambaloop-icon.png`, the transparent emblem: the large browser icon and the source for the small ones below.
+- `/app-icons/` (28 November 2026; replaced 10 December 2026 by PR #230): the home-screen icons for installing Jambaloop as an app on a phone (192 and 512 pixels, a 512-pixel maskable icon with extra margin, and a 180-pixel iPhone icon). Since PR #230 they are the current two-player emblem on brand navy `#101226`. The maskable icon keeps the emblem within 178 px of the centre, inside the 205 px safe circle Android may crop to (checked by `scripts/build-phone-app-art.py` and `test/phone-app-brand.test.js`).
+
+### Installed phone app (12 December 2026)
+
+Built from the project's own emblem and wordmark above; nothing redrawn, generated or third-party. See
+`docs/PHONE_APP_BRANDING_2026-12-12.md`.
+
+- `public/app-icons/launch/iphone-<width>x<height>.png`: twelve portrait iPhone launch screens (navy `#101226`,
+  the emblem from `jambaloop-icon.png` centred, the lettering from `jambaloop-logo-white.webp` beneath, without its
+  second emblem). 64-colour PNGs of about 50–85 KB, linked from `public/index.html` as `apple-touch-startup-image`.
+  Rebuilt by `scripts/build-phone-app-art.py` (Pillow), which also writes the two tab icons below.
+- `public/favicon.ico` (16, 32 and 48 px) and `public/app-icons/favicon-32.png`: the transparent emblem at browser-tab sizes.
+- `public/app-icons/screenshots/phone-home.jpg` and `phone-lobby.jpg`: 780 × 1688 screenshots of the phone home
+  and a phone lobby (invented player names) for Chrome's install sheet, captured from the running site by
+  `scripts/capture-app-screenshots.mjs` (Playwright). Re-capture after a visible change to either screen.
+- `public/offline.html` shows `/branding/jambaloop-logo-white.webp`; the service worker stores it with the page.
 
 The wordmarks are shown in the global header and footer. `branding.css` chooses the correct variant based on the existing `body.playing` and `data-theme` switches. Do not apply CSS colour inversion to the colourful artwork.
 
@@ -97,6 +131,10 @@ animation are drawn in code; the game retains its existing Kenney CC0 models.
 ### Switchback Circuit interface illustrations
 
 The square Marble Race cover, panoramic room backdrop and quiet contour-map panel are original AI-assisted Jambaloop illustrations made using the existing Marble Race art as the style reference. The interface masters live in `scripts/marble-art/`. Run `scripts/build-marble-brand.py` to export the square and landscape images. The separately approved film plates stay under `scripts/show-films/art/`. The controller uses the contour map directly from `public/marble-preview/circuit-map.webp`.
+
+### Race broadcast overlays (16 December 2026)
+
+The quality pass adds no files and no third-party art. The TV nameplates and the leader's gold "1" are drawn at run time on a canvas in the system font. The course map in the corner of the race picture is the existing original flat map (`flat-course.js`). The podium, caption strip and glass shading on the picker marbles are CSS. Details: [the quality audit](MARBLE_RACE_QUALITY_AUDIT_2026-12-16.md).
 
 ## Shared live game sets
 
@@ -238,8 +276,73 @@ The 384 px portraits live at `public/card-table/<character>.webp`. Their 144 px 
 
 The accurate written guide now uses the illustrated scout and troll. Relic Riot’s withdrawn old film remains subject to its existing rule-version guard.
 
+### Relic Riot fights on the TV (16 December 2026)
+
+The fights arena on the Relic Riot TV ([build note](RELIC_RIOT_FIGHTS_BUILD_2026-12-16.md)) adds no new image, font, sound or third-party file, and nothing was bought or downloaded. Everything new is drawn in code at run time: the arena floor, rim, lanterns and backdrop (`public/relic-fight-arena3d.js`), the flat fallback picture (`public/relic-fight-draw.js`), and every effect (bursts, bolts, shield bubbles, the trellis wall, the lamp glow, chains, storm clouds, lightning, dust and hearts). Each standing figure is a card drawn in code around the character's existing Moonmoss portrait (`public/card-table/<id>.webp`, or the casting pose in `public/card-table/hero-poses/` for the four that have one), with the name in Grandstander and the title in DM Sans, the fonts already registered above. Face-down cards use the existing Moonmoss card back. three.js is the copy the game already serves at `/vendor/three.module.js` from its installed `three` package (MIT licence), the same one the other 3D screens use.
+
 ### Grid Gambit knowledge theatre, 10 December 2026
 
 `public/live-art/trivia-gridgambit-set.webp` is an original AI-assisted 2D illustration created for the live Grid Gambit set. It follows the existing cover, green-ink presenter and Classic Quiz print treatment: bottle-green theatre arches, engraved amber rails, a globe and books. Its quiet centre contains no printed board, answers, names or scores; the real 36-square board remains HTML. The earlier cover and film plates are retained.
 
 The 1440 px TV WebP is approximately 165 KiB. The 560 px handset derivative at `public/live-art/phone/gridgambit.webp` is approximately 21 KiB; it uses the same scenery without loading the TV image. Both are static, decorative backgrounds. Grid-specific rules in `public/live-art/trivia.css` keep questions on solid ink, preserve the existing fonts, leave the forced-colour UI intact and use six compact topic rows at widths of 480 px and below so topic words stay readable. No gameplay, audio, video or third-party artwork was changed.
+
+The computer player robot face (`public/computer-player.svg`, 13 December 2026) is original vector art drawn for Jambaloop, with no third-party source. It marks a computer player everywhere it appears ([build record](COMPUTER_PLAYERS_BUILD_2026-12-13.md)).
+
+## Pinfall Party
+
+*13 December 2026, branch `claude/strike-night` (stage 1, Classic; not merged or deployed).*
+
+- **Display face:** Shrikhand Regular by Jonny Pinhorn, SIL Open Font License 1.1. Taken from the Google Fonts repository (`ofl/shrikhand`), cut to the Latin range and self-hosted at `public/fonts/shrikhand.woff2` as the family `Show Strike`; the licence and copyright notice are in `public/fonts/shrikhand-OFL.txt`. Body text stays on the house fonts.
+- **Artwork, all original and drawn for Jambaloop:** the "Starlight Lanes" cover (`public/covers/strike.webp`, `strike-small.webp`), TV set (`public/live-art/strike-set.webp`, styled by `public/live-art/strike.css`) and phone scene (`public/live-art/phone/strike.webp`) were hand-written as SVG (lane, pins, ball, stars and neon) and rasterised in headless Chromium; the handset badge is a new cell in `public/live-art/controls/show-marks.svg`; the panel scene is `public/scenes/strike.svg` from `public/show-scenes.js`; the emblem is in `public/show-identity.js`. No third-party art pack, photograph or AI image is used.
+- **3D alley:** every texture (maple boards, arrows, pin stripes, ball swirl, masking panel, back wall, overhead scoreboard) is drawn in code in `public/strike-alley.js`; the pins are a lathe of an original outline. "Starlight Lanes" is a fictional venue, not a real bowling chain.
+- **Audio:** none. The introduction and guide lines are written only and are not recorded; no music, sting, sound effect or film exists for Pinfall Party.
+
+## The Night Broker (13 December 2026; branch only, not playtested)
+
+The Night Broker is an original sealed-locker deal game (the brief is [BRIEF_THE_OFFER_2026-12-13.md](BRIEF_THE_OFFER_2026-12-13.md); the build record is [THE_OFFER_BUILD_2026-12-13.md](THE_OFFER_BUILD_2026-12-13.md)). Its look is a station left-luggage hall: teal steel lockers with brass number plates, an amber departure board and luggage tickets. It deliberately uses none of a TV deal show's name, catchphrases, red boxes, telephone, studio set or presenter. "The Night Broker" is a working title and needs a name-clearance check before any public release.
+
+- **Artwork.** All of it is original and drawn in code. `scripts/build-offer-art.mjs` draws the hall (lockers, a trolley with one kept locker, a departure board, a luggage ticket and a frosted Broker window) as SVG and exports it through Chromium to `public/covers/offer.webp`, `public/covers/offer-small.webp`, `public/live-art/offer-set.webp` (TV only) and `public/live-art/phone/offer.webp`. The emblem in `public/live-art/controls/show-marks.svg` (`#offer`), the scene in `public/show-scenes.js`/`public/scenes/offer.svg`, the guide lockers in `public/guide-show.js` and every in-game locker in `public/offer.css` are original CSS or SVG. No third-party pack is used.
+- **Typeface.** Big Shoulders Stencil Bold (Latin subset), self-hosted at `public/fonts/bigshouldersstencil.woff2` as the 'Show Offer' face. It is released under the SIL Open Font License 1.1; the copyright and licence are in `public/fonts/bigshouldersstencil-OFL.txt`. [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/bigshouldersstencil). Body text uses the existing house fonts.
+- **Audio and film.** None. The Broker is text only. The duo intro and guide lines in `public/duo-intros.js` and `public/guide-scripts.js` are scripts, not recordings; `public/game-media.js` lists The Night Broker in `awaitingRecording` (the shared list of games with no recordings yet), so no recorded intro, guide, film, theme or title sting is claimed or requested, and the illustrated guide uses captions with optional device speech. No ElevenLabs credits were used.
+
+## Tumble Tray display lettering and tray (13 December 2026; branch only)
+
+Tumble Tray uses the Latin cut of Alfa Slab One Regular, self-hosted at `public/fonts/alfaslabone.woff2` under the CSS name 'Show Edge'. The Alfa Slab One Project Authors released it under the SIL Open Font License 1.1 (Reserved Font Name "Alfa Slab"). Its copyright and licence are included in `public/fonts/alfaslabone-OFL.txt`. Other character sets fall back to the house fonts. [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/alfaslabone)
+
+The tray, cabinet, counters, chutes, Lighthouse token and harbour backdrop are original Jambaloop drawings made in code: the 3D scene in `public/over-the-edge/tray-3d.js` (three.js primitives and canvas textures), the flat tray and phone thumbnail in `public/over-the-edge/flat.js`. No third-party asset pack is used. The palette (teal cabinet, brass, coral, amber, sea green, harbour blue and gold) is the game's own and deliberately unlike Marble Race's Variation B.
+
+## Turnbuckle Tussle (13 December 2026, branch only)
+
+Turnbuckle Tussle is an original stat-card game with twenty original cartoon wrestlers. It uses **no** real wrestlers, promotions, title belts, logos, catchphrases or entrance music, and it does not copy any commercial card game's name, card layout or wording. No third-party asset pack is used.
+
+- **Portraits and cards:** the twenty wrestler portraits are drawn in code as inline SVG (`public/slam-deck-art.js`), in one shared cartoon style, and the card frame, stat icons, ring and winner's belt are drawn in HTML/CSS (`public/slam-deck-view.js`, `public/slam-deck.css`). They are a first pass for owner review.
+- **Ring set, covers and phone scene:** `public/live-art/slamdeck-set.webp`, `public/covers/slamdeck.webp`, `public/covers/slamdeck-small.webp` and `public/live-art/phone/slamdeck.webp` are rendered from original vector drawings by `scripts/build-slam-deck-art.mjs` (Chromium rasterises, ImageMagick writes WebP). The panel scene `public/scenes/slamdeck.svg` comes from `public/show-scenes.js`, and the handset badge is a new cell in `public/live-art/controls/show-marks.svg`.
+- **Typeface:** Bowlby One, self-hosted at `public/fonts/bowlbyone.woff2` (Latin subset from the Google Fonts distribution), SIL Open Font License 1.1; copyright and licence in `public/fonts/bowlbyone-OFL.txt`. [Google Fonts distribution](https://github.com/google/fonts/tree/main/ofl/bowlbyone)
+- **Sound:** the game reuses the house ring bell, `bell.mp3` (made with ElevenLabs Sound Effects for the house set, see `scripts/generate-sfx.mjs`), at the start of each bout, and the shared `card-slide.mp3` on each reveal. **No Turnbuckle Tussle voice, theme, title sting or film has been recorded.** The introduction and guide are written scripts read by the device voice with captions, and the game is listed in `awaitingRecording` (`public/game-media.js`).
+
+## Illustrated shelf update, 17 December 2026
+
+The four covers below supersede the original square set renders in the 13 December entries.
+The TV sets, phone backdrops, character rosters, fonts and official logos are unchanged.
+
+| Cover | Illustration |
+| --- | --- |
+| Pinfall Party (`strike`) | An orange bowling ball streaks through the pins under the Starlight Lanes stars. |
+| The Night Broker (`offer`) | A brass-trimmed suitcase catches the light inside a teal station locker. |
+| Tumble Tray (`edge`) | The lighthouse counter tips over the lip of the tray with the pier behind it. |
+| Turnbuckle Tussle (`slamdeck`) | Two original masked wrestlers on opposing cards, separated by the ring's lightning bolt. These are cover illustrations, not new playable characters. |
+
+Created for Jambaloop with image generation using our existing cover and phone art as the style reference.
+No stock art, external character references or embedded titles. The shelf supplies each show's real lettering.
+The four 627 px cells of the square sheet were exported with Lanczos resampling to opaque WebP at 410 px
+(quality 81) and 192 px (quality 78) in `public/covers/`. The scene builders for edge, offer and slamdeck
+now write their original square comparison renders to `build/set-previews/` so rebuilding a TV or phone set
+cannot overwrite a poster.
+
+### Turnbuckle Tussle trading cards, 18 December 2026
+
+The 20 Showstoppers in `public/ink/turnbuckle/` are original comic portraits generated for Jambaloop from the house roster descriptions. They use no photographs, outside promotion marks or third-party card artwork. The 224 px prints are for small cards and nameplates. The 512 px prints are loaded for active wrestlers on the TV. `scripts/pack-wrestler-art.mjs` packs five four-panel master sheets in Classic roster order. The local masters are unnecessary for gameplay.
+
+The original medallions in `public/slam-deck-art.js` remain as fallbacks. Main Event draws the card frames, roster numbers, names, stats, starting HP and moves from the playable roster and the current match. Relic Riot reuses its existing Moonmoss illustrations with new frames and action emblems drawn in code.
+
+The six additional Hall of Fame portraits use the original veteran designs and the same inked style as the Showstoppers. The 3 × 2 original sheet runs from Lighthouse Lionel, Clockwork Clara and Volcano Vera to Stormchaser Sid, Barnacle Bea and The Headmistress. Each panel was inset four pixels and exported to 512 px and 224 px WebP at quality 84. The match renderer draws the metallic frames and the H01–H06 serials. The live plates show changing health in Gauntlet and Tournament. [See the six rendered cards](previews/ringside-2026-12-18/hall-of-fame-collection.webp).

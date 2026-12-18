@@ -17,7 +17,7 @@ export function siteGuideView(game) {
         <li><strong>Pick a game.</strong> The captain can browse the shelf from their phone. Pick a game, check its rules and choose the settings for your group.</li>
         <li><strong>Follow your phone.</strong> It tells you when to answer, vote or take your turn. Watch the TV for reveals. At the end, keep the room open to play again.</li>`}
       </ol></details></div>
-    ${game ? '' : '<footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button><a href="/support">Help and support</a><a href="/privacy">Privacy</a></footer>'}
+    ${game ? '' : '<footer><button class="text-button" type="button" data-action="practice">Practice quiz answers</button><a href="/support">Help and support</a><button class="text-button" type="button" data-action="report-problem">Report a problem</button><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licences">Licences</a></footer>'}
   </section>`;
 }
 

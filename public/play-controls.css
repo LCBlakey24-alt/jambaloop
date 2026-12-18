@@ -19,3 +19,9 @@
   html.mobile-deck body.playing .game.player-only .phase-timer-bar > [data-action="clock"] { width:auto !important; flex:0 0 auto !important; min-width:100px; }
   .host-screen:has(> .tv-after-hours-badge) > .phase-timer-bar { padding-inline-end:0; padding-block-start:clamp(42px,6dvh,84px); }
 }
+
+/* A low unseen-question supply is a warning, not a reason to block a rematch. */
+.setup-dialog [data-supply-note].supply-warning { color:#ffd18a; font-weight:600; }
+.history-count { font-weight:700; }
+.history-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.history-status { min-height:1.4em; }

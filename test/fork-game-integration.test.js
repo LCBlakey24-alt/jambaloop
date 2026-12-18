@@ -201,7 +201,8 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
   const family=new Set([...familyForkGoodCards,...familyForkBadCards]);
   const adult=new Set([...afterDarkGood,...afterDarkBad]);
   assert.equal(family.size,familyForkGoodCards.length+familyForkBadCards.length,'no repeated family cards');
-  assert.ok(afterDarkGood.length>=90&&afterDarkBad.length>=90,'deep enough for many rounds without repeats');
+  assert.equal(afterDarkGood.length,400,'After Dark has exactly 400 helpful cards');
+  assert.equal(afterDarkBad.length,400,'After Dark has exactly 400 nuisance cards');
   assert.equal(adult.size,afterDarkGood.length+afterDarkBad.length,'no repeats');
   for(const card of adult){
     assert.ok(!family.has(card),'not in the family deck: '+card);
@@ -243,7 +244,7 @@ test('After Dark is an adults-only deck for the trolley game: off by default, ne
 test('After Hours covers Punchline, Fill the Blank, Spot the Bluff, Same Page and Floor Time: opt-in, labelled, never mixed',async()=>{
   const adult=await import('../after-hours.js');
   const {afterHoursModes}=await import('../public/game-config.js');
-  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','debate','punchline','samepage','tracks']);
+  assert.deepEqual([...afterHoursModes].sort(),['bluff','cards','debate','dontlook','punchline','samepage','tracks']);
   const pools={punchline:adult.afterHoursPunchlines,cards:adult.afterHoursBlanks,bluff:adult.afterHoursBluffs,samepage:adult.afterHoursSamePage};
   for(const [name,pool] of [...Object.entries(pools),['answer cards',adult.afterHoursCards]]){
     // Deep enough that a group can play many rounds without repeats (content round, 28 November 2026).

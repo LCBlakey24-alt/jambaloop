@@ -253,3 +253,36 @@
 html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mode-icon {
   background:var(--gg-deep,#102c26) url('/scenes/gridgambit-mark.svg') center / 79% auto no-repeat!important;
 }
+
+/* Phone look, second batch (16 December 2026). On a tall phone the six topic rows were small and filled only the
+   top half of the cabinet. They are now larger buttons with bigger words and marks, spread down the screen. */
+@media (orientation: portrait) and (min-height: 760px) {
+  .gg-phone .gg-picks .gg-topic {min-height:62px;padding:10px 14px}
+  .gg-phone .gg-topic strong {font-size:clamp(19px,5vw,24px)}
+  .gg-phone .gg-topic small {font-size:13px}
+  .gg-phone .gg-topic .gg-topic-mark {width:26px;height:26px}
+  .gg-phone .gg-follow {padding-block:24px}
+}
+
+/* Phone look, third batch (17 December 2026). The reveal on a tall phone was half empty: an empty arch over a
+   small verdict. The show's own picture (the same one the waiting screen shows in the arch) stands in the arch,
+   and under the verdict the phone shows the question that was asked above its answer. The question is public at
+   the reveal (the TV shows it); nothing else is added. The picture is in the flow, so it never covers the words. */
+.gg-reveal-phone :is(.gg-reveal-asked,.gg-reveal-prompt) {display:none}
+@media (orientation:portrait) and (min-height:700px) {
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-body {justify-content:flex-start}
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-reveal-phone :is(.gg-reveal-asked,.gg-reveal-prompt) {display:block}
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-reveal-phone p.gg-reveal-prompt {margin:4px 0 12px;font:600 17px/1.35 var(--gg-type);color:#eef3e6}
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-reveal-phone {padding:14px 14px 16px}
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-verdict strong {font-size:clamp(20px,5.6vw,26px)}
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-verdict b {font-size:clamp(36px,10vw,48px)}
+}
+@media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
+  .gg-phone[data-gg-phase="grid-reveal"] .gg-body::before {
+    content:"";display:block;flex:none;align-self:center;pointer-events:none;
+    width:min(40vw,19dvh,168px);aspect-ratio:1;margin:6px 0 10px;
+    border-radius:var(--hand-radius,10px 3px);border:2px solid color-mix(in srgb,var(--id-accent,#e7c46b) 70%,transparent);
+    background:var(--id-cover) center / cover no-repeat,var(--id-surface2,#173e32);
+    box-shadow:0 14px 34px #0008,inset 0 0 0 3px #102c2699;
+  }
+}

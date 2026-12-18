@@ -1,5 +1,7 @@
 # Jambaloop: Fire TV Appstore preparation
 
+> **Update 13 December 2026:** for the listing, images, legal pages and the owner's submission checklist, see [the Amazon submission pack](appstore/SUBMISSION_PACK_2026-12-13.md). This file and `fire-tv-app/RELEASE.md` remain the build and signing records.
+
 Updated **30 November 2026**. The filename is retained so existing links continue to work.
 
 **Status: release preparation is implemented on the working branch; public submission is not ready.** The first native CI checkpoint passed, producing a debug test APK and an unsigned release APK. No production-signed package, Amazon submission, Amazon approval or physical-device acceptance is established by that result. The public Downloader APK remains unchanged.
@@ -17,7 +19,7 @@ The TV hosts the shared game screen; players join through phone browsers. Store 
 | Area | Current preparation state | Remaining release step |
 |---|---|---|
 | Package identity | `com.rookiequest.jambaloop.tv` | Keep the intended identity; select only compatible, tested devices. |
-| Native source | **1.4 / version code 5**; recovery and artwork changes, build-time HTTPS origin and web-dialog Back handling | Test the exact built package and hosted game together on physical Fire TV. |
+| Native source | **1.5 / version code 6** (13 December 2026: native launch screen); recovery and artwork changes, build-time HTTPS origin and web-dialog Back handling | Test the exact built package and hosted game together on physical Fire TV. |
 | Native CI | First checkpoint passed at `a3e460b2e91a1e20e23f4d24df570fdfacd59783`, run **46426946218** | Record final reviewed commit/checks after the complete preparation branch is ready. An earlier pass is not proof of a later head. |
 | CI artifacts | `jambaloop-fire-tv-debug-test` and `jambaloop-fire-tv-unsigned-release`, with verification reports | Neither is a production-signed Appstore candidate. An unsigned APK is not installable as supplied. |
 | Signed-build route | Separate manual workflow requires permanent signing credentials, a certificate fingerprint and the exact reviewed current `main` SHA; missing credentials fail the build | Owner supplies and securely retains permanent key/secrets, then run and verify the signed candidate. |

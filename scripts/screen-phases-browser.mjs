@@ -1,5 +1,5 @@
 // Real game screens, not loading screens: question, reveal and results for the question-led games, on a
-// 1280x720 TV, a 1920x1080 TV, a small 320x568 phone, a 390x844 phone and a phone held sideways (844x390).
+// 1280x720 TV, a 1920x1080 TV, a small 320x568 phone, a 390x844 phone, a phone held sideways (844x390), and a 1024x768 player tablet.
 // Each screen is captured after its transitions settle (reduced motion) and checked for horizontal scrolling,
 // text cut off at the edges, controls outside the screen, text below the size floor, phone buttons under 44px
 // and content scrolled out of sight inside a panel (the same checks as screen-phases-party-browser.mjs, with
@@ -52,8 +52,8 @@ for (const mode of games) {
   // --verbose: the room code and host key, to open the room by hand after the run.
   if (process.argv.includes('--verbose')) console.log(mode, 'room', code, 'host key', host);
   const keys = [];
-  // Board Race needs four players; the fourth seat has no phone page and plays over the API only.
-  for (const name of mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di'] : ['Ada', 'Bo', 'Cy']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
+  // Board Race needs four players; keep its fourth seat API-driven and use a fifth seat for the tablet.
+  for (const name of mode === 'board' ? ['Ada', 'Bo', 'Cy', 'Di', 'Eli'] : ['Ada', 'Bo', 'Cy', 'Di']) keys.push((await api('/' + code + '/join', { body: { name, seenQuestions: [] } })).body.key);
   const tvs = [];
   for (const [width, height] of [[1280, 720], [1920, 1080]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -65,9 +65,10 @@ for (const mode of games) {
   }
   // One phone per seat: the server allows one live connection per player.
   const phones = [];
-  for (const [seat, [width, height]] of [[320, 568], [390, 844], [844, 390]].entries()) {
+  for (const [seat, [width, height]] of [[320, 568], [390, 844], [844, 390], [1024, 768]].entries()) {
     const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-    await context.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code, key: keys[seat] });
+    const playerIndex = mode === 'board' && seat === 3 ? 4 : seat;
+    await context.addInitScript(({ code, key }) => { sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: false })); sessionStorage.setItem('jambaloop-welcomed', code); }, { code, key: keys[playerIndex] });
     const page = await context.newPage();
     page.on('pageerror', error => problems.push({ name: `${mode}-phone${width}`, error: error.message }));
     await page.goto(site + '/');
@@ -164,4 +165,4 @@ await browser.close();
 for (const problem of problems) console.log('PROBLEM', JSON.stringify(problem));
 console.log(`${accepted.length} accepted findings (see scripts/screen-allowances.mjs)`);
 assert.deepEqual(problems, [], 'no layout problems on real game screens');
-console.log('PASS: question, reveal and results screens for ' + games.join(', ') + ' at 1280x720, 1920x1080, 320x568, 390x844 and 844x390');
+console.log('PASS: question, reveal and results screens for ' + games.join(', ') + ' at 1280x720, 1920x1080, 320x568, 390x844, 844x390 and 1024x768 player tablet');

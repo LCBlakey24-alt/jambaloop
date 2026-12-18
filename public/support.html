@@ -15,7 +15,7 @@
   <a class="skip-link service-button" href="#main">Skip to help</a>
   <header class="service-header"><div class="service-wrap service-header-inner">
     <a class="service-brand" href="/" aria-label="Jambaloop home"><img src="/branding/jambaloop-logo-white.webp" alt="Jambaloop" width="900" height="161"></a>
-    <nav class="service-nav" aria-label="Main navigation"><a href="/">Back to games</a><a href="/support" aria-current="page">Help</a><a href="/privacy">Privacy</a></nav>
+    <nav class="service-nav" aria-label="Main navigation"><a href="/">Back to games</a><a href="/support" aria-current="page">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licences">Licences</a></nav>
   </div></header>
   <main class="service-wrap" id="main">
     <div class="service-hero">
@@ -23,7 +23,7 @@
       <h1>Let’s get you playing.</h1>
       <p class="service-lead">One shared screen. A phone for each player. Find the setup steps and help for the moments when game night needs a quick reset.</p>
       <p class="service-note" data-tv-reading-hint hidden>Select a section, then use Up and Down to read. Press Right to choose its controls, or Left to return to the sections.</p>
-      <div class="service-actions"><a class="service-button service-button-primary" href="#getting-started">Set up a game</a><a class="service-button" href="#fix-a-problem">Fix a problem</a><a class="service-button" href="#contact">Get in touch</a></div>
+      <div class="service-actions"><a class="service-button service-button-primary" href="#getting-started">Set up a game</a><a class="service-button" href="#fix-a-problem">Fix a problem</a><a class="service-button" href="#contact">Get in touch</a><button type="button" class="service-button" data-report-problem hidden>Report a problem</button></div>
     </div>
     <div class="service-layout">
       <nav class="service-toc" aria-label="Help sections"><h2>On this page</h2><ol>
@@ -112,19 +112,21 @@
         <section class="service-section" id="contact" aria-labelledby="contact-title">
           <span class="section-number">05 / HELP US HELP YOU</span>
           <h2 id="contact-title">Contact and feedback</h2>
-          <p>When reporting a problem, include the game name, what you were trying to do, what happened, the approximate time, and the device or browser you used.</p>
+          <p><strong>Invited testers:</strong> the quickest way to tell us about a problem is <strong>Report a problem</strong>. It asks which game, which device, what you did and what happened, and takes about a minute. Please don’t include names, contact details or room codes. Reports go to the Jambaloop team’s server log, not to the other players.</p>
+          <div class="service-actions" data-report-problem-row hidden><button type="button" class="service-button service-button-primary" data-report-problem hidden>Report a problem</button></div>
+          <p>If you contact us another way, include the game name, what you were trying to do, what happened, the approximate time, and the device or browser you used.</p>
           <p>If you send a screenshot, crop out room codes, private answers and other players’ details. Please do not send private connection keys or passwords.</p>
           <div class="service-contact-detail" data-contact="support" hidden>
             <p>Email: <span class="service-contact-address" data-contact-address></span></p>
             <a class="service-button service-button-primary" data-contact-email hidden>Email support</a>
           </div>
-          <p class="service-note" data-contact-unavailable="support">A public support email is not available on this test service yet. If you were invited to test Jambaloop, send your feedback to the organiser through your existing invitation.</p>
+          <p class="service-note" data-contact-unavailable="support">A public support email is not available on this test service yet. If you were invited to test Jambaloop, use Report a problem above, or tell the organiser through your existing invitation.</p>
           <p class="service-operator" style="margin-top:18px" data-operator hidden>Service operator: <span data-operator-name></span></p>
-          <div class="service-actions"><a class="service-button" href="/privacy#privacy-contact">Privacy questions</a><a class="service-button" href="/">Back to games</a></div>
+          <div class="service-actions"><a class="service-button" href="/privacy#privacy-contact">Privacy questions</a><a class="service-button" href="/terms">Terms of use</a><a class="service-button" href="/licences">Credits and licences</a><a class="service-button" href="/">Back to games</a></div>
         </section>
       </div>
     </div>
   </main>
-  <footer class="service-footer"><div class="service-wrap service-footer-inner"><span>Rookie Quest presents Jambaloop</span><nav aria-label="Footer navigation"><a href="/">Games</a><a href="/privacy">Privacy</a><a href="#main">Back to top</a></nav></div></footer>
+  <footer class="service-footer"><div class="service-wrap service-footer-inner"><span>Rookie Quest presents Jambaloop</span><nav aria-label="Footer navigation"><a href="/">Games</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licences">Licences</a><a href="#main">Back to top</a></nav></div></footer>
 </body>
 </html>

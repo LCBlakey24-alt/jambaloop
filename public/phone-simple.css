@@ -71,6 +71,8 @@ html.mobile-deck #dialog-content #join-form .join-room-submit {
 .install-offer-help summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 750; cursor: pointer; }
 .install-offer-help p { margin: 0 0 10px; font-size: .9rem; line-height: 1.4; }
 .install-offer img { width: 18px; height: 18px; }
+/* The real app icon (current emblem on navy), so players see what lands on their home screen. */
+.install-offer .install-offer-icon { width: 32px; height: 32px; flex: none; border-radius: 8px; }
 .room-install-offer { width: 100%; margin-top: 8px; }
 .room-install-offer[hidden] { display: none; }
 
@@ -262,6 +264,164 @@ html.mobile-deck .game.player-only .so-close-editor > [data-action="submit-speci
 @media (forced-colors:active) {
   html.mobile-deck .game.player-only .game-top .phone-utility-icon {forced-color-adjust:none;background:ButtonText}
 }
+
+/* ===== Phone look, first batch (owner direction, 16 December 2026) =====
+   "Everything on the phone ... match the same quality as they do on the main screen." Audit and before/after
+   pictures: docs/PHONE_LOOK_AUDIT_2026-12-16.md. Layout and finish only: no rule, state or private data changes. */
+
+/* 1. Final standings on a phone keep every name and score inside the card. Each game's list is a one-column
+   grid on a phone, but a plain 1fr track grows to the longest unbroken name, so on a 320px phone the points
+   (and the end of the name) were pushed past the card's edge and cut off. The track may now shrink; long names
+   end in an ellipsis and the score always shows. */
+.game.player-only[data-phase="finished"] :is(.brain-final-leaders, .rare-final-leaders, .samepage-final-board, .spotlight-final-ranking, .top-final-scores) {
+  grid-template-columns: minmax(0, 1fr) !important; width: 100%; max-width: 100%; box-sizing: border-box;
+}
+.game.player-only[data-phase="finished"] :is(.brain-final-leaders, .rare-final-leaders, .samepage-final-board, .spotlight-final-ranking, .top-final-scores) li {
+  min-width: 0; overflow-wrap: normal;
+}
+.game.player-only[data-phase="finished"] :is(.brain-final-leaders, .rare-final-leaders, .samepage-final-board, .spotlight-final-ranking, .top-final-scores) li > span:first-child {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.game.player-only[data-phase="finished"] :is(.brain-final-leaders, .rare-final-leaders, .samepage-final-board, .spotlight-final-ranking, .top-final-scores) li > :not(:first-child) {
+  flex: none;
+}
+
+/* 2. Thumb-sized controls in the join pop-up and the captain's Settings (they were 28px to 42px tall). */
+html.mobile-deck #dialog-content #join-form .join-photo-option summary { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; column-gap: .35em; }
+html.mobile-deck #dialog-content :is(.join-scan-button, .join-room-submit) { min-height: 48px; }
+html.mobile-deck #dialog-content .photo-privacy a { display: inline-flex; align-items: center; min-height: 44px; }
+html.mobile-deck #dialog-content #configure-form select { min-height: 44px; }
+/* The field being typed in scrolls clear of the sticky Join the room / Save button, not underneath it
+   (at 320x568 and sideways the name field sat behind the button while it had focus). */
+html.mobile-deck #dialog[open], html.mobile-deck #dialog[open] > .dialog-inner, html.mobile-deck #dialog-content { scroll-padding-block-end: 84px; }
+/* The scan button's words stay on one line at 320px. */
+@media (max-width: 359px) {
+  html.mobile-deck #dialog-content .join-scan-button { font-size: 15px; padding-inline: 10px; white-space: nowrap; }
+}
+
+/* 3. A player tablet (a touch screen too wide for the phone layout) keeps the same 44px targets and 11px text
+   floor as a phone: the bar's Report/Safety and Home, small buttons and the card games' labels. */
+@media (pointer: coarse) {
+  html:not(.mobile-deck) body.playing .game.player-only :is(.game-top .game-controls > .button, .button.small, .spotlight-primary, #sketch-guess-form button, .actions > .button) { min-height: 44px; }
+  html:not(.mobile-deck) body.playing .game.player-only :is(.ct-eyebrow, .ct-controller-note) { font-size: 11px; }
+}
+
+/* 4. The lobby held sideways: who you are and Ready on the left, the captain's Start, Change game and Settings
+   on the right, so Start is on screen without scrolling (it was below the fold at 844x390). */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  html.mobile-deck .phone-lobby:has(> .phone-lobby-captain) { display: block; columns: 2; column-gap: 16px; }
+  html.mobile-deck .phone-lobby:has(> .phone-lobby-captain) > * { break-inside: avoid; margin-bottom: 10px; }
+  html.mobile-deck .phone-lobby:has(> .phone-lobby-captain) > .ready-actions { break-after: column; }
+  html.mobile-deck .phone-lobby .phone-welcome { font-size: 22px; line-height: 1.15; }
+  html.mobile-deck .phone-lobby .phone-welcome .player-avatar { width: 44px; height: 44px; font-size: 20px; }
+  html.mobile-deck .phone-lobby [data-action="ready-toggle"] { min-height: 52px; font-size: 18px; }
+  html.mobile-deck .phone-lobby .phone-lobby-captain > [data-action="advance"] { min-height: 52px; margin-top: 0; }
+}
+
+/* 5. The game's own illustration in the welcome row on a 320px phone too (it was left off below 360px), sized
+   down so a long name still has two lines of room. */
+@media (max-width: 359px) and (orientation: portrait) and (forced-colors: none) {
+  html.mobile-deck .phone-lobby .phone-welcome::after {
+    content: ""; flex: 0 0 56px; height: 40px; margin-inline-start: auto; align-self: center;
+    border-radius: var(--hand-radius, 8px); background: var(--welcome-scene, none) center / cover no-repeat;
+  }
+  html.mobile-deck .phone-lobby .phone-welcome .player-avatar { width: 46px; height: 46px; font-size: 21px; }
+}
+
+/* 6. The game's name in the phone's top bar breaks between words, never inside one: at 320px "TEAM SHOWDOWN" in
+   the show's wide capitals read "SHOWDO/WN". Team Showdown's capitals are set a size smaller on a phone so
+   "SHOWDOWN" fits whole beside the timer and the two bar buttons. */
+html.mobile-deck .game.player-only .game-top .screen-mode-title { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+html.mobile-deck .game.player-only[data-mode="showdown"] .game-top .screen-mode-title { font-size: clamp(11px, 3.4vw, 15px) !important; letter-spacing: 0 !important; }
+@media (max-width: 359px) {
+  /* At 320px "SHOWDOWN" needs a few more pixels than the bar leaves it: the bar's gaps close up slightly. */
+  html.mobile-deck .game.player-only[data-mode="showdown"] .game-top { column-gap: 3px; }
+  html.mobile-deck .game.player-only[data-mode="showdown"] .game-top .game-controls { gap: 2px; }
+}
+/* ===== End of phone look, first batch ===== */
+
+/* ===== Phone look, second batch (owner direction, 16 December 2026) =====
+   The gaps the first batch left open (docs/PHONE_LOOK_AUDIT_2026-12-16.md, "Second batch"). Layout and finish
+   only: no rule, state or private data changes. */
+
+/* 1. Waiting screens on a tall phone. A phone with nothing to do showed a line or two of text in an empty panel.
+   The game's own cover art (the same picture as its tile on the TV) now sits in the empty space, under the
+   words that say what is happening on the TV. It is a picture only: it carries no clue or player data, takes no
+   space in the layout, never covers a control (it is drawn behind the panel's content) and does not move. */
+@media (orientation: portrait) and (min-height: 700px) and (forced-colors: none) {
+  html.mobile-deck body.playing .game.player-only :is(
+    .bank-phone:has([data-bank-watching]) > .bank-body,
+    .gg-phone > .gg-body:has(.gg-follow),
+    .look-game:has(> .look-note),
+    .rare-game[data-rare-phase="rare-write"]:has(.rare-locked),
+    .catch-game:has(> .catch-watch-count),
+    .so-close-broadcast:has(.so-close-own-guess)) {
+    position: relative; isolation: isolate;
+  }
+  html.mobile-deck body.playing .game.player-only :is(
+    .bank-phone:has([data-bank-watching]) > .bank-body,
+    .gg-phone > .gg-body:has(.gg-follow),
+    .look-game:has(> .look-note),
+    .rare-game[data-rare-phase="rare-write"]:has(.rare-locked),
+    .catch-game:has(> .catch-watch-count),
+    .so-close-broadcast:has(.so-close-own-guess))::after {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    left: 50%; top: var(--wait-art-top, 66%); transform: translate(-50%, -50%);
+    width: var(--wait-art-size, min(58vw, 28dvh, 250px)); aspect-ratio: 1;
+    border-radius: var(--hand-radius, 14px);
+    border: 2px solid color-mix(in srgb, var(--id-accent, #fff) 70%, transparent);
+    background: var(--id-cover) center / cover no-repeat, var(--id-surface2, #222);
+    box-shadow: 0 14px 34px #0008, inset 0 0 0 3px color-mix(in srgb, var(--id-bg2, #000) 60%, transparent);
+  }
+  /* Bank's watching screen keeps its score row and the progress line; the vault sits below them. */
+  html.mobile-deck body.playing .game.player-only .bank-phone:has([data-bank-watching]) > .bank-body { --wait-art-top: 74%; --wait-art-size: min(50vw, 24dvh, 210px); }
+  /* Grid Gambit's arch stood empty above the turn card: the show's own picture now stands in it. */
+  html.mobile-deck body.playing .game.player-only .gg-phone > .gg-body:has(.gg-follow) { --wait-art-top: 22%; --wait-art-size: min(40vw, 20dvh, 170px); }
+}
+/* The phone's own locked guess while it waits for So Close's and Way Off's reveal (its own number only). */
+html.mobile-deck .game.player-only .so-close-own-guess { margin: 10px auto 0; padding: 8px 14px; width: fit-content; max-width: 100%;
+  border-radius: var(--hand-radius, 10px); background: color-mix(in srgb, var(--id-surface2, #223) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--id-accent, #fc6) 55%, transparent); font-size: 15px; }
+html.mobile-deck .game.player-only .so-close-own-guess b { color: var(--id-accent, #ffbf68); font-variant-numeric: tabular-nums; }
+
+/* 2. The captain's Settings at 320px: two dropdowns side by side cut their words short ("20 second:"). Below
+   360px each dropdown in Settings takes the full width. */
+@media (max-width: 359px) {
+  html.mobile-deck #dialog-content .room-settings .form-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 3. Held sideways, the answers stay on screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Spin the Wheel and Dice Rally: the twist reads as one line above the answers, not a tall card that pushed
+     C and D below the fold. */
+  html.mobile-deck .game.player-only .question-panel .twist-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 6px 12px; margin-block: 4px; }
+  html.mobile-deck .game.player-only .question-panel .twist-card strong { font-size: 17px; }
+  html.mobile-deck .game.player-only .question-panel .twist-card small { font-size: 13px; line-height: 1.25; }
+  /* Hot Potato: the holder's four answers sit two by two, as in the question games. */
+  html.mobile-deck .game.player-only .potato-handset .potato-question .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  /* ...with the compact question and answer sizes a short portrait phone already uses, so C and D fit. */
+  html.mobile-deck body.playing .game.player-only[data-mode="potato"] .potato-handset[data-holding] { padding: 6px 10px; gap: 4px; }
+  html.mobile-deck .game.player-only[data-mode="potato"] .potato-handset[data-holding] .potato-ticket { padding: 5px 10px; }
+  html.mobile-deck .game.player-only[data-mode="potato"] .potato-handset[data-holding] .phone-potato { width: 54px; }
+  html.mobile-deck .game.player-only[data-mode="potato"] .potato-question h2 { font-size: 18px; margin: .2em 0 .3em; }
+  html.mobile-deck .game.player-only[data-mode="potato"] .potato-question .answers .potato-choice { min-height: 44px; padding: 4px 8px; font-size: 16px; line-height: 1.1; }
+  html.mobile-deck .game.player-only[data-mode="potato"] .potato-question .answers .potato-choice > strong { min-width: 30px; width: 30px; height: 30px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  /* Hot Potato: the captain's Pause no longer takes a whole row above the game. It sits in the middle of the
+     phone's top bar, between the game's name and the timer. Only the lone Pause moves: the practice round's
+     note and End button keep their own row. */
+  html.mobile-deck body.playing .game.player-only[data-phase="party-potato"] { position: relative; }
+  html.mobile-deck body.playing .game.player-only[data-phase="party-potato"] > .round-pace:has(> [data-action="clock"]):not(:has(> :not([data-action="clock"]))) {
+    position: absolute; z-index: 40; top: var(--potato-pause-top, 0px); left: 50%; transform: translateX(-50%); margin: 0; padding: 0;
+  }
+}
+
+/* 4. Board Race's name in the bar stays on one line beside the timer at 320px (it read "BOARD / RACE"). */
+@media (max-width: 359px) {
+  html.mobile-deck .game.player-only[data-mode="board"] .game-top .screen-mode-title { font-size: clamp(11px, 3.6vw, 14px) !important; letter-spacing: 0 !important; white-space: nowrap; }
+}
+/* ===== End of phone look, second batch ===== */
 
 /* ===== Phone home and less chrome in the room (fix/phone-home, 28 November 2026) =====
    Before joining, a phone shows one simple screen: the logo, Resume, a big Join card and one line for whoever is

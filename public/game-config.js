@@ -2,19 +2,19 @@ export const categories = [
   ['general', 'General Knowledge', 'A little bit of everything.', 'brain', '#f4a9c7', 'General'],
   ['history', 'History', 'Big moments and famous faces.', 'landmark', '#f4c483', 'History'],
   ['news', 'World News', 'International headlines from 2023 to 2026.', 'globe', '#9edccc', 'News'],
-  ['christmas', 'Christmas', 'Festive films, songs, and traditions.', 'gift', '#f0a8a9', 'Christmas'],
-  ['entertainment', 'Entertainment', 'Movies, music, TV, and pop culture.', 'clapperboard', '#c6b1f4', 'Showbiz'],
+  ['christmas', 'Christmas', 'Festive films, songs and traditions.', 'gift', '#f0a8a9', 'Christmas'],
+  ['entertainment', 'Entertainment', 'Films, music, TV and pop culture.', 'clapperboard', '#c6b1f4', 'Showbiz'],
   ['sports', 'Sports', 'From the pitch to the Olympic pool.', 'trophy', '#f1d880', 'Sports'],
-  ['geography', 'Geography', 'Capitals, landmarks, and the world map.', 'map', '#a3dda6', 'Geography'],
-  ['science', 'Science & Nature', 'Space, wildlife, and the world around us.', 'flask-conical', '#98d2f3', 'Science'],
+  ['geography', 'Geography', 'Capitals, landmarks and the world map.', 'map', '#a3dda6', 'Geography'],
+  ['science', 'Science & Nature', 'Space, wildlife and the world around us.', 'flask-conical', '#98d2f3', 'Science'],
   ['food', 'Food & Drink', 'Ingredients and dishes from around the world.', 'utensils', '#ffba96', 'Food'],
-  ['music', 'Music', 'Instruments, artists, and iconic songs.', 'music', '#f89fd8', 'Music'],
-  ['books', 'Books & Stories', 'Novels, authors, and famous characters.', 'book-open', '#c6ccff', 'Books'],
-  ['technology', 'Technology', 'Computers, gadgets, and inventions.', 'cpu', '#b3e6a0', 'Tech'],
-  ['art', 'Art & Design', 'Paintings, makers, and design history.', 'palette', '#efd0e4', 'Art'],
-  ['games', 'Games & Puzzles', 'Board games, video games, and brain teasers.', 'gamepad-2', '#b7c9ff', 'Games'],
-  ['animals', 'Animals', 'Wildlife, habitats, and remarkable creatures.', 'paw-print', '#bde5ca', 'Animals'],
-  ['space', 'Space & Astronomy', 'Planets, stars, and space exploration.', 'orbit', '#c9b9f5', 'Space'],
+  ['music', 'Music', 'Instruments, artists and iconic songs.', 'music', '#f89fd8', 'Music'],
+  ['books', 'Books & Stories', 'Novels, authors and famous characters.', 'book-open', '#c6ccff', 'Books'],
+  ['technology', 'Technology', 'Computers, gadgets and inventions.', 'cpu', '#b3e6a0', 'Tech'],
+  ['art', 'Art & Design', 'Paintings, makers and design history.', 'palette', '#efd0e4', 'Art'],
+  ['games', 'Games & Puzzles', 'Board games, video games and brain teasers.', 'gamepad-2', '#b7c9ff', 'Games'],
+  ['animals', 'Animals', 'Wildlife, habitats and remarkable creatures.', 'paw-print', '#bde5ca', 'Animals'],
+  ['space', 'Space & Astronomy', 'Planets, stars and space exploration.', 'orbit', '#c9b9f5', 'Space'],
   ['language', 'Words & Language', 'Grammar, wordplay, meanings and spelling.', 'book-open', '#f9cf99', 'Words'],
   ['maths', 'Maths & Numbers', 'Quick calculations, number patterns and logic.', 'sigma', '#99e7dc', 'Maths'],
   // Specialist packs (seventh field true): played as a topic of their own, but
@@ -37,7 +37,7 @@ export const isSpecialist = id => specialistCategories.includes(id);
 export const modes = [
   ['classic', 'Classic Quiz', 'Pick a topic and play straight through.', 'list-checks', '#f4a9c7'],
   ['wheel', 'Spin the Wheel', 'Spin for a topic and a twist: Double, Steal, Danger or Straight.', 'disc-3', '#c6b1f4'],
-  ['board', 'Board Race', 'Roll 3D dice and race around the trivia board.', 'dice-5', '#a7dfc5'],
+  ['board', 'Board Race', 'Roll the 3D die and race around the trivia board.', 'dice-5', '#a7dfc5'],
   ['dice', 'Dice Rally', 'Bank a safe ×1 or ride two 3D dice for double, treble or nothing.', 'dices', '#f6cc8b'],
   ['knockout', 'Knockout', 'Three lives, six levels that get harder. Last one standing wins.', 'heart', '#f0a8a9'],
   ['punchline', 'Punchline Party', 'Write a funny reply, then vote for your favourite.', 'message-circle', '#f6c9ac'],
@@ -50,11 +50,11 @@ export const modes = [
   ['showdown', 'Team Showdown', 'Play together in two to four teams.', 'users-round', '#c1e3ec'],
   ['samepage', 'Same Page', 'Secretly write matching answers and score for thinking alike.', 'messages-square', '#77efdc'],
   ['spotlight', 'Spotlight Wheel', 'Take turns as contestant with an expert chosen by the wheel.', 'aperture', '#ffc88d'],
-  ['brain', 'Brain Ladder', 'Solve fresh original logic puzzles, protect your two lives and climb ten levels.', 'brain-circuit', '#86e7fa'],
+  ['brain', 'Brain Ladder', 'Solve fresh original logic puzzles, protect your two lives and climb up to ten levels.', 'brain-circuit', '#86e7fa'],
   ['topanswers', 'Top Answers', 'Vote for your favourite, predict the room’s most popular choice, and reveal the real results.', 'chart-no-axes-column-increasing', '#ffca83'],
   ['rare', 'Rare Find', 'Name a correct answer fewer people thought of in a UK study. Play solo or in teams.', 'gem', '#a2f4cd'],
   ['soclose', 'So Close', 'Scroll to your best numerical estimate; the closest guess wins.', 'ruler', '#ffbf68'],
-  ['wayoff', 'Way Off', 'Guess the number. Each round the guess furthest from the answer is out, until one player is left.', 'target', '#ffd23f'],
+  ['wayoff', 'Way Off', 'Guess the number. Each round the furthest guess is out (several in a big room), until one player is left.', 'target', '#ffd23f'],
   ['catchup', 'Catch Up', 'One side sets a target against the clock. The other side gets the same time to beat it. Then they swap.', 'timer', '#4cc9f0'],
   ['shade', 'Shade', 'One player describes a secret colour in a word. Everyone else hunts for it on a giant colour board.', 'palette', '#ff5fa2'],
   ['dontlook', 'Don’t Look!', 'Turn your back to the TV. Your team gets the word across in three rounds: speaking only, actions only, then anything goes.', 'eye-off', '#ff5fa2'],
@@ -65,6 +65,10 @@ export const modes = [
   ['bank', 'Bank', 'Call Higher or Lower, bank your run, and brave the final five. A Joker can wipe your saved points.', 'layers', '#f2d88f'],
   ['relicriot', 'Relic Riot', 'Pick one of twelve heroes and monsters, each with their own deck, and battle on your phone. Last one standing wins.', 'swords', '#eecb85'],
   ['colourcircuit', 'Colour Circuit', 'Match colours, numbers and symbols around the table. Switch direction, choose a colour and race to empty your hand.', 'shuffle', '#75e3cd'],
+  ['strike', 'Pinfall Party', 'Bowl a Classic match, race for a single pin or send a whole crowd of pins flying. Play solo, head to head or in teams.', 'circle-dot', '#ff7a45'],
+  ['offer', 'The Night Broker', 'Keep one sealed locker, open the rest and weigh the Broker’s offers while tipsters help or bluff. Fictional points.', 'luggage', '#5fd3c4'],
+  ['edge', 'Tumble Tray', 'Answer to earn counters, pick a chute and let the moving shelf shove counters off the front for you.', 'coins', '#e9b64f'],
+  ['slamdeck', 'Turnbuckle Tussle', 'Win wrestler cards with quick answers in Classic, or take turns landing moves in Main Event.', 'bell-ring', '#ff5a36'],
 ];
 
 export const defaultTheme = 'club';
@@ -74,6 +78,136 @@ export const bankJokerCounts = Object.freeze([1, 2]);
 export const relicBattles = Object.freeze(['ffa', 'teams']);
 export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
+// Turnbuckle Tussle: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
+export const slamMatches = Object.freeze(['timed', 'title']);
+// Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
+export const slamBells = Object.freeze(['standard', 'relaxed']);
+// Pinfall Party setup (bowling stage 2, 13 December 2026): the ways to play, frames, teams and targets, their player
+// limits and the lobby lines. The one source for these: kept here with the other host settings so the home screen
+// loads no extra module; public/strike-options.js and public/strike-score.js re-export them for the server, the
+// alley and public/strike-modes.js.
+/** Classic's match length. */
+export const strikeFrameOptions = Object.freeze([3, 5, 10]);
+export const defaultStrikeFrames = 5;
+
+/**
+ * The modes. `min`/`max` are individual player counts; with Teams on, every mode that allows teams takes up to 16.
+ * `tv` is the one-line explanation the TV shows; `phone` the one the phone shows while waiting.
+ */
+export const strikeModes = Object.freeze([
+  Object.freeze({id: 'classic', name: 'Classic', min: 1, max: 8, teams: true,
+    tv: 'Ten pins, frames, strikes and spares. Highest score wins.',
+    phone: 'Two taps a ball: stop the arrow, then the power bar.'}),
+  Object.freeze({id: 'storm', name: 'Pin Storm', min: 2, max: 8, teams: true,
+    tv: 'About a hundred pins. Everyone throws at once. Most pins over three throws wins.',
+    phone: 'Everyone throws at once. Knock down as many pins as you can.'}),
+  Object.freeze({id: 'lastpin', name: 'Last Pin Standing', min: 2, max: 8, teams: true,
+    tv: 'One pin, bumpers up. Every ball rolls at once and they crash into each other. First to touch the pin wins the round.',
+    phone: 'Everyone throws at once. First ball to touch the pin wins.'}),
+  Object.freeze({id: 'finalpin', name: 'Final Pin', min: 2, max: 16, teams: true,
+    tv: 'About a hundred pins that never reset. Take turns. Whoever knocks down the last pin wins the rack.',
+    phone: 'Take turns at one big rack. Knock down the last pin to win.'}),
+]);
+export const strikeModeIds = Object.freeze(strikeModes.map(mode => mode.id));
+export const defaultStrikeMode = 'classic';
+export const strikeModeOf = id => strikeModes.find(mode => mode.id === id) ?? strikeModes[0];
+export const isStrikeMode = id => strikeModeIds.includes(id);
+
+/** Teams: 0 is everyone for themselves; 2–4 teams are picked automatically and fairly at the start. */
+export const strikeTeamOptions = Object.freeze([0, 2, 3, 4]);
+export const TEAM_MAX_PLAYERS = 16;
+export const strikeTeamPalette = Object.freeze([
+  Object.freeze({name: 'Tangerine', colour: '#ff8a4c'}),
+  Object.freeze({name: 'Cyan', colour: '#5fe0ff'}),
+  Object.freeze({name: 'Gold', colour: '#ffd23f'}),
+  Object.freeze({name: 'Violet', colour: '#c77dff'}),
+]);
+
+/** First to this many round wins (Last Pin Standing) or rack wins (Final Pin). */
+export const strikeTargetOptions = Object.freeze([1, 3, 5]);
+export const defaultStrikeTarget = 3;
+export const STORM_THROWS = 3;
+/** Final Pin plays heats and a final from this many individual players (owner's brief: 6+). */
+export const HEATS_FROM = 6;
+export const FINAL_PIN_MARKS = 3;
+
+/** Player-count limits for a mode with or without teams, and a reason when a room cannot start. */
+export function strikeLimits(modeId, teams = 0) {
+  const mode = strikeModeOf(modeId);
+  if (teams) return {min: Math.max(2, teams), max: TEAM_MAX_PLAYERS};
+  return {min: mode.min, max: mode.max};
+}
+export function strikeStartProblem(modeId, teams, players) {
+  const mode = strikeModeOf(modeId);
+  if (teams && !mode.teams) return `${mode.name} has no Teams option.`;
+  const {min, max} = strikeLimits(modeId, teams);
+  if (players < min) return teams ? `Teams needs at least ${min} players, one for each team.` : `${mode.name} needs at least ${min} players.`;
+  if (players > max) return teams ? `Teams takes up to ${max} players.` : `${mode.name} takes up to ${max} players. Turn on Teams for a bigger group.`;
+  return '';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Lobby lines (game-views.js, night-settings.js): what the chosen setup is, in a few words.
+const strikeCounted = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+export function strikeSetupSummary({strikeMode, strikeFrames = 5, strikeTarget = defaultStrikeTarget, strikeTeams = 0} = {}) {
+  const mode = strikeModeOf(strikeMode);
+  const teams = strikeTeams ? ` · ${strikeTeams} teams` : '';
+  if (mode.id === 'storm') return `Pin Storm · ${STORM_THROWS} throws at about 100 pins · everyone throws at once${teams}`;
+  if (mode.id === 'lastpin') return `Last Pin Standing · first to ${strikeCounted(strikeTarget, 'round')} · bumpers up${teams}`;
+  if (mode.id === 'finalpin') return `Final Pin · first to ${strikeCounted(strikeTarget, 'rack')} (heats and a final for 6+) · pins never reset${teams}`;
+  return `${strikeCounted(strikeFrames, 'frame')} · standard ten-pin scoring · same start spot for everyone${strikeTeams ? ` · ${strikeTeams} teams take turns by frame` : ''}`;
+}
+export function strikeGroupingLine({strikeMode, strikeTeams = 0} = {}) {
+  const mode = strikeModeOf(strikeMode);
+  if (strikeTeams) return `${strikeTeams} teams, picked automatically · up to ${TEAM_MAX_PLAYERS} bowlers`;
+  const range = `${mode.min}–${mode.max} bowlers`;
+  if (mode.id === 'storm' || mode.id === 'lastpin') return `${range} · everyone aims on their own phone at the same time`;
+  if (mode.id === 'finalpin') return `${range} · turns in a random order`;
+  return `${range} · the bowler whose turn it is aims on their phone`;
+}
+export function strikeNightParts({strikeMode, strikeFrames = 5, strikeTarget = defaultStrikeTarget, strikeTeams = 0} = {}) {
+  const mode = strikeModeOf(strikeMode);
+  const main = mode.id === 'classic' ? `${strikeFrames} frames` : mode.id === 'storm' ? `Pin Storm` : `${mode.name}, first to ${strikeTarget}`;
+  return [main, ...(strikeTeams ? [`${strikeTeams} teams`] : []), 'No turn timer'];
+}
+// The Night Broker's host rules, shared by the server (offer-game.js), the setup form and the lobby summary. Kept here
+// with the other host settings so the home screen loads no extra module; public/offer-rules.js re-exports them.
+// Defaults follow the brief's recommendations (docs/BRIEF_THE_OFFER_2026-12-13.md, built 13 December 2026).
+export const OFFER_FORMATS = Object.freeze(['auto', 'everyone', 'teams', 'draw']);
+export const DEFAULT_OFFER_RULES = Object.freeze({size:'full', finalSwap:true, ranking:'total', spot:false, format:'auto', teams:3, draw:4});
+/** "auto" plays Teams from this many players up (the brief's recommendation for 9+), otherwise everyone plays. */
+export const AUTO_TEAMS_FROM = 9;
+
+/** Normalised host rules, or undefined when anything is out of range. Missing keys take their defaults. */
+export function readOfferRules(input) {
+  if (input === undefined || input === null) return {...DEFAULT_OFFER_RULES};
+  if (typeof input !== 'object' || Array.isArray(input)) return undefined;
+  if (Object.keys(input).some(key => !Object.hasOwn(DEFAULT_OFFER_RULES, key))) return undefined;
+  const rules = {...DEFAULT_OFFER_RULES, ...input};
+  if (!['full', 'quick'].includes(rules.size) || typeof rules.finalSwap !== 'boolean' || !['total', 'best'].includes(rules.ranking)
+    || typeof rules.spot !== 'boolean' || !OFFER_FORMATS.includes(rules.format)
+    || ![2, 3, 4].includes(rules.teams) || !Number.isInteger(rules.draw) || rules.draw < 2 || rules.draw > 6) return undefined;
+  return {size:rules.size, finalSwap:rules.finalSwap, ranking:rules.ranking, spot:rules.spot, format:rules.format, teams:rules.teams, draw:rules.draw};
+}
+
+/** The format a room of this size actually plays. */
+export const resolvedOfferFormat = (rules, playerCount) => rules.format === 'auto'
+  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone' : rules.format;
+
+const formatLabel = (rules, players) => {
+  const format = resolvedOfferFormat(rules, players ?? 0);
+  if (format === 'teams') return `${rules.teams} teams take a turn each`;
+  if (format === 'draw') return `${rules.draw} contestants drawn`;
+  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : 'Everyone takes a turn';
+};
+
+/** One short lobby line describing the chosen rules. */
+export function offerSummary(input, players) {
+  const rules = readOfferRules(input) ?? DEFAULT_OFFER_RULES;
+  return [rules.size === 'quick' ? 'Quick hall · 12 lockers · 4 offers' : 'Full hall · 20 lockers · 6 offers',
+    rules.ranking === 'best' ? 'Best result wins' : 'Result + tips', rules.finalSwap ? 'Final swap on' : 'No final swap',
+    formatLabel(rules, players), 'Fictional points only'].join(' · ');
+}
 
 export const themes = [
   [defaultTheme, 'Jambaloop Classic', '#3550cb', '#f8f2e6'],
@@ -138,9 +272,11 @@ export const wheelCategories = includeChristmas => categories.filter(([id]) =>
 export const categoryName = id => categories.find(category => category[0] === id)?.[1] ?? '';
 
 export function questionCounts(mode, format, category) {
-  if (cardTableModes.includes(mode)) return [1];
-  if (mode === 'bank' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
+  if (cardTableModes.includes(mode) || mode === 'slamdeck') return [1];
+  if (mode === 'bank' || mode === 'strike' || mode === 'offer' || mode === 'debate' || mode === 'bloodmoon' || mode === 'catchup' || mode === 'shade' || mode === 'dontlook') return [1];
   if (mode === 'knockout') return [60];
+  // Tumble Tray: Short, Standard and Long games (owner approval, 13 December 2026).
+  if (mode === 'edge') return [6, 10, 15];
   if (mode === 'wayoff') return [5];
   if (mode === 'gridgambit') return [36];
   if (mode === 'brain') return [5, 7, 10];
@@ -178,26 +314,27 @@ export const isEstimateShow = mode => estimateShows.includes(mode);
 
 export const socialModes = ['punchline', 'cards', 'tracks'];
 export const cardTableModes = Object.freeze(['relicriot', 'colourcircuit']);
-export const partyModes = [...cardTableModes,'bank','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
+export const partyModes = [...cardTableModes,'bank','strike','offer','edge','slamdeck','gridgambit','moreless','debate','bluff', 'bloodmoon', 'catchup', 'shade', 'dontlook', 'potato', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', ...socialModes];
 export const scoreIntervals = [0, 1, 3, 5];
 export const defaultScoreInterval = 3;
 export const supportsScoreCheckpoints = mode => mode !== 'quizrace' && !isEstimateShow(mode) && modes.some(([id]) => id === mode) && !partyModes.includes(mode);
-export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
+export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes,'bank','offer','slamdeck','quizrace','soclose','gridgambit'].includes(mode) ? 2 : mode === 'wayoff' ? 3 : ['bluff', 'punchline', 'cards', 'samepage', 'spotlight', 'topanswers', 'rare', 'sketch'].includes(mode) ? 3
   : mode === 'brain' ? 2
   : mode === 'bloodmoon' ? 5
   : mode === 'catchup' ? 2
   : mode === 'shade' ? 3
   : mode === 'dontlook' ? 2
   : mode === 'tracks' ? 3 : ['potato', 'showdown'].includes(mode) ? 2 : 1;
+// Tumble Tray is 1–12 individual players: solo is a score chase on the same tray.
 // One shared rule for how many players a game supports. `playStyle` matters
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.
 // Games with an adults-only After Hours prompt set. The host must switch it on.
-export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate']);
+export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8
-  : ['bank','debate','quizrace','gridgambit'].includes(mode) ? 12
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'slamdeck' ? 8 : mode === 'strike' ? 16
+  : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16
   : mode === 'catchup' ? 30

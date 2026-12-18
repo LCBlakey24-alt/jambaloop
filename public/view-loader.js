@@ -17,7 +17,11 @@
 /** Every lazily loaded module, by name. The addresses must stay written out: the import map is built from them. */
 export const viewImporters = Object.freeze({
   'bank-view': () => import('./bank-view.js'),
+  'strike-view': () => import('./strike-view.js'),
+  'offer-view': () => import('./offer-view.js'),
   'card-table-view': () => import('./card-table-view.js'),
+  'slam-deck-view': () => import('./slam-deck-view.js'),
+  'main-event-view': () => import('./main-event-view.js'),
   'quiz-race-view': () => import('./quiz-race-view.js'),
   'quiz-race-track': () => import('./quiz-race-track.js'),
   'grid-gambit-view': () => import('./grid-gambit-view.js'),
@@ -25,6 +29,7 @@ export const viewImporters = Object.freeze({
   'debate-view': () => import('./debate-view.js'),
   'bloodmoon-view': () => import('./bloodmoon-view.js'),
   'catch-up-view': () => import('./catch-up-view.js'),
+  'over-the-edge-view': () => import('./over-the-edge-view.js'),
   'shade-view': () => import('./shade-view.js'),
   'dont-look-view': () => import('./dont-look-view.js'),
   'sketch-view': () => import('./sketch-view.js'),
@@ -51,7 +56,11 @@ export const viewImporters = Object.freeze({
  */
 export const viewExports = Object.freeze({
   'bank-view': ['bankView', 'animateBankChange'],
+  'strike-view': ['strikeView', 'strikeAction', 'strikeAfterRender', 'disposeStrike', 'strikeCaption'],
+  'offer-view': ['offerView', 'animateOfferChange'],
   'card-table-view': ['cardTableView', 'cardTableRoundLabel', 'animateCardTableChange'],
+  'slam-deck-view': ['slamDeckView', 'slamRoundLabel', 'animateSlamChange', 'fitSlamReveal'],
+  'main-event-view': ['mainEventView', 'mainEventAction', 'mainEventAfterRender', 'mainEventLabel', 'mainEventPhoneKey', 'mainEventLobby', 'disposeMainEvent', 'mainEventStats'],
   'quiz-race-view': ['quizRaceView', 'updateRacePowers'],
   'quiz-race-track': ['mountQuizRaceTrack'],
   'grid-gambit-view': ['gridGambitView', 'handleGridGambitTopic'],
@@ -59,6 +68,7 @@ export const viewExports = Object.freeze({
   'debate-view': ['debateView'],
   'bloodmoon-view': ['bloodmoonView'],
   'catch-up-view': ['catchUpView'],
+  'over-the-edge-view': ['edgeView', 'syncEdgeStage'],
   'shade-view': ['shadeView', 'shadeLens'],
   'dont-look-view': ['dontLookView'],
   'sketch-view': ['sketchView'],
@@ -81,14 +91,18 @@ export const viewExports = Object.freeze({
 /** The modules each game mode draws with. A mode not listed here draws only with code already on the page. */
 export const modeViews = Object.freeze({
   bank: ['bank-view'],
+  strike: ['strike-view'],
+  offer: ['offer-view'],
   relicriot: ['card-table-view'],
   colourcircuit: ['card-table-view'],
+  slamdeck: ['slam-deck-view', 'main-event-view'],
   quizrace: ['quiz-race-view', 'quiz-race-track'],
   gridgambit: ['grid-gambit-view'],
   moreless: ['more-less-view'],
   debate: ['debate-view'],
   bloodmoon: ['bloodmoon-view'],
   catchup: ['catch-up-view'],
+  edge: ['over-the-edge-view'],
   shade: ['shade-view'],
   dontlook: ['dont-look-view'],
   sketch: ['sketch-view', 'sketch-canvas'],
@@ -114,7 +128,8 @@ export const modeViews = Object.freeze({
  *  - 'guide': the illustrated how-to-play guide and its script (the TV, from the lobby);
  *  - 'quiz-library': the quiz editor (when the library is opened);
  *  - 'room-safety': the room safety panel and the After Hours age confirmation (when either is opened);
- *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot).
+ *  - 'relic-guide': Relic Riot's Moonmoss field guide (when a phone or the TV opens it during Relic Riot);
+ *  - 'tester-feedback': the testers' Report a problem form (when it is opened).
  */
 export const featureImporters = Object.freeze({
   'duo-scripts': () => import('./duo-scripts.js'),
@@ -123,6 +138,7 @@ export const featureImporters = Object.freeze({
   'quiz-editor': () => import('./quiz-editor.js'),
   'room-safety': () => import('./room-safety.js'),
   'relic-field-guide': () => import('./relic-field-guide.js'),
+  'tester-feedback': () => import('./tester-feedback.js'),
 });
 
 /** What the screen calls in each of those modules (as `viewExports`). */
@@ -133,6 +149,7 @@ export const featureExports = Object.freeze({
   'quiz-editor': ['openLibrary'],
   'room-safety': ['openRoomSafety', 'closeRoomSafety', 'confirmAdultAccess'],
   'relic-field-guide': ['relicFieldGuideView', 'bindRelicFieldGuide'],
+  'tester-feedback': ['openTesterFeedback'],
 });
 
 /** The modules each feature needs. */
@@ -143,6 +160,7 @@ export const featureModules = Object.freeze({
   'quiz-library': ['quiz-editor'],
   'room-safety': ['room-safety'],
   'relic-guide': ['relic-field-guide'],
+  'tester-feedback': ['tester-feedback'],
 });
 
 /**

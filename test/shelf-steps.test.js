@@ -21,3 +21,15 @@ test('shelf rules describe the selectable Board Race, Quiz Race and Rare Find fo
   assert.match(shelfSteps.quizrace.join(' '), /answer fast or tap the matching symbol/i);
   assert.match(shelfSteps.rare.join(' '), /UK panel or this room/i);
 });
+
+test('the shelf distinguishes turn-based wrestling and simultaneous bowling from Classic', async () => {
+  const { launcherPreview } = await import('../public/home-launcher.js');
+  const wrestling = launcherPreview('slamdeck');
+  assert.match(shelfSteps.slamdeck.join(' '), /Classic.*Main Event/);
+  assert.match(wrestling, /Main Event.*not yet group-playtested/);
+  assert.match(wrestling, /Tag Team needs at least four/);
+  const bowling = launcherPreview('strike');
+  for (const {name} of (await import('../public/game-config.js')).strikeModes) {
+    assert.ok(bowling.includes(name), 'preview explains ' + name);
+  }
+});

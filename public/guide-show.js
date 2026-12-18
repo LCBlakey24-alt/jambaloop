@@ -31,10 +31,33 @@ const scale = (out = false) => `<span class="guide-scale">${many(5, n => `<i cla
 const board = `<span class="guide-board">${many(12, n => `<i class="${[0, 3, 6, 9].includes(n) ? 'is-corner' : ''}" style="--n:${n}"></i>`)}<b></b></span>`;
 const scoreRows = (labels = ['1st', '2nd', '3rd']) => `<span class="guide-rows">${labels.map((label, n) => `<i style="--n:${n}"><u></u><em>${label}</em></i>`).join('')}</span>`;
 const ring = text => `<span class="guide-ring"><em>${text}</em></span>`;
+const offerLockers = (count, opened = [], kept = -1, extra = '') => `<span class="guide-offer-lockers ${extra}">${many(count, n => `<i class="${opened.includes(n + 1) ? 'is-open' : n + 1 === kept ? 'is-kept' : ''}" style="--n:${n}">${n + 1}</i>`)}</span>`;
+// A small side view of the counter tray: shelf, counters and one going over the front edge.
+const edgeTray = (small) => `<svg class="guide-edge-tray${small ? ' is-small' : ''}" viewBox="0 0 160 90" aria-hidden="true"><rect x="6" y="54" width="148" height="10" rx="2" fill="#8a5a33"/><rect x="6" y="64" width="148" height="4" fill="#ffd37a"/>`
+  + `<rect x="${small ? 10 : 2}" y="38" width="70" height="16" rx="2" fill="#d6a24a"/><path d="M${small ? 84 : 76} 46h14m-5-5 5 5-5 5" stroke="#fff6e3" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  + ['#3fb8a7', '#e8574a', '#6f8cf0', '#f2b33d', '#f4ead2', '#e8574a'].map((colour, n) => `<rect x="${86 + n * 11}" y="48" width="10" height="6" rx="2" fill="${colour}"/>`).join('')
+  + `<rect x="18" y="32" width="10" height="6" rx="2" fill="#6f8cf0"/><rect x="40" y="32" width="10" height="6" rx="2" fill="#f2b33d"/>`
+  + `<g transform="rotate(38 154 74)"><rect x="150" y="70" width="10" height="6" rx="2" fill="#3fb8a7"/></g><path d="M150 80v6" stroke="#fff6e3" stroke-width="2" stroke-dasharray="2 2"/></svg>`;
 const bankCard = (id, label) => `<span class="guide-bank-card"><img src="/bank/cards/${id}.svg" alt=""><small>${label}</small></span>`;
+
+// The art comes from this game's shelf variables. These are demonstrations
+// with fixed labels, independent of the live controller and its timing.
+const illustratedStep = (title, action, demo = '') =>
+  `<div class="guide-print"><span class="guide-print-art"></span><div><strong>${title}</strong>${demo}<b>${action}</b></div></div>`;
 
 /** Every scene: (mode, detail) => HTML. Words on screen are labels, not rules text. */
 const scenes = {
+  laneFrames: () => illustratedStep('Classic', '3, 5 or 10 frames'),
+  laneAim: () => illustratedStep('Aim', 'Tap “Stop arrow”', '<span class="guide-aim-arrow">↑</span>'),
+  lanePower: () => illustratedStep('Power', 'Stop in the glowing zone',
+    '<span class="strike-power live"><span class="zone" style="--lo:.61;--hi:.75"></span><span class="marker" style="--power:.68"></span></span>'),
+  laneScore: () => illustratedStep('Bonus pins', 'Strike + next two balls<br>Spare + next ball'),
+  laneControls: () => illustratedStep('Your pace', 'Steady · half speed<br>Pick · no timing'),
+  laneRace: () => illustratedStep('All at once', 'Pin Storm · most pins<br>Last Pin Standing · first hit'),
+  laneFinal: () => illustratedStep('Final Pin', 'Last pin wins the rack'),
+  ringTurn: () => illustratedStep('Main Event', 'Pick a target and a move'),
+  ringTeams: () => illustratedStep('Tag Team', '4–8 players · last team standing'),
+
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
   circuitturn: () => solo(`<span class="guide-bank-totals">${chip('SKIP ⊘')}${chip('REVERSE ⇄')}${chip('DRAW +2')}</span>${chip('NO STACKING', 'is-big')}`),
@@ -52,7 +75,7 @@ const scenes = {
   handover: (mode, who) => solo(`<span class="guide-kicker">OVER TO</span><span class="guide-name is-host">${who ?? ''}</span><span class="guide-mic">${icon('character')}</span>`),
   setup: () => pair(tv(bar('Topic') + lines(3)), phone(`<span class="guide-list">${many(4, n => `<i class="${n === 1 ? 'is-picked' : ''}" style="--n:${n}"></i>`)}</span>`)),
   answer: () => pair(tv(bar('?') + lines(2)), phone(pads(2) + '<span class="guide-tap"></span>')),
-  order: () => pair(tv(bar('True or false?') + lines(1)), phone(`<span class="guide-order">${many(4, n => `<i style="--n:${n}">${n + 1}</i>`)}</span>`)),
+  order: () => pair(tv(bar('Put in order') + lines(1)), phone(`<span class="guide-order">${many(4, n => `<i style="--n:${n}">${n + 1}</i>`)}</span>`)),
   speed: () => pair(tv(ring('FAST') + chip('+ MORE', 'is-rise')), phone(pads(0) + '<span class="guide-tap is-quick"></span>')),
   scores: (mode, labels) => solo(scoreRows(labels)),
   win: () => solo(`<span class="guide-trophy">${icon('award')}</span><span class="guide-kicker">WINNER</span>` + faces(5, 'is-podium')),
@@ -63,6 +86,13 @@ const scenes = {
   twists: () => pair(tv(wheel), phone(`<span class="guide-powers">${chip('×2 DOUBLE')}${chip('STRAIGHT')}</span>`)),
   steal: () => solo(`${faces(1)}${chip('STEAL →', 'is-big is-rise')}${faces(1, 'is-podium')}`),
   danger: () => pair(tv(chip('DANGER', 'is-bad is-big')), phone(pads(-1) + chip('NOT SURE? PASS'))),
+  // The Night Broker: steel lockers with brass plates; one kept on the trolley; a tipster's private card.
+  offerhall: () => pair(tv(offerLockers(12, [], 7)), phone(`${offerLockers(6, [], 3, 'is-small')}<span class="guide-button">KEEP LOCKER 7</span><span class="guide-tap"></span>`)),
+  offertip: () => pair(tv(offerLockers(12, [], 7) + chip('THE ROOM KNOWS SOMETHING')), phone(`${chip('ONLY ON YOUR PHONE')}${chip('LOCKER 4 · LOW')}${chip('HELPER', 'is-big')}`)),
+  offeropen: () => solo(`${offerLockers(12, [1, 4, 9], 7)}<span class="guide-bank-totals">${chip('25')}${chip('5,000', 'is-bad')}${chip('150')}</span>`),
+  offerask: () => pair(tv(`<span class="guide-bank-totals">${chip('LOCKER 4 · LOW')}${chip('LOCKER 9 · HIGH')}</span>${chip('TRUE?  BLUFF?', 'is-big')}`), phone('<span class="guide-button">LOW</span><span class="guide-button">MIDDLE</span><span class="guide-button">HIGH</span><span class="guide-button">NO COMMENT</span>')),
+  offerticket: () => pair(tv(`${chip('THE BROKER')}${chip('1,800 PTS', 'is-big')}`), phone('<span class="guide-button">TAKE THE OFFER</span><span class="guide-button">PLAY ON</span><span class="guide-tap"></span>')),
+  offerscore: () => solo(`<span class="guide-bank-totals">${chip('HELPER · 10% OF RESULT')}${chip('SPOILER · 10% OF THE MISS')}</span>${chip('FICTIONAL POINTS ONLY', 'is-big')}`),
   bankride: () => pair(tv(`<span class="guide-dice">${die(3)}${die(4)}</span>`), phone('<span class="guide-button">BANK ×1</span><span class="guide-button">RIDE</span><span class="guide-tap"></span>')),
   ride: () => solo(`<span class="guide-dice">${die(5)}${die(6)}</span><span class="guide-powers">${chip('7–10 ×2')}${chip('11–12 ×3', 'is-rise')}</span>`),
   bust: () => solo(`<span class="guide-dice">${die(1)}${die(3)}</span>${chip('6 OR UNDER · ×0', 'is-bad is-big')}`),
@@ -108,6 +138,10 @@ const scenes = {
   turned: () => solo(`<span class="guide-turned">${tv(bar('PENGUIN'))}<i></i></span>`),
   mime: () => solo(`${faces(3, 'is-miming')}<span class="guide-hush">SHHH</span>`),
   mark: () => pair(tv(bar('PENGUIN')), phone('<span class="guide-button is-good">✓ CORRECT</span><span class="guide-button is-pass">PASS</span><span class="guide-tap"></span>')),
+  // Tumble Tray: the four chutes on a phone, the moving shelf pushing counters over the front, and the gold token.
+  chutes: () => pair(tv(edgeTray(true)), phone(`<span class="guide-edge-chutes">${[['●', '#e8574a'], ['▲', '#f2b33d'], ['■', '#3fb8a7'], ['★', '#6f8cf0']].map(([mark, colour], n) => `<i class="${n === 2 ? 'is-picked' : ''}" style="--chute:${colour}">${mark}<b>${n + 1}</b></i>`).join('')}</span><span class="guide-tap"></span>`)),
+  shelf: () => solo(edgeTray(false) + chip('OFF THE FRONT · YOURS', 'is-rise')),
+  lighthouse: () => solo(`<svg class="guide-edge-token" viewBox="0 0 80 80" aria-hidden="true"><ellipse cx="40" cy="56" rx="30" ry="12" fill="#9c6f27"/><ellipse cx="40" cy="50" rx="30" ry="12" fill="#f6c945" stroke="#fff3b8" stroke-width="2"/><path d="M34 50 37 22h6l3 28z" fill="#fff6e3"/><path d="M35.5 38h9l.6 5h-10.2z" fill="#e8574a"/><path d="M36 22h8l-4-6z" fill="#e8574a"/><path d="M44 20 70 12v14z" fill="#ffd36b" opacity=".55"/></svg>${chip('+15', 'is-rise')}`),
   draw: () => pair(tv('<svg class="guide-doodle" viewBox="0 0 120 80"><path d="M10 60 Q30 10 50 50 T90 40 Q105 30 110 55"/></svg>'), phone('<svg class="guide-doodle" viewBox="0 0 120 80"><path d="M10 60 Q30 10 50 50 T90 40 Q105 30 110 55"/></svg><span class="guide-tap is-draw"></span>')),
 };
 

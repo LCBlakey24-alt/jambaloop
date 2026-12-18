@@ -2,7 +2,8 @@ import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
 import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
-import { captainCovers, connectedPlayers, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
+import { captainCovers, connectedPlayers, holdUnlessReady, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
+import { lockPotatoEntrants, potatoContenders, potatoEntrant } from './potato-results.js';
 import { randomInt } from 'node:crypto';
 import { makeQuestions } from './questions.js';
 import { rememberTriviaFact } from './related-trivia-facts.js';
@@ -32,6 +33,7 @@ import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} f
 import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
 import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch,sketchReady} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
+import {startEdge,advanceEdge,expireEdge,submitEdge,publicEdge,edgeReady} from './edge-room.js';
 export { partyModes };
 const prompts = Object.freeze([
   'Name something you might find under a sofa.',
@@ -239,6 +241,7 @@ function advanceBluff(room,publish) {
 }
 
 export function startParty(room, publish) {
+  if (room.mode === 'edge') return startEdge(room, publish);
   if (room.mode === 'gridgambit') return startGridGambit(room, publish);
   if(room.mode === 'moreless') return startMoreLess(room,publish);
   if(room.mode==='debate')return startDebate(room,publish);
@@ -255,7 +258,8 @@ export function startParty(room, publish) {
   if (room.mode === 'tracks') return startForkRound(room,publish);
   if (room.mode === 'bluff') return startBluffRound(room,publish);
   if (socialModes.includes(room.mode)) return startSocialRound(room, publish);
-  room.party = { pool: [], step: 0, rescues: 0, starts: new Map(), catches: new Map(), turns: new Map() };
+  // The entrants are locked as the first potato starts (potato-results.js): only they hold, place or earn stars.
+  room.party = { pool: [], step: 0, rescues: 0, starts: new Map(), catches: new Map(), turns: new Map(), entrants: lockPotatoEntrants(room) };
   startPotato(room, publish);
 }
 
@@ -273,7 +277,7 @@ function startPotato(room, publish) {
   room.clockVersion=(room.clockVersion??0)+1;
   const party = room.party;
   // Before the first potato there is no holder yet; after it, `holder` is still whoever held it at the end.
-  party.holder = nextHolder(connectedPlayers(room), party.starts, party.holder);
+  party.holder = nextHolder(potatoContenders(room), party.starts, party.holder);
   party.turns.set(party.holder, (party.turns.get(party.holder) ?? 0) + 1);
   party.passes = 0;
   party.last = undefined;
@@ -295,7 +299,7 @@ export function rescuePotato(room, publish) {
   if(clockExpired(room)){expireParty(room,publish);return [409,'Hot Potato has ended.'];}
   const oldHolder=room.party.holder;
   if(isConnected(room,oldHolder))return [409,'The holder is still connected or within their reconnection grace period.'];
-  const recipients=connectedPlayers(room).filter(key=>key!==oldHolder);
+  const recipients=potatoContenders(room).filter(key=>key!==oldHolder);
   if(!recipients.length)return [409,'No other connected players are available.'];
   room.party.holder=nextHolder(recipients, room.party.turns ??= new Map());
   room.party.rescues=(room.party.rescues??0)+1;
@@ -330,6 +334,7 @@ export function syncPartyTimer(room, publish) {
 
 export function expireParty(room, publish) {
   if(phaseTimerField(room.mode,room.phase)?.optional && clockExpired(room))return advanceParty(room,publish);
+  if(room.mode==='edge')return expireEdge(room,publish);
   if(room.mode==='debate')return expireDebate(room,publish);
   if(room.mode==='catchup')return expireCatchUp(room,publish);
   if(room.mode==='dontlook')return expireLook(room,publish);
@@ -351,11 +356,13 @@ export function advanceParty(room, publish) {
     room.ends=0;stopDeadline(room);publish(room);return;
   }
   if (room.mode === 'gridgambit') return advanceGridGambit(room, publish);
+  if (room.mode === 'edge') return advanceEdge(room, publish);
   if (room.mode === 'potato' && room.phase === 'potato-break') {
     // A potato never starts with one player. The first press waits for a second phone; if nobody comes back,
     // a deliberate second press ends the match on the catches so far, so the room is never stuck at the break.
-    if (holdWhileShortHanded(room, room.party, 2)) return;
-    if (connectedPlayers(room).length < 2) { room.phase = 'finished'; publish(room); return; }
+    // Only entrants count: a seat that was away when the match started watches it (potato-results.js).
+    if (holdUnlessReady(room.party, potatoContenders(room).length >= 2)) return;
+    if (potatoContenders(room).length < 2) { room.phase = 'finished'; publish(room); return; }
     room.index++;
     return startPotato(room, publish);
   }
@@ -380,6 +387,7 @@ export function submitParty(room, key, data, publish, notify) {
   if(room.pausedAt)return [409,'The timer is paused. Resume before playing.'];
   if(clockExpired(room)){expireParty(room,publish);return [409,'Time is up.'];}
   if (room.mode === 'gridgambit') return submitGridGambit(room, key, data, publish);
+  if (room.mode === 'edge') return submitEdge(room, key, data, publish);
   if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
   if(room.mode==='debate')return voteDebate(room,key,data,publish);
   if(room.mode==='catchup')return submitCatchUp(room,key,data,publish);
@@ -428,7 +436,7 @@ export function submitParty(room, key, data, publish, notify) {
       return [400, 'Choose one of the answers.'];
     }
     if (data.action === 'answer' && data.option === party.question.correct) {
-      const recipients = connectedPlayers(room).filter(other => other !== key);
+      const recipients = potatoContenders(room).filter(other => other !== key);
       if (recipients.length) {
         party.holder = nextHolder(recipients, party.turns ??= new Map());
         party.passes++;
@@ -459,6 +467,7 @@ export function partyWhoIsIn(room) {
 
 export function publicParty(room, key) {
   if (room.mode === 'gridgambit') return publicGridGambit(room, key);
+  if (room.mode === 'edge') return publicEdge(room, key);
   if(room.mode === 'moreless') return publicMoreLess(room,key);
   if(room.mode==='debate')return publicDebate(room,key);
   if(room.mode==='catchup')return publicCatchUp(room,key);
@@ -484,12 +493,14 @@ export function publicParty(room, key) {
       match: room.count > 1 || undefined,
       holder: { id: holder.id, name: holder.name, avatar: holder.avatar },
       // Everyone in join order, so seats round the TV circle never reshuffle.
-      seats: [...players.entries()].map(([seatKey, seat]) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, connected: isConnected(room, seatKey), catches: party.catches?.get(seat.id) ?? 0 })),
+      // `watching`: away when the match started, so not in it (potato-results.js). Never placed or named a winner.
+      seats: [...players.entries()].map(([seatKey, seat]) => ({ id: seat.id, name: seat.name, avatar: seat.avatar, connected: isConnected(room, seatKey), catches: party.catches?.get(seat.id) ?? 0,
+        ...(potatoEntrant(room, seat) ? {} : { watching: true }) })),
       holding: key === party.holder,
       step: party.step, passes: party.passes, rescues: party.rescues??0, last: party.last,
       holderConnected: key===room.host ? isConnected(room,party.holder) : undefined,
       canRescue: (key===room.host || captainCovers(room,key)) && room.phase==='party-potato' && !room.pausedAt && !clockExpired(room) && !isConnected(room,party.holder)
-        && connectedPlayers(room).some(other=>other!==party.holder),
+        && potatoContenders(room).some(other=>other!==party.holder),
       question: room.phase === 'party-potato' && key === party.holder ? question : undefined,
     };
   }
@@ -540,6 +551,7 @@ export function advancePartyWhenReady(room, publish) {
   if(room.pausedAt)return false;
   if(clockExpired(room)&&(phaseTimerField(room.mode,room.phase)||room.phase==='party-potato')){expireParty(room,publish);return true;}
   if(room.mode === 'moreless') return moreLessReady(room,publish);
+  if (room.mode === 'edge') return edgeReady(room,publish);
   if (room.mode === 'debate') return debateReady(room,publish);
   if (room.mode === 'catchup') return false;
   if (room.mode === 'dontlook') return false;

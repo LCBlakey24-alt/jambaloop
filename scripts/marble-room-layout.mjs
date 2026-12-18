@@ -27,12 +27,23 @@ const draw=raceRandom();
 const first=standings(createHeat(draw,ids,resolveCourse('random',draw)),130000)[0];
 const winner=first.id;
 names[winner]='W'.repeat(24); // longest permitted unbroken wide-character name
-const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),marble:newMarbleRoom()};
+// Every phone here has its live stream open: the frozen heat never depends on the wall clock.
+const everyoneHere={get:()=>({destroyed:false,writableEnded:false})};
+const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),
+  lastSeen:new Map(),liveConnections:everyoneHere,marble:newMarbleRoom()};
 for (const id of ids) assert.equal(marbleAction(room,'p'+id,'pick',{heat:1,id},0),undefined);
 const host='host',captain='p0',driver='p23',spectator='p24';
 function snapshot(time) {
   return Object.fromEntries([host,captain,driver,spectator].map(key=>[key,marbleSnapshot(room,key,time)]));
 }
+// An away player owns the last pick. Its release must bring the waiting
+// spectator to that page, without asking them to browse five full ones.
+const awayRoom={...room,marble:structuredClone(room.marble),
+  liveConnections:{get:key=>key===driver?undefined:everyoneHere.get(key)}};
+const awayViews=()=>Object.fromEntries([host,captain,spectator].map(key=>[key,marbleSnapshot(awayRoom,key,0,20000)]));
+const away=awayViews();
+assert.equal(marbleAction(awayRoom,captain,'release',{heat:1,id:ids.at(-1)},0,raceRandom(),20000),undefined);
+const released=awayViews();
 const lobby=snapshot(0);
 lobby.host.joinUrl=invite.href;
 lobby.host.qr=await QRCode.toDataURL(invite.href);
@@ -104,7 +115,7 @@ async function checkPages(page,label,snapshot) {
     rank:starting?'':String(row.finished ? rows.filter(r=>r.finished && r.finish<row.finish).length+1 : index+1),
     owner:snapshot.picks.find(p=>p.id===row.id).player,
     winner:Boolean(row.finished && row.finish === rows[0].finish),
-    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':Math.floor(row.progress*100)+'%',
+    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':(snapshot.phase==='finished'?'DNF · ':'')+Math.min(99,Math.floor(row.progress*100))+'%',
   }));
   assert.deepEqual(observed,expected,label+' every racer, position and result across all pages');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');
@@ -143,6 +154,26 @@ try {
             .map(name=>[name.textContent.trim(),parseFloat(getComputedStyle(name).fontSize)]).filter(([,size])=>size<floor-.25),floor);
           assert.deepEqual(small,[],label+' course names are at least '+floor+'px on the TV');
         }
+        if (phase!=='lobby') {
+          // Quality pass (16 December 2026): the race picture is the main thing on the TV, and its caption,
+          // course map and podium stay inside it, clear of the standings and the controls.
+          const boxes=await page.evaluate(()=>Object.fromEntries(['circuit','race-caption','podium','mini-map','table','status','exit','rematch']
+            .map(id=>{const element=document.getElementById(id);const box=element?.getClientRects().length?element.getBoundingClientRect():null;
+              return [id,box&&box.width&&box.height?{left:box.left,top:box.top,right:box.right,bottom:box.bottom}:null];})));
+          const circuit=boxes.circuit;
+          if (key===host && width>=1280 && circuit)
+            assert.ok((circuit.right-circuit.left)*(circuit.bottom-circuit.top)>=.4*width*height,label+' race picture is at least 40% of the TV: '+JSON.stringify(circuit));
+          for (const overlay of ['race-caption','podium','mini-map']) {
+            const box=boxes[overlay];
+            if (!box) continue;
+            assert.ok(circuit && box.left>=circuit.left-1 && box.right<=circuit.right+1 && box.top>=circuit.top-1 && box.bottom<=circuit.bottom+1,label+' '+overlay+' inside the race picture');
+            for (const other of ['table','status','exit','rematch']) {
+              const o=boxes[other];
+              if (o) assert.ok(Math.min(box.right,o.right)-Math.max(box.left,o.left)<=1 || Math.min(box.bottom,o.bottom)-Math.max(box.top,o.top)<=1,label+' '+overlay+' clear of '+other);
+            }
+          }
+          if (key===host && phase==='finished') assert.equal(await page.locator('#podium li').count(),3,label+' podium shows the first three');
+        }
         const table=page.locator('#table');
         if (key===spectator) {
           assert.ok(await table.isVisible(),label+' spectator has standings');
@@ -166,6 +197,7 @@ try {
           }
         }
         if (phase==='lobby' && key!==host && key!==spectator) {
+          assert.ok(await page.locator('[data-pick][aria-pressed=true]').isVisible(), label+' returning phone opens its own pick');
           const back=page.locator('#previous-picks'),next=page.locator('#next-picks');
           await toPageBoundary(page,back,label);
           await toPageBoundary(page,next,label);
@@ -175,6 +207,39 @@ try {
         }
         if (await table.isVisible()) await checkPages(page,label,current);
         if (output) await page.screenshot({path:join(output,[width,key,phase].join('-')+'.png')});
+        if (phase==='lobby' && [captain,spectator,host].includes(key)) {
+          current=away[key];
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          if (key===spectator) {
+            assert.equal(await page.locator('#manage-away:visible,.free-pick:visible').count(),0,label+' no spectator release controls');
+            current=released[key];
+            await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+            await page.locator('#pick-panel').waitFor();
+            assert.ok(await page.locator('[data-pick="23"]:enabled').isVisible(),label+' spectator sees the freed slot on the last page');
+            await checkFit(page,label+' newly available slot');
+          } else {
+            if (key===captain) {
+              await page.locator('#manage-away').waitFor();
+              await checkFit(page,label+' captain with away player');
+              await page.locator('#manage-away').click();
+            } else {
+              await toPageBoundary(page,page.locator('#rank-next'),label);
+            }
+            const free=page.locator('li[data-marble-id="23"] .free-pick');
+            await free.waitFor();
+            await checkFit(page,label+' away player');
+            if (output) await page.screenshot({path:join(output,[width,key,'away'].join('-')+'.png')});
+            await page.route('**/api/rooms/'+code+'/marble/release',route=>{
+              assert.deepEqual(route.request().postDataJSON(),{heat:1,id:23});
+              current=released[key];
+              return route.fulfill({json:current});
+            });
+            await free.click();
+            await free.waitFor({state:'hidden'});
+            assert.ok(await page.locator('#start').isVisible(),label+' returns to the grid');
+            await checkFit(page,label+' after release');
+          }
+        }
       }
     } finally { await context.close(); }
   }

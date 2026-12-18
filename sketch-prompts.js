@@ -1,5 +1,6 @@
 // Original drawable categories. Scenarios combine tested grammatical building blocks;
 // no third-party proprietary clue banks or character images are required.
+import {everyday} from './sketch-everyday.js';
 import {randomInt} from 'node:crypto';
 import {questionHistoryId} from './public/question-history.js';
 import {sketchObjectsV4} from './creative-expansion-v4.js';
@@ -42,6 +43,10 @@ export const sketchPrompts=Object.freeze([
     id:'depth10-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, category,
     difficulty:'challenge', historyId:questionHistoryId('sketch:'+answer),
   })),
+  ...Object.entries(everyday).flatMap(([difficulty, rows])=>rows.map(([answer,...aliases])=>Object.freeze({
+    id:'everyday-'+answer.toLowerCase().replace(/[^a-z0-9]+/g,'-'), answer, aliases, difficulty,
+    category:'Objects & places',historyId:questionHistoryId('sketch:'+answer),
+  }))),
 ]);
 export function normaliseSketchGuess(value){return String(value??'').normalize('NFKD').toLocaleLowerCase('en-GB')
   .replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ')
@@ -49,6 +54,10 @@ export function normaliseSketchGuess(value){return String(value??'').normalize('
 export function chooseSketchPrompt(seen=new Set(),difficulty='mixed'){
   const eligible=sketchPrompts.filter(p=>difficulty==='mixed'||p.difficulty===difficulty);
   const fresh=eligible.filter(p=>!seen.has('sketch:'+p.id)&&!seen.has(p.historyId));
-  const list=fresh.length?fresh:eligible;
-  return list[randomInt(list.length)];
+  if (fresh.length) return fresh[randomInt(fresh.length)];
+  // The shared set can contain both local IDs and browser hashes. Use the
+  // later sighting for each drawing, then recycle the least recent one.
+  const recency = new Map([...seen].map((id,index)=>[id,index]));
+  const last = row => Math.max(recency.get('sketch:'+row.id) ?? -1,recency.get(row.historyId) ?? -1);
+  return eligible.reduce((oldest,row)=>last(row)<last(oldest)?row:oldest);
 }

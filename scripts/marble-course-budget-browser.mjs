@@ -60,6 +60,8 @@ async function frame(browser, course, view, width, height) {
     // Unique files: every model asks for the shared colormap separately.
     const files = new Map(performance.getEntriesByType('resource').filter(entry => entry.name.includes('/marble-preview/assets/'))
       .map(entry => [entry.name, entry.decodedBodySize]));
+    const shell = [...files.keys()].some(url => new URL(url).pathname.endsWith('/marble-center-butterfly-low.glb'));
+    if (shell !== (view === 'pov')) throw new Error('Only the driver camera needs the marble shell: ' + view);
     const bytes = [...files.values()].reduce((sum, size) => sum + size, 0);
     const counted = {calls:window.__gl.calls, triangles:window.__gl.triangles, bytes};
     window.__course = course;

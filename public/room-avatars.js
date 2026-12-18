@@ -1,3 +1,8 @@
+import {assetUrl} from './asset-url.js';
+
+// A computer player's face (computer-players.js COMPUTER_AVATAR): the same robot everywhere, with no request.
+export const COMPUTER_AVATAR = '/computer-player.svg';
+
 // Fetch room-scoped photos with the existing room credential. Only a local
 // blob URL is assigned to an image, so credentials never enter URLs or markup.
 export function bindRoomAvatars(root) {
@@ -9,6 +14,15 @@ export function bindRoomAvatars(root) {
   async function show(placeholder) {
     const path = placeholder.dataset.roomAvatar;
     const session = current;
+    if (path === COMPUTER_AVATAR && placeholder.isConnected) {
+      const robot = document.createElement('img');
+      robot.className = 'player-avatar computer-avatar';
+      robot.alt = '';
+      robot.decoding = 'async';
+      robot.src = assetUrl(COMPUTER_AVATAR);
+      placeholder.replaceWith(robot);
+      return;
+    }
     if (!session || !placeholder.isConnected ||
         !/^\/api\/rooms\/\d{6}\/avatar\/[a-f0-9]{36}$/.test(path) ||
         !path.startsWith('/api/rooms/' + session.code + '/avatar/')) return;

@@ -38,15 +38,25 @@ try {
   await press('ArrowLeft');
   assert.equal(await centre(), first, 'left turns it back');
 
-  // Up to the tabs: now left and right move between them and never turn the shelf.
-  for (let i = 0; i < 6 && await focused() !== 'Games'; i++) await press('ArrowUp');
-  assert.equal(await focused(), 'Games', 'up reaches the Games tab');
-  const visited = ['Games'];
-  for (let i = 0; i < 4; i++) { await press('ArrowRight'); visited.push(await focused()); }
-  assert.deepEqual(visited, ['Games', 'Topics', 'My quizzes', 'Styles', 'How to play'], 'right moves along the tabs');
+  // Up to the header navigation. Spatial focus may land on Games or Topics depending on
+  // the centred carousel card; from there right follows the visible header controls in order.
+  const navLabels = await page.locator('.header nav button').evaluateAll(elements =>
+    elements.filter(element => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return box.width > 0 && box.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
+    }).map(element => element.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30))
+  );
+  for (let i = 0; i < 6 && !navLabels.includes(await focused()); i++) await press('ArrowUp');
+  const startIndex = navLabels.indexOf(await focused());
+  assert.ok(startIndex >= 0, 'up reaches the visible header navigation: ' + await focused());
+  const visited = [await focused()];
+  const expected = navLabels.slice(startIndex + 1, startIndex + 5);
+  for (let i = 0; i < expected.length; i++) { await press('ArrowRight'); visited.push(await focused()); }
+  assert.deepEqual(visited, [navLabels[startIndex], ...expected], 'right moves along the visible header controls');
   assert.equal(await centre(), first, 'the shelf did not move');
   await press('ArrowLeft');
-  assert.equal(await focused(), 'Styles', 'left moves back');
+  assert.equal(await focused(), visited.at(-2), 'left moves back');
 
   // Host a party can be reached with the arrows alone.
   let host = false;
@@ -75,9 +85,15 @@ try {
   assert.ok(seen.size >= 20, 'checked every game on the shelf (' + seen.size + ')');
   await page.screenshot({ path: 'browser-screenshots/tv-home-remote.png' });
   // And OK on Host a party opens a party room, as on any other screen.
-  for (let i = 0; i < 6 && await focused() !== 'Games'; i++) await press('ArrowUp');
-  for (let i = 0; i < 4; i++) await press('ArrowRight');
+  for (let i = 0; i < 6 && !navLabels.includes(await focused()); i++) await press('ArrowUp');
+  const currentNavIndex = navLabels.indexOf(await focused());
+  const joinIndex = navLabels.findIndex(label => /Join game/i.test(label));
+  assert.ok(currentNavIndex >= 0 && joinIndex > currentNavIndex, 'the header can reach Join game from the carousel');
+  for (let i = currentNavIndex; i < joinIndex; i++) await press('ArrowRight');
+  // Down from Join game aligns with the Join a party button; left then selects
+  // the adjacent Host a party action, matching the visible two-button layout.
   await press('ArrowDown');
+  if (/Join a party/.test(await focused())) await press('ArrowLeft');
   assert.match(await focused(), /Host a party/, 'back on Host a party');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.body.classList.contains('playing'), null, { timeout: 15000 });

@@ -4,12 +4,13 @@ import {
   applyNightPace, nightEntryIssue, nightPaces, playlistLimit, publicNightSettingFields,
   publicNightSettings, queuedSettings,
 } from './public/night-settings.js';
+import {readOfferRules} from './public/offer-rules.js';
 
 const knownModes = new Set(modes.map(([id]) => id));
 const allowedPaces = new Set(nightPaces.map(([id]) => id));
 const allowedSettings = new Set([...publicNightSettingFields, 'customQuiz', 'useRoomQuiz']);
-const booleans = new Set(['autoReveal', 'includeChristmas', 'privateQuestions', 'raceLeague', 'afterDark', 'bluffDiscussion', 'classicRules', 'useRoomQuiz']);
-const numbers = new Set(['count', 'seconds', 'teamCount', 'boardLength', 'boardSpeed', 'scoreInterval', 'potatoRounds', 'potatoSeconds', 'bankTarget', 'bankJokerCount', 'raceQuestionSeconds']);
+const booleans = new Set(['autoReveal', 'includeChristmas', 'privateQuestions', 'raceLeague', 'afterDark', 'bluffDiscussion', 'classicRules', 'useRoomQuiz', 'relicFights']);
+const numbers = new Set(['count', 'seconds', 'teamCount', 'boardLength', 'boardSpeed', 'scoreInterval', 'potatoRounds', 'potatoSeconds', 'bankTarget', 'bankJokerCount', 'raceQuestionSeconds', 'strikeFrames', 'strikeTeams', 'strikeTarget']);
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value ?? {}, key);
 const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
   && [Object.prototype, null].includes(Object.getPrototypeOf(value));
@@ -24,6 +25,7 @@ function validRequestSettings(settings) {
     if (key === 'customQuiz') return value === null || plain(value);
     if (key === 'phaseTimers') return plain(value) && Object.values(value).every(Number.isInteger);
     if (key === 'scoring') return plain(value) && Object.keys(value).every(key => ['base', 'bonus', 'doubles'].includes(key));
+    if (key === 'offerRules') return plain(value) && readOfferRules(value) !== undefined;
     if (booleans.has(key)) return typeof value === 'boolean';
     if (numbers.has(key)) return Number.isInteger(value);
     return typeof value === 'string';

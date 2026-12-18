@@ -398,3 +398,28 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   .game.host-screen[data-mode="bloodmoon"] .blood-village:not([data-size="large"][data-long-names]) .blood-green:not(:has(.blood-news, .blood-talk)) .blood-progress { white-space: nowrap; }
   .game.host-screen[data-mode="bloodmoon"] .blood-village:not([data-size="large"][data-long-names]) .blood-green:not(:has(.blood-news, .blood-talk)) .blood-progress strong { font-size: clamp(2rem, 6dvh, 4rem); }
 }
+/* Phone look (16 December 2026): "I'm ready" is the phone's one action on the deal screen, so it is a full-width,
+   thumb-sized button as on the other games' phones, not a small chip in the corner. Every role sees the same. */
+.game.player-only[data-mode="bloodmoon"] .actions:has(> [data-action="blood-ready"]) { display: grid; }
+.game.player-only[data-mode="bloodmoon"] [data-action="blood-ready"] { width: 100%; min-height: 56px; justify-content: center; font-size: 18px; }
+
+/* Phone look, third batch (17 December 2026). The TV's village was only a faint strip at the foot of the phone.
+   Upright, the phone's small village picture (the same for every role; it carries no clue) is now clearly
+   visible at the foot of every Bloodmoon screen. On a waiting screen (nothing to pick, and no brief or cipher
+   open) it shows at full strength. It is the panel's background, so it can never cover or crowd the private
+   brief: the brief, the seats and every note keep their own solid backing, and the brief always draws on top. */
+@media (orientation:portrait) and (forced-colors:none) {
+  html body.playing .game.player-only[data-mode="bloodmoon"] > .game-panel.blood-game {
+    --blood-top:#2a1846; --blood-base:#1a1030; --blood-solid:64vw; --blood-mid:52%; --blood-end:18%;
+    background:linear-gradient(to bottom,var(--blood-top) 0,var(--blood-base) calc(100% - var(--blood-solid)),
+        color-mix(in srgb,var(--blood-base) var(--blood-mid),transparent) calc(100% - 30vw),color-mix(in srgb,var(--blood-base) var(--blood-end),transparent)),
+      var(--hand-scene,none) center bottom / 100% auto no-repeat,var(--blood-base) !important;
+  }
+  html body.playing .game.player-only[data-mode="bloodmoon"] > .game-panel.blood-game:is([data-blood="dawn"],[data-blood="day"],[data-blood="vote"],[data-blood="verdict"]) {
+    --blood-top:#4a2440; --blood-base:#2a1838;
+  }
+  /* A waiting screen: the picture at full strength. */
+  html body.playing .game.player-only[data-mode="bloodmoon"] > .game-panel.blood-game:is([data-blood="roles"],[data-blood="night"],[data-blood="vote"],[data-blood="dawn"]):not(:has(.blood-seats,details[open])) {
+    --blood-solid:68vw; --blood-mid:14%; --blood-end:0%;
+  }
+}

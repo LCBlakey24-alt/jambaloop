@@ -9,6 +9,7 @@ import {afterHoursPunchlines,afterHoursBlanks,afterHoursCards,afterHoursBluffs,a
 import {afterDarkGood,afterDarkBad} from '../fork-after-dark.js';
 import {debateScenarios} from '../debate-scenarios.js';
 import {lookDecks} from '../dont-look-words.js';
+import {afterHoursLookDecks} from '../dont-look-after-hours.js';
 import {sketchPrompts} from '../sketch-prompts.js';
 import {brainPuzzleBank} from '../brain-ladder.js';
 import {comparisons} from '../more-less-bank.js';
@@ -59,7 +60,7 @@ const report={
     topanswers:{family:count(topAnswersPrompts)},
     tracks:{family:{good:count(familyForkGoodCards),bad:count(familyForkBadCards)},afterHours:{good:count(afterDarkGood),bad:count(afterDarkBad)}},
     debate:{family:debates(debateScenarios),afterHours:debates(afterHoursDebates)},
-    dontlook:{family:count(Object.values(lookDecks).flat()),decks:Object.fromEntries(Object.entries(lookDecks).map(([name,rows])=>[name,count(rows)]))},
+    dontlook:{family:count(Object.values(lookDecks).flat()),decks:Object.fromEntries(Object.entries(lookDecks).map(([name,rows])=>[name,count(rows)])),afterHours:count(Object.values(afterHoursLookDecks).flat())},
     sketch:{total:count(sketchPrompts),standalone:count(sketchPrompts.filter(row=>!row.id.startsWith('scene-'))),combinations:count(sketchPrompts.filter(row=>row.id.startsWith('scene-'))),
       byDifficulty:Object.fromEntries(['easy','standard','challenge'].map(band=>[band,count(sketchPrompts.filter(row=>row.difficulty===band))]))},
     brain:{calculatedInstances:brainPuzzleBank.flat().length,
@@ -76,6 +77,6 @@ const report={
     authoredGradeErrors:questionLevelAudit(),
   },
   catalogue:modes.map(([id,name])=>({id,name})).concat({id:'marble',name:'Marble Race'}),
-  gameplayWithoutQuestionQuota:['bank','relicriot','colourcircuit','shade','bloodmoon','marble'],
+  gameplayWithoutQuestionQuota:['bank','offer','relicriot','colourcircuit','shade','bloodmoon','marble'],
 };
 console.log(JSON.stringify(report,null,2));

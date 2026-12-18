@@ -121,10 +121,17 @@ async function run(browser, {name, width, height, reduced = false, noWebGL = fal
       time: row.querySelector('small').textContent.trim(), winner:row.classList.contains('heat-winner'),
     })));
     assert.deepEqual(results.map(r => r.name).sort(), entrants);
+    // The heat ends 15 s after the winner (17 December 2026): finishers show a time, in order; anyone still
+    // rolling shows how far they got, below every finisher, by distance.
+    const timed = results.filter(row => /^\d+\.\d\d s$/.test(row.time));
+    assert.ok(timed.length >= 1, 'The winner has a time');
     for (const [index, row] of results.entries()) {
-      assert.ok(/^\d+\.\d\d s$/.test(row.time), `Missing finish time for ${row.name}: ${row.time}`);
+      const finished = index < timed.length;
+      if (finished) assert.ok(/^\d+\.\d\d s$/.test(row.time), `Missing finish time for ${row.name}: ${row.time}`);
+      else assert.ok(/^DNF · \d+%$/.test(row.time), `A marble short of the line shows its distance: ${row.name}: ${row.time}`);
       assert.equal(row.winner,row.rank === 1,'Only first-place finishers receive the winner treatment');
-      if (index) assert.ok(parseFloat(results[index - 1].time) <= parseFloat(row.time), 'Finish times out of order');
+      if (index && finished) assert.ok(parseFloat(results[index - 1].time) <= parseFloat(row.time), 'Finish times out of order');
+      if (index > timed.length) assert.ok(parseInt(results[index - 1].time.slice(6)) >= parseInt(row.time.slice(6)), 'Distances out of order');
     }
     assert.equal(results[0].rank, 1);
     assert.ok((await page.locator('#finish').textContent()).includes(results[0].name), 'Winner matches the finish order');

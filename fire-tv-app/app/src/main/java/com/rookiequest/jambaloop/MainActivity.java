@@ -4,8 +4,11 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
@@ -34,6 +37,13 @@ import android.webkit.WebViewClient;
  *   often that happens by itself, so a page that keeps running out of memory cannot reload in a loop.
  * - If Fire OS closes the app in the background, only the last page address is saved (not the whole page
  *   history, which can be too large to save and can fail to restore), and the app reopens that page.
+ *
+ * Opening (13 December 2026): the window background is the launch screen (the logo on navy, the same picture
+ * as the website's own splash), and the page engine starts with a see-through background, so the logo shows
+ * from the first moment, through a slow server start, until the page paints its own identical splash on top.
+ * The app asks the page whether it has painted yet (evaluateJavascript; still no JavaScript bridge into the
+ * app) and also ends it when the page finishes loading or a notice is shown. Then the page engine and window
+ * go back to plain navy and the launch picture is let go.
  */
 public class MainActivity extends Activity {
     private static final String HOST = BuildConfig.JAMBALOOP_HOST;
@@ -45,8 +55,23 @@ public class MainActivity extends Activity {
     private static final String STOPPED = noticePage("Jambaloop had to stop",
             "The TV ran short of memory a few times in a row. The room stays open for the phones: press OK to go back to it.");
 
+    /** How often the app asks whether the Jambaloop page has painted, while the launch screen is up. */
+    private static final long LAUNCH_CHECK_MS = 750;
+    private static final String PAINTED_SCRIPT = "(function(){return location.hostname==='" + HOST + "'"
+            + "&&!!(window.performance&&performance.getEntriesByName)"
+            + "&&performance.getEntriesByName('first-paint').length>0})()";
+
     private final PageRecovery recovery = new PageRecovery();
     private WebView web;
+    /** The launch picture is still the window background, showing through the page engine until it paints. */
+    private boolean launchScreen = true;
+    private final Handler launch = new Handler(Looper.getMainLooper());
+    private final Runnable launchCheck = new Runnable() {
+        @Override
+        public void run() {
+            checkLaunchPainted();
+        }
+    };
     /** The last Jambaloop page shown: where the app goes back to after its page engine stops. */
     private String lastPage = HOME;
     /** A notice (offline, or had to stop) is on screen: OK opens the last page again. */
@@ -78,7 +103,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().getDecorView().setBackgroundColor(BACKGROUND);
+        // The theme's window background is the launch screen: leave it showing (no plain colour over it).
         web = buildWebView();
         setContentView(web);
         // Reopened after Fire OS closed the app in the background: go back to the page it was showing.
@@ -91,12 +116,39 @@ public class MainActivity extends Activity {
         }
         web.requestFocus();
         hideSystemBars();
+        launch.postDelayed(launchCheck, LAUNCH_CHECK_MS);
+    }
+
+    /** Has the Jambaloop page painted (its splash is the first thing in it)? If so the launch screen can go. */
+    private void checkLaunchPainted() {
+        if (!launchScreen || isFinishing() || web == null) return;
+        final WebView page = web;
+        try {
+            page.evaluateJavascript(PAINTED_SCRIPT, painted -> {
+                if (page != web || !launchScreen) return;
+                if ("true".equals(painted)) endLaunchScreen();
+                else launch.postDelayed(launchCheck, LAUNCH_CHECK_MS);
+            });
+        } catch (IllegalStateException stoppedPage) {
+            endLaunchScreen();
+        }
+    }
+
+    /** The page has drawn: back to plain navy behind it, and the launch picture is let go. */
+    private void endLaunchScreen() {
+        launch.removeCallbacks(launchCheck);
+        if (!launchScreen) return;
+        launchScreen = false;
+        if (web != null) web.setBackgroundColor(BACKGROUND);
+        getWindow().setBackgroundDrawable(new ColorDrawable(BACKGROUND));
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     private WebView buildWebView() {
         WebView view = new WebView(this);
-        view.setBackgroundColor(BACKGROUND);
+        // See-through while the launch screen is up: until the page paints, the logo behind it shows, not a
+        // plain navy screen.
+        view.setBackgroundColor(launchScreen ? Color.TRANSPARENT : BACKGROUND);
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -143,6 +195,8 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String url) {
                 if (v != web || loadFailed) return;
+                // Loaded, so painted: the launch screen can go if the check has not already ended it.
+                endLaunchScreen();
                 if (PageRecovery.onSite(url, HOST)) {
                     notice = false;
                     lastPage = url;
@@ -182,6 +236,7 @@ public class MainActivity extends Activity {
     }
 
     private void showNotice(String html) {
+        endLaunchScreen();
         notice = true;
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
@@ -271,6 +326,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         backRequest++;
+        launch.removeCallbacks(launchCheck);
         web.destroy();
         super.onDestroy();
     }

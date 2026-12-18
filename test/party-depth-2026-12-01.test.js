@@ -67,8 +67,9 @@ for (const edition of editions) {
   });
 
   test(edition.name + ' returning players draw every new debate before any old matchup recycles', () => {
-    const seen = new Set(historyIds(edition.scenes.slice(0,edition.beforeScenes)));
     const wanted = new Set(edition.addedScenes.map(scene => scene.id));
+    // Everything outside this batch has been played, including scenes later batches append after it.
+    const seen = new Set(historyIds(edition.scenes.filter(scene => !wanted.has(scene.id))));
     const reached = new Set();
     let played;
     for (let index = 0; index < wanted.size; index++) {

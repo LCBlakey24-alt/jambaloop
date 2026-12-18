@@ -5,7 +5,7 @@
 // player points asks once more on the same panel before it is sent: no pop-up and no paging.
 
 const coverActions = Object.freeze({
-  'bank-pass': 'cover-pass', 'card-pass': 'cover-pass', 'grid-skip': 'cover-grid-skip',
+  'bank-pass': 'cover-pass', 'offer-pass': 'cover-pass', 'card-pass': 'cover-pass', 'grid-skip': 'cover-grid-skip',
   'potato-rescue': 'potato-rescue', 'board-roll': 'roll', advance: 'advance', resume: 'clock',
 });
 
@@ -18,8 +18,9 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
   if (cover.kind === 'board-path') {
     controls = `<div class="captain-cover-actions">${(cover.options ?? []).map(option =>
       `<button type="button" class="button primary" data-action="board-path" data-path="${escape(option.value)}">${escape(option.label)}</button>`).join('')}</div>`;
-  } else if (cover.kind === 'fork-verdict') {
-    // The levers are on this screen already (the Fork view gives them to the covering captain).
+  } else if (cover.kind === 'fork-verdict' || cover.kind === 'strike-absent') {
+    // The levers are on this screen already (the Fork view gives them to the covering captain; Pinfall Party's
+    // Bowl later and Finish without them sit under the scorecard).
     controls = '';
   } else if (cover.confirm && confirming) {
     controls = `<p class="captain-cover-warning" role="alert">${escape(cover.warning ?? '')}</p>
@@ -31,7 +32,7 @@ export function captainCoverView(state, { escape, confirming = false } = {}) {
       <div class="captain-cover-actions"><button type="button" class="button primary" data-action="${action}">${escape(cover.label)}</button></div>`;
   }
   return `<section class="captain-cover" role="region" aria-label="Covering for the TV" data-cover-kind="${escape(cover.kind)}">${intro}
-    ${cover.kind === 'fork-verdict' ? `<p>${escape(cover.label)}: choose a track below.</p>` : ''}${controls}</section>`;
+    ${cover.kind === 'fork-verdict' ? `<p>${escape(cover.label)}: choose a track below.</p>` : cover.kind === 'strike-absent' ? `<p>${escape(cover.label)}: choose below.</p>` : ''}${controls}</section>`;
 }
 
 const lowerFirst = text => String(text).charAt(0).toLowerCase() + String(text).slice(1);
@@ -87,7 +88,8 @@ export function captainNoticeView(state, { escape }) {
 
 /** The TV's room tools during a game: move the captain's role at any time, and end the game early. */
 export function roomToolsView(state, { escape, extra = '' }) {
-  const players = state?.roster ?? state?.players ?? [];
+  // A computer player can never be captain.
+  const players = (state?.roster ?? state?.players ?? []).filter(player => !player.computer);
   const captain = players.length > 1 ? `<form id="captain-form" class="captain-form"><label>Captain<select name="player">${players.map(player =>
     `<option value="${escape(player.id)}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
     <button class="button outline small" type="submit">Make captain</button></form>` : '';

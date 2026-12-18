@@ -1,3 +1,4 @@
+import { comparisonsDecember18 } from './more-less-statistics-2026-12-18.js';
 import { comparisonsNovember29 } from './more-less-pack-2026-11-29.js';
 import { comparisonsEasyNovember29 } from './more-less-pack-easy-2026-11-29.js';
 import { comparisonsNovember30 } from './more-less-reviewed-2026-11-30.js';
@@ -38,4 +39,5 @@ export const comparisons = [
   ...comparisonsEasyNovember29,
   ...comparisonsNovember30,
   ...comparisonsDecember06,
+  ...comparisonsDecember18,
 ];

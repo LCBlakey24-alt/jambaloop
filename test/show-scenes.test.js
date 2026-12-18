@@ -5,7 +5,7 @@ import { modes } from '../public/game-config.js';
 import { identityVariables } from '../public/game-identities.js';
 import { sceneModes, sceneSvg } from '../public/show-scenes.js';
 import { launcherTile, launcherPreview } from '../public/home-launcher.js';
-import { recordedShowIds, titleStingFor } from '../public/game-media.js';
+import { awaitingRecording, recordedShowIds, titleStingFor } from '../public/game-media.js';
 
 const ids = modes.map(([id]) => id);
 
@@ -73,5 +73,21 @@ test('published title stings remain shipped, including the card games recorded o
     assert.equal(titleStingFor(id), 'sting-' + id);
     assert.ok(readFileSync(new URL(`../public/audio/sfx/sting-${id}.mp3`, import.meta.url)).length > 5000, id);
   }
-  assert.deepEqual(ids.filter(id => !titleStingFor(id)), []);
+  assert.deepEqual(ids.filter(id => !titleStingFor(id)).sort(), [...awaitingRecording].sort(), 'only games awaiting a recording fall back to the synthesised cue');
+});
+
+test('the four illustrated arcade covers fit the shelf and phone budgets', () => {
+  const art = new Set();
+  for (const id of ['strike', 'offer', 'edge', 'slamdeck']) {
+    for (const [suffix, size, kib] of [['', 410, 56], ['-small', 192, 13]]) {
+      const name = id + suffix + '.webp';
+      const image = readFileSync(new URL('../public/covers/' + name, import.meta.url));
+      assert.equal(image.toString('ascii', 12, 16), 'VP8 ', name);
+      assert.equal(image.readUInt16LE(26) & 0x3fff, size, name + ' width');
+      assert.equal(image.readUInt16LE(28) & 0x3fff, size, name + ' height');
+      assert.ok(image.length <= kib * 1024, name + ' download budget');
+      art.add(image.toString('base64'));
+    }
+  }
+  assert.equal(art.size, 8, 'no two posters share an export');
 });

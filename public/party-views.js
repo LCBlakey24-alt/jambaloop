@@ -20,6 +20,7 @@ const bluffView = lazy('bluff-view', 'bluffView');
 const sketchView = lazy('sketch-view', 'sketchView');
 const bloodmoonView = lazy('bloodmoon-view', 'bloodmoonView');
 const catchUpView = lazy('catch-up-view', 'catchUpView');
+const edgeView = lazy('over-the-edge-view', 'edgeView');
 const shadeView = lazy('shade-view', 'shadeView');
 const dontLookView = lazy('dont-look-view', 'dontLookView');
 const punchlinePresentationToggle = lazy('punchline-show', 'punchlinePresentationToggle');
@@ -58,6 +59,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
   if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons,pauseButton});
   if(state.mode==='catchup')return catchUpView(state,{host,canControl,escape,icons});
+  if(state.mode==='edge')return edgeView(state,{host,canControl,escape,icons});
   if(state.mode==='shade')return shadeView(state,{host,canControl,escape,icons});
   if(state.mode==='dontlook')return dontLookView(state,{host,canControl,escape,icons});
   if(state.mode==='sketch')return sketchView(state,{host,canControl,escape,icons});
@@ -78,13 +80,15 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
     const heat = party.practice ? 'UNTIMED PRACTICE' : party.match ? `POTATO ${state.index + 1} OF ${state.total}` : 'SHARED COUNTDOWN';
     if (state.phase === 'potato-break' || (finished && party.match)) {
       const caught = escape(party.holder.name);
-      const seats = party.seats;
+      // A seat that was away when the match started only watched it: never in the standings or named a winner.
+      const seats = party.seats.filter(seat => !seat.watching);
       const minimum = Math.min(...seats.map(seat => seat.catches));
       const leaders = seats.filter(seat => seat.catches === minimum);
-      const own = seats.find(seat => seat.id === state.player?.id);
+      const own = party.seats.find(seat => seat.id === state.player?.id);
+      const watching = own?.watching === true;
       const caption = n => n === 1 ? '1 catch' : `${n} catches`;
       const heading = finished ? (host ? (leaders.length === 1 ? escape(leaders[0].name) + ' wins!' : 'Shared victory!') :
-        own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
+        !watching && own?.catches === minimum ? (leaders.length === 1 ? 'You won!' : 'You share first place!') : 'Match complete')
         : caught + ' got caught!';
       // With at most five potatoes there are at most six distinct catch totals. A TV cannot open a folded list,
       // so every name is written out up to twelve on one total; only a bigger crowd folds the rest away.
@@ -102,7 +106,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       return `<section class="game-panel party-panel potato-panel potato-match-result">
         <div class="eyebrow">HOT POTATO · ${heat}</div><h1>${heading}</h1>
         <p class="potato-match-story">${story}</p>
-        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
+        <p>${host ? (finished ? 'Final standings · Fewest catches wins' : 'Standings so far · Fewest catches wins') : watching ? 'You watched this match. You’re in the next game.' : `You have ${caption(own?.catches ?? 0)}.${standing ? ' ' + standing + '.' : ''}`}</p>
         ${leaderboard}<div class="actions">${finished ? replay : canControl ? next('Start next potato') : 'Watch the TV for the next potato.'}</div></section>`;
     }
     if (finished) {
@@ -144,6 +148,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
         <button class="button outline" data-action="potato-skip">Skip question</button><p>Answer correctly to pass. Skip or miss and you keep it.</p></div>`
+        : party.seats?.find(seat => seat.id === state.player?.id)?.watching ? '<p>You’re watching this one: you were away when it started. You’re in the next game.</p>'
         : `<p>Watch the TV. Your question appears here when the potato reaches you.</p>`}
     </section>`;
   }
@@ -180,7 +185,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ? `<h3>Team scores</h3><ol class="party-phone-score-list">${[...state.teams].sort((a,b)=>b.score-a.score)
             .map(team=>`<li><span>Team ${escape(team.name)}</span><strong>${team.score.toLocaleString('en-GB')} pts</strong></li>`).join('')}</ol>`
         : '';
-      body = `${partyFinale(state, { host, escape })}
+      body = `${partyFinale(state, { host, escape, winner: true })}
         <p class="party-phone-hint">See the final celebration and leaderboard on the TV.</p>
         <details class="party-phone-scores"><summary>View all scores without a TV</summary>
           ${teamList}<ol class="party-phone-score-list">${scoreList}</ol>
@@ -191,7 +196,8 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ${outro}`;
     }
   } else if (writing) {
-    const waiting = party.wrote ? '<p role="status">Entry locked in.</p>' : '';
+    // Phone look, third batch: the phone's own "sent" screen is a clear status card, like "Vote locked in".
+    const waiting = party.wrote ? `<div class="party-vote-confirmation party-entry-locked" role="status"><strong>Entry locked in.</strong><span>${mode === 'cards' ? 'Your card is in.' : 'Your line is in.'} Watch the TV while everyone else finishes.</span></div>` : '';
     const editor = party.hand ? `<div class="bluff-replies">${party.hand.map((card, option) => `<button class="button outline play-card" data-action="social-card" data-option="${option}" data-hand-version="${party.handVersion ?? 0}">${escape(card)}</button>`).join('')}</div>
         <div class="party-hand-options">${party.redrawAvailable ? '<button class="button outline" type="button" data-action="social-redraw">Refresh my six cards</button><small>One free hand refresh each round, before you lock in.</small>' : '<small>Hand refresh already used for this round.</small>'}</div>`
       : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;

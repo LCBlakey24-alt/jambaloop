@@ -1,5 +1,7 @@
 # Jambaloop: Amazon listing draft
 
+> **Superseded 13 December 2026** by [the Amazon submission pack](appstore/SUBMISSION_PACK_2026-12-13.md), which has the current listing text, images, rating and privacy answers and owner checklist. This file is kept as the earlier draft.
+
 Prepared **30 November 2026** for the Fire OS release-preparation branch, native source **1.4 / version code 5**. This is a reviewable draft, not a submitted listing. Check all wording against the final signed package, hosted game and physical-device results before copying it into Amazon's console.
 
 ## Listing decisions

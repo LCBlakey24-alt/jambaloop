@@ -1,0 +1,93 @@
+/* "Report a problem" for invited testers (public/tester-feedback.js). Loaded when the form first opens.
+   Same dark panel as the room safety dialog, so it reads the same on the TV, the Help page and phones. */
+.tester-feedback-dialog {
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.4rem 1.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #8393c066;
+  border-radius: 1.25rem;
+  background: #101a30;
+  color: #f6f7ff;
+  box-shadow: 0 1.5rem 6rem #0009;
+  font: 1rem/1.45 'DM Sans', 'Bricolage Grotesque', system-ui, sans-serif;
+  text-align: left;
+}
+/* The home page gives every dialog its light sheet colours (studio.css); this panel keeps its own. */
+html body dialog.tester-feedback-dialog { color-scheme: dark; border-color: #8393c066; background: #101a30; color: #f6f7ff; }
+.tester-feedback-dialog::backdrop { background: #030712c9; }
+.tester-feedback-dialog * { box-sizing: border-box; }
+.tester-feedback-dialog .feedback-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin: 0 0 .8rem; }
+.tester-feedback-dialog .feedback-kicker { margin: 0 0 .2rem; color: #a9b5ff; font-size: .75rem; font-weight: 700; letter-spacing: .13em; }
+.tester-feedback-dialog h2 { margin: 0; color: #fff; font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.2; }
+.tester-feedback-dialog p { margin: 0 0 .9rem; color: #d4dbee; }
+.tester-feedback-dialog .feedback-close {
+  flex: 0 0 auto; width: 48px; min-height: 48px; padding: 0;
+  border: 1px solid #7182b0; border-radius: 50%; background: #1b2b48; color: #fff;
+  font: 1.5rem/1 system-ui, sans-serif; cursor: pointer;
+}
+.tester-feedback-dialog .feedback-form { display: grid; gap: .9rem; margin: 0; }
+.tester-feedback-dialog .feedback-privacy { margin: 0; padding: .75rem .9rem; border: 1px solid #ffdc8266; border-radius: .8rem; background: #2a2a2e; color: #f3eedf; }
+.tester-feedback-dialog .feedback-privacy strong { color: #ffe7a6; }
+.tester-feedback-dialog .feedback-columns { display: grid; gap: .9rem; }
+.tester-feedback-dialog .feedback-column { display: grid; gap: .9rem; align-content: start; min-width: 0; }
+.tester-feedback-dialog .feedback-field { display: grid; gap: .35rem; min-width: 0; }
+.tester-feedback-dialog label, .tester-feedback-dialog legend { color: #fff; font-weight: 650; }
+.tester-feedback-dialog legend small, .tester-feedback-dialog .feedback-hint { color: #b9c3e0; font-weight: 500; font-size: .85rem; }
+.tester-feedback-dialog .feedback-hint span { white-space: nowrap; }
+.tester-feedback-dialog select, .tester-feedback-dialog textarea {
+  width: 100%; min-width: 0; min-height: 48px; padding: .6rem .75rem;
+  border: 1px solid #7384b1; border-radius: .65rem; background: #182641; color: #fff; font: inherit;
+}
+.tester-feedback-dialog textarea { min-height: 5.2rem; resize: vertical; }
+.tester-feedback-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.tester-feedback-dialog legend { padding: 0; margin: 0 0 .4rem; }
+.tester-feedback-dialog .feedback-pills { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tester-feedback-dialog .feedback-pill { position: relative; display: inline-flex; min-width: 0; max-width: 100%; font-weight: 600; }
+/* The real radio covers its pill, so taps, the keyboard and the TV remote all land on it. */
+.tester-feedback-dialog .feedback-pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tester-feedback-dialog .feedback-pill span {
+  display: inline-flex; align-items: center; min-height: 48px; padding: .5rem .9rem;
+  border: 1px solid #7384b1; border-radius: 999px; background: #182641; color: #fff; overflow-wrap: anywhere;
+}
+.tester-feedback-dialog .feedback-pill input:checked + span { border-color: #c8c0ff; background: #c8c0ff; color: #11192f; }
+.tester-feedback-dialog .feedback-pill input:checked + span::before { content: '✓'; margin-right: .4rem; font-weight: 800; }
+.tester-feedback-dialog .feedback-pill input:focus-visible + span { outline: 3px solid #ffdc82; outline-offset: 3px; }
+.tester-feedback-dialog [aria-invalid="true"], .tester-feedback-dialog .feedback-pill input[aria-invalid="true"] + span { border-color: #ffb3ae; box-shadow: 0 0 0 2px #ffb3ae66; }
+.tester-feedback-dialog .feedback-error { margin: 0; color: #ffd0ce; font-weight: 600; }
+.tester-feedback-dialog .feedback-error:empty { display: none; }
+.tester-feedback-dialog .feedback-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.tester-feedback-dialog .feedback-button {
+  min-height: 48px; min-width: 0; max-width: 100%; padding: .65rem 1.1rem;
+  border: 1px solid #7384b1; border-radius: .7rem; background: #1b2b48; color: #fff;
+  font: 650 1rem/1.3 inherit; font-family: inherit; cursor: pointer; overflow-wrap: anywhere;
+  box-shadow: none; transform: none;
+}
+.tester-feedback-dialog .feedback-primary { border-color: #c8c0ff; background: #c8c0ff; color: #11192f; }
+.tester-feedback-dialog button:disabled { opacity: .6; cursor: wait; }
+.tester-feedback-dialog :is(a, button, select, textarea):focus-visible { outline: 3px solid #ffdc82; outline-offset: 3px; }
+.tester-feedback-dialog .feedback-thanks { display: grid; gap: .4rem; }
+.tester-feedback-dialog .feedback-thanks-title { margin: 0; color: #bdf1d4; font-size: 1.25rem; font-weight: 700; }
+
+/* Wide screens (laptops, the TV at 1280×720): the choices beside the two text boxes, so it fits without scrolling. */
+@media (min-width: 900px) {
+  .tester-feedback-dialog .feedback-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem; }
+}
+@media (max-width: 420px) {
+  .tester-feedback-dialog { width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); padding: 1rem; border-radius: 1rem; }
+  .tester-feedback-dialog .feedback-actions { display: grid; grid-template-columns: 1fr; }
+  .tester-feedback-dialog .feedback-pill span { padding: .45rem .75rem; }
+}
+/* Phone landscape: short, so tighter spacing and shorter text boxes. */
+@media (max-height: 480px) {
+  .tester-feedback-dialog { max-height: calc(100dvh - .5rem); padding: .8rem 1rem; }
+  .tester-feedback-dialog textarea { min-height: 3.6rem; }
+  .tester-feedback-dialog .feedback-form, .tester-feedback-dialog .feedback-column { gap: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .tester-feedback-dialog * { transition: none !important; animation: none !important; } }

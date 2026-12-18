@@ -5,6 +5,7 @@ import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicConte
 import {scoreShowdownRound, publicShowdownRound} from './public/showdown.js';
 import { clockExpired, roomTask, setClockPaused, stopDeadline, watchDeadline } from './room-clock.js';
 import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survivalOrder } from './result-ranks.js';
+import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
 import { ESTIMATE_LIMIT } from './public/answer-controls.js';
@@ -24,12 +25,22 @@ import { controlPunchlineShow } from './social-games.js';
 import { armForkReveal } from './fork-game.js';
 import { KEEP_MAX_AGE_MS, keepRoom, openKept, sealingKey } from './room-handover.js';
 import {startBank, submitBank, advanceBank, passBank, publicBank} from './bank-room.js';
+import {startStrike, submitStrike, advanceStrike, strikeAbsent, publicStrike, armStrike, clearStrikeTimers, strikeRanks, strikeOrder, strikeStartIssue, shiftStrikeClocks} from './strike-room.js';
+import {defaultStrikeMode, defaultStrikeTarget, isStrikeMode, strikeTargetOptions, strikeTeamOptions} from './public/strike-modes.js';
+import {strikeFrameOptions, defaultStrikeFrames} from './public/strike-score.js';
+import {armEdge, edgeAdvanceRefusal, edgeEntrants} from './edge-room.js';
 import {startCardTable, submitCardTable, passCardTable, publicCardTable, cardTableRanks} from './card-table-room.js';
-import {moreLessDifficulties} from './public/more-less-settings.js';
+import {startOffer, submitOffer, advanceOffer, passOffer, publicOffer, offerRanks, armOfferTimer, clearOfferTimer, offerPresence, reviveOffer} from './offer-room.js';
+import {readOfferRules} from './offer-game.js';
+import {armSlam, publicSlam, shiftSlam, skipSlamReveal, slamBells, slamMatches, slamRanks, startSlam, stopSlam, submitSlam, tickSlam, withdrawSlam} from './slam-room.js';
+import {advanceMainEvent, armMainEvent, mainEventRanks, mainEventStartIssue, publicMainEvent, readMainEventRules, setMainEventHouse, shiftMainEvent, slamFormats, startMainEvent, stopMainEvent, submitMainEvent, tickMainEvent} from './main-event-room.js';
+import {defaultMoreLessDifficulty, moreLessDifficulties} from './public/more-less-settings.js';
+import {addComputer, humanCount, humanEntries, makeRoomForPerson, planComputers, publicComputers, raceComputers, removeComputer, reviveComputers, seatComputers, stopComputers} from './computer-room.js';
+import {isComputer, isComputerKey} from './computer-players.js';
 import express from 'express';
 import QRCode from 'qrcode';
 import { marbleRaceCapacity } from './public/marble-preview/layout.js';
-import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, resumeMarble } from './marble-room.js';
+import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, releaseAbandonedPicks, resumeMarble } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { promisify } from 'node:util';
@@ -41,6 +52,7 @@ import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
 import { isRoomMember, positiveSetting, readAvatar, requestBudget } from './room-http.js';
+import { FEEDBACK_BODY_LIMIT, FEEDBACK_PATH, FEEDBACK_PER_WINDOW, FEEDBACK_SHARED_PER_WINDOW, createFeedbackHandler, feedbackBudget } from './tester-feedback.js';
 import { fileURLToPath } from 'node:url';
 import { validateQuiz, prepareCustomQuiz } from './public/custom-quiz.js';
 import { boardQuestionOrder } from './board-questions.js';
@@ -70,7 +82,8 @@ app.use((_req, res, next) => { res.set('X-Content-Type-Options', 'nosniff'); nex
 // A room brought back after a restart carries its players' selfies, so it may be larger than any game move.
 const restorePath = '/api/rooms/restore';
 const gameJSON = express.json({ limit: '128kb' });
-app.use((req, res, next) => req.path === restorePath ? next() : gameJSON(req, res, next));
+// A tester's problem report is a few short answers, so it has its own much smaller limit (tester-feedback.js).
+app.use((req, res, next) => req.path === restorePath || req.path === FEEDBACK_PATH ? next() : gameJSON(req, res, next));
 const vendorRoot = fileURLToPath(new URL('./node_modules/three/build/', import.meta.url));
 const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', import.meta.url));
 // Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
@@ -117,6 +130,14 @@ let movingOut = false;
 const reconnectLater = (res, seconds = 2) => res.set('Retry-After', String(seconds)).status(503)
   .json({ error: 'Reconnecting to this room…', restoring: true });
 
+// "Report a problem" for invited testers: one line in the server log, no database or email (tester-feedback.js).
+// Without TRUST_PROXY, every tester behind the host's proxy looks like one sender, so the default limit is then
+// shared by the whole service and set higher (FEEDBACK_SHARED_PER_WINDOW). FEEDBACK_PER_10_MINUTES overrides both.
+const feedbackDefaultLimit = process.env.TRUST_PROXY ? FEEDBACK_PER_WINDOW : FEEDBACK_SHARED_PER_WINDOW;
+app.post(FEEDBACK_PATH, express.json({ limit: FEEDBACK_BODY_LIMIT }), createFeedbackHandler({
+  build: serverBuild, budget: feedbackBudget({ limit: positiveSetting('FEEDBACK_PER_10_MINUTES', feedbackDefaultLimit) }),
+}));
+
 app.get('/api/instance', (_req, res) => res.json({ instance: serverInstance, started: serverStarted }));
 app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes: idleRoomMs / 60_000, recoveryEnabled: Boolean(sealKey)})));
 // Sent relative to the public folder: a checkout that lives under a dot-directory then still serves them
@@ -124,6 +145,9 @@ app.get('/api/public-info', (_req, res) => res.json(publicInfo({roomIdleMinutes:
 const publicRoot = fileURLToPath(new URL('./public/', import.meta.url));
 app.get('/privacy', (_req, res) => res.sendFile('privacy.html', { root: publicRoot }));
 app.get('/support', (_req, res) => res.sendFile('support.html', { root: publicRoot }));
+// Terms of use and credits/licences (Amazon Appstore preparation, 13 December 2026). /licenses is the US spelling.
+app.get('/terms', (_req, res) => res.sendFile('terms.html', { root: publicRoot }));
+app.get(['/licences', '/licenses', '/credits'], (_req, res) => res.sendFile('licences.html', { root: publicRoot }));
 
 // This declaration is an explicit group/entrant acknowledgement, not proof of
 // age. Actual age-verification requirements remain a store-release decision.
@@ -159,6 +183,11 @@ function readSettings(body = {}) {
   const classicRules = body?.classicRules ?? false;
   if (twistModes.includes(mode) && typeof classicRules !== 'boolean') return;
   if (mode === 'gridgambit' && (format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
+  // Tumble Tray asks multiple-choice questions from the shared banks, on any topic, to individuals or 2–4 teams.
+  if (mode === 'edge' && (format !== 'choice' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
+  // Tumble Tray's two styles: answer then drop (the default), or Pot (drop, then answer for the pot).
+  const edgeStyle = body?.edgeStyle ?? 'counters';
+  if (mode === 'edge' && !['counters', 'pot'].includes(edgeStyle)) return;
   // Older controllers send the hidden quiz count for Hot Potato. Match length
   // has its own field so a legacy count of five still creates one potato.
   const potatoRounds = body?.potatoRounds ?? 1;
@@ -166,14 +195,38 @@ function readSettings(body = {}) {
   if (mode === 'potato' && (![1, 3, 5].includes(potatoRounds) || ![0, 60, 90, 120, 180].includes(potatoSeconds))) return;
   const moreLessStyle = body?.moreLessStyle ?? 'points';
   if (mode === 'moreless' && !['points','elimination'].includes(moreLessStyle)) return;
-  const moreLessDifficulty = body?.moreLessDifficulty === undefined ? 'easy' : body.moreLessDifficulty;
+  const moreLessDifficulty = body?.moreLessDifficulty === undefined ? defaultMoreLessDifficulty : body.moreLessDifficulty;
   if (mode === 'moreless' && !moreLessDifficulties.some(([id]) => id === moreLessDifficulty)) return;
   const rareScoring=body?.rareScoring ?? 'panel';
   if (mode==='rare' && !['room','panel'].includes(rareScoring)) return;
   const bankTarget = body?.bankTarget ?? 20;
   const bankJokerCount = body?.bankJokerCount ?? 2;
   const relicBattle = body?.relicBattle ?? 'ffa';
+  // Pinfall Party: Classic (3, 5 or 10 frames), Pin Storm, Last Pin Standing or Final Pin; Teams (0, 2–4) are the
+  // game's own setting, dealt by strike-room.js, so the room's play style stays individual. No questions or timer.
+  const strikeFrames = body?.strikeFrames ?? defaultStrikeFrames;
+  const strikeMode = body?.strikeMode ?? defaultStrikeMode;
+  const strikeTeams = body?.strikeTeams ?? 0;
+  const strikeTarget = body?.strikeTarget ?? defaultStrikeTarget;
+  if (mode === 'strike' && (!strikeFrameOptions.includes(strikeFrames) || !isStrikeMode(strikeMode) || !strikeTeamOptions.includes(strikeTeams)
+    || !strikeTargetOptions.includes(strikeTarget) || playStyle !== 'individual' || format !== 'choice'
+    || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
+  // The Night Broker: its host rules travel as one plain object (offer-game.js readOfferRules).
+  const offerRules = mode === 'offer' ? readOfferRules(body?.offerRules) : undefined;
+  if (mode === 'offer' && (!offerRules || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'relicriot' && !relicBattles.includes(relicBattle)) return;
+  // The TV's fight animations (presentation only, 16 December 2026): on unless the host turns them off.
+  const relicFights = body?.relicFights ?? true;
+  if (mode === 'relicriot' && typeof relicFights !== 'boolean') return;
+  // Turnbuckle Tussle: Timed (15 bouts) or Title match, and the Relaxed bell accessibility setting.
+  const slamMatch = body?.slamMatch ?? 'timed';
+  const slamBell = body?.slamBell ?? 'standard';
+  if (mode === 'slamdeck' && (!slamMatches.includes(slamMatch) || !slamBells.includes(slamBell)
+    || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null || afterDark)) return;
+  // Main Event (stage 2, 17 December 2026): a turn-based format inside the same tile, with its own host rules.
+  const slamFormat = body?.slamFormat ?? 'classic';
+  const mainEventRules = mode === 'slamdeck' && slamFormat === 'main-event' ? readMainEventRules(body?.mainEventRules) : undefined;
+  if (mode === 'slamdeck' && (!slamFormats.includes(slamFormat) || (slamFormat === 'main-event' && !mainEventRules))) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
@@ -210,8 +263,8 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: fixedQuestionModes.includes(mode) && !privateTeam ? category : 'mixed', count: mode === 'bank' ? 1 : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
-    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'gridgambit'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
+  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, relicFights:mode === 'relicriot' ? relicFights : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, slamFormat:mode === 'slamdeck' ? slamFormat : undefined, mainEventRules, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, edgeStyle:mode==='edge'?edgeStyle:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+    potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
     teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
 }
 
@@ -226,8 +279,10 @@ function resetPlayer(player) {
   Object.assign(player, { score: 0, wins: 0, streak: 0, bestStreak: 0, misses: 0, comebacks: 0, fastest: undefined, slowest: undefined, pace: undefined, rightTime: undefined, rights: undefined, rounds: [], freeMissUsed: undefined, freeMissAt: undefined, quietQuestions: undefined });
 }
 
-// Everyone who will play the next game: current players plus anyone queued.
-const groupSize = room => room.players.size + room.waiting.size;
+// Everyone who will play the next game: current players plus anyone queued. Computer players never block a game
+// change: they take whatever seats are left (seatComputers) and wait on the bench otherwise.
+const groupSize = room => humanCount(room) + room.waiting.size;
+const seatsFit = room => count => !capacityError(room.mode, room.playStyle, count);
 
 function roundQuestions({ mode, category, count, format, includeChristmas, difficulty, questionDifficulty }, seen) {
   return isEstimateShow(mode) ? makeSoCloseQuestions(category, count, seen, includeChristmas, questionDifficulty)
@@ -245,10 +300,14 @@ function resetGame(room, settings) {
   room.waiting.clear();
   stopDeadline(room);
   clearEstimateTimers(room);
+  clearStrikeTimers(room);
+  clearOfferTimer(room);
+  stopSlam(room);
+  stopMainEvent(room);
   Object.assign(room, settings, {
     settings, lobbyVersion: (room.lobbyVersion ?? 0) + 1, clockVersion: 0, questionVersion: 0, pausedAt: 0,
     scoreBreak: undefined, lastScoreBreak: new Map(), showdownRound: undefined, estimateReveal: undefined, estimateGuesses: undefined,
-    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, cardTable: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
+    phase: 'lobby', index: 0, opened: 0, ends: 0, phaseClock: undefined, ceremony: undefined, awards: [], motion: null, predictions: new Map(), wheelRemaining: [], teams: [], roundReview: [], party: undefined, bank: undefined, strike: undefined, cardTable: undefined, offer: undefined, slam: undefined, slamQuestions: undefined, mainEvent: undefined, privateReview: new Map(), privateRound: undefined, questionPresence: undefined, questionActivity: undefined, remaining: room.players.size, race: undefined, league: undefined, replayShow: undefined,
     twistBag: [], diceChoices: new Map(), twistResult: undefined,
     route: settings.mode === 'board' ? boardRoute(settings.boardLength, settings.includeChristmas) : undefined,
     quizTypes: settings.privateQuestions ? ['choice', 'boolean'] : settings.customQuiz ? [...new Set(settings.customQuiz.questions.map(item => item.type))] : undefined,
@@ -256,9 +315,10 @@ function resetGame(room, settings) {
   });
   clampToQuestions(room);
   room.answers.clear();
+  seatComputers(room, { fits: seatsFit(room) });
   for (const player of room.players.values()) {
     resetPlayer(player);
-    player.ready = false;
+    player.ready = isComputer(player);
     delete player.team;
     delete player.lives;
   }
@@ -271,14 +331,19 @@ function deviceHistory(body) {
 }
 const invalidHistoryMessage = 'Your question history could not be loaded. Clear local game history and retry.';
 
-app.get('/api/settings-options', (req,res)=>{
-  const {mode='classic',category='mixed',format='choice',difficulty='standard',questionDifficulty='mixed',rareScoring='panel'}=req.query;
+function settingsOptionsResponse(source,res) {
+  const {mode='classic',category='mixed',format='choice',difficulty='standard',questionDifficulty='mixed',rareScoring='panel'}=source;
   if(!modes.some(([id])=>id===mode)||!categories.includes(category)||!isQuestionFormat(format)
     ||!difficulties.some(([id])=>id===difficulty)||!questionDifficulties.some(([id])=>id===questionDifficulty)
     ||!['room','panel'].includes(rareScoring))return res.status(400).json({error:'Choose valid question settings.'});
-  res.json(settingsOptions({mode,category,format,difficulty,questionDifficulty,rareScoring,
-    includeChristmas:req.query.includeChristmas==='true',privateQuestions:req.query.privateQuestions==='true'}));
-});
+  const seenQuestions=deviceHistory(source);
+  if(!seenQuestions)return res.status(400).json({error:invalidHistoryMessage});
+  return res.json(settingsOptions({mode,category,format,difficulty,questionDifficulty,rareScoring,
+    includeChristmas:source.includeChristmas===true||source.includeChristmas==='true',
+    privateQuestions:source.privateQuestions===true||source.privateQuestions==='true'},new Set(seenQuestions)));
+}
+app.get('/api/settings-options',(req,res)=>settingsOptionsResponse(req.query,res));
+app.post('/api/settings-options',(req,res)=>settingsOptionsResponse(req.body ?? {},res));
 
 app.post('/api/rooms', async (req, res) => {
   const retry = createBudget.retryIn(req.ip);
@@ -354,6 +419,8 @@ app.use('/api/rooms/:code', (req, res, next) => {
   }
   if (movingOut) return reconnectLater(res, 1);
   const key = req.get('x-game-key');
+  // Computer players act inside the server only: no request may carry a bot's reserved key.
+  if (isComputerKey(key)) return res.status(403).json({ error: 'Join the room to continue.' });
   const member = isRoomMember(room, key);
   res.locals.room = room;
   res.locals.key = key;
@@ -367,6 +434,8 @@ app.use('/api/rooms/:code', (req, res, next) => {
     // Catch Up: a player asleep when the sides were picked joins one as soon as their phone is back.
     if (room.mode === 'catchup') seatCatchUpArrival(room, key, publish);
     if (passCaptainIfAway(room)) publish(room);
+    // Marble: a pick whose phone has been away for a while is released before anyone acts on the grid.
+    if (room.marble && releaseAbandonedPicks(room)) publish(room);
   }
   if (room.marble && req.method === 'POST' && !req.path.startsWith('/marble/') && !['/join','/captain','/content-report','/content-resolve','/end-game'].includes(req.path)) {
     return res.status(member ? 409 : 403).json({error: member ? 'Leave Marble Race to change the games-night lobby.' : 'Join the room to continue.'});
@@ -436,6 +505,7 @@ function clearReportedGame(room, removePlayerId) {
   stopDeadline(room);
   for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
   clearEstimateTimers(room);
+  clearOfferTimer(room);
   const players = new Map([...room.players, ...room.waiting]);
   const removedKey = [...players].find(([, player]) => player.id === removePlayerId)?.[0];
   if (removedKey) {
@@ -551,8 +621,13 @@ app.get('/api/rooms/:code/marble', (_req,res) => sendMarble(res.locals.room,res.
 app.post('/api/rooms/:code/marble/:action', (req,res) => {
   const {room,key} = res.locals;
   const action = req.params.action;
+  const held = room.marble.picks.size;
   const issue = marbleAction(room,key,action,req.body);
-  if (issue) return res.status(issue[0]).json({error:issue[1]});
+  if (issue) {
+    // A refused command can still have released an abandoned pick on the way: keep the TV's copy current.
+    if (room.marble.picks.size !== held) room.revision++;
+    return res.status(issue[0]).json({error:issue[1]});
+  }
   if (action === 'exit') {
     room.lastMarbleHeat = room.marble.heat;
     delete room.marble;
@@ -595,7 +670,7 @@ function passCaptainIfAway(room, now = Date.now()) {
   if (room.captain === undefined || !room.players.has(room.captain) || !longAway(room, room.captain, now)) return false;
   const order = [...room.players.keys()];
   const since = key => room.connectedSince?.get(key) ?? Infinity;
-  const next = order.filter(key => key !== room.captain && isConnected(room, key, now))
+  const next = order.filter(key => key !== room.captain && !isComputerKey(key) && isConnected(room, key, now))
     .sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0];
   if (next === undefined) return false;
   setCaptain(room, next, 'away');
@@ -614,6 +689,8 @@ function captainCover(room, key, state) {
   if (!captainCovers(room, key) || state.phase === 'waiting' || state.pausedAt && room.mode !== 'debate') return undefined;
   const name = list => list?.find(player => player.id === (state.bank ?? state.cardTable)?.currentPlayerId)?.name ?? 'The player';
   if (state.bank?.canPass) return { kind: 'bank-pass', label: 'End ' + name(state.bank.players) + '’s turn', warning: state.bank.passWarning, confirm: true };
+  if (state.strike?.canBowlLater || state.strike?.canFinishWithout) return { kind: 'strike-absent', label: (state.strike.active?.name ?? 'The bowler') + ' is away' };
+  if (state.offer?.canPass) return { kind: 'offer-pass', label: state.offer.pass.label + ': ' + state.offer.turn.contestant.name, warning: state.offer.pass.warning, confirm: true };
   if (state.cardTable?.canPass) return { kind: 'card-pass', label: 'Pass ' + name(state.cardTable.players) + '’s turn', warning: state.cardTable.passWarning, confirm: true };
   if (room.mode === 'board' && room.phase === 'ready') {
     const team = room.teams[room.index % room.teams.length];
@@ -703,9 +780,15 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
   const state = { revision: room.revision, code, category, phase: waiting ? 'waiting' : phase, index, questionVersion: room.questionVersion, total: room.count, seconds, game, opened, ends, answered: answers.size,
     contentSafety: publicContentSafety(room, key),
     lockIns, lockCount, lockRight, potatoSeconds: room.potatoSeconds,
-    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle,
+    bankTarget: room.bankTarget, bankJokerCount: room.bankJokerCount, relicBattle: room.relicBattle, relicFights: room.relicFights,
     bank: waiting ? undefined : publicBank(room, key),
+    strike: waiting ? undefined : publicStrike(room, key), strikeFrames: room.strikeFrames, strikeMode: room.strikeMode, strikeTeams: room.strikeTeams, strikeTarget: room.strikeTarget,
     cardTable: waiting ? undefined : publicCardTable(room, key),
+    offer: waiting ? undefined : publicOffer(room, key), offerRules: room.mode === 'offer' ? room.offerRules : undefined,
+    slam: waiting ? undefined : publicSlam(room, key),
+    slamMatch: room.slamMatch, slamBell: room.slamBell, slamFormat: room.mode === 'slamdeck' ? room.slamFormat ?? 'classic' : undefined,
+    mainEventRules: room.mode === 'slamdeck' && room.slamFormat === 'main-event' ? room.mainEventRules : undefined,
+    mainEvent: waiting ? undefined : publicMainEvent(room, key),
     wayOut: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayOut : undefined,
     wayLevel: room.mode === 'wayoff' && revealed && estimateHold === 'results' ? room.wayLevel : undefined,
     stillIn: room.mode === 'wayoff' && phase !== 'lobby' ? holdOutcome ? heldRemaining : room.remaining : undefined,
@@ -723,7 +806,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     briefing: phase === 'lobby' && !waiting && !room.picker ? room.briefing : undefined,
     // TV only: everyone here has played or seen the welcome before.
     everyoneReturning: isHost && players.size > 0 && [...players.values()].every(entry => entry.returning) || undefined,
-    connected: counts.connected, waitingCount: room.waiting.size, responseTarget: counts.target,
+    connected: counts.connected, computerCount: counts.computers || undefined, waitingCount: room.waiting.size, responseTarget: counts.target,
     // Someone who joined part-way through is only told whether the game they are waiting on is over.
     waitingAtResults: waiting && phase === 'finished' ? true : undefined,
     readyCount: phase === 'lobby' ? counts.ready : undefined, lobbyVersion: room.lobbyVersion,
@@ -738,14 +821,16 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     } : undefined,
     ceremony: isHost && phase === 'finished' ? room.ceremony : undefined,
     awards: !waiting && phase === 'finished' ? room.awards : undefined,
-    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? 'easy'):undefined, rareScoring:room.rareScoring, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
+    mode: room.mode, bluffDiscussion: room.bluffDiscussion, moreLessStyle:room.moreLessStyle, moreLessDifficulty:room.mode==='moreless'?(room.moreLessDifficulty ?? defaultMoreLessDifficulty):undefined, rareScoring:room.rareScoring, edgeStyle:room.mode==='edge'?(room.edgeStyle ?? 'counters'):undefined, playStyle: room.playStyle, privateQuestions: room.privateQuestions, party: waiting ? undefined : publicParty(room, key), whoIsIn: waiting ? undefined : partyWhoIsIn(room), race: room.mode === 'quizrace' && room.race ? publicRaceState(room.race, key, isHost) : undefined, raceLength: room.raceLength, raceTrack: room.raceTrack, raceDifficulty: room.raceDifficulty, raceLeague: room.raceLeague || undefined,
     // `playing` flips when the replay ends, so every screen's state changes and the results come up everywhere at once.
     raceReplay: room.mode === 'quizrace' && room.replayShow && ['finished', 'race-standings'].includes(room.phase) ? { ...room.replayShow, playing: Date.now() < room.replayShow.until } : undefined,
     raceStyle: room.mode === 'quizrace' ? room.raceStyle : undefined, league: room.mode === 'quizrace' ? publicLeague(room) : undefined, phoneView: room.phoneView, isCaptain: key === room.captain, tvAway: key === room.captain && tvAway(room) || undefined, captainId: captain?.id, captainName: captain?.name,
     quizTitle: room.customQuiz?.title, quizTypes: room.quizTypes,
     // Names and selfies of everyone playing, so each screen can show a face beside a name.
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
-    roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar })) : undefined,
+    roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar, ...(entry.computer && { computer: { level: entry.computer.level } }) })) : undefined,
+    // The TV and the captain, in the lobby: the computer players control (only for games that support them).
+    computers: phase === 'lobby' && !waiting && !room.marble && controlsRoom(room, key) ? publicComputers(room, { fits: seatsFit(room) }) : undefined,
     includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, afterHoursNight: room.afterHoursNight || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
     showdownRound: publicShowdownRound(room, hiddenScores),
     teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : room.teams,
@@ -839,10 +924,9 @@ const compareTeams = (mode, spaces) => mode === 'board' ? compareBoardTeams(spac
 
 // Hot Potato awards no points: whoever is caught holding it finishes last and
 // everyone else shares first. Ranking by score would tie the whole room, so the
-// caught player used to collect a win and three Game Night stars.
-const potatoMatch = room => room.mode === 'potato' && room.count > 1;
-const byCatches = room => (a, b) => (room.party?.catches?.get(a.id) ?? 0) - (room.party?.catches?.get(b.id) ?? 0);
-const caughtHolder = room => room.mode === 'potato' && room.potatoSeconds!==0 && !potatoMatch(room) ? room.players.get(room.party?.holder)?.id : undefined;
+// caught player used to collect a win and three Game Night stars. Its order and
+// places live in potato-results.js.
+const caughtHolder = potatoCaughtId;
 
 // A Quiz Race league: points for every placing over three races, one on each circuit. The table is ordered by
 // points, then by the most recent race, so there is always one champion.
@@ -880,7 +964,8 @@ function catchUpPlaces(room) {
 }
 
 function rankings(room) {
-  if (potatoMatch(room)) return [...room.players.values()].sort(byCatches(room));
+  if (room.mode === 'potato') return potatoOrder(room);
+  if (room.mode === 'strike' && room.strike) return strikeOrder(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return [...room.players.values()].sort((a, b) => (sidePlaces.get(a.id) ?? 3) - (sidePlaces.get(b.id) ?? 3) || comparePlayers(a, b));
   if (room.mode === 'quizrace' && room.league) return leagueTable(room).map(row => room.players.get(row.key));
@@ -890,8 +975,11 @@ function rankings(room) {
 
 function finishRanks(room, rows, compare) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
-  if(room.mode==='potato' && room.potatoSeconds===0)return new Map();
-  if (potatoMatch(room)) return placementRanks(rows, byCatches(room));
+  // Pinfall Party: finishers by total; a bowler who did not finish has no place (as Hot Potato's watchers).
+  if (room.mode === 'strike') return strikeRanks(room);
+  if (room.mode === 'offer') return offerRanks(room);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? mainEventRanks(room) : slamRanks(room);
+  if (room.mode === 'potato') return potatoPlacings(room);
   const sidePlaces = catchUpPlaces(room);
   if (sidePlaces) return sidePlaces;
   return orderedFinishRanks(rows, ['knockout','wayoff'].includes(room.mode) ? survivalOrder(compare) : compare, { distinctPositions: room.mode === 'quizrace' && Boolean(room.race), caughtId: caughtHolder(room) });
@@ -900,6 +988,8 @@ function finishRanks(room, rows, compare) {
 // Every returned place is keyed by the stable player ID, including team awards.
 function nightPlacings(room) {
   if (cardTableModes.includes(room.mode)) return cardTableRanks(room);
+  if (room.mode === 'offer') return offerRanks(room);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? mainEventRanks(room) : slamRanks(room);
   if (room.mode === 'bloodmoon') {
     const places = new Map();
     const {winner, roles} = room.party ?? {};
@@ -940,6 +1030,9 @@ function nightPlacings(room) {
     }
     return places;
   }
+  // Tumble Tray places only players who answered at least one question (eligible entrants).
+  const entrants = edgeEntrants(room);
+  if (entrants) return finishRanks(room, rankings(room).filter(player => entrants.has(player.id)), comparePlayers);
   return finishRanks(room, rankings(room), comparePlayers);
 }
 
@@ -974,12 +1067,16 @@ function recordNightResult(room) {
 function liveCounts(room) {
   const ids = new Set();
   let ready = 0;
+  let computers = 0;
   for (const [key, player] of room.players) {
     if (!isConnected(room, key)) continue;
     ids.add(player.id);
     if (player.ready) ready++;
+    if (isComputerKey(key)) computers++;
   }
-  return { ids, ready, connected: ids.size, target: responseTarget(room) };
+  // `connected` counts the computer players (they count towards a game's minimum); the lobby shows people and
+  // computer players separately from `computers`.
+  return { ids, ready, computers, connected: ids.size, target: responseTarget(room) };
 }
 
 function canWriteLive(client) {
@@ -998,6 +1095,7 @@ function publish(room, hostOnly = false) {
   syncPartyTimer(room,publish);
   recordNightResult(room);
   room.revision++;
+  planComputers(room, computerHooks);
   if (!hostOnly) {
     clearTimeout(room.hostUpdate);
     room.hostUpdate = undefined;
@@ -1073,9 +1171,15 @@ app.post('/api/rooms/:code/join', (req, res) => {
     return res.status(201).json({ key: seated });
   }
   if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
-  // Joining counts queued players too; Board Race keeps room for a Teams switch.
+  // Joining counts queued players too; Board Race keeps room for a Teams switch. A person always comes before a
+  // computer player: in the lobby, the latest bot gives up its seat (it waits on the bench).
+  // Marble keeps the same room when entered from a lower-capacity game. Admit a full grid and a spectator.
   const joinLimit = room.marble ? Math.max(maximumPlayers(room.mode), marbleRaceCapacity + 1) : maximumPlayers(room.mode);
-  if (room.players.size + room.waiting.size >= joinLimit) return res.status(409).json({ error: 'This room is full.' });
+  const seats = () => room.players.size + room.waiting.size;
+  // Returning to a smaller game can leave the room over capacity. A failed join cannot displace a bot.
+  if (seats() > joinLimit || (seats() === joinLimit && (room.phase !== 'lobby' || humanCount(room) === room.players.size))) {
+    return res.status(409).json({ error: 'This room is full.' });
+  }
   if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
     return res.status(409).json({ error: 'That nickname is taken.' });
   }
@@ -1087,6 +1191,10 @@ app.post('/api/rooms/:code/join', (req, res) => {
   const id = token();
   const seenQuestions = deviceHistory(req.body);
   if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
+  // Only bench the computer after all nickname, avatar and history checks have passed.
+  if (seats() === joinLimit && !makeRoomForPerson(room, { full: () => seats() >= joinLimit })) {
+    return res.status(409).json({ error: 'This room is full.' });
+  }
   const player = { id, name, ready: false, avatar: avatar ? '/api/rooms/' + room.code + '/avatar/' + id : undefined,
     // This phone has already seen the welcome or played before.
     returning: req.body?.returning === true };
@@ -1151,14 +1259,65 @@ app.post('/api/rooms/:code/bank', (req, res) => {
   res.sendStatus(status);
 });
 
+// Pinfall Party: a phone's throw ({game, throwId, aim, power, style}). A retried throwId answers with the stored result.
+app.post('/api/rooms/:code/strike', (req, res) => {
+  const [status, body] = submitStrike(res.locals.room, res.locals.key, req.body, publish);
+  if (typeof body === 'string') return res.status(status).json({error:body});
+  return body ? res.status(status).json(body) : res.sendStatus(status);
+});
+
+// Pinfall Party: Bowl later / Finish without them, for a bowler away past the reconnect grace.
+app.post('/api/rooms/:code/strike-absent', (req, res) => {
+  const [status, message] = strikeAbsent(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
 app.post('/api/rooms/:code/bank-pass', (req, res) => {
   const [status, message] = passBank(res.locals.room, res.locals.key, req.body, publish);
   if (message) return res.status(status).json({error:message});
   res.sendStatus(status);
 });
 
+app.post('/api/rooms/:code/offer', (req, res) => {
+  const [status, message] = submitOffer(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/offer-pass', (req, res) => {
+  const [status, message] = passOffer(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
 app.post('/api/rooms/:code/card-table', (req, res) => {
   const [status, message] = submitCardTable(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/slam', (req, res) => {
+  const [status, message] = submitSlam(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/main-event', (req, res) => {
+  const [status, message] = submitMainEvent(res.locals.room, res.locals.key, req.body, publish);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+// The TV's own house collection (Main Event unlocks), checked and kept with the room. Never sent to a phone.
+app.post('/api/rooms/:code/main-event-house', (req, res) => {
+  const [status, message] = setMainEventHouse(res.locals.room, res.locals.key, req.body);
+  if (message) return res.status(status).json({error:message});
+  res.sendStatus(status);
+});
+
+app.post('/api/rooms/:code/slam-withdraw', (req, res) => {
+  const [status, message] = withdrawSlam(res.locals.room, res.locals.key, req.body, publish);
   if (message) return res.status(status).json({error:message});
   res.sendStatus(status);
 });
@@ -1627,7 +1786,10 @@ function startGame(room) {
   }
   if (room.mode === 'quizrace') return startRace(room);
   if (room.mode === 'bank') return startBank(room, publish);
+  if (room.mode === 'strike') return startStrike(room, publish);
+  if (room.mode === 'offer') return startOffer(room, publish);
   if (cardTableModes.includes(room.mode)) return startCardTable(room, publish);
+  if (room.mode === 'slamdeck') return room.slamFormat === 'main-event' ? startMainEvent(room, publish) : startSlam(room, publish);
   if (partyModes.includes(room.mode)) return startParty(room, publish);
   if (room.privateQuestions) for (const key of room.players.keys()) room.privateReview.set(key, []);
   if (room.mode === 'wayoff') {
@@ -1648,26 +1810,28 @@ function startGame(room) {
 }
 
 // Host or the active team chooses the branch before their roll can cross the fork.
-app.post('/api/rooms/:code/board-path', (req, res) => {
-  const {room,key} = res.locals;
-  if (room.mode !== 'board') return res.status(400).json({error:'Path choices are for Board Race.'});
+// The lane choice, shared by the phone request and a computer team's turn. Returns [status, error?].
+function chooseBoardPath(room, key, body) {
+  if (room.mode !== 'board') return [400, 'Path choices are for Board Race.'];
   const team = room.teams[room.index % room.teams.length];
   if (!team || !(key === room.host || room.players.get(key)?.team === team.id || coversAbsentTeam(room, key, team))) {
-    return res.status(403).json({error:'Only the active team or TV host can choose the path.'});
+    return [403, 'Only the active team or TV host can choose the path.'];
   }
-  if (room.phase !== 'ready' || req.body?.game !== room.game || req.body?.index !== room.index) {
-    return res.status(409).json({error:'Choose a path during your team’s turn.'});
+  if (room.phase !== 'ready' || body?.game !== room.game || body?.index !== room.index) {
+    return [409, 'Choose a path during your team’s turn.'];
   }
-  if (!boardPathChoices.some(option => option.id === req.body?.path)) {
-    return res.status(400).json({error:'Choose Power Lane or Question Trail.'});
+  if (!boardPathChoices.some(option => option.id === body?.path)) {
+    return [400, 'Choose Power Lane or Question Trail.'];
   }
   if (team.position !== boardFork(room.boardLength).start) {
-    return res.status(409).json({error: team.position > boardFork(room.boardLength).start ? 'Your team has already passed the fork.' : 'Choose a lane when your piece reaches the junction.'});
+    return [409, team.position > boardFork(room.boardLength).start ? 'Your team has already passed the fork.' : 'Choose a lane when your piece reaches the junction.'];
   }
-  team.pathChoice = req.body.path;
+  team.pathChoice = body.path;
   publish(room);
-  res.sendStatus(204);
-});
+  return [204];
+}
+const reply = (res, [status, error]) => error ? res.status(status).json({ error }) : res.sendStatus(status);
+app.post('/api/rooms/:code/board-path', (req, res) => reply(res, chooseBoardPath(res.locals.room, res.locals.key, req.body)));
 
 // Any player may play one of their team's power-ups. Double Points must come
 // before their team answers; 50/50 and New Question need a live question;
@@ -1724,18 +1888,21 @@ const testDice = index => testRolls.length ? testRolls[index % testRolls.length]
 const testTwists = (process.env.TEST_WHEEL_TWISTS ?? '').split(',').filter(Boolean);
 const testTwist = index => testTwists.length ? testTwists[index % testTwists.length] : undefined;
 
-app.post('/api/rooms/:code/roll', (req, res) => {
-  const { room, key } = res.locals;
+app.post('/api/rooms/:code/roll', (req, res) => reply(res, rollTurn(res.locals.room, res.locals.key, req.body)));
+
+// The roll (Board Race die, Dice Rally dice, the wheel's spin), shared by the phone request and a computer
+// team's turn. Returns [status, error?].
+function rollTurn(room, key, body) {
   const activeTeam = room.mode === 'board' ? room.teams[room.index % room.teams.length] : undefined;
   const allowed = room.mode === 'board' ? key === room.host || (activeTeam && (room.players.get(key)?.team === activeTeam.id || coversAbsentTeam(room, key, activeTeam)))
     : controlsRoom(room, key);
   if (!allowed) {
-    return res.status(403).json({ error: 'Wait for your team’s turn to roll.' });
+    return [403, 'Wait for your team’s turn to roll.'];
   }
-  if (room.phase !== 'ready' || req.body?.game !== room.game || req.body?.index !== room.index) return res.sendStatus(204);
+  if (room.phase !== 'ready' || body?.game !== room.game || body?.index !== room.index) return [204];
   if (room.mode === 'board' && activeTeam &&
       boardRequiresChoice(room.boardLength, activeTeam.position, activeTeam.pathChoice)) {
-    return res.status(409).json({error:'Choose the Power Lane or Question Trail before rolling.'});
+    return [409, 'Choose the Power Lane or Question Trail before rolling.'];
   }
   if (room.mode === 'dice') {
     const dice = testDice(room.index) ?? [randomInt(1, 7), randomInt(1, 7)];
@@ -1783,8 +1950,8 @@ app.post('/api/rooms/:code/roll', (req, res) => {
   room.motion.ends = Date.now() + room.motion.duration;
   room.timer = setTimeout(() => roomTask(room, 'roll', () => openQuestion(room)), room.motion.duration);
   publish(room);
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 app.post('/api/rooms/:code/pause', (req, res) => {
   const { room, key } = res.locals;
@@ -1847,20 +2014,41 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     room.welcome = undefined;
     setBriefing(room, undefined);
     const minimum = requiredPlayers(room.mode,room.playStyle,room.teamCount,minimumPlayers(room.mode));
+    // Computer players count towards a game's minimum, but at least one person must be playing.
+    if (!humanEntries(room).some(([playerKey]) => isConnected(room, playerKey))) return res.status(409).json({ error: 'At least one person must be playing. Computer players cannot play on their own.' });
     if (liveCounts(room).connected < minimum) return res.status(409).json({ error: `You need at least ${minimum} connected ${minimum === 1 ? 'player' : 'players'} to start.` });
     const tooMany = capacityError(room.mode, room.playStyle, room.players.size);
     if (tooMany) return res.status(409).json({ error: tooMany });
+    const strikeIssue = room.mode === 'strike' && strikeStartIssue(room);
+    if (strikeIssue) return res.status(409).json({ error: strikeIssue });
+    const mainEventIssue = mainEventStartIssue(room);
+    if (mainEventIssue) return res.status(409).json({ error: mainEventIssue });
     startGame(room);
   } else if (room.mode === 'bank') {
     const [status, message] = advanceBank(room, key, publish);
     if (message) return res.status(status).json({error:message});
+  } else if (room.mode === 'strike') {
+    const [status, message] = advanceStrike(room, key, publish);
+    if (message) return res.status(status).json({error:message});
+  } else if (room.mode === 'offer') {
+    const [status, message] = advanceOffer(room, key, publish);
+    if (message) return res.status(status).json({error:message});
   } else if (cardTableModes.includes(room.mode)) {
     return res.status(409).json({error:'The active player chooses on their phone. A disconnected turn can only be passed explicitly on the TV.'});
+  } else if (room.mode === 'slamdeck' && room.slamFormat === 'main-event') {
+    const [status, message] = advanceMainEvent(room, key, publish);
+    if (message) return res.status(status).json({error:message});
+  } else if (room.mode === 'slamdeck') {
+    // Next during a bout's reveal starts the next bell straight away; every other step runs on its own clock.
+    if (!skipSlamReveal(room, publish)) return res.status(409).json({error:'Each bout moves on by itself when its timer ends.'});
   } else if (room.mode === 'quizrace' && room.phase === 'race-standings') {
     startRace(room);
   } else if (partyModes.includes(room.mode)) {
     if (room.mode === 'gridgambit' && room.phase !== 'grid-reveal') return res.status(409).json({error:'Wait for the active player to finish this tile.'});
-    const shortBreak = room.phase === 'potato-break' && liveCounts(room).connected < 2;
+    const edgeWait = edgeAdvanceRefusal(room);
+    if (edgeWait) return res.status(409).json({error:edgeWait});
+    // Counts entrants only: a seat that was away when the match started is watching it (potato-results.js).
+    const shortBreak = room.phase === 'potato-break' && potatoContenders(room).length < 2;
     advanceParty(room, publish);
     // Still at the break: the first press waits for a second phone; a later press ends the match (party-games.js).
     if (shortBreak && room.phase === 'potato-break')
@@ -1877,7 +2065,8 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     if (finalTurn(room)) {
       room.phase = 'finished';
       room.ceremony = { starts: Date.now(), skipped: false };
-      room.awards = deskAwards(room.players.values());
+      // Awards are for people: computer players never take Quick Draw, On a Roll or any other award.
+      room.awards = deskAwards([...room.players.values()].filter(player => !isComputer(player)));
       publish(room);
     } else if (scoreCheckpointDue(room)) {
       openScoreBreak(room);
@@ -1888,15 +2077,47 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   res.sendStatus(204);
 });
 
-app.post('/api/rooms/:code/race-answer', (req, res) => {
-  const {room, key} = res.locals;
-  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return res.status(403).json({error:'Join an active Quiz Race to answer.'});
+app.post('/api/rooms/:code/race-answer', (req, res) => reply(res, raceAnswer(res.locals.room, res.locals.key, req.body)));
+
+// One race answer, from a phone or a computer racer. Returns [status, error?].
+function raceAnswer(room, key, body, { advance = true } = {}) {
+  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return [403, 'Join an active Quiz Race to answer.'];
   // Question numbers restart each league race. Missing round is only safe for
   // single races and the league's first race (the pre-versioned client format).
-  if (req.body?.game !== room.game || (req.body?.raceRound ?? 0) !== (room.league?.round ?? 0) || !['race', 'race-countdown'].includes(room.phase)) return res.status(409).json({error:'This race is no longer active.'});
-  advanceQuizRace(room.race, performance.now());
-  const result = submitRaceAnswer(room.race, key, {questionId:req.body?.questionId, option:req.body?.option, pass:req.body?.pass}, room.race.time);
-  if (result.status !== 204) return res.status(result.status).json({error: result.error});
+  if (body?.game !== room.game || (body?.raceRound ?? 0) !== (room.league?.round ?? 0) || !['race', 'race-countdown'].includes(room.phase)) return [409, 'This race is no longer active.'];
+  if (advance) advanceQuizRace(room.race, performance.now());
+  const result = submitRaceAnswer(room.race, key, {questionId:body?.questionId, option:body?.option, pass:body?.pass}, room.race.time);
+  if (result.status !== 204) return [result.status, result.error];
+  publish(room);
+  return [204];
+}
+
+// Computer players act only through these: the same functions, checks and receipts as the phone requests.
+const computerHooks = {
+  answer: submitAnswer, pass: passQuestion, dice: chooseDice, roll: rollTurn, lane: chooseBoardPath, publish, estimateLimit: ESTIMATE_LIMIT,
+  // The party games' one submit path (More or Less, Brain Ladder, Grid Gambit), with its pause and clock checks.
+  party: (room, key, body) => submitParty(room, key, body, publish, notifyPlayers),
+  needsLane: (room, team) => Boolean(team) && boardRequiresChoice(room.boardLength, team.position, team.pathChoice),
+  // The race tick has just advanced the race clock to now.
+  raceAnswer: (room, key, body) => raceAnswer(room, key, body, { advance: false }),
+};
+
+// The lobby's computer players control: the TV host or the captain adds or removes a bot, in the lobby only,
+// for a game that supports them (computer-players.js computerModes).
+app.post('/api/rooms/:code/computer', (req, res) => {
+  const { room, key } = res.locals;
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can add or remove computer players.' });
+  if (room.phase !== 'lobby' || req.body?.game !== room.game) return res.status(409).json({ error: 'Computer players can be changed in the lobby only.' });
+  const { action } = req.body ?? {};
+  if (action === 'remove') {
+    removeComputer(room, req.body?.player);
+  } else if (action === 'add') {
+    if (room.picker) return res.status(409).json({ error: 'Choose a game first.' });
+    if (!seatsFit(room)(room.players.size + room.waiting.size + 1)) return res.status(409).json({ error: 'This game has no free seats for a computer player.' });
+    const [status, error] = addComputer(room, req.body?.level, { newId: token, resetPlayer });
+    if (error) return res.status(status).json({ error });
+  } else return res.status(400).json({ error: 'Choose add or remove.' });
+  room.kept = undefined;
   publish(room);
   res.sendStatus(204);
 });
@@ -1966,21 +2187,24 @@ function liveGuesses(room) {
   return { rows: shown, count: rows.length };
 }
 
-app.post('/api/rooms/:code/answer', (req, res) => {
-  const { room, key } = res.locals;
+app.post('/api/rooms/:code/answer', (req, res) => reply(res, submitAnswer(res.locals.room, res.locals.key, req.body)));
+
+// One answer, from a phone's request or a computer player: the same checks, timing and exactly-once lock.
+// Returns [status, error?].
+function submitAnswer(room, key, body) {
   const player = room.players.get(key);
-  const { option, index, game, questionVersion = 0 } = req.body ?? {};
-  if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
-  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
-  if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
+  const { option, index, game, questionVersion = 0 } = body ?? {};
+  if (!player) return [403, 'Join the room to answer.'];
+  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
+  if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
   const question = room.privateRound?.get(key) ?? room.questions[index];
   // Estimates show no range while guessing, so any whole number is a fair guess.
   const valid = question.type === 'estimate' ? Number.isSafeInteger(option) && option >= Math.min(0, question.min) && option <= ESTIMATE_LIMIT
     : question.type === 'order' ? Array.isArray(option) && option.length === question.options.length
       && new Set(option).size === option.length && option.every(item => Number.isInteger(item) && item >= 0 && item < question.options.length)
     : Number.isInteger(option) && option >= 0 && option < question.options.length;
-  if (!valid) return res.status(400).json({ error: 'Check your answer and try again.' });
-  if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
+  if (!valid) return [400, 'Check your answer and try again.'];
+  if (player.lives === 0) return [409, 'You’re out of lives for this game.'];
   // An answer locks in. The one exception is a Pass on a Danger question, which a player may swap for an answer.
   if (!room.answers.has(key) || room.answers.get(key).pass) {
     const elapsed = Math.max(0, Date.now() - room.opened);
@@ -1989,24 +2213,26 @@ app.post('/api/rooms/:code/answer', (req, res) => {
     publish(room, true);
     scheduleReveal(room);
   }
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 // Pass on Danger (owner, 6 December 2026): on a Spin the Wheel Danger question a player may hold back. A pass
 // counts as answered for the automatic reveal, scores nothing and loses nothing. Until the reveal it looks
 // exactly like an answer to every other screen: the TV counts it as locked in and nobody else is told. While
 // answers are open a pass may be swapped for an answer and an answer for a pass (each swap times from the tap).
-app.post('/api/rooms/:code/pass', (req, res) => {
-  const { room, key } = res.locals;
+app.post('/api/rooms/:code/pass', (req, res) => reply(res, passQuestion(res.locals.room, res.locals.key, req.body)));
+
+// A Danger pass, from a phone's request or a computer player: the same checks and lock. Returns [status, error?].
+function passQuestion(room, key, body) {
   const player = room.players.get(key);
-  const { index, game, questionVersion = 0 } = req.body ?? {};
-  if (!player) return res.status(403).json({ error: 'Join the room to answer.' });
-  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return res.status(409).json({ error: 'This question has closed.' });
-  if (!canPass(room.mode, room.classicRules, room.motion)) return res.status(409).json({ error: 'Pass is only for Danger questions.' });
-  if (room.pausedAt) return res.status(409).json({ error: 'The timer is paused. Try again when it resumes.' });
-  if (player.lives === 0) return res.status(409).json({ error: 'You’re out of lives for this game.' });
+  const { index, game, questionVersion = 0 } = body ?? {};
+  if (!player) return [403, 'Join the room to answer.'];
+  if (room.phase !== 'question' || game !== room.game || index !== room.index || questionVersion !== room.questionVersion || clockExpired(room)) return [409, 'This question has closed.'];
+  if (!canPass(room.mode, room.classicRules, room.motion)) return [409, 'Pass is only for Danger questions.'];
+  if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
+  if (player.lives === 0) return [409, 'You’re out of lives for this game.'];
   // An answer locks in on the first tap, as everywhere else: a pass can become an answer, never the reverse.
-  if (room.answers.has(key) && !room.answers.get(key).pass) return res.status(409).json({ error: 'Your answer is already locked in.' });
+  if (room.answers.has(key) && !room.answers.get(key).pass) return [409, 'Your answer is already locked in.'];
   if (!room.answers.get(key)?.pass) {
     room.answers.set(key, { pass: true, elapsed: Math.max(0, Date.now() - room.opened), points: 0 });
     publish(room, true);
@@ -2014,8 +2240,8 @@ app.post('/api/rooms/:code/pass', (req, res) => {
     for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
     scheduleReveal(room);
   }
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 function scheduleReveal(room) {
   if (room.phase !== 'question' || room.pausedAt || !room.autoReveal || room.autoTimer
@@ -2053,21 +2279,23 @@ app.post('/api/rooms/:code/predict', (req, res) => {
 
 // Dice Rally: before the roll, each player privately banks a safe ×1 or rides the dice. A player may change
 // their mind until the roll; nobody else (the TV included) learns the choice until the question has closed.
-app.post('/api/rooms/:code/dice-choice', (req, res) => {
-  const { room, key } = res.locals;
-  const { game, index, choice } = req.body ?? {};
-  if (!room.players.has(key)) return res.status(403).json({ error: 'Join the room to choose.' });
-  if (room.mode !== 'dice' || !usesTwists(room.mode, room.classicRules)) return res.status(409).json({ error: 'This game has no bank-or-ride choice.' });
-  if (!diceChoiceIds.includes(choice)) return res.status(400).json({ error: 'Choose bank or ride.' });
-  if (room.phase !== 'ready' || game !== room.game || index !== room.index) return res.status(409).json({ error: 'The dice have already been rolled.' });
+app.post('/api/rooms/:code/dice-choice', (req, res) => reply(res, chooseDice(res.locals.room, res.locals.key, req.body)));
+
+// The bank-or-ride choice, from a phone's request or a computer player. Returns [status, error?].
+function chooseDice(room, key, body) {
+  const { game, index, choice } = body ?? {};
+  if (!room.players.has(key)) return [403, 'Join the room to choose.'];
+  if (room.mode !== 'dice' || !usesTwists(room.mode, room.classicRules)) return [409, 'This game has no bank-or-ride choice.'];
+  if (!diceChoiceIds.includes(choice)) return [400, 'Choose bank or ride.'];
+  if (room.phase !== 'ready' || game !== room.game || index !== room.index) return [409, 'The dice have already been rolled.'];
   if (room.diceChoices.get(key) !== choice) {
     room.diceChoices.set(key, choice);
     // The TV and captain see the count; this phone alone sees its own choice.
     publish(room, true);
     for (const [client, clientKey] of room.clients) if (clientKey === key) sendState(room, key, client);
   }
-  res.sendStatus(204);
-});
+  return [204];
+}
 
 app.post('/api/rooms/:code/ceremony', (req, res) => {
   const { room, key } = res.locals;
@@ -2271,7 +2499,7 @@ app.post('/api/rooms/:code/captain', (req, res) => {
   const { room, key } = res.locals;
   if (key !== room.host) return res.status(403).json({ error: 'Only the TV host can transfer the captain role.' });
   if (req.body?.game !== room.game) return res.status(409).json({ error: 'The game has changed. Choose the captain again.' });
-  const next = [...room.players].find(([, player]) => player.id === req.body?.player);
+  const next = [...room.players].find(([playerKey, player]) => player.id === req.body?.player && !isComputerKey(playerKey));
   if (!next) return res.status(400).json({ error: 'Choose a player in the room.' });
   if (room.captain === next[0]) return res.sendStatus(204);
   setCaptain(room, next[0], 'tv');
@@ -2305,7 +2533,8 @@ app.post('/api/rooms/:code/remove-seat', (req, res) => {
     room.captain = undefined;
     const order = [...room.players.keys()];
     const since = entry => room.connectedSince?.get(entry) ?? Infinity;
-    const next = order.filter(entry => isConnected(room, entry)).sort((a, b) => since(a) - since(b) || order.indexOf(a) - order.indexOf(b))[0] ?? order[0];
+    const people = order.filter(entry => !isComputerKey(entry));
+    const next = people.filter(entry => isConnected(room, entry)).sort((a, b) => since(a) - since(b) || people.indexOf(a) - people.indexOf(b))[0] ?? people[0];
     if (next !== undefined) setCaptain(room, next, 'away');
   }
   room.remaining = room.players.size;
@@ -2340,6 +2569,7 @@ app.post('/api/rooms/:code/end-game', (req, res) => {
   for (const timer of [room.timer, room.autoTimer, room.forkTimer]) clearTimeout(timer);
   room.timer = room.autoTimer = room.forkTimer = undefined;
   clearEstimateTimers(room);
+  clearOfferTimer(room);
   room.endedEarly = { game: room.game, mode };
   room.game++;
   resetGame(room, room.settings);
@@ -2389,6 +2619,7 @@ setInterval(() => {
     if (!room.race || !['race-countdown', 'race'].includes(room.phase)) return;
     const phaseWas = room.phase;
     const event = advanceQuizRace(room.race, performance.now());
+    raceComputers(room, computerHooks);
     for (const [key, racer] of room.race.racers) {
       const player = room.players.get(key);
       if (player) player.score = Math.round(100 * racer.distance / room.race.length);
@@ -2417,6 +2648,11 @@ setInterval(() => {
       clearTimeout(room.timer);
       clearTimeout(room.autoTimer);
       clearEstimateTimers(room);
+      stopComputers(room);
+      clearStrikeTimers(room);
+      clearOfferTimer(room);
+      stopSlam(room);
+      stopMainEvent(room);
       rooms.delete(code);
     }
   }
@@ -2429,13 +2665,19 @@ setInterval(() => {
     const counts = liveCounts(room);
     // The TV coming and going is part of presence too: a captain's phone shows or hides the steps it may cover.
     const handedOn = passCaptainIfAway(room);
+    // Marble: the same sweep releases abandoned picks, so the TV's sealed copy never keeps one.
+    const freed = Boolean(room.marble) && releaseAbandonedPicks(room);
     const presence = [...counts.ids].join('/') + (tvAway(room) ? '|tv-away' : '') + (tvGone(room) ? '|tv-gone' : '')
       + (room.phase === 'lobby' ? '|away:' + longAwaySeats(room).map(seat => seat.id).join('/') : '');
-    if (room.presence === presence && !handedOn) return;
+    if (room.presence === presence && !handedOn && !freed) return;
     room.presence = presence;
-    publish(room, room.mode !== 'bank' && !handedOn);
+    publish(room, !['bank', 'strike', 'slamdeck'].includes(room.mode) && !handedOn && !freed);
+    // Turnbuckle Tussle: a phone going away can complete a bell (everyone still here has answered) or hand over a choice.
+    if (room.mode === 'slamdeck') { if (room.slamFormat === 'main-event') tickMainEvent(room, publish); else tickSlam(room, publish); }
     scheduleReveal(room);
     advancePartyWhenReady(room, publish);
+    // The Night Broker: a claim window or team vote can complete when an away phone's grace runs out.
+    offerPresence(room, publish);
   });
 }, 3000).unref();
 setInterval(() => {
@@ -2514,11 +2756,18 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   if (room.estimateReveal?.starts) room.estimateReveal.starts += gap;
   if (room.ceremony?.starts) room.ceremony.starts += gap;
   if (room.replayShow) { room.replayShow.startedAt += gap; room.replayShow.until += gap; }
-  for (const field of ['unmaskAt', 'frozenUntil', 'placedAt']) if (Number.isFinite(room.party?.[field])) room.party[field] += gap;
+  // Pinfall Party: a replay or lock-in window part-way through keeps the time it had left, the idle nudge its count.
+  shiftStrikeClocks(room, gap);
+  // Tumble Tray's drop replay is held on the wall clock too (party.replayStarted / replayUntil); 0 means none.
+  for (const field of ['unmaskAt', 'frozenUntil', 'placedAt', 'replayStarted', 'replayUntil']) if (Number.isFinite(room.party?.[field]) && room.party[field] > 0) room.party[field] += gap;
+  reviveOffer(room, gap);
   room.clockVersion = (room.clockVersion ?? 0) + 1;
   // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
   if (room.race) room.race.lastWall = performance.now();
   if (room.marble) resumeMarble(room.marble);
+  reviveComputers(room, gap);
+  shiftSlam(room, gap);
+  shiftMainEvent(room, gap);
   resumeTimers(room, now);
 }
 
@@ -2539,6 +2788,14 @@ function resumeTimers(room, now = Date.now()) {
   armWelcome(room);
   if (room.mode === 'tracks') armForkReveal(room, publish);
   armBluffUnmask(room, publish);
+  planComputers(room, computerHooks, now);
+  // Pinfall Party: a replay part-way through ends on time, and the idle nudge still comes (strike-room.js).
+  if (room.mode === 'strike') armStrike(room, publish, now);
+  // The Night Broker's claim window or staged reveal, from its stored deadline (offer-room.js).
+  armOfferTimer(room, publish);
+  armEdge(room, publish, now);
+  armSlam(room, publish);
+  armMainEvent(room, publish);
 }
 
 // Hand every room over: give each TV a final copy down its live stream, close every stream so the phones
@@ -2549,8 +2806,13 @@ function moveOut(reason) {
   console.log('Handing rooms over:', reason);
   for (const room of rooms.values()) roomTask(room, 'hand over', () => {
     stopDeadline(room);
-    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer]) clearTimeout(timer);
+    for (const timer of [room.timer, room.autoTimer, room.hostUpdate, room.briefingTimer, room.welcomeTimer, room.forkTimer, room.edgeTimer]) clearTimeout(timer);
     clearEstimateTimers(room);
+    stopComputers(room);
+    clearStrikeTimers(room);
+    clearOfferTimer(room);
+    stopSlam(room);
+    stopMainEvent(room);
     const line = JSON.stringify({ $keep: keepBody(room, currentKeep(room, true)) }) + '\n';
     for (const [client, key] of room.clients) {
       if (client.destroyed || client.writableEnded) continue;

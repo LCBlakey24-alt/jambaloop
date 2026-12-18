@@ -82,11 +82,25 @@ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tool
 }
 @media (orientation:landscape) and (max-height:500px){
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px 10px;align-items:start;align-content:start}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-timer{padding:2px;min-width:56px}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-timer .timer{font-size:20px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head{grid-column:1;grid-row:1;gap:5px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head h1{font-size:18px;margin:0}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-head p{font-size:11px;margin:2px 0}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:10px;letter-spacing:.06em}
- html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-frame{grid-column:1;grid-row:2;max-height:40dvh;width:100%;height:auto;aspect-ratio:1000/680}
+ html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-frame {
+   /* Fit the actual ink area, excluding both borders. Reserve room for the
+      toolbar and round heading instead of compressing just the height. */
+   grid-column:1;
+   grid-row:2;
+   align-self:start;
+   box-sizing:content-box;
+   border-width:4px;
+   width:min(calc(100% - 8px), max(160px, (100dvh - 165px) * 1000 / 680));
+   max-height:none;
+   height:auto;
+   aspect-ratio:1000/680;
+ }
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-artist-tools{grid-column:2;grid-row:1/span 3;padding:6px;gap:5px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-secret{font-size:12px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-secret strong{font-size:18px}
@@ -94,4 +108,37 @@ html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tool
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-tools{gap:3px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-tools .button{padding-inline:6px;font-size:11px}
  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-actions{grid-column:1;grid-row:3}
+}
+/* Phone look (16 December 2026): the artist's round label stays readable sideways (11px floor). */
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-kicker{font-size:11px;letter-spacing:.04em}
+
+/* Phone look, second batch (16 December 2026). The phone sat on plain off-white while the TV has the studio desk.
+   The phone's paper now lies on the same desk (the phone's own small copy of the workbench picture, never the TV's full-size one), and the sheet ends where its
+   content ends, so a tall phone shows desk rather than an empty page. The live canvas is unchanged. */
+@media (forced-colors: none) {
+  html body.playing .game.player-only[data-mode="sketch"] {
+    background: linear-gradient(#10224a40, #10224a8c), url('/live-art/phone/sketch.webp') 100% 50% / cover no-repeat, #1b2d55 !important;
+  }
+}
+html.mobile-deck body.playing .game.player-only[data-mode="sketch"]:not([data-phase="lobby"], [data-phase="waiting"]) > .game-panel { flex: 0 1 auto !important; }
+/* The brush words (Fine, Medium, Thick) and Clear were 11px in the show's handwriting and hard to read. */
+@media (min-width: 360px) and (orientation: portrait) {
+  /* On a wider phone the tray is roomier: bigger inks and taller brush buttons, side by side under the canvas. */
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools { gap: 6px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-colour { width: 48px; height: 48px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"] .sketch-tools .button { min-height: 48px; font-size: 17px; }
+}
+html.mobile-deck body.playing:has(.game.player-only[data-mode="sketch"]) { background: #1b2d55 !important; }
+/* The site's pale scene backdrop showed as a light strip beside the desk at the phone's edges. */
+html.mobile-deck body.playing:has(.game.player-only[data-mode="sketch"]) .scene-backdrop { visibility: hidden; }
+/* Phone look, third batch (17 December 2026). On a tall phone the artist's canvas sat inside two layers of side padding
+   and a thick paper border, leaving the lower third of the screen empty. The paper now reaches almost to the panel's
+   edges, so the canvas is about 11% wider and taller. Only the CSS size changes: the canvas stays 1000 by 680 with the
+   same aspect ratio, and pointAt in sketch-canvas.js still scales the finger by the canvas's own on-screen box, so a
+   stroke lands under the finger and other phones and the TV receive exactly the same points. */
+@media (orientation: portrait) and (min-width: 360px) and (min-height: 700px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"]:has(.sketch-artist-tools) { padding-inline: 4px; }
+  html.mobile-deck body.playing .game.player-only[data-mode="sketch"][data-phase="sketch-draw"] .sketch-game:has(.sketch-artist-tools) .sketch-frame {
+    width: calc(100% + 16px); max-width: none; margin-inline: -8px; border-width: 4px; aspect-ratio: 1000/680;
+  }
 }

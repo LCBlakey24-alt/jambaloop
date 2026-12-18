@@ -20,10 +20,11 @@ test('Floor Time reaches the depth milestone through the real banks', () => {
   assert.ok(afterHoursDebates.length >= 100, 'After Hours has ' + afterHoursDebates.length);
   assert.equal(debateScenarios.length, 200);
   // Later batches append after these stable 30 November slices. The 1 December
-  // batch D adds 42 Family and 44 After Hours two-sided scenes.
-  assert.equal(afterHoursDebates.length, 200);
+  // batch D adds 42 Family and 44 After Hours two-sided scenes; the 12 December
+  // After Hours round adds 24 adult scenes (17 two-sided, 7 three-sided: 38 matchups).
+  assert.equal(afterHoursDebates.length, 224);
   assert.equal(pairs(debateScenarios), 427);
-  assert.equal(pairs(afterHoursDebates), 540);
+  assert.equal(pairs(afterHoursDebates), 578);
   // The original batch still occupies exactly its previous positions.
   assert.deepEqual(debateScenarios.slice(100, 158), [...familyDebateDepth]);
   assert.deepEqual(afterHoursDebates.slice(62, 104), [...adultDebateDepth]);
@@ -63,7 +64,7 @@ test('IDs are unique, text never repeats across editions and every scene has dis
 test('every matchup has its own opaque history ID across both editions', () => {
   const ids = [...debateScenarios, ...afterHoursDebates].flatMap(s => s.choices.flatMap((_, left) =>
     s.choices.slice(left + 1).map((__, offset) => questionHistoryId('debate:pair:' + s.id + ':' + left + '-' + (left + 1 + offset)))));
-  assert.equal(ids.length, 427 + 540);
+  assert.equal(ids.length, 427 + 578);
   assert.equal(new Set(ids).size, ids.length);
 });
 

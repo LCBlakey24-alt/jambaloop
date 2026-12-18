@@ -48,15 +48,21 @@ function magnifier(party, { escape }) {
   const c0 = Math.min(Math.max(centre[0] - ZOOM, 0), SHADE_COLUMNS - (ZOOM * 2 + 1));
   const r0 = Math.min(Math.max(centre[1] - ZOOM, 0), SHADE_ROWS - (ZOOM * 2 + 1));
   const size = ZOOM * 2 + 1;
-  // A 320px phone has room for 5 finger-sized squares across, not 7: there it shows the 5x5 patch around the
-  // tap (always inside the 7x7 one) and hides the rest (shade.css, 5 December 2026).
-  const c1 = Math.min(Math.max(centre[0] - ZOOM + 1, 0), SHADE_COLUMNS - (size - 2));
-  const r1 = Math.min(Math.max(centre[1] - ZOOM + 1, 0), SHADE_ROWS - (size - 2));
+  // Narrow and sideways phones show five rows and columns. If a player
+  // picked an outer square before rotating, slide the smaller window just
+  // enough to keep it visible without changing the board or their choice.
+  const compactStart = (axis, total) => {
+    const count = size - 2;
+    const start = Math.min(Math.max(centre[axis] - ZOOM + 1, 0), total - count);
+    return picked ? Math.min(picked[axis], Math.max(start, picked[axis] - count + 1)) : start;
+  };
+  const c1 = compactStart(0, SHADE_COLUMNS);
+  const r1 = compactStart(1, SHADE_ROWS);
   const outer = (value, start) => value < start || value > start + size - 3;
   return `<div class="shade-zoom" style="--cols:${size}">${range(size).map(dr => range(size).map(dc => {
       const c = c0 + dc; const r = r0 + dr;
       const taken = mine.some(square => same(square, [c, r]));
-      return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${same(picked, [c, r]) ? 'is-picked' : ''}${taken ? ' is-mine' : ''}${outer(c, c1) || outer(r, r1) ? ' is-outer' : ''}" ${taken ? 'disabled' : ''} style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
+      return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${same(picked, [c, r]) ? 'is-picked' : ''}${taken ? ' is-mine' : ''}${outer(c, c1) || outer(r, r1) ? ' is-outer' : ''}" aria-pressed="${same(picked, [c, r]) ? 'true' : 'false'}" ${taken ? 'disabled' : ''} style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
     }).join('')).join('')}</div>
     <div class="shade-actions"><button type="button" class="button outline" data-action="shade-back">‹ Whole board</button>
       <button type="button" class="button primary" data-action="shade-place" ${picked ? '' : 'disabled'}>${picked ? `Place guess on ${shadeName(...picked)}` : 'Tap a square'}</button></div>`;
@@ -108,7 +114,7 @@ export function shadeView(state, { host, canControl, escape, icons }) {
   } else if (guessing) {
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span><h1>${party.mine ? 'Guess placed' : 'Watch the TV'}</h1>
         <p>${party.mine ? (phase === 'shade-clue3' ? 'All three guesses are in. Watch the TV for the reveal.' : 'Wait for the next word. One more guess after each.') : 'You joined after this game began. You can play the next one.'}</p></header>
-      ${party.mine?.length ? `<p class="shade-note" role="status">Your guesses: ${party.mine.map(square => shadeName(...square)).join(', ')}</p>` : ''}
+      ${party.mine?.length ? `<p class="shade-note shade-own-guesses" role="status">Your guesses: ${party.mine.map(square => `<span class="shade-own-guess"><i style="background:${shadeColour(...square)}" aria-hidden="true"></i>${shadeName(...square)}</span>`).join('<span class="shade-own-comma">, </span>')}</p>` : ''}
       ${canControl ? `<div class="actions">${next(onward)}</div>` : ''}`;
   } else if (phase === 'shade-reveal') {
     const row = party.result?.rows.find(entry => entry.id === state.player?.id);

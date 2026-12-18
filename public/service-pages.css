@@ -140,3 +140,11 @@ strong { color: var(--page-ink); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Credits and licences page (13 December 2026). */
+.service-package-list { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.service-package-list code, .service-section code { font: 600 .85em/1.5 'Show SoClose', ui-monospace, monospace; color: #dce5fa; overflow-wrap: anywhere; }
+.service-package-list code { padding: 2px 8px; border-radius: 6px; background: #1b2944; }
+.service-font-list { columns: 2 260px; column-gap: 28px; }
+.service-font-list li { break-inside: avoid; margin: 0 0 8px; }
+.service-licence-text { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }

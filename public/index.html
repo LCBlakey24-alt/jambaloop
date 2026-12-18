@@ -6,18 +6,65 @@
 <meta name="theme-color" content="#101226">
 <title>Jambaloop — Multiplayer games night | Rookie Quest Games</title>
 <meta name="description" content="Jambaloop, a Rookie Quest Games production, brings quizzes, challenges and party games to one big screen while everyone plays from their phones."> 
-<link rel="icon" type="image/png" href="/branding/jambaloop-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="/app-icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="384x384" href="/branding/jambaloop-icon.png">
 <link rel="apple-touch-icon" href="/app-icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jambaloop">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- iPhone launch screens for the home-screen app (scripts/build-phone-app-art.py): one per screen size, portrait. -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app-icons/launch/iphone-750x1334.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1242x2208.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/app-icons/launch/iphone-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/app-icons/launch/iphone-1320x2868.png">
+<!-- The launch splash (13 December 2026): painted from this page alone, before any script or stylesheet of
+     the app is needed. public/launch-splash.js lifts it once the app is ready (and plays the intro first on a
+     fresh home visit). Only opacity animates, so it stays smooth while the app's scripts load. If no script
+     runs at all, the last rule lifts it after 30 seconds. -->
+<style id="launch-splash-style">
+#launch-splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;margin:0;overflow:hidden;
+  color:#fff;background:radial-gradient(ellipse at 18% 87%,#15414b 0%,transparent 51%),radial-gradient(ellipse at 84% 12%,#332345 0%,transparent 47%),#101529;
+  transition:opacity .22s ease-out;animation:launch-splash-giveup .3s 30s forwards}
+#launch-splash.is-leaving{opacity:0;pointer-events:none}
+#launch-splash .launch-splash-mark{position:relative;width:min(66vw,1100px);aspect-ratio:900/161;display:grid;place-items:center}
+#launch-splash .launch-splash-mark img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;margin:0;object-fit:contain}
+#launch-splash .launch-splash-text{font:800 clamp(36px,8vw,140px)/1 "House Sans",system-ui,sans-serif;letter-spacing:-.02em;opacity:0;
+  animation:launch-splash-show .3s 1.2s forwards}
+#launch-splash .is-loaded .launch-splash-text{display:none}
+#launch-splash .is-missing img{display:none}
+#launch-splash .is-missing .launch-splash-text{animation:none;opacity:1}
+.launch-dots{position:absolute;left:50%;bottom:16vh;display:flex;gap:14px;transform:translateX(-50%);pointer-events:none}
+.launch-dots i{display:block;width:10px;height:10px;border-radius:50%;background:#d3d8e5;opacity:.25;will-change:opacity;
+  animation:launch-dot 1.4s ease-in-out infinite}
+.launch-dots i:nth-child(2){animation-delay:.2s}
+.launch-dots i:nth-child(3){animation-delay:.4s}
+.launch-splash-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-aspect-ratio:1/1){#launch-splash .launch-splash-mark{width:86vw}}
+@media (max-height:440px) and (min-aspect-ratio:1/1){#launch-splash .launch-splash-mark{width:min(58vw,94vh)}}
+@media (prefers-reduced-motion:reduce){.launch-dots i{animation:none;opacity:.5}#launch-splash .launch-splash-text{animation-duration:.01s}}
+@keyframes launch-dot{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes launch-splash-show{to{opacity:1}}
+@keyframes launch-splash-giveup{to{opacity:0;visibility:hidden;pointer-events:none}}
+</style>
 <link rel="preload" as="image" href="/branding/jambaloop-logo-white.webp">
+<link rel="modulepreload" href="/launch-splash.js">
+<link rel="modulepreload" href="/launch-gate.js">
+<link rel="modulepreload" href="/launch-signal.js">
 <link rel="modulepreload" href="/brand-intro.js">
 <link rel="modulepreload" href="/device.js">
 <link rel="modulepreload" href="/room-session.js">
-<script type="module" blocking="render" src="/opening-entry.js"></script>
+<script type="module" src="/opening-entry.js"></script>
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/studio.css">
@@ -54,6 +101,7 @@
 <link rel="stylesheet" href="/sketch-sprint.css">
 <link rel="stylesheet" href="/bloodmoon.css">
 <link rel="stylesheet" href="/catch-up.css">
+<link rel="stylesheet" href="/over-the-edge.css">
 <link rel="stylesheet" href="/shade.css">
 <link rel="stylesheet" href="/dont-look.css">
 <link rel="stylesheet" href="/player-experience.css">
@@ -70,8 +118,12 @@
 <link rel="stylesheet" href="/marble-preview/brand.css">
 <link rel="stylesheet" href="/grid-gambit.css">
 <link rel="stylesheet" href="/bank.css">
+<link rel="stylesheet" href="/strike-night.css">
 <link rel="stylesheet" href="/card-table.css">
+<link rel="stylesheet" href="/offer.css">
 <link rel="stylesheet" href="/relic-riot.css">
+<link rel="stylesheet" href="/slam-deck.css">
+<link rel="stylesheet" href="/main-event.css">
 <link rel="stylesheet" href="/punchline-show.css">
 <link rel="stylesheet" href="/screen-transitions.css">
 <link rel="stylesheet" href="/play-controls.css">
@@ -79,6 +131,7 @@
 <link rel="stylesheet" href="/fair-absent.css">
 <link rel="stylesheet" href="/quiz-twists.css">
 <link rel="stylesheet" href="/stuck-rooms.css">
+<link rel="stylesheet" href="/computer-players.css">
 <link rel="stylesheet" href="/visual-polish.css">
 <link rel="stylesheet" href="/game-identities.css">
 <link rel="stylesheet" href="/tv-immersive.css">
@@ -90,9 +143,10 @@
 <script type="module" src="/app.js"></script>
 </head>
 <body>
+<div id="launch-splash" role="status"><span class="launch-splash-sr">Loading Jambaloop</span><div class="launch-splash-mark" aria-hidden="true"><img src="/branding/jambaloop-logo-white.webp" alt="" width="900" height="161" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-missing')"><span class="launch-splash-text">Jambaloop</span></div><span class="launch-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
 <header class="header"><div class="wrap nav">
 <a href="/" class="brand site-brand" aria-label="Jambaloop home"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="900" height="161"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="900" height="161"></a>
-<nav aria-label="Main navigation"><button class="text-button nav-modes" data-action="home-tab" data-tab="games">Games</button><button class="text-button nav-categories" data-action="home-tab" data-tab="topics">Topics</button><button class="text-button nav-library" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="button outline small" data-action="join"><img src="/icons/smartphone.svg" alt=""> Join game</button></nav>
+<nav aria-label="Main navigation"><button class="text-button nav-modes" data-action="home-tab" data-tab="games">Games</button><button class="text-button nav-categories" data-action="home-tab" data-tab="topics">Topics</button><button class="text-button nav-library" data-action="library">My quizzes</button><button class="text-button" data-action="question-history">Question history</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="button outline small" data-action="join"><img src="/icons/smartphone.svg" alt=""> Join game</button></nav>
 </div></header>
 <div class="sr-only" id="phase-announcement" role="status"></div>
 <main id="app">
@@ -114,8 +168,8 @@
   </section>
 
   <nav class="home-tabs" aria-label="Browse Jambaloop">
-    <button type="button" class="home-tab" data-action="home-tab" data-tab="games" aria-pressed="true">Games <span>17</span></button>
-    <button type="button" class="home-tab" data-action="home-tab" data-tab="topics" aria-pressed="false">Quiz topics <span>17</span></button>
+    <button type="button" class="home-tab" data-action="home-tab" data-tab="games" aria-pressed="true">Games <span>35</span></button>
+    <button type="button" class="home-tab" data-action="home-tab" data-tab="topics" aria-pressed="false">Quiz topics <span>26</span></button>
     <button type="button" class="home-tab home-tab-link" data-action="library">My quizzes</button>
     <div class="home-tabs-line" aria-hidden="true"></div>
     <span class="home-tabs-note">No downloads · Works on mobile data · <button type="button" class="text-button home-tv-link" data-action="device">On a TV?</button></span>
@@ -161,7 +215,7 @@
   </div>
 </div>
 </main>
-<footer class="wrap footer"><span class="brand site-brand" role="img" aria-label="Jambaloop"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="900" height="161" loading="lazy"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="900" height="161" loading="lazy"></span><div class="publisher-footer"><span>Jambaloop</span><small>A Rookie Quest Games production</small></div><div class="footer-links"><button class="text-button" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="text-button" data-action="device">On a TV?</button><a class="text-button" href="/support">Support</a><a class="text-button" href="/privacy">Privacy</a></div></footer>
+<footer class="wrap footer"><span class="brand site-brand" role="img" aria-label="Jambaloop"><img class="site-logo site-logo-navy" src="/branding/jambaloop-logo-navy.webp" alt="" width="900" height="161" loading="lazy"><img class="site-logo site-logo-white" src="/branding/jambaloop-logo-white.webp" alt="" width="900" height="161" loading="lazy"></span><div class="publisher-footer"><span>Jambaloop</span><small>A Rookie Quest Games production</small></div><div class="footer-links"><button class="text-button" data-action="library">My quizzes</button><button class="text-button" data-action="themes">Styles</button><button class="text-button" data-action="help" aria-label="How to play Jambaloop">How to play</button><button class="text-button" data-action="device">On a TV?</button><a class="text-button" href="/support">Support</a><a class="text-button" href="/privacy">Privacy</a><a class="text-button" href="/terms">Terms</a><a class="text-button" href="/licences">Licences</a></div></footer>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><button class="icon-button" data-action="close" aria-label="Close"><img src="/icons/x.svg" alt=""></button><div id="dialog-content"></div></div></dialog>
 </body>
 </html>

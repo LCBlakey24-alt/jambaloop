@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080e1c">
-  <meta name="description" content="How Jambaloop uses room information, optional photos and saved settings, and how to manage the data on your device.">
+  <meta name="description" content="How Jambaloop uses room information, nicknames, optional photos, problem reports and saved settings, and how to manage the data on your device.">
   <title>Privacy · Jambaloop</title>
   <link rel="icon" href="/app-icons/icon-192.png">
   <link rel="stylesheet" href="/fonts.css">
@@ -20,6 +20,8 @@
         <a href="/">Back to games</a>
         <a href="/support">Help</a>
         <a href="/privacy" aria-current="page">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/licences">Licences</a>
       </nav>
     </div>
   </header>
@@ -27,8 +29,8 @@
     <div class="service-hero">
       <p class="service-kicker">Rookie Quest · Jambaloop</p>
       <h1>Your game night.<br>Your information.</h1>
-      <p class="service-lead">Jambaloop uses a room code and a player nickname to bring everyone into the same game. Here is what is shared, what stays on your device, and how to manage it.</p>
-      <p class="service-date">Privacy information · Updated 30 November 2026</p>
+      <p class="service-lead">Jambaloop needs a room code and a nickname to bring everyone into the same game. There are no accounts. Here is what is shared, what stays on your device, how long things are kept and how to manage them.</p>
+      <p class="service-date">Privacy notice · Effective 13 December 2026</p>
       <p class="service-note" data-tv-reading-hint hidden>Select a section, then use Up and Down to read. Press Right to choose its controls, or Left to return to the sections.</p>
       <p class="service-operator" data-operator hidden>Service operator: <span data-operator-name></span></p>
     </div>
@@ -36,81 +38,120 @@
       <nav class="service-toc" aria-label="Privacy sections">
         <h2>On this page</h2>
         <ol>
-          <li><a href="#room-information">1. Information used to play</a></li>
-          <li><a href="#photos-camera">2. Photos and camera</a></li>
-          <li><a href="#keeping-information">3. How long it is kept</a></li>
-          <li><a href="#device-storage">4. Saved on your device</a></li>
-          <li><a href="#service-providers">5. Hosting and other services</a></li>
-          <li><a href="#your-choices">6. Your choices</a></li>
-          <li><a href="#privacy-contact">7. Privacy questions</a></li>
+          <li><a href="#in-short">1. In short</a></li>
+          <li><a href="#room-information">2. Information used to play</a></li>
+          <li><a href="#photos-camera">3. Photos and camera</a></li>
+          <li><a href="#keeping-information">4. How long it is kept</a></li>
+          <li><a href="#device-storage">5. Saved on your device</a></li>
+          <li><a href="#reports-logs">6. Problem reports and logs</a></li>
+          <li><a href="#service-providers">7. Hosting and other services</a></li>
+          <li><a href="#children-adults">8. Children and After Hours</a></li>
+          <li><a href="#your-choices">9. Your choices</a></li>
+          <li><a href="#privacy-contact">10. Your rights and questions</a></li>
+          <li><a href="#changes">11. Changes to this notice</a></li>
         </ol>
       </nav>
       <div class="service-content">
+        <section class="service-section" id="in-short" aria-labelledby="short-title">
+          <span class="section-number">01 / THE SHORT VERSION</span>
+          <h2 id="short-title">In short</h2>
+          <ul>
+            <li>Jambaloop is a free party game from Rookie Quest Games. One screen hosts the game; players join on their own phones.</li>
+            <li>You do not create an account. We do not ask for your real name, email address, phone number, date of birth or location.</li>
+            <li>A game room lives in the game server’s memory while you play. It is not saved in a database, and it is removed after a period without activity.</li>
+            <li>There is no advertising, no third-party analytics or tracking, and nothing to buy.</li>
+            <li>Your device remembers a few things, such as your recent room, your custom quizzes and your preferences. You can clear them.</li>
+          </ul>
+          <p>We use the information described here only to run the game you have chosen to play, keep it working and keep rooms safe. We do not sell it or use it for advertising.</p>
+        </section>
+
         <section class="service-section" id="room-information" aria-labelledby="room-title">
-          <span class="section-number">01 / PLAYING TOGETHER</span>
+          <span class="section-number">02 / PLAYING TOGETHER</span>
           <h2 id="room-title">Information used to play</h2>
-          <p>You do not need an account. The current game does not provide permanent online player profiles or a cross-device wins history.</p>
+          <p>You do not need an account. Jambaloop has no permanent online player profiles and no wins history that follows you between rooms or devices.</p>
           <dl class="service-detail-list">
-            <div><dt>Your place in the room</dt><dd>Your nickname, an optional avatar, a generated player identifier and a private connection key let the game recognise your device and send you the right screen.</dd></div>
-            <div><dt>Your game activity</dt><dd>The game uses submitted answers, votes, drawings, custom quiz questions, scores, results, team choices and other moves to run the room. Hidden answers and roles are shown according to each game’s rules.</dd></div>
-            <div><dt>What the group sees</dt><dd>The shared screen and joined players can see your nickname, avatar and the game information revealed to them. Room results and the Game Night recap are available to room members until they are reset, cleared or the room expires.</dd></div>
-            <div><dt>Question history</dt><dd>Your device can send identifiers for questions it has already seen so the room can reduce repeats. This is not an online personal statistics account.</dd></div>
-            <div><dt>Room safety reports</dt><dd>A report records a selected category and target, the game and round, the time, and generated identifiers needed to handle it. There is no free-text report message. The TV host and captain can review reports; the review screen does not identify the person who reported them. Reports are kept with the room and can be included in its encrypted recovery copy.</dd></div>
-            <div><dt>After Hours declarations</dt><dd>Unlocking After Hours asks the room controller to confirm that everyone playing is 18 or older. Joining an adult room also requires an 18+ declaration. This is self-declaration, not independent age or identity verification. The room keeps its confirmation status; this flow does not ask for a date of birth or an identity document.</dd></div>
+            <div><dt>Your nickname</dt><dd>You type a nickname when you join. Please use a nickname rather than your full name. Everyone in the room, and the shared screen, can see it.</dd></div>
+            <div><dt>Your place in the room</dt><dd>The server gives your device a generated player identifier and a private connection key, so it can recognise you after a refresh and send you the right screen. The key is never shown to other players.</dd></div>
+            <div><dt>Your game activity</dt><dd>The game uses your answers, estimates, votes, drawings, written replies, custom quiz questions, team choices, moves and scores to run the room. Hidden answers, hands and roles are only shown when each game’s rules say so.</dd></div>
+            <div><dt>What the group sees</dt><dd>The shared screen and joined players can see your nickname, your optional photo and the game information revealed to them. Room results and the Game Night recap are available to room members until they are reset, cleared or the room ends.</dd></div>
+            <div><dt>Question history</dt><dd>Your device can send short identifiers for questions it has already seen, so the room can avoid repeats. This is not linked to you as a person.</dd></div>
+            <div><dt>Room safety reports</dt><dd>A report records a chosen reason and target, the game and round, the time and generated identifiers needed to handle it. There is no free-text message. The TV host and captain can review reports; the review screen does not say who sent them. Reports stay with the room and can be included in its encrypted recovery copy.</dd></div>
+            <div><dt>Repeat-request limits</dt><dd>To stop people flooding the service, the server briefly counts room creation and join attempts by network address. These counters are held in memory for about a minute and are not saved.</dd></div>
           </dl>
-          <p class="service-note" style="margin-top:20px">Use a nickname and avoid sharing sensitive personal details in answers, drawings or custom quizzes. Anyone with the room invitation may be able to join; share it with the people you intend to include.</p>
+          <p class="service-note" style="margin-top:20px">Please avoid sharing sensitive personal details in answers, drawings, nicknames or custom quizzes. Anyone with the room code may be able to join, so share it only with the people you mean to play with.</p>
         </section>
 
         <section class="service-section" id="photos-camera" aria-labelledby="photos-title">
-          <span class="section-number">02 / OPTIONAL PHOTOS</span>
+          <span class="section-number">03 / OPTIONAL PHOTOS</span>
           <h2 id="photos-title">Photos and camera</h2>
-          <p>A photo is optional. You can join using your nickname alone.</p>
-          <p>If you choose a photo, your phone crops and reduces it before sending the resulting avatar to the game server. Jambaloop’s normal photo picker sends the small avatar, not the original full-resolution image. The avatar is available to joined members of that room.</p>
-          <p>The in-page QR scanner uses your camera only to read a room code. Its camera frames are processed on your phone; they are not uploaded or saved by the scanner. You can type the code instead.</p>
+          <p>A photo is optional. You can join with your nickname alone.</p>
+          <p>If you choose a photo, your phone crops it to a small square and shrinks it before sending that small picture to the game server. Jambaloop’s photo picker does not upload the original full-size image. The picture can only be fetched by members of that room, and it is removed with the room. The room’s host or captain can remove a reported photo.</p>
+          <p>The QR scanner uses your camera only to read a room code. Its camera pictures are processed on your phone and are never uploaded or saved. You can type the code instead. The Fire TV app does not ask for camera or microphone access.</p>
           <p>Please use a photo you have permission to share. Other people in the room can still take photographs or screenshots of their screens.</p>
         </section>
 
         <section class="service-section" id="keeping-information" aria-labelledby="retention-title">
-          <span class="section-number">03 / ROOM LIFETIME</span>
+          <span class="section-number">04 / ROOM LIFETIME</span>
           <h2 id="retention-title">How long information is kept</h2>
-          <p>Live room information is held temporarily by the game server. An inactive room is removed after everyone has disconnected; a server restart can also remove it unless a recent recovery copy is restored.</p>
+          <p>Live rooms are held only in the game server’s working memory. There is no game database. A room is removed after a period without activity once everyone has disconnected, and a server restart also clears it unless the recovery copy described below brings it back.</p>
           <p data-room-retention hidden></p>
-          <p>When room recovery is enabled, the host screen keeps an encrypted copy that can include players, answers, hidden roles, results and avatars. It sends that copy back to the service to recover from a short interruption. The service accepts a room recovery copy only while it is no more than 20 minutes old.</p>
+          <p><strong>The TV’s recovery copy.</strong> So that a game can carry on after a short interruption or an update to the service, the host screen keeps a sealed copy of its room. The copy can include players, answers, hidden roles, results and photos. It is encrypted with AES-256-GCM using a key that only the game server holds, so the TV (or anyone who copies it from the TV) cannot read it. The host screen hands it back to the server after an interruption. The server refuses any copy more than 20 minutes old.</p>
           <p data-recovery-status hidden></p>
-          <p>The encrypted copy can remain in the host device’s storage until the room is left or its saved connections are cleared. The recovery time limit is not a promise that every device copy is automatically deleted at that moment.</p>
-          <p>Leaving a room on one device does not immediately erase that room’s information from the server or other participants’ devices. Device storage and hosting logs have separate lifetimes, described below.</p>
+          <p>The sealed copy can stay in the host device’s storage until the room is left or its saved connections are cleared. The 20-minute limit is when the server stops accepting it, not a promise that every stored copy is deleted at that moment.</p>
+          <p>Leaving a room on one device does not immediately erase that room from the server or from other players’ devices. Device storage, problem reports and hosting logs have their own lifetimes, described below.</p>
         </section>
 
         <section class="service-section" id="device-storage" aria-labelledby="storage-title">
-          <span class="section-number">04 / THIS BROWSER OR APP</span>
+          <span class="section-number">05 / THIS BROWSER OR APP</span>
           <h2 id="storage-title">Saved on your device</h2>
+          <p>Jambaloop uses your browser’s local and session storage, not advertising or tracking cookies. What it keeps stays on that device and is only sent to the game when it is needed to play.</p>
           <dl class="service-detail-list">
-            <div><dt>Room connections</dt><dd>A player’s recent room connection can appear in Resume for up to 24 hours. The Fire TV app can remember its current room for up to 12 hours. A connection only works while the room is still available. Expired records can remain in device storage until they are replaced or cleared.</dd></div>
-            <div><dt>Custom quizzes</dt><dd>Quizzes in My quizzes are stored in that browser until you delete them or clear its site data. A quiz is sent to the game service when you use it in a room. Exported quiz files are separate copies that you manage yourself.</dd></div>
-            <div><dt>Preferences and recent questions</dt><dd>The device remembers choices such as visual style, screen layout and read-aloud settings, whether you have played before, and up to 2,000 question identifiers to help avoid repeats.</dd></div>
-            <div><dt>Short-lived page state</dt><dd>The current tab stores connection and playback state. The device also keeps its ten most recent page-load entries to help diagnose display and reconnection issues.</dd></div>
-            <div><dt>Offline page</dt><dd>An installed browser app saves a small offline page and icon. Live games and room updates still need the internet.</dd></div>
+            <div><dt>Room connections</dt><dd>A player’s recent rooms can appear in Resume for up to 24 hours. The Fire TV app remembers its current room for up to 12 hours. A connection only works while the room still exists. Expired records can stay in storage until they are replaced or cleared.</dd></div>
+            <div><dt>Recovery copy</dt><dd>The host screen’s sealed room copy, described above.</dd></div>
+            <div><dt>Custom quizzes</dt><dd>Quizzes in My quizzes stay in that browser until you delete them or clear its site data. A quiz is sent to the game server when you use it in a room. Exported quiz files are separate copies that you manage yourself.</dd></div>
+            <div><dt>Preferences and recent questions</dt><dd>Your device remembers choices such as visual style, screen type, home layout and read-aloud, whether you have played before, and up to 2,000 question identifiers to help avoid repeats.</dd></div>
+            <div><dt>Short-lived page state</dt><dd>The current tab keeps its connection, an unsent written answer, playback state and whether the opening has already played. The device also keeps its ten most recent page-load times to help diagnose display and reconnection problems; these are not sent anywhere.</dd></div>
+            <div><dt>Offline page</dt><dd>An installed browser app saves a small offline page and logo. Live games and room updates still need the internet.</dd></div>
+          </dl>
+        </section>
+
+        <section class="service-section" id="reports-logs" aria-labelledby="reports-title">
+          <span class="section-number">06 / HELPING US FIX THINGS</span>
+          <h2 id="reports-title">Problem reports and server logs</h2>
+          <dl class="service-detail-list">
+            <div><dt>Report a problem</dt><dd>The Report a problem form asks which game, which device, what you did, what happened and, if you like, whether you would play again. It does not ask for your name, contact details or room code. Before a report is saved, anything that looks like an email address, phone number, social media handle, room code or connection key is replaced with “[removed]”.</dd></div>
+            <div><dt>What a report contains</dt><dd>A report is written as one line in the game server’s log with the time, the server version and a general device and browser type such as “Android phone · Chrome”. It does not include your IP address, your full browser details or any room information. The server keeps a short-lived, scrambled counter of senders in memory, only to stop repeated sending.</dd></div>
+            <div><dt>How long reports are kept</dt><dd>Reports stay in the server log for as long as the hosting service keeps logs, which is limited by the hosting plan. The Jambaloop team may copy reports out to work on the problems they describe, and deletes them once they are no longer needed.</dd></div>
+            <div><dt>Technical logs</dt><dd>The game server records short technical messages, such as an error type or a room being restored, to keep the game running. They are written to leave out nicknames, answers, room codes and connection keys.</dd></div>
           </dl>
         </section>
 
         <section class="service-section" id="service-providers" aria-labelledby="providers-title">
-          <span class="section-number">05 / RUNNING THE SERVICE</span>
+          <span class="section-number">07 / RUNNING THE SERVICE</span>
           <h2 id="providers-title">Hosting and other services</h2>
-          <p>The current online service is hosted on Render. Network requests reach the hosting service and can include technical information such as an IP address, browser details, request time and the requested address. The app uses short-lived request counters to limit repeated room-creation and joining attempts, and records technical error messages to help keep the game running.</p>
-          <p>Hosting and security logs are separate from the temporary game room. Their retention depends on the hosting service and its configuration; they are not erased just because a room ends.</p>
-          <p>This version has no advertising network or third-party behavioural analytics integrated into the game. Game fonts, recorded narration and other game assets are served with the site. A credit link or another external link may take you to a separate service with its own privacy information.</p>
-          <p>Optional read-aloud and some narration fallbacks pass the text to your browser or device’s speech service. How that speech service processes the text depends on the voice and device provider; we do not promise that every available voice works entirely offline.</p>
-          <p>If you install through an app store, that store also processes information under its own privacy terms. This notice describes Jambaloop’s game and website.</p>
+          <p>The online service is hosted by Render (render.com), which runs the game server for us. Like any website, requests reach the hosting service with technical information such as an IP address, browser details, the time and the address requested. Render may keep its own request and security logs; their retention depends on Render and the hosting plan, and they are separate from game rooms.</p>
+          <p>Everything the game needs is served from Jambaloop’s own address: its pages, scripts, fonts, pictures, films, music and recorded voices. The game does not load fonts, scripts or trackers from other companies, and it has no advertising network or third-party analytics.</p>
+          <p>Recorded voices, music and sound effects were made in advance with ElevenLabs and are played from our own files. Nothing you type or say is sent to ElevenLabs. A credit link to ElevenLabs, like any external link, takes you to a separate website with its own privacy information.</p>
+          <p>Optional read-aloud passes the on-screen text to your own browser or device’s speech feature. How that feature handles the text depends on your device and the voice it uses; we cannot promise every voice works entirely offline.</p>
+          <p>If you install the Fire TV app from the Amazon Appstore, Amazon processes information about that download under its own privacy notice. This notice covers Jambaloop’s game and website.</p>
+        </section>
+
+        <section class="service-section" id="children-adults" aria-labelledby="children-title">
+          <span class="section-number">08 / AGES</span>
+          <h2 id="children-title">Children and After Hours</h2>
+          <p>Jambaloop is a party game for groups, including families playing together in the same room. It does not ask anyone’s age, and it does not ask for names, contact details or location from anyone. We do not knowingly collect more information from children than the game needs to run a room.</p>
+          <p>A grown-up should host the room on the shared screen and decide whether younger players add a photo. If you think a child has shared personal information in a room, the host or captain can remove the player or their photo from Room safety, and you can contact us using the details below.</p>
+          <p><strong>After Hours</strong> is an optional setting for adults aged 18 and over in selected party games. It is off by default. Turning it on asks the room controller to confirm that everyone playing is 18 or older, and anyone joining an After Hours room is asked to confirm the same. This is a self-declaration, not an age or identity check: the room only keeps a yes/no confirmation, and no date of birth or document is asked for.</p>
         </section>
 
         <section class="service-section" id="your-choices" aria-labelledby="choices-title">
-          <span class="section-number">06 / YOUR CONTROLS</span>
+          <span class="section-number">09 / YOUR CONTROLS</span>
           <h2 id="choices-title">Your choices</h2>
           <ul>
             <li>Play with a nickname and skip the optional photo.</li>
             <li>Type the room code if you do not want to use your camera.</li>
             <li>Delete an individual saved quiz from My quizzes. Export anything you want to keep first.</li>
-            <li>Clear Jambaloop’s site data in your browser, or its app data in your TV settings, to remove saved data on that device. This also removes local quizzes and preferences.</li>
+            <li>Clear Jambaloop’s site data in your browser, or its app data in your TV settings, to remove what is saved on that device. This also removes local quizzes and preferences.</li>
           </ul>
           <p>You can also forget only the saved room connections here. This removes this device’s remembered room links and recovery copies, while keeping custom quizzes and preferences.</p>
           <div class="service-actions"><button class="service-button" type="button" data-forget-start>Forget saved room connections</button></div>
@@ -126,19 +167,28 @@
         </section>
 
         <section class="service-section" id="privacy-contact" aria-labelledby="contact-title">
-          <span class="section-number">07 / GET IN TOUCH</span>
-          <h2 id="contact-title">Privacy questions</h2>
-          <p>For a question or request about your information, include when you played and enough detail to identify the issue. Please do not send passwords, private connection keys, or other players’ photos.</p>
+          <span class="section-number">10 / GET IN TOUCH</span>
+          <h2 id="contact-title">Your rights and questions</h2>
+          <p>Depending on where you live, you may have rights to ask what information is held about you, to have it corrected or deleted, or to object to how it is used. Because Jambaloop has no accounts and rooms are temporary, we usually hold nothing that identifies you once a room has ended, and we may not be able to link a request to a past room. We will still answer every request.</p>
+          <p>When you contact us, say roughly when you played and what the request is about. Please do not send passwords, connection keys or other players’ photos.</p>
           <div class="service-contact-detail" data-contact="privacy" hidden>
             <p>Email: <span class="service-contact-address" data-contact-address></span></p>
             <a class="service-button" data-contact-email hidden>Email about privacy</a>
           </div>
           <p class="service-note" data-contact-unavailable="privacy">A public privacy contact is not available on this test service yet. If you were invited to test Jambaloop, contact the organiser through your existing invitation. You can manage this device’s saved connections using the controls above.</p>
-          <div class="service-actions"><a class="service-button" href="/support">Help with the game</a><a class="service-button" href="/">Back to games</a></div>
+          <p>If you are unhappy with how we handle your information, you can complain to your data protection regulator. In the UK that is the Information Commissioner’s Office (ico.org.uk).</p>
+          <div class="service-actions"><a class="service-button" href="/support">Help with the game</a><a class="service-button" href="/terms">Terms of use</a></div>
+        </section>
+
+        <section class="service-section" id="changes" aria-labelledby="changes-title">
+          <span class="section-number">11 / UPDATES</span>
+          <h2 id="changes-title">Changes to this notice</h2>
+          <p>If Jambaloop starts using information in a new way, we will update this page before the change goes live and change the effective date at the top. Important changes will also be mentioned on the Help page and in the Fire TV app’s update notes. Earlier versions are kept in the project’s history and are available on request.</p>
+          <div class="service-actions"><a class="service-button" href="/licences">Credits and licences</a><a class="service-button" href="/">Back to games</a></div>
         </section>
       </div>
     </div>
   </main>
-  <footer class="service-footer"><div class="service-wrap service-footer-inner"><span>Rookie Quest presents Jambaloop</span><nav aria-label="Footer navigation"><a href="/">Games</a><a href="/support">Help</a><a href="#main">Back to top</a></nav></div></footer>
+  <footer class="service-footer"><div class="service-wrap service-footer-inner"><span>Rookie Quest presents Jambaloop</span><nav aria-label="Footer navigation"><a href="/">Games</a><a href="/support">Help</a><a href="/terms">Terms</a><a href="/licences">Licences</a><a href="#main">Back to top</a></nav></div></footer>
 </body>
 </html>

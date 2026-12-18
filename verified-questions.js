@@ -1,4 +1,26 @@
 import { reviewedDepthDecember10 } from './verified-depth-2026-12-10.js';
+import { reviewedGeographyDecember14 } from './verified-geography-2026-12-14.js';
+import { reviewedBooksDecember14 } from './verified-books-2026-12-14.js';
+import { reviewedBooksExtraDecember14 } from './verified-books-extra-2026-12-14.js';
+import { reviewedBooksThirdDecember14 } from './verified-books-third-2026-12-14.js';
+import { reviewedBooksFourthDecember14 } from './verified-books-fourth-2026-12-14.js';
+import { reviewedBooksFifthDecember14 } from './verified-books-fifth-2026-12-14.js';
+import { reviewedBooksSixthDecember14 } from './verified-books-sixth-2026-12-14.js';
+import { reviewedBooksSeventhDecember14 } from './verified-books-seventh-2026-12-14.js';
+import { reviewedBooksFinalDecember14 } from './verified-books-final-2026-12-14.js';
+import { reviewedMusicDecember14 } from './verified-music-2026-12-14.js';
+import { reviewedMusicSecondDecember14 } from './verified-music-2-2026-12-14.js';
+import { reviewedMusicThirdDecember14 } from './verified-music-3-2026-12-14.js';
+import { reviewedMusicFourthDecember14 } from './verified-music-4-2026-12-14.js';
+import { reviewedMusicFifthDecember14 } from './verified-music-5-2026-12-14.js';
+import { reviewedMusicSixthDecember14 } from './verified-music-6-2026-12-14.js';
+import { reviewedMusicSeventhDecember14 } from './verified-music-7-2026-12-14.js';
+import { reviewedScienceDecember14 } from './verified-science-2026-12-14.js';
+import { reviewedScienceSecondDecember14 } from './verified-science-2-2026-12-14.js';
+import { reviewedScienceThirdDecember14 } from './verified-science-3-2026-12-14.js';
+import { reviewedScienceFourthDecember14 } from './verified-science-4-2026-12-14.js';
+import { reviewedAnimalsDecember16 } from './verified-animals-2026-12-16.js';
+import { reviewedNbaDecember16 } from './verified-nba-2026-12-16.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
 import { verifiedNovember28 } from './verified-pack-2026-11-28.js';
@@ -265,6 +287,73 @@ for (const [category, entries] of Object.entries(reviewedThinTopicsDecember8B)) 
   (catalogue[category] ??= []).push(...entries);
 }
 for (const [category, entries] of Object.entries(reviewedDepthDecember10)) {
+  (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
+}
+// 14 December 2026: source-checked Geography depth pack, balanced across six levels.
+for (const [category, entries] of Object.entries(reviewedGeographyDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+// 14 December 2026: source-checked Books & Stories depth pack.
+for (const [category, entries] of Object.entries(reviewedBooksDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksExtraDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksThirdDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksFourthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksFifthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksSixthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksSeventhDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedBooksFinalDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicSecondDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicThirdDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicFourthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicFifthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicSixthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedMusicSeventhDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedScienceDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedScienceSecondDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedScienceThirdDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+for (const [category, entries] of Object.entries(reviewedScienceFourthDecember14)) {
+  (catalogue[category] ??= []).push(...entries);
+}
+// 16 December 2026: question bank batch 1 (issue #255), Animals and NBA. Their true/false
+// and estimate rows join the bank through questions.js.
+for (const [category, entries] of [reviewedAnimalsDecember16, reviewedNbaDecember16].flatMap(pack => Object.entries(pack))) {
   (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);

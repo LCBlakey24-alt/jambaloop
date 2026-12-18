@@ -33,23 +33,105 @@
 .shade-scores .player-avatar, .shade-final .player-avatar { width:1.8em; height:1.8em; font-size:.8em; }
 .shade-final { max-width:720px; font-size:1.2em; }
 
-/* Phone: aim on the small board, choose on the magnified patch. */
-.shade-hint { margin:0; color:#cfcfdc; }
-.shade-mini { display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); gap:1px; padding:4px; border-radius:10px; background:#101014; touch-action:manipulation; }
-.shade-mini button { aspect-ratio:1; border:0; padding:0; border-radius:1px; min-height:0; cursor:pointer; }
-.shade-mini button.is-mine { outline:2px solid #fff; z-index:1; }
-.shade-zoom { display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); gap:4px; }
-.shade-zoom button { position:relative; aspect-ratio:1; border:0; padding:0; border-radius:8px; cursor:pointer; min-height:0; }
-.shade-zoom button span { position:absolute; left:3px; bottom:2px; font:800 10px/1 'House Sans',sans-serif; color:#000a; }
-.shade-zoom button.is-picked { outline:4px solid #fff; box-shadow:0 0 0 7px #111; z-index:2; }
-.shade-zoom button.is-mine { opacity:.35; }
-/* 5 December 2026: seven squares across a 320px phone were 33px each. Below 380px the patch is 5x5, so each
-   square is a 44px+ thumb target; the outer squares are one tap on "Whole board" away. */
+/* Phone palette. The spectrum is one continuous jump/drag surface. Only
+   full-size swatches select a guess and only the separate button sends it. */
+.game.player-only .shade-game:has(.shade-picker) {
+  gap:clamp(7px,1.7dvh,14px); padding:clamp(9px,2.6vw,17px); justify-items:center;
+}
+.shade-game:has(.shade-picker) .shade-head { width:100%; max-width:455px; min-width:0; }
+.shade-game:has(.shade-picker) h1 { font-size:clamp(20px,6.8vw,32px); overflow-wrap:anywhere; }
+.shade-game:has(.shade-picker) .shade-head p { font-size:clamp(14px,3.8vw,17px); }
+.game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-kicker { font-size:12px; letter-spacing:.09em; }
+/* A long display name must not displace the last row or the confirm button. */
+@media (max-height:700px) {
+  .shade-game:has(.shade-picker) .shade-head h1 bdi {
+    display:inline-block; max-width:calc(100% - 6em); vertical-align:bottom;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+}
+@media (orientation:portrait) and (max-height:700px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"] > .shade-game:has(.shade-picker) {
+    padding:6px 9px; gap:6px;
+  }
+  html.mobile-deck .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-head h1 {
+    font-size:20px; margin:2px 0;
+  }
+  html.mobile-deck .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) .shade-head p { font-size:14px; }
+  .game.player-only[data-mode="shade"]:has(.shade-picker) > .phase-timer-bar:has(> strong):not(:has(button)) { display:none; }
+}
+.shade-picker {
+  --cell-gap:5px; width:min(100%,420px); display:grid; justify-items:center;
+  gap:clamp(8px,1.7dvh,14px); user-select:none; -webkit-user-select:none;
+}
+.shade-mini, .shade-zoom { touch-action:pinch-zoom; -webkit-tap-highlight-color:transparent; }
+.shade-mini {
+  position:relative; display:grid; width:100%; height:clamp(52px,10dvh,96px); cursor:crosshair;
+  overflow:hidden; border-radius:12px; box-shadow:0 0 0 2px #ffffff36;
+}
+.shade-mini > * { pointer-events:none; }
+.shade-mini b {
+  --size:5; --col:var(--u); --row:var(--v);
+  position:absolute; left:calc(var(--col) * 100% / 30); top:calc(var(--row) * 100% / 16);
+  width:calc(var(--size) * 100% / 30); height:calc(var(--size) * 100% / 16);
+  border:2px solid white; border-radius:5px;
+  box-shadow:0 0 0 2px #12141d, 0 0 0 600px #090d184a, inset 0 0 0 1px #10111b80;
+}
+.shade-zoom {
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--cell-gap);
+  width:min(100%,max(244px,48dvh)); cursor:grab;
+}
+.shade-zoom:active { cursor:grabbing; }
+.shade-zoom button {
+  position:relative; aspect-ratio:1; width:100%; min-width:0; padding:0;
+  min-height:44px; border:0; border-radius:9px; cursor:inherit;
+  box-shadow:inset 0 0 0 1px #ffffff42; color:white;
+}
+.shade-zoom button.is-outer, .shade-actions .shade-size { display:none; }
+.shade-zoom button span {
+  position:absolute; left:4px; bottom:4px; padding:3px 4px; border-radius:5px;
+  font:800 clamp(11px,2.9vw,14px)/1 'House Sans',sans-serif; color:white; background:#10121bd9;
+}
+.shade-zoom button.is-picked { outline:3px solid white; box-shadow:0 0 0 5px #10111b,inset 0 0 0 2px #10111b; z-index:1; }
+.shade-zoom button.is-picked::after { content:'✓'; position:absolute; right:2px; top:1px; color:white;
+  font:900 14px/18px sans-serif; width:18px; border-radius:50%; background:#111624; }
+.shade-zoom button.is-mine { opacity:.45; cursor:not-allowed; }
+.shade-zoom button.is-mine span { text-decoration:line-through; }
+.shade-zoom button:focus-visible { outline:3px dashed white; outline-offset:1px; z-index:2; }
+.shade-actions { display:flex; gap:8px; width:100%; }
+.shade-actions button { min-height:48px; padding:8px 10px; font-size:15px; }
+.shade-actions .primary { flex:1; }
+.shade-actions .primary i { width:23px; height:23px; border-radius:6px; border:2px solid #141624; }
+@media (min-width:380px) and (min-height:700px) {
+  .shade-actions .shade-size { display:inline-flex; }
+  .shade-picker.is-wide .shade-zoom { grid-template-columns:repeat(7,minmax(0,1fr)); width:100%; gap:3px; }
+  .shade-picker.is-wide .shade-zoom button.is-outer { display:block; }
+  .shade-picker.is-wide .shade-mini b { --size:7; --col:var(--x); --row:var(--y); }
+}
 @media (max-width:379px) {
   .shade-zoom { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .shade-zoom button.is-outer { display:none; }
 }
-.shade-actions { display:grid; grid-template-columns:auto 1fr; gap:.5rem; }
+@media (max-height:670px) {
+  .game.player-only .shade-game:has(.shade-picker) { padding:7px 9px; gap:7px; }
+  .shade-picker { gap:7px; --cell-gap:4px; }
+  .shade-zoom { width:min(100%,max(236px,42dvh)); }
+  .shade-mini { height:46px; }
+  .shade-actions button { min-height:44px; }
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:540px) {
+  .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) {
+    grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr auto;
+    padding:5px 9px; gap:6px 14px; align-items:center;
+  }
+  .shade-game:has(.shade-picker) .shade-head { grid-area:1/2; }
+  .shade-game:has(.shade-picker) h1 { font-size:21px; }
+  .shade-game:has(.shade-picker) .shade-head p { font-size:14px; }
+  .shade-picker { display:contents; }
+  .shade-zoom { grid-area:1/1/4/2; grid-template-columns:repeat(5,clamp(44px,11.5dvh,56px)); width:auto; gap:3px; }
+  .shade-zoom button span { font-size:11px; }
+  .shade-mini { grid-area:2/2; height:clamp(46px,17dvh,80px); }
+  .shade-actions { grid-area:3/2; }
+}
 .shade-secret { display:grid; justify-items:center; gap:.5rem; }
 .shade-secret strong { font-size:1.6rem; }
 .shade-context { display:grid; grid-template-columns:repeat(var(--cols),1fr); gap:3px; width:min(60vw,240px); }
@@ -92,53 +174,89 @@
   }
 }
 
-/* Keep the full seven-colour patch at 380px: borrow the missing 14px
-   from the panel's side padding. The smaller 5x5 patch already fits. */
-@media (min-width:380px) and (max-width:400px) {
-  .game.player-only .shade-zoom { margin-inline:-8px; }
-}
-
-/* A sideways phone needs the instructions and commit buttons beside the
-   palette. Use the same centred patch as on narrow phones, including the
-   clamped edges so the tapped colour is always visible. */
-@media (orientation:landscape) and (max-height:500px) and (min-width:540px) {
-  .game.player-only[data-mode="shade"] .shade-game:has(> .shade-zoom) {
-    grid-template-columns:auto minmax(0,1fr);
-    grid-template-rows:auto auto;
-    padding:6px 10px;
-    gap:6px 14px;
-  }
-  .game.player-only .shade-zoom {
-    grid-area:1 / 1 / 3 / 2;
-    grid-template-columns:repeat(5,clamp(44px,11.5dvh,56px));
-    gap:3px;
-    align-self:start;
-  }
-  .game.player-only .shade-zoom .is-outer { display:none; }
-  .game.player-only .shade-zoom + .shade-actions { grid-template-columns:1fr; align-self:start; }
-  .game.player-only .shade-game:has(> .shade-zoom) h1 { font-size:22px; }
-}
-
 /* At 320px high a second toolbar row would put the bottom colours below
    the fold. Keep the clock and the captain's pause next to the title. */
-@media (orientation:landscape) and (max-height:380px) and (min-width:540px) {
-  html.mobile-deck body.playing .game.player-only[data-mode="shade"]:has(.shade-zoom):has(> .phase-timer-bar) {
+@media (orientation:landscape) and (max-height:500px) and (min-width:540px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"]:has(.shade-zoom, .shade-giving):has(> .phase-timer-bar) {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
     align-content:start;
     gap:0 4px;
   }
-  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .game-top { margin-bottom:0; }
-  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .phase-timer-bar {
+  .game.player-only[data-mode="shade"]:has(.shade-zoom, .shade-giving) > .game-top { margin-bottom:0; }
+  .game.player-only[data-mode="shade"]:has(.shade-zoom, .shade-giving) > .phase-timer-bar {
     grid-area:1 / 2;
     align-self:center;
   }
-  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .phase-timer-bar > span:first-child {
+  .game.player-only[data-mode="shade"]:has(.shade-zoom, .shade-giving) > .phase-timer-bar > span:first-child {
     position:absolute;
     clip-path:inset(50%);
     width:1px;
     height:1px;
     overflow:hidden;
   }
-  .game.player-only[data-mode="shade"] > .shade-game:has(.shade-zoom) { grid-column:1 / -1; }
+  .game.player-only[data-mode="shade"] > .shade-game:has(.shade-zoom, .shade-giving) { grid-column:1 / -1; }
+}
+
+/* Clue-giver only. Keep the ink, labels and tiny comparison grid clear of
+   the swatch so neither a dark nor a pale target changes the instructions. */
+.game.player-only[data-mode="shade"] .shade-game:has(> .shade-giving) {
+  gap:8px; align-content:center;
+}
+.shade-game:has(> .shade-giving) .shade-kicker { display:block; font-size:12px; letter-spacing:.08em; }
+.shade-game:has(> .shade-giving) .shade-head strong { color:#ff8fbd; }
+.shade-giving {
+  grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto 1fr 1fr;
+  justify-items:start; gap:0 10px; background:#202022;
+  border:1px solid #777780; border-radius:12px; padding:7px;
+}
+/* Reserve the extra height of the optional Pause button on the captain’s phone. */
+.game.player-only:has(> .phase-timer-bar [data-action="clock"]) .shade-giving { --shade-pause:26px; }
+.shade-giving .shade-swatch.is-big {
+  grid-column:1 / -1; width:100%; height:clamp(112px,calc(72dvh - 269px - var(--shade-pause,0px)),340px);
+  aspect-ratio:auto; border:2px solid #fff; border-radius:6px; box-shadow:none; margin-bottom:8px;
+}
+.shade-giving .shade-context {
+  grid-column:2; grid-row:2 / 4; width:clamp(72px,calc(23dvh - 56px),138px); gap:2px;
+}
+.shade-giving .shade-context i { border-radius:2px; }
+.shade-giving .shade-context .is-target { outline:2px solid white; box-shadow:0 0 0 4px #141415; }
+.shade-secret.shade-giving strong { align-self:end; font-size:clamp(18px,5vw,24px); }
+.game.player-only[data-mode="shade"] .shade-giving .shade-note {
+  align-self:start; padding:2px 0 0; border:none; background:none; font-weight:500; color:#cfcfdc; text-align:left;
+}
+.game.player-only .shade-giving + .actions > .button { width:100%; }
+@media (orientation:landscape) and (max-height:500px) and (min-width:540px) {
+  .game.player-only[data-mode="shade"] .shade-game:has(> .shade-giving) {
+    grid-template-columns:1fr 1fr; grid-template-rows:auto auto; align-items:center; padding:6px 10px;
+  }
+  .shade-giving { grid-column:1; grid-row:1 / 3; }
+  .shade-game:has(> .shade-giving) .shade-head { grid-column:2; }
+  .game.player-only .shade-game:has(> .shade-giving) h1 { font-size:23px; }
+  .shade-giving .shade-swatch.is-big { height:clamp(112px,calc(90dvh - 182px - var(--shade-pause,0px)),228px); }
+}
+@media (orientation:portrait) and (max-height:600px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"]:has(.shade-picker) {
+    row-gap:4px;
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"]:has(.shade-picker) > .phase-timer-bar { padding-block:0; }
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"] > .shade-game:has(.shade-picker) {
+    gap:4px; padding-block:4px;
+  }
+  .game.player-only .shade-picker { gap:5px; --cell-gap:3px; }
+  .game.player-only .shade-mini { height:44px; }
+  .game.player-only .shade-zoom { width:232px; }
+}
+@media (orientation:landscape) and (max-height:340px) and (min-width:540px) {
+  .game.player-only[data-mode="shade"] .shade-game:has(.shade-picker) { padding-block:2px; }
+  .game.player-only[data-mode="shade"] .shade-zoom { gap:2px; }
+}
+
+/* A connected TV owns Next. On the captain phone the reminder spans both
+   columns under the controls instead of wrapping in the tiny clock column. */
+.game.player-only[data-mode="shade"] > .captain-tv-step {
+  grid-column:1 / -1; margin:0; text-align:center; font-size:13px; line-height:1.15;
+}
+@media (orientation:landscape) and (max-height:380px) {
+  .game.player-only[data-mode="shade"] > .captain-tv-step { font-size:12px; }
 }

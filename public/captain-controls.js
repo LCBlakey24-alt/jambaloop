@@ -29,7 +29,7 @@ const tvOnlySteps = Object.freeze({
   sketch: Object.freeze({ phases: Object.freeze(['sketch-draw']), whenTvAway: true,
     note: 'Only the TV host can close the drawing early. It also ends when everyone has guessed or the clock runs out.' }),
   shade: Object.freeze({ phases: Object.freeze(['shade-clue', 'shade-clue2', 'shade-clue3']), whenTvAway: true,
-    note: 'Only the TV host can close a clue early. It moves on by itself once everyone has guessed.' }),
+    note: 'Only the TV host can end a clue early.' }),
 });
 
 /** True when only the TV host may move this step of this game on. */

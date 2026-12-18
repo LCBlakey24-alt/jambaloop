@@ -25,7 +25,10 @@ export function precisionChips() {
   return `<div class="estimate-precision" role="group" aria-label="Step size">${precisionSteps.map(step =>
     `<button type="button" data-precision="${step}" aria-pressed="${step === precision}" aria-label="Steps of ${numbers.format(step)}">${step < 1000 ? step : compact.format(step)}</button>`).join('')}</div>`;
 }
-const estimateFloor = question => Math.min(0, question.min ?? 0);
+// Every custom estimate uses the same signed input range. Even a positive
+// question must not expose the author's bounds or give away the answer's sign.
+export const estimateFloor = question => question.category === 'custom'
+  ? -ESTIMATE_LIMIT : Math.min(0, question.min ?? 0);
 
 // The ruler wheel: one row per step, the current guess in the centre. Extra
 // rows above and below are there to slide into view while a thumb drags.
@@ -91,7 +94,8 @@ export function specialAnswer(question, { draft, selection, revealed, host, disa
     if (!active) return `<div class="special-result"><span>${selection === undefined ? 'Number guessing' : 'Your number'}</span><strong>${formatNumber(value, unit)}</strong></div>`;
     return `<div class="answer-editor" data-editor="estimate">
       <div class="number-editor">
-        <div class="number-field"><label>Your guess${unit && unit !== 'year' ? ' (' + escape(unit) + ')' : ''}<input type="number" inputmode="numeric" min="${estimateFloor(question)}" max="${ESTIMATE_LIMIT}" step="1" data-number value="${value}"></label></div>
+        <div class="number-field"><label>Your guess${unit && unit !== 'year' ? ' (' + escape(unit) + ')' : ''}<input type="number" inputmode="numeric" min="${estimateFloor(question)}" max="${ESTIMATE_LIMIT}" step="1" data-number value="${value}"></label>
+          ${estimateFloor(question) < 0 ? '<button type="button" class="button outline" data-number-sign aria-label="Change the sign of your guess" title="Change between positive and negative">±</button>' : ''}</div>
         ${rulerWheel(question, value)}
         <div class="number-scroller"><button type="button" data-step="-1" aria-label="Decrease guess by one step">−</button>
           ${precisionChips()}

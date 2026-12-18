@@ -69,7 +69,7 @@ export const viewExports = Object.freeze({
   'bloodmoon-view': ['bloodmoonView'],
   'catch-up-view': ['catchUpView'],
   'over-the-edge-view': ['edgeView', 'syncEdgeStage'],
-  'shade-view': ['shadeView', 'shadeLens'],
+  'shade-view': ['shadeView', 'shadeLens', 'bindShade'],
   'dont-look-view': ['dontLookView'],
   'sketch-view': ['sketchView'],
   'rare-find-view': ['rareFindView'],

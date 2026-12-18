@@ -121,6 +121,7 @@ const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
 const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
+const bindShade = viewCall('shade-view', 'bindShade');
 const shadeLens = viewCall('shade-view', 'shadeLens');
 // Round two: So Close and Way Off, Hot Potato, Knockout and the sketch pen.
 const soCloseView = viewCall('so-close-view', 'soCloseView');
@@ -2037,6 +2038,7 @@ function render(s) {
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
+  if (s.mode === 'shade' && !host && app.querySelector('.shade-picker')) bindShade(app, s.party);
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
@@ -3473,12 +3475,18 @@ document.addEventListener('click', async event => {
     return;
   }
   // A Main Event attack also has a data-move. Only quiz editors own reorder and step controls.
-  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move]');
+  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move], [data-editor] [data-number-sign]');
   if (edit) {
     const editor = edit.closest('[data-editor]');
     const context = editorContext(editor);
     if (!context) return;
-    if (edit.hasAttribute('data-step')) {
+    if (edit.hasAttribute('data-number-sign')) {
+      // Some phone number pads have no minus key. Reverse the typed value,
+      // keeping the wheel, draft and TV preview in sync with it.
+      const input = editor.querySelector('[data-number]');
+      if (!input.reportValidity() || !Number.isSafeInteger(input.valueAsNumber)) return input.focus();
+      setEditorNumber(editor, -input.valueAsNumber);
+    } else if (edit.hasAttribute('data-step')) {
       setEditorNumber(editor, closestStep(context.question, context.value, Number(edit.dataset.step)));
     } else {
       const from = Number(edit.dataset.item);
@@ -3759,11 +3767,6 @@ document.addEventListener('click', async event => {
     try { await api('/' + session.code + '/board-power', { game: state.game, power: button.dataset.power, ...(button.dataset.target !== undefined && { target: Number(button.dataset.target) }) }); await refresh(); }
     catch (error) { await refresh(); const note = document.querySelector('#game-error'); if (note) note.textContent = error.message; }
     return;
-  }
-  if (action === 'shade-zoom' || action === 'shade-select' || action === 'shade-back') {
-    const square = [Number(button.dataset.c), Number(button.dataset.r)];
-    shadeLens(state.party?.step, action === 'shade-zoom' ? { centre: square, picked: undefined } : action === 'shade-select' ? { picked: square } : { centre: undefined, picked: undefined });
-    return render(state);
   }
   if (action === 'shade-place') {
     const { picked } = shadeLens(state.party?.step);

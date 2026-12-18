@@ -32,7 +32,7 @@ export function openLibrary(container, escape, onPlay) {
     const input = (key, label, type = 'text', extra = '') => `<label>${label}<input type="${type}" data-field="${key}" value="${escape(question[key] ?? '')}" ${extra}></label>`;
     let detail;
     if (question.type === 'estimate') {
-      detail = `<div class="form-row">${input('correct', 'Correct number', 'number', 'step="1" required')}${input('unit', 'Unit (optional)', 'text', 'maxlength="24"')}${input('min', 'Lowest guess', 'number', 'step="1" required')}${input('max', 'Highest guess', 'number', 'step="1" required')}</div>`;
+      detail = `<div class="form-row">${input('correct', 'Correct number', 'number', 'step="1" required')}${input('unit', 'Unit (optional)', 'text', 'maxlength="24"')}${input('min', 'Answer range minimum', 'number', 'step="1" required')}${input('max', 'Answer range maximum', 'number', 'step="1" required')}</div>`;
     } else if (question.type === 'boolean') {
       detail = `<label>Correct answer<select data-field="correct">${options([[0, 'True'], [1, 'False']], question.correct)}</select></label>`;
     } else {

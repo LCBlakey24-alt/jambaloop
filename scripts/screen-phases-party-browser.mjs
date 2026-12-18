@@ -204,11 +204,11 @@ const games = {
   },
   shade: {
     players: 4, special: p => p.party.giving,
-    // A guesser taps the small board to open the magnifier, where the squares are finger-sized.
+    // The magnifier opens immediately. A local preview does not send a guess.
     async poke(c, phone) {
       if (c.s.phase !== 'shade-clue' || !c.once('magnifier')) return;
       const seat = c.ps[c.iB].party.giving ? 'a' : 'b';
-      await phone.page(seat).locator('[data-action="shade-zoom"]').nth(250).tap();
+      await phone.page(seat).locator('.shade-zoom button:visible').nth(12).tap();
       await phone.shot(seat, 'magnifier');
     },
     async act(c) {
@@ -708,7 +708,7 @@ async function play(name, { motion = false } = {}) {
           }
         }
       }
-      // A screen that only exists after a tap on the phone itself (Shade's magnifier).
+      // A screen that only exists after a tap on the phone itself (Shade's preview).
       await game.poke?.(c, { page: seat => phones.find(phone => phone[0] === seat)[1], shot: (seat, suffix) => shootPhone(phones.find(phone => phone[0] === seat), `${label}-${suffix}`) });
       manifest.push({ game: name, screen: label, phase: s.phase, stage, phoneA: roles[0] || 'ordinary', phoneB: roles[1] || 'ordinary', files: files.sort() });
       log(label, '· A:', roles[0] || '-', '· B:', roles[1] || '-');

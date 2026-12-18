@@ -1,19 +1,17 @@
 // Shade on the TV and on phones. The TV carries the whole colour board with
-// every guess as it lands. A guesser's phone is a magnifier: tap the small
-// board to zoom in, tap a square, place the guess. The clue-giver's phone
-// shows the secret square.
+// every guess as it lands. Guessers explore a magnified patch. Only the
+// clue-giver sees the target before the reveal.
 import { avatarView } from './party-views.js';
 import { replayButtons } from './game-night.js';
 import { SHADE_COLUMNS, SHADE_ROWS, rowLetters, shadeColour, shadeName } from './shade-grid.js';
 
 const range = count => Array.from({ length: count }, (_, n) => n);
 const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
-const ZOOM = 3; // squares either side of the centre in the phone's magnifier
 
 // What this phone is looking at. Kept here so a room update does not lose it.
 const lens = { step: undefined, centre: undefined, picked: undefined };
-export function shadeLens(step, change) {
-  if (lens.step !== step) Object.assign(lens, { step, centre: undefined, picked: undefined });
+export function shadeLens(step, change, game = lens.game) {
+  if (lens.step !== step || lens.game !== game) Object.assign(lens, { game, step, clue: undefined, centre: undefined, picked: undefined });
   if (change) Object.assign(lens, change);
   return lens;
 }
@@ -36,36 +34,137 @@ function board(party, { escape, target, frame, mine = [] }) {
     }).join('')}`).join('')}</div>`;
 }
 
-/** Phone: the small board to aim with, then a magnified patch to choose from. */
-function magnifier(party, { escape }) {
-  const { centre, picked } = shadeLens(party.step);
-  const mine = party.mine ?? [];
-  if (!centre) {
-    return `<p class="shade-hint">Tap the board roughly where you think it is. You can fine-tune next.</p>
-      <div class="shade-mini" style="--cols:${SHADE_COLUMNS}">${range(SHADE_ROWS).map(r => range(SHADE_COLUMNS).map(c =>
-        `<button type="button" data-action="shade-zoom" data-c="${c}" data-r="${r}" aria-label="${shadeName(c, r)}" class="${mine.some(square => same(square, [c, r])) ? 'is-mine' : ''}" style="background:${shadeColour(c, r)}"></button>`).join('')).join('')}</div>`;
-  }
-  const c0 = Math.min(Math.max(centre[0] - ZOOM, 0), SHADE_COLUMNS - (ZOOM * 2 + 1));
-  const r0 = Math.min(Math.max(centre[1] - ZOOM, 0), SHADE_ROWS - (ZOOM * 2 + 1));
-  const size = ZOOM * 2 + 1;
-  // Narrow and sideways phones show five rows and columns. If a player
-  // picked an outer square before rotating, slide the smaller window just
-  // enough to keep it visible without changing the board or their choice.
-  const compactStart = (axis, total) => {
-    const count = size - 2;
-    const start = Math.min(Math.max(centre[axis] - ZOOM + 1, 0), total - count);
-    return picked ? Math.min(picked[axis], Math.max(start, picked[axis] - count + 1)) : start;
+// The overview is a jump surface, never a set of tiny submit targets.
+// Cache the 16 rows once. No room state or target colour is involved.
+let spectrum;
+const clamp = (n, max) => Math.max(0, Math.min(n, max));
+const coord = node => [Number(node.dataset.c), Number(node.dataset.r)];
+function overview() {
+  return spectrum ??= range(SHADE_ROWS).map(r =>
+    `<i style="background:linear-gradient(to right,${range(SHADE_COLUMNS).map(c => shadeColour(c, r)).join(',')})"></i>`).join('');
+}
+
+function magnifier(party, game) {
+  const view = shadeLens(party.step, undefined, game);
+  if (view.clue && view.clue !== party.clue) view.picked = undefined;
+  view.clue = party.clue;
+  view.centre ??= party.mine?.at(-1) ?? [Math.floor(SHADE_COLUMNS / 2), Math.floor(SHADE_ROWS / 2)];
+  const { picked, wide } = view;
+  const { cells, marker } = patch(view, party.mine ?? []);
+  return `<div class="shade-picker${wide ? ' is-wide' : ''}">
+    <div class="shade-mini" aria-hidden="true">${overview()}<b style="${marker}"></b></div>
+    <div class="shade-zoom" role="group" aria-label="Colour squares. Drag to pan or use the arrow keys. Select a square, then confirm.">${cells}</div>
+    <div class="shade-actions">
+      <button type="button" class="button outline shade-size" aria-label="Show seven squares across" aria-pressed="${!!wide}">${wide ? 'Zoom in' : 'Zoom out'}</button>
+      <button type="button" class="button primary" data-action="shade-place" ${picked ? '' : 'disabled'}>${placeLabel(picked)}</button>
+    </div></div>`;
+}
+
+function placeLabel(picked) {
+  return picked ? `<i style="background:${shadeColour(...picked)}"></i>Place guess on ${shadeName(...picked)}` : 'Tap a square';
+}
+
+/** Both the 5×5 and 7×7 windows include the chosen cell, even at the four edges. */
+function patch({centre, picked}, mine) {
+  const start = (axis, total, size) => {
+    const first = clamp(centre[axis] - Math.floor(size / 2), total - size);
+    return picked ? Math.min(picked[axis], Math.max(first, picked[axis] - size + 1)) : first;
   };
-  const c1 = compactStart(0, SHADE_COLUMNS);
-  const r1 = compactStart(1, SHADE_ROWS);
-  const outer = (value, start) => value < start || value > start + size - 3;
-  return `<div class="shade-zoom" style="--cols:${size}">${range(size).map(dr => range(size).map(dc => {
-      const c = c0 + dc; const r = r0 + dr;
-      const taken = mine.some(square => same(square, [c, r]));
-      return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${same(picked, [c, r]) ? 'is-picked' : ''}${taken ? ' is-mine' : ''}${outer(c, c1) || outer(r, r1) ? ' is-outer' : ''}" aria-pressed="${same(picked, [c, r]) ? 'true' : 'false'}" ${taken ? 'disabled' : ''} style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
-    }).join('')).join('')}</div>
-    <div class="shade-actions"><button type="button" class="button outline" data-action="shade-back">‹ Whole board</button>
-      <button type="button" class="button primary" data-action="shade-place" ${picked ? '' : 'disabled'}>${picked ? `Place guess on ${shadeName(...picked)}` : 'Tap a square'}</button></div>`;
+  const x = start(0, SHADE_COLUMNS, 7), y = start(1, SHADE_ROWS, 7);
+  const u = start(0, SHADE_COLUMNS, 5), v = start(1, SHADE_ROWS, 5);
+  const marker = `--x:${x};--y:${y};--u:${u};--v:${v}`;
+  const cursor = picked ?? centre;
+  const cells = range(49).map(i => {
+    const c = x + i % 7, r = y + Math.floor(i / 7);
+    const outer = c < u || c >= u + 5 || r < v || r >= v + 5;
+    const taken = mine.some(square => same(square, [c, r]));
+    const selected = !!same(picked, [c, r]);
+    const cls = [selected && 'is-picked', taken && 'is-mine', outer && 'is-outer'].filter(Boolean).join(' ');
+    return `<button type="button" data-action="shade-select" data-c="${c}" data-r="${r}" class="${cls}" aria-pressed="${selected}"
+      tabindex="${same(cursor, [c,r]) ? 0 : -1}" aria-disabled="${taken}" style="background:${shadeColour(c, r)}"><span>${shadeName(c, r)}</span></button>`;
+  }).join('');
+  return {cells, marker};
+}
+
+// Listeners belong to this instance of the phone view. A room update replaces
+// the nodes but keeps the lens, and moving the lens never sends a guess.
+export function bindShade(root, party) {
+  const picker = root.querySelector('.shade-picker');
+  if (!picker) return;
+  const grid = picker.querySelector('.shade-zoom'), map = picker.querySelector('.shade-mini');
+  const size = picker.querySelector('.shade-size'), place = picker.querySelector('[data-action="shade-place"]');
+  const view = shadeLens(party.step);
+  const refresh = () => {
+    const {cells, marker} = patch(view, party.mine ?? []);
+    grid.innerHTML = cells;
+    map.querySelector('b').style.cssText = marker;
+    place.disabled = !view.picked;
+    place.innerHTML = placeLabel(view.picked);
+  };
+  function move(c, r, focus = false) {
+    const to = [clamp(c, SHADE_COLUMNS - 1), clamp(r, SHADE_ROWS - 1)];
+    if (!same(to, view.centre) || view.picked) {
+      Object.assign(view, { centre: to, picked: undefined });
+      refresh();
+    }
+    if (focus) grid.querySelector('[tabindex="0"]').focus({preventScroll:true});
+  }
+  size.onclick = () => {
+    view.wide = !view.wide;
+    picker.classList.toggle('is-wide', view.wide);
+    size.setAttribute('aria-pressed', String(view.wide));
+    size.textContent = view.wide ? 'Zoom in' : 'Zoom out';
+    if (view.picked) view.centre = view.picked;
+    refresh();
+  };
+  grid.onkeydown = e => {
+    const delta = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowDown:[0,1], ArrowUp:[0,-1]}[e.key];
+    if (!delta || !e.target.matches('button')) return;
+    e.preventDefault();
+    const [c, r] = coord(e.target);
+    move(c + delta[0], r + delta[1], true);
+  };
+  grid.onclick = e => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    e.stopPropagation();
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    view.picked = coord(button);
+    refresh();
+    if (!e.detail) grid.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  };
+  const jump = e => {
+    const box = map.getBoundingClientRect();
+    move(Math.floor((e.clientX - box.left) * SHADE_COLUMNS / box.width),
+      Math.floor((e.clientY - box.top) * SHADE_ROWS / box.height));
+  };
+  map.onpointerdown = e => {
+    if (e.isPrimary && e.button === 0) { map.setPointerCapture(e.pointerId); jump(e); }
+  };
+  map.onpointermove = e => { if (map.hasPointerCapture(e.pointerId)) jump(e); };
+
+  // Capture on the grid only once a tap has become a drag. The resulting
+  // click lands on the grid itself, never the square under the lifted thumb.
+  let drag;
+  grid.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const rect = grid.querySelector('button:not(.is-outer)').getBoundingClientRect();
+    const wide = grid.querySelector('.is-outer').offsetWidth > 0;
+    const middle = [...grid.children].filter(b => b.offsetWidth > 0)[wide ? 24 : 12];
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, start:coord(middle), pitch:rect.width + parseFloat(getComputedStyle(grid).columnGap), wide};
+  };
+  grid.onpointermove = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = drag.x - e.clientX, dy = drag.y - e.clientY;
+    if (!drag.moved && Math.hypot(dx,dy) < 8) return;
+    if (!drag.moved) { grid.setPointerCapture(e.pointerId); drag.moved = true; }
+    const radius = drag.wide ? 3 : 2;
+    const offset = (i, distance, max) => radius + clamp(drag.start[i] - radius + Math.round(distance / drag.pitch), max - 2 * radius - 1);
+    move(offset(0, dx, SHADE_COLUMNS), offset(1, dy, SHADE_ROWS));
+  };
+  grid.onpointercancel = grid.onlostpointercapture = grid.onpointerup = e => {
+    if (drag?.id === e.pointerId && (e.type !== 'lostpointercapture' || e.target === grid)) drag = undefined;
+  };
 }
 
 export function shadeView(state, { host, canControl, escape, icons }) {
@@ -101,16 +200,19 @@ export function shadeView(state, { host, canControl, escape, icons }) {
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span></header>
       <div class="shade-stage">${board(party, { escape, target: party.target, frame: phase === 'shade-reveal' })}${side}</div>`;
   } else if (party.giving && guessing) {
-    body = `<header class="shade-head"><span class="shade-kicker">${kicker} · YOU GIVE THE CLUES</span><h1>${ordinal} word</h1>
-        <p>Say <strong>one word</strong> out loud${party.clue > 1 ? ', a new one' : ''}. Do not point, and do not say the letter or number.</p></header>
-      <div class="shade-secret"><span class="shade-swatch is-big" style="background:${shadeColour(...party.target)}"></span><strong>${shadeName(...party.target)}</strong>
-        <div class="shade-context" style="--cols:5">${range(5).map(dr => range(5).map(dc => { const c = party.target[0] - 2 + dc; const r = party.target[1] - 2 + dr;
-          return `<i class="${dc === 2 && dr === 2 ? 'is-target' : ''}" style="background:${c >= 0 && c < SHADE_COLUMNS && r >= 0 && r < SHADE_ROWS ? shadeColour(c, r) : 'transparent'}"></i>`; }).join('')).join('')}</div></div>
-      <p class="shade-note" role="status">${party.submissions ?? 0} of ${party.responseTarget ?? 0} have guessed.</p>
+    body = `<header class="shade-head"><span class="shade-kicker">${kicker} · ${ordinal} word</span><h1>Your secret colour</h1>
+        <p>Say <strong>one${party.clue > 1 ? ' new' : ''} word</strong> aloud. Don’t point or say the letter or number.</p></header>
+      <div class="shade-secret shade-giving">
+        <span class="shade-swatch is-big" style="background:${shadeColour(...party.target)}"></span>
+        <div class="shade-context" style="--cols:5" aria-hidden="true">${range(5).map(dr => range(5).map(dc => { const c = party.target[0] - 2 + dc; const r = party.target[1] - 2 + dr;
+          return `<i class="${dc === 2 && dr === 2 ? 'is-target' : ''}" style="background:${c >= 0 && c < SHADE_COLUMNS && r >= 0 && r < SHADE_ROWS ? shadeColour(c, r) : 'transparent'}"></i>`; }).join('')).join('')}</div>
+        <strong>Square ${shadeName(...party.target)}</strong>
+        <p class="shade-note" role="status">${party.submissions ?? 0} of ${party.responseTarget ?? 0} guessed</p>
+      </div>
       ${canControl ? `<div class="actions">${next(onward)}</div>` : ''}`;
   } else if (guessing && party.left > 0) {
-    body = `<header class="shade-head"><span class="shade-kicker">${kicker} · ${clueWords}</span><h1>Find ${giver}’s colour</h1>
-        <p>Guess ${party.clue} of 3. One square for this word.</p></header>${magnifier(party, { escape })}`;
+    body = `<header class="shade-head"><span class="shade-kicker">ROUND ${state.index+1}/${state.total} · ${ordinal.toUpperCase()} WORD</span><h1>Find <bdi>${giver}</bdi>’s colour</h1>
+        <p>Drag to explore or tap the strip.</p></header>${magnifier(party, state.game)}`;
   } else if (guessing) {
     body = `<header class="shade-head"><span class="shade-kicker">${kicker}</span><h1>${party.mine ? 'Guess placed' : 'Watch the TV'}</h1>
         <p>${party.mine ? (phase === 'shade-clue3' ? 'All three guesses are in. Watch the TV for the reveal.' : 'Wait for the next word. One more guess after each.') : 'You joined after this game began. You can play the next one.'}</p></header>

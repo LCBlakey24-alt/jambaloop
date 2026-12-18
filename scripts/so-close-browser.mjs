@@ -38,6 +38,16 @@ try{
   assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),'soclose');
   assert.equal(await form.locator('#format-field').isVisible(),false,'Question types are fixed to estimates');
   assert.match(await form.locator('#scoring-note').innerText(),/100 points.*200/);
+  // Moving between a customisable quiz and fixed-rule shows must also change
+  // the disabled state, so hidden scoring choices cannot be submitted.
+  const scoring=form.locator('#quiz-scoring');
+  for(const mode of ['soclose','classic','wayoff']){
+    if(mode!=='soclose')await form.locator('input[name="mode"][value="'+mode+'"] + span').click();
+    assert.equal(await form.locator('input[name="mode"]:checked').inputValue(),mode);
+    assert.equal(await scoring.isVisible(),mode==='classic',mode+' scoring visibility');
+    assert.equal(await scoring.locator('[name="basePoints"]').isEnabled(),mode==='classic',mode+' scoring controls');
+  }
+  assert.match(await form.locator('#scoring-note').innerText(),/furthest guess/i);
   await setupContext.close();
   console.log('PASS: So Close setup from the launcher');
 

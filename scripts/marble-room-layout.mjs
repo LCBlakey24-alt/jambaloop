@@ -15,7 +15,8 @@ const invite=new URL('/marble-preview/room.html?room='+code,site);
 const names=['Christopher Montgomery','Alexandria Greensborough','Elizabeth Wetherington',
   'SophisticatedSnowLeopard','NameWithoutAnySpacesHere','Maximilian Harrington',
   'TheSpeediestMarbleRacer','Vivienne Winterbottom','MarblesMcMarbleface',
-  'Emilia Double-Barrelled','Eleanor Spinmeister','Poppy Starling','Thirteenth observer'];
+  'Emilia Double-Barrelled','Eleanor Spinmeister','Poppy Starling',
+  ...Array.from({length:12},(_,i)=>'Driver '+(i+13)), 'Race observer'];
 function raceRandom() {
   let seed=38;
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -31,10 +32,18 @@ const everyoneHere={get:()=>({destroyed:false,writableEnded:false})};
 const room={code,host:'host',captain:'p0',players:new Map(names.map((name,i)=>['p'+i,{name}])),
   lastSeen:new Map(),liveConnections:everyoneHere,marble:newMarbleRoom()};
 for (const id of ids) assert.equal(marbleAction(room,'p'+id,'pick',{heat:1,id},0),undefined);
-const host='host',captain='p0',driver='p11',spectator='p12';
+const host='host',captain='p0',driver='p23',spectator='p24';
 function snapshot(time) {
   return Object.fromEntries([host,captain,driver,spectator].map(key=>[key,marbleSnapshot(room,key,time)]));
 }
+// An away player owns the last pick. Its release must bring the waiting
+// spectator to that page, without asking them to browse five full ones.
+const awayRoom={...room,marble:structuredClone(room.marble),
+  liveConnections:{get:key=>key===driver?undefined:everyoneHere.get(key)}};
+const awayViews=()=>Object.fromEntries([host,captain,spectator].map(key=>[key,marbleSnapshot(awayRoom,key,0,20000)]));
+const away=awayViews();
+assert.equal(marbleAction(awayRoom,captain,'release',{heat:1,id:ids.at(-1)},0,raceRandom(),20000),undefined);
+const released=awayViews();
 const lobby=snapshot(0);
 lobby.host.joinUrl=invite.href;
 lobby.host.qr=await QRCode.toDataURL(invite.href);
@@ -77,7 +86,7 @@ async function checkFit(page,label) {
 }
 
 async function toPageBoundary(page,button,label) {
-  for (let i=0;i<3 && await button.isEnabled();i++) {
+  for (let i=0;i<ids.length && await button.isEnabled();i++) {
     await button.focus();
     await page.keyboard.press('Enter');
   }
@@ -89,7 +98,7 @@ async function checkPages(page,label,snapshot) {
   const observed=[];
   const next=page.locator('#rank-next'),prev=page.locator('#rank-prev');
   assert.ok(await prev.isDisabled(),label+' begins at the first page');
-  for (let i=0;i<3;i++) {
+  for (let i=0;i<ids.length;i++) {
     const pageRows=await list.evaluateAll(rows=>rows.map(row=>({
       id:Number(row.dataset.marbleId),rank:row.firstElementChild.textContent,owner:row.querySelector('b').textContent,
       result:row.querySelector('small').textContent, winner:row.classList.contains('heat-winner'),
@@ -126,11 +135,6 @@ try {
       await page.goto(invite.href,{waitUntil:'domcontentloaded'});
       for (const [phase,set] of Object.entries(scenes)) {
         const label=width+'×'+height+' '+key+' '+phase;
-        if (phase==='crossing' && key==='p'+winner) {
-          const power=page.locator('#phone-lane button:enabled').first();
-          assert.ok(await power.isVisible(),label+' may use a power before finishing');
-          await power.focus();
-        }
         current=set[key];
         await page.evaluate(()=>window.dispatchEvent(new Event('online')));
         await page.waitForFunction(phase=>document.querySelector('main').dataset.phase===phase,current.phase);
@@ -138,7 +142,6 @@ try {
           const sec=Math.floor(current.elapsed/1000);
           const clock=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
           await page.waitForFunction(clock=>document.querySelector('#clock').textContent===clock,clock);
-          if (key==='p'+winner) assert.equal(await page.evaluate(()=>document.activeElement.id),'phase-heading',label+' retiring controls');
           if (key===spectator) assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-next',label+' spectator focus stays put');
         }
         await page.evaluate(()=>document.fonts.ready);
@@ -194,6 +197,7 @@ try {
           }
         }
         if (phase==='lobby' && key!==host && key!==spectator) {
+          assert.ok(await page.locator('[data-pick][aria-pressed=true]').isVisible(), label+' returning phone opens its own pick');
           const back=page.locator('#previous-picks'),next=page.locator('#next-picks');
           await toPageBoundary(page,back,label);
           await toPageBoundary(page,next,label);
@@ -203,9 +207,42 @@ try {
         }
         if (await table.isVisible()) await checkPages(page,label,current);
         if (output) await page.screenshot({path:join(output,[width,key,phase].join('-')+'.png')});
+        if (phase==='lobby' && [captain,spectator,host].includes(key)) {
+          current=away[key];
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          if (key===spectator) {
+            assert.equal(await page.locator('#manage-away:visible,.free-pick:visible').count(),0,label+' no spectator release controls');
+            current=released[key];
+            await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+            await page.locator('#pick-panel').waitFor();
+            assert.ok(await page.locator('[data-pick="23"]:enabled').isVisible(),label+' spectator sees the freed slot on the last page');
+            await checkFit(page,label+' newly available slot');
+          } else {
+            if (key===captain) {
+              await page.locator('#manage-away').waitFor();
+              await checkFit(page,label+' captain with away player');
+              await page.locator('#manage-away').click();
+            } else {
+              await toPageBoundary(page,page.locator('#rank-next'),label);
+            }
+            const free=page.locator('li[data-marble-id="23"] .free-pick');
+            await free.waitFor();
+            await checkFit(page,label+' away player');
+            if (output) await page.screenshot({path:join(output,[width,key,'away'].join('-')+'.png')});
+            await page.route('**/api/rooms/'+code+'/marble/release',route=>{
+              assert.deepEqual(route.request().postDataJSON(),{heat:1,id:23});
+              current=released[key];
+              return route.fulfill({json:current});
+            });
+            await free.click();
+            await free.waitFor({state:'hidden'});
+            assert.ok(await page.locator('#start').isVisible(),label+' returns to the grid');
+            await checkFit(page,label+' after release');
+          }
+        }
       }
     } finally { await context.close(); }
   }
   assert.deepEqual(errors,[]);
-  console.log('44 reduced-motion room layouts passed with 12 racers, a spectator, maximum-length winner, paged rankings and remote focus.');
+  console.log('44 reduced-motion room layouts passed with 24 racers, a spectator, maximum-length winner, paged rankings and remote focus.');
 } finally {await browser.close();}

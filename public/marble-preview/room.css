@@ -61,7 +61,7 @@ time,#place{font-variant-numeric:tabular-nums}
 /* A marble still rolling at the cut-off: placed by distance, shown as a percentage, not a time. */
 #rankings li.dnf small{font-style:italic;white-space:nowrap}
 #rankings li.dnf b{opacity:.85}
-#rankings .free-pick{min-height:36px;padding:.2em .8em;font-size:.85em}
+#rankings .free-pick{min-width:44px;min-height:44px;padding:.2em .8em;font-size:.85em}
 #rankings li b{font-size:1em;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
 #rankings small,#no-picks{font-size:.85em;color:var(--soft)}
 #rankings .ball{width:1.25em;height:1.25em;font-size:.9em}
@@ -179,6 +179,15 @@ main[data-role=tv][data-phase=lobby] .leaderboard{grid-row:span 2}
   main[data-role=phone][data-phase=lobby][data-course-control=true] .leaderboard{display:none}
 }
 
+/* Captain's away list temporarily uses the space occupied by picks and courses. */
+main[data-manage-away] #table{display:block}
+main[data-manage-away] #pick-panel{display:grid;place-items:center}
+main[data-manage-away] #pick-panel :is(h2,#picks),
+main[data-manage-away] #pick-pages > :not(#manage-away){display:none}
+main[data-manage-away] #pick-pages{margin:0}
+@media(max-height:480px) and (orientation:landscape){
+  main[data-manage-away] .room-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
+}
 /* Quality pass (16 December 2026). The marbles are glass balls with a highlight, as in the race. */
 [data-pick] i,.ball{
   background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.82) 0 9%,rgba(255,255,255,0) 31%),

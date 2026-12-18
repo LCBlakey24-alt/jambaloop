@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinball Plunge | Jambaloop track study</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0a1222;color:#eaf0ff}
+*{box-sizing:border-box}main{max-width:62rem;margin:auto;padding:.75rem 1rem} h1{margin:.1rem 0}p{color:#b7c8e7;margin:.35rem 0 1rem}button,select{padding:.55em .75em;font:inherit;color:#eef4ff;background:#192b45;border:1px solid #6881a5;border-radius:.45rem}#start{background:#93f3ce;color:#0a1222;font-weight:750}#stats{min-height:2em;font-variant-numeric:tabular-nums}.tools{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.65rem 0}canvas{display:block;width:100%;height:clamp(260px,65vh,560px);border:1px solid #587094;border-radius:.6rem}
+</style>
+<main>
+<p>JAMBALOOP · TRACK STUDY</p><h1>Pinball Plunge</h1>
+<p>One level start. A wider shared board. The first bumper row reaches farther up the track in the middle. Marbles can collide as soon as they clear the launch.</p>
+<div class="tools"><label for="count">Racers</label><select id="count"></select><button id="start">Start heat</button><button id="skip" disabled>Show results</button></div>
+<canvas width="920" height="510" aria-label="Marbles travel from the top starting line through a widening board of pegs to the finish below"></canvas>
+<p id="stats" role="status" aria-live="polite"></p>
+</main>
+<script>
+const radius=.17, pitch=.44, finishY=32, dt=.04;
+const defaults={arch:.65,spread:1.0,spacing:.68,sidePitch:1.0,bounce:.70};
+function rng(seed){let a=seed>>>0;return ()=>{a=(a+0x6d2b79f5)>>>0;let v=Math.imul(a^a>>>15,1|a);v^=v+Math.imul(v^v>>>7,61|v);return ((v^v>>>14)>>>0)/4294967296;};}
+function halfWidth(y,count,cfg=defaults){const w=count*pitch/2+.27;return w+cfg.spread*Math.max(0,Math.min(1,(y-4)/6));}
+function layout(count,cfg=defaults){
+ const rows=[];
+ for(let row=0;row<7;row++){const rowY=7.3+row*3,w=halfWidth(rowY,count,cfg),items=[];
+ for(let side of [-1,1])for(let i=0;i<24;i++){
+   let x=side*(i+(row%2?.85:.35))*cfg.spacing;
+   if(Math.abs(x)>w-.27)break;
+   items.push({x,y:rowY+(row===0?cfg.arch*Math.abs(x)/w:0),r:row===0?.19:.105,hot:row===0});
+ } rows.push(items);}
+ return rows;
+}
+function makeRace(count,seed,cfg=defaults){
+ const random=rng(seed);
+ const balls=Array.from({length:count},(_,i)=>({i,x:(i-(count-1)/2)*pitch,y:0,vx:(random()-.5)*.11,vy:2.25+random()*.36,finish:0,bumps:0,pairs:0,stall:0,best:0,turn:random()<.5?-1:1}));
+ const order=balls.map(b=>b.i);
+ for(let j=count-1;j>0;j--){const i=Math.floor(random()*(j+1));[order[j],order[i]]=[order[i],order[j]];}
+ return {count,cfg,rows:layout(count,cfg),balls,order,time:0,contacts:0,done:0,step:0};
+}
+function tick(race){
+ const {balls,count,cfg,rows,order}=race;
+ race.step++;race.time=race.step*dt;
+ for(let k=0;k<count;k++){
+  const b=balls[order[k]];if(b.finish)continue;
+  b.vx*=.992;b.vy+=(.58-.10*b.vy)*dt;
+  const old=b.y;b.lastY=old;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.y>=finishY){b.finish=race.time-dt+(finishY-old)/b.vy;b.y=finishY;race.done++;continue;}
+  const w=halfWidth(b.y,count,cfg)-radius;
+  if(b.x>w){b.x=w;b.vx=-Math.abs(b.vx)*.69;}else if(b.x < -w){b.x=-w;b.vx=Math.abs(b.vx)*.69;}
+  const row=Math.max(0,Math.min(6,Math.round((b.y-7.5)/3)));
+  if(b.y>=6.8&&b.y<=26.05)for(const p of rows[row]){
+   const dx=b.x-p.x,dy=b.y-p.y,rr=radius+p.r,ds=dx*dx+dy*dy;
+   if(ds>0&&ds<rr*rr){const d=Math.sqrt(ds),nx=dx/d,ny=dy/d,overlap=rr-d;
+    b.x+=nx*overlap;b.y+=ny*overlap;
+    const vv=b.vx*nx+b.vy*ny;
+    if(vv<0){b.vx-=(1+cfg.bounce)*vv*nx;b.vy-=(1+cfg.bounce)*vv*ny;
+     if (Math.abs(b.vx)<.72 || p.hot) {
+       const sign=Math.abs(dx)>.025 ? Math.sign(dx) : b.turn;
+       const inward=(Math.abs(b.x)>w-.32&&sign===Math.sign(b.x))?-sign:sign;
+       b.vx=inward*Math.max(Math.abs(b.vx),p.hot?1.15:.85);
+     }
+     b.vy=Math.max(.85,b.vy);b.bumps++;}
+   }
+  }
+ }
+ const shift=race.step%count;
+ for(let k=0;k<count;k++){
+  const a=balls[order[(k+shift)%count]];if(a.finish||a.y<4)continue;
+  for(let j=k+1;j<count;j++){
+   const b=balls[order[(j+shift)%count]];if(b.finish||b.y<4)continue;
+   const dy=b.y-a.y;if(Math.abs(dy)>=2*radius)continue;
+   const dx=b.x-a.x,ds=dx*dx+dy*dy;if(ds<=0||ds>=4*radius*radius)continue;
+   const d=Math.sqrt(ds),nx=dx/d,ny=dy/d,corr=(2*radius-d)*.49;
+   a.x-=nx*corr;b.x+=nx*corr;a.y-=ny*corr;b.y+=ny*corr;
+   const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+   if(v<0){const kick=-.86*v;a.vx-=kick*nx;a.vy-=kick*ny;b.vx+=kick*nx;b.vy+=kick*ny;a.pairs++;b.pairs++;race.contacts++;}
+  }
+ }
+ // Downhill guide: contacts can slow a marble, but never pin it at one peg.
+ for(const b of balls)if(!b.finish){
+  b.y=Math.min(finishY-1e-6,Math.max(b.y,b.lastY+.85*dt));b.vy=Math.max(.85,b.vy);
+ }
+}
+function runRace(count,seed,cfg){const race=makeRace(count,seed,cfg);while(race.done<count&&race.time<50)tick(race);return race;}
+const cfg={...defaults, };
+const countEl=document.querySelector('#count'), stats=document.querySelector('#stats');
+const start=document.querySelector('#start'), skip=document.querySelector('#skip');
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+for(let n=2;n<=24;n++)countEl.add(new Option(n,n)); countEl.value='24';
+let race, playing=false, frame=0;
+function refresh(){cancelAnimationFrame(frame);playing=false;race=makeRace(+countEl.value,3,cfg);stats.textContent=race.count+' marbles ready';paint();}
+function paint(){
+  const w=canvas.clientWidth,h=canvas.clientHeight; if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;const y0=32,sy=(h-58)/finishY;
+  const sx=Math.min((w-64)/(2*halfWidth(finishY,race.count,cfg)),38);
+  const X=x=>w/2+sx*x,Y=y=>y0+sy*y;
+  ctx.fillStyle='#0c162a';ctx.fillRect(0,0,w,h);ctx.beginPath();
+  for(let s of [-1,1]){
+    for(let i=0;i<=64;i++){let y=s<0?i/2:finishY-i/2;let x=X(s*halfWidth(y,race.count,cfg));
+      if(s<0&&i===0)ctx.moveTo(x,Y(y));else ctx.lineTo(x,Y(y));
+    }
+  }
+  ctx.closePath();ctx.fillStyle='#1c3553';ctx.fill();ctx.strokeStyle='#6a90bc';ctx.lineWidth=2;ctx.stroke();
+  for(const [label,y,col] of [['START',0,'#94f4d0'],['FINISH',finishY,'#f9db88']]){
+    let ww=halfWidth(y,race.count,cfg);ctx.strokeStyle=ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(X(-ww),Y(y));ctx.lineTo(X(ww),Y(y));ctx.stroke();ctx.font='bold 16px system-ui';ctx.fillText(label,Math.max(12,X(-ww)),Y(y)-9);
+  }
+  for(const p of race.rows.flat()){
+    ctx.beginPath();ctx.arc(X(p.x),Y(p.y),p.hot?7:4,0,2*Math.PI);ctx.fillStyle=p.hot?'#ff975d':'#90aed5';ctx.fill();
+  }
+  for(const b of race.balls){
+    const rr=Math.max(4,Math.min(11,sx*radius));
+    ctx.beginPath();ctx.arc(X(b.x),Y(b.y),rr,0,2*Math.PI);ctx.fillStyle='hsl('+((b.i*137.5)%360)+' 82% 62%)';ctx.fill();
+    ctx.strokeStyle='#ecf6ff';ctx.lineWidth=1;ctx.stroke();
+  }
+}
+function finish(){
+  cancelAnimationFrame(frame);playing=false;
+  while(race.done<race.count&&race.time<50)tick(race);
+  let placings=race.balls.filter(b=>b.finish).sort((a,b)=>a.finish-b.finish);paint();
+  stats.textContent=placings.length?'Marble '+(placings[0].i+1)+' finishes first · '+placings[0].finish.toFixed(2)+' s · '+race.contacts+' marble collisions':'No finish in this heat';
+  countEl.disabled=false;skip.disabled=true;start.disabled=false;start.textContent='Run another heat';
+}
+start.onclick=()=>{
+ race=makeRace(+countEl.value,crypto.getRandomValues(new Uint32Array(1))[0],cfg);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+ countEl.disabled=true;start.disabled=true;skip.disabled=false;stats.textContent='Race in progress';playing=true;const began=performance.now();
+ function loop(t){if(!playing)return;while(race.time+dt<=(t-began)/1000&&race.done<race.count&&race.time<50)tick(race);
+   paint();if(race.done===race.count||race.time>=50)finish();else frame=requestAnimationFrame(loop);}
+ paint();frame=requestAnimationFrame(loop);
+};
+skip.onclick=finish;countEl.onchange=()=>{start.textContent='Start heat';refresh();};refresh();
+</script></html>

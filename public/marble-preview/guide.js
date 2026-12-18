@@ -1,5 +1,6 @@
 import { openFilmGuide } from '../game-film.js';
 import { outdatedFilms } from '../outdated-recordings.js';
+import { marbleRaceCapacity } from './layout.js';
 
 // Gravity edition (6 December 2026): the recorded film describes boosts and jumps, so it is withdrawn until
 // it is re-recorded and How to play opens the written guide instead.
@@ -42,12 +43,13 @@ function writtenGuide(unavailable = false) {
     <div class="marble-guide-copy" data-marble-text-guide>
       <p>${filmWithdrawn ? 'Pick a marble, then watch gravity do the rest.' : unavailable ? 'The film could not play. You can still use this written guide.' : 'A written guide is available for reduced motion.'}</p>
       <ol>
-        <li><strong>Choose your marble.</strong> Two to twelve people join on their phones and pick an available marble. The host or captain starts. With fewer than four players, house marbles join so six race (the host or captain can switch this off). Solo practice races you against three other marbles.</li>
-        <li><strong>Then watch gravity do the rest.</strong> There are no buttons during the race. Every marble leaves the same start line together.</li>
+        <li><strong>Choose your marble.</strong> 2 to ${marbleRaceCapacity} players pick on their phones. The host or captain starts the race. If the grid is full, watch this heat and pick in the next one.</li>
+        <li><strong>Small group?</strong> With two or three players, house marbles fill the grid to six. The host or captain can turn this off. Solo practice races you against three other marbles.</li>
+        <li><strong>Then watch gravity do the rest.</strong> Starting spots are shuffled. Every marble launches together and there are no buttons to press during the race.</li>
         <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
         <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>
         <li><strong>Nobody is knocked out.</strong> A marble that falls off or gets stuck is put back on the track a little further on.</li>
-        <li><strong>First across the line wins.</strong> Once the winner is in, the race ends 15 seconds later. Marbles still rolling then are placed by how far they got. Then the host or captain can open another race.</li>
+        <li><strong>The best-placed player wins.</strong> House marbles cannot win. The first player across the line starts a 15-second countdown. The race ends sooner if everyone finishes. Marbles still rolling are placed by distance. The host or captain can start another race.</li>
       </ol><div class="marble-guide-actions">${filmWithdrawn ? '' : '<button type="button" data-guide-film>Play film</button>'}<button type="button" data-guide-close>Back to the race</button></div>
     </div>`;
   root.append(dialog);

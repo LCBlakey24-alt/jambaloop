@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level Start | Jambaloop track prototype</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f3f6ff;background:#0d1323;--mint:#95f4d1}
+*{box-sizing:border-box} body{max-width:78rem;margin:auto;padding:clamp(.75rem,2vw,1.5rem)}
+h1{margin:.1rem 0 .4rem} p{margin:.3rem 0 .9rem;color:#b7c5dc} button,select{font:inherit;padding:.6em .8em;border:1px solid #65758d;border-radius:.4rem;background:#19263e} button:not(:disabled){cursor:pointer} #go{color:#132338;background:var(--mint);font-weight:750}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;margin:1rem 0} label{font-weight:650}
+.track{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--lanes),minmax(0,1fr));height:clamp(19rem,54vh,35rem);background:#182a47;border:1px solid #6881a5;border-radius:.5rem;overflow:hidden;--pad:9%}
+.lane{position:relative;border-inline-end:1px solid #6f8eac5e;background:linear-gradient(0deg,#233d5c,#172a45)}.lane:last-child{border:0}
+.flag{pointer-events:none;position:absolute;left:0;right:0;border-top:2px solid;z-index:1}.flag b{display:inline-block;position:absolute;left:.25rem;bottom:.1rem;background:#121b2e;padding:.12rem .3rem;font-size:.7rem;border-radius:.2rem}.start{bottom:var(--pad);color:var(--mint)}.finish{top:var(--pad);color:#fbe089}.gate{border:0;height:0;border-top:1px dashed #9aafd6a0;z-index:0}.ball{position:absolute;bottom:var(--pad);left:50%;translate:-50% 50%;width:min(82%,1.65rem);aspect-ratio:1;background:radial-gradient(circle at 31% 25%,white,var(--hue) 30%,#1a2335 145%);border:1px solid #e9faffaa;border-radius:100%;z-index:2}.ball.winner{outline:2px solid #fff2b7;outline-offset:1px}.lane-num{position:absolute;bottom:.15rem;text-align:center;width:100%;font-size:clamp(.48rem,1.4vw,.8rem);color:#deebff;font-variant-numeric:tabular-nums}
+#status{font-variant-numeric:tabular-nums;min-height:1.5em;margin-top:.8rem}.podium{padding:0;margin:.65rem 0;display:flex;gap:.65rem;flex-wrap:wrap;list-style:none}.podium li{padding:.35rem .55rem;border:1px solid #65758d;border-radius:.4rem}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<main>
+  <p>JAMBALOOP · MARBLE RACE PROTOTYPE</p>
+  <h1>Level Start</h1>
+  <p>Every marble starts level. Identical lanes, three gates and one finish line. Watch the race or skip straight to the results.</p>
+  <div class="bar"><label for="field">Racers</label><select id="field"></select><button id="go">Start heat</button><button id="skip" disabled>Show results</button></div>
+  <div id="track" class="track" aria-label="Track viewed from above; marbles race from bottom to top"></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <ol id="podium" class="podium" aria-label="Top five places"></ol>
+</main>
+<script>
+// Level Start: same launch and geometry in every isolated lane.
+// Prototype only: no Jambaloop room, UI, or server integration.
+const maxLanes = 24;
+const lanePitch = .44;
+const marbleDiameter = .34;
+const checkpoints = Object.freeze([0, 12, 24, 36, 48, 60]);
+const slopes = Object.freeze([.36, .13, .42, .10, .23]);
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ a >>> 15, 1 | a);
+    x ^= x + Math.imul(x ^ x >>> 7, 61 | x);
+    return ((x ^ x >>> 14) >>> 0) / 4294967296;
+  };
+}
+// A seed is drawn per marble. Nothing here can see its lane, colour or rivals.
+function runLane(seed) {
+  const random = seededRandom(seed);
+  let time = 0, speed = 2.15 + .5 * random();
+  const sections = slopes.map((acceleration, i) => {
+    const start = checkpoints[i], length = checkpoints[i+1] - start;
+    if (i === 1 || i === 2 || i === 4) {
+      // Identical rubber gates, with a seeded rebound applied when crossed.
+      speed *= .54 + .38 * random();
+    }
+    const endSpeed = Math.sqrt(speed**2 + 2 * acceleration * length);
+    const duration = 2 * length / (speed + endSpeed);
+    const data = {start, length, begins:time, duration, speed, acceleration};
+    time += duration;
+    speed = endSpeed;
+    return data;
+  });
+  return {sections, finish:time};
+}
+function positionAt(lane, time) {
+  if (time <= 0) return 0;
+  const s = lane.sections.find(section => section.begins+section.duration > time);
+  if (!s) return checkpoints.at(-1);
+  const t = time-s.begins;
+  return s.start + Math.min(s.length,s.speed*t + .5*s.acceleration*t*t);
+}
+function createHeat(fieldSize, nextSeed) {
+  if (!Number.isInteger(fieldSize) || fieldSize < 2 || fieldSize > maxLanes) {
+    throw new RangeError("A heat needs 2–24 racers.");
+  }
+  return Array.from({length:fieldSize}, (_, lane) => ({lane, ...runLane(nextSeed())}));
+}
+function standings(heat) {
+  // Exact ties stay tied; do not use lane number as a tiebreaker.
+  const ordered = [...heat].sort((a,b)=>a.finish-b.finish);
+  return ordered.map((racer,i) => ({
+    ...racer, place: i === 0 || ordered[i-1].finish !== racer.finish
+      ? i+1 : ordered.findIndex(r => r.finish === racer.finish)+1
+  }));
+}
+
+const field=document.querySelector('#field'), track=document.querySelector('#track');
+const go=document.querySelector('#go'), skip=document.querySelector('#skip');
+const status=document.querySelector('#status'), podium=document.querySelector('#podium');
+for(let i=2;i<=maxLanes;i++) field.add(new Option(i,i));
+field.value='24';
+let balls=[], current=null, frame=0;
+const words=(name,cls,text)=>Object.assign(document.createElement(name),{className:cls,textContent:text});
+function grid(){
+  cancelAnimationFrame(frame); current=null; track.replaceChildren(); podium.replaceChildren();
+  track.style.setProperty('--lanes',field.value); balls=[];
+  for(const [cls,label] of [['start','START'],['finish','FINISH']]){
+    const line=words('div','flag '+cls,''); line.append(words('b','',label)); track.append(line);
+  }
+  for(const meters of [12,24,48]){
+    const line=words('div','flag gate',''); line.style.bottom=(9+82*meters/60)+'%'; track.append(line);
+  }
+  for(let i=0;i<Number(field.value);i++){
+    const lane=words('div','lane',''); const ball=words('span','ball','');
+    ball.style.setProperty('--hue','hsl('+((i*137.508)%360)+' 82% 58%)');
+    lane.append(ball,words('span','lane-num',String(i+1))); track.append(lane); balls.push(ball);
+  }
+  go.disabled=false; skip.disabled=true;
+  status.textContent=field.value+' marbles ready · One starting line';
+}
+function paint(time) {
+  for(const racer of current) {
+    balls[racer.lane].style.bottom=(9+82*positionAt(racer,time)/60)+'%';
+  }
+}
+function finish(){
+  if(!current) return;
+  cancelAnimationFrame(frame);
+  paint(Infinity);
+  const best=standings(current), winners=best.filter(r=>r.place===1);
+  for(const racer of winners) balls[racer.lane].classList.add('winner');
+  const labels=winners.map(r=>r.lane+1);
+  status.textContent=(labels.length===1?'Marble '+labels[0]+' wins':'Tied first: '+labels.join(', '))+' · '+best[0].finish.toFixed(2)+' s';
+  podium.replaceChildren(...best.slice(0,5).map(r=>words('li','',r.place+'. Marble '+(r.lane+1)+' · '+r.finish.toFixed(2)+' s')));
+  go.disabled=false; go.textContent='Run another heat'; skip.disabled=true; field.disabled=false;
+}
+go.onclick=()=>{
+  grid();
+  current=createHeat(Number(field.value),()=>crypto.getRandomValues(new Uint32Array(1))[0]);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+  go.disabled=true; skip.disabled=false; field.disabled=true;
+  status.textContent='Race in progress';
+  const began=performance.now(), end=Math.max(...current.map(r=>r.finish));
+  function tick(now){const elapsed=(now-began)/1000;if(elapsed>=end){finish();return;}paint(elapsed);frame=requestAnimationFrame(tick);}
+  frame=requestAnimationFrame(tick);
+};
+skip.onclick=finish;
+field.onchange=()=>{go.textContent='Start heat';grid();};
+grid();
+</script>
+</html>

@@ -93,7 +93,7 @@ test('the audit case: one of two locked racers leaves; after the grace the pick 
   assert.deepEqual(pickIds(tv), [6], 'the departed pick no longer holds the grid');
   const refused = await call('/start', host, { heat: 1 });
   assert.equal(refused.status, 409, 'one racer left cannot start a heat');
-  assert.match(refused.body.error, /Start with 2 to 12 locked marbles\./);
+  assert.equal(refused.body.error, 'Start with 2 to 24 locked marbles.');
   assert.equal((await call('', host)).body.phase, 'lobby');
   // Rowan comes back later: he is a player in the room again and may pick a free marble.
   const back = (await call('', rowan)).body;

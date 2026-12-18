@@ -87,24 +87,31 @@ const track = bermed ? bermTrack : plainTrack;
 
 function makeBody(slot, count, random = Math.random) {
   const available = track(0, 0).width - 2 * radius - .25;
-  // Large grids use staggered rows when needed, with a common
-  // start line and the same launch distribution for every marble design.
-  const columns = Math.min(count, 12);
-  const column = slot % columns, row = Math.floor(slot / columns);
-  const n = Math.min(columns, count - row * columns);
+  // At most twelve spheres fit across this hopper. A second row on the
+  // same floor runs straight into the first and pushes it away. Split a
+  // larger field across two lips instead. The upper exit clears the lower
+  // one in flight, so either row can take the lead before the first turn.
+  const twin = count > 12;
+  const columns = twin ? Math.ceil(count / 2) : count;
+  const upper = slot >= columns;
+  const column = slot % columns;
+  const n = upper ? count - columns : columns;
   const x = (column - (n - 1) / 2) * Math.min(.43, available / Math.max(1, n - 1));
-  // Every marble leaves the hopper at the same mean pace; the small random
-  // spread is drawn for every slot in turn, so no cell is favoured.
-  const vs = 2.2 + .5 * random();
-  const vx = (random() - .5) * .32;
-  // A course may stagger its start line (7 December 2026): the outside cells
-  // stand a little further forward, as on an athletics track, because the
-  // hopper funnels them across the field to reach the racing line.
+  // Two seeded draws per entrant as before. The upper lip is 40 cm back
+  // and throws slightly faster. Both decks have the same launch spread.
+  // From here on the ordinary gravity and contact solver handles every ball.
+  const boost = course.grid?.upperBoostBySize?.[count] ?? .84;
+  const vs = twin ? .95 + 3 * random() + (upper ? boost : 0) : 2.2 + .5 * random();
+  const vx = (random() - .5) * (twin ? .42 : .32);
+  // Outside cells start slightly forward to allow for the funnel. Keep
+  // the course-specific stagger and original launch for 2–12 racers.
   const half = (columns - 1) / 2 * Math.min(.43, available / Math.max(1, columns - 1));
-  const s = -row * .41 + (course.grid?.stagger ?? 0) * (half ? Math.abs(x / half) : 0);
+  const s = twin ? (upper ? 0 : .4) + .1 * Math.abs(x) / (available / 2)
+    : (course.grid?.stagger ?? 0) * (half ? Math.abs(x / half) : 0);
   const surface = track(s, x);
-  return {slot, s, x, y:0, vs, vx, vy:surface.slope * vs + surface.cross * vx,
-    radius, grounded:true, finish:null, lastHazard:null, lastCollision:null, stunUntil:0, nextFeature:0,
+  const vy = surface.slope * vs + surface.cross * vx + (upper ? 1.6 : 0);
+  return {slot, s, x, y:upper ? .8 : 0, vs, vx, vy,
+    radius, grounded:!upper, finish:null, lastHazard:null, lastCollision:null, stunUntil:0, nextFeature:0,
     nextRecoveryAt:null, furthest:s, lastProgressAt:0, recoveries:0, marbleContacts:0, railContacts:0, pegContacts:0, maxContactImpulse:0};
 }
 

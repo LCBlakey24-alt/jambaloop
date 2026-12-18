@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modes } from '../public/game-config.js';
+import { modes, marbleRaceCapacity } from '../public/game-config.js';
+import { marbles } from '../public/marble-preview/layout.js';
 import { identities } from '../public/game-identities.js';
 import { homeLauncherModes, launcherModes, launcherRoute, launcherTile, launcherPreview, launcherSetupArtwork } from '../public/home-launcher.js';
 import { carouselInfo, carouselView, themeHome } from '../public/game-carousel.js';
@@ -43,14 +44,14 @@ test('the shared picker includes Marble and offers its race setup to the captain
   for (const view of [pickerTv, pickerPhone]) {
     const chosen = view(state, {escape:String, canDrive:true});
     assert.match(chosen, /data-mode="marble"[^>]*aria-current="true"/);
-    assert.match(chosen, /2–12 racers · TV \+ phones/);
+    assert.match(chosen, /2–24 racers · TV \+ phones/);
     assert.match(chosen, /data-action="picker-play"/);
     assert.match(chosen, /data-action="picker-settings">Race setup/);
     assert.doesNotMatch(chosen, /playtest|trial|Unavailable in this version/i);
     const watching = view(state, {escape:String, canDrive:false});
     assert.doesNotMatch(watching, /data-action="picker-play"|data-action="picker-settings"/);
-    const full = view({...state, playerCount:13}, {escape:String, canDrive:true});
-    assert.match(full, /12 racing spots · other players watch/);
+    const full = view({...state, playerCount:25}, {escape:String, canDrive:true});
+    assert.match(full, /24 racing spots · other players watch/);
     assert.doesNotMatch(full, /data-action="picker-play" disabled/);
   }
   assert.equal(stepMode('board', 1), 'marble');
@@ -77,4 +78,8 @@ test('the Marble shelf applies its own presentation identity with one current ca
   themeHome(shell, 'cards');
   assert.equal(shell.dataset.carouselScheme, 'dark', 'a paper show no longer switches the home backdrop');
   assert.equal(attributes.style, marbleLook, 'the same home look for every game');
+});
+
+test('the capacity advertised by the launcher has exactly one design per seat', () => {
+  assert.equal(marbleRaceCapacity, marbles.length);
 });

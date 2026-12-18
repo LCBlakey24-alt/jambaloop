@@ -12,7 +12,8 @@ import {
 } from '../public/marble-preview/heat.js';
 import {courseChoices, courses, defaultCourseId} from '../public/marble-preview/courses.js';
 
-const allIds = marbles.map(marble => marble.id);
+// Keep the original twelve-racer seeds and course fingerprints independent of catalogue growth.
+const allIds = marbles.slice(0, 12).map(marble => marble.id);
 // Physics checks run every marble to the line: the heat cut-off (17 December 2026) is tested in marble-heat-finish.test.js.
 const noCutoff = {cutoffAfterMs:null};
 

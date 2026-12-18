@@ -214,9 +214,26 @@ function sample(rows, reset) {
   paint();
 }
 
+const pickPageSize = 4;
+
+// Small phones have room for the picker or the standings, not both. Keep an
+// away pick reachable by the captain without adding controls to ordinary hands.
+const manageAway = document.createElement('button');
+manageAway.type = 'button';
+manageAway.id = 'manage-away';
+manageAway.hidden = true;
+manageAway.setAttribute('aria-controls', 'table');
+$('pick-pages').append(manageAway);
+let showingAway = false;
+manageAway.onclick = () => {
+  showingAway = !showingAway;
+  rankPage = 0;
+  render(current);
+};
+
 function showPicks(state) {
   const owned = new Map(state.picks.map(p => [p.id, p.player]));
-  const pageSize = 4, pages = Math.ceil(marbles.length / pageSize);
+  const pages = Math.ceil(marbles.length / pickPageSize);
   $('pick-pages').hidden = pages <= 1;
   $('previous-picks').disabled = pickPage === 0;
   $('next-picks').disabled = pickPage === pages - 1;
@@ -224,8 +241,8 @@ function showPicks(state) {
   for (const button of $('picks').children) {
     const id = Number(button.dataset.pick);
     const occupant = owned.get(id);
-    button.hidden = Math.floor(marbles.findIndex(m => m.id === id) / pageSize) !== pickPage;
-    button.disabled = (id !== state.own && (occupant !== undefined || state.own !== null || state.picks.length >= marbleRaceCapacity)) || pending.has('pick');
+    button.hidden = Math.floor(marbles.findIndex(m => m.id === id) / pickPageSize) !== pickPage;
+    button.disabled = (id !== state.own && (occupant !== undefined || state.own !== null || state.picks.length >= (state.capacity ?? marbleRaceCapacity))) || pending.has('pick');
     button.setAttribute('aria-pressed', String(state.own === id));
     text(button.querySelector('small'), id === state.own ? 'Yours' : occupant ?? 'Available');
   }
@@ -250,7 +267,7 @@ function freeButton(item) {
 function rankings(rows, owners, phase, away = new Set(), canFree = false) {
   const list = $('rankings');
   const hadFocus = list.contains(document.activeElement) ? document.activeElement : null;
-  const size = session.host ? 6 : 4;
+  const size = session.host ? 6 : showingAway ? 3 : 4;
   const pages = Math.max(1, Math.ceil(rows.length / size));
   rankPage = Math.min(rankPage, pages - 1);
   const offset = rankPage * size;
@@ -298,7 +315,7 @@ function rankings(rows, owners, phase, away = new Set(), canFree = false) {
     }
   });
   if (hadFocus && (!hadFocus.isConnected || hadFocus.hidden)) {
-    const target = !$('start').hidden && !$('start').disabled ? $('start') : $('phase-heading');
+    const target = showingAway ? manageAway : !$('start').hidden && !$('start').disabled ? $('start') : $('phase-heading');
     target.focus({preventScroll:true});
   }
 }
@@ -378,8 +395,13 @@ function render(next) {
   const reset = !current || current.heat !== next.heat || current.phase !== next.phase || current.clockVersion !== next.clockVersion;
   const previousElapsed = current?.elapsed;
   const hadDrivingFocus = $('phone-lane').contains(document.activeElement);
-  if ((!current || current.heat !== next.heat) && next.phase === 'lobby') {
-    pickPage = Math.max(0, Math.floor(marbles.findIndex(m => m.id === next.own) / 4));
+  // A full room hides the picker. When a slot opens, lead a spectator
+  // straight to it, even if the only free marble is on the sixth page.
+  const newlyEligible = next.canPick && !current?.canPick;
+  if ((!current || current.heat !== next.heat || newlyEligible) && next.phase === 'lobby') {
+    const occupied = new Set(next.picks.map(pick => pick.id));
+    const index = marbles.findIndex(marble => next.own == null ? !occupied.has(marble.id) : marble.id === next.own);
+    pickPage = Math.max(0, Math.floor(index / pickPageSize));
   }
   if (reset) rankPage = 0;
   // A refused tap belongs to the screen it happened on: it must not stay over the race or the next grid.
@@ -399,7 +421,13 @@ function render(next) {
   const own = catalog.get(next.own);
   const owns = new Map(next.picks.map(pick => [pick.id, pick.player]));
   const away = lobby ? next.picks.filter(pick => pick.away) : [];
-  const rows = lobby ? next.picks.map(pick => ({id:pick.id})) : next.racers;
+  const canManage = lobby && !host && next.canControl && !next.spectating && away.length > 0;
+  if (showingAway && (!canManage || reset)) { showingAway = false; rankPage = 0; }
+  manageAway.hidden = !canManage;
+  manageAway.setAttribute('aria-expanded', String(showingAway));
+  text(manageAway, showingAway ? 'Back to marbles' : 'Away · ' + away.length);
+  document.querySelector('main').toggleAttribute('data-manage-away', showingAway);
+  const rows = lobby ? (showingAway ? away : next.picks) : next.racers;
   const driver = next.racers.find(row => row.id === next.own);
   const leader = next.racers[0];
   $('entry').hidden = true; $('room').hidden = false; $('practice').hidden = true;
@@ -408,7 +436,7 @@ function render(next) {
   document.querySelector('main').dataset.spectating = String(next.spectating || Boolean(driver?.finished));
   const choice = next.courseChoice ?? 'random', raced = next.course ?? choice;
   text($('phase-label'), lobby ? 'Marble Race · ' + courseShort(choice) : courseShort(raced) + (finished ? ' · Finish' : ' · Live'));
-  $('course-panel').hidden = !lobby || !next.canControl || (!host && next.spectating);
+  $('course-panel').hidden = !lobby || !next.canControl || (!host && next.spectating) || showingAway;
   document.querySelector('main').dataset.courseControl = String(!$('course-panel').hidden);
   if (lobby && next.canControl) coursePicker.set(choice, pending.has('course'));
   const fill = next.fill !== false;
@@ -457,7 +485,7 @@ function render(next) {
     const seconds = Math.floor(next.elapsed / 1000);
     text($('clock'), Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'));
   }
-  text($('rank-heading'), lobby ? 'Marbles on the grid' : finished ? 'Finish order' : 'Race order');
+  text($('rank-heading'), showingAway ? 'Away players' : lobby ? 'Marbles on the grid' : finished ? 'Finish order' : 'Race order');
   rankings(rows, owns, next.phase, new Set(away.map(pick => pick.id)), lobby && next.canControl);
   const watchingWhole = host || !driver || driver.finished;
   text($('race-caption'), watchingWhole ? raceCaption(next, owns) : '');
@@ -478,11 +506,11 @@ function render(next) {
   const awayNote = away.length === 1 ? ' ' + away[0].player + '’s phone is away.' : away.length ? ' ' + away.length + ' phones are away.' : '';
   const houseNote = fill && next.picks.length < 4 ? ' House marbles make it six.' : '';
   const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') + houseNote + awayNote :
-    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= marbleRaceCapacity ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
+    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= (next.capacity ?? marbleRaceCapacity) ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
     finished ? finishStatus : secondsLeft(next) !== null && !(driver?.finished && !host) ? (houseFirst || 'The winner is in. ') + 'Race ends in ' + secondsLeft(next) + '.' : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
-  text($('status'), status);
+  text($('status'), showingAway ? 'Free an away player’s marble so someone else can pick it.' : status);
   $('start').hidden = !next.canControl || !lobby;
   $('start').disabled = next.picks.length < 2 || pending.has('start');
   $('rematch').disabled = pending.has('rematch');

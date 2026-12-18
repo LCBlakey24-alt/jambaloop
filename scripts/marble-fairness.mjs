@@ -29,7 +29,7 @@ const placeCritical = 174.9;
 const critical = 19.68;
 const minimumLeadChanges = 4.5;
 const maximumRecoveries = 2.5;
-const ids = marbles.map(marble => marble.id);
+const ids = marbles.slice(0, 12).map(marble => marble.id);
 let failed = false;
 
 for (const id of chosen.length ? chosen : courseIds) {

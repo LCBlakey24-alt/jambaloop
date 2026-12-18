@@ -12,12 +12,11 @@ This release candidate includes 34 registered games with a big-screen host, phon
 
 **More or Less** quick start and new Game Night entries use **Regular, levels 3–4**. Make an educated guess between two close real-world figures. Regular favours a level 3 opener, alternates with level 4 and rotates topics when unseen questions allow it. Settings also offers **Easy, levels 1–2**, **Medium, levels 3–4** (the full mix including maths and conversions), and **Hard, levels 5–6**. The selected band applies to every comparison in the game, including when older questions need to be reused. Points and elimination, 3/5/7/10-round games and replay settings remain available. This setting is separate from other games' question packs and from Bank's card-only higher/lower predictions.
 
-**Marble Race** has a **Host game** entry on the home shelf and is selectable by the host or captain from the shared party-lobby picker. Players join with the ordinary room code or QR link, choose one of twelve marbles, then watch gravity do the rest: since 6 December 2026 there are no race buttons, and a compact yellow-and-purple course decides the order. Since 7 December 2026 the host or captain chooses Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default) in the Marble lobby, and solo practice has the same choice ([the courses record](docs/MARBLE_RACE_COURSES_2026-12-07.md)). The TV shows the whole course in one view; each phone follows its own marble. [Gravity redesign](docs/MARBLE_RACE_GRAVITY_REDESIGN_2026-12-06.md) Two to twelve people can race, with additional room members watching. Returning to the lobby keeps the same room and phone sessions. **Solo practice** remains a secondary choice at `/marble-preview/`; its grid includes three other marbles. Marble heats have their own results and do not currently award Game Night playlist stars. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
+**Marble Race** has a **Host game** entry on the home shelf and is selectable by the host or captain from the shared party-lobby picker. Players join with the ordinary room code or QR link, choose one of 24 marbles, then watch gravity do the rest: since 6 December 2026 there are no race buttons, and a compact yellow-and-purple course decides the order. Since 7 December 2026 the host or captain chooses Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default) in the Marble lobby, and solo practice has the same choice ([the courses record](docs/MARBLE_RACE_COURSES_2026-12-07.md)). The TV shows the whole course in one view; each phone follows its own marble. [Gravity redesign](docs/MARBLE_RACE_GRAVITY_REDESIGN_2026-12-06.md) Two to 24 people can race in one heat, with starting spots shuffled and two launch levels sharing one track for larger fields. Additional room members can watch. Returning to the lobby keeps the same room and phone sessions. **Solo practice** remains a secondary choice at `/marble-preview/`; its grid includes three other marbles. Marble heats have their own results and do not currently award Game Night playlist stars. [Switchback Circuit rules](docs/GAME_EXPANSION_ROADMAP_2026.md#marble-race--switchback-circuit-playtest)
 
 Marble has its own square illustrated tile in the home shelf/grid, Grandstander
-lettering and teal/cream/mint/orange identity. Its practice and room pages offer
-an on-demand 61-second explanation film with Max/Poppy narration, English
-captions and a written fallback. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
+lettering and teal/cream/mint/orange identity. Practice and rooms use the written gravity-race guide.
+The older film describes boosts and jumps and stays off the player screens. [Artwork and film sources](docs/MARBLE_RACE_ART_AND_FILM.md)
 
 ## Start here for Codex, Claude Code and contributors
 
@@ -25,11 +24,11 @@ Read [the game specification and ordered roadmap](docs/GAME_BUILD_GUIDE.md) for 
 
 ## Current priority: maintenance before new games
 
-- Fix Hot Potato so players already disconnected at match start cannot win or earn Game Night stars.
-- Fix abandoned Marble Race selections before a heat starts. Preserve a player's pick if they reconnect within the grace period, and don't change the entrants after launch.
+- Keep the [Hot Potato eligibility tests](test/potato-eligible-entrants-http.test.js) green when changing reconnects or Game Night scoring.
+- Check that away racers can reclaim a pick during the two-minute grace period and that freeing a pick works on crowded grids. Entrants are locked at launch.
 - Run a real Fire Stick and phone playtest with 4–6 people, including reconnect and rematch. Report the exact build and device; browser emulation is not a substitute. Use [the test-night checklist](docs/TEST_NIGHT_CHECKLIST_2026-12-13.md).
 - Invited testers report problems with **Report a problem** (phone home, How to play, room safety and the Help page). Each report is one scrubbed line in the server log: on Render, Logs → search `[tester-feedback]`, and copy them out after each test night. See [the record](docs/TESTER_FEEDBACK_2026-12-13.md).
-- Park new modes and keep the 24-racer draft unreleased until shared-track starts pass the fairness checks. No dedicated lanes.
+- Keep new modes parked. Recheck [shared-track starts](docs/MARBLE_RACE_24_2026-12-18.md) after any launcher or physics change.
 
 ## Development roadmap and coding handoff
 

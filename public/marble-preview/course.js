@@ -100,7 +100,7 @@ function marbleTexture(racer) {
     ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.lineJoin='round';ctx.beginPath();
     points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
   };
-  const pattern=racer.id%12;
+  const pattern=racer.id;
   if(pattern===0||pattern===4){
     for(let y=12;y<185;y+=45){
       const line=Array.from({length:81},(_,i)=>[i*4, y+(pattern===0?Math.sin(i*Math.PI/12)*8:[-8,3,10,2][Math.floor(i/3)%4])]);
@@ -116,8 +116,8 @@ function marbleTexture(racer) {
     ctx.font='bold 34px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let j=0;j<4;j++)for(let i=-1;i<7;i++){
       const x=i*64+(j%2?32:0),y=j*45+13;
-      ctx.fillStyle=shade;ctx.fillText(glyphs[pattern],x+2,y+2);
-      ctx.fillStyle=shine;ctx.fillText(glyphs[pattern],x,y);
+      ctx.fillStyle=shade;ctx.fillText(racer.mark || glyphs[pattern],x+2,y+2);
+      ctx.fillStyle=shine;ctx.fillText(racer.mark || glyphs[pattern],x,y);
     }
   }
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
@@ -496,9 +496,9 @@ function courseScene(model) {
       const f=frame(p);
       for(const s of [-1,1]){const [x,y,z]=place(f,s*(f.scale*.7+.42),.2);gates.push(transform(x,y,z,Math.atan2(f.dx,f.dz)+Math.PI/2,1.15));}
     }
-    // The start hopper: a giant kit funnel mouth behind the grid.
+    // Leave the flat and raised lips clear of the funnel mouth.
     {
-      const f=frame(-2.6/length),[x,y,z]=place(f,0,.45);
+      const f=frame(-3.35/length),[x,y,z]=place(f,0,.45);
       const hopper=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(-.16,Math.atan2(f.dx,f.dz)+Math.PI/2,0,'YXZ')),new THREE.Vector3(3.2,2.2,2.4));
       instances(scene,kit.funnel,[hopper]);
@@ -790,7 +790,10 @@ export async function mountCourse(element, options={}) {
         fit=followShot(framed,framed.slice(0,2),aspect,previousFit,dt,limits.least,reserve);
       }else fit=wholeCourse();
       if(!fit)return;
-      previousFit=fit;
+      // The empty overview can be tens of metres wider than the race. Cut
+      // straight to the first populated shot so a stationary starting grid
+      // is readable even when no further frame is due. Ease between race shots.
+      previousFit=marbles.length ? fit : null;
       tv.left=fit.x-fit.halfX;tv.right=fit.x+fit.halfX;
       tv.top=fit.y+fit.halfY;tv.bottom=fit.y-fit.halfY;tv.updateProjectionMatrix();
       const pixel=(tv.top-tv.bottom)/height, px=clamp(height*.058,18,46), labelH=px*pixel, placed=[];
@@ -799,6 +802,21 @@ export async function mountCourse(element, options={}) {
       const priority=mineRow?[mineRow,...rows.filter(row=>row!==mineRow)]:rows;
       const leaderId=rows[0]?.id;
       if(crown)crown.visible=false;
+      // A wide TV sees both lips almost edge-on. Fan the names out to
+      // either side for the first metres, leaving the actual pack visible.
+      const grid=new Map();
+      if(marbles.length>12 && aspect>=1.5 && reserve<=.24 && rows[0].stationMeters<2){
+        const byLip=marbles.map((point,i)=>({...point,id:order[i].id,height:order[i].height})).sort((a,b)=>b.height-a.height);
+        const half=Math.floor(byLip.length/2);
+        for(const side of [-1,1]){
+          const edge=side*Math.max(...marbles.map(p=>p.x*side));
+          const column=side<0?byLip.slice(0,half):byLip.slice(half);
+          const middle=tv.top-fit.halfY*(1-reserve);
+          column.sort((a,b)=>b.y-a.y).forEach((p,i)=>grid.set(p.id,{
+            side, edge:edge+side*.7, y:middle+((column.length-1)/2-i)*labelH*1.08,
+          }));
+        }
+      }
       const labels=[];
       for(const row of priority){
         const m=runners.get(row.id);
@@ -809,8 +827,9 @@ export async function mountCourse(element, options={}) {
         const inside=projected.x>tv.left-.1&&projected.x<tv.right+.1&&projected.y>tv.bottom-.1&&projected.y<tv.top+.1;
         if(!inside)continue;
         const label=m.badgeTop,w=labelH*m.widthRatio,key=row===mineRow||row.id===leaderId;
-        const x=clamp(projected.x,tv.left+w*.54,tv.right-w*.54);
-        const y=clamp(projected.y+Math.max(.4,24*pixel),tv.bottom+labelH*.58,tv.top-labelH*.58);
+        const cell=grid.get(row.id);
+        const x=clamp(cell?cell.edge+cell.side*w/2:projected.x,tv.left+w*.54,tv.right-w*.54);
+        const y=cell?.y ?? clamp(projected.y+Math.max(.4,24*pixel),tv.bottom+labelH*.58,tv.top-labelH*.58);
         let position=null;
         for(const offset of [0,1,-1,2,-2,3]){
           const candidate=clamp(y+offset*labelH*1.12,tv.bottom+labelH*.58,tv.top-labelH*.58);
@@ -822,13 +841,15 @@ export async function mountCourse(element, options={}) {
         placed.push({x,y:position,w});
         label.scale.set(w,labelH,1);label.visible=true;
         label.position.set(x,position,projected.z).applyMatrix4(tv.matrixWorld);
-        target.set(x,position+(projected.y<position?-1:1)*labelH*.48,projected.z).applyMatrix4(tv.matrixWorld);
+        if(cell)target.set(x-cell.side*w*.48,position,projected.z);
+        else target.set(x,position+(projected.y<position?-1:1)*labelH*.48,projected.z);
+        target.applyMatrix4(tv.matrixWorld);
         if(m.tether){
           const line=m.tether.geometry.attributes.position;
           line.setXYZ(0,m.position.x,m.position.y,m.position.z);line.setXYZ(1,target.x,target.y,target.z);
           line.needsUpdate=true;m.tether.visible=true;
         }
-        if(crown&&row.id===leaderId){
+        if(crown&&!cell&&row.id===leaderId){
           crown.scale.set(labelH*crown.userData.ratio*.82,labelH*.82,1);crown.visible=true;
           crown.position.set(x-w/2-labelH*crown.userData.ratio*.46,position,projected.z).applyMatrix4(tv.matrixWorld);
         }
@@ -836,7 +857,12 @@ export async function mountCourse(element, options={}) {
       }
       const toScreen=(x,y)=>({x:(x-tv.left)/(tv.right-tv.left)*width,y:(tv.top-y)/(tv.top-tv.bottom)*height});
       shot={view:'tv',width,height,required:order[0]?.id??null,
-        marbles:order.map((row,i)=>({id:row.id,...toScreen(marbles[i].x,marbles[i].y)})),
+        marbles:order.map(row=>{
+          const m=runners.get(row.id);
+          const diameter=2*m.core.geometry.parameters.radius*m.ball.scale.x/pixel;
+          projected.copy(m.position).applyMatrix4(tv.matrixWorldInverse);
+          return {id:row.id,diameter,...toScreen(projected.x,projected.y)};
+        }),
         labels:labels.map(l=>{const c=toScreen(l.x,l.y);return {id:l.id,left:c.x-l.w/pixel/2,right:c.x+l.w/pixel/2,top:c.y-l.h/pixel/2,bottom:c.y+l.h/pixel/2};})};
       const ids=rows.map(r=>r.id).join(',');
       if(canvas.dataset.leaders!==ids)canvas.dataset.leaders=ids;
@@ -870,17 +896,50 @@ export async function mountCourse(element, options={}) {
       if(canvas.dataset.follow!==String(owner.id))canvas.dataset.follow=String(owner.id);
       renderer.render(scene,pov);
     }
+    // Larger fields fire from two levels of the hopper. The upper tray ends
+    // exactly where the airborne marbles leave it. Sample the outer launch
+    // point without drawing from the heat's RNG. One mesh for the whole lip.
+    let upperTray;
+    function makeTray(){
+      const exit=model.dynamics.makeBody(23,24,()=>.5);
+      const tray=meshBuilder(), enamel=new THREE.Color(colors.curb), rim=new THREE.Color(colors.stripe);
+      const bed=new THREE.Color(colors.open), wall=new THREE.Color(colors.wall);
+      const face=(a,b,c,d,color)=>{
+        const i=tray.vertex(a,color);
+        tray.vertex(b,color);tray.vertex(c,color);tray.vertex(d,color);
+        tray.indices.push(i,i+1,i+2,i,i+2,i+3);
+      };
+      let last;
+      for(let i=0;i<=24;i++){
+        const side=(i/12-1)*(exit.x+exit.radius);
+        const p=exit.s*Math.abs(side/exit.x)/length, f=frame(p);
+        const top=floorAt(p,side)+exit.y;
+        const point=(back,down)=>[f.x+f.dz*side-f.dx*back,top-down,f.z-f.dx*side-f.dz*back];
+        const strip={end:point(0,0),mark:point(.29,.035),base:point(.95,.11),bottom:point(0,.12)};
+        if(last){
+          face(last.end,strip.end,strip.mark,last.mark,i%2?enamel:rim);
+          face(last.mark,strip.mark,strip.base,last.base,bed);
+          face(last.bottom,strip.bottom,strip.end,last.end,wall);
+        }
+        last=strip;
+      }
+      const mesh=tray.result(litVertices());
+      scene.add(mesh);
+      return mesh;
+    }
     function paint(force){
       const now=performance.now();
       if(dead||!width||!height||!inView||document.hidden||(!force&&now-lastPaint<(reduced.matches?100:1000/30)))return;
       const dt=Number.isFinite(lastPaint)?Math.min(.7,(now-lastPaint)/1000):1;
       lastPaint=now;
+      if(latest.length>12 && !upperTray)upperTray=makeTray();
+      if(upperTray)upperTray.visible=latest.length>12;
       for(const entry of runners.values()){
         entry.head.visible=false;entry.ring.visible=false;entry.badgeTop.visible=false;
         if(entry.tether)entry.tether.visible=false;
       }
       const owner=latest.find(r=>r.id===follow);
-      for(const racer of latest){
+      for(const [place,racer] of latest.entries()){
         if(!Number.isInteger(racer.id)||!Number.isFinite(racer.progress))continue;
         let entry=runners.get(racer.id);
         const mine=highlight&&racer.id===follow;
@@ -904,7 +963,8 @@ export async function mountCourse(element, options={}) {
         entry.head.visible=cameraView!=='pov'||racer.id!==follow;
         entry.ball.rotation.x=(p*length/r)%(2*Math.PI);
         entry.ball.rotation.z=-side/r;
-        entry.ring.visible=entry.head.visible&&!gapAt(p);
+        // Keep every marble and its nameplate; limit decorative rings on a crowded TV grid.
+        entry.ring.visible=entry.head.visible&&!gapAt(p)&&(cameraView!=='tv'||latest.length<=12||place<6||mine);
         entry.ring.position.set(entry.position.x,surface+.013,entry.position.z);
         entry.ring.material.opacity=clamp(.77-air*.45,.17,.77);
       }

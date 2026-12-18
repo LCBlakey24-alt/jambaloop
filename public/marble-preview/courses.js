@@ -68,8 +68,10 @@ export const switchback = {
   // Ordinary road width, the extra width of the start hopper and how far the
   // berm banks a bend (gain and limit).
   road:{width:2.15, hopper:2.75, bankGain:.55, bankMax:.22},
-  // The outside cells start up to .15 m ahead (8 December 2026), as on the other courses: fair by cell.
-  grid:{stagger:.15},
+  // The ten-wide rows have 9 cm gaps. With the full-grid launch speed,
+  // the upper row won 76 of 120 Switchback heats (seed bank 9347).
+  // Reduce only that lip's extra speed (m/s). The original stagger is for 2–12.
+  grid:{stagger:.15, upperBoostBySize:{20:.70}},
   look:{
     sky:'#7d6cc4', fog:'#b4a2e2', horizon:['#5446a8','#9d86de','#ffd29a','#c9a0c9'], ridges:['#9a83cf','#7a63b1'],
     hemisphere:['#fff0d6','#8a7bc0',1.7], sun:['#ffe2b2',2.15], rim:['#c2b0ff',1.0],

@@ -59,7 +59,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();
@@ -1172,8 +1172,13 @@ app.post('/api/rooms/:code/join', (req, res) => {
   if (adultConfirmationNeeded(res, room, req.body, room.afterDark || room.afterHoursNight, 'player')) return;
   // Joining counts queued players too; Board Race keeps room for a Teams switch. A person always comes before a
   // computer player: in the lobby, the latest bot gives up its seat (it waits on the bench).
-  const roomFull = () => room.players.size + room.waiting.size >= maximumPlayers(room.mode);
-  if (roomFull() && !makeRoomForPerson(room, { full: roomFull })) return res.status(409).json({ error: 'This room is full.' });
+  // Marble keeps the same room when entered from a lower-capacity game. Admit a full grid and a spectator.
+  const joinLimit = room.marble ? Math.max(maximumPlayers(room.mode), marbleRaceCapacity + 1) : maximumPlayers(room.mode);
+  const seats = () => room.players.size + room.waiting.size;
+  // Returning to a smaller game can leave the room over capacity. A failed join cannot displace a bot.
+  if (seats() > joinLimit || (seats() === joinLimit && (room.phase !== 'lobby' || humanCount(room) === room.players.size))) {
+    return res.status(409).json({ error: 'This room is full.' });
+  }
   if ([...room.players.values(), ...room.waiting.values()].some(player => player.name.toLowerCase() === name.toLowerCase())) {
     return res.status(409).json({ error: 'That nickname is taken.' });
   }
@@ -1185,6 +1190,10 @@ app.post('/api/rooms/:code/join', (req, res) => {
   const id = token();
   const seenQuestions = deviceHistory(req.body);
   if (!seenQuestions) return res.status(400).json({error: invalidHistoryMessage});
+  // Only bench the computer after all nickname, avatar and history checks have passed.
+  if (seats() === joinLimit && !makeRoomForPerson(room, { full: () => seats() >= joinLimit })) {
+    return res.status(409).json({ error: 'This room is full.' });
+  }
   const player = { id, name, ready: false, avatar: avatar ? '/api/rooms/' + room.code + '/avatar/' + id : undefined,
     // This phone has already seen the welcome or played before.
     returning: req.body?.returning === true };

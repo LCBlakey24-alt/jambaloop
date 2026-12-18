@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
-import {stormRack} from '../public/strike-modes.js';
+import {aimSpreadFor, stormRack} from '../public/strike-modes.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.STRIKE_SCREENSHOTS || 'browser-screenshots';
@@ -164,7 +164,7 @@ async function playVolleys(game, label, {apiAim = () => ({}), rollNowOn = 0, max
   let rolledNow = false;
   let sitOut = false;
   const shots = new Set();
-  for (let guard = 0; guard < 200 && volleys <= maxVolleys; guard++) {
+  for (let guard = 0; guard < 200; guard++) {
     const state = await game.snapshot();
     if (state.phase === 'finished') break;
     const strike = state.strike;
@@ -181,7 +181,8 @@ async function playVolleys(game, label, {apiAim = () => ({}), rollNowOn = 0, max
       await nextRevision(strike.revision);
       continue;
     }
-    volleys++;
+    // A replay still belongs to the previous volley. Only count new throws.
+    assert.ok(++volleys <= maxVolleys, label + ' exceeded ' + maxVolleys + ' volleys without a result');
     const v = strike.volley;
     assert.ok(v && v.deadline > v.opensAt, 'a lock-in window is open');
     assert.equal(strike.volley.throwId, undefined, 'the TV holds no throw ID');
@@ -235,7 +236,7 @@ async function playVolleys(game, label, {apiAim = () => ({}), rollNowOn = 0, max
       assert.ok(await remotePress('[data-action="strike-rollnow"]'), 'Roll now reached with the D-pad');
       rolledNow = true;
     } else {
-      for (const seat of seats.slice(2)) if (v.bowlers.some(row => row.id === seat.id)) await apiThrow(game, seat, apiAim(seat, volleys));
+      for (const seat of seats.slice(2)) if (v.bowlers.some(row => row.id === seat.id)) await apiThrow(game, seat, apiAim(seat, volleys, strike));
     }
     await tv.waitForFunction(n => document.querySelector('.strike-stage')?.dataset.strikePhase === 'roll' || !document.querySelector('.strike-stage.strike-tv'), v.n, {timeout: 15000});
   }
@@ -335,7 +336,16 @@ try {
     const state = await game.snapshot();
     assert.equal(state.strike.mode, 'lastpin');
     assert.equal(state.strike.volley.pins.length, 1, 'one pin');
-    await playVolleys(game, 'lastpin', {apiAim: () => ({aim: 0, power: 0.75}), maxVolleys: 8});
+    // The third bowler aims at the visible pin. Straight ahead misses from
+    // the outer spots, and both the pin and the bowler move between throws.
+    await playVolleys(game, 'lastpin', {
+      maxVolleys: 8,
+      apiAim(seat, _n, strike) {
+        const {pins, bowlers, zoneCentre} = strike.volley;
+        const {spot} = bowlers.find(row => row.id === seat.id);
+        return {aim: (pins[0].x - spot) / aimSpreadFor(strike.lane), power: zoneCentre};
+      },
+    });
     const final = await finale(game, 'lastpin');
     assert.ok(final.strike.results[0].total >= 1, 'the winner won a round');
   }

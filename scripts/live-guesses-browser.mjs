@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
+import { keepTestSeatsOnline } from './keep-test-seats.mjs';
+import { until } from '../test/fair-absent-helpers.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -12,11 +14,11 @@ try {
   const { code, host } = await (await api.request.post(site + '/api/rooms', { data: { mode: 'soclose', format: 'estimate', category: 'mixed', count: 5, seconds: 0, playStyle: 'individual' } })).json();
   const keys = [];
   for (const name of ['Maya', 'Oliver', 'Priya']) keys.push((await (await api.request.post(`${site}/api/rooms/${code}/join`, { data: { name } })).json()).key);
-  const snap = async key => (await api.request.get(`${site}/api/rooms/${code}`, { headers: { 'x-game-key': key } })).json();
+  const snap = async (key, room = code) => (await api.request.get(`${site}/api/rooms/${room}`, { headers: { 'x-game-key': key } })).json();
   const errors = [];
-  const open = async (key, isHost, options) => {
+  const open = async (key, isHost, options, room = code) => {
     const context = await browser.newContext(options);
-    await context.addInitScript(({ code, key, isHost }) => sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: isHost })), { code, key, isHost });
+    await context.addInitScript(({ code, key, isHost }) => sessionStorage.setItem('quizmas-session', JSON.stringify({ code, key, host: isHost })), { code: room, key, isHost });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site, { waitUntil: 'domcontentloaded' });
@@ -61,4 +63,80 @@ try {
   assert.equal((await snap(host)).liveGuesses.rows.find(row => row.name === 'Maya').value, maya, 'a locked guess cannot be moved');
   assert.deepEqual(errors, []);
   console.log('PASS: wheels turn live on the TV, lock in green, and stay off other phones');
+  await phone.context().close();
+  await tv.context().close();
+
+  // A custom Classic estimate uses a different editor. Exercise an actual
+  // minus-less phone keyboard with a second connected seat to keep play open.
+  const temperature = { type:'estimate', prompt:'What was the temperature at dawn?', unit:'°C', correct:-10, min:-30, max:30 };
+  const made = await api.request.post(site + '/api/rooms', { data: {
+    mode:'classic', format:'choice', category:'mixed', count:5, seconds:0, phoneView:'full', playStyle:'individual',
+    customQuiz:{title:'Weather', questions:[temperature]},
+  } });
+  assert.equal(made.status(), 201);
+  const signed = await made.json();
+  const url = site + '/api/rooms/' + signed.code;
+  const post = async (path, key, data) => {
+    const response = await api.request.post(url + path, { headers:key ? {'x-game-key':key} : {}, data });
+    assert.equal(response.status(), path === '/join' ? 201 : 204, path);
+    if (path === '/join') return (await response.json()).key;
+  };
+  const owner = await post('/join', null, {name:'Ada'});
+  const other = await post('/join', null, {name:'Bo'});
+  const state = key => snap(key, signed.code);
+  const advance = at => post('/advance', signed.host, {game:at.game, phase:at.phase, index:at.index, lobbyVersion:at.lobbyVersion});
+  const stream = new AbortController();
+  try {
+    await keepTestSeatsOnline(site, signed.code, [{key:other}], stream.signal);
+    const small = await open(owner, false, { viewport:{width:320,height:568}, isMobile:true, hasTouch:true, reducedMotion:'reduce' }, signed.code);
+    await small.locator('.game[data-phase="lobby"]').waitFor();
+    await advance(await state(signed.host));
+    const editor = small.locator('[data-editor="estimate"]');
+    await editor.waitFor();
+    const number = editor.locator('[data-number]');
+    assert.equal(await number.inputValue(), '0');
+    // Check actual hit targets before Playwright can scroll them into view.
+    await small.waitForFunction(() => ['[data-number-sign]', '[data-ruler]', '[data-action="submit-special"]'].every(selector => {
+      const el = document.querySelector('[data-editor="estimate"] ' + selector);
+      if (!el) return false;
+      const b = el.getBoundingClientRect();
+      return scrollY === 0 && b.height >= 44 && b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth &&
+        el.contains(document.elementFromPoint(b.left + b.width / 2, b.bottom - 4));
+    }));
+    await editor.locator('[data-step="-1"]').tap();
+    assert.equal(await number.inputValue(), '-1', 'step through zero');
+    await number.fill('10');
+    await editor.locator('[data-number-sign]').tap();
+    assert.equal(await number.inputValue(), '-10');
+    assert.match(await editor.locator('.ruler-number.current').innerText(), /^-10 °C$/);
+    await until(async () => (await state(signed.host)).liveGuesses.rows.some(row => row.value === -10 && !row.locked), 'signed TV draft');
+    await small.screenshot({path:'browser-screenshots/classic-signed-320x568.png'});
+    const checkPrivacy = async () => {
+      for (const key of [signed.host, owner, other]) {
+        const at = await state(key);
+        assert.equal(at.phase, 'question');
+        for (const field of ['min','max','correct']) assert.equal(at.question[field], undefined);
+        if (key !== signed.host) assert.equal(at.liveGuesses, undefined);
+        if (key === other) assert.equal(at.selection, undefined);
+      }
+    };
+    await checkPrivacy();
+    await editor.locator('[data-action="submit-special"]').tap();
+    await until(async () => (await state(owner)).selection === -10, 'signed lock from the phone');
+    await small.reload({waitUntil:'domcontentloaded'});
+    await small.locator('.special-result').filter({hasText:'-10'}).waitFor();
+    assert.equal(await editor.count(), 0);
+    await checkPrivacy();
+    const locked = await state(signed.host);
+    assert.ok(locked.liveGuesses.rows.some(row => row.value === -10 && row.locked));
+    await post('/answer', other, {game:locked.game, index:locked.index, questionVersion:locked.questionVersion, option:5});
+    await advance(locked);
+    const result = await state(owner);
+    assert.equal(result.phase, 'reveal');
+    assert.equal(result.question.correct, -10);
+    assert.equal(result.answerCorrect, true);
+    assert.equal((await state(other)).answerCorrect, false);
+    assert.deepEqual(errors, []);
+    console.log('PASS: signed Classic guess fits 320×568, shares only to the TV, locks, reloads and scores');
+  } finally { stream.abort(); }
 } finally { await browser.close(); }

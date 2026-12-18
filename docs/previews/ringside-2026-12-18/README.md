@@ -16,6 +16,10 @@ The phone examples and sheet use the real components with fixed test data. Run `
 
 ![Phone selection](cards-phone-390.webp) ![Six moves on a small phone](cards-moves-320.webp)
 
+The live two-phone test caught a landscape problem. On a 568 × 320 phone the last defence ended at 487 px before the change and at 216 px afterwards. The live test checks all five choices before any automatic scrolling.
+
+![Defence on a small portrait phone](counter-320.webp) ![Defence on a landscape phone](counter-568.webp)
+
 ## Relic Riot
 
 ![Relic Riot faces](relic-faces.webp)

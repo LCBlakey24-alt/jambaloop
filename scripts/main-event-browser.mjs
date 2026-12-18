@@ -146,6 +146,13 @@ async function tapStep(room, pages) {
     // Wait for this phone to show the step the server is on.
     await page.waitForSelector('[data-action^="me-"]:not([disabled])', {timeout:15000});
     const label = me.canPick ? 'pick' : me.canSpin ? 'spin' : me.canReact ? 'react' : 'attack';
+    if (label === 'react') {
+      const controls = await page.locator('.me-react button').evaluateAll(buttons => buttons.map(button => {
+        const {top,bottom,left,right,height} = button.getBoundingClientRect();
+        return top >= 0 && bottom <= innerHeight && left >= 0 && right <= innerWidth && height >= 44;
+      }));
+      assert.deepEqual(controls, [true,true,true,true,true], 'all timed reactions fit before Playwright can scroll');
+    }
     if (label === 'attack' && !(await page.$('.me-move:not([disabled])'))) {
       await page.click('.me-target:not([disabled])');
       await page.waitForSelector('.me-move:not([disabled])', {timeout:10000});

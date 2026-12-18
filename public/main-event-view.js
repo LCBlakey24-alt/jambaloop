@@ -135,11 +135,12 @@ function actView(view, me, busy) {
 function reactView(view, busy) {
   const attacker = playerOf(view, view.incoming?.attackerId);
   const b = (attrs, label, cls = 'button primary') => `<button class="${cls}" data-action="me-react" ${attrs} ${busy ? 'disabled' : ''}>${label}</button>`;
-  return `<h2>${esc(attacker?.name ?? 'A rival')} is coming for you</h2><p class="me-note">Brace takes a quarter off. Name the right class to reverse it; the wrong one hurts more.</p>
-    <div class="me-react">${b('data-reaction="brace"', 'Brace')}
-    ${b('data-reaction="counter" data-cls="strike"', 'Counter a Strike', 'button outline')}
-    ${b('data-reaction="counter" data-cls="grapple"', 'Counter a Grapple', 'button outline')}
-    ${b('data-reaction="counter" data-cls="aerial"', 'Counter an Aerial', 'button outline')}
+  return `<h2>${esc(attacker?.name ?? 'A rival')} attacks!</h2>
+    <p class="me-note">Guess the move type to reverse it. A miss hurts more. Signatures beat counters. Finishers always land.</p>
+    <div class="me-react">${b('data-reaction="brace"', 'Brace · 25% less damage')}
+    ${b('data-reaction="counter" data-cls="strike"', 'Counter strike', 'button outline')}
+    ${b('data-reaction="counter" data-cls="grapple"', 'Counter grapple', 'button outline')}
+    ${b('data-reaction="counter" data-cls="aerial"', 'Counter aerial', 'button outline')}
     ${b('data-reaction="none"', 'Take it', 'button outline')}</div>`;
 }
 
@@ -186,9 +187,9 @@ function phoneView(s, view, ctx) {
   else if (me?.canReact) body = reactView(view, busy);
   else body = `<p class="me-wait" role="status">${waitLine(view, me)}</p>${ringsideCard(me)}`;
   const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact);
-  return `<section class="game-panel me-phone${me?.canPick ? ' is-picker' : me?.canAct ? ' is-fighter' : ''}${acting ? ' is-acting' : ''}" data-me-phone>
-    <div class="me-phone-top"><span class="eyebrow">MAIN EVENT</span>${acting ? clock(view, ctx.now) : ''}</div>
-    ${ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
+  return `<section class="game-panel me-phone${me?.canPick ? ' is-picker' : me?.canAct ? ' is-fighter' : me?.canReact ? ' is-defending' : ''}${acting ? ' is-acting' : ''}" data-me-phone>
+    <div class="me-phone-top">${me?.canReact ? hpBar(me.hp, me.maxHp) : '<span class="eyebrow">MAIN EVENT</span>'}${acting ? clock(view, ctx.now) : ''}</div>
+    ${me?.canReact ? '' : ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
 }
 
 // ---------- TV ----------

@@ -406,3 +406,23 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
   .me-phone.is-fighter .me-move-meta { font-size:12px; }
   .me-phone.is-fighter .me-move { padding:3px; row-gap:1px; }
 }
+
+/* A defender has only a few seconds. Keep all five choices visible above the fold. */
+.me-phone.is-defending { gap:8px; background:linear-gradient(125deg,#48153a,#221043 65%); }
+.me-phone.is-defending .me-phone-top { flex-wrap:nowrap; }
+.me-phone.is-defending .me-hp { flex:1; }
+.me-phone.is-defending .me-clock { color:#ffe68a; font-size:21px; }
+.me-phone.is-defending h2 { font:400 clamp(20px,5vw,26px)/1.05 'Show Potato',sans-serif; }
+.me-phone.is-defending .me-note { line-height:1.18; }
+.me-phone.is-defending .me-react { gap:6px; }
+.me-phone.is-defending .me-react .button { font-size:clamp(15px,4vw,18px); min-height:52px; padding:5px; white-space:normal; text-wrap:balance; }
+.me-react [data-cls="strike"] { border-color:#ff886d; }
+.me-react [data-cls="grapple"] { border-color:#72d0ff; }
+.me-react [data-cls="aerial"] { border-color:#e3a1ff; }
+@media (orientation:landscape) and (max-height:500px) {
+  .me-phone.is-defending { grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:6px 10px; align-content:start; }
+  .me-phone.is-defending > :not(.me-react) { grid-column:1; }
+  .me-phone.is-defending .me-react { grid-column:2; grid-row:1/5; align-self:start; }
+  .me-phone.is-defending .me-react .button { min-height:54px; font-size:16px; }
+  .me-phone.is-defending h2 { font-size:18px; }
+}

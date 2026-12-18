@@ -34,10 +34,10 @@ try {
     await Promise.all(['Show Potato','Show Wheel','Club Knockout'].map(name => document.fonts.load('400 20px "'+name+'"')));
   });
   const players = ['Alexandria Coast','Bailey Rivers','Charlie Meadows'].map((name,i)=>({name,id:'p'+i}));
-  let game = createGame({players,seed:36409,gameId:'proof',house:{matches:20,unlocked:SHOWSTOPPERS.map(w=>w.id)}});
+  let game = createGame({players,seed:36409,gameId:'proof',reaction:true,house:{matches:20,unlocked:SHOWSTOPPERS.map(w=>w.id)}});
   const pick = publicView(game, game.seatOrder[0]);
   assert.equal(pick.pool.length, SHOWSTOPPERS.length);
-  const show = async (view,host=false) => page.evaluate(({view,host})=>window.show({...view, deadline:18000},host),{view,host});
+  const show = async (view,host=false) => page.evaluate(({view,host})=>window.show({...view, deadline:view.me?.canReact ? 5000 : 18000},host),{view,host});
   const shot = async name=>page.locator('#table').screenshot({path:out+'/cards-'+name+'.png'});
   const issues=[];
   for (const [width,height] of [[1280,720],[1920,1080],[1024,768]]) {
@@ -66,6 +66,13 @@ try {
     return publicView(sample,sample.activeId);
   });
   const watcher=publicView(game,game.players.find(p=>p.id!==game.activeId).id);
+  const targetId=attacker.me.targets[0];
+  const hit=act(game,{role:'player',playerId:game.activeId},{
+    type:'attack',gameId:game.gameId,turnId:game.turnId,actionId:'hit',moveId:'basic-1',targetId
+  });
+  assert.ok(hit.ok);
+  const defender=publicView(hit.state,targetId);
+  assert.ok(defender.me.canReact);
   for(const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
     await page.setViewportSize({width,height});
     await show(pick);
@@ -97,6 +104,13 @@ try {
       return fit && bottom<=innerHeight-80 ? [] : [[innerWidth,view.me.wrestlerId,bottom,fit]];
     }),hands);
     issues.push(...problems);
+    await show(defender);
+    const reactions=await page.locator('.me-react button').evaluateAll(nodes=>nodes.map(node=>{
+      const box=node.getBoundingClientRect();
+      return box.top>=0 && box.bottom<=innerHeight-80 && box.height>=44 && node.scrollWidth<=node.clientWidth+1;
+    }));
+    if (!reactions.every(Boolean) || reactions.length !== 5) issues.push([width,'defence',reactions]);
+    await shot('counter-'+width);
     await show(watcher);
     await shot('watch-'+width);
     assert.equal(await page.locator('.me-keepsake').count(),1);

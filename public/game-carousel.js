@@ -65,7 +65,7 @@ export const shelfSteps = {
   rare: ['Give one correct answer privately.', 'Rarity uses the UK panel or this room.', 'Rarer correct answers score more points.'],
   catchup: ['Two sides, sixty seconds each.', 'One side sets a target of right answers.', 'The other side tries to catch it.'],
   edge: ['Answer right to win counters.', 'Drop them down a chute.', 'Whatever falls off the front is yours.'],
-  shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Guess the square on your phone.'],
+  shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Drag, pick a square and confirm.'],
   dontlook: ['One player turns their back to the TV.', 'Their team describes the word on screen.', 'Tap Correct or Pass on your phones.'],
   sketch: ['The artist draws a secret prompt.', 'Everyone else guesses on their phone.', 'Quick guesses score the most.'],
   debate: ['Two speakers take opposite sides.', 'Each has sixty seconds to argue.', 'Everyone votes for the better case.'],

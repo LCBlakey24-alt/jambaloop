@@ -118,3 +118,21 @@ test('a big room cannot hand the clue-giver more than a perfect guesser\'s round
   assert.equal(room.players.get(others[0]).score, 3 + 2 + 2, 'each guesser scores as before');
   assert.equal(publicShade(room, 'host').result.giverPoints, 9);
 });
+
+test('the phone lens keeps a private preview across updates but never across words or rematches', async () => {
+  const {shadeView, shadeLens} = await import('../public/shade-view.js');
+  const party = {step:1, clue:1, left:1, giver:{name:'Al'}, mine:[]};
+  const render = (game = 1) => shadeView({game, phase:'shade-clue', index:0, total:3, party},
+    {host:false, canControl:false, escape:String});
+  const fresh = render();
+  assert.equal((fresh.match(/data-action="shade-select"/g) ?? []).length, 49);
+  assert.doesNotMatch(fresh, /shade-giving|shade-context|data-action="shade-zoom"/);
+  assert.match(fresh, /data-action="shade-place" disabled/);
+  shadeLens(1, {centre:[29,15], picked:[29,15]});
+  assert.match(render(), /Place guess on P30/);
+  party.clue = 2;
+  assert.match(render(), /data-action="shade-place" disabled/);
+  shadeLens(1, {picked:[28,15]});
+  assert.match(render(), /Place guess on P29/);
+  assert.match(render(2), /data-action="shade-place" disabled/);
+});

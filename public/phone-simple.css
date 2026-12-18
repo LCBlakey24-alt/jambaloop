@@ -486,6 +486,17 @@ html.mobile-deck #app .game.player-only .question-panel:has(.number-editor) > .q
   html.mobile-deck .game.player-only .board-turn .turn-copy h1 { margin:3px 0; font-size:22px; }
   html.mobile-deck .game.player-only .board-turn .turn-copy .handset-roll { margin:5px 0; }
 }
+html.mobile-deck .phone-home .phone-lab-link { display:inline-flex; align-items:center; text-decoration:none; color:#57e7c9; }
+html.mobile-deck .phone-home .phone-home-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; max-width:360px; align-items:stretch; }
+html.mobile-deck .phone-home .phone-home-links > .phone-home-link { justify-content:center; padding-inline:2px; text-align:center; line-height:1.08; }
+@media (max-height:799px) {
+  html.mobile-deck .phone-home:has(.phone-resume-wrap) .phone-home-links { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; }
+  html.mobile-deck .phone-home .phone-home-links > .phone-home-link { font-size:13px; white-space:normal; min-width:0; }
+}
+@media (max-height:480px) {
+  html.mobile-deck .phone-home .phone-home-links { grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; }
+  html.mobile-deck .phone-home-on .phone-home .phone-home-links > .phone-home-link { padding-inline:1px; }
+}
 /* Optional player controls. Keep the ordinary roll on the same row. */
 .player-only .handset-roll {
   display:flex; align-items:stretch; justify-content:center; gap:7px; margin-top:12px;

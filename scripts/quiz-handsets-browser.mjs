@@ -153,9 +153,18 @@ async function check(mode) {
       await page.setViewportSize({width,height});
       await page.waitForFunction(w=>window.innerWidth===w,width);
       if (phase !== 'result' && width<height) {
-        const clock = await page.locator('.phase-timer-bar').boundingBox();
         if (brain) assert.equal(await page.locator('.phase-timer-bar [data-action="clock"]').count(),1);
-        const action = await page.locator('[data-action="advance"]').first().boundingBox();
+        // A resize can complete between two Playwright calls. Measure both visible
+        // controls in the same frame, just like the exhaustive puzzle check below.
+        const {clock,action} = await page.evaluate(() => {
+          function box(selector) {
+            const node = document.querySelector(selector);
+            const rect = node?.getBoundingClientRect();
+            return rect?.height && rect.width && getComputedStyle(node).visibility === 'visible'
+              ? {x:rect.x,y:rect.y,width:rect.width,height:rect.height} : null;
+          }
+          return {clock:box('.phase-timer-bar'),action:box('[data-action="advance"]')};
+        });
         assert.ok(clock && action && clock.y>=action.y+action.height-1 && clock.y+clock.height<=height+1,
           mode+' '+phase+' '+width+'px captain control and timer '+JSON.stringify({clock,action}));
         if (brain && phase==='pick') await checkBrainBank(page);

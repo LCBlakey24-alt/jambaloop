@@ -31,7 +31,7 @@ import { awardView, currentFrame, frameView, revealFrames, showdownFrames, score
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
-import { gameNightRecapView } from './game-night-recap.js';
+import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -668,6 +668,7 @@ async function loadNightRecap() {
     if (!active() || result.game !== game) return;
     const moveFocus = content.contains(document.activeElement);
     content.innerHTML = recapHeading + '<div class="night-recap-grid">' + gameNightRecapView({night:result.night}, {escape}) + '</div>';
+    bindNightPoster(content, result.night);
     if (moveFocus) dialog.querySelector('[data-action="close"]').focus({preventScroll:true});
   } catch (error) {
     if (!active()) return;

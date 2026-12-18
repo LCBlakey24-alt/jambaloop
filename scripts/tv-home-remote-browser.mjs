@@ -77,11 +77,39 @@ try {
   const total = await page.locator('.carousel-count').textContent().then(text => Number(text.match(/(\d+)\s*$/)?.[1])).catch(() => 0);
   const seen = new Set();
   await page.locator('.carousel-card[aria-current="true"]').focus();
+  // Track DOM work in the actual WebView layout. Counts, unlike elapsed
+  // milliseconds, remain comparable on busy CI runners.
+  await page.evaluate(() => {
+    const track = document.querySelector('#game-carousel .carousel-track');
+    const changed = new Set();
+    const observer = new MutationObserver(records => {
+      for (const record of records) if (record.target.matches('.carousel-card')) changed.add(record.target);
+    });
+    observer.observe(track, { attributes:true, subtree:true });
+    window.shelfStep = () => {
+      const current = track.querySelector('[aria-current="true"]');
+      const marked = track.querySelectorAll('[aria-label$=" (selected)"]');
+      const stats = {
+        named: marked.length === 1 && marked[0] === current,
+        focused: document.activeElement === current,
+        rendered: [...track.children].filter(card => card.getClientRects().length).length,
+        changed: changed.size,
+      };
+      changed.clear();
+      return stats;
+    };
+    window.stopWatchingShelf = () => observer.disconnect();
+  });
   for (let i = 0; i < (total || 30); i++) {
     seen.add(await centre());
     assert.deepEqual(await look(), home, (await centre()) + ' keeps the home look');
     await press('ArrowRight');
+    const step = await page.evaluate(() => window.shelfStep());
+    assert.ok(step.named && step.focused, 'only the highlighted game is announced as selected');
+    assert.equal(step.rendered, 9, 'seven visible cards and one transparent arrival slot on each side');
+    assert.ok(step.changed <= 10, 'a single step also parks the outgoing card, leaving distant cards untouched');
   }
+  await page.evaluate(() => window.stopWatchingShelf());
   assert.ok(seen.size >= 20, 'checked every game on the shelf (' + seen.size + ')');
   await page.screenshot({ path: 'browser-screenshots/tv-home-remote.png' });
   // And OK on Host a party opens a party room, as on any other screen.

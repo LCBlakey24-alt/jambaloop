@@ -3473,12 +3473,18 @@ document.addEventListener('click', async event => {
     return;
   }
   // A Main Event attack also has a data-move. Only quiz editors own reorder and step controls.
-  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move]');
+  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move], [data-editor] [data-number-sign]');
   if (edit) {
     const editor = edit.closest('[data-editor]');
     const context = editorContext(editor);
     if (!context) return;
-    if (edit.hasAttribute('data-step')) {
+    if (edit.hasAttribute('data-number-sign')) {
+      // Some phone number pads have no minus key. Reverse the typed value,
+      // keeping the wheel, draft and TV preview in sync with it.
+      const input = editor.querySelector('[data-number]');
+      if (!input.reportValidity() || !Number.isSafeInteger(input.valueAsNumber)) return input.focus();
+      setEditorNumber(editor, -input.valueAsNumber);
+    } else if (edit.hasAttribute('data-step')) {
       setEditorNumber(editor, closestStep(context.question, context.value, Number(edit.dataset.step)));
     } else {
       const from = Number(edit.dataset.item);

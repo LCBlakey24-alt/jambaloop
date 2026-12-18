@@ -1,4 +1,4 @@
-import { partyModes } from './game-config.js';
+import { isEstimateShow, partyModes } from './game-config.js';
 
 export const pointValues = [50, 100, 250, 500, 1000, 2000];
 export const boardSpeedValues = [0, 25, 50, 100];
@@ -9,7 +9,7 @@ export const doubleSchedules = [
   ['third', 'Every third question'],
 ];
 
-export const canSetScore = mode => mode !== 'board' && mode !== 'quizrace' && mode !== 'soclose' && !partyModes.includes(mode);
+export const canSetScore = mode => mode !== 'board' && mode !== 'quizrace' && !isEstimateShow(mode) && !partyModes.includes(mode);
 export const defaultScoring = seconds => ({ base: seconds ? 500 : 1000, bonus: seconds ? 500 : 0, doubles: 'off' });
 
 export function roundMultiplier(scoring, index, count) {

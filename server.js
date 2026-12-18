@@ -8,7 +8,7 @@ import { caughtLast, finishRanks as orderedFinishRanks, placementRanks, survival
 import { potatoCaughtId, potatoContenders, potatoOrder, potatoPlacings } from './potato-results.js';
 import { estimateRevealVersion } from './public/so-close-reveal.js';
 import { estimateStage, clearEstimateTimers, scheduleEstimateStages } from './estimate-reveal.js';
-import { ESTIMATE_LIMIT } from './public/answer-controls.js';
+import { estimateFloor, ESTIMATE_LIMIT } from './public/answer-controls.js';
 import { deskAwards } from './awards.js';
 import { twistModes, usesTwists, rideStake, classicStake, drawWheelTwist, canPass, diceChoices as diceChoiceIds } from './public/quiz-twists.js';
 import { answerStake, publicTwist, rideResult, scoreDanger, scoreSteal } from './quiz-twists-room.js';
@@ -1941,7 +1941,10 @@ function rollTurn(room, key, body) {
       room.questions.push(usable.find(question => !recent.has(question.prompt)) ?? usable[0]);
       // The same spin lands on this question's twist.
       if (usesTwists(room.mode, room.classicRules)) room.motion.twist = testTwist(room.index)
-        ?? drawWheelTwist(room.twistBag ??= [], { index: room.index, questionType: room.questions.at(-1)?.type, pick: randomInt });
+        ?? drawWheelTwist(room.twistBag ??= [], {
+          index: room.index, questionType: room.questions.at(-1)?.type,
+          estimateOnly: types.length === 1 && types[0] === 'estimate', pick: randomInt,
+        });
     }
   }
   room.phase = 'rolling';
@@ -2165,7 +2168,7 @@ app.post('/api/rooms/:code/draft', (req, res) => {
   const question = room.questions[index];
   const open = room.phase === 'question' && game === room.game && index === room.index && questionVersion === room.questionVersion && !clockExpired(room) && !room.pausedAt;
   if (!open || room.privateQuestions || question?.type !== 'estimate' || player.lives === 0 || room.answers.has(key)
-    || !Number.isSafeInteger(value) || value < Math.min(0, question.min) || value > ESTIMATE_LIMIT) return res.sendStatus(204);
+    || !Number.isSafeInteger(value) || value < estimateFloor(question) || value > ESTIMATE_LIMIT) return res.sendStatus(204);
   room.drafts ??= new Map();
   const now = Date.now();
   // A phone may share at most a few positions a second.
@@ -2198,7 +2201,7 @@ function submitAnswer(room, key, body) {
   if (room.pausedAt) return [409, 'The timer is paused. Try again when it resumes.'];
   const question = room.privateRound?.get(key) ?? room.questions[index];
   // Estimates show no range while guessing, so any whole number is a fair guess.
-  const valid = question.type === 'estimate' ? Number.isSafeInteger(option) && option >= Math.min(0, question.min) && option <= ESTIMATE_LIMIT
+  const valid = question.type === 'estimate' ? Number.isSafeInteger(option) && option >= estimateFloor(question) && option <= ESTIMATE_LIMIT
     : question.type === 'order' ? Array.isArray(option) && option.length === question.options.length
       && new Set(option).size === option.length && option.every(item => Number.isInteger(item) && item >= 0 && item < question.options.length)
     : Number.isInteger(option) && option >= 0 && option < question.options.length;

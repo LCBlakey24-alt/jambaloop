@@ -20,12 +20,16 @@ export const wheelTwists = Object.freeze([
 export const wheelTwist = id => wheelTwists.find(twist => twist.id === id);
 
 /**
- * The twist for this spin. Twists come from a bag holding one of each, so every four spins see each once.
+ * Draw each eligible twist once per bag. Mixed games can save Danger for
+ * a later question, but estimate-only games cycle through three twists.
  * Nobody has points on the first question, so it is never Steal or Danger; a closest-number question has no
  * wrong answers, so it is never Danger. `pick(n)` returns a whole number below n.
  */
-export function drawWheelTwist(bag, { index, questionType, pick }) {
-  if (!bag.length) bag.push(...wheelTwists.map(twist => twist.id));
+export function drawWheelTwist(bag, { index, questionType, estimateOnly = false, pick }) {
+  if (estimateOnly && bag.includes('danger')) bag.splice(bag.indexOf('danger'), 1); // restored game
+  if (!bag.length) {
+    for (const { id } of wheelTwists) if (!estimateOnly || id !== 'danger') bag.push(id);
+  }
   const fits = id => !(index === 0 && ['steal', 'danger'].includes(id)) && !(questionType === 'estimate' && id === 'danger');
   const options = bag.filter(fits);
   if (!options.length) return 'straight';

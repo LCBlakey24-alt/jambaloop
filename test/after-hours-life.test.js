@@ -10,6 +10,7 @@ import {bluffHint} from '../bluff-hints.js';
 import {startParty, publicParty} from '../party-games.js';
 import {familyReplyCards} from '../social-games.js';
 import {startForkRound, advanceFork, publicFork} from '../fork-game.js';
+import {forkSentenceDecks, forkSentenceStages} from '../fork-sentence-cards.js';
 import {drawDebateScenario} from '../debate.js';
 import {debateScenarios} from '../debate-scenarios.js';
 
@@ -133,40 +134,32 @@ test('real round draws reach every new prompt, exclude them from Family, and kee
   }
 });
 
-test('each new Fork phrase can be dealt at its actual stage and only to its team in After Hours', t => {
+test('Fork deals all three sentence stages from the selected edition and keeps hands private', t => {
   seeded(t);
   for (const afterDark of [false, true]) {
-    for (let start = 0; start < 30; start += 6) {
-      const good = forkPack.adultLifeForkGood.slice(start, start + 6);
-      const bad = forkPack.adultLifeForkBad.slice(start, start + 6);
-      const room = roomFor('tracks', afterDark);
-      room.forkUsed = {
-        good: new Set(forkAdult.afterDarkGood.filter(card => !good.includes(card))),
-        bad: new Set(forkAdult.afterDarkBad.filter(card => !bad.includes(card))),
-      };
-      try {
-        startForkRound(room, () => {});
-        for (const [step, wanted, bank] of [[0, good, forkAdult.afterDarkGood], [1, bad, forkAdult.afterDarkBad]]) {
-          assert.equal(room.party.step, step);
-          assert.equal(room.phase, 'party-build');
-          const dealt = room.party.hands.flat();
-          assert.equal(new Set(dealt).size, 6);
-          for (const card of dealt) assert.equal(bank.includes(card), afterDark, card);
-          if (afterDark) assert.deepEqual(new Set(dealt), new Set(wanted));
-          assert.equal(publicFork(room, room.host).hand, undefined);
-          assert.equal(publicFork(room, room.party.driverKey).hand, undefined);
-          for (const key of keys.filter(key => key !== room.party.driverKey)) {
-            assert.deepEqual(publicFork(room, key).hand, room.party.hands[room.players.get(key).team]);
-          }
-          if (step === 0) {
-            advanceFork(room, () => {});
-            assert.equal(room.phase, 'party-placed');
-            assert.equal(publicFork(room, room.host).hand, undefined);
-            advanceFork(room, () => {});
-          }
+    const room = roomFor('tracks', afterDark);
+    const own = forkSentenceDecks[afterDark ? 'afterDark' : 'family'];
+    const other = forkSentenceDecks[afterDark ? 'family' : 'afterDark'];
+    try {
+      startForkRound(room, () => {});
+      for (let step = 0; step < forkSentenceStages.length; step++) {
+        assert.equal(room.party.step, step);
+        assert.equal(room.party.stage, undefined);
+        const kind = forkSentenceStages[step].kind;
+        const dealt = room.party.hands.flat();
+        assert.equal(new Set(dealt).size, 6);
+        for (const card of dealt) {
+          assert.ok(own[kind].includes(card), 'card comes from the selected edition and stage');
+          assert.ok(!Object.values(other).some(bank => bank.includes(card)), 'edition content never crosses');
         }
-      } finally { clearTimeout(room.forkTimer); }
-    }
+        assert.equal(publicFork(room, room.host).hand, undefined);
+        assert.equal(publicFork(room, room.party.driverKey).hand, undefined);
+        for (const key of keys.filter(key => key !== room.party.driverKey)) {
+          assert.deepEqual(publicFork(room, key).hand, room.party.hands[room.players.get(key).team]);
+        }
+        if (step < 2) { advanceFork(room, () => {}); advanceFork(room, () => {}); }
+      }
+    } finally { clearTimeout(room.forkTimer); }
   }
 });
 

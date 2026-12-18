@@ -1,212 +1,161 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as depth from '../fork-depth-2026-11-30.js';
-import {familyForkGoodCards, familyForkBadCards, startForkRound, advanceFork, submitFork, publicFork} from '../fork-game.js';
-import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
-import {forkSentence} from '../public/fork-cards.js';
+import {startForkRound, advanceFork, submitFork, publicFork, familyForkGoodCards, familyForkBadCards} from '../fork-game.js';
+import {forkSentenceDecks, forkSentenceStages, forkSentence, validateForkSentenceDecks} from '../fork-sentence-cards.js';
 import {textSafetyIssue} from '../content-safety.js';
 
-// Fork in the Tracks depth pack (30 November 2026). A game has one round per
-// player; each round deals two good hands (6 cards each) and one bad hand.
 const PLAYERS = 12;
-const GOOD_PER_ROUND = 12;
-const BAD_PER_ROUND = 6;
-
+const STAGES = ['opening','continuation','twist'];
 const editions = [
-  {name:'Family', afterDark:false, good:familyForkGoodCards, bad:familyForkBadCards,
-    packGood:depth.forkDepthFamilyGood, packBad:depth.forkDepthFamilyBad,
-    entries:[depth.forkDepthFamilyGoodEntries, depth.forkDepthFamilyBadEntries]},
-  {name:'After Hours', afterDark:true, good:afterDarkGood, bad:afterDarkBad,
-    packGood:depth.forkDepthAfterHoursGood, packBad:depth.forkDepthAfterHoursBad,
-    entries:[depth.forkDepthAfterHoursGoodEntries, depth.forkDepthAfterHoursBadEntries]},
+  {name:'Family', afterDark:false, key:'family'},
+  {name:'After Hours', afterDark:true, key:'afterDark'},
 ];
-
-const normal = text => text.normalize('NFKC').toLocaleLowerCase('en-GB').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const stop = new Set(('a an the of to in on for with and or at by from your you is it its that who which every all one only his her ' +
-  'their them this into up out be has have are was just very what as than when after before about no not ever over').split(' '));
-const stem = word => word.replace(/ies$/, 'y').replace(/(?:es|s)$/, '').replace(/(?:ing|ed)$/, '');
-const words = text => new Set(normal(text).split(' ').filter(word => word && !stop.has(word)).map(stem));
-const overlap = (x, y) => { let shared = 0; for (const word of x) if (y.has(word)) shared++; return shared / ((x.size + y.size - shared) || 1); };
-
-function roomFor(afterDark, size = PLAYERS) {
-  const keys = Array.from({length:size}, (_, i) => `key-${i}`);
-  return {
-    mode:'tracks', afterDark, game:1, index:0, count:size, host:'tv', phase:'lobby',
-    players:new Map(keys.map((key, i) => [key, {id:`p${i}`, name:`Player ${i}`, score:0, wins:0}])),
-    lastSeen:new Map(keys.map(key => [key, Date.now()])), liveConnections:new Map(),
-    teams:[{id:0, name:'One'}, {id:1, name:'Two'}],
-  };
+function roomFor(afterDark, size=PLAYERS) {
+  const keys=Array.from({length:size},(_,i)=>'key-'+i);
+  return {mode:'tracks',afterDark,game:1,index:0,count:size,host:'tv',phase:'lobby',
+    players:new Map(keys.map((key,i)=>[key,{id:'p'+i,name:'Player '+i,score:0,wins:0}])),
+    lastSeen:new Map(keys.map(key=>[key,Date.now()])),liveConnections:new Map(),
+    teams:[{id:0,name:'One'},{id:1,name:'Two'}]};
 }
+const quiet=()=>{};
 
-// Plays a whole game through the real engine, checking privacy at every deal.
-function playWholeGame(edition) {
-  const room = roomFor(edition.afterDark);
-  const quiet = () => {};
-  const dealt = {good:[], bad:[]};
-  const otherBank = new Set(editions.find(other => other !== edition).good.concat(editions.find(other => other !== edition).bad));
-  try {
-    startForkRound(room, quiet);
-    for (let round = 0; round < room.count; round++) {
-      assert.equal(room.index, round);
-      for (let step = 0; step < 3; step++) {
-        assert.equal(room.phase, 'party-build');
-        assert.equal(room.party.step, step);
-        const kind = step === 1 ? 'bad' : 'good';
-        const [handA, handB] = room.party.hands;
-        assert.equal(handA.length, 3);
-        assert.equal(handB.length, 3);
-        dealt[kind].push(...handA, ...handB);
-        for (const card of [...handA, ...handB]) {
-          assert.ok(edition[kind].includes(card), `${edition.name} ${kind} deal came from its own bank: ${card}`);
-          assert.ok(!otherBank.has(card), `${edition.name} deal never crosses editions: ${card}`);
+test('the archived November depth pack remains immutable and retains its stable inventory',()=>{
+  assert.equal(depth.forkDepthFamilyGood.length,50);
+  assert.equal(depth.forkDepthFamilyBad.length,32);
+  assert.equal(depth.forkDepthAfterHoursGood.length,66);
+  assert.equal(depth.forkDepthAfterHoursBad.length,33);
+  for(const entries of [depth.forkDepthFamilyGoodEntries,depth.forkDepthFamilyBadEntries,
+    depth.forkDepthAfterHoursGoodEntries,depth.forkDepthAfterHoursBadEntries]) {
+    assert.ok(Object.isFrozen(entries));
+    assert.ok(entries.every(entry=>Object.isFrozen(entry)&&entry.id&&entry.text));
+  }
+});
+
+test('both live editions contain 800 unique cards per sentence position with no crossover',()=>{
+  assert.deepEqual(validateForkSentenceDecks(),[]);
+  const family=new Set(Object.values(forkSentenceDecks.family).flat());
+  const adult=new Set(Object.values(forkSentenceDecks.afterDark).flat());
+  assert.equal(family.size,2400);
+  assert.equal(adult.size,2400);
+  for(const card of adult) assert.ok(!family.has(card),card);
+  for(const card of family) assert.equal(textSafetyIssue(card,{family:true}),undefined,card);
+  for(const card of adult) assert.equal(textSafetyIssue(card,{family:false}),undefined,card);
+});
+
+test('a complete 12-player game uses all three sentence stages, protects hands and never repeats a tile',()=>{
+  for(const edition of editions) {
+    const room=roomFor(edition.afterDark);
+    const own=forkSentenceDecks[edition.key];
+    const other=forkSentenceDecks[edition.afterDark?'family':'afterDark'];
+    const dealt=Object.fromEntries(STAGES.map(stage=>[stage,[]]));
+    try {
+      startForkRound(room,quiet);
+      for(let round=0;round<room.count;round++) {
+        assert.equal(room.index,round);
+        for(let step=0;step<forkSentenceStages.length;step++) {
+          const kind=STAGES[step];
+          assert.equal(room.phase,'party-build');
+          assert.equal(room.party.step,step);
+          const [handA,handB]=room.party.hands;
+          assert.equal(handA.length,3);
+          assert.equal(handB.length,3);
+          dealt[kind].push(...handA,...handB);
+          for(const card of [...handA,...handB]) {
+            assert.ok(own[kind].includes(card),edition.name+' '+kind+' from correct bank');
+            assert.ok(!Object.values(other).some(bank=>bank.includes(card)),'no cross-edition leak');
+          }
+          for(const key of [room.host,room.party.driverKey]) {
+            const view=publicFork(room,key);
+            assert.equal(view.hand,undefined);
+            const wire=JSON.stringify(view);
+            for(const card of [...handA,...handB]) assert.ok(!wire.includes(card),'unplayed cards stay private');
+          }
+          for(const [key,player] of room.players) {
+            if(key===room.party.driverKey) continue;
+            const view=publicFork(room,key);
+            assert.deepEqual(view.hand,room.party.hands[player.team]);
+            const wire=JSON.stringify(view);
+            for(const card of room.party.hands[1-player.team]) assert.ok(!wire.includes(card),'rival hand stays private');
+          }
+          assert.equal(advanceFork(room,quiet),true);
+          assert.equal(room.phase,'party-placed');
+          assert.equal(advanceFork(room,quiet),true);
         }
-        // The TV and the Driver see neither hand; each team sees only its own.
-        for (const key of [room.host, room.party.driverKey]) {
-          const view = publicFork(room, key);
-          assert.equal(view.hand, undefined);
-          const json = JSON.stringify(view);
-          for (const card of [...handA, ...handB]) assert.ok(!json.includes(card), 'unplayed card leaked to the TV or Driver: ' + card);
+        assert.equal(room.phase,'party-judge');
+        for(const [index,cards] of room.party.placements.entries()) {
+          assert.equal(cards.length,3);
+          const sentence=forkSentence(cards,'AB'[index]);
+          assert.ok(sentence.startsWith('Track ') && sentence.includes(', but its ') && sentence.includes(', although the ') && sentence.endsWith('.'));
+          assert.equal(sentence.split('.').length,2);
         }
-        for (const [key, player] of room.players) {
-          if (key === room.party.driverKey) continue;
-          const view = publicFork(room, key);
-          assert.deepEqual(view.hand, room.party.hands[player.team]);
-          const json = JSON.stringify(view);
-          for (const card of room.party.hands[1 - player.team]) assert.ok(!json.includes(card), 'the other team’s hand leaked: ' + card);
-        }
-        assert.equal(advanceFork(room, quiet), true); // lock the placement
-        assert.equal(room.phase, 'party-placed');
-        assert.equal(publicFork(room, room.host).hand, undefined);
-        assert.equal(advanceFork(room, quiet), true); // move on from the reveal
+        assert.deepEqual(submitFork(room,room.party.driverKey,{action:'judge',index:room.index,track:0},quiet),[204]);
+        assert.equal(advanceFork(room,quiet),true);
       }
-      assert.equal(room.phase, 'party-judge');
-      for (const [index, cards] of room.party.placements.entries()) {
-        const sentence = forkSentence(cards, 'AB'[index]);
-        assert.equal(sentence, `If the trolley takes Track ${'AB'[index]}, it will hit ${cards[0]}, ${cards[1]}, and ${cards[2]}.`);
-      }
-      assert.deepEqual(submitFork(room, room.party.driverKey, {action:'judge', index:room.index, track:0}, quiet), [204]);
-      assert.equal(advanceFork(room, quiet), true);
-    }
-    assert.equal(room.phase, 'finished');
-  } finally {
-    clearTimeout(room.forkTimer);
-  }
-  return dealt;
-}
-
-test('both editions have at least 180 helpful cards and nuisance cards that keep pace', () => {
-  for (const edition of editions) {
-    assert.ok(edition.good.length >= 180, `${edition.name} helpful: ${edition.good.length}`);
-    assert.ok(edition.bad.length >= 150, `${edition.name} nuisance: ${edition.bad.length}`);
-    assert.ok(edition.good.length >= PLAYERS * GOOD_PER_ROUND, 'a 12-player game never needs to recycle a helpful card');
-    assert.ok(edition.bad.length >= PLAYERS * BAD_PER_ROUND * 2, 'two full 12-player games of nuisance cards');
-  }
-  assert.equal(depth.forkDepthFamilyGood.length, 50);
-  assert.equal(depth.forkDepthFamilyBad.length, 32);
-  assert.equal(depth.forkDepthAfterHoursGood.length, 66);
-  assert.equal(depth.forkDepthAfterHoursBad.length, 33);
-});
-
-test('pack ids are stable and unique, and every pack card enters its live bank exactly once', () => {
-  const ids = new Set();
-  for (const edition of editions) {
-    for (const [entries, texts, live, code] of [
-      [edition.entries[0], edition.packGood, edition.good, edition.afterDark ? 'ag' : 'fg'],
-      [edition.entries[1], edition.packBad, edition.bad, edition.afterDark ? 'ab' : 'fb'],
-    ]) {
-      assert.ok(Object.isFrozen(entries) && Object.isFrozen(texts) && Object.isFrozen(live));
-      assert.deepEqual(entries.map(entry => entry.text), [...texts]);
-      entries.forEach((entry, index) => {
-        assert.match(entry.id, new RegExp(`^fd-${code}-\\d{2}$`));
-        assert.equal(entry.id, `fd-${code}-${String(index + 1).padStart(2, '0')}`, 'ids are appended in order, never renumbered');
-        assert.ok(!ids.has(entry.id), entry.id);
-        ids.add(entry.id);
-        assert.equal(live.filter(card => card === entry.text).length, 1, entry.text);
-      });
+      assert.equal(room.phase,'finished');
+    } finally {clearTimeout(room.forkTimer);}
+    for(const stage of STAGES) {
+      assert.equal(dealt[stage].length,PLAYERS*6);
+      assert.equal(new Set(dealt[stage]).size,PLAYERS*6,edition.name+' '+stage+' repeats in one game');
     }
   }
 });
 
-test('no repeats or near-duplicates within an edition, and the editions never share a card', () => {
-  const family = [...familyForkGoodCards, ...familyForkBadCards];
-  const adult = [...afterDarkGood, ...afterDarkBad];
-  for (const [name, bank] of [['Family', family], ['After Hours', adult]]) {
-    assert.equal(new Set(bank.map(normal)).size, bank.length, name + ' has a repeated card');
-  }
-  const familyKeys = new Set(family.map(normal));
-  for (const card of adult) assert.ok(!familyKeys.has(normal(card)), 'in both editions: ' + card);
-  // A cheap lexical guard: two cards sharing half their content words are almost always one idea twice.
-  const all = [...family, ...adult].map(text => [text, words(text)]);
-  for (let i = 0; i < all.length; i++) {
-    for (let j = i + 1; j < all.length; j++) {
-      assert.ok(overlap(all[i][1], all[j][1]) < 0.5, `near-duplicate: "${all[i][0]}" / "${all[j][0]}"`);
-    }
-  }
-});
-
-test('every card reads correctly in the TV sentence and fits a 320px phone', () => {
-  for (const edition of editions) {
-    for (const card of [...edition.good, ...edition.bad]) {
-      assert.equal(card, card.trim());
-      assert.ok(card.length >= 8 && card.length <= 70, 'length: ' + card);
-      // A comma inside a card reads as an extra item in "it will hit A, B, and C."
-      assert.doesNotMatch(card, /[,;:"'<>]/, 'no internal list punctuation, straight quotes or markup: ' + card);
-      assert.doesNotMatch(card, /[.!?…]$/, 'no closing punctuation mid-sentence: ' + card);
-      assert.doesNotMatch(card, /^(?:A|An|The|Your|Some) /, 'mid-sentence cards start in lower case: ' + card);
-      if (!edition.afterDark) assert.match(card, /^\p{Ll}/u, 'family cards start with a lower-case word: ' + card);
-      const sentence = forkSentence([card, card, card], 'A');
-      assert.equal((sentence.match(/,/g) ?? []).length, 3, sentence);
-      assert.equal((sentence.match(/\./g) ?? []).length, 1, sentence);
-    }
-    for (const card of [...edition.packGood, ...edition.packBad]) {
-      assert.ok(card.length <= 64, 'new cards stay short: ' + card);
-      if (!/^\p{Lu}/u.test(card)) assert.match(card, /^(?:a|an|the|your) /, 'a noun phrase the trolley can hit: ' + card);
-    }
-    for (const card of edition.packGood) assert.doesNotMatch(card, /^\p{Lu}/u, 'helpful cards are not named people: ' + card);
-  }
-});
-
-test('Family cards pass the family filter; After Hours cards pass the adult filter', () => {
-  const adultThemes = /\b(?:pint|wine|hangover|vap\w*|divorce|hitman|funeral|crematorium|drunk|sober|prosecco|exes|ex’s|stag|hen-do|overdraft|bodies)\b/i;
-  for (const card of [...familyForkGoodCards, ...familyForkBadCards]) {
-    assert.equal(textSafetyIssue(card, {family:true}), undefined, card);
-  }
-  for (const card of [...depth.forkDepthFamilyGood, ...depth.forkDepthFamilyBad]) {
-    assert.doesNotMatch(card, adultThemes, 'family pack stays family: ' + card);
-  }
-  for (const card of [...afterDarkGood, ...afterDarkBad]) {
-    assert.equal(textSafetyIssue(card, {family:false}), undefined, card);
-  }
-});
-
-test('a fresh 12-player game deals 144 distinct helpful cards before any recycles, in both editions', () => {
-  for (const edition of editions) {
-    for (let game = 0; game < 3; game++) {
-      const dealt = playWholeGame(edition);
-      assert.equal(dealt.good.length, PLAYERS * GOOD_PER_ROUND);
-      assert.equal(new Set(dealt.good).size, PLAYERS * GOOD_PER_ROUND, `${edition.name}: a helpful card repeated within one game`);
-      assert.equal(dealt.bad.length, PLAYERS * BAD_PER_ROUND);
-      assert.equal(new Set(dealt.bad).size, PLAYERS * BAD_PER_ROUND, `${edition.name}: a nuisance card repeated within one game`);
-    }
-  }
-});
-
-test('dealing recycles only once fewer than six unseen cards remain', () => {
-  const room = roomFor(false, 4);
-  const quiet = () => {};
-  // Leave exactly six unseen helpful cards: the deal must use those six.
-  const fresh = familyForkGoodCards.slice(-6);
-  room.forkUsed = {good:new Set(familyForkGoodCards.slice(0, -6)), bad:new Set()};
+test('a stage recycles only when fewer than six unseen tiles remain',()=>{
+  const room=roomFor(false,4);
+  const bank=forkSentenceDecks.family.opening;
+  const fresh=bank.slice(-6);
+  room.forkUsed={opening:new Set(bank.slice(0,-6))};
   try {
-    startForkRound(room, quiet);
-    assert.deepEqual(new Set(room.party.hands.flat()), new Set(fresh));
-    // Now every helpful card has been seen; the next helpful deal starts a fresh cycle.
-    advanceFork(room, quiet); advanceFork(room, quiet);
-    advanceFork(room, quiet); advanceFork(room, quiet);
-    assert.equal(room.party.step, 2);
-    assert.equal(room.forkUsed.good.size, 6, 'the cycle restarted with just this deal');
-    assert.equal(new Set(room.party.hands.flat()).size, 6);
-  } finally {
-    clearTimeout(room.forkTimer);
+    startForkRound(room,quiet);
+    assert.deepEqual(new Set(room.party.hands.flat()),new Set(fresh));
+    for(let step=0;step<3;step++) {
+      advanceFork(room,quiet); advanceFork(room,quiet);
+    }
+    assert.equal(room.phase,'party-judge');
+    submitFork(room,room.party.driverKey,{action:'judge',index:0,track:0},quiet);
+    advanceFork(room,quiet);
+    assert.equal(room.index,1);
+    assert.equal(room.forkUsed.opening.size,6,'the exhausted stage starts a fresh cycle with one new deal');
+    assert.equal(room.party.step,0);
+    assert.equal(room.party.hands.flat().length,6);
+    assert.equal(new Set(room.party.hands.flat()).size,6);
+  } finally {clearTimeout(room.forkTimer);}
+});
+
+
+test('the last two unseen cards are dealt before a cycle restarts',()=>{
+  const room=roomFor(false,4);
+  const bank=forkSentenceDecks.family.opening;
+  room.forkUsed={opening:new Set(bank.slice(0,-2))};
+  startForkRound(room,quiet);
+  const offered=room.party.hands.flat();
+  assert.equal(new Set(offered).size,6);
+  assert.ok(bank.slice(-2).every(card=>offered.includes(card)));
+});
+
+test('a restored older round keeps its original grammar until the Driver changes',async()=>{
+  const {afterDarkGood,afterDarkBad}=await import('../fork-after-dark.js');
+  for (const afterDark of [false,true]) {
+    const room=roomFor(afterDark,4);
+    const good=afterDark?afterDarkGood:familyForkGoodCards;
+    const bad=afterDark?afterDarkBad:familyForkBadCards;
+    startForkRound(room,quiet);
+    delete room.party.sentenceChain;
+    room.party.hands=[good.slice(0,3),good.slice(3,6)];
+    room.forkUsed={good:new Set(good.slice(0,6)),bad:new Set()};
+    try {
+      for (const bank of [good,bad,good]) {
+        assert.equal(publicFork(room,room.host).sentenceChain,false);
+        assert.ok(room.party.hands.flat().every(card=>bank.includes(card)));
+        advanceFork(room,quiet);
+        advanceFork(room,quiet);
+      }
+      assert.equal(room.phase,'party-judge');
+      submitFork(room,room.party.driverKey,{action:'judge',index:0,track:0},quiet);
+      advanceFork(room,quiet);
+      assert.equal(publicFork(room,room.host).sentenceChain,true);
+      assert.equal(publicFork(room,room.host).stage.kind,'opening');
+    } finally {clearTimeout(room.forkTimer);}
   }
 });

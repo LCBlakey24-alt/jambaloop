@@ -100,7 +100,8 @@ function makeBody(slot, count, random = Math.random) {
   // Two seeded draws per entrant as before. The upper lip is 40 cm back
   // and throws slightly faster. Both decks have the same launch spread.
   // From here on the ordinary gravity and contact solver handles every ball.
-  const vs = twin ? .95 + 3 * random() + (upper ? .84 : 0) : 2.2 + .5 * random();
+  const boost = course.grid?.upperBoostBySize?.[count] ?? .84;
+  const vs = twin ? .95 + 3 * random() + (upper ? boost : 0) : 2.2 + .5 * random();
   const vx = (random() - .5) * (twin ? .42 : .32);
   // Outside cells start slightly forward to allow for the funnel. Keep
   // the course-specific stagger and original launch for 2–12 racers.

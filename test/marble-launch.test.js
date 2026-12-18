@@ -35,9 +35,24 @@ test('both hopper lips clear the walls and all other spheres at every larger fie
   }
 });
 
+test('only the 20-racer Switchback field uses the gentler upper launch', () => {
+  for (const id of courseIds) for (let n = 13; n <= 24; n++) {
+    const {dynamics} = courseModel(id);
+    const firstUpper = Math.ceil(n / 2);
+    const extra = id === 'switchback' && n === 20 ? .70 : .84;
+    // Matched draws isolate the launch impulse from the seeded speed spread.
+    for (const draw of [0, .25, .99]) {
+      const lower = dynamics.makeBody(0, n, () => draw);
+      const upper = dynamics.makeBody(firstUpper, n, () => draw);
+      assert.ok(Math.abs(upper.vs - lower.vs - extra) < 1e-10, id + ' ' + n);
+      assert.equal(upper.vx, lower.vx);
+    }
+  }
+});
+
 test('both rows can pass one another on the shared run-in before the first peg board', () => {
   // This is an early-contact regression, separate from the full-heat audit.
-  for (const id of courseIds) for (const n of [13, 18, 24]) {
+  for (const id of courseIds) for (const n of [13, 18, 20, 24]) {
     const ids = marbles.slice(0, n).map(m => m.id);
     let ahead = 0, pairs = 0;
     for (const seed of [8, 11, 124, 333, 499]) {

@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {comparisons} from '../more-less-bank.js';
 import {startMoreLess, publicMoreLess} from '../more-less.js';
+import {regularTopic} from '../more-less-regular.js';
 import {questionHistoryId} from '../public/question-history.js';
 import {partySettings, queuedSettings} from '../public/game-night.js';
 
-const bands = {easy:[1,2], medium:[3,4], hard:[5,6]};
+const bands = {regular:[3,4], easy:[1,2], medium:[3,4], hard:[5,6]};
 const historyId = question => questionHistoryId('moreless:' + question.id);
 const roomFor = moreLessDifficulty => ({
   mode:'moreless', moreLessStyle:'points', moreLessDifficulty, game:1, index:0, count:10,
@@ -14,22 +15,22 @@ const roomFor = moreLessDifficulty => ({
 });
 const noop = () => {};
 
-test('quick start and Game Night explicitly choose Easy for More or Less', () => {
-  assert.equal(partySettings('moreless','classic').moreLessDifficulty,'easy');
-  assert.equal(queuedSettings('moreless','classic').moreLessDifficulty,'easy');
+test('quick start and Game Night explicitly choose Regular for More or Less', () => {
+  assert.equal(partySettings('moreless','classic').moreLessDifficulty,'regular');
+  assert.equal(queuedSettings('moreless','classic').moreLessDifficulty,'regular');
   assert.equal(partySettings('bank','classic').moreLessDifficulty,undefined);
 });
 
-test('missing difficulty defaults to Easy even when all Easy questions have been seen', () => {
+test('missing difficulty defaults to Regular even after every close call has been seen', () => {
   const room = roomFor(undefined);
-  for (const question of comparisons.filter(row => bands.easy.includes(row.difficulty))) room.seen.add(historyId(question));
+  for (const question of comparisons.filter(regularTopic)) room.seen.add(historyId(question));
   startMoreLess(room,noop);
-  assert.ok(bands.easy.includes(room.party.question.difficulty), room.party.question.id);
+  assert.ok(regularTopic(room.party.question), room.party.question.id);
 });
 
 for (const [tier,levels] of Object.entries(bands)) {
   test(`${tier} keeps a full ten-round match within its two levels without repeats`, () => {
-    const eligible = comparisons.filter(question => levels.includes(question.difficulty));
+    const eligible = comparisons.filter(question => levels.includes(question.difficulty) && (tier !== 'regular' || regularTopic(question)));
     assert.ok(eligible.length >= 10, `${tier} needs at least ten distinct questions`);
     const room = roomFor(tier);
     // A long-used device must recycle within its chosen tier, never upgrade itself.
@@ -50,7 +51,7 @@ for (const [tier,levels] of Object.entries(bands)) {
   });
 
   test(`${tier} uses its last fresh comparison before recycling its own history`, () => {
-    const eligible = comparisons.filter(question => levels.includes(question.difficulty));
+    const eligible = comparisons.filter(question => levels.includes(question.difficulty) && (tier !== 'regular' || regularTopic(question)));
     const fresh = eligible.at(-1);
     assert.ok(fresh);
     const room = roomFor(tier);
@@ -76,4 +77,56 @@ test('Easy supplies two complete ten-round games without a comparison repeating'
       used.add(room.party.question.id);
     }
   }
+});
+
+test('Regular contains close, sourced comparisons and excludes sums, conversions and the solved film example', () => {
+  const regular = comparisons.filter(regularTopic);
+  assert.ok(regular.length >= 22);
+  assert.ok(new Set(regular.map(regularTopic)).size >= 7);
+  for (const q of regular) {
+    assert.ok([3,4].includes(q.difficulty), q.id);
+    const values = q.options.map(o => o.value);
+    assert.ok(Math.min(...values) > 0 && Math.max(...values) <= 1.25 * Math.min(...values), q.id);
+    assert.doesNotMatch(q.id, /^(?:maths?-|time-|volume-|area-|length-|planet-day-earth-mars$)/);
+    assert.ok(!['maths','time','measurement'].includes(q.topic), q.id);
+    assert.ok(q.source && q.reviewedOn, q.id);
+  }
+});
+
+test('a fresh Regular game alternates levels and rotates topics in both scoring styles', () => {
+  for (const style of ['points','elimination']) {
+    const room = roomFor('regular');
+    room.moreLessStyle = style;
+    const topics = new Set();
+    for (let i = 0; i < 10; i++) {
+      room.index = i;
+      startMoreLess(room,noop);
+      const q = room.party.question;
+      assert.equal(q.difficulty, 3 + i % 2);
+      assert.ok(regularTopic(q));
+      if (i < 5) assert.ok(!topics.has(regularTopic(q)), q.id);
+      topics.add(regularTopic(q));
+      const phone = publicMoreLess(room,'a');
+      for (const secret of ['regularTopic','evidence','asOf','values','source','correct']) assert.equal(phone[secret], undefined);
+    }
+  }
+});
+
+test('Regular prioritises the last unseen level 4 over a familiar level 3, then recycles oldest first', () => {
+  const room = roomFor('regular');
+  const regular = comparisons.filter(regularTopic);
+  const last = regular.find(q => q.difficulty === 4);
+  const oldest = regular.filter(q => q !== last);
+  room.seen = new Set(oldest.map(historyId));
+  startMoreLess(room,noop);
+  assert.equal(room.party.question.id,last.id);
+  for (let i = 0; i < 3; i++) {
+    room.index++;
+    startMoreLess(room,noop);
+    assert.equal(room.party.question.id, oldest[i].id);
+    assert.equal([...room.seen].at(-1), historyId(oldest[i]));
+  }
+  room.index = 0;
+  startMoreLess(room,noop);
+  assert.equal(room.party.question.id,oldest[3].id);
 });

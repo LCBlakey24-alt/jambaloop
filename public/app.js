@@ -8,7 +8,7 @@ import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome,
 import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
-import {moreLessDifficulties} from './more-less-settings.js';
+import {defaultMoreLessDifficulty, moreLessDifficulties} from './more-less-settings.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -773,7 +773,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
     </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck. Fights are pictures only: they never hold up a turn.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
-    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
+    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || defaultMoreLessDifficulty)}</select><small>Regular compares close real-world figures. Medium includes maths and conversions too.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="twist-rules-field" hidden>Rules<select name="classicRules">${selected([['twist','Twist rules (new)'],['classic','Classic rules']],configured && setupState.classicRules ? 'classic' : 'twist')}</select><small data-twist-note aria-live="polite"></small></label>
     <label id="edge-style-field" hidden>Tumble Tray style<select name="edgeStyle">${selected([['counters','Answer, then drop (classic)'],['pot','Pot: drop, then answer']],configured && setupState.mode === 'edge' && setupState.edgeStyle || 'counters')}</select><small data-edge-style-note></small></label>

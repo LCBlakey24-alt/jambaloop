@@ -51,3 +51,24 @@ test('More or Less uses singular quantities on both screens and preserves measur
     }
   }
 });
+
+test('More or Less groups statistics without rounding, changing years or showing figures before the reveal', () => {
+  const population = {values:[27194286,29651054],unit:'people'};
+  for (const host of [true,false]) {
+    assert.doesNotMatch(comparison(population,'moreless-vote',host),/27,194,286|29,651,054/);
+    const reveal = comparison(population,'moreless-reveal',host);
+    assert.match(reveal,/27,194,286 people/);
+    assert.match(reveal,/29,651,054 people/);
+    assert.match(comparison({values:[2024,2025],unit:'year'},'moreless-reveal',host),/>2024<\/span>/);
+    assert.match(comparison({values:[87.6,89.1],unit:'%'},'moreless-reveal',host),/>87.6%<\/span>/);
+    assert.match(comparison({values:[1.123456,1.123455],unit:'m'},'moreless-reveal',host),/>1.123456 m<\/span>/);
+  }
+});
+
+test('More or Less credits the statistical source on the TV reveal only', () => {
+  const question = {source:'https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL'};
+  assert.match(comparison(question,'moreless-reveal',true),/World Bank/);
+  assert.doesNotMatch(comparison(question,'moreless-reveal',true),/https:/);
+  assert.doesNotMatch(comparison(question,'moreless-vote',true),/World Bank/);
+  assert.doesNotMatch(comparison(question,'moreless-reveal',false),/World Bank/);
+});

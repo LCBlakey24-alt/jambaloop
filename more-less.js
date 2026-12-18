@@ -2,23 +2,39 @@ import {randomInt} from 'node:crypto';
 import {isConnected,spendFreeMiss,watchQuestionPresence} from './room-presence.js';
 import {comparisons} from './more-less-bank.js';
 import {questionHistoryId} from './public/question-history.js';
-import {moreLessLevels} from './public/more-less-settings.js';
+import {defaultMoreLessDifficulty, moreLessLevels} from './public/more-less-settings.js';
+import {regularChoices, regularTopic} from './more-less-regular.js';
+
+const historyId = question => questionHistoryId('moreless:' + question.id);
+
+function chooseComparison(room) {
+  const difficulty = room.moreLessDifficulty ?? defaultMoreLessDifficulty;
+  const levels = moreLessLevels(difficulty);
+  const eligible = comparisons.filter(q => levels.includes(q.difficulty) && (difficulty !== 'regular' || regularTopic(q)));
+  const available = eligible.filter(q => !room.moreLessUsed.has(q.id));
+  if (!available.length) throw new Error('More or Less question bank exhausted');
+  const fresh = available.filter(q => !room.seen.has(historyId(q)));
+  if (!fresh.length) {
+    // Browser history arrives oldest first. Only recycle within the chosen pool.
+    const byHistory = new Map(available.map(q => [historyId(q), q]));
+    for (const id of room.seen) if (byHistory.has(id)) return byHistory.get(id);
+  }
+  const pool = difficulty === 'regular'
+    ? regularChoices(fresh, eligible.filter(q => room.moreLessUsed.has(q.id)), room.index)
+    : fresh;
+  return pool[randomInt(pool.length)];
+}
 
 export function startMoreLess(room, publish) {
   if (room.index === 0) {
     room.moreLessAlive = new Set(room.players.keys());
     room.moreLessUsed = new Set();
   }
-  // History is applied after the level filter. Exhausting a tier may recycle
-  // that tier across games, but must never silently introduce harder questions.
-  const levels = moreLessLevels(room.moreLessDifficulty);
-  const available = comparisons.filter(question => levels.includes(question.difficulty) && !room.moreLessUsed.has(question.id));
-  const fresh = available.filter(question => !room.seen.has(questionHistoryId('moreless:' + question.id)));
-  const pool = fresh.length ? fresh : available;
-  if (!pool.length) throw new Error('More or Less question bank exhausted');
-  const selected = pool[randomInt(pool.length)];
+  const selected = chooseComparison(room);
   room.moreLessUsed.add(selected.id);
-  room.seen.add(questionHistoryId('moreless:' + selected.id));
+  const id = historyId(selected);
+  room.seen.delete(id);
+  room.seen.add(id);
   const options = [...selected.options];
   if (randomInt(2)) options.reverse();
   room.party = {type:'moreless', question:{...selected, options}, votes:new Map()};

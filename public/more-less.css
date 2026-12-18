@@ -114,3 +114,15 @@ button.moreless-option:focus-visible { outline:3px solid white; outline-offset:3
   }
   .game.player-only[data-mode="moreless"][data-phase="moreless-vote"] .moreless-option.is-selected .moreless-letter {margin-top:20px}
 }
+
+/* Long two-line labels and grouped figures still leave the full Next control
+   visible to a captain on a 568 × 320 landscape phone. */
+@media (orientation:landscape) and (max-height:350px) {
+  .game.player-only[data-mode="moreless"][data-phase="moreless-reveal"] .moreless-stage:has(.moreless-actions) {
+    row-gap:2px;
+    padding-block:2px;
+  }
+  .game.player-only[data-mode="moreless"][data-phase="moreless-reveal"] .moreless-options > .moreless-option {
+    row-gap:3px;
+  }
+}

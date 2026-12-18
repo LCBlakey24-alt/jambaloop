@@ -3,9 +3,33 @@ import { questionLevelBadge } from './question-level.js';
 import {partyFinale} from './party-finale.js';
 import {replayButtons} from './game-night.js';
 
-// Inflect only known quantity nouns. Keep measurements and symbols intact.
+// Group large figures without rounding away a close result or formatting years as counts.
+const numbers = new Intl.NumberFormat('en-GB', {maximumFractionDigits:20});
 const quantityUnit = (value,unit) => Math.abs(value) === 1 && ['points','hearts','moons','bars','protons'].includes(unit)
   ? unit.slice(0,-1) : unit;
+
+export function comparisonValue(value, unit) {
+  if (unit === 'year') return String(value);
+  return numbers.format(value) + (unit.startsWith('%') ? '' : ' ') + quantityUnit(value,unit);
+}
+
+// The answer projection supplies the source URLs only after voting closes.
+// Give the TV a short credit without exposing a long query string or a link.
+const sourceNames = new Map([
+  ['api.worldbank.org', 'World Bank'], ['www.alva.org.uk', 'ALVA'], ['www.formula1.com', 'Formula 1'],
+  ['nssdc.gsfc.nasa.gov', 'NASA'], ['science.nasa.gov', 'NASA'], ['www.usgs.gov', 'USGS'],
+  ['www.paralympic.org', 'IPC'], ['www.uefa.com', 'UEFA'], ['www.expo2025.or.jp', 'Expo 2025'],
+  ['www.epa.gov', 'US EPA'], ['www.cslewis.com', 'C. S. Lewis'], ['janeaustens.house', 'Jane Austen’s House'],
+  ['d23.com', 'D23'], ['osmaps.com', 'Ordnance Survey'], ['www.royalmint.com', 'The Royal Mint'],
+  ['www.ons.gov.uk', 'ONS'], ['official.nba.com', 'NBA'], ['www.theifab.com', 'IFAB'],
+  ['www.triathlon.org', 'World Triathlon'], ['worldathletics.org', 'World Athletics'],
+]);
+
+function sourceCredit(source) {
+  if (!source) return '';
+  const names = [source].flat().map(url => sourceNames.get(new URL(url).hostname));
+  return names.length && names.every(Boolean) ? ' · ' + [...new Set(names)].join(' & ') : '';
+}
 
 // The server projects the post-round survivor list. Even a wrong answer
 // can earn a reprieve or a shared win. A player with no pick may be watching.
@@ -35,12 +59,12 @@ export function moreLessView(state,{host,canControl,escape,icons}) {
   if (finished) return `<section class="game-panel moreless-stage"><p class="moreless-kicker">MORE OR LESS</p><h1>Final results</h1>${partyFinale(state,{host,escape,winner:true})}${canControl?replayButtons(state,icons):'<p>Stay here for the next game.</p>'}</section>`;
   const options=p.options.map((label,index)=>{
     const winner=reveal && p.correct===index;
-    const body=`<span class="moreless-letter">${index===0?'A':'B'}</span><strong>${escape(label)}</strong>${reveal?`<span class="moreless-value">${escape(String(p.values[index]))} ${escape(quantityUnit(p.values[index],p.unit))}</span>`:''}${winner?'<span class="moreless-correct">CORRECT</span>':''}`;
+    const body=`<span class="moreless-letter">${index===0?'A':'B'}</span><strong>${escape(label)}</strong>${reveal?`<span class="moreless-value">${escape(comparisonValue(p.values[index], p.unit))}</span>`:''}${winner?'<span class="moreless-correct">CORRECT</span>':''}`;
     if (!host && !p.locked && !p.watching && !reveal) return `<button type="button" class="moreless-option" data-action="moreless-vote" data-option="${index}">${body}</button>`;
     return `<div class="moreless-option ${winner?'is-correct':''} ${!host && p.ownVote===index?'is-selected':''}">${body}</div>`;
   }).join('');
   const status=reveal && !host ? moreLessVerdict(p) : reveal
-    ? `<p class="moreless-status" role="status">${p.style==='elimination' ? p.reprieve ? 'Everyone missed — everyone still in gets another question.' : p.sharedFinish ? 'The remaining players share the win.' : p.lastRound ? 'One player remains.' : 'Survivors continue.' : '100 points for a correct answer.'}</p>`
+    ? `<p class="moreless-status" role="status">${p.style==='elimination' ? p.reprieve ? 'Everyone missed — everyone still in gets another question.' : p.sharedFinish ? 'The remaining players share the win.' : p.lastRound ? 'One player remains.' : 'Survivors continue.' : '100 points for a correct answer.'}${escape(sourceCredit(p.source))}</p>`
     + freeMissTvNote(p.freeMisses, escape)
     : host ? `<p class="moreless-status" role="status">${p.count} of ${p.target} answers locked</p>`
     : p.watching ? '<p class="moreless-status" role="status">You are watching this round.</p>'

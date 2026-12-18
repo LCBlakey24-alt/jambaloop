@@ -4,6 +4,7 @@ import {
   supportsScoreCheckpoints, defaultStrikeFrames, strikeNightParts, DEFAULT_OFFER_RULES, offerSummary, readOfferRules,
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
+import {defaultMoreLessDifficulty} from './more-less-settings.js';
 import {gradedModes, timerFieldsFor} from './play-controls.js';
 
 export const playlistLimit = 12;
@@ -43,7 +44,7 @@ export function queuedSettings(mode, theme) {
     seconds: estimate || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
-    ...(mode === 'moreless' ? {moreLessDifficulty: 'easy'} : {}),
+    ...(mode === 'moreless' ? {moreLessDifficulty: defaultMoreLessDifficulty} : {}),
     ...(mode === 'gridgambit' ? {phoneView: 'full'} : {}),
     ...(cardTableModes.includes(mode) ? {phoneView: 'full'} : {}),
     ...(mode === 'relicriot' ? {relicBattle: 'ffa', relicFights: true} : {}),

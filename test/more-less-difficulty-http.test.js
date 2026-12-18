@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 
-test('More or Less validates tiers, retains rematch settings and starts queued games on Easy', async () => {
+test('More or Less validates tiers, retains rematch settings and starts queued games on Regular', async () => {
   const child = spawn(process.execPath,['server.js'], {
     cwd:new URL('..',import.meta.url).pathname,
     env:{...process.env, PORT:'0', PUBLIC_URL:''}, stdio:['ignore','pipe','inherit'],
@@ -55,11 +55,15 @@ test('More or Less validates tiers, retains rematch settings and starts queued g
       }
       assert.equal((await state()).phase,'finished');
     };
-    assert.equal((await state()).moreLessDifficulty,'easy');
+    assert.equal((await state()).moreLessDifficulty,'regular');
     let current = await state();
     await request(path+'/configure',players[1].key,{...settings,moreLessDifficulty:'hard',game:current.game,lobbyVersion:current.lobbyVersion},403);
     await request(path+'/configure',room.host,{...settings,moreLessDifficulty:'expert',game:current.game,lobbyVersion:current.lobbyVersion},400);
-    assert.equal((await state()).moreLessDifficulty,'easy');
+    assert.equal((await state()).moreLessDifficulty,'regular');
+    await complete('regular',[3,4]);
+
+    current = await state();
+    await request(path+'/rematch',room.host,{...settings,moreLessDifficulty:'easy',game:current.game},204);
     await complete('easy',[1,2]);
 
     current = await state();
@@ -76,7 +80,7 @@ test('More or Less validates tiers, retains rematch settings and starts queued g
     await request(path+'/playlist',room.host,{queue:['moreless'],game:current.game,version:current.night.version},204);
     current = await state();
     await request(path+'/playlist/next',room.host,{game:current.game,version:current.night.version},204);
-    assert.equal((await state()).moreLessDifficulty,'easy');
+    assert.equal((await state()).moreLessDifficulty,'regular');
     assert.equal((await state()).phase,'lobby');
   } finally {
     child.kill();

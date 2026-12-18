@@ -1,5 +1,8 @@
 // Live choice, private lock and personal result on short portrait and landscape phones.
 import {comparisons} from '../more-less-bank.js';
+import {regularTopic} from '../more-less-regular.js';
+import {comparisonValue} from '../public/more-less-view.js';
+import {questionHistoryId} from '../public/question-history.js';
 import {brainPuzzleBank} from '../brain-ladder.js';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 import {questionCounts} from '../public/game-config.js';
@@ -67,10 +70,44 @@ async function checkComparisons(page, phase) {
   assert.equal(overflow.length,0,'More or Less '+phase+' '+page.viewportSize().width+'px '+JSON.stringify(overflow.slice(0,3)));
 }
 
+// Check long grouped statistics in both possible answer orders. A narrow card
+// also has to leave space for the result, the captain button and the correct tag.
+async function checkComparisonReveals(page) {
+  const failures = await page.evaluate(rows => {
+    const heading = document.querySelector('.moreless-stage h1');
+    const labels = [...document.querySelectorAll('.moreless-option strong')];
+    const values = [...document.querySelectorAll('.moreless-value')];
+    const action = document.querySelector('.moreless-actions button');
+    const parts = [heading,...labels,...values];
+    const before = parts.map(node=>node.textContent);
+    const issues = [];
+    for (const {id,prompt,options} of rows) {
+      heading.textContent = prompt;
+      for (const order of [options,options.slice().reverse()]) {
+        order.forEach(({label,value},i)=>{
+          labels[i].textContent = label;
+          values[i].textContent = value;
+        });
+        const bottom = action.getBoundingClientRect().bottom;
+        const clipped = values.some(node=>node.getBoundingClientRect().right > node.parentElement.getBoundingClientRect().right + 1);
+        if (bottom > innerHeight+1 || clipped) issues.push({id,bottom,clipped});
+      }
+    }
+    parts.forEach((node,i)=>{node.textContent = before[i];});
+    return issues;
+  },comparisons.filter(regularTopic).map(({id,prompt,options,unit})=>({
+    id,prompt,options:options.map(o=>({label:o.label,value:comparisonValue(o.value,unit)})),
+  })));
+  assert.equal(failures.length,0,'Regular reveal '+page.viewportSize().width+'px '+JSON.stringify(failures.slice(0,3)));
+}
+
 async function check(mode) {
   const context = await browser.newContext({isMobile:true, hasTouch:true, reducedMotion:'reduce', viewport:{width:320,height:568}});
   const api = context.request;
-  const created = await api.post(site+'/api/rooms', {data:{mode,seconds:0,...(mode==='brain' ? {phaseTimers:{answer:120}} : {}),format:'choice',category:'mixed',count:questionCounts(mode,'choice','mixed')[0],playStyle:'individual'}});
+  // Exercise thousands separators in a real live question by leaving one pair unseen.
+  const seenQuestions = mode === 'moreless' ? comparisons.filter(q=>q.id!=='wdi-population-2024-aus-npl')
+    .map(q=>questionHistoryId('moreless:'+q.id)) : [];
+  const created = await api.post(site+'/api/rooms', {data:{mode,seenQuestions,seconds:0,...(mode==='brain' ? {phaseTimers:{answer:120}} : {}),format:'choice',category:'mixed',count:questionCounts(mode,'choice','mixed')[0],playStyle:'individual'}});
   assert.equal(created.status(),201);
   const {code,host} = await created.json();
   const path = site+'/api/rooms/'+code;
@@ -110,6 +147,7 @@ async function check(mode) {
       assert.equal(next.status(),204);
       await page.locator(reveal).waitFor({timeout:10000});
       assert.equal(await page.locator(option+'.is-correct').count(),1);
+      if (!brain) assert.match(await page.locator('.moreless-options').innerText(), /27,194,286 people/);
     }
     for (const [width,height] of [[320,568],[390,844],[568,320],[844,390]]) {
       await page.setViewportSize({width,height});
@@ -123,6 +161,7 @@ async function check(mode) {
         if (brain && phase==='pick') await checkBrainBank(page);
         if (!brain) await checkComparisons(page,phase);
       }
+      if (!brain && phase==='result') await checkComparisonReveals(page);
       await page.screenshot({path:`browser-screenshots/quiz-fit-${mode}-${phase}-${width}.png`});
       const boxes = await page.locator(option+':visible').evaluateAll(nodes=>nodes.map(n=>{
         const {left,right,top,bottom,width,height}=n.getBoundingClientRect();

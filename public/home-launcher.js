@@ -1,6 +1,5 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
-import { marbleRaceCapacity } from './marble-preview/layout.js';
-import { modes, playerRange, partyModes } from './game-config.js';
+import { marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';

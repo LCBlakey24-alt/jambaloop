@@ -26,7 +26,7 @@ export const marbles = [
   {id:23, name:'Lime', color:'#badb3b', pattern:'arrow', mark:'»'},
 ];
 
-export const marbleRaceCapacity = marbles.length;
+export { marbleRaceCapacity } from '../game-config.js';
 
 import { switchback } from './courses.js';
 

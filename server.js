@@ -39,7 +39,6 @@ import {addComputer, humanCount, humanEntries, makeRoomForPerson, planComputers,
 import {isComputer, isComputerKey} from './computer-players.js';
 import express from 'express';
 import QRCode from 'qrcode';
-import { marbleRaceCapacity } from './public/marble-preview/layout.js';
 import { newMarbleRoom, marbleAction, marbleSnapshot, checkpointMarble, releaseAbandonedPicks, resumeMarble } from './marble-room.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
@@ -60,7 +59,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();

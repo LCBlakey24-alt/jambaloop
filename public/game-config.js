@@ -72,6 +72,8 @@ export const modes = [
 ];
 
 export const defaultTheme = 'club';
+// Also used by the race engine. The shelf must not import the track layout just to show a seat count.
+export const marbleRaceCapacity = 24;
 export const bankTargets = Object.freeze([20, 30, 40]);
 export const bankJokerCounts = Object.freeze([1, 2]);
 // Relic Riot: everyone for themselves, or Heroes v Monsters.

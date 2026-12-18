@@ -2,8 +2,7 @@
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
 // the carousel and the TV introduces it.
-import { marbleRaceCapacity } from './marble-preview/layout.js';
-import { afterHoursModes, maximumPlayers } from './game-config.js';
+import { marbleRaceCapacity, afterHoursModes, maximumPlayers } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
 import { carouselOffsets, wrapIndex, CAROUSEL_REACH } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';

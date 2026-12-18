@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modes } from '../public/game-config.js';
+import { modes, marbleRaceCapacity } from '../public/game-config.js';
+import { marbles } from '../public/marble-preview/layout.js';
 import { identities } from '../public/game-identities.js';
 import { homeLauncherModes, launcherModes, launcherRoute, launcherTile, launcherPreview, launcherSetupArtwork } from '../public/home-launcher.js';
 import { carouselInfo, carouselView, themeHome } from '../public/game-carousel.js';
@@ -77,4 +78,8 @@ test('the Marble shelf applies its own presentation identity with one current ca
   themeHome(shell, 'cards');
   assert.equal(shell.dataset.carouselScheme, 'dark', 'a paper show no longer switches the home backdrop');
   assert.equal(attributes.style, marbleLook, 'the same home look for every game');
+});
+
+test('the capacity advertised by the launcher has exactly one design per seat', () => {
+  assert.equal(marbleRaceCapacity, marbles.length);
 });

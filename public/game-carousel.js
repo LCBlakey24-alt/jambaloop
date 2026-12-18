@@ -2,9 +2,8 @@
 // centred one in front. The page behind takes on that game's identity, an
 // optional voice guide reads its introduction, and a TV remote (arrow keys),
 // swipe, scroll or click moves the shelf. Phones keep the tile grid.
-import { marbleRaceCapacity } from './marble-preview/layout.js';
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
-import { playerRange } from './game-config.js';
+import { marbleRaceCapacity, playerRange } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
 import { playableTake } from './outdated-recordings.js';
 import { castNames, duoIntros } from './duo-intros.js';

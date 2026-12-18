@@ -12,6 +12,7 @@ import {lookRounds} from '../dont-look.js';
 import {sketchPrompts, normaliseSketchGuess, chooseSketchPrompt} from '../sketch-prompts.js';
 import {afterHoursPunchlines, afterHoursBlanks, afterHoursCards, afterHoursBluffs, afterHoursSamePage} from '../after-hours.js';
 import {afterDarkGood, afterDarkBad} from '../fork-after-dark.js';
+import {forkSentenceDecks, forkSentenceStages} from '../fork-sentence-cards.js';
 import {bluffHint} from '../bluff-hints.js';
 import {questionHistoryId} from '../public/question-history.js';
 
@@ -184,8 +185,8 @@ test('authored drawing scenes add two difficulty levels without ambiguous accept
   assert.equal(sketchPrompts.find(row => row.answer === 'stage curtains').id, 'backstage-stage-curtains');
 });
 
-test('new Fork noun phrases enter the real good and bad hands without leaking to the driver or crossing editions', () => {
-  distinct([...familyForkGoodCards, ...familyForkBadCards], 'Family Fork cards');
+test('legacy Fork expansion remains archived while live play uses private three-stage sentence decks', () => {
+  distinct([...familyForkGoodCards, ...familyForkBadCards], 'Legacy Family Fork archive');
   const adults = new Set([...afterDarkGood, ...afterDarkBad].map(normalise));
   for (const [live, fresh] of [[familyForkGoodCards, additions.familyReplayForkGood], [familyForkBadCards, additions.familyReplayForkBad]]) {
     assert.ok(Object.isFrozen(live));
@@ -196,21 +197,22 @@ test('new Fork noun phrases enter the real good and bad hands without leaking to
       assert.ok(!adults.has(normalise(card)), card);
     }
   }
-  const room = roomFor('tracks', 5);
-  room.forkUsed = {
-    good:new Set(familyForkGoodCards.filter(card => !additions.familyReplayForkGood.includes(card))),
-    bad:new Set(familyForkBadCards.filter(card => !additions.familyReplayForkBad.includes(card))),
-  };
-  startForkRound(room, quiet);
-  assert.ok(room.party.hands.flat().every(card => additions.familyReplayForkGood.includes(card)));
-  assert.equal(publicFork(room, room.host).hand, undefined);
-  assert.equal(publicFork(room, room.party.driverKey).hand, undefined);
-  advanceFork(room, quiet);
-  advanceFork(room, quiet);
-  assert.equal(room.party.step, 1);
-  assert.ok(room.party.hands.flat().every(card => additions.familyReplayForkBad.includes(card)));
-  const sentence = forkSentence([additions.familyReplayForkGood[0], additions.familyReplayForkBad[0], additions.familyReplayForkGood[1]], 'A');
-  assert.ok(sentence.startsWith('If the trolley takes Track A, it will hit '));
-  assert.equal((sentence.match(/\./g) ?? []).length, 1);
-  clearTimeout(room.forkTimer);
+  for (const afterDark of [false, true]) {
+    const room = roomFor('tracks', 5);
+    room.afterDark = afterDark;
+    const own = forkSentenceDecks[afterDark ? 'afterDark' : 'family'];
+    const other = forkSentenceDecks[afterDark ? 'family' : 'afterDark'];
+    startForkRound(room, quiet);
+    for (let step = 0; step < forkSentenceStages.length; step++) {
+      const kind = forkSentenceStages[step].kind;
+      for (const card of room.party.hands.flat()) {
+        assert.ok(own[kind].includes(card));
+        assert.ok(!Object.values(other).some(bank => bank.includes(card)));
+      }
+      assert.equal(publicFork(room, room.host).hand, undefined);
+      assert.equal(publicFork(room, room.party.driverKey).hand, undefined);
+      if (step < 2) { advanceFork(room, quiet); advanceFork(room, quiet); }
+    }
+    clearTimeout(room.forkTimer);
+  }
 });

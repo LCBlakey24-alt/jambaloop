@@ -10,13 +10,26 @@ Check a timed game on the smallest phone with the clue giver as captain. Only th
 
 Try a custom Classic Quiz estimate with a correct answer of −10. Enter 10 and tap **±** on a numeric keyboard without a minus key. Check that the wheel, TV preview and locked answer agree, including after a refresh. Confirm that another phone cannot see the guess. Check the 5-, 10- and 15-question estimate-only Wheel settings. Each full cycle includes Double, Steal and Straight, without Danger. In Way Off the furthest guess is at risk regardless of quiz scoring settings.
 
-## Optional device controls for a future prototype
+## Optional phone inputs
 
-These are ideas for a separate playtest. This update requests no new permissions.
+The ordinary buttons work without sensors. Use a secure connection for real phones. Sensor samples stay on the phone. No reading should be requested before a player taps the opt-in button. Try allowing it, denying it and returning to the page after the phone sleeps.
 
-1. **Shake to roll.** Try a small deliberate shake during the active Board Race turn. Detect one gesture locally, disable further input until the server acknowledges it and keep the Roll button. Send exactly the same action as a tap. The server still determines the die.
-2. **Tilt to steer.** Try a short practice course. Calibrate neutral in a comfortable grip, ignore small movements around neutral and map the screen orientation to left and right. Reset on rotation or focus loss. Send bounded steering commands and keep equivalent touch controls. Leave the existing gravity-only Marble Race alone.
-3. **Personal sounds.** A player can optionally tap to enable a short private cue. Include matching text and keep phones silent by default. Avoid sounds that could give away a hidden role.
-4. **Clap input.** Consider a brief opt-in local detector for a party-game action. TV sound, distance and automatic gain can distort loudness, making it a poor score. Use a visible listening indicator and stop the microphone promptly. Keep audio on the device and allow a tap instead.
+1. **Board Race and Dice Rally.** When Roll appears, tap Shake. Give one small shake while holding the phone securely. Check for a single server roll. Test Cancel, a tap instead and an idle phone for ten seconds. Never throw a phone.
+2. **Quiz Race and Symbol Dash.** Once racing starts, hold the phone comfortably, tap Tilt and tip to either side. Left, centre and right change the driving line in the seat view, TV and replay. Answers and powers still govern speed. The two paddles work with no sensor. Tap a selected side again to centre. Rotate or lock the phone to stop tilt, then tap Tilt again to recalibrate.
+3. **Bank.** Swipe the active card up for Higher or down for Lower. An opening Joker must keep the existing controls. Banking and replacing still require an explicit choice.
+4. **Hot Potato.** Flick up on your chosen answer or tap it. A miss never hands over the potato. The server checks the answer and the current holder.
+5. **Turnbuckle Tussle.** Try the optional Shake button on a signature. In Main Event, the label names the available finisher or signature. Check the move, target and lock state. A motion prompt cannot extend the turn.
+6. **Game Night.** Complete two individual events with different winners. Compare the same pair across both events and download the poster on a phone. Check ties, unplaced players and excluded team results.
 
-Test over HTTPS on Safari and Android Chrome. Ask on a player gesture, handle refusal and missing sensors, and turn off listeners and audio tracks between turns. The phone sends ordinary game actions, so the Fire TV can stay the display. The browser APIs are documented in [orientation](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static), [motion](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static), [microphone access](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) and [local audio analysis](https://developer.mozilla.org/en-US/docs/Web/API/AnalyserNode/getFloatTimeDomainData).
+Test physical phones on Safari and Chrome with a TV on the same Wi-Fi. The automated runs use simulated events. Check the smallest screen and both orientations and watch for accidental motion while passing the phone. The TV stays the display. See [orientation](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static) and [motion](https://developer.mozilla.org/en-US/docs/Web/API/DeviceMotionEvent/requestPermission_static).
+
+## Browser rehearsals
+
+With a local server running on port 32000, set CHROME_BIN to the Chromium executable. Run the following scripts from the repository root.
+
+```sh
+node scripts/handset-input-browser.mjs
+node scripts/race-steering-browser.mjs
+node scripts/race-driver-browser.mjs
+node scripts/game-night-poster-browser.mjs
+```

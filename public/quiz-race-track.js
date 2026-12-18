@@ -1,6 +1,6 @@
 /* Lightweight arc-length SVG race track. Visual coordinates never decide who wins. */
 const ns = 'http://www.w3.org/2000/svg';
-import { coursePath as pathData } from './race-course.js';
+import { coursePath as pathData, steeringWheel } from './race-course.js';
 const createSvg = (tag, attrs = {}) => {
   const node = document.createElementNS(ns, tag);
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -65,7 +65,7 @@ export function mountQuizRaceTrack(root) {
       const count = players.length;
       players.forEach((racer, index) => {
         const item = objects.get(racer.id) ?? add(racer);
-        const lane = (racer.marker - 1 - (count - 1) / 2) * (count > 8 ? 11 : 12);
+        const lane = (racer.marker - 1 - (count - 1) / 2) * (count > 8 ? 11 : 12) + steeringWheel(racer, msAhead) * 4;
         const progress = clamp((racer.distance + (racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000)) / trackLength);
         const [x,y] = offsetPoint(progress,lane);
         item.group.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${count > 8 ? 0.72 : 1})`);

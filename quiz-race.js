@@ -214,6 +214,21 @@ function issueQuestion(race, racer, at) {
   return true;
 }
 
+// Only the requested direction is sent by the phone. It can change the
+// driving line within the road, never the clock, distance or the power rules.
+// Use the ordinary 250ms race broadcasts, including for held steering.
+export function steerRace(room, key, body) {
+  const race = room.race;
+  const racer = race?.racers.get(key);
+  if (!racer || !room.players.has(key) || room.mode !== 'quizrace') return 403;
+  if (body?.game !== room.game || body?.raceRound !== (room.league?.round ?? 0)
+    || room.phase !== 'race' || room.pausedAt || race.paused || race.finished
+    || race.time < 3000 || racer.finishedAt !== undefined) return 409;
+  if (![-1, 0, 1].includes(body.steer)) return 400;
+  racer.steer = body.steer;
+  return 204;
+}
+
 export function submitRaceAnswer(race, key, { questionId, option, pass = false }, at = race.time) {
   const racer = race.racers.get(key);
   if (!racer || racer.finishedAt !== undefined || race.finished || race.paused || at < 3000) return { status: 409, error: 'This race is not accepting answers.' };
@@ -287,11 +302,14 @@ function recordRace(race, last = false) {
   // The flags as the TV showed them live: a kart that has finished is not on fire, shielded or armed any more.
   replay.frames.push([...race.racers.values()].map(racer => {
     const racing = racer.finishedAt === undefined;
-    return [
+    const frame = [
       +racer.distance.toFixed(2),
       (racer.power && race.time < racer.power.at + 1800 ? racer.power.kind : ''),
       racing ? (racer.streak >= streaksFor(race).fireStreak ? 1 : 0) + (racer.shieldUntil > race.time ? 2 : 0) + (racer.armed ? 4 : 0) : 0,
     ];
+    // Existing recordings have three entries. Neutral steering costs nothing.
+    if (racer.wheel) frame.push(Math.round(racer.wheel * 100));
+    return frame;
   }));
 }
 /** The finished race as the TV saw it, for the action replay. Undefined until the race is over. */
@@ -320,6 +338,14 @@ export function advanceQuizRace(race, wall = race.lastWall) {
       if (issueQuestion(race, racer, a)) changed = true;
       if (b <= 3000) continue;
       const from = Math.max(a, 3000);
+      // Half a second from centre to lock. Integrate on the same clock as
+      // the race, so pause, handover and the recorded steering all agree.
+      if (racer.steer || racer.wheel) {
+        const step = (b - from) / 500;
+        const wheel = racer.wheel ?? 0;
+        const remaining = (racer.steer ?? 0) - wheel;
+        racer.wheel = Math.abs(remaining) <= step + 1e-9 ? (racer.steer ?? 0) : wheel + Math.sign(remaining) * step;
+      }
       const old = racer.distance;
       racer.distance += raceMovement(racer, from, b) + (racer.slip ? racePowers.slipSpeed * (b - from) / 1000 : 0);
       racer.speed = raceSpeed(racer, b);
@@ -382,6 +408,7 @@ export function publicRaceState(race, key, isHost) {
       // On fire: five or more right in a row. Public, like the flames on the TV.
       fire: (r.streak >= streaksFor(race).fireStreak && r.finishedAt === undefined) || undefined,
       armed: (r.armed && r.finishedAt === undefined) || undefined,
+      steer: r.steer || undefined, wheel: r.wheel ? +r.wheel.toFixed(3) : undefined,
       connected: true,
     })),
     own: own && !isHost ? {

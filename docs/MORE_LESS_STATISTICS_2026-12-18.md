@@ -2,6 +2,8 @@
 
 On 18 December 2026 I checked the [36 new comparisons](../more-less-statistics-2026-12-18.js) against the publishers’ tables below. Each of levels 3 and 4 has nine questions asking for the larger figure and nine asking for the smaller one. All 36 qualify for Regular. They also belong to Medium, which uses the full level 3–4 bank. The largest figure in any pair exceeds the smaller one by at most 14.3% of the smaller value. These are editorial difficulty ratings. No group playtest is implied.
 
+The metadata field `asOf` records the end of the reference year (31 December). The question and source query use the year alone. `verifiedOn` records when the table was checked.
+
 ## Verification
 
 I fetched the nine World Bank series for 2024, the 2025 ALVA table and the official 2025 Formula 1 standings. I checked each comparison against the data for its two named options, year and measure. A separate local check matched all 72 raw observations to the evidence in the pack, checked the display rounding and compared the winner before and after rounding. All pairs remained distinct. The online verification was performed during this review. The [offline tests](../test/more-less-statistics.test.js) check the answers and scoring using a separate key without fetching live data.

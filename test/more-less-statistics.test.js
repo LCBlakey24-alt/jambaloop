@@ -54,15 +54,18 @@ test('the statistics pack is close, dated, attributed and balanced between both 
   }
   for (const q of facts) {
     assert.ok(answers.has(q.id), q.id);
-    assert.ok(q.asOf && q.prompt.includes(q.asOf), q.id);
+    const year = q.asOf.slice(0,4);
+    assert.equal(q.asOf, year + '-12-31', q.id);
+    assert.equal(year, q.indicator ? '2024' : '2025', q.id);
+    assert.ok(q.prompt.includes(year), q.id);
     assert.equal(q.status, 'verified');
     assert.equal(q.verifiedOn, '2026-12-18');
-    assert.ok(q.evidence.includes(q.asOf) && q.options.every(o => q.evidence.includes(o.label)), q.id);
+    assert.ok(q.evidence.includes(year) && q.options.every(o => q.evidence.includes(o.label)), q.id);
     const url = new URL(q.source);
     if (q.indicator) {
       assert.equal(url.hostname, 'api.worldbank.org');
       assert.ok(url.pathname.endsWith('/' + q.indicator));
-      assert.equal(url.searchParams.get('date'), q.asOf);
+      assert.equal(url.searchParams.get('date'), year);
     } else assert.equal(url.hostname, q.regularTopic === 'racing' ? 'www.formula1.com' : 'www.alva.org.uk');
     const [low, high] = q.options.map(o => o.value).sort((a, b) => a - b);
     assert.ok(low > 0 && low < high && high <= low * 1.15, q.id);

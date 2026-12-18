@@ -103,7 +103,7 @@ test('a fresh Regular game alternates levels and rotates topics in both scoring 
       startMoreLess(room,noop);
       const q = room.party.question;
       assert.equal(q.difficulty, 3 + i % 2);
-      if (!i) assert.ok(q.asOf && q.prompt.includes(String(q.asOf)), q.id);
+      if (!i) assert.ok(q.asOf && q.prompt.includes(q.asOf.slice(0,4)), q.id);
       assert.ok(regularTopic(q));
       if (i < 5) assert.ok(!topics.has(regularTopic(q)), q.id);
       topics.add(regularTopic(q));

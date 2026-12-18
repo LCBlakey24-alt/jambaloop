@@ -37,7 +37,8 @@ function pair(metric, code, difficulty, direction, prompt, first, second) {
   return Object.freeze({
     id: `${prefix}-${year}-${code}`, difficulty, direction, prompt, options: Object.freeze(options),
     unit, source, evidence, topic: regularTopic, regularTopic, ...(indicator && {indicator}),
-    reviewedOn: checked, verifiedOn: checked, status: 'verified', mayChange: true, asOf: year
+    // The reference period is a complete calendar year, distinct from the source review.
+    reviewedOn: checked, verifiedOn: checked, status: 'verified', mayChange: true, asOf: `${year}-12-31`
   });
 }
 

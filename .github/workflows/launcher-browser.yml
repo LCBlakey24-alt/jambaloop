@@ -42,6 +42,18 @@ on:
       - 'scripts/bank-browser.mjs'
       - 'scripts/bank-presentation-browser.mjs'
       - 'scripts/bank-restore-browser.mjs'
+      - 'strike-room.js'
+      - 'public/strike*'
+      - 'public/live-art/strike.css'
+      - 'scripts/strike-night-browser.mjs'
+      - 'scripts/strike-budget-browser.mjs'
+      - 'scripts/quiz-handsets-browser.mjs'
+      - 'offer-*.js'
+      - 'public/offer*'
+      - 'public/live-art/offer*'
+      - 'scripts/the-offer-browser.mjs'
+      - 'scripts/controller-fit-browser.mjs'
+      - 'scripts/strike-stage2-browser.mjs'
       - 'card-table-room.js'
       - 'colour-circuit-game.js'
       - 'relic-riot-game.js'
@@ -50,15 +62,24 @@ on:
       - 'public/relic-*.js'
       - 'public/relic-riot.css'
       - 'scripts/relic-guide-browser.mjs'
+      - 'scripts/relic-riot-fights-browser.mjs'
       - 'public/tv-browse.css'
       - 'scripts/tv-browse-legibility-browser.mjs'
       - 'scripts/card-table-browser.mjs'
+      - 'public/slam-deck*'
+      - 'scripts/slam-deck-browser.mjs'
+      - 'public/main-event*'
+      - 'scripts/main-event-browser.mjs'
+      - 'scripts/main-event-types-browser.mjs'
+      - 'scripts/collector-cards-browser.mjs'
+      - 'public/ink/turnbuckle/**'
       - 'public/captain-cover-view.js'
       - 'public/stuck-rooms.css'
       - 'scripts/stuck-rooms-browser.mjs'
       - 'computer-*.js'
       - 'public/computer-player*'
       - 'scripts/computer-players-browser.mjs'
+      - 'scripts/computer-players-new-games-browser.mjs'
       - 'room-handover.js'
       - 'scripts/room-restore-browser.mjs'
       - 'public/mobile-deck.js'
@@ -158,6 +179,9 @@ on:
       - 'public/bluff-view.js'
       - 'test/spot-the-bluff.test.js'
       - 'party-games.js'
+      - 'public/over-the-edge*'
+      - 'public/over-the-edge/**'
+      - 'scripts/over-the-edge-browser.mjs'
       - 'public/party-views.js'
       - 'rare-find.js'
       - 'rare-find-bank.js'
@@ -208,6 +232,7 @@ on:
       - 'scripts/lobby-picker-browser.mjs'
       - 'scripts/welcome-show-browser.mjs'
       - 'scripts/host-reactions-browser.mjs'
+      - 'scripts/stale-narration-browser.mjs'
       - 'public/welcome-show.js'
       - 'public/narrator.js'
       - 'public/prompt-reader.js'
@@ -312,15 +337,28 @@ jobs:
       matrix:
         include:
           - group: Cards
-            suites: card-table bank bank-presentation stuck-rooms computer-players
+            suites: card-table bank bank-presentation stuck-rooms computer-players computer-players-new-games
+          # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
+          # Their computer-player games stay in Cards, which has the room.
+          - group: New games
+            suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party
             suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing
             suites: quiz-race-error commentators race-powers race-league symbol-race race-replay device-graphics tv-immersive live-layout
+          # Relic fights alone can take 11 minutes. The combined race and arena job reached 17m48s of 18m.
+          - group: Relic Riot
+            suites: relic-riot-fights
+          # Standard matches plus Battle Royal, Gauntlet and Tournament on TV and phones.
+          - group: Main Event
+            suites: main-event main-event-types
+          # Keep the rendering budget and small phone checks out of the long controller run.
+          - group: Living room
+            suites: strike-budget collector-cards quiz-handsets game-night player-live show-moments phone-home phone-shell
           - group: Controllers
-            suites: game-night player-live show-moments lobby-picker welcome-show host-reactions phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls phone-home phone-shell selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
+            suites: lobby-picker welcome-show host-reactions stale-narration phone-captain fire-tv tv-home-remote carousel-info install-app entry-polish launch-splash play-controls selfie after-hours-night short-phone qr-scan game-guide lazy-views host-lobby-fit finale-shell tester-feedback
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

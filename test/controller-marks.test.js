@@ -22,3 +22,16 @@ test('each handset badge crops its own illustration from the shared sheet', () =
     occupied.add(origin.join(','));
   }
 });
+
+// Integration of 13 December 2026: a merge once dropped a closing </g>, which made the whole sheet invalid XML, so
+// no handset badge drew at all. Every group the sheet opens must be closed, in order.
+test('the shared badge sheet is well-formed: every group opened is closed', () => {
+  const svg = readFileSync(new URL('../public/live-art/controls/show-marks.svg', import.meta.url), 'utf8');
+  const open = [];
+  for (const [tag, closing, name] of svg.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-zA-Z]+)\b[^>]*?(\/?)>/g).map(([text, slash, name, self]) => [text, slash, name + (self ? '/' : '')])) {
+    if (name.endsWith('/')) continue;
+    if (closing) assert.equal(open.pop(), name, 'a </' + name + '> closes the wrong element');
+    else open.push(name);
+  }
+  assert.deepEqual(open, [], 'unclosed elements: ' + open.join(', '));
+});

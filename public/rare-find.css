@@ -235,3 +235,4 @@
    unaccepted entries out of sight while space sat empty above the button. On the TV the list now takes the room the
    stage has and only scrolls when that runs out. */
 .host-screen .rare-game[data-rare-phase="rare-reveal"] .rare-reveal-rows{max-height:none;flex:0 1 auto;}
+.game.player-only .rare-finale > .results-player-finish {align-self:stretch;}

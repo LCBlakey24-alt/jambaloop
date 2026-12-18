@@ -8,7 +8,7 @@ import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome,
 import { classicSentence, twistModes, twistSentence } from './quiz-twists.js';
 import { showdownCalls } from './showdown-calls.js';
 import { questionLevelBadge } from './question-level.js';
-import {moreLessDifficulties} from './more-less-settings.js';
+import {defaultMoreLessDifficulty, moreLessDifficulties} from './more-less-settings.js';
 import { gameViews, holdingView, onDemand } from './view-loader.js';
 import { predictions } from './bloodmoon-prediction.js';
 import { showIdentity } from './show-identity.js';
@@ -29,7 +29,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
+import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
@@ -42,7 +42,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
@@ -69,17 +69,56 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import { hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints } from './game-config.js';
+import { cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbyView, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
+// Turnbuckle Tussle's two formats (Main Event: stage 2, 17 December 2026). Main Event is new and has not been tried
+// with a real group yet, so its label says so. Announcer and bell are TV-only and off by default.
+function slamFormatFields(saved) {
+  const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
+  const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
+  const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
+  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · card wrestling · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
+    <div data-slam-for="main-event" hidden><div class="form-row">
+      <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–8 players'], ['tag', 'Tag Team · 4–8 players'],
+        ['battle-royal', 'Battle Royal · 3–8 · new, not yet group-playtested'], ['gauntlet', 'Gauntlet · 3–8 · new, not yet group-playtested'],
+        ['tournament', 'Tournament · 4–8 · new, not yet group-playtested']],
+        rules.matchType && rules.matchType !== 'standard' ? rules.matchType : rules.mode ?? 'free-for-all')}</select></label>
+      <label>Teams<select name="meTeamFormat">${opt([['two-teams', 'Two teams'], ['pairs', 'Pairs · 6 or 8 players']], rules.teamFormat ?? 'two-teams')}</select></label>
+      <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
+      <label>Timers<select name="mePace">${opt([['standard', 'Standard'], ['relaxed', 'Relaxed']], rules.pace ?? 'standard')}</select></label>
+    </div>
+    ${box('meReaction', rules.reaction === true, 'Brace or Counter', 'The wrestler being hit gets a few seconds to brace or name the move’s class. Off by default.')}
+    ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
+    ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
+    ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
+    <small>House collection: this TV keeps its own unlocks (no account). Pulled Foil and Prism cards are kept as trophies; in Pick every card plays as standard.</small></div>`;
+}
+// Battle Royal and Gauntlet lock moves simultaneously. Keep the controls mounted so
+// switching back to a turn-based match or Pack wheel restores the host's choices.
+function updateMainEventFields(fields) {
+  const match = fields.meMode.value;
+  const rounds = match === 'battle-royal' || match === 'gauntlet';
+  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'], [fields.meReaction, !rounds],
+    [fields.meOpenAll, fields.meSelection.value === 'pack']]) {
+    control.closest('label').hidden = control.disabled = !enabled;
+  }
+  const pace = fields.mePace.options;
+  pace[0].textContent = rounds ? 'Standard · 20-second rounds' : 'Standard · 15-second turns';
+  pace[1].textContent = rounds ? 'Relaxed · 30-second rounds' : 'Relaxed · 25-second turns';
+}
 // Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
 const viewCall = (key, name) => (...args) => gameViews.module(key)[name](...args);
 const bankView = viewCall('bank-view', 'bankView');
+const strikeView = viewCall('strike-view', 'strikeView');
+const offerView = viewCall('offer-view', 'offerView');
 const cardTableView = viewCall('card-table-view', 'cardTableView');
+const slamDeckView = viewCall('slam-deck-view', 'slamDeckView');
+const mainEventView = viewCall('main-event-view', 'mainEventView');
 const quizRaceView = viewCall('quiz-race-view', 'quizRaceView');
 const mountQuizRaceTrack = viewCall('quiz-race-track', 'mountQuizRaceTrack');
 const shadeLens = viewCall('shade-view', 'shadeLens');
@@ -91,6 +130,7 @@ const knockoutLadder = viewCall('knockout-ladder', 'knockoutLadder');
 const phoneHearts = viewCall('knockout-ladder', 'phoneHearts');
 /** Effects that also run when the game is not on screen: nothing to do until its module is here. */
 const animateBankChange = (...args) => gameViews.module('bank-view')?.animateBankChange(...args);
+const animateOfferChange = (...args) => gameViews.module('offer-view')?.animateOfferChange(...args);
 const shatterPhoneHeart = (...args) => gameViews.module('knockout-ladder')?.shatterPhoneHeart(...args);
 const playKnockout = (...args) => gameViews.module('knockout-ladder')?.playKnockout(...args);
 const rememberLadder = (...args) => gameViews.module('knockout-ladder')?.rememberLadder(...args);
@@ -104,7 +144,12 @@ const closeRoomSafety = () => onDemand.module('room-safety')?.closeRoomSafety();
 const animateCardTableChange = (...args) => gameViews.module('card-table-view')?.animateCardTableChange(...args);
 const updateRacePowers = (...args) => gameViews.module('quiz-race-view')?.updateRacePowers(...args);
 const handleGridGambitTopic = button => gameViews.module('grid-gambit-view')?.handleGridGambitTopic(button);
+const syncEdgeStage = (...args) => gameViews.module('over-the-edge-view')?.syncEdgeStage(...args);
+const edgeDropIds = { slot: '', id: '' };
 const cardTableRoundLabel = s => gameViews.module('card-table-view')?.cardTableRoundLabel(s) ?? 'Players are taking turns';
+const animateSlamChange = (...args) => gameViews.module('slam-deck-view')?.animateSlamChange(...args);
+const fitSlamReveal = stage => stage && gameViews.module('slam-deck-view')?.fitSlamReveal(stage);
+const slamRoundLabel = s => gameViews.module('slam-deck-view')?.slamRoundLabel(s) ?? 'Turnbuckle Tussle';
 const app = document.querySelector('#app');
 const screenTransitions = createScreenTransitions();
 // The recap dialog sits beside the game surface and uses the same protected photos.
@@ -171,7 +216,14 @@ let raceSending;
 let bankSending;
 let bankNotice;
 let bankActionNumber = 0;
+// The Night Broker: one request in flight per phone, and the notice from a refused one, keyed to the screen it came from.
+let offerSending;
+let offerNotice;
 let tableSending;
+// Turnbuckle Tussle: one action in flight per bout and step, keyed like the card tables' tokens.
+let slamSending;
+let slamNotice;
+let renderedSlam;
 let tableNotice;
 let tableSelection;
 // The captain's first tap on a covered pass that costs a player points: the same panel then asks once more.
@@ -191,6 +243,9 @@ const tableSelectionFor = s => tableSelection?.session === session && tableSelec
 const bankActionIsPending = s => Boolean(bankSending && bankSending.session === session
   && bankSending.game === s.game && bankSending.gameId === s.bank?.gameId && bankSending.turnId === s.bank?.turnId
   && bankSending.revision === s.bank?.revision);
+const offerActionIsPending = s => Boolean(offerSending && offerSending.session === session
+  && offerSending.game === s.game && offerSending.gameId === s.offer?.gameId && offerSending.turnId === s.offer?.turnId
+  && offerSending.revision === s.offer?.revision);
 const answerIsPending = s => Boolean(submittingAnswer && submittingAnswer.session === session
   && submittingAnswer.game === s.game && submittingAnswer.index === s.index && submittingAnswer.questionVersion === (s.questionVersion ?? 0));
 const raceAnswerIsPending = s => Boolean(raceSending && raceSending.session === session
@@ -232,6 +287,8 @@ let raceAnimationFrame = 0;
 let raceSnapshotLocal = 0;
 let sound;
 let soundEnabled = false;
+// The lobby introduction the TV is playing for the game just chosen ({ code, game, mode }); see narrationOutlived.
+let lobbyIntro;
 let draftKey;
 let draft;
 let practice;
@@ -243,6 +300,7 @@ let boardDisplay;
 let boardModule;
 let renderedPhase;
 let renderedBank;
+let renderedOffer;
 let renderedCardTable;
 /** True while the screen shows the holding frame for a game whose view code is still on its way (renderHolding). */
 let holdingShown = false;
@@ -651,6 +709,7 @@ function openDialog(mode, value, gameMode, quizId) {
     // From the lobby carousel, settings open on the game being browsed.
     const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
+    const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
     const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
     const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
     const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
@@ -706,13 +765,34 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
+      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
+      <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
+      <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
+      <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
+    </div><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
+    <fieldset id="offer-setup" hidden><legend>The Night Broker</legend><div class="form-row">
+      <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
+      <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
+      <label>Teams<select name="offerTeams">${selected([[2,'2 teams'],[3,'3 teams'],[4,'4 teams']], offerSetup.teams)}</select></label>
+      <label>Contestants drawn<select name="offerDraw">${selected([2,3,4,5,6].map(n => [n, n + ' contestants']), offerSetup.draw)}</select></label>
+      <label>Ranking<select name="offerRanking">${selected([['total','Total · result plus tips'],['best','Best result only']], offerSetup.ranking)}</select></label>
+      <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
+      <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
+    </div><small>2–12 players. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
+    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
+      <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
+      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
+    </div><small data-slam-for="classic">2–8 players. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
-    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck.</small></fieldset>
+      <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
+    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck. Fights are pictures only: they never hold up a turn.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
-    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || 'easy')}</select><small>Quick start uses Easy. Choose Medium or Hard when your group wants a challenge.</small></label>
+    <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || defaultMoreLessDifficulty)}</select><small>Regular compares close real-world figures. Medium includes maths and conversions too.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
     <label id="twist-rules-field" hidden>Rules<select name="classicRules">${selected([['twist','Twist rules (new)'],['classic','Classic rules']],configured && setupState.classicRules ? 'classic' : 'twist')}</select><small data-twist-note aria-live="polite"></small></label>
+    <label id="edge-style-field" hidden>Tumble Tray style<select name="edgeStyle">${selected([['counters','Answer, then drop (classic)'],['pot','Pot: drop, then answer']],configured && setupState.mode === 'edge' && setupState.edgeStyle || 'counters')}</select><small data-edge-style-note></small></label>
     <label id="rare-scoring-field" hidden>Rarity reference<select name="rareScoring">${selected([['panel','UK research panel'],['room','People in this room']],configured && setupState.rareScoring || 'panel')}</select></label>
     <label id="score-interval-field" class="advanced-setting">Leaderboard reveal<select name="scoreInterval" aria-label="Leaderboard reveal" aria-describedby="score-interval-help">${selected(scoreIntervals.map(value => [value, intervalLabels[value]]), interval)}</select>
       <small id="score-interval-help">Correct answers are still revealed after each question.</small></label>
@@ -783,12 +863,37 @@ function openDialog(mode, value, gameMode, quizId) {
       const soClose = isEstimateShow(game);
       const grid = game === 'gridgambit';
       const bank = game === 'bank';
+      const strike = game === 'strike';
       const cardTable = cardTableModes.includes(game);
       form.querySelector('#bank-setup').hidden = !bank;
       form.querySelector('#bank-setup').disabled = !bank;
+      form.querySelector('#strike-setup').hidden = !strike;
+      form.querySelector('#strike-setup').disabled = !strike;
+      if (strike) {
+        const strikeMode = form.elements.strikeMode.value;
+        for (const field of form.querySelectorAll('[data-strike-for]')) field.hidden = !field.dataset.strikeFor.split(' ').includes(strikeMode);
+        form.querySelector('[data-strike-help]').textContent = strikeModeOf(strikeMode).tv + (Number(form.elements.strikeTeams.value) ? ' Teams are picked automatically.' : '');
+      }
+      const offer = game === 'offer';
+      form.querySelector('#offer-setup').hidden = !offer;
+      form.querySelector('#offer-setup').disabled = !offer;
+      if (offer) {
+        form.elements.offerTeams.closest('label').hidden = form.elements.offerFormat.value !== 'teams' && form.elements.offerFormat.value !== 'auto';
+        form.elements.offerDraw.closest('label').hidden = form.elements.offerFormat.value !== 'draw';
+        form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard';
+      }
       form.querySelector('#relic-setup').hidden = game !== 'relicriot';
       form.querySelector('#relic-setup').disabled = game !== 'relicriot';
-      if (bank || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
+      form.querySelector('#slam-setup').hidden = game !== 'slamdeck';
+      form.querySelector('#slam-setup').disabled = game !== 'slamdeck';
+      if (game === 'slamdeck') { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
+      if (game === 'slamdeck') {
+        // Main Event (stage 2): its own settings replace the Classic match and bell.
+        const format = form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic';
+        for (const field of form.querySelectorAll('[data-slam-for]')) field.hidden = field.dataset.slamFor !== format;
+        if (format === 'main-event') updateMainEventFields(form.elements);
+      }
+      if (bank || strike || cardTable) { form.elements.seconds.value = '0'; form.elements.difficulty.value = 'standard'; }
       if(soClose){form.elements.difficulty.value='standard';}
       form.querySelector('#race-setup').hidden = !race;
       form.querySelector('#race-setup').disabled = !race;
@@ -804,7 +909,7 @@ function openDialog(mode, value, gameMode, quizId) {
         formatNote = 'Keep at least one question type ticked.';
       }
       form.querySelector('#format-note').textContent = formatNote;
-      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || cardTable ? 'choice' : formatId(ticked);
+      form.elements.format.value = soClose ? 'estimate' : race || grid || bank || strike || offer || cardTable || game === 'slamdeck' ? 'choice' : formatId(ticked);
       if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
@@ -832,6 +937,11 @@ function openDialog(mode, value, gameMode, quizId) {
       form.querySelector('#moreless-difficulty-field').hidden = !moreLess;
       form.elements.moreLessDifficulty.disabled = !moreLess;
       form.querySelector('#rare-scoring-field').hidden=!rare;
+      form.querySelector('#edge-style-field').hidden = game !== 'edge';
+      form.elements.edgeStyle.disabled = game !== 'edge';
+      form.querySelector('[data-edge-style-note]').textContent = form.elements.edgeStyle.value === 'pot'
+        ? 'Each turn, one player drops 3 counters. Whatever falls goes in their pot; then only they answer. Right banks the pot; wrong puts it back on the tray for the next player. Questions sets about how many turns, rounded up so everyone gets the same number.'
+        : 'Everyone answers each question; right answers win counters to drop.';
       form.querySelector('#bluff-discussion-field').hidden=game!=='bluff';
       // Spin the Wheel and Dice Rally: their twist by default, or the earlier classic rules.
       const twistGame = twistModes.includes(game);
@@ -862,7 +972,7 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('input[name="playStyle"][value="individual"]').checked = true;
       }
       const style = form.querySelector('input[name="playStyle"]:checked').value;
-      form.querySelector('#team-play-setup').hidden = grid || bank || cardTable;
+      form.querySelector('#team-play-setup').hidden = grid || bank || strike || offer || cardTable || game === 'slamdeck';
       form.querySelector('#team-play-setup').classList.toggle('no-choice', !allowsTeams || trolley);
       form.querySelector('#team-count-field').hidden = style !== 'teams';
       form.querySelector('#team-count-label').textContent = trolley ? 'Exactly two teams' : 'Number of teams';
@@ -873,6 +983,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'catchup' ? 'The room splits into two sides automatically when the game starts.'
         : game === 'dontlook' ? 'With 4 or more players the room splits into two teams automatically; 2 or 3 play as one group.'
         : game === 'bloodmoon' ? 'Secret roles decide the sides: the village against the vampires. Nobody chooses a team.'
+        : game === 'edge' ? (style === 'teams' ? 'Choose 2–4 teams; suited to 9 or more players. Half a team right earns a counter, the whole team right earns two, and team members take turns to drop.' : 'Every player drops for themselves. With 9 or more players, Teams keeps the drops moving.')
         : !allowsTeams ? 'Everyone plays for themselves in this game.'
         : style === 'teams' ? 'Choose 2–' + maximumTeams(game) + ' teams. Everyone who joins is assigned evenly when play starts; team scores use the average member score so a larger team has no advantage.'
         : board ? 'Every person races their own board piece, up to eight racers.'
@@ -886,11 +997,12 @@ function openDialog(mode, value, gameMode, quizId) {
       form.elements.difficulty.disabled = !supportsCustom || custom || race;
       form.querySelector('#difficulty-field').hidden = form.elements.difficulty.disabled;
       const curated = !form.elements.difficulty.disabled && form.elements.difficulty.value !== 'standard';
-      categoryField.hidden = (!supportsCustom && !race && !soClose) || custom || curated;
+      // Tumble Tray asks questions from one topic, or Mixed Bag, like a quiz.
+      categoryField.hidden = (!supportsCustom && !race && !soClose && game !== 'edge') || custom || curated;
       const formatField = form.querySelector('#format-field');
       formatField.hidden = custom || party || privateQuiz || curated || race || soClose;
       formatField.disabled = formatField.hidden;
-      form.elements.count.closest('label').hidden = custom || (party && !matching && !spotlight && !brain && !topAnswers && !rare && !moreLess && !creativeRounds) || race;
+      form.elements.count.closest('label').hidden = custom || (party && !matching && !spotlight && !brain && !topAnswers && !rare && !moreLess && !creativeRounds && game !== 'edge') || race;
       form.elements.seconds.closest('label').hidden = party || race;
       form.elements.autoReveal.closest('label').hidden = party || race;
       form.elements.phoneView.closest('label').hidden = party || privateQuiz || race;
@@ -923,6 +1035,11 @@ function openDialog(mode, value, gameMode, quizId) {
         }).join('');
       }
       updatePlayControls(form,game,configured?setupState:undefined,event);
+      // Tumble Tray: Pot mode has its own question timer instead of the everyone-answers timer.
+      if (game === 'edge') for (const [id, shown] of [['answer', form.elements.edgeStyle.value !== 'pot'], ['pot', form.elements.edgeStyle.value === 'pot']]) {
+        const row = form.querySelector(`[data-phase-field="${id}"]`);
+        if (row) { row.hidden = !shown; row.style.display = shown ? '' : 'none'; }
+      }
       // Big groups (owner, 6 December 2026): with 8 or more seated, suggest a longer Spot the Bluff or Hot Potato
       // match. Only a suggestion: nothing changes until the host or captain taps it, and it goes once the setting is 5+.
       const seated = configured ? Number(setupState.playerCount) || 0 : 0;
@@ -934,8 +1051,19 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = cardTable
+      form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
+        ? ({'battle-royal':'Battle Royal (3–8 players): everyone is in the ring at once. Each round, every wrestler locks in a target and a named move on their phone, then the TV plays them all in a fresh D100 order. Knocked out means over the top rope. Last one standing wins. New: not yet group-playtested.',
+          gauntlet:'Gauntlet (3–8 players): the D100 draws the entry order. Two start; every two rounds the next wrestler enters, and those already in the ring catch their breath (up to 45 hit points back). Earlier entrants start with a little more health. The entry order is a fair random draw. Rounds are locked in on phones like a Battle Royal. Last one standing wins. New: not yet group-playtested.',
+          tournament:'Tournament (4–8 players): a bracket of short turn-based bouts. Odd numbers get a triple threat instead of a bye, so everyone fights in the first round, and a triple-threat winner takes 10 extra hit points into the next bout. The bracket is a random draw. Players not in the bout make a ringside call on their phone. New: not yet group-playtested.'})[form.elements.meMode?.value]
+          ?? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. New: not yet group-playtested.'
+        : game === 'slamdeck'
+        ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
+        : cardTable
         ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        : strike
+        ? (form.elements.strikeMode.value === 'classic' ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.' : strikeModeOf(form.elements.strikeMode.value).tv)
+        : offer
+        ? 'Keep one sealed locker, open the rest in rounds and weigh the Broker’s offers. Helpers earn 10% of the result; Spoilers earn 10% of what the contestant misses below their best offer. Fictional points only.'
         : bank
         ? `The starter earns zero. Each correct Higher or Lower prediction earns 1 point. Bank the run after a correct prediction, up to ${Number(form.elements.bankTarget.value) - 5} combined points. Above that, keep playing to ${form.elements.bankTarget.value}. A wrong guess or pair loses the run; a Joker wipes the run and bank.`
         : grid
@@ -1173,6 +1301,8 @@ function startSession(next) {
   raceSending = undefined;
   bankSending = undefined;
   bankNotice = undefined;
+  offerSending = undefined;
+  offerNotice = undefined;
   tableSending = undefined;
   tableNotice = undefined;
   tableSelection = undefined;
@@ -1289,15 +1419,44 @@ document.addEventListener('submit', async event => {
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
-    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
+    const settings = { mode, questionDifficulty:form.elements.questionDifficulty?.disabled!==false?'mixed':form.elements.questionDifficulty.value, phaseTimers:readPhaseTimers(form,mode), sketchDifficulty:mode==='sketch'?form.elements.sketchDifficulty.value:undefined, raceQuestionSeconds:mode==='quizrace'?(form.elements.raceTimerEnabled.value==='off'?0:Number(form.elements.raceQuestionSeconds.value)):undefined, bluffDiscussion: mode==='bluff' ? form.elements.bluffDiscussion.value==='on' : undefined, classicRules: twistModes.includes(mode) ? form.elements.classicRules.value==='classic' : undefined, potatoRounds:mode==='potato'?Number(form.elements.potatoRounds.value):undefined, potatoSeconds:mode==='potato'?Number(form.elements.potatoSeconds.value):undefined, moreLessStyle:mode==='moreless'?form.elements.moreLessStyle.value:undefined, moreLessDifficulty:mode==='moreless'?form.elements.moreLessDifficulty.value:undefined, rareScoring:mode==='rare'?form.elements.rareScoring.value:undefined, edgeStyle:mode==='edge'?form.elements.edgeStyle.value:undefined, playStyle, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: raceLeague === 'on', raceStyle, scoring, scoreInterval: scoreInterval === undefined ? undefined : Number(scoreInterval), boardSpeed: boardSpeed === undefined ? undefined : Number(boardSpeed), format: curated ? 'choice' : format, category: curated ? 'mixed' : category, phoneView, teamCount: Number(teamCount), boardLength: Number(boardLength), customQuiz, useRoomQuiz: quiz === 'current', count: Number(count), privateQuestions: privateQuestions === 'on', seconds: Number(seconds), autoReveal: autoReveal === 'on', includeChristmas: includeChristmas === 'on', afterDark: afterHoursModes.includes(mode) && afterDark === 'on' };
     if (mode === 'gridgambit') Object.assign(settings, partySettings(mode, theme), {phoneView:'full'});
     if (mode === 'bank') Object.assign(settings, partySettings(mode, theme), {
       bankTarget:Number(form.elements.bankTarget.value), bankJokerCount:Number(form.elements.bankJokerCount.value),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
+    if (mode === 'strike') Object.assign(settings, partySettings(mode, theme), {
+      strikeFrames:Number(form.elements.strikeFrames.value), strikeMode:form.elements.strikeMode.value,
+      strikeTeams:Number(form.elements.strikeTeams.value), strikeTarget:Number(form.elements.strikeTarget.value),
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
+    if (mode === 'offer') Object.assign(settings, partySettings(mode, theme), {
+      offerRules:{size:form.elements.offerSize.value, format:form.elements.offerFormat.value, teams:Number(form.elements.offerTeams.value),
+        draw:Number(form.elements.offerDraw.value), ranking:form.elements.offerRanking.value,
+        finalSwap:form.elements.offerFinalSwap.value === 'on', spot:form.elements.offerSpot.value === 'on'},
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
+    if (mode === 'slamdeck') Object.assign(settings, partySettings(mode, theme), {
+      slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
+      slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
+      ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
+        // One Match list: Free-for-all and Tag Team are Standard matches; the rest are match types (Free-for-all only).
+        mode:form.elements.meMode.value === 'tag' ? 'tag' : 'free-for-all',
+        matchType:['battle-royal', 'gauntlet', 'tournament'].includes(form.elements.meMode.value) ? form.elements.meMode.value : 'standard',
+        teamFormat:form.elements.meTeamFormat.disabled ? 'two-teams' : form.elements.meTeamFormat.value,
+        selection:form.elements.meSelection.value, pace:form.elements.mePace.value,
+        reaction:!form.elements.meReaction.disabled && form.elements.meReaction.checked,
+        openAllTogether:!form.elements.meOpenAll.disabled && form.elements.meOpenAll.checked,
+        announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
+      questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
+      phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
+      customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
+    });
     if (cardTableModes.includes(mode)) Object.assign(settings, partySettings(mode,theme), {
-      ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value} : {}),
+      ...(mode === 'relicriot' ? {relicBattle:form.elements.relicBattle.value, relicFights:form.elements.relicFights?.value !== 'off'} : {}),
       phoneView:'full', playStyle:'individual', seconds:0, autoReveal:false,
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
@@ -1438,9 +1597,16 @@ function phaseCaption(s) {
     'grid-pick': 'Choose a square',
     'grid-question': 'Question in play',
     'grid-reveal': 'Square resolved',
+    'edge-question': 'Question live', 'edge-reveal': 'Answer revealed', 'edge-drop': 'Choosing a chute', 'edge-watch': 'Counter dropping', 'edge-pot': 'Answering for the pot', 'edge-verdict': 'Pot result',
     'bank-turn': s.bank?.phase === 'opening' ? 'Opening card' : 'Higher or Lower',
     'bank-result': 'Turn complete',
+    'strike-aim': s.strike?.active ? s.strike.active.name + ' to bowl' : 'Next ball',
+    'strike-roll': 'Ball rolling',
+    'offer-turn': s.offer?.turn?.stage === 'reveal' ? 'Opening the hall' : s.offer?.turn?.stage === 'offer' ? 'The Broker’s offer' : 'Contestant’s turn',
+    'offer-result': 'Turn complete',
     'card-table': s.cardTable && s.player ? escape(cardTableRoundLabel(s)) : 'Players are taking turns',
+    slam: s.slam ? escape(slamRoundLabel(s)) : 'Turnbuckle Tussle',
+    'main-event': escape(gameViews.module('main-event-view')?.mainEventLabel(s) ?? 'Main Event'),
     'brain-question': 'Brain Ladder challenge',
     'brain-reveal': 'Brain Ladder solution',
     'moreless-vote': 'Choose an answer',
@@ -1566,6 +1732,8 @@ function render(s) {
     ? raceNotice.message : '';
   const bankError = s.mode === 'bank' && bankNotice?.session === session && bankNotice.gameId === s.bank?.gameId
     && bankNotice.turnId === s.bank?.turnId && bankNotice.revision === s.bank?.revision ? bankNotice.message : '';
+  const offerError = s.mode === 'offer' && offerNotice?.session === session && offerNotice.gameId === s.offer?.gameId
+    && offerNotice.turnId === s.offer?.turnId && offerNotice.revision === s.offer?.revision ? offerNotice.message : '';
   const tableError = tableNotice?.session === session && tableNotice.gameId === s.cardTable?.gameId
     && tableNotice.turnId === s.cardTable?.turnId && tableNotice.revision === s.cardTable?.revision ? tableNotice.message : '';
   if (s.phase === 'waiting') {
@@ -1586,8 +1754,23 @@ function render(s) {
     </section>`;
   } else if (s.mode === 'bank' && s.bank) {
     body = bankView(s, {host, canControl, escape, icons, pending:bankActionIsPending(s)});
+  } else if (s.mode === 'strike' && s.strike) {
+    const strikeSession = session;
+    body = strikeView(s, {host, canControl, escape, icons, now:Date.now() + offset,
+      send:(path, command) => api('/' + strikeSession.code + path, command, strikeSession.key),
+      rerender:() => { if (session === strikeSession && state?.mode === 'strike') render(state); },
+      refresh:() => { if (session === strikeSession) refresh().catch(() => {}); }});
+  } else if (s.mode === 'offer' && s.offer) {
+    body = offerView(s, {host, canControl, escape, icons, pending:offerActionIsPending(s)});
   } else if (cardTableModes.includes(s.mode) && s.cardTable) {
     body = cardTableView(s, {host,canControl,escape,icons,pending:tableActionIsPending(s),selection:tableSelectionFor(s)});
+  } else if (s.mode === 'slamdeck' && s.mainEvent) {
+    const mainEventSession = session;
+    body = mainEventView(s, {host, canControl, escape, icons, now:Date.now() + offset,
+      send:(path, command) => api('/' + mainEventSession.code + path, command, mainEventSession.key),
+      rerender:() => { if (session === mainEventSession && state?.mainEvent) render(state); }});
+  } else if (s.mode === 'slamdeck' && s.slam) {
+    body = slamDeckView(s, {host, canControl, escape, icons, pending:slamActionIsPending(s)});
   } else if (s.party) {
     // A playing captain cannot cut these steps short while the TV is there (public/captain-controls.js).
     const heldForTv = !host && s.isCaptain && tvStepWithFallback(s.mode, s.phase) && !s.tvAway;
@@ -1746,7 +1929,7 @@ function render(s) {
   if (s.phase === 'finished' && !replayPlaying(s)) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
-    const nextUp = gameNightView(s, { canControl, escape, icons });
+    const nextUp = gameNightView(s, { canControl, escape, icons, host });
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
@@ -1756,7 +1939,7 @@ function render(s) {
     } else {
       body = (s.night.queue.length ? nextUp : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (s.night.queue.length ? '' : nextUp);
     }
-  } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons });
+  } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
   const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
   const enter = renderedPhase !== phaseKey;
   // TV broadcast stings: the show's title card at kick-off, a band before the last round.
@@ -1853,7 +2036,7 @@ function render(s) {
       ${canControl ? '<button class="button outline small" data-action="night">Edit playlist</button>' : ''}</p>` : ''}
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
-    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || raceError)}</p></section>`;
+    ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
     const guide = app.querySelector('.player-game-guide');
@@ -1888,9 +2071,16 @@ function render(s) {
   const previousBank = renderedBank?.code === s.code && renderedBank.game === s.game ? renderedBank.bank : undefined;
   const bankMoment = animateBankChange(app.querySelector('.bank-stage'), previousBank, s.bank);
   renderedBank = s.bank ? {code:s.code, game:s.game, bank:s.bank} : undefined;
+  const previousOffer = renderedOffer?.code === s.code && renderedOffer.game === s.game ? renderedOffer.offer : undefined;
+  animateOfferChange(app.querySelector('.offer-stage'), previousOffer, s.offer);
+  renderedOffer = s.offer ? {code:s.code, game:s.game, offer:s.offer} : undefined;
   const previousTable = renderedCardTable?.code === s.code && renderedCardTable.game === s.game ? renderedCardTable.table : undefined;
   const tableMoved = animateCardTableChange(app.querySelector('.ct-stage'),previousTable,s.cardTable);
   renderedCardTable = s.cardTable ? {code:s.code,game:s.game,table:s.cardTable} : undefined;
+  const previousSlam = renderedSlam?.code === s.code && renderedSlam.game === s.game ? renderedSlam.slam : undefined;
+  const slamMoment = animateSlamChange(app.querySelector('.sd-stage'), previousSlam, s.slam);
+  renderedSlam = s.slam ? {code:s.code, game:s.game, slam:s.slam} : undefined;
+  if (host && soundEnabled && slamMoment) playSfx(sound, 'card-slide', {volume:0.2});
   if (host && soundEnabled && tableMoved) playSfx(sound,'card-slide',{volume:0.18});
   if (host && soundEnabled && bankMoment?.cardChanged && ['correct', 'replaced'].includes(bankMoment.kind))
     playSfx(sound, 'card-slide', {volume:0.2});
@@ -1914,6 +2104,8 @@ function render(s) {
   if (immersive && innerWidth > 760) enforceTvLegibility(app.querySelector('section.game'));
   // A question too tall for this screen (a host's own long quiz, or a notice above it) steps down until it fits.
   if (immersive && innerWidth > 760) fitHostQuestion(app);
+  // Turnbuckle Tussle's reveal drops secondary card details, never text size, when a busy bout would leave the screen.
+  if (immersive && innerWidth > 760) fitSlamReveal(app.querySelector('.sd-stage'));
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
     const order = modes.map(([id]) => id);
@@ -1926,6 +2118,8 @@ function render(s) {
   // Catch Up: a frozen side's buttons come back by themselves when the freeze ends.
   if (s.mode === 'catchup' && s.party?.frozenFor > 0) setTimeout(() => app.querySelectorAll('.catch-button[disabled]').forEach(button => { button.disabled = false; }), s.party.frozenFor + 60);
   if(s.mode==='sketch')paintSketchBoard(s.party);
+  // Tumble Tray: the TV's tray (3D, or flat for reduced motion) lives across renders and replays each stored drop.
+  if (s.mode === 'edge' || gameViews.module('over-the-edge-view')) syncEdgeStage(app, s, { host, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
   // The welcome plays when the TV or the captain presses "Start the party".
   if (welcome && s.phase !== 'lobby') closeWelcome();
   if (guide && (s.phase !== 'lobby' || !s.briefing)) closeGuide();
@@ -1936,6 +2130,14 @@ function render(s) {
   // the race view's code, so there is no track to mount.
   const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
   if (!racing && (race3d || race3dLoading)) disposeRace3d();
+  // Pinfall Party: the TV's alley and animation, the phone's meters (public/strike-view.js).
+  gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset});
+  // Turnbuckle Tussle · Main Event: the TV's ring and house collection, the phone's clock (public/main-event-view.js).
+  gameViews.module('main-event-view')?.mainEventAfterRender(app, s, {host, offset});
+  if (host && s.phase === 'lobby' && s.mode === 'slamdeck' && s.slamFormat === 'main-event') {
+    const houseSession = session;
+    gameViews.module('main-event-view')?.mainEventLobby(s, (path, command) => api('/' + houseSession.code + path, command, houseSession.key));
+  }
   if (racing) {
     raceTrackView?.dispose();
     const svgTrack=mountQuizRaceTrack(app);
@@ -2119,7 +2321,8 @@ function updatePresence(s) {
   if (tvConnected && tvConnected.textContent !== String(s.connected)) tvConnected.textContent=String(s.connected);
   const presence = document.querySelector('#stage-presence');
   if (presence) {
-    const label = `${s.connected} connected${s.waitingCount ? ' · ' + s.waitingCount + ' joining next game' : ''}`;
+    const bots = s.computerCount ?? 0;
+    const label = `${s.connected - bots} connected${bots ? ' · ' + bots + ' computer' : ''}${s.waitingCount ? ' · ' + s.waitingCount + ' joining next game' : ''}`;
     if (presence.textContent !== label) presence.textContent = label;
   }
   const forecast = document.querySelector('#board-forecast');
@@ -2168,6 +2371,8 @@ function receive(next, current) {
   }
   offset = next.now - Date.now();
   setConnectionStatus(false);
+  // A line that belongs to a screen the room has left ends with it, caption and all, before anything new is said.
+  if (current.host) endOutlivedNarration({ intro: lobbyIntro, before: state, next });
   if (soundEnabled && current.host && state) {
     // During a race's action replay the results are not on screen yet, so the finish fanfare, music and
     // Vince's chequered-flag call wait for them: for sound, the replay is a phase of its own.
@@ -2209,7 +2414,7 @@ function receive(next, current) {
   if (!current.host) rememberQuestion(next.race?.own?.question?.historyId);
   if (next.party?.type === 'samepage' || next.mode === 'punchline' || next.mode === 'cards')
     rememberQuestion(next.party?.historyId);
-  if (['spotlight', 'brain', 'gridgambit', 'catchup'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
+  if (['spotlight', 'brain', 'gridgambit', 'catchup', 'edge'].includes(next.party?.type)) rememberQuestion(next.party.question?.historyId);
   if (['topanswers', 'moreless', 'rare'].includes(next.party?.type)) rememberQuestion(next.party.historyId);
   if(next.race) raceSnapshotLocal=Date.now();
   // The room is back after a "not found": the saved seat is an ordinary recent room again.
@@ -2224,6 +2429,12 @@ function receive(next, current) {
   const { now, revision, answered, connected, waitingCount, responseTarget, race, lockIns, lockCount, lockRight, liveGuesses, picker, ...stable } = next;
   // The lobby carousel glides in place; only opening or closing it re-renders.
   stable.pickerOpen = Boolean(picker);
+  // Turnbuckle Tussle · Main Event: a phone compares what it shows, so another wrestler's lock-in, ringside call or
+  // connection does not rebuild the buttons a player is about to tap (public/main-event-view.js, mainEventPhoneKey).
+  const phoneKey = !current.host && next.mode === 'slamdeck' && next.mainEvent
+    ? gameViews.module('main-event-view')?.mainEventPhoneKey?.(next, {host:false, canControl:Boolean(next.isCaptain), escape, icons, now:Date.now() + offset})
+    : undefined;
+  if (phoneKey !== undefined) stable.mainEvent = phoneKey;
   const raceSignature = race && { question:race.own?.question?.id, feedback:race.own?.feedback?.outcome, paused:race.paused, finished:race.finished };
   const lobbyStatus = next.phase === 'lobby' ? { connected } : undefined;
   const raceStable = next.mode==='quizrace' ? { ...stable, players: next.phase==='finished' ? stable.players : undefined, player: stable.player ? {...stable.player, score: undefined} : undefined } : stable;
@@ -2247,7 +2458,10 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing) toggleNarration(next.mode);
+  if (introduce && !next.briefing) {
+    lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
+    toggleNarration(next.mode);
+  }
   if (!current.host && next.mode === 'quizrace') updateRacePowers(app, next);
   if (welcomeMoved) showWelcome(next.welcome);
   if (briefingMoved) showGuide(next);
@@ -2847,6 +3061,7 @@ const refitQuestion = () => { cancelAnimationFrame(questionRefit); questionRefit
   for (const element of game.querySelectorAll('[data-tv-legible]')) { element.style.fontSize = ''; delete element.dataset.tvLegible; }
   enforceTvLegibility(game);
   fitHostQuestion(app);
+  fitSlamReveal(game.querySelector('.sd-stage'));
 }); };
 addEventListener('resize', refitQuestion);
 document.fonts?.addEventListener?.('loadingdone', refitQuestion);
@@ -3017,6 +3232,44 @@ function selectTableCard(button) {
   render(state);
 }
 
+const slamToken = s => s?.slam ? [s.game, s.slam.gameId, s.slam.boutId, s.slam.phase].join('|') : '';
+const slamActionIsPending = s => Boolean(slamSending && slamSending.session === session && slamSending.token === slamToken(s));
+const slamError = s => s?.mode === 'slamdeck' && slamNotice?.session === session && slamNotice.token === slamToken(s) ? slamNotice.message : '';
+
+// Turnbuckle Tussle sends the bout id with a fresh action id; a retried tap is answered from the server's receipt.
+async function sendSlam(button) {
+  const stage = button.closest('.sd-stage');
+  if (!session || !state?.slam || !stage || button.disabled || slamActionIsPending(state)) return;
+  const kind = button.dataset.action.slice('slam-'.length);
+  const withdrawing = kind === 'withdraw';
+  if (withdrawing && !confirm('Withdraw this away player? Their cards go to the ringside pile and they leave the placings.')) return;
+  const activeSession = session;
+  const token = slamToken(state);
+  const command = {game:Number(stage.dataset.slamGame), gameId:stage.dataset.slamGameId, boutId:stage.dataset.slamBout,
+    actionId:globalThis.crypto?.randomUUID?.() ?? 'slam-' + Date.now().toString(36) + '-' + (++bankActionNumber),
+    ...(kind === 'answer' && {type:'answer', choice:Number(button.dataset.choice)}),
+    ...(kind === 'choose' && {type:'choose', stat:button.dataset.stat}),
+    ...(kind === 'peek' && {type:'peek', targetId:button.dataset.targetId}),
+    ...(kind === 'signature' && {type:'signature', use:button.dataset.use === 'true'}),
+    ...(withdrawing && {playerId:button.dataset.playerId, confirm:true}),
+  };
+  slamSending = {session:activeSession, token};
+  slamNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (withdrawing ? '/slam-withdraw' : '/slam'), command, activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* Keep the useful message while offline. */ }
+      if (slamToken(state) === token) slamNotice = {session:activeSession, token, message:error.message};
+    }
+  } finally {
+    if (slamSending?.token === token) slamSending = undefined;
+    if (session === activeSession && state?.slam) render(state);
+  }
+}
+
 async function sendCardTable(button) {
   const stage = button.closest('.ct-stage');
   if (!session || !state?.cardTable || !stage || button.disabled || tableActionIsPending(state)) return;
@@ -3053,24 +3306,47 @@ async function sendCardTable(button) {
   }
 }
 
+// Pinfall Party: Bowl later or Finish without them, for a bowler whose phone is away past the reconnect grace.
+// The TV host decides (or the captain while the TV is gone); the server checks the waiting throw is unchanged.
+let strikeAbsentNumber = 0;
+async function sendStrikeAbsent(type) {
+  const current = session;
+  const strike = state?.strike;
+  if (!current || !strike?.active || !(type === 'later' ? strike.canBowlLater : strike.canFinishWithout)) return;
+  const name = strike.active.name;
+  const question = type === 'later'
+    ? `Move ${name}'s ball to the end of this frame? There is no penalty, and they bowl when they are back.`
+    : `Finish without ${name}? They will be left out of the placings.`;
+  if (!confirm(question)) return;
+  const notice = document.querySelector('#game-error');
+  try {
+    await api('/' + current.code + '/strike-absent', {game: state.game, throwId: strike.activeThrowId, type, confirm: true,
+      actionId: globalThis.crypto?.randomUUID?.() ?? 'strike-' + Date.now().toString(36) + '-' + (++strikeAbsentNumber)}, current.key);
+  } catch (error) {
+    if (notice) notice.textContent = error.message;
+  }
+  if (session === current) await refresh().catch(() => {});
+}
+
 // The captain's covered pass (Bank, Relic Riot, Colour Circuit), confirmed on the cover panel. It is the TV's
 // own pass request with the same game, turn and revision tokens, so a pass for a turn that has already moved
 // on is refused, and a retried one does nothing more.
 function coverToken(s) {
-  const table = s?.bank ?? s?.cardTable;
+  const table = s?.bank ?? s?.offer ?? s?.cardTable;
   return [s?.game, s?.captainCover?.kind, table?.gameId, table?.turnId, table?.revision].join('/');
 }
 
 async function sendCoverPass(current) {
   const cover = state?.captainCover;
-  const table = state?.bank ?? state?.cardTable;
+  const table = state?.bank ?? state?.offer ?? state?.cardTable;
   if (!cover?.confirm || !table || coverConfirm?.session !== current || coverConfirm.token !== coverToken(state)) return;
   coverConfirm = undefined;
   const command = { game: state.game, gameId: table.gameId, turnId: table.turnId, revision: table.revision,
     actionId: globalThis.crypto?.randomUUID?.() ?? 'cover-' + Date.now().toString(36) + '-' + (++bankActionNumber), confirm: true,
     ...(cover.kind === 'card-pass' ? { type: 'pass' } : {}) };
+  const path = { 'bank-pass': '/bank-pass', 'offer-pass': '/offer-pass' }[cover.kind] ?? '/card-table-pass';
   try {
-    await api('/' + current.code + (cover.kind === 'bank-pass' ? '/bank-pass' : '/card-table-pass'), command, current.key);
+    await api('/' + current.code + path, command, current.key);
   } finally {
     if (session === current) await refresh();
   }
@@ -3079,6 +3355,49 @@ async function sendCoverPass(current) {
 // One logical card choice owns one ID and the exact tokens printed on its screen.
 // Presence updates may rebuild the view while a request is in flight: the lock
 // lives here, not on the old DOM button. The server alone draws and scores cards.
+// The Night Broker: one tap is one action ID carrying the exact tokens printed on the stage. A claim or team vote
+// carries its own round or offer number instead, so concurrent answers from other phones do not refuse it.
+async function sendOffer(button) {
+  const stage = button.closest('.offer-stage');
+  if (!session || state?.mode !== 'offer' || !state.offer || !stage || button.disabled || offerActionIsPending(state)) return;
+  const action = button.dataset.action;
+  const passing = action === 'offer-pass';
+  const offer = state.offer;
+  if (passing && (!session.host || !offer.canPass || !confirm(offer.pass.warning + '\n\n' + offer.pass.label + '?'))) return;
+  const voting = action === 'offer-decide' && offer.availableActions.includes('vote');
+  const type = passing ? 'pass' : voting ? 'vote' : {'offer-pick':'pick', 'offer-open':'open', 'offer-ask':'ask', 'offer-decide':'decide', 'offer-claim':'claim', 'offer-spot':'spot'}[action];
+  if (!type) return;
+  const activeSession = session;
+  const command = {
+    game:Number(stage.dataset.offerGame), gameId:stage.dataset.offerGameId, turnId:stage.dataset.offerTurnId,
+    revision:Number(stage.dataset.offerRevision),
+    actionId:globalThis.crypto?.randomUUID?.() ?? 'offer-' + Date.now().toString(36) + '-' + (++bankActionNumber), type,
+    ...(passing ? {confirm:true} : {}),
+    ...(['pick', 'open'].includes(type) ? {locker:Number(button.dataset.offerLocker) - 1} : {}),
+    ...(['decide', 'vote'].includes(type) ? {choice:button.dataset.offerChoice} : {}),
+    ...(type === 'vote' ? {offerNumber:Number(stage.dataset.offerOfferNumber), stage:stage.dataset.offerStageName} : {}),
+    ...(type === 'claim' ? {band:button.dataset.offerBand, round:Number(stage.dataset.offerRound)} : {}),
+    ...(type === 'spot' ? {target:button.dataset.offerTarget} : {}),
+  };
+  const submission = {session:activeSession, ...command};
+  offerSending = submission;
+  offerNotice = undefined;
+  render(state);
+  try {
+    await api('/' + activeSession.code + (passing ? '/offer-pass' : '/offer'), command, activeSession.key);
+    if (session === activeSession) await refresh();
+  } catch (error) {
+    if (session === activeSession) {
+      try { await refresh(); } catch { /* Keep the useful action error while offline. */ }
+      if (state?.offer?.gameId === command.gameId && state.offer.turnId === command.turnId && state.offer.revision === command.revision)
+        offerNotice = {session:activeSession, gameId:command.gameId, turnId:command.turnId, revision:command.revision, message:error.message};
+    }
+  } finally {
+    if (offerSending === submission) offerSending = undefined;
+    if (session === activeSession && state?.mode === 'offer' && state.offer?.gameId === command.gameId) render(state);
+  }
+}
+
 async function sendBank(button) {
   const stage = button.closest('.bank-stage');
   if (!session || state?.mode !== 'bank' || !state.bank || !stage || button.disabled || bankActionIsPending(state)) return;
@@ -3153,7 +3472,8 @@ document.addEventListener('click', async event => {
     if (rows && context) rows.innerHTML = numberWheelRows(context.question, context.value);
     return;
   }
-  const edit = event.target.closest('[data-step], [data-move]');
+  // A Main Event attack also has a data-move. Only quiz editors own reorder and step controls.
+  const edit = event.target.closest('[data-editor] [data-step], [data-editor] [data-move]');
   if (edit) {
     const editor = edit.closest('[data-editor]');
     const context = editorContext(editor);
@@ -3182,7 +3502,10 @@ document.addEventListener('click', async event => {
     if (nightEdit === 'settings') return openDialog('night-entry', queue[Number(index)]?.id);
     if (nightEdit === 'cancel-settings') return openDialog('night', 'draft');
     if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players));
-    else if (nightEdit === 'add' && queue.length < playlistLimit) {
+    else if (nightEdit === 'surprise') {
+      const history = [...(state.night.results ?? []), ...queue.slice().reverse()];
+      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history));
+    } else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
       if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode])[0]);
     } else if (nightEdit === 'current' && queue.length < playlistLimit) {
@@ -3194,7 +3517,12 @@ document.addEventListener('click', async event => {
       if (from >= 0 && from < queue.length && to >= 0 && to < queue.length) [queue[from], queue[to]] = [queue[to], queue[from]];
     }
     renderPlaylistEditor();
-    const focused = nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
+    if (nightEdit === 'surprise') {
+      const names = playlistDraft.entries.map(entry => modes.find(([id]) => id === entry.mode)?.[1]);
+      content.querySelector('[data-night-status]').textContent = 'New draft. ' + names.join(', ');
+    }
+    const focused = nightEdit === 'surprise' ? content.querySelector('[data-night-edit="surprise"]')
+      : nightEdit === 'preset' ? content.querySelector(`[data-minutes="${minutes}"]`)
       : nightEdit === 'add' || nightEdit === 'remove' ? content.querySelector('[name="queuedMode"]')
       : nightEdit === 'current' ? content.querySelector('[data-night-edit="current"]')
       : content.querySelector(`[data-index="${Number(index) + (nightEdit === 'up' ? -1 : 1)}"]:not(:disabled)`);
@@ -3207,6 +3535,11 @@ document.addEventListener('click', async event => {
   if (['table-select','table-target','table-colour','table-back'].includes(action)) return selectTableCard(button);
   if (['table-play','table-draw','table-keep','table-end','table-pass','table-pick','table-deal'].includes(action)) return sendCardTable(button);
   if (['bank-predict','bank-replace','bank-keep','bank-save','bank-pass'].includes(action)) return sendBank(button);
+  if (action === 'strike-later' || action === 'strike-finish') return sendStrikeAbsent(action === 'strike-later' ? 'later' : 'finish');
+  if (action.startsWith('strike-') && gameViews.module('strike-view')?.strikeAction(button, event)) return;
+  if (['offer-pick','offer-open','offer-ask','offer-decide','offer-claim','offer-spot','offer-pass'].includes(action)) return sendOffer(button);
+  if (['slam-answer','slam-choose','slam-peek','slam-signature','slam-withdraw'].includes(action)) return sendSlam(button);
+  if (action.startsWith('me-') && gameViews.module('main-event-view')?.mainEventAction(button)) return;
   if(action==='sketch-colour'||action==='sketch-weight')return;
   if(action==='sketch-clear'){
     button.disabled=true;
@@ -3441,6 +3774,14 @@ document.addEventListener('click', async event => {
   if (action === 'look-start') return sendParty({ action: 'start' }, button);
   if (action === 'look-mark') return sendParty({ action: 'mark', step: state.party?.step, result: button.dataset.result }, button);
   if (action === 'catch-answer') return sendParty({ action: 'answer', step: state.party?.step, option: Number(button.dataset.option) }, button);
+  // Tumble Tray: one receipt per drop, kept for retries, so a resent drop can never drop a second counter.
+  if (action === 'edge-answer') return sendParty({ action: 'answer', option: Number(button.dataset.option) }, button);
+  if (action === 'edge-drop') {
+    const slot = [state.code, state.game, state.party?.drop].join('/');
+    if (edgeDropIds.slot !== slot) Object.assign(edgeDropIds, { slot, id: 'drop-' + Math.random().toString(36).slice(2, 12) + '-' + Date.now().toString(36) });
+    return sendParty({ action: 'drop', drop: state.party?.drop, chute: Number(button.dataset.chute), dropId: edgeDropIds.id }, button);
+  }
+  if (action === 'edge-later') return sendParty({ action: 'later', drop: state.party?.drop }, button);
   if (action === 'blood-predict') {
     const ballot = button.closest('.blood-prediction');
     if (ballot && predictions.choose(state, button.dataset.id, Number(ballot.dataset.game), Number(ballot.dataset.night))) {

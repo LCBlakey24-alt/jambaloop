@@ -20,7 +20,7 @@ export function publicPrompt(state, registry) {
     // So Close and Way Off share one recorded set of measurement questions.
     if (['soclose', 'wayoff'].includes(mode)) clips = recordedPromptClips('estimate', prompt, registry);
   }
-  else if ((mode === 'gridgambit' && phase === 'grid-question') || (mode === 'brain' && phase === 'brain-question') || (mode === 'spotlight' && phase === 'spotlight-expert')) prompt = party?.question?.prompt;
+  else if ((mode === 'gridgambit' && phase === 'grid-question') || (mode === 'edge' && ['edge-question', 'edge-pot'].includes(phase)) || (mode === 'brain' && phase === 'brain-question') || (mode === 'spotlight' && phase === 'spotlight-expert')) prompt = party?.question?.prompt;
   else if ((mode === 'rare' && phase === 'rare-write') || (mode === 'topanswers' && phase === 'top-poll')) prompt = party?.prompt;
   else if (['punchline', 'cards', 'samepage'].includes(mode) && phase === 'party-write') prompt = party?.prompt;
   else if ((mode === 'debate' && phase === 'debate-first') || (mode === 'moreless' && phase === 'moreless-vote')) {

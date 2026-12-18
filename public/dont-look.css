@@ -171,3 +171,28 @@
   .game.player-only[data-mode="dontlook"] .look-buttons:has([data-result]) { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .game.player-only[data-mode="dontlook"] .look-buttons .look-button[data-result] { min-height:60px; font-size:1.35rem; }
 }
+
+/* Phone look, third batch (17 December 2026). Correct and Pass are the clue phone's only job, so they are big,
+   easy targets everywhere: never under 56px, full width upright, and on a tall phone they fill the empty lower
+   half. Held sideways the word sits beside the two keys, so both are on screen without scrolling. Only the
+   phones that mark (the team describing) have these keys; the guesser's own phone is unchanged. */
+.game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button[data-result] { min-height:max(56px,var(--look-key,0px)); }
+.game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button.is-correct { --look-key:92px; }
+.game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button.is-pass { --look-key:68px; }
+@media (orientation:portrait) and (min-height:700px) {
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) .look-buttons { gap:14px; margin-top:4px; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button.is-correct { --look-key:clamp(120px,19dvh,176px); font-size:clamp(1.9rem,8.4vw,2.5rem); }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button.is-pass { --look-key:clamp(92px,13dvh,124px); font-size:clamp(1.6rem,7vw,2.1rem); }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-key-icon { width:1.5em; height:1.5em; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) {
+    grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); column-gap:12px; row-gap:6px; padding-block:8px;
+  }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) > :is(.look-head,.look-rule,.actions) { grid-column:1 / -1; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) > .look-rule { font-size:.9rem; line-height:1.25; margin:0; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) > .look-phone-word { grid-column:1; grid-row:3; align-self:stretch; display:grid; place-content:center; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) > .look-buttons { grid-column:2; grid-row:3 / span 2; grid-template-columns:1fr; gap:8px; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"]:has(.look-phone-word) > .look-last { grid-column:1; grid-row:4; align-self:center; font-size:1rem; }
+  .game.player-only[data-mode="dontlook"] .look-game[data-look="turn"] .look-buttons .look-button[data-result] { --look-key:clamp(56px,17dvh,76px); font-size:1.45rem; }
+}

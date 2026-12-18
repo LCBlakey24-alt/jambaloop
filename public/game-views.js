@@ -4,7 +4,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
-import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES } from './game-config.js';
+import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';
@@ -153,10 +153,14 @@ const potatoClock = (seconds, adjective = false) => seconds % 60
 function partySummary(state) {
   const rounds = counted(state.total, 'round');
   switch (state.mode) {
+    case 'strike': return strikeSetupSummary(state);
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
     case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
+    case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
+    case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
@@ -172,6 +176,8 @@ function partySummary(state) {
     case 'sketch': return `${rounds} · one artist draws, everyone else guesses`;
     case 'bloodmoon': return 'Secret roles · vampires bite by night, the village votes by day';
     case 'catchup': return phaseSeconds(state,'turn',60)?'One side sets a target against the clock, the other chases it, then they swap':'Untimed legs · host or captain ends each leg · sides swap';
+    case 'edge': return state.edgeStyle === 'pot' ? `Pot mode · about ${counted(state.total, 'turn')} · drop 3 counters, then answer to bank what fell`
+      : `${counted(state.total, 'question')} · right answers win counters · take turns to drop them`;
     case 'shade': return 'One clue-giver a round, up to 8 rounds · three one-word clues a round';
     case 'dontlook': return 'Three rounds: speaking only, actions only, then anything goes';
     default: return rounds;
@@ -181,11 +187,14 @@ function partySummary(state) {
 /** How players are grouped. Said only where a game has teams or sides, or a team option this room left off. */
 function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
+  if (state.mode === 'strike') return strikeGroupingLine(state);
   if (state.mode === 'bank') return '2–12 individuals · the active player chooses on their phone';
+  if (state.mode === 'offer') return '2–12 players · one contestant at a time · everyone else tips privately';
   if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';
   if (state.mode === 'catchup') return 'Two sides · players split automatically';
+  if (state.mode === 'edge') return 'Everyone plays individually · droppers take turns, starting one seat later each round · Teams suits 9 or more';
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 
@@ -247,8 +256,12 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const localOnly = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/i.test(state.joinUrl || '');
   const joinSelector = joinOptions.length > 1 ? '<label class="join-address-label">Phone connection address<select data-join-origin aria-label="Choose the network address used in the QR code">' +
     joinOptions.map(option => '<option value="' + escape(option.origin) + '" ' + (option.origin === joinOrigin ? 'selected' : '') + '>' + escape(option.label) + '</option>').join('') + '</select></label>' : '';
-  const readyCount = state.readyCount ?? 0;
-  const readyText = `${readyCount} of ${state.connected} ready`;
+  // People and computer players are counted apart: bots are always here and always ready, so the ready meter and
+  // the "connected" count are about the people (computer players still count towards the minimum).
+  const computerCount = state.computerCount ?? 0;
+  const peopleHere = Math.max(0, (state.connected ?? 0) - computerCount);
+  const readyCount = Math.max(0, (state.readyCount ?? 0) - computerCount);
+  const readyText = `${readyCount} of ${peopleHere} ready`;
   const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
   const contentNotes = [
@@ -305,8 +318,8 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       <div class="join-qr-frame"><img class="qr" src="${state.qr}" alt="QR code to join room ${state.code}"></div></div>
     <div class="game-panel roster-panel"><div class="eyebrow">IN THE ROOM</div>
       ${computerHead ? `<div class="roster-head"><h2>Players (${state.playerCount})</h2>${computerHead}</div>` : `<h2>Players (${state.playerCount})</h2>`}
-      <div class="roster-status">${captain}${state.connected ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${state.connected}" aria-label="Players ready"></progress></div>` : ''}
-        <div class="roster-counts"><span class="online-count"><i></i>${state.connected} connected</span>
+      <div class="roster-status">${captain}${peopleHere ? `<div class="ready-meter"><strong>${readyText}</strong><progress value="${readyCount}" max="${peopleHere}" aria-label="Players ready"></progress></div>` : ''}
+        <div class="roster-counts"><span class="online-count"><i></i>${peopleHere} connected</span>${computerCount ? `<span class="computer-count">${computerCount} computer · never earn Game Night stars</span>` : ''}
         ${state.connected < state.playerCount ? `<span>${state.playerCount - state.connected} away</span>` : ''}</div></div>
       ${state.players.length ? `<ul class="players face-wall is-roster" data-rows="${state.players.length > 10 ? 2 : 1}" style="--cols:${Math.max(4, state.players.length > 10 ? Math.ceil(state.players.length / 2) : state.players.length)}">${state.players.map(player => `<li data-connected="${player.connected}" data-ready="${Boolean(player.ready && player.connected)}">${avatarView(player, escape)}<span class="wall-name">${escape(player.name)}${player.computer ? `<small class="computer-level"> · ${escape(computerLevel(player))}</small>` : ''}${player.id === state.captainId ? '<span aria-label="Captain"> ★</span>' : ''}</span>${player.computer ? '<small class="computer-tag">Computer<span class="sr-only"> player</span></small>' + computerRemoveButton(player, state, escape) : player.connected ? player.ready ? '<small class="ready-badge">Ready</small>' : '' : '<small>Away</small>'}</li>`).join('')}</ul>` : '<p>Waiting for players to join…</p>'}
       ${transfer}${switcher}${summary}${teamPreview}
@@ -350,4 +363,17 @@ export function showdownPanels(state, showScores) {
     <ul>${state.teams.map(team => `<li style="--team:${team.color}"><span><b>${safeName(team.name)}</b><small>Captain ${safeName(team.captain)}</small></span>${showScores ? `<strong aria-label="${team.score} round wins">${team.score}</strong>` : ''}</li>`).join('')}</ul>
     ${state.showdownRound ? `<p class="showdown-verdict" role="status">${safeName(showdownRoundCopy(state))}</p>` : ''}
   </section>`;
+}
+
+// Turnbuckle Tussle · Main Event's setup line (stage 2, 17 December 2026): the lobby and Game Night summary.
+function mainEventSummary(rules = {}) {
+  const pick = rules.selection === 'pack' ? 'pack wheel' : 'pick your wrestler';
+  const pace = rules.pace === 'relaxed' ? ' · relaxed timers' : '';
+  // Match types (17 December 2026): new and not yet group-playtested, so the line says so.
+  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–8 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–8 players',
+    tournament:'Tournament (new, not yet group-playtested) · 4–8 players'};
+  const how = {'battle-royal':'everyone at once, over the top rope', gauntlet:'a new entrant every two rounds', tournament:'a bracket of short bouts'};
+  if (types[rules.matchType]) return `Main Event · ${types[rules.matchType]} · ${pick}${pace} · ${how[rules.matchType]}`;
+  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
+  return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${pace} · turn-based, last one standing`;
 }

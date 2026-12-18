@@ -142,3 +142,4 @@ The risk ratings are my own judgement. They weigh how close the name is, how clo
 - **Reviewed:** names and alternatives from the four 13 December briefs, plus the brand.
 - **Built, merged, deployed:** nothing. This is a documentation-only record on a local branch. No game name has been changed in any brief.
 - **Owner decision needed:** which alternatives to adopt. The briefs can then be updated in a separate change.
+- **Update, owner decision (13 December 2026):** the owner chose the top picks: **Pinfall Party** (was Strike Night), **The Night Broker** (was The Offer), **Tumble Tray** (was Over the Edge) and **Turnbuckle Tussle** (was Slam Deck). The new display names are applied on the `claude/new-games-integration` branch (game ids unchanged). The official register searches above are still to be run.

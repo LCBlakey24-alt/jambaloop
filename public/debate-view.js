@@ -4,7 +4,7 @@ import {replayButtons} from './game-night.js';
 export function debateView(state,{host,canControl,escape,icons}){
  const {party:p,phase}=state;
  if(!p)return '';
- if(phase==='finished')return `<section class="game-panel debate-stage"><h1>Final verdict</h1>${partyFinale(state,{host,escape})}
+ if(phase==='finished')return `<section class="game-panel debate-stage"><h1>Final verdict</h1>${partyFinale(state,{host,escape,winner:true})}
    ${host?`<ol>${state.players.map(player=>`<li>${escape(player.name)} · ${player.score} pts</li>`).join('')}</ol>`:''}
    ${canControl?replayButtons(state,icons):''}</section>`;
 

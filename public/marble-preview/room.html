@@ -35,11 +35,11 @@
   <div class="room-grid">
     <section id="join-panel" class="panel" hidden><div><h2>Join the starting grid</h2><p>Scan with your phone and pick a marble.</p><a id="invite"></a></div><img id="qr" width="220" height="220" alt="Scan to join this Marble Race"></section>
     <section id="pick-panel" class="panel" hidden><h2>Your marble</h2><div id="picks" role="group" aria-label="Choose a marble"></div><div id="pick-pages" hidden><button id="previous-picks" aria-label="Previous marbles">‹</button><span id="pick-page"></span><button id="next-picks" aria-label="More marbles">›</button></div></section>
-    <div id="circuit" class="panel" hidden><div class="track-heading"><span class="label" id="section-title"></span><time id="clock"></time></div><div id="world" aria-hidden="true"></div><div id="flat-course" aria-hidden="true"></div></div>
+    <div id="circuit" class="panel" hidden><div class="track-heading"><span class="label" id="section-title"></span><time id="clock"></time></div><div id="world" aria-hidden="true"></div><div id="flat-course" aria-hidden="true"></div><div id="mini-map" aria-hidden="true" hidden></div><p id="race-caption" aria-hidden="true"></p><ol id="podium" aria-hidden="true" hidden></ol></div>
     <section id="phone-lane" class="panel" hidden><div class="lane-heading"><b id="own-name"></b><span id="place"></span></div><div class="progress-line"><i id="own-progress"></i></div><p id="hazard"></p>
     </section>
     <section class="panel leaderboard" id="table"><h2 id="rank-heading">Starting grid</h2><ol id="rankings" aria-labelledby="rank-heading"></ol><div id="ranking-pages" hidden><button id="rank-prev" aria-label="Previous racers">‹</button><span id="rank-page"></span><button id="rank-next" aria-label="More racers">›</button></div><p id="no-picks">Waiting for the first marble.</p></section>
-    <section id="course-panel" class="panel" hidden><div id="course-choice"></div></section>
+    <section id="course-panel" class="panel" hidden><div id="course-choice"></div><button type="button" id="fill-grid" class="fill-grid" aria-pressed="true" aria-describedby="fill-note"><span>Fill the grid</span><b id="fill-state">On</b></button><small id="fill-note">With fewer than four players, house marbles join so six race.</small></section>
   </div>
   <div class="controls-strip"><p id="status" role="status"></p><div class="host-controls">
     <button type="button" id="start" class="gold" hidden>Start race</button><button type="button" id="rematch" class="gold" hidden>Race again</button><button type="button" class="quiet" id="exit" hidden>Back to games night</button></div></div>

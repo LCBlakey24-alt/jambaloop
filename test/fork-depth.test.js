@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as depth from '../fork-depth-2026-11-30.js';
-import {startForkRound, advanceFork, submitFork, publicFork} from '../fork-game.js';
+import {startForkRound, advanceFork, submitFork, publicFork, familyForkGoodCards, familyForkBadCards} from '../fork-game.js';
 import {forkSentenceDecks, forkSentenceStages, forkSentence, validateForkSentenceDecks} from '../fork-sentence-cards.js';
 import {textSafetyIssue} from '../content-safety.js';
 
@@ -87,7 +87,8 @@ test('a complete 12-player game uses all three sentence stages, protects hands a
           assert.equal(cards.length,3);
           const sentence=forkSentence(cards,'AB'[index]);
           assert.ok(sentence.startsWith('Track ') && sentence.includes(', but its ') && sentence.includes(', although the ') && sentence.endsWith('.'));
-          assert.equal(sentence.split('.').length,2);        }
+          assert.equal(sentence.split('.').length,2);
+        }
         assert.deepEqual(submitFork(room,room.party.driverKey,{action:'judge',index:room.index,track:0},quiet),[204]);
         assert.equal(advanceFork(room,quiet),true);
       }
@@ -120,4 +121,41 @@ test('a stage recycles only when fewer than six unseen tiles remain',()=>{
     assert.equal(room.party.hands.flat().length,6);
     assert.equal(new Set(room.party.hands.flat()).size,6);
   } finally {clearTimeout(room.forkTimer);}
+});
+
+
+test('the last two unseen cards are dealt before a cycle restarts',()=>{
+  const room=roomFor(false,4);
+  const bank=forkSentenceDecks.family.opening;
+  room.forkUsed={opening:new Set(bank.slice(0,-2))};
+  startForkRound(room,quiet);
+  const offered=room.party.hands.flat();
+  assert.equal(new Set(offered).size,6);
+  assert.ok(bank.slice(-2).every(card=>offered.includes(card)));
+});
+
+test('a restored older round keeps its original grammar until the Driver changes',async()=>{
+  const {afterDarkGood,afterDarkBad}=await import('../fork-after-dark.js');
+  for (const afterDark of [false,true]) {
+    const room=roomFor(afterDark,4);
+    const good=afterDark?afterDarkGood:familyForkGoodCards;
+    const bad=afterDark?afterDarkBad:familyForkBadCards;
+    startForkRound(room,quiet);
+    delete room.party.sentenceChain;
+    room.party.hands=[good.slice(0,3),good.slice(3,6)];
+    room.forkUsed={good:new Set(good.slice(0,6)),bad:new Set()};
+    try {
+      for (const bank of [good,bad,good]) {
+        assert.equal(publicFork(room,room.host).sentenceChain,false);
+        assert.ok(room.party.hands.flat().every(card=>bank.includes(card)));
+        advanceFork(room,quiet);
+        advanceFork(room,quiet);
+      }
+      assert.equal(room.phase,'party-judge');
+      submitFork(room,room.party.driverKey,{action:'judge',index:0,track:0},quiet);
+      advanceFork(room,quiet);
+      assert.equal(publicFork(room,room.host).sentenceChain,true);
+      assert.equal(publicFork(room,room.host).stage.kind,'opening');
+    } finally {clearTimeout(room.forkTimer);}
+  }
 });

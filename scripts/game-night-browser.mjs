@@ -161,6 +161,9 @@ async function expandedNightChecks(errors){
 
     let opener=await openRecap(tv,9,{keyboard:true});
     assert.equal(await tv.locator('.night-recap-rank[aria-label="Shared place 1"]').count(),8);
+    assert.match(await tv.locator('.night-honours').innerText(), /8 players tied/);
+    assert.equal(await tv.locator('.night-honours .night-cup').evaluate(cup => getComputedStyle(cup).animationName),'none');
+    await tv.locator('#dialog-content').screenshot({path:'browser-screenshots/broadcast-recap.png'});
     assert.match(await tv.locator('.night-recap-outcome').innerText(),/Shared victory/);
     await tv.locator('.night-recap-person img.player-avatar').first().waitFor();
     await recapLayout(tv,1280,720,'tv-1280x720');
@@ -191,6 +194,16 @@ async function expandedNightChecks(errors){
     // Two entries for the same mode must keep separate settings and quiz sources.
     await tv.setViewportSize({width:1280,height:720});
     await tv.locator('.night-panel [data-action="night"]').click();
+    const surprise = tv.locator('[data-night-edit="surprise"]');
+    await surprise.click();
+    assert.equal(await tv.locator('.playlist-editor > li').count(),5);
+    assert.equal(await surprise.evaluate(el => el === document.activeElement),true);
+    assert.equal(await tv.locator('.playlist-unfit').count(),0);
+    assert.match(await tv.locator('[data-night-status]').textContent(),/New draft/);
+    assert.deepEqual((await state()).night.queue,afterRefresh.night.queue);
+    await tv.keyboard.press('Escape');
+    await tv.locator('.night-panel [data-action="night"]').click();
+    assert.equal(await tv.locator('.playlist-editor > li').count(),0);
     await tv.locator('[data-night-edit="current"]').click();
     await tv.locator('#night-form [name="queuedMode"]').selectOption('classic');
     await tv.locator('[data-night-edit="add"]').click();
@@ -284,6 +297,12 @@ async function expandedNightChecks(errors){
     assert.equal(await tv.locator('.night-recap-game').count(),2);
     assert.equal(await tv.locator('.night-recap-person').filter({hasText:'Late arrival'}).count(),1);
     await tv.screenshot({path:'browser-screenshots/game-night-two-classic-recap.png'});
+    await tv.keyboard.press('Escape');
+    assert.doesNotMatch(await tv.locator('.night-panel').innerText(), /lineup is complete/i);
+    await finishQuiz(tvContext,room,[]);
+    await tv.locator('.night-panel[data-night-champions]').waitFor();
+    assert.match(await tv.locator('.night-main').innerText(), /8 players tied/);
+    await tv.locator('.night-panel').screenshot({path:'browser-screenshots/broadcast-champions.png'});
     console.log('PASS: duplicate Classic entries keep distinct settings and private quiz sources through editing, reorder, save, reopen and loading');
   }finally{await phoneContext.close();await tvContext.close();}
 }
@@ -358,6 +377,11 @@ try{
   await tv.locator('#night-form button[type="submit"]').click();
   const load = tv.locator('.night-panel [data-action="night-next"]');
   await load.waitFor();
+  const poster = tv.locator('.night-panel img.night-cover');
+  await poster.evaluate(img => img.decode());
+  assert.match(await poster.getAttribute('src'), /wayoff-small\.webp/);
+  assert.equal(await phone.locator('.night-cover').count(),0);
+  await tv.locator('.night-panel').screenshot({path:'browser-screenshots/broadcast-next.png'});
   const loaded = tv.waitForResponse(r => r.url().endsWith('/playlist/next') && r.request().method() === 'POST');
   await load.click();
   const nextResponse = await loaded;

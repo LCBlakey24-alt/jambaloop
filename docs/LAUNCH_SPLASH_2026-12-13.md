@@ -88,6 +88,10 @@ The website part needs nothing installed. The native launch screen needs a new A
 3. Serving it from the site means deliberately replacing `public/tv-test.apk` and its documented SHA-256
    (`test/tv-remote.test.js` pins it). That was **not** done in this branch.
 
+**Update, 16 December 2026:** step 3 has since been done separately. `/tv-test.apk` is now the 1.5 debug build
+from workflow run 49153952478 (commit `9c7de3e`); its fingerprint is in the Downloader guide. It still has not
+been tried on a physical Fire TV Stick.
+
 ## Tests
 
 - `test/launch-splash.test.js`: the gate waits for every signal in any order; a ready app before listening;

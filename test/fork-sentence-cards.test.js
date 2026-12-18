@@ -1,3 +1,4 @@
+import {variedForkOffer} from '../fork-sentence-cards.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {forkSentenceDecks, forkSentenceStages, forkSentence, validateForkSentenceDecks} from '../fork-sentence-cards.js';
@@ -56,4 +57,29 @@ test('a malformed or incomplete sentence cannot be assembled',()=>{
   assert.throws(()=>forkSentence(['opening','continuation'], 'A'),TypeError);
   assert.throws(()=>forkSentence(['opening',null,'twist'], 'B'),TypeError);
   assert.throws(()=>forkSentence(['A complete opening clause','; however, a broken continuation',' , although a final twist'], 'A'),TypeError);
+});
+
+test('the connector supplies the article once and every tile fits the short card budget', () => {
+  for (const edition of Object.values(forkSentenceDecks)) {
+    for (const [kind, cards] of Object.entries(edition)) {
+      for (const card of cards) {
+        assert.doesNotMatch(card, /\b(?:the|a|an) (?:the|a|an)\b|\b(\w+) \1\b|questionable .*questionable/i, card);
+        assert.doesNotMatch(card, /\s{2}|\s$|\s[,.:]|[<>\n]/, card);
+        if (kind === 'opening') assert.match(card, /^A [^,]+ will [^,]+$/, card);
+        if (kind === 'continuation') assert.match(card, /^, but its [^,]+$/, card);
+        if (kind === 'twist') assert.match(card, /^, although the [^,]+$/, card);
+        assert.ok(card.length <= 72, card);
+      }
+    }
+  }
+});
+
+
+test('each fresh offer varies both the place and the promise, even in original deck order',()=>{
+  for (const edition of Object.values(forkSentenceDecks)) {
+    const offer=variedForkOffer(edition.opening);
+    assert.equal(offer.length,6);
+    const parts=offer.map(text=>text.split(' will '));
+    for (const slot of [0,1]) assert.equal(new Set(parts.map(pair=>pair[slot])).size,6);
+  }
 });

@@ -106,7 +106,7 @@ async function checkPages(page,label,snapshot) {
     rank:starting?'':String(row.finished ? rows.filter(r=>r.finished && r.finish<row.finish).length+1 : index+1),
     owner:snapshot.picks.find(p=>p.id===row.id).player,
     winner:Boolean(row.finished && row.finish === rows[0].finish),
-    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':Math.floor(row.progress*100)+'%',
+    result:starting?marbles.find(m=>m.id===row.id).name:row.finished?(row.finish/1000).toFixed(2)+' s':(snapshot.phase==='finished'?'DNF · ':'')+Math.min(99,Math.floor(row.progress*100))+'%',
   }));
   assert.deepEqual(observed,expected,label+' every racer, position and result across all pages');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'rank-prev',label+' focus stays in the pager');
@@ -150,6 +150,26 @@ try {
           const small=await page.locator('#course-choice .course-name').evaluateAll((names,floor)=>names
             .map(name=>[name.textContent.trim(),parseFloat(getComputedStyle(name).fontSize)]).filter(([,size])=>size<floor-.25),floor);
           assert.deepEqual(small,[],label+' course names are at least '+floor+'px on the TV');
+        }
+        if (phase!=='lobby') {
+          // Quality pass (16 December 2026): the race picture is the main thing on the TV, and its caption,
+          // course map and podium stay inside it, clear of the standings and the controls.
+          const boxes=await page.evaluate(()=>Object.fromEntries(['circuit','race-caption','podium','mini-map','table','status','exit','rematch']
+            .map(id=>{const element=document.getElementById(id);const box=element?.getClientRects().length?element.getBoundingClientRect():null;
+              return [id,box&&box.width&&box.height?{left:box.left,top:box.top,right:box.right,bottom:box.bottom}:null];})));
+          const circuit=boxes.circuit;
+          if (key===host && width>=1280 && circuit)
+            assert.ok((circuit.right-circuit.left)*(circuit.bottom-circuit.top)>=.4*width*height,label+' race picture is at least 40% of the TV: '+JSON.stringify(circuit));
+          for (const overlay of ['race-caption','podium','mini-map']) {
+            const box=boxes[overlay];
+            if (!box) continue;
+            assert.ok(circuit && box.left>=circuit.left-1 && box.right<=circuit.right+1 && box.top>=circuit.top-1 && box.bottom<=circuit.bottom+1,label+' '+overlay+' inside the race picture');
+            for (const other of ['table','status','exit','rematch']) {
+              const o=boxes[other];
+              if (o) assert.ok(Math.min(box.right,o.right)-Math.max(box.left,o.left)<=1 || Math.min(box.bottom,o.bottom)-Math.max(box.top,o.top)<=1,label+' '+overlay+' clear of '+other);
+            }
+          }
+          if (key===host && phase==='finished') assert.equal(await page.locator('#podium li').count(),3,label+' podium shows the first three');
         }
         const table=page.locator('#table');
         if (key===spectator) {

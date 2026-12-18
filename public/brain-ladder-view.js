@@ -1,7 +1,7 @@
 import {freeMissTvNote} from './free-miss-view.js';
 import { partyFinale } from './party-finale.js';
 import {replayButtons} from './game-night.js';
-import { face } from './player-face.js';
+import { computerTag, face } from './player-face.js';
 
 function ladderRail(total,index,ended) {
   const steps=Array.from({length:total},(_,i)=>total-i);
@@ -18,7 +18,7 @@ function choiceBoard(party,phase,{host,escape}) {
   const canAnswer=party.canAnswer&&!party.answered&&!host;
   return '<div class="brain-answers">'+party.question.options.map((answer,i)=>{
     const correct=showAnswer&&party.question.correct===i;
-    const chosen=party.ownAnswer===i;
+    const chosen=!host && party.ownAnswer===i;
     const css='brain-answer'+(correct?' is-correct':'')+(chosen?' is-chosen':'');
     const label=showAnswer && (correct?'Correct':chosen&&!host?'Your pick':'');
     const inside='<strong>'+('ABCD'[i])+'</strong><span>'+escape(answer)+'</span>'+
@@ -64,20 +64,20 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   const panel=host?'<aside class="brain-rail"><div class="brain-rail-title"><span>THE LADDER</span><strong>'+total+' LEVELS</strong></div>'+
     ladderRail(total,index,finished)+
     '<div class="brain-remaining"><strong>'+party.remaining+'</strong><span>STILL CLIMBING</span></div>'+
-    '<div class="brain-players">'+leaders.slice(0,4).map((p,i)=>'<div><b>'+(i+1)+'</b><span>'+face(p)+escape(p.name)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>':'';
+    '<div class="brain-players">'+leaders.slice(0,4).map((p,i)=>'<div><b>'+(i+1)+'</b><span>'+face(p)+escape(p.name)+computerTag(p)+'</span><small>'+('♥'.repeat(p.lives)||'OUT')+'</small></div>').join('')+'</div></aside>':'';
   let body='';
   let next='';
   if(finished) {
     body='<div class="brain-finale"><div class="brain-micro">THE FINAL RUNG</div>'+
       '<h1>'+finalHeadline+'</h1>'+partyFinale(state,{host,escape})+'<p>Two lives. Every decision counted.</p>'+
-      '<ol class="brain-final-leaders">'+leaders.map((p,i)=>'<li><span><b>'+(i+1)+'.</b> '+face(p)+escape(p.name)+'</span><span>'+('♥'.repeat(p.lives)||'ELIMINATED')+'</span><strong>'+p.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
+      '<ol class="brain-final-leaders">'+leaders.map((p,i)=>'<li><span><b>'+(i+1)+'.</b> '+face(p)+escape(p.name)+computerTag(p)+'</span><span>'+('♥'.repeat(p.lives)||'ELIMINATED')+'</span><strong>'+p.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
       (!host?'<p class="brain-own-final">Your result: <b>'+state.player?.score?.toLocaleString()+' points</b></p>':'')+
       (canControl?'<div class="actions">'+replayButtons(state,icons)+'</div>':'')+'</div>';
   } else {
     const answered=party.answered;
     const yourTurn=party.canAnswer;
     const response=host?'<p class="brain-status" role="status">'+party.submissions+' of '+party.responseTarget+' answers locked. Private answers reveal together.</p>'
-      : yourTurn?(answered?'<p class="brain-status brain-locked" role="status">Answer locked. Watch the TV.</p>'
+      : yourTurn?(answered?'<p class="brain-status brain-locked" role="status">Answer locked · '+('ABCD'.charAt(party.ownAnswer ?? -1) || 'Watch the TV')+'</p>'
         :'<p class="brain-status">A wrong answer costs one life.</p>')
       :'<p class="brain-status brain-spectator" role="status">You’re watching the climb.</p>';
     const correctText=reveal?'<div class="brain-explanation"><b>THE SOLUTION</b><span>'+escape(question.explanation)+'</span></div>':'';
@@ -101,7 +101,10 @@ export function brainLadderView(state,{host,canControl,escape,icons}) {
   return '<section class="game-panel brain-game" data-brain-phase="'+phase+'">'+
     '<header class="brain-head"><span class="brain-brand">BRAIN<span>LADDER</span></span>'+
     '<span class="brain-round">LEVEL '+Math.min(index+1,total)+' / '+total+'</span>'+
-    '<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':host?'THINK CAREFULLY':party.remaining+' still climbing')+'</span></header>'+
+    '<span class="brain-live">'+(finished?'COMPLETE':reveal?'SOLUTION':host?'THINK CAREFULLY':party.remaining+' still climbing')+'</span>'+
+    (host||finished?'':'<span class="brain-phone-steps" aria-hidden="true">'+
+      Array.from({length:total},(_,i)=>'<i class="'+(i===index?'current':i<index?'past':'')+'"></i>').join('')+'</span>')+
+    '</header>'+
     '<div class="brain-stage">'+panel+'<div class="brain-focus">'+body+'</div></div>'+
     (next?'<div class="brain-footer">'+next+'</div>':'')+'</section>';
 }

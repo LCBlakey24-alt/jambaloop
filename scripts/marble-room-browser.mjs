@@ -13,6 +13,8 @@ const output = process.env.SCREENSHOT_DIR || await mkdtemp(join(tmpdir(), 'jamba
 await mkdir(output, {recursive: true});
 const browsers = [];
 const fallbackOnly = process.argv.includes('--flat');
+// PHONE_SIZE=320x568 (or 844x390) plays the same race on a different phone size (phone look audit, 16 December 2026).
+const [phoneWidth, phoneHeight] = (process.env.PHONE_SIZE || '390x844').split('x').map(Number);
 // The fallback job exercises a device without WebGL. Only the 3D job needs a software GPU.
 const renderingFlags = fallbackOnly ? ['--disable-webgl'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const launch = () => chromium.launch({executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
@@ -44,7 +46,7 @@ async function screen(phone, reduced = false) {
   // background-tab throttling otherwise pauses TV/phone rendering in this test.
   const browser = fallbackOnly && browsers.length ? browsers[0] : await launch();
   if (!browsers.includes(browser)) browsers.push(browser);
-  const context = await browser.newContext({viewport: phone ? {width:390, height:844} : {width:1280, height:720},
+  const context = await browser.newContext({viewport: phone ? {width:phoneWidth, height:phoneHeight} : {width:1280, height:720},
     deviceScaleFactor: fallbackOnly ? 1 : 0.65, isMobile: phone, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference'});
   contexts.push(context);
   const page = await context.newPage();
@@ -164,6 +166,7 @@ try {
     await reachable(page, selector);
     await page.locator(selector).tap();
     await page.locator(selector + '[aria-pressed="true"]').waitFor();
+    if (phones.length === 1) await snap(page, 'phone-pick');
     const alternatives = await page.locator('#picks [data-pick][aria-pressed=false]:visible').evaluateAll(buttons =>
       buttons.map(button => button.disabled));
     assert.ok(alternatives.length && alternatives.every(Boolean), 'After locking, alternative picks visibly disable');
@@ -194,6 +197,13 @@ try {
     await watcher.waitForFunction(() => document.querySelector('#notice').textContent.includes('no longer available'));
     await tv.bringToFront();
   }
+  // Fill the grid (17 December 2026) is on by default; this run is about the three players' own marbles, so the
+  // TV switches it off, which also exercises the switch. House marbles are covered in marble-house-fill.test.js.
+  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'true', 'Fill the grid starts on');
+  assert.match(await tv.locator('#status').innerText(), /House marbles make it six/);
+  await tv.locator('#fill-grid').click();
+  await tv.locator('#fill-grid[aria-pressed="false"]').waitFor();
+  assert.ok(!/House marbles/.test(await tv.locator('#status').innerText()));
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log(`All three entrants locked on ${chosenCourse}. Race started.`);
@@ -298,6 +308,13 @@ try {
   const rows = await tv.locator('#rankings li').allTextContents();
   for (const {name} of entrants) assert.ok(rows.some(row => row.includes(name)), `${name} missed from final results`);
   assert.equal(rows.length, entrants.length, 'One result per real entrant');
+  // The heat ends at the cut-off after the winner (17 December 2026): finishers show a time, anyone still
+  // rolling shows how far they got, and every finisher is listed above them.
+  const kinds = rows.map(row => / s$/.test(row) ? 'time' : /DNF · \d+%$/.test(row) ? 'dnf' : 'other');
+  assert.ok(!kinds.includes('other'), 'Every result is a time or a distance: ' + JSON.stringify(rows));
+  assert.ok(kinds[0] === 'time' && kinds.lastIndexOf('time') < (kinds.indexOf('dnf') + 1 || Infinity), 'Finishers above marbles that did not finish');
+  const ended = await tv.locator('#status').innerText();
+  assert.match(ended, kinds.includes('dnf') ? /crossed the line before the end/ : /have finished/);
   await reachable(tv, '#rematch');
   await snap(tv, 'final');
   await snap(phones[0], 'phone-final');

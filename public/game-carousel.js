@@ -35,7 +35,10 @@ function card([id, name], offset) {
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
   relicriot: ['Pick a hero or a monster. Each has their own deck.', 'Hit, shield, heal, draw and go again.', 'Last one standing, or last side, wins.'],
+  slamdeck: ['Choose your format in Settings.', 'Classic: answer fast to pick the winning stat.', 'Main Event: fight solo or in tag teams.'],
   colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
+  strike: ['Choose one of four games in Settings.', 'Tap to aim, then tap to set the power.', 'Watch your ball roll on the TV.'],
+  offer: ['Keep one sealed locker. Open the rest.', 'Take the Broker’s offer or play on.', 'Tipsters know a locker: help or bluff.'],
   bank: ['Keep your starter or replace it once.', 'Call Higher or Lower, then bank or continue.', 'A Joker wipes your bank. Reach the target first.'],
   classic: ['Pick a topic and how many questions.', 'Answer on your phone.', 'Fast right answers score the most.'],
   wheel: ['Spin for a topic and a twist.', 'Double, Steal, Danger or Straight.', 'Answer on your phone.'],
@@ -61,6 +64,7 @@ export const shelfSteps = {
   gridgambit: ['Choose a topic and a level on your turn.', 'Answer on your phone for 100–600 points.', 'Most points after 36 squares wins.'],
   rare: ['Give one correct answer privately.', 'Rarity uses the UK panel or this room.', 'Rarer correct answers score more points.'],
   catchup: ['Two sides, sixty seconds each.', 'One side sets a target of right answers.', 'The other side tries to catch it.'],
+  edge: ['Answer right to win counters.', 'Drop them down a chute.', 'Whatever falls off the front is yours.'],
   shade: ['One player sees a secret colour square.', 'They give a one-word clue, three times.', 'Guess the square on your phone.'],
   dontlook: ['One player turns their back to the TV.', 'Their team describes the word on screen.', 'Tap Correct or Pass on your phones.'],
   sketch: ['The artist draws a secret prompt.', 'Everyone else guesses on their phone.', 'Quick guesses score the most.'],

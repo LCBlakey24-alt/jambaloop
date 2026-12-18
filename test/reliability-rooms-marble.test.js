@@ -70,6 +70,9 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   assert.equal((await call('/marble', kit)).body.canPick, true);
   assert.equal((await call('/marble/pick', kit, { heat, id: 2 })).status, 200);
   // The captain (Iris, the first to join) is asleep: another phone cannot start, the TV can.
+  // This heat is about the players' own marbles: Fill the grid is switched off (it is on by default).
+  assert.equal((await call('/marble/fill', rowan, { heat, fill: false })).status, 403, 'only the TV or captain');
+  assert.equal((await call('/marble/fill', room.host, { heat, fill: false })).status, 200);
   assert.equal((await call('/marble/start', rowan, { heat })).status, 403);
   const starts = await Promise.all([call('/marble/start', room.host, { heat }), call('/marble/start', room.host, { heat })]);
   assert.deepEqual(starts.map(start => start.status).sort(), [200, 409], 'a double press starts one race');
@@ -103,7 +106,10 @@ test('a Marble heat with reloads, double taps, late joiners, a driver who never 
   const finished = (await call('/marble', rowan)).body;
   assert.equal(finished.phase, 'finished');
   assert.equal(finished.racers.length, 3);
-  assert.ok(finished.racers.every(racer => racer.finished && Number.isFinite(racer.finish)), 'every marble crosses the line, driven or not');
+  // Driven or not, every marble races on to the line or to the cut-off after the winner (17 December 2026).
+  const crossed = finished.racers.filter(racer => racer.finished);
+  assert.ok(crossed.length >= 1 && crossed.every(racer => Number.isFinite(racer.finish)), 'the winner crosses the line, driven or not');
+  assert.deepEqual(finished.racers.slice(0, crossed.length), crossed, 'finishers first, then anyone still rolling at the cut-off');
   assert.ok(finished.winners.length >= 1);
   assert.equal((await call('/marble/boost', rowan, { heat, remaining: 2 })).status, 400, 'nothing to press after the finish either');
   // The absent driver comes back to the result, still theirs.
@@ -177,7 +183,7 @@ test('a crash mid-race rolls the heat back to the TV’s last copy; drivers keep
   await second.clock(500_000 + 600_000);
   const finish = (await second.api(path, room.host)).body;
   assert.equal(finish.phase, 'finished');
-  assert.ok(finish.racers.every(racer => racer.finished));
+  assert.ok(finish.racers[0].finished, 'the heat ends with a winner (the rest finish or are placed at the cut-off)');
 });
 
 // Several courses (7 December 2026): the TV host or captain chooses the course in the lobby; the

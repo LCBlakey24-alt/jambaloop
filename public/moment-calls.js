@@ -289,6 +289,8 @@ export const gameSfx = Object.freeze({
   bank: ['bank-coins', 'bank-joker', 'bank-bust'],
   relicriot: ['relic-hit', 'relic-shield', 'relic-heal', 'relic-storm', 'relic-down'],
   colourcircuit: ['circuit-play', 'circuit-turn', 'circuit-surge', 'circuit-last'],
+  // The house ring bell (public/audio/sfx/bell.mp3) opens each Turnbuckle Tussle bout; no Turnbuckle Tussle audio was recorded.
+  slamdeck: ['bell'],
   shade: ['shade-drop', 'shade-reveal'],
   dontlook: ['look-correct', 'look-buzzer'],
   gridgambit: ['grid-flip'],
@@ -345,6 +347,11 @@ export function gameSfxFor(before, next) {
       const kind = event.card?.kind;
       sounds.push([kind === 'draw4' ? 'circuit-surge' : kind === 'reverse' ? 'circuit-turn' : 'circuit-play', kind === 'draw4' ? 0.5 : 0.4, 0]);
       if (event.lastCard && now.phase !== 'finished') sounds.push(['circuit-last', 0.5, 0.3]);
+      break;
+    }
+    case 'slamdeck': {
+      const was = before.slam, now = next.slam;
+      if (now?.phase === 'bell' && (was?.gameId !== now.gameId || was?.boutId !== now.boutId || was?.phase !== 'bell')) sounds.push(['bell', 0.35, 0]);
       break;
     }
     case 'shade':

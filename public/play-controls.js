@@ -15,7 +15,7 @@ export const inQuestionBand = (level, value = 'mixed') => {
   const [min,max] = questionBand(value);
   return Number.isInteger(level) && level >= min && level <= max;
 };
-export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','soclose','wayoff','potato','catchup','spotlight','rare']);
+export const gradedModes = Object.freeze(['classic','dice','wheel','showdown','soclose','wayoff','potato','catchup','spotlight','rare','edge','slamdeck']);
 export const bandLabel = value => questionDifficulties.find(([id]) => id === value)?.[1] ?? questionDifficulties[0][1];
 export const timeLabel = seconds => seconds ? `${seconds} seconds` : 'No timer';
 const field = (id, label, phases, seconds = 0, optional = true) => Object.freeze({id,label,phases:Object.freeze(phases),seconds,optional});
@@ -28,6 +28,9 @@ export const phaseTimerFields = Object.freeze({
   topanswers:[field('poll','Favourite-choice timer',['top-poll']),field('guess','Prediction timer',['top-guess'])],
   rare:[field('write','Answer timer',['rare-write'])],
   moreless:[field('answer','Answer timer',['moreless-vote'])],
+  // Tumble Tray's drop timer is always on by default so an idle dropper cannot hold the game (13 December 2026).
+  // Tumble Tray's Pot mode question has its own clock, on by default, so one answerer cannot hold the room (15 December 2026).
+  edge:[field('answer','Answer timer',['edge-question']),field('drop','Drop timer',['edge-drop'],20,false),field('pot','Pot question timer',['edge-pot'],20,false)],
   spotlight:[field('advice','Expert advice timer',['spotlight-expert']),field('answer','Contestant answer timer',['spotlight-answer'])],
   brain:[field('answer','Puzzle answer timer',['brain-question'])],
   shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],
@@ -49,4 +52,8 @@ export function validatePhaseTimers(mode, value) {
     Object.values(value).some(seconds => seconds !== 0 && !turnDurations.includes(seconds))) return;
   return {...value};
 }
-export const timerSummary = state => timerFieldsFor(state.mode).map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');
+// Tumble Tray has two styles and each uses one question clock: the everyone-answers timer in the classic style,
+// the pot question timer in Pot mode. The lobby lists only the one this room will use (16 December 2026).
+const unusedTimer = state => state.mode === 'edge' ? (state.edgeStyle === 'pot' ? 'answer' : 'pot') : undefined;
+export const timerSummary = state => timerFieldsFor(state.mode).filter(field => field.id !== unusedTimer(state))
+  .map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');

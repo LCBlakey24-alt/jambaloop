@@ -20,6 +20,7 @@ const bluffView = lazy('bluff-view', 'bluffView');
 const sketchView = lazy('sketch-view', 'sketchView');
 const bloodmoonView = lazy('bloodmoon-view', 'bloodmoonView');
 const catchUpView = lazy('catch-up-view', 'catchUpView');
+const edgeView = lazy('over-the-edge-view', 'edgeView');
 const shadeView = lazy('shade-view', 'shadeView');
 const dontLookView = lazy('dont-look-view', 'dontLookView');
 const punchlinePresentationToggle = lazy('punchline-show', 'punchlinePresentationToggle');
@@ -58,6 +59,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
   if(state.mode==='debate')return debateView(state,{host,canControl,escape,icons});
   if(state.mode==='bloodmoon')return bloodmoonView(state,{host,canControl,escape,icons,pauseButton});
   if(state.mode==='catchup')return catchUpView(state,{host,canControl,escape,icons});
+  if(state.mode==='edge')return edgeView(state,{host,canControl,escape,icons});
   if(state.mode==='shade')return shadeView(state,{host,canControl,escape,icons});
   if(state.mode==='dontlook')return dontLookView(state,{host,canControl,escape,icons});
   if(state.mode==='sketch')return sketchView(state,{host,canControl,escape,icons});
@@ -183,7 +185,7 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ? `<h3>Team scores</h3><ol class="party-phone-score-list">${[...state.teams].sort((a,b)=>b.score-a.score)
             .map(team=>`<li><span>Team ${escape(team.name)}</span><strong>${team.score.toLocaleString('en-GB')} pts</strong></li>`).join('')}</ol>`
         : '';
-      body = `${partyFinale(state, { host, escape })}
+      body = `${partyFinale(state, { host, escape, winner: true })}
         <p class="party-phone-hint">See the final celebration and leaderboard on the TV.</p>
         <details class="party-phone-scores"><summary>View all scores without a TV</summary>
           ${teamList}<ol class="party-phone-score-list">${scoreList}</ol>
@@ -194,7 +196,8 @@ function socialView(state, { host, canControl, escape, reply, icons }) {
         ${outro}`;
     }
   } else if (writing) {
-    const waiting = party.wrote ? '<p role="status">Entry locked in.</p>' : '';
+    // Phone look, third batch: the phone's own "sent" screen is a clear status card, like "Vote locked in".
+    const waiting = party.wrote ? `<div class="party-vote-confirmation party-entry-locked" role="status"><strong>Entry locked in.</strong><span>${mode === 'cards' ? 'Your card is in.' : 'Your line is in.'} Watch the TV while everyone else finishes.</span></div>` : '';
     const editor = party.hand ? `<div class="bluff-replies">${party.hand.map((card, option) => `<button class="button outline play-card" data-action="social-card" data-option="${option}" data-hand-version="${party.handVersion ?? 0}">${escape(card)}</button>`).join('')}</div>
         <div class="party-hand-options">${party.redrawAvailable ? '<button class="button outline" type="button" data-action="social-redraw">Refresh my six cards</button><small>One free hand refresh each round, before you lock in.</small>' : '<small>Hand refresh already used for this round.</small>'}</div>`
       : `<form id="bluff-form"><label>Your reply<textarea name="reply" rows="3" maxlength="100" required>${escape(reply ?? '')}</textarea></label><button class="button primary" type="submit">Lock in reply</button></form>`;

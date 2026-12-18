@@ -4,7 +4,11 @@
 import { COMPUTER_AVATAR } from './room-avatars.js';
 
 const levelName = level => ({ easy: 'Easy', medium: 'Medium', hard: 'Hard' })[level] ?? 'Medium';
-const supportedNames = 'Classic Quiz, Knockout, Quiz Race, Board Race, Bank and Colour Circuit';
+// The games that seat computer players come from the server (computer-players.js computerModes).
+const supportedNames = (info, modeName) => {
+  const names = (info.modes ?? []).map(mode => modeName(mode) || mode);
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0] ?? 'the games that support them';
+};
 
 /** A robot face that room-avatars.js swaps for the robot picture. */
 export const robotFace = (name, escape) => `<span class="player-avatar avatar-initial" aria-hidden="true" data-room-avatar="${COMPUTER_AVATAR}">${escape(Array.from(name)[0] ?? '?')}</span>`;
@@ -18,7 +22,7 @@ export function computerPlayersView(state, { escape, modeName = mode => mode, li
   if (!info) return '';
   if (compact) return compactView(info, escape);
   if (!info.supported) {
-    return info.benched ? `<p class="computer-players-note" role="status">${info.benched === 1 ? 'The computer player sits' : `The ${info.benched} computer players sit`} out ${escape(modeName(state.mode) || 'this game')}. They come back for ${supportedNames}.</p>` : '';
+    return info.benched ? `<p class="computer-players-note" role="status">${info.benched === 1 ? 'The computer player sits' : `The ${info.benched} computer players sit`} out ${escape(modeName(state.mode) || 'this game')}. They come back for ${escape(supportedNames(info, modeName))}.</p>` : '';
   }
   const total = info.players.length + info.benched;
   const rows = list && info.players.length ? `<ul class="computer-players-list">${info.players.map(bot => `<li>${robotFace(bot.name, escape)}<span>${escape(bot.name)} <small class="computer-tag">Computer<span class="sr-only"> player</span> · ${levelName(bot.level)}</small></span>

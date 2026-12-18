@@ -1,14 +1,16 @@
-# Over the Edge (working title): trivia coin-pusher brief
+# Tumble Tray: trivia coin-pusher brief
 
 **13 December 2026 · owner request · documentation only**
 
 ## Status
 
-**Brief for owner approval. Not approved for build. Not built.** No engine, view, tile, `released-games.js` entry, art or audio exists. Building happens one game at a time after the physical test night; this is **build position 3 of 4** (after Strike Night and The Offer).
+**Update, 13 December 2026: approved by the owner for build and built on the branch `claude/over-the-edge`** with this brief's recommended defaults. Not merged, not deployed and not playtested with a real group. What was built, the decisions taken and the known gaps are in [the build record](OVER_THE_EDGE_BUILD_2026-12-13.md). No voice, film, theme or sting has been recorded.
+
+*Original status (kept for history):* Brief for owner approval. Not approved for build. Not built. Building happens one game at a time after the physical test night; this is **build position 3 of 4** (after Pinfall Party and The Night Broker).
 
 **Genre, not show.** The owner asked for "Tipping Point". This brief borrows only the general coin-pusher mechanic (drop counters, a moving shelf pushes them, counters over the front edge score), which predates that show and is common in seaside arcades. It uses **none** of the show's name, logo, catchphrases, tall glass cabinet, pegboard drop field, studio set, colour scheme or prize naming.
 
-**Name.** "Over the Edge" is a working title and a common phrase; a name-clearance check is needed before any public release. It also sits close to the planned puck game "Edge Slide"; if both are ever built, one should be renamed. Alternatives: **Penny Shelf**, **Tumble Tray**, **Harbour Shove**.
+**Name.** The owner chose **Tumble Tray** on 13 December 2026 after [the name-clearance check of 13 December 2026](NAME_CLEARANCE_2026-12-13.md). The former working title was "Over the Edge", which an existing arcade pusher machine and a long-running role-playing game already use; the rename also removes the clash with the planned puck game "Edge Slide". The official register searches listed in that record are still to be run before any public release.
 
 ## One-line pitch
 
@@ -20,7 +22,7 @@ Answer questions to earn counters, choose one of four chutes, and watch the movi
 | --- | --- |
 | What do players do? | Answer a multiple-choice question; if right, choose a chute (1–4) for each counter earned. |
 | What does it reward? | Knowledge to earn drops, then reading a shared, persistent tray: where are counters overhanging, and which chute will tip them? Earlier drops set up later ones, so the order and the tray's history matter. |
-| Closest existing titles | **Marble Race** (shared deterministic physics, but watch-only with no decisions and no questions) and **Quiz Race** (trivia speed drives a kart). In Over the Edge speed does not matter; a correct answer buys a decision in a shared physical space that carries over between turns. Also unlike **Dice Rally** (risk your score on dice) there is no wager. |
+| Closest existing titles | **Marble Race** (shared deterministic physics, but watch-only with no decisions and no questions) and **Quiz Race** (trivia speed drives a kart). In Tumble Tray speed does not matter; a correct answer buys a decision in a shared physical space that carries over between turns. Also unlike **Dice Rally** (risk your score on dice) there is no wager. |
 | Why a new game, not a mode? | No existing engine has a persistent shared physics tray where one player's move can pay out on another player's turn. |
 | Original look and terms | A clockwork harbour tray seen at three-quarter view from the front: a brass moving shelf, a wooden bed, four short copper slides marked with shape, colour and number, enamel counters and one gold **Lighthouse token**. |
 | Content upkeep | Uses the existing trivia banks and no-repeat history; no new content required. |
@@ -128,7 +130,7 @@ Portrait 320px: chutes as a 2×2 grid of 72px buttons; landscape: a row of four.
 5. **Side gutters:** lose counters to the sides (proposed, realistic), or rails all round?
 6. **Length:** 6 / 10 / 15 questions with 10 as default?
 7. **Hard bot:** allow its public-tray look-ahead, or keep Hard to the Medium heuristic with better answering?
-8. **Name:** keep "Over the Edge" (needs clearance; close to "Edge Slide") or Penny Shelf, Tumble Tray, Harbour Shove?
+8. **Name:** decided 13 December 2026: **Tumble Tray** (formerly "Over the Edge").
 9. **Physics realism:** accept 2D "discs push, no stacking" arcade physics for the first version?
 
 ## Tests to write when built

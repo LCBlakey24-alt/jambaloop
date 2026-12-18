@@ -140,7 +140,8 @@ try {
   await api(room.path+'/card-table',last.key,envelope(pickState,'pick',{characterId:ids.at(-1)}));
   let host = await api(room.path,room.host);
   if (host.cardTable.phase === 'picking') await api(room.path+'/card-table',room.host,envelope(host,'deal'));
-  await tv.waitForSelector('.rr-arena'); await phone.waitForSelector('.rr-phone');
+  // The dealt arena: the fights layout by default since 16 December 2026, or the seat-card layout with fights off.
+  await tv.waitForSelector('.rr-fight-tv,.rr-arena'); await phone.waitForSelector('.rr-phone');
   await pickingPhone.waitForSelector('.rr-phone');
   const pickedLoad = pickingPhone.waitForResponse(response => new URL(response.url()).pathname === '/relic-field-guide.js');
   releaseLoad(); await pickedLoad;

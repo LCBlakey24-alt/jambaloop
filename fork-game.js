@@ -4,8 +4,8 @@ import {roomTask} from './room-clock.js';
 
 // After each placement the TV shows the two new cards before play moves on.
 export const FORK_REVEAL_MS = 9000;
-import {forkGoodCards, forkBadCards, forkScenes} from './public/fork-cards.js';
-import {forkSentenceDecks, forkSentenceStages} from './fork-sentence-cards.js';
+import {forkGoodCards, forkBadCards, forkScenes, forkStages} from './public/fork-cards.js';
+import {forkSentenceDecks, forkSentenceStages, variedForkOffer} from './fork-sentence-cards.js';
 import {v2ForkGood,v2ForkBad} from './creative-expansion-v2.js';
 import {forkGoodV4,forkBadV4} from './creative-expansion-v4.js';
 import {forkGoodV5,forkBadV5} from './creative-expansion-v5.js';
@@ -14,25 +14,31 @@ import {familyReplayForkGood, familyReplayForkBad} from './family-replay-expansi
 import {forkDepthFamilyGood, forkDepthFamilyBad} from './fork-depth-2026-11-30.js';
 import {familyPartyDepthForkGood, familyPartyDepthForkBad} from './family-party-depth-2026-12-01.js';
 import {forkDepth9FamilyGood, forkDepth9FamilyBad} from './fork-depth-2026-12-09.js';
-import {afterDarkScenes} from './fork-after-dark.js';
+import {afterDarkScenes, afterDarkGood, afterDarkBad, afterDarkStages} from './fork-after-dark.js';
 
 const familyGood = Object.freeze([...forkGoodCards, ...v2ForkGood, ...forkGoodV4, ...forkGoodV5, ...forkGoodV6, ...familyReplayForkGood, ...forkDepthFamilyGood, ...familyPartyDepthForkGood, ...forkDepth9FamilyGood]);
 const familyBad = Object.freeze([...forkBadCards, ...v2ForkBad, ...forkBadV4, ...forkBadV5, ...forkBadV6, ...familyReplayForkBad, ...forkDepthFamilyBad, ...familyPartyDepthForkBad, ...forkDepth9FamilyBad]);
 export {familyGood as familyForkGoodCards, familyBad as familyForkBadCards};
 
 // The adults-only After Dark deck replaces the family deck when the host has switched it on.
-const stagesFor = () => forkSentenceStages;
+// A sealed room may already be halfway through an older noun-phrase round.
+// Finish that sentence in the same grammar. The next round starts a new chain.
+const stagesFor = room => room.party.sentenceChain ? forkSentenceStages
+  : room.afterDark ? afterDarkStages : forkStages;
 const scenesFor = room => room.afterDark ? afterDarkScenes : forkScenes;
 
 // Each round has a new player Trolley Driver; all other players are
 // randomly dealt into two balanced teams by the authoritative room server.
 function deal(room, kind) {
   const edition = room.afterDark ? 'afterDark' : 'family';
-  const bank = forkSentenceDecks[edition][kind];
+  const bank = forkSentenceDecks[edition][kind] ?? (room.afterDark
+    ? kind === 'bad' ? afterDarkBad : afterDarkGood
+    : kind === 'bad' ? familyBad : familyGood);
   room.forkUsed ??= Object.create(null);
   room.forkUsed[kind] ??= new Set();
   const used = room.forkUsed[kind];
   let available = bank.filter(value => !used.has(value));
+  const remaining = available.length < 6 ? available : [];
   if (available.length < 6) {
     used.clear();
     available = [...bank];
@@ -41,7 +47,7 @@ function deal(room, kind) {
     const j=randomInt(i+1);
     [available[i],available[j]]=[available[j],available[i]];
   }
-  const cards=available.slice(0,6);
+  const cards=variedForkOffer(available, remaining);
   for(const card of cards) used.add(card);
   return [cards.slice(0,3),cards.slice(3,6)];
 }
@@ -86,7 +92,7 @@ export function startForkRound(room, publish) {
   const driverKey = assignRoundRoles(room);
   const driverPlayer = room.players.get(driverKey);
   room.party = {
-    type:'fork', driverKey, driver:{id:driverPlayer.id,name:driverPlayer.name},
+    type:'fork', sentenceChain:true, driverKey, driver:{id:driverPlayer.id,name:driverPlayer.name},
     step:0, placements:[[null,null,null],[null,null,null]],
     hands:deal(room,'opening'), votes:new Map(), judgeChoice:null, winner:null,
     scene:scenesFor(room)[room.index % scenesFor(room).length],
@@ -239,7 +245,7 @@ export function publicFork(room,key) {
   const player=room.players.get(key);
   const team=player?.team;
   return {
-    type:'fork',
+    type:'fork', sentenceChain:Boolean(party.sentenceChain),
     scene:party.scene,
     step:party.step,
     placed:room.phase==='party-placed' ? party.placedSlot : undefined,

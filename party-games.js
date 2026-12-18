@@ -33,6 +33,7 @@ import {startCatchUp,advanceCatchUp,expireCatchUp,submitCatchUp,publicCatchUp} f
 import {startBloodmoon,advanceBloodmoon,expireBloodmoon,submitBloodmoon,publicBloodmoon,bloodmoonWhenReady} from './bloodmoon.js';
 import {startSketchRound,advanceSketch,expireSketch,submitSketch,publicSketch,sketchReady} from './sketch-sprint.js';
 import {startDebate,advanceDebate,expireDebate,voteDebate,publicDebate,debateReady} from './debate.js';
+import {startEdge,advanceEdge,expireEdge,submitEdge,publicEdge,edgeReady} from './edge-room.js';
 export { partyModes };
 const prompts = Object.freeze([
   'Name something you might find under a sofa.',
@@ -240,6 +241,7 @@ function advanceBluff(room,publish) {
 }
 
 export function startParty(room, publish) {
+  if (room.mode === 'edge') return startEdge(room, publish);
   if (room.mode === 'gridgambit') return startGridGambit(room, publish);
   if(room.mode === 'moreless') return startMoreLess(room,publish);
   if(room.mode==='debate')return startDebate(room,publish);
@@ -332,6 +334,7 @@ export function syncPartyTimer(room, publish) {
 
 export function expireParty(room, publish) {
   if(phaseTimerField(room.mode,room.phase)?.optional && clockExpired(room))return advanceParty(room,publish);
+  if(room.mode==='edge')return expireEdge(room,publish);
   if(room.mode==='debate')return expireDebate(room,publish);
   if(room.mode==='catchup')return expireCatchUp(room,publish);
   if(room.mode==='dontlook')return expireLook(room,publish);
@@ -353,6 +356,7 @@ export function advanceParty(room, publish) {
     room.ends=0;stopDeadline(room);publish(room);return;
   }
   if (room.mode === 'gridgambit') return advanceGridGambit(room, publish);
+  if (room.mode === 'edge') return advanceEdge(room, publish);
   if (room.mode === 'potato' && room.phase === 'potato-break') {
     // A potato never starts with one player. The first press waits for a second phone; if nobody comes back,
     // a deliberate second press ends the match on the catches so far, so the room is never stuck at the break.
@@ -383,6 +387,7 @@ export function submitParty(room, key, data, publish, notify) {
   if(room.pausedAt)return [409,'The timer is paused. Resume before playing.'];
   if(clockExpired(room)){expireParty(room,publish);return [409,'Time is up.'];}
   if (room.mode === 'gridgambit') return submitGridGambit(room, key, data, publish);
+  if (room.mode === 'edge') return submitEdge(room, key, data, publish);
   if(room.mode === 'moreless') return voteMoreLess(room,key,data,publish);
   if(room.mode==='debate')return voteDebate(room,key,data,publish);
   if(room.mode==='catchup')return submitCatchUp(room,key,data,publish);
@@ -462,6 +467,7 @@ export function partyWhoIsIn(room) {
 
 export function publicParty(room, key) {
   if (room.mode === 'gridgambit') return publicGridGambit(room, key);
+  if (room.mode === 'edge') return publicEdge(room, key);
   if(room.mode === 'moreless') return publicMoreLess(room,key);
   if(room.mode==='debate')return publicDebate(room,key);
   if(room.mode==='catchup')return publicCatchUp(room,key);
@@ -545,6 +551,7 @@ export function advancePartyWhenReady(room, publish) {
   if(room.pausedAt)return false;
   if(clockExpired(room)&&(phaseTimerField(room.mode,room.phase)||room.phase==='party-potato')){expireParty(room,publish);return true;}
   if(room.mode === 'moreless') return moreLessReady(room,publish);
+  if (room.mode === 'edge') return edgeReady(room,publish);
   if (room.mode === 'debate') return debateReady(room,publish);
   if (room.mode === 'catchup') return false;
   if (room.mode === 'dontlook') return false;

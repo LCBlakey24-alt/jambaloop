@@ -156,3 +156,19 @@ test('Bloodmoon village: the ring stays inside the map and the fire count is one
   const fire = tv.find(rule => /\.blood-green:not\(:has\(\.blood-news, \.blood-talk\)\)$/.test(rule.selector));
   assert.equal(declaration(fire, 'display'), 'flex', 'the count sits beside the fire, not under it');
 });
+
+test('Shade keeps a pending edge choice visible in the compact patch after rotation', async () => {
+  const { shadeView, shadeLens } = await import('../public/shade-view.js');
+  for (const [centre, picked] of [[[0, 0], [6, 6]], [[29, 15], [23, 9]], [[12, 7], [9, 10]]]) {
+    const step = 'rotate-' + centre.join('-');
+    shadeLens(step, { centre, picked });
+    const html = shadeView({ phase:'shade-clue', index:0, total:4, party:{step, clue:1, left:1} },
+      { host:false, canControl:false, escape:String });
+    const visible = [...html.matchAll(/<button [^>]*data-action="shade-select"[^>]*>/g)]
+      .map(match => match[0]).filter(button => !button.includes('is-outer'));
+    assert.equal(visible.length, 25);
+    const selected = visible.filter(button => button.includes('aria-pressed="true"'));
+    assert.equal(selected.length, 1);
+    assert.ok(selected[0].includes(`data-c="${picked[0]}" data-r="${picked[1]}"`));
+  }
+});

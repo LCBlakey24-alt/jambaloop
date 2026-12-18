@@ -5,7 +5,7 @@ import { bloodmoonCalls, boardCalls, catchupCalls, closeCalls, hosts, knockoutRe
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { finaleModes, gameSfx, gameSfxFor, momentFor } from '../public/moment-calls.js';
 import { modes } from '../public/game-config.js';
-import { musicFor, themedShowIds, titleStingFor } from '../public/game-media.js';
+import { awaitingRecording, musicFor, themedShowIds, titleStingFor } from '../public/game-media.js';
 
 const ledger = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url)));
 const source = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
@@ -33,7 +33,14 @@ test('every reaction take is recorded, mastered and captioned line for line', ()
 });
 
 test('every game, including the card games, has a recorded introduction and guide', () => {
+  // Except games awaiting a first recording (game-media.js awaitingRecording): text and the device voice only, never a take.
   for (const [mode] of modes) {
+    // A game awaiting its recording must not claim one: the device voice reads its script instead.
+    if (awaitingRecording.has(mode)) {
+      assert.equal(duoRecordings[mode], undefined, `${mode} has no recorded intro yet`);
+      assert.equal(duoRecordings['guide-' + mode], undefined, `${mode} has no recorded guide yet`);
+      continue;
+    }
     assert.ok(duoRecordings[mode], `${mode} intro`);
     assert.ok(duoRecordings['guide-' + mode], `${mode} guide`);
   }
@@ -158,7 +165,8 @@ test('game-specific effects exist, are mastered, licensed and follow public even
       assert.ok(branding.includes(file.split('/')[1]), `${file} is recorded in BRANDING_ASSETS.md`);
     }
   }
-  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).sort(), 'every game now has its own theme');
+  assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).filter(id => !awaitingRecording.has(id)).sort(), 'every recorded game has its own theme');
+  for (const id of awaitingRecording) { assert.equal(musicFor(id), 'lobby', id + ' plays the shared lobby bed until it has its own'); assert.equal(titleStingFor(id), null, id + ' has no recorded sting'); }
   const names = (before, next) => gameSfxFor(before, next).map(([name]) => name);
   const bank = type => names(state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 1 } }), state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2, latestEvent: { type } } }));
   assert.deepEqual(bank('banked'), ['bank-coins']);

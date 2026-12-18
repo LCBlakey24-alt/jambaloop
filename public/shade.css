@@ -64,3 +64,81 @@
 @keyframes shade-drop { from { translate:0 -120%; opacity:0; } }
 @keyframes shade-found { from { scale:4; opacity:0; } }
 @keyframes shade-in { from { opacity:.6; } }
+
+/* Phone look, third batch (17 December 2026). The "Guess placed" waiting screen was one line of text in an empty
+   panel. The phone's own guesses (its own squares only) now show as colour chips, and on a tall phone the
+   show's gallery picture (the phone's small copy, already loaded for this game) sits under them in the flow of
+   the panel, so it never covers the words or the captain's button. */
+.shade-own-guesses { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 10px; }
+.shade-own-guess { display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; }
+.shade-own-guess > i { display:inline-block; width:22px; height:22px; border-radius:6px; border:2px solid #fff; box-shadow:0 2px 6px #0008; }
+.shade-own-comma { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (orientation:portrait) and (min-height:700px) {
+  .game.player-only[data-mode="shade"] .shade-own-guess > i { width:30px; height:30px; border-radius:8px; }
+  .game.player-only[data-mode="shade"] .shade-own-guesses { font-size:1.1rem; padding-block:.8rem; }
+}
+@media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
+  .game.player-only[data-mode="shade"] .shade-game[data-shade^="clue"]:has(> .shade-own-guesses) > .actions { order:2; }
+  /* The picture is framed here, so the panel drops its faded copy at the foot rather than show it twice. */
+  html body.playing .game.player-only[data-mode="shade"] > .game-panel.shade-game[data-shade^="clue"]:has(> .shade-own-guesses) {
+    background:linear-gradient(to bottom,var(--id-surface2),var(--id-surface)) !important;
+  }
+  .game.player-only[data-mode="shade"] .shade-game[data-shade^="clue"]:has(> .shade-own-guesses)::after {
+    content:""; order:1; display:block; pointer-events:none; justify-self:center;
+    width:min(100%,340px); aspect-ratio:5 / 3; margin-top:clamp(8px,4dvh,40px);
+    border-radius:var(--hand-radius,8px); border:2px solid color-mix(in srgb,var(--id-accent,#ff8fbd) 70%,transparent);
+    background:var(--hand-scene,none) center / cover no-repeat,#252525;
+    box-shadow:0 14px 34px #0008,inset 0 0 0 3px #25252599;
+  }
+}
+
+/* Keep the full seven-colour patch at 380px: borrow the missing 14px
+   from the panel's side padding. The smaller 5x5 patch already fits. */
+@media (min-width:380px) and (max-width:400px) {
+  .game.player-only .shade-zoom { margin-inline:-8px; }
+}
+
+/* A sideways phone needs the instructions and commit buttons beside the
+   palette. Use the same centred patch as on narrow phones, including the
+   clamped edges so the tapped colour is always visible. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:540px) {
+  .game.player-only[data-mode="shade"] .shade-game:has(> .shade-zoom) {
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-rows:auto auto;
+    padding:6px 10px;
+    gap:6px 14px;
+  }
+  .game.player-only .shade-zoom {
+    grid-area:1 / 1 / 3 / 2;
+    grid-template-columns:repeat(5,clamp(44px,11.5dvh,56px));
+    gap:3px;
+    align-self:start;
+  }
+  .game.player-only .shade-zoom .is-outer { display:none; }
+  .game.player-only .shade-zoom + .shade-actions { grid-template-columns:1fr; align-self:start; }
+  .game.player-only .shade-game:has(> .shade-zoom) h1 { font-size:22px; }
+}
+
+/* At 320px high a second toolbar row would put the bottom colours below
+   the fold. Keep the clock and the captain's pause next to the title. */
+@media (orientation:landscape) and (max-height:380px) and (min-width:540px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="shade"]:has(.shade-zoom):has(> .phase-timer-bar) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-content:start;
+    gap:0 4px;
+  }
+  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .game-top { margin-bottom:0; }
+  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .phase-timer-bar {
+    grid-area:1 / 2;
+    align-self:center;
+  }
+  .game.player-only[data-mode="shade"]:has(.shade-zoom) > .phase-timer-bar > span:first-child {
+    position:absolute;
+    clip-path:inset(50%);
+    width:1px;
+    height:1px;
+    overflow:hidden;
+  }
+  .game.player-only[data-mode="shade"] > .shade-game:has(.shade-zoom) { grid-column:1 / -1; }
+}

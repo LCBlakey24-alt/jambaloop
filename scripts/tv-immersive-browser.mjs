@@ -29,7 +29,9 @@ async function room(browser,mode,size,extra={}){
 }
 const chromeShown=tv=>tv.evaluate(()=>getComputedStyle(document.querySelector('.game-top')).opacity==='1');
 
-const browser=await launch([]);
+// CI runners have no GPU, and Chrome no longer falls back to software WebGL by
+// itself: ask for SwiftShader explicitly so the 3D stages really render.
+const browser=await launch(['--use-angle=swiftshader','--enable-unsafe-swiftshader']);
 try{
   for(const size of [{width:1280,height:720},{width:1920,height:1080}]){
     const {tv,advance}=await room(browser,'classic',size);

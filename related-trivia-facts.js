@@ -58,7 +58,44 @@ const musicFamilies = [
     ],
   },
 ];
-const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies];
+// Question bank batch 1, 16 December 2026 (docs/QUESTION_BANK_BATCH_1_2026-12-16.md):
+// Animals rewordings of one fact, each at the same level and format. Linking them
+// lets the inventory count the fact once and lets history treat them as one card.
+// Rewordings at different levels or formats are listed in that record, not linked.
+const animalFamilies = [
+  {
+    source: 'https://animals.sandiegozoo.org/animals/lion',
+    prompts: [
+      'What is a group of lions called?',
+      'What is a family group of lions called?',
+      'What is a group of lions commonly called?',
+      'What is the collective name commonly used for a group of lions?',
+    ],
+  },
+  {
+    source: 'https://animals.sandiegozoo.org/animals/bat',
+    prompts: [
+      'Which is the only mammal capable of true flight?',
+      'Which is the only mammal capable of true powered flight?',
+      'What is the only group of mammals capable of sustained powered flight?',
+    ],
+  },
+  {
+    source: 'https://www.bas.ac.uk/about/antarctica/wildlife/penguins/',
+    prompts: [
+      'Which large flightless bird lives in Antarctica?',
+      'Which bird cannot fly and is native to Antarctica?',
+    ],
+  },
+  {
+    source: 'https://animals.sandiegozoo.org/animals/zebra',
+    prompts: [
+      'Which animal is covered in black and white stripes?',
+      'Which African animal has black and white stripes?',
+    ],
+  },
+];
+const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies, ...animalFamilies];
 const byPrompt = new Map();
 for (const {prompts, source} of families) {
   const ids = prompts.map(questionHistoryId);

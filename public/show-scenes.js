@@ -41,6 +41,37 @@ const scenes = {
     poly([[217,128],[244,180],[190,180]],'#79e4ce'),rect(246,127,43,43,'#c9adff',{rx:3}),
     path('M63 314q135 70 272-8m-19-4 20 3-7 20',{fill:'none',stroke:c.accent,'stroke-width':5,'stroke-linecap':'round'}),
   ],
+  // Pinfall Party: a lane in perspective under neon, ten pins at the far end, a ball rolling in on the arrows.
+  strike: c => [
+    `<defs>${radial('strike-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}${linear('strike-lane', [[0, '#7a4a2c'], [1, '#d99a5b']])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#strike-glow)'),
+    ...range(5).map(i => rect(18 + i * 76, 22, 60, 8, i % 2 ? c.accent2 : c.accent, { rx: 4, opacity: .55 })),
+    poly([[168, 92], [232, 92], [370, 400], [30, 400]], 'url(#strike-lane)'),
+    poly([[160, 92], [168, 92], [30, 400], [0, 400]], c.surface2),
+    poly([[232, 92], [240, 92], [400, 400], [370, 400]], c.surface2),
+    ...range(7).map(i => line(176 + i * 8, 92, 70 + i * 43.3, 400, '#5a3420', 1, { opacity: .35 })),
+    ...[-2, -1, 0, 1, 2].map(i => poly([[200 + i * 26, 268], [192 + i * 30, 284], [208 + i * 30, 284]], c.accent2, { opacity: .8 })),
+    ...[[200, 100], [192, 96], [208, 96], [184, 92], [200, 92], [216, 92], [176, 88], [192, 88], [208, 88], [224, 88]]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y - 12}" rx="5.5" ry="14" fill="${c.ink}" stroke="${c.accent}" stroke-width="1.5"/>`),
+    circle(214, 338, 34, c.accent, { stroke: c.bg[1], 'stroke-width': 4 }),
+    ...[[204, 326], [218, 322], [214, 336]].map(([x, y]) => circle(x, y, 4, c.bg[1])),
+    path('M214 372q-10 18-22 28', { fill: 'none', stroke: c.accent2, 'stroke-width': 3, opacity: .7 }),
+    ...[[54, 70], [346, 66], [60, 190], [342, 186]].map(([x, y]) => sparkle(x, y, 7, c.accent2, .8)),
+  ],
+  slamdeck: c => [
+    `<defs>${radial('slam-glow',[[0,c.bg[0]],[1,c.bg[1]]],[.5,.3,.85])}</defs>`,rect(0,0,400,400,'url(#slam-glow)'),
+    ...range(9).map(i=>poly([[200,-20],[i*50-20,400],[i*50+6,400]],c.accent2,{opacity:.07})),
+    poly([[40,262],[360,262],[392,352],[8,352]],c.surface2,{stroke:c.accent2,'stroke-width':3}),
+    poly([[8,352],[392,352],[392,372],[8,372]],c.accent),
+    ...[[56,122],[344,122]].map(([x,y])=>rect(x-7,y,14,148,c.ink,{rx:5})),
+    ...[[56,122],[344,122]].map(([x,y])=>rect(x-11,y-8,22,16,c.accent,{rx:4})),
+    ...[150,186,222].map((y,i)=>line(56,y,344,y,i===1?c.accent2:c.accent,5,{'stroke-linecap':'round'})),
+    rect(110,150,92,128,c.ink,{rx:10,stroke:c.accent,'stroke-width':5,transform:'rotate(-12 156 214)'}),
+    rect(198,150,92,128,c.ink,{rx:10,stroke:'#2f6bff','stroke-width':5,transform:'rotate(12 244 214)'}),
+    circle(156,198,22,c.accent,{transform:'rotate(-12 156 214)'}),circle(244,198,22,'#2f6bff',{transform:'rotate(12 244 214)'}),
+    poly([[208,118],[186,176],[204,176],[190,232],[226,162],[206,162],[222,118]],c.accent2,{stroke:c.bg[1],'stroke-width':3,'stroke-linejoin':'round'}),
+    ...[[70,64],[330,58],[104,96],[300,100]].map(([x,y])=>sparkle(x,y,7,c.accent2,.8)),
+  ],
   bank: c => [
     `<defs>${radial('bank-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .12, .9])}</defs>`,
     rect(0, 0, 400, 400, 'url(#bank-glow)'),
@@ -54,6 +85,27 @@ const scenes = {
     rect(166, 280, 68, 43, c.surface2, {rx:5, stroke:c.accent, 'stroke-width':2}),
     ...[291, 301, 311].map(y => line(176, y, 224, y, c.accent, 3)),
     ...[[44,65],[350,55],[52,350],[350,342]].map(([x,y]) => sparkle(x,y,7,c.accent2,.7)),
+  ],
+  // The Night Broker: a teal-and-brass wall of left-luggage lockers after midnight, one locker set apart on a porter's
+  // trolley, a round brass tag on every door and the Broker's printed ticket curling out of a pneumatic tube.
+  offer: c => [
+    `<defs>${radial('offer-glow', [[0, c.bg[0]], [1, c.bg[1]]], [.5, .2, .85])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#offer-glow)'),
+    rect(28, 40, 236, 236, c.surface, {rx:6, stroke:c.accent, 'stroke-width':3}),
+    ...range(4).flatMap(row => range(4).map(col => {
+      const x = 38 + col * 56, y = 50 + row * 56, open = (row * 4 + col) % 5 === 2;
+      return open
+        ? rect(x, y, 48, 48, c.bg[1], {rx:3, stroke:c.accent2, 'stroke-width':2, 'stroke-opacity':.6})
+        : rect(x, y, 48, 48, c.surface2, {rx:3, stroke:c.accent2, 'stroke-width':2}) + circle(x + 36, y + 13, 6, c.accent);
+    })),
+    path('M300 300h70M308 300l-8 24m62-24 8 24', {fill:'none', stroke:c.accent2, 'stroke-width':5, 'stroke-linecap':'round'}),
+    circle(306, 330, 9, c.bg[1], {stroke:c.accent2, 'stroke-width':4}), circle(364, 330, 9, c.bg[1], {stroke:c.accent2, 'stroke-width':4}),
+    rect(296, 214, 80, 84, c.surface2, {rx:5, stroke:c.accent, 'stroke-width':4}), circle(354, 234, 9, c.accent),
+    rect(304, 62, 30, 116, c.surface, {rx:15, stroke:c.accent, 'stroke-width':3}),
+    path('M319 178v10c0 8 18 4 22 14l8 22-36 6z', {fill:c.ink, stroke:c.accent, 'stroke-width':2}),
+    ...[198, 208].map(y => line(326, y + 6, 342, y + 2, c.bg[1], 2.5)),
+    `<ellipse cx="146" cy="322" rx="122" ry="24" fill="${c.surface}" stroke="${c.accent}" stroke-width="2" stroke-opacity=".5"/>`,
+    ...[[58, 352], [212, 350], [374, 44]].map(([x, y]) => sparkle(x, y, 7, c.accent2, .75)),
   ],
   gridgambit: c => [
     rect(0,0,400,400,c.bg[1]),
@@ -328,6 +380,24 @@ const scenes = {
     circle(200, 120, 46, c.bg[1], { stroke: c.accent, 'stroke-width': 6 }), path('M200 120V92M200 120l18 14', { fill: 'none', stroke: c.ink, 'stroke-width': 6, 'stroke-linecap': 'round' }),
     rect(190, 62, 20, 14, c.accent, { rx: 3 }),
   ],
+  edge: c => [
+    `<defs>${linear('dusk', [[0, c.bg[0]], [1, c.bg[1]]])}</defs>`,
+    rect(0, 0, 400, 400, 'url(#dusk)'),
+    // The harbour lighthouse on its headland, its beam sweeping across the sky.
+    poly([[318, 92], [400, 70], [400, 128]], c.accent, { opacity: .18 }),
+    path('M262 168q40-14 90 0v14H262z', { fill: c.surface }),
+    poly([[296, 168], [302, 96], [318, 96], [324, 168]], c.ink), rect(299, 124, 22, 12, c.accent2), rect(296, 82, 28, 14, c.accent, { rx: 3 }),
+    // The cabinet: two brass tiers, enamel counters, one tipping over the lit front edge.
+    rect(40, 200, 320, 150, c.surface, { rx: 14, stroke: c.accent, 'stroke-width': 4 }),
+    rect(62, 214, 176, 34, c.accent, { rx: 4, opacity: .9 }),
+    rect(62, 300, 276, 10, c.accent, { opacity: .85 }),
+    ...[['#e8574a', 92], ['#3fb8a7', 134], ['#6f8cf0', 176]].map(([fill, x]) => `<ellipse cx="${x}" cy="210" rx="17" ry="7" fill="${fill}"/>`),
+    ...[['#f2b33d', 102], ['#e8574a', 148], ['#3fb8a7', 194], ['#6f8cf0', 240], ['#f4ead2', 286]].map(([fill, x]) => `<ellipse cx="${x}" cy="290" rx="18" ry="8" fill="${fill}"/>`),
+    `<ellipse cx="226" cy="268" rx="21" ry="9" fill="${c.accent}" stroke="${c.ink}" stroke-width="2"/>`,
+    `<ellipse cx="322" cy="330" rx="18" ry="8" fill="#3fb8a7" transform="rotate(40 322 330)"/>`,
+    path('M252 231h40m-14-12 14 12-14 12', { fill: 'none', stroke: c.ink, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+    ...[[54, 54, 8], [140, 40, 6], [210, 70, 5], [40, 370, 7], [366, 372, 6]].map(([x, y, s]) => sparkle(x, y, s, c.accent, .75)),
+  ],
   sketch: c => [
     rect(0, 0, 400, 400, c.bg[0]),
     ...range(14).map(i => line(0, 40 + i * 28, 400, 40 + i * 28, c.accent2, 1.5, { opacity: .2 })),
@@ -369,7 +439,10 @@ export const sceneModes = Object.keys(scenes);
 const inkDetails = {
   relicriot: 'M132 97l14-4 M265 261l-7 14 M72 276q16-11 28-6 M302 307l17 5',
   colourcircuit: 'M58 68h51l14 14 M286 320h38l14-14 M159 51h23m9 0h7',
+  strike: 'M24 112h40m-40 8h28 M336 112h40m-28 8h28 M150 64h100 M120 386l12-20m148 20-12-20',
+  slamdeck: 'M24 44h36m-30 8h22 M340 44h36m-30 8h22 M66 330h40m188 0h40 M118 120l12-8',
   bank: 'M28 78V42h50 M322 42h50v36 M30 320v38h48 M322 358h50v-38 M74 294h36m180 0h36 M185 68l15-12 15 12',
+  offer: 'M28 26h66 M198 26h66 M20 290h44 M300 352h70 M318 54h-12 M283 348q14 8 28 0',
   gridgambit: 'M30 12h52m-55 0v9 M319 12h50m6 0v9 M30 388h52 M319 388h50',
   moreless: 'M38 35h45 M317 35h45 M140 311h120 M179 77l21-18 21 18',
   classic: 'M34 76V34H78 M40 60V40H60 M322 34h44v42 M340 40h20v20 M65 338Q200 304 335 338',
@@ -392,6 +465,7 @@ const inkDetails = {
   bloodmoon: 'M240 82a52 52 0 0 1 35-27 M255 102q5-6 11-4 M26 339v-11h15m88 12v-11h14 M12 366q52-18 98-3t72 4',
   wayoff: 'M18 142a148 148 0 0 1 66-61 M267 299a144 144 0 0 1-44 34 M320 106l9-16m-2 18 9-16',
   catchup: 'M200 80v6m21 0-3 5m13 8-5 3m10 18h-6m-63 0h-6m13-19-5-3m19-12-3-5 M38 35h44m236 0h44 M20 363q105-43 201-35',
+  edge: 'M20 186q40-10 70 0t70 0 M300 60v-9m-22 15-6-6m50 6 6-6 M74 362h80m40 0h30 M352 248l12 12m-12 4 12 12',
   shade: 'M36 60V49h52m224 0h50v11 M39 322v12h49m226 0h48v-12 M202 181h9m14 0h7 M245 193v9m0 10v8',
   dontlook: 'M73 105V92q0-8 9-8h88 M79 111l19-19m-7 25 23-23 M305 220h4m5 0h4m5 0h4 M148 270h28',
   sketch: 'M34 60l16-9m-17 15 12-7 M69 360l10-9m-9 15 10-8 M357 329l15-5m-12 11 13-4 M226 76q13-8 25 1t21-1',

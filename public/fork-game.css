@@ -271,11 +271,10 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 .fork-driver-routes .fork-judge-choice:focus-visible { outline:3px solid #fff0c7; outline-offset:-4px; }
 .fork-driver-routes .fork-judge-choice b { font-size:clamp(16px,4.8vw,23px); }
 .fork-driver-routes .fork-judge-choice small { font:700 clamp(11px,3vw,14px)/1.3 'House Sans',sans-serif; }
-.fork-driver-routes ol { list-style:none; padding:0 7px; margin:0; }
-.fork-driver-routes li { padding:7px 0; color:#fff4dc; font:650 clamp(12px,3.25vw,16px)/1.24 'House Sans',sans-serif; overflow-wrap:anywhere; }
-.fork-driver-routes li + li { border-top:1px solid #5a6457; }
-.fork-driver-routes li small { display:block; margin-bottom:2px; color:#ead198; font-size:.92em; }
-.fork-driver-routes li .fork-stage-mark { float:right; width:13px; height:13px; color:#dab775; }
+.fork-driver-routes .fork-cab-story {
+  margin:0; padding:9px 8px; font:700 clamp(13px,3.65vw,17px)/1.28 'House Sans',sans-serif;
+  color:#ffe7b7; overflow-wrap:anywhere;
+}
 
 /* ---- 5 December 2026 screen review ----------------------------------------------------------------------
    TV: the team strip repeated what each track's header already said ("TEAM Ruby" twice). Each header now
@@ -346,3 +345,38 @@ body.playing .fork-game { display:grid; grid-template-rows:auto auto minmax(0,1f
 }
 @keyframes fork-tram-a { 35% { transform:translate(21cqw,-19cqh) rotate(-8deg); } 100% { transform:translate(83cqw,-19cqh); } }
 @keyframes fork-tram-b { 35% { transform:translate(21cqw,21cqh) rotate(8deg); } 100% { transform:translate(83cqw,21cqh); } }
+
+/* The two finished tickets sit alongside their rails. They never take
+   space out of the three square slots or cover the moving trolley. */
+@media (min-width:900px) {
+  body.playing .fork-host .fork-track .fork-track-sentence {
+    position:absolute; right:102%; width:35%; top:50%; transform:translateY(-50%);
+    padding:clamp(8px,1.25dvh,16px); border:2px solid var(--fork-team);
+    background:#102724f7; box-shadow:0 4px 0 #0b191a80;
+    font:700 clamp(16px,2.36dvh,32px)/1.17 'House Sans',sans-serif; letter-spacing:0;
+    text-align:left; text-wrap:wrap; overflow:visible;
+  }
+  .fork-host[data-fork-phase="party-judge"] .fork-tram,
+  .fork-host:not([data-fork-phase="party-judge"]) .fork-track-sentence { display:none; }
+  .fork-host .fork-slot.fork-tile strong { font-size:clamp(16px,2.4dvh,28px); line-height:1.12; }
+  .fork-host .fork-tile[data-station="2"].filled { background:#202f50; border-color:#9ebaf7; }
+  .fork-host .fork-tile[data-station="2"].filled small { color:#cedbff; }
+}
+/* Keep the three private votes above the optional public recap. */
+.fork-phone.fork-signals .fork-track-log { order:3; }
+.fork-phone.fork-signals .fork-route-stops { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.fork-phone.fork-signals .fork-hand { grid-template-rows:auto auto; }
+.fork-phone .fork-track-sentence { font-size:14px; }
+@media (max-height:640px) {
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand > p { display:none; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick { grid-template-columns:32px minmax(0,1fr); gap:7px; padding-right:9px; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small { padding:3px; }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  .game.player-only[data-mode="tracks"] .fork-signals { gap:5px; padding:6px; }
+  .fork-signals .fork-intro > div { display:flex; align-items:center; gap:10px; }
+  .fork-signals .fork-intro .eyebrow { display:none; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick span { padding-block:5px; font-size:13px; line-height:1.15; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-hand .fork-card-pick { grid-template-columns:1fr; gap:0; padding:1px 7px; }
+  .game.player-only[data-mode="tracks"] .fork-signals .fork-card-pick small { display:none; }
+}

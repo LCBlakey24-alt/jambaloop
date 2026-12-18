@@ -246,3 +246,81 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
   .game.player-only[data-mode="brain"] .brain-status {grid-column:1/-1}
   .game.player-only[data-mode="brain"] .brain-game {gap:5px;padding-block:6px}
 }
+/* Phone look (16 December 2026): on a 320x568 phone the two-column answer keys split a word mid-way ("Novembe/r").
+   The narrowest short phones set the answers a size smaller and only break a word that cannot fit at all. */
+@media (max-width:359px) and (max-height:680px) {
+  html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer {font-size:14px;gap:6px;overflow-wrap:break-word}
+  html body.playing .game.player-only[data-mode="brain"] .brain-game .brain-answer * {overflow-wrap:break-word;word-break:normal;hyphens:auto}
+}
+
+/* The engineer's instrument shows the current rung even with the phone muted.
+   The text directly above it remains the accessible indication of progress. */
+.game.player-only[data-mode="brain"] .brain-head::before {background-position:65% 52%}
+.brain-phone-steps {display:flex;grid-column:1/-1;gap:4px;height:6px;margin-top:3px;transform:skewX(-12deg)}
+.brain-phone-steps i {flex:1;background:#224659;border:1px solid #457786}
+.brain-phone-steps .past {background:#57cdd6;border-color:#87eff7}
+.brain-phone-steps .current {background:#c3fc68;border-color:#e6ffaf;box-shadow:0 0 7px #c3fc686b}
+.game.player-only[data-mode="brain"] .brain-status.brain-locked {
+  color:#d5ff9a;letter-spacing:.03em;font-weight:800;
+  background:linear-gradient(90deg,transparent,#123934 20% 80%,transparent);
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .brain-phone-steps {flex:1;margin:0}
+}
+@media (orientation:portrait) and (min-height:520px) and (max-height:680px) {
+  html body.playing .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-game .brain-answer {
+    min-height:clamp(54px,10dvh,66px);
+  }
+}
+@media (orientation:portrait) and (max-height:680px) {
+  .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-head {
+    --brain-portrait:70px; min-height:64px;
+  }
+}
+@media (orientation:landscape) and (max-height:365px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="brain"] > .brain-game[data-brain-phase="brain-question"] {
+    display:grid;grid-template-columns:1fr 1.18fr;align-items:center;gap:3px 10px;align-content:center;
+  }
+  .game.player-only .brain-game[data-brain-phase="brain-question"] :is(.brain-stage,.brain-focus,.brain-puzzle) {display:contents}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head {grid-area:1/1}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-readout {grid-area:2/1}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-answers {grid-area:1/2/3/3}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-status {grid-area:3/2;font-size:12px}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-footer {grid-area:3/1;padding:0}
+  html.mobile-deck body.playing .game.player-only[data-mode="brain"] > .brain-game[data-brain-phase] {padding-block:4px}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head {min-height:30px}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head .brain-phone-steps {display:none}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-head::before {background-size:cover,auto 52px;background-repeat:no-repeat}
+  .game.player-only .brain-game[data-brain-phase="brain-question"] .brain-readout {padding-block:4px}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-head {display:none}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-verdict {margin:0;line-height:1.1}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-verdict strong {font-size:16px}
+  .game.player-only[data-mode="brain"][data-phase="brain-reveal"] .brain-verdict span {font-size:13px}
+}
+
+/* The captain also needs space for the reveal button and answer clock.
+   Keep all four keys at least 46px even with the longest logic problems. */
+@media (orientation:portrait) and (max-height:680px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="brain"] > .brain-game[data-brain-phase="brain-question"]:has(.brain-next) {
+    gap:4px; padding-block:5px;
+  }
+  .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-head {
+    --brain-portrait:48px; min-height:42px;
+  }
+  .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-puzzle {gap:5px}
+  body.playing .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-readout h1 {font-size:17px}
+  html body.playing .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-answer {min-height:46px}
+}
+@media (orientation:portrait) and (min-height:681px) and (max-height:900px) {
+  .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-answers {
+    gap:7px;
+  }
+  .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-answer {
+    min-height:clamp(48px,6.7dvh,60px);
+  }
+}
+@media (orientation:portrait) and (min-height:681px) and (max-height:795px) {
+  .game.player-only[data-mode="brain"] .brain-game[data-brain-phase="brain-question"]:has(.brain-next) .brain-answers {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}

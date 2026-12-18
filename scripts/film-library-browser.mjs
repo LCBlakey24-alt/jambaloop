@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
-import {hasFilm} from '../public/game-media.js';
+import {awaitingRecording, hasFilm} from '../public/game-media.js';
 import {outdatedFilms} from '../public/outdated-recordings.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
@@ -17,9 +17,12 @@ const selection = process.env.FILM_MODES?.split(',');
 const chosen = modes.filter(([id]) => !selection || selection.includes(id));
 assert.ok(chosen.length && (!selection || chosen.length === selection.length), 'Unknown FILM_MODES value');
 // A film withdrawn because its narration no longer matches the rules must not
-// play anywhere; the preview falls back to the written guide instead.
-const games = chosen.filter(([id]) => !outdatedFilms.has(id));
-const withdrawn = chosen.filter(([id]) => outdatedFilms.has(id));
+// play anywhere; the preview falls back to the written guide instead. A game
+// still awaiting its first recording (game-media.js awaitingRecording) takes the
+// same written-guide path; it is never described as filmed.
+const noFilm = id => outdatedFilms.has(id) || awaitingRecording.has(id);
+const games = chosen.filter(([id]) => !noFilm(id));
+const withdrawn = chosen.filter(([id]) => noFilm(id));
 const browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage']});
 const devices = [
   {name:'720p TV',viewport:{width:1280,height:720}},
@@ -73,7 +76,7 @@ async function checkDevice({name, ...options}) {
         return {video: !!slot.querySelector('video'), text: slot.textContent.trim().length};
       }, id);
       assert.ok(!hasFilm(id) && !shown.video && shown.text > 40, id + ' withdrawn film falls back to the written guide');
-      console.log('PASS',name,id,'withdrawn film: written guide only');
+      console.log('PASS',name,id,awaitingRecording.has(id) ? 'no film yet: written guide only' : 'withdrawn film: written guide only');
     }
     for (const [id, title] of games) {
       const resource = '/videos/' + id + '.mp4';

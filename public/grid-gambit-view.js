@@ -1,8 +1,9 @@
 // The television presents the shared board. Each phone's topic menu is local:
 // only committing a tile or an answer sends a request to the room.
 import { categories } from './game-config.js';
-import { face } from './player-face.js';
+import { computerLevel, computerTag, face } from './player-face.js';
 import { replayButtons } from './game-night.js';
+import { winnerBanner } from './result-highlights.js';
 
 let lastMenu;
 const score = number => (number ?? 0).toLocaleString('en-GB');
@@ -45,7 +46,7 @@ function standings(players, escape, limit) {
   let rank = 0;
   return `<ol class="gg-standings" aria-label="Standings">${players.slice(0,limit).map((player,index) => {
     if (!index || players[index-1].score !== player.score) rank = index+1;
-    return `<li value="${rank}"><span class="gg-place" aria-label="Place ${rank}">${rank}</span>${face(player)}<span class="gg-name">${escape(player.name)}</span><strong>${score(player.score)}</strong></li>`;
+    return `<li value="${rank}"><span class="gg-place" aria-label="Place ${rank}">${rank}</span>${face(player)}<span class="gg-name">${escape(player.name)}${computerTag(player)}</span><strong>${score(player.score)}</strong></li>`;
   }).join('')}</ol>`;
 }
 
@@ -127,7 +128,7 @@ function sourceLink(reference, escape) {
 function follow(party, escape) {
   return `<div class="gg-follow" data-gg-follow>
     <span class="gg-player-seal">${face(party.active)}</span>
-    <h1>${escape(party.active.name)}’s turn</h1>
+    <h1>${escape(party.active.name)}’s turn${computerTag(party.active)}</h1>
     <p>${party.selected ? 'Watch the TV for their question.' : 'They’re choosing a tile.'}</p>
   </div>`;
 }
@@ -140,7 +141,7 @@ function final(state, host, canControl, escape, icons) {
   const summary = host ? `${score(players[0]?.score)} points` : `${score(state.player?.score)} points · Place ${state.rank} of ${state.playerCount}`;
   return `<div class="gg-final" data-gg-final>
     <div class="gg-finish-head"><span class="gg-trophy" aria-hidden="true">✦</span><div><h1>${title}</h1><p>${summary}</p></div></div>
-    ${host && players.length ? standings(players,escape,players.length) : ''}
+    ${host ? players.length ? standings(players,escape,players.length) : '' : winnerBanner(state,escape)}
     ${canControl ? `<div class="gg-actions">${replayButtons(state,icons)}</div>` : ''}
   </div>`;
 }
@@ -149,20 +150,22 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
   const party = state.party;
   if (party?.type !== 'gridgambit' || !party.board?.length) return '';
   const name = escape(party.active?.name ?? 'Player');
+  // A computer player's turn: it chooses and answers on the server, not on a phone.
+  const computer = Boolean(computerLevel(party.active));
   const active = !host && party.isActive;
   let content = '';
   let controls = '';
   if (state.phase === 'finished') content = final(state,host,canControl,escape,icons);
   else if (state.phase === 'grid-pick') {
     if (host) {
-      content = `<div class="gg-board-intro"><div>${face(party.active)}<h1>${name}’s move</h1></div><span>Choose a topic and value on your phone</span></div>${board(party,escape)}`;
+      content = `<div class="gg-board-intro"><div>${face(party.active)}<h1>${name}’s move${computerTag(party.active)}</h1></div><span>${computer ? 'The computer player is choosing a topic and value' : 'Choose a topic and value on your phone'}</span></div>${board(party,escape)}`;
       if (state.players?.length) content += standings(state.players,escape,4);
     } else content = active ? phoneBoard(state,escape,pending) : follow(party,escape);
   } else if (state.phase === 'grid-question') {
     content = ticket(party.selected,escape);
     if (host || active) {
       content += choices(party,active,false,escape,pending);
-      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} is answering on their phone</p>`;
+      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} ${computer ? 'is thinking' : 'is answering on their phone'}</p>`;
     } else content += follow(party,escape);
   } else if (state.phase === 'grid-reveal') {
     const result = party.result ?? {};
@@ -170,7 +173,8 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong></div>`;
     if (host) content += choices(party,false,true,escape,false);
     else if (party.question && Number.isInteger(result.correct)) {
-      content += `<div class="gg-reveal-phone"><small>Correct answer</small><p>${escape(party.question.options[result.correct])}</p></div>`;
+      // The question is already public at the reveal (the TV shows it); a tall phone shows it above the answer.
+      content += `<div class="gg-reveal-phone"><small class="gg-reveal-asked">The question</small><p class="gg-reveal-prompt">${escape(party.question.prompt ?? '')}</p><small>Correct answer</small><p>${escape(party.question.options[result.correct])}</p></div>`;
     }
     if (host) controls = sourceLink(party.question?.source,escape);
     if (canControl) controls += `<button type="button" class="gg-next" data-action="advance">${party.remaining ? 'Next turn' : 'Final scores'} <span aria-hidden="true">→</span></button>`;

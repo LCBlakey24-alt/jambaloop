@@ -4,7 +4,7 @@
 // the carousel and the TV introduces it.
 import { marbleRaceCapacity, afterHoursModes, maximumPlayers } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
-import { carouselOffsets, wrapIndex, CAROUSEL_REACH } from './game-carousel.js';
+import { carouselOffsets, wrapIndex, positionShelf, shelfAttributes } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { avatarView, wallColumns } from './party-views.js';
@@ -55,8 +55,8 @@ function shelf(mode, count) {
   const centre = indexOf(mode);
   const offsets = carouselOffsets(ids.length, centre);
   return `<div class="carousel-track" data-centre="${mode}" data-players="${count}" aria-hidden="true">${ids.map((id, i) => {
-    const distance = Math.abs(offsets[i]);
-    return `<div class="carousel-card" data-mode="${id}" style="${launcherVariables(id)};--offset:${offsets[i]};--distance:${distance}"${i === centre ? ' aria-current="true"' : ''}${distance > CAROUSEL_REACH ? ' aria-hidden="true"' : ''}>${tileArt(id)}</div>`;
+    const offset = offsets[i];
+    return `<div class="carousel-card" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${Math.abs(offset)}" ${shelfAttributes(offset)}>${tileArt(id)}</div>`;
   }).join('')}</div>`;
 }
 
@@ -127,15 +127,7 @@ export function movePicker(root, mode, escape, count) {
   if (track.dataset.centre === mode && track.dataset.players === String(count)) return true;
   track.dataset.centre = mode;
   track.dataset.players = String(count);
-  const centre = indexOf(mode);
-  const offsets = carouselOffsets(ids.length, centre);
-  track.querySelectorAll('.carousel-card').forEach((card, i) => {
-    const distance = Math.abs(offsets[i]);
-    card.style.setProperty('--offset', offsets[i]);
-    card.style.setProperty('--distance', distance);
-    if (i === centre) card.setAttribute('aria-current', 'true'); else card.removeAttribute('aria-current');
-    if (distance > CAROUSEL_REACH) card.setAttribute('aria-hidden', 'true'); else card.removeAttribute('aria-hidden');
-  });
+  positionShelf(track.querySelectorAll('.carousel-card'), indexOf(mode));
   const night = root.querySelector('[data-night]')?.dataset.night === 'on';
   const slot = root.querySelector('.picker-centre');
   if (slot) slot.innerHTML = centreInfo(mode, escape, count, night);

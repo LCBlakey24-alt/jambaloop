@@ -26,6 +26,8 @@ const ids=marbles.map(marble=>marble.id);
 const draw=raceRandom();
 const first=standings(createHeat(draw,ids,resolveCourse('random',draw)),130000)[0];
 const winner=first.id;
+// Keep the TV away notice long even if a different racer wins the seeded heat.
+names[23]='W'.repeat(23)+'M';
 names[winner]='W'.repeat(24); // longest permitted unbroken wide-character name
 // Every phone here has its live stream open: the frozen heat never depends on the wall clock.
 const everyoneHere={get:()=>({destroyed:false,writableEnded:false})};

@@ -2,7 +2,7 @@
 
 **Start here for scope and priorities.** Source and release snapshot: 11 December 2026, main `e77c2b2` ([#230](https://github.com/LCBlakey24-alt/jambaloop/pull/230)). Refresh that evidence before making release claims. This document does not change game rules, buy tools, or authorise a merge.
 
-**18 December development check.** See the [phone and motion checklist](PHONE_CONTROLLER_PLAYTEST.md), [comparison and party deck notes](GAME_PACING_AND_WORLD_PAIRS_2026-12-18.md) and [large Marble Race simulations](MARBLE_PACK_2026-12-18.md). Real group play, physical Fire TV performance and actual sensor permissions remain open checks. Normal button play stays available in every game.
+**18 December development check.** [Motion Lab](MOTION_LAB.md) adds six local trials on one shared phone, separate from the room catalogue. See the [phone and motion checklist](PHONE_CONTROLLER_PLAYTEST.md), [comparison and party deck notes](GAME_PACING_AND_WORLD_PAIRS_2026-12-18.md) and [large Marble Race simulations](MARBLE_PACK_2026-12-18.md). Real group play, physical Fire TV performance and actual sensor permissions remain open checks. Normal button play stays available in every game.
 
 ## Product and success criteria
 

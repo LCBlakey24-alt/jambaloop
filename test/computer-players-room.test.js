@@ -87,19 +87,22 @@ test('bot keys are refused at the HTTP boundary and bots are seated, labelled an
 
 test('the cap of seven, each game\'s maximum, and a person joining a full lobby takes a bot\'s seat', { timeout: 60_000 }, async t => {
   const server = await startServer(t, fast);
-  // Turnbuckle Tussle seats eight. (Colour Circuit took this role until 19 December 2026, when the card tables
-  // began seating big groups in crews.)
+  // Turnbuckle Tussle seats thirty (from 19 December 2026, stables from nine players): one person, seven bots and 22 more
+  // people fill it. (Colour Circuit and an eight-seat Turnbuckle Tussle took this role before big groups.)
   const room = await lobby(t, server, { mode: 'slamdeck', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual' });
   for (let index = 0; index < 7; index++) assert.equal((await add(server, room)).status, 204);
-  assert.equal((await add(server, room)).status, 409, 'Turnbuckle Tussle seats eight: one person and seven bots');
+  assert.equal((await add(server, room)).status, 409, 'at most seven bots in a room');
   let state = await server.ok(room.path, room.host);
   assert.equal(state.playerCount, 8);
   assert.equal(state.computers.canAdd, false);
-  // A second person still gets in: the latest bot waits on the bench.
+  for (let index = 0; index < 22; index++) assert.equal((await server.call(room.path + '/join', undefined, { name: 'Guest ' + index })).status, 201);
+  state = await server.ok(room.path, room.host);
+  assert.equal(state.playerCount, 30);
+  // One more person still gets in: the latest bot waits on the bench.
   const bea = await server.call(room.path + '/join', undefined, { name: 'Bea' });
   assert.equal(bea.status, 201);
   state = await server.ok(room.path, room.host);
-  assert.equal(state.playerCount, 8);
+  assert.equal(state.playerCount, 30);
   assert.equal(state.computers.players.length, 6);
   assert.equal(state.computers.benched, 1);
   assert.equal((await add(server, room)).status, 409, 'still seven bots in the room, counting the bench');

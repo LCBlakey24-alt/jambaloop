@@ -245,7 +245,9 @@ test('shared room API uses existing membership, trusted QR and private controls 
 
 // Colour Circuit seats 30 from 19 December 2026 (crews; docs/BIG_GROUPS_CARD_TABLES_2026-12-19.md), so the smaller
 // game here is Turnbuckle Tussle, which keeps eight.
-test('a Marble lobby opened from a smaller game admits 24 people and a spectator, even with computer players', async t => {
+test('a Marble lobby opened from a thirty-seat game keeps its limit, with drivers, spectators and computer players', async t => {
+  // Until 19 December 2026 this opened from an eight-seat game and checked Marble widened it to 24 drivers and a
+  // spectator. Every game now seats at least thirty at the door, so Marble keeps the bigger game's limit.
   const {api} = await startServer(t);
   const {body:{code,host}} = await api('',null,{mode:'slamdeck',category:'mixed',format:'choice',count:1,seconds:0,playStyle:'individual'});
   const call = (suffix,key,body) => api('/'+code+suffix,key,body);
@@ -257,20 +259,20 @@ test('a Marble lobby opened from a smaller game admits 24 people and a spectator
   const entry = await call('/marble/enter',captain,{game:lobby.game,lobbyVersion:lobby.lobbyVersion});
   assert.equal(entry.status,200);
   const {heat} = entry.body;
-  // The smaller game's computer seats may yield to people once the enlarged lobby fills.
-  for (let i=1;i<=17;i++) assert.equal((await join('Driver '+i)).status,201);
-  assert.equal((await call('/marble',host)).body.playerCount,25);
+  // The game's computer seats may yield to people once the lobby fills.
+  for (let i=1;i<=22;i++) assert.equal((await join('Driver '+i)).status,201);
+  assert.equal((await call('/marble',host)).body.playerCount,30);
   assert.equal((await join('Ada')).status,409);
   assert.equal((await call('/join',null,{name:'Bad avatar',avatar:'bad'})).status,400);
   assert.equal((await call('/join',null,{name:'Bad history',seenQuestions:[false]})).status,400);
-  assert.equal((await call('/marble',host)).body.playerCount,25,'a rejected join cannot remove a computer player');
-  for (let i=18;i<=24;i++) assert.equal((await join('Driver '+i)).status,201);
+  assert.equal((await call('/marble',host)).body.playerCount,30,'a rejected join cannot remove a computer player');
+  for (let i=23;i<=29;i++) assert.equal((await join('Driver '+i)).status,201);
   assert.equal((await join('One too many')).status,409);
   assert.equal((await call('/marble/exit',host,{heat})).status,200);
   const back = (await call('',host)).body;
-  assert.equal(back.playerCount,25);
+  assert.equal(back.playerCount,30);
   assert.equal(back.computers.benched,7);
-  assert.equal((await join('Extra')).status,409,'the previous game keeps its own seat limit after Marble');
+  assert.equal((await join('Extra')).status,409,'the game keeps its own seat limit after Marble');
 });
 
 test('24 authenticated drivers can run the physical course and an extra phone spectates', async t => {

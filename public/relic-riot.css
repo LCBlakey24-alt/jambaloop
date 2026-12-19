@@ -437,6 +437,10 @@
   .ct-phone .rr-phone:has(.rr-chosen) .rr-me > div {flex:1 1 115px}
 }
 
+/* Big groups (19 December 2026): a crew shares one character. */
+.rr-crew {display:block;font-size:clamp(10px,1.35vh,15px);font-weight:600;color:#e9dfc8cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr-crew-line {font-size:12px;line-height:1.3;padding:6px 9px;border:1px solid #ffffff2e;border-radius:9px;color:#e9dfc8;margin:0;overflow-wrap:anywhere}.rr-crew-line b {color:#fff}.rr-crew-line small {display:block;color:var(--rr-colour,#eecb85);font-weight:800;font-size:11px;margin-top:2px}
+.ct-phone .rr-phone:not(.rr-out) > .rr-crew-line {grid-column:1 / -1}
 /* Phone look, third batch (17 December 2026). On a tall phone the lower third of the hand screen was empty. The
    phone's own health and shield now read as a clear strip under the header, the hand cards are bigger and (with
    four cards or fewer) say what they do, and the lap note and field guide sit at the foot of the screen. Only

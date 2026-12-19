@@ -132,7 +132,7 @@ async function until(predicate, message) {
   }
 }
 
-test('Bank HTTP setup accepts its targets/Jokers, rejects quiz/team settings and enforces 2–12 players', async t => {
+test('Bank HTTP setup accepts its targets/Jokers, rejects quiz/team settings and seats 2–12 players individually', async t => {
   const server = await startServer(t);
   for (const invalid of [{bankTarget:21}, {bankTarget:'20'}, {bankJokerCount:0}, {bankJokerCount:3},
     {bankJokerCount:'2'}, {format:'estimate'}, {playStyle:'teams'}, {privateQuestions:true}, {afterDark:true}]) {
@@ -152,12 +152,13 @@ test('Bank HTTP setup accepts its targets/Jokers, rejects quiz/team settings and
   assert.equal(lobby.seconds, 0);
   assert.equal(lobby.autoReveal, false);
   await g.advance(g.host, lobby, 409);
+  // Twelve players still have a seat each; 13–30 play in crews (test/big-groups-http.test.js).
   for (let i = 1; i < 12; i++) await g.api(g.path + '/join', undefined, {name:'Player ' + i}, 201);
-  await g.api(g.path + '/join', undefined, {name:'Too many'}, 409);
   await g.advance(g.keys[0], await g.state());
   const started = await g.state();
   assert.equal(started.phase, 'bank-turn');
   assert.equal(started.bank.players.length, 12);
+  assert.equal(started.bank.crews, undefined, 'no crews while everyone has a seat');
   assert.equal(started.bank.run, 0);
   assert.equal(started.ends, 0);
   assertPrivate(started, [g.host, ...g.keys]);

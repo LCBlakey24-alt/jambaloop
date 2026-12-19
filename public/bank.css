@@ -263,3 +263,6 @@
   .bank-phone .bank-phone-cardline { grid-template-columns:112px minmax(0,1fr); gap:16px; }
   .bank-phone .bank-phone-cardline .bank-card img { width:112px; filter:drop-shadow(0 8px 10px #0005); }
 }
+/* Big groups (19 December 2026): crews play one seat each and pass the call after every card. */
+.bank-crew-members {display:block;font-size:.68em;opacity:.82;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bank-crew-line {font-size:12px;line-height:1.3;padding:6px 9px;border:1px solid #778c9f66;border-radius:7px;margin:0;overflow-wrap:anywhere}.bank-crew-line small {display:block;color:#f2d88f;font-weight:800;font-size:11px;margin-top:2px}

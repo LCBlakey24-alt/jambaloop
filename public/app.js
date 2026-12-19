@@ -765,7 +765,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <fieldset id="bank-setup" hidden><legend>Bank card game</legend><div class="form-row">
       <label>Winning target<select name="bankTarget">${selected([[20,'20 points'],[30,'30 points'],[40,'40 points']], configured && setupState.mode === 'bank' ? setupState.bankTarget ?? 20 : 20)}</select></label>
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
-    </div><small>2–12 players. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
+    </div><small>2–30 players. Up to 12 play alone; from 13, crews share six seats and take turns to call. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
       <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
       <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
@@ -774,13 +774,13 @@ function openDialog(mode, value, gameMode, quizId) {
     </div><small data-strike-help>${escape(strikeModeOf(configured && setupState.mode === 'strike' ? setupState.strikeMode : 'classic').tv)}</small></fieldset>
     <fieldset id="offer-setup" hidden><legend>The Night Broker</legend><div class="form-row">
       <label>Hall size<select name="offerSize">${selected([['full','Full · 20 lockers, 6 offers'],['quick','Quick · 12 lockers, 4 offers']], offerSetup.size)}</select></label>
-      <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
+      <label>Who plays<select name="offerFormat">${selected([['auto','Everyone (teams from 9 players)'],['everyone','Everyone takes a turn (teams above 12)'],['teams','Teams take a turn each'],['draw','Draw some contestants']], offerSetup.format)}</select></label>
       <label>Teams<select name="offerTeams">${selected([[2,'2 teams'],[3,'3 teams'],[4,'4 teams']], offerSetup.teams)}</select></label>
       <label>Contestants drawn<select name="offerDraw">${selected([2,3,4,5,6].map(n => [n, n + ' contestants']), offerSetup.draw)}</select></label>
       <label>Ranking<select name="offerRanking">${selected([['total','Total · result plus tips'],['best','Best result only']], offerSetup.ranking)}</select></label>
       <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
       <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
-    </div><small>2–12 players. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
+    </div><small>2–30 players. In teams, one teammate at a time has the lockers and everyone votes on the offers. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
     <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
       <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
       <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
@@ -788,7 +788,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
       <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
-    </div><small>2–12 players. Everyone picks one of twelve characters, each with their own deck. Fights are pictures only: they never hold up a turn.</small></fieldset>
+    </div><small>2–30 players. Up to 12 seats; above 12, crews share a character and take turns to play. Everyone picks one of twelve characters, each with their own deck. Fights are pictures only: they never hold up a turn.</small></fieldset>
     <label id="moreless-style-field" hidden>Scoring<select name="moreLessStyle">${selected([['points','Points'],['elimination','Elimination']],configured && setupState.moreLessStyle || 'points')}</select></label>
     <label id="moreless-difficulty-field" hidden>Question difficulty<select name="moreLessDifficulty">${selected(moreLessDifficulties,configured && setupState.moreLessDifficulty || defaultMoreLessDifficulty)}</select><small>Regular compares close real-world figures. Medium includes maths and conversions too.</small></label>
     <label id="bluff-discussion-field" hidden>Before voting<select name="bluffDiscussion">${selected([['off','Vote straight away'],['on','Discuss the replies first']],configured && setupState.bluffDiscussion ? 'on' : 'off')}</select></label>
@@ -984,7 +984,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'catchup' ? 'The room splits into two sides automatically when the game starts.'
         : game === 'dontlook' ? 'With 4 or more players the room splits into two teams automatically; 2 or 3 play as one group.'
         : game === 'bloodmoon' ? 'Secret roles decide the sides: the village against the vampires. Nobody chooses a team.'
-        : game === 'edge' ? (style === 'teams' ? 'Choose 2–4 teams; suited to 9 or more players. Half a team right earns a counter, the whole team right earns two, and team members take turns to drop.' : 'Every player drops for themselves. With 9 or more players, Teams keeps the drops moving.')
+        : game === 'edge' ? (style === 'teams' ? 'Choose 2–4 teams; suited to 9 or more players, and needed above 12 (up to 30). Half a team right earns a counter, the whole team right earns two, and team members take turns to drop.' : 'Every player drops for themselves, up to 12 players. With 9 or more, Teams keeps the drops moving; Teams take up to 30.')
         : !allowsTeams ? 'Everyone plays for themselves in this game.'
         : style === 'teams' ? 'Choose 2–' + maximumTeams(game) + ' teams. Everyone who joins is assigned evenly when play starts; team scores use the average member score so a larger team has no advantage.'
         : board ? 'Every person races their own board piece, up to eight racers.'
@@ -1060,7 +1060,7 @@ function openDialog(mode, value, gameMode, quizId) {
         : game === 'slamdeck'
         ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
         : cardTable
-        ? game === 'relicriot' ? '2–12 players. Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
+        ? game === 'relicriot' ? '2–30 players (crews share a seat above 12). Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : strike
         ? (form.elements.strikeMode.value === 'classic' ? 'Everyone bowls from the same start spot each ball. Stop the swinging arrow, then stop the power bar in the glowing zone. A strike scores 10 plus your next two balls; a spare scores 10 plus your next ball.' : strikeModeOf(form.elements.strikeMode.value).tv)
         : offer

@@ -43,22 +43,29 @@ test('the home tabs show the real game and topic counts before the script runs',
 
 const numbers = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, sixteen: 16, twenty: 20, thirty: 30 };
 const value = word => numbers[word.toLowerCase()] ?? Number(word);
+// Recorded audio (the owner's 5 December 2026 Relic Riot re-recording) says "two to twelve players". Since 19 December
+// 2026 a big group plays in crews over those twelve seats (docs/BIG_GROUPS_CARD_TABLES_2026-12-19.md), so the room
+// takes 2–30. The spoken lines stay matched to the recording until it is re-recorded; every written line must say 2–30.
+const recordedSeatLines = new Map([['relicriot', '2–12']]);
 
 test('player limits written into a game\'s descriptions match its configured range', () => {
   const range = /\b(\d+|two|three|four|five)\s*(?:–|-|to)\s*(\d+|eight|twelve|sixteen|twenty|thirty)\s+(players|racers|people)\b/gi;
   for (const [id] of modes) {
-    const copy = [
-      ...launcherCopy(id).steps, visibleText(explainer(id, true)), narration[id] ?? '',
-      ...(gameGuides[id] ?? []).map(line => spoken(line[1])), ...(duoIntros[id] ?? []).map(line => spoken(line[1])),
+    const written = [...launcherCopy(id).steps, visibleText(explainer(id, true))].join(' ');
+    const recorded = [
+      narration[id] ?? '', ...(gameGuides[id] ?? []).map(line => spoken(line[1])), ...(duoIntros[id] ?? []).map(line => spoken(line[1])),
     ].join(' ');
-    for (const [phrase, low, high] of copy.matchAll(range)) {
-      assert.equal(`${value(low)}–${value(high)}`, playerRange(id), `${id}: "${phrase}" disagrees with the configured ${playerRange(id)}`);
+    for (const [copy, allowed] of [[written, playerRange(id)], [recorded, recordedSeatLines.get(id) ?? playerRange(id)]]) {
+      for (const [phrase, low, high] of copy.matchAll(range)) {
+        assert.equal(`${value(low)}–${value(high)}`, allowed, `${id}: "${phrase}" disagrees with the configured ${allowed}`);
+      }
     }
   }
-  // The card tables say their limits outright.
-  assert.equal(playerRange('relicriot'), '2–12');
-  assert.equal(playerRange('colourcircuit'), '2–8');
-  assert.equal(playerRange('bank'), '2–12');
+  // The card tables say their limits outright: a big group plays in crews (19 December 2026).
+  assert.equal(playerRange('relicriot'), '2–30');
+  assert.equal(playerRange('colourcircuit'), '2–30');
+  assert.equal(playerRange('bank'), '2–30');
+  assert.equal(playerRange('offer'), '2–30');
 });
 
 const escape = text => String(text).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
@@ -72,11 +79,11 @@ const lobbySummary = state => visibleText(lobbyView({
 test('the card tables\' lobby says what the table is, not "1 round"', () => {
   const relic = lobbySummary({ mode: 'relicriot', relicBattle: 'ffa' });
   assert.doesNotMatch(relic, /\b1 round\b/);
-  assert.match(relic, /Free-for-all · 2–12 players · twelve characters · private hands/);
+  assert.match(relic, /Free-for-all · 2–30 players · crews above 12 · twelve characters · private hands/);
   assert.match(lobbySummary({ mode: 'relicriot', relicBattle: 'teams' }), /Heroes v Monsters/);
   const circuit = lobbySummary({ mode: 'colourcircuit' });
   assert.doesNotMatch(circuit, /\b1 round\b/);
-  assert.match(circuit, /2–8 players · seven cards each/);
+  assert.match(circuit, /2–30 players · crews share a hand above 8 · seven cards each/);
 });
 
 test('a Hot Potato clock that is not whole minutes reads in seconds', () => {

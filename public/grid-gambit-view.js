@@ -125,6 +125,21 @@ function sourceLink(reference, escape) {
   }
 }
 
+// Play along: everyone not on turn may lock one private guess. It scores nothing and nobody else sees it.
+function playAlong(party, escape, pending) {
+  const q = party.question;
+  if (!q) return '';
+  const mine = party.yourGuess?.option;
+  return `<div class="gg-along" data-gg-along><p class="gg-along-head"><b>${escape(party.active.name)}’s question</b><small>Play along · private, scores nothing</small></p>
+    <div class="gg-questionset"><h1>${escape(q.prompt)}</h1>
+    <div class="gg-answers" aria-label="Play-along choices">${q.options.map((option,i) => {
+      const inside = `<span class="gg-letter" aria-hidden="true">${letters[i]}</span><span>${escape(option)}</span>`;
+      return party.canGuess ? `<button type="button" class="gg-answer" data-action="grid-along" data-gg-option="${i}"${pending ? ' disabled' : ''}>${inside}</button>`
+        : `<div class="gg-answer"${mine === i ? ' data-gg-mine' : ''}>${inside}${mine === i ? '<span class="sr-only"> · your guess</span>' : ''}</div>`;
+    }).join('')}</div></div>
+    ${mine !== undefined ? `<p class="gg-along-note" role="status">Guess locked: ${letters[mine]}. Watch the TV.</p>` : ''}</div>`;
+}
+
 function follow(party, escape) {
   return `<div class="gg-follow" data-gg-follow>
     <span class="gg-player-seal">${face(party.active)}</span>
@@ -142,6 +157,7 @@ function final(state, host, canControl, escape, icons) {
   return `<div class="gg-final" data-gg-final>
     <div class="gg-finish-head"><span class="gg-trophy" aria-hidden="true">✦</span><div><h1>${title}</h1><p>${summary}</p></div></div>
     ${host ? players.length ? standings(players,escape,players.length) : '' : winnerBanner(state,escape)}
+    ${!host && state.party.playAlong?.guessed ? `<p class="gg-along-note">Playing along you got ${state.party.playAlong.right} of ${state.party.playAlong.guessed} right.</p>` : ''}
     ${canControl ? `<div class="gg-actions">${replayButtons(state,icons)}</div>` : ''}
   </div>`;
 }
@@ -165,12 +181,14 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     content = ticket(party.selected,escape);
     if (host || active) {
       content += choices(party,active,false,escape,pending);
-      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} ${computer ? 'is thinking' : 'is answering on their phone'}</p>`;
-    } else content += follow(party,escape);
+      if (host) content += `<p class="gg-turn-note">${face(party.active)}${name} ${computer ? 'is thinking' : 'is answering on their phone'}${party.playingAlong ? ` · <span data-gg-playing>${party.playingAlong} playing along</span>` : ''}</p>`;
+    } else content += party.question ? playAlong(party,escape,pending) : follow(party,escape);
   } else if (state.phase === 'grid-reveal') {
     const result = party.result ?? {};
     const verdict = result.skipped ? 'Turn skipped' : result.points ? (active ? 'You got it right!' : name+' got it right!') : (active ? 'Your answer missed' : name+' missed this one');
-    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong></div>`;
+    const room = result.guessers ? `<small class="gg-along-result" data-gg-along-result>${result.guessedRight} of ${result.guessers} playing along got it</small>` : '';
+    const own = !host && party.yourGuess ? `<small class="gg-along-result">${party.yourGuess.right ? 'Your play-along guess was right' : 'Your play-along guess missed'}</small>` : '';
+    content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong>${host ? room : own}</div>`;
     if (host) content += choices(party,false,true,escape,false);
     else if (party.question && Number.isInteger(result.correct)) {
       // The question is already public at the reveal (the TV shows it); a tall phone shows it above the answer.

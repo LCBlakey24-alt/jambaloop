@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createQuizRace, advanceQuizRace, submitRaceAnswer, raceMovement, raceSpeed, boostEffect, setRacePaused, publicRaceState, racePlacings } from '../quiz-race.js';
-import { minimumPlayers, modes } from '../public/game-config.js';
+import { RACE_MAX, createQuizRace, advanceQuizRace, submitRaceAnswer, raceMovement, raceSpeed, boostEffect, setRacePaused, publicRaceState, racePlacings } from '../quiz-race.js';
+import { capacityError, maximumPlayers, minimumPlayers, modes } from '../public/game-config.js';
+import { kartPlacement } from '../public/race-course.js';
 import { quizRaceView } from '../public/quiz-race-view.js';
 
 const sample = [
@@ -43,7 +44,7 @@ test('race finish shows a simple personal phone result but full standings on TV'
 test('Quiz Race is a distinct registered mode needing two players', () => {
   assert.ok(modes.some(([id])=>id==='quizrace'));
   assert.equal(minimumPlayers('quizrace'),2);
-  assert.throws(()=>createQuizRace(players.slice(0,1),sample), /2 to 12/);
+  assert.throws(()=>createQuizRace(players.slice(0,1),sample), /2 to 30/);
   assert.throws(()=>createQuizRace(players,[],{}),/question pool/);
 });
 
@@ -139,4 +140,37 @@ test('private question answers are not exposed to the TV or other players', () =
   assert.equal(a.own.question.correct,undefined);
   assert.equal(JSON.stringify(host).includes('Which planet'),false);
   assert.equal(JSON.stringify(host).includes('Mars'),false);
+});
+
+test('Quiz Race takes thirty racers: each kart has its own number and grid slot, the TV lists the top eight live and everyone at the finish', () => {
+  assert.equal(RACE_MAX, 30);
+  assert.equal(maximumPlayers('quizrace'), 30);
+  assert.equal(capacityError('quizrace', 'individual', 30), undefined);
+  assert.match(capacityError('quizrace', 'individual', 31), /up to 30 players/);
+  const field = Array.from({length:30}, (_, i) => ['key-'+i, {id:'p'+i, name:'Racer '+i}]);
+  assert.throws(()=>createQuizRace([...field, ['key-x',{id:'x',name:'Extra'}]], sample), /2 to 30/);
+  const race = createQuizRace(field, sample, {}, 0);
+  advanceQuizRace(race, 3100);
+  const tvState = publicRaceState(race, undefined, true);
+  assert.equal(tvState.racers.length, 30);
+  assert.deepEqual(new Set(tvState.racers.map(r => r.marker)).size, 30, 'every kart keeps its own grid number');
+  for (const [key] of field) assert.ok(publicRaceState(race, key, false).own.question, 'every phone gets its own question');
+  // Thirty karts form five rows of six, and no two karts share a grid slot.
+  const grid = Array.from({length:30}, (_, i) => kartPlacement({marker:i+1, distance:0, speed:1}, 30, 100, 90, 0));
+  assert.equal(new Set(grid.map(k => k.lane)).size, 6);
+  assert.equal(new Set(grid.map(k => k.u.toFixed(5)+'/'+k.lane.toFixed(5))).size, 30);
+  for (let marker = 1; marker <= 30; marker++)
+    assert.equal(kartPlacement({marker, distance:100, speed:1, finishedAt:90000}, 30, 100, 90, 320).u, 0, 'every slot reaches the finish arch at the server finish');
+  const racers = tvState.racers.map((r, i) => ({...r, position:i+1, distance:10}));
+  const controls = {canControl:false, icons:()=>'', sending:false, replayButtons:()=>''};
+  const live = quizRaceView({phase:'race', playStyle:'individual', playerCount:30, teams:[], race:{...tvState, racers}}, {...controls, host:true});
+  assert.equal((live.match(/class="race-rank-row"/g) ?? []).length, 30, 'every row is there for the live reorder');
+  assert.equal((live.match(/data-off>/g) ?? []).length, 22, 'only the top eight show live');
+  assert.match(live, /data-crowd/);
+  assert.match(live, /\+22 more racing/);
+  const done = quizRaceView({phase:'finished', playStyle:'individual', playerCount:30, teams:[], teamWinners:[], race:{...tvState, racers}}, {...controls, host:true});
+  assert.equal((done.match(/<div><strong>#/g) ?? []).length, 30, 'the TV results list everyone');
+  assert.doesNotMatch(done, /race-track-wrap/, 'a thirty-kart result gives the whole screen to the names');
+  const twelve = quizRaceView({phase:'race', playStyle:'individual', playerCount:12, teams:[], race:{...tvState, racers:racers.slice(0, 12)}}, {...controls, host:true});
+  assert.doesNotMatch(twelve, /data-off|data-crowd|more racing/, 'twelve or fewer are all listed, as before');
 });

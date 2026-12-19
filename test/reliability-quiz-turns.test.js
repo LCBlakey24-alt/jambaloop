@@ -420,12 +420,15 @@ describe('quiz games with their own engines, on a real server', { concurrency: t
     assert.equal((await g.party(other, { action: 'pick', turn, tile }, tv)).status, 403);
     assert.equal((await g.party(active, { action: 'pick', turn, tile }, tv)).status, 204);
     assert.equal((await g.party(active, { action: 'pick', turn, tile: tv.party.board[1].tiles[0].id }, tv)).status, 409, 'a second pick cannot swap the tile');
-    // Reload: the player whose turn it is and the TV have the question; nobody else does; no one has the key.
+    // Reload: the player whose turn it is and the TV have the question. Since 19 December 2026 the other seated
+    // phones have it too, to play along privately (the TV shows it to the room anyway). No one has the key.
     const mine = await g.state(active), theirs = await g.state(other);
     tv = await g.state();
     assert.deepEqual([mine.phase, mine.party.isActive, mine.party.selected.id], ['grid-question', true, tile]);
     assert.ok(mine.party.question.prompt && tv.party.question.prompt);
-    assert.equal(theirs.party.question, undefined);
+    assert.equal(theirs.party.question.prompt, tv.party.question.prompt);
+    assert.deepEqual([theirs.party.isActive, theirs.party.canGuess], [false, true], 'play along, not answer');
+    for (const view of [mine, theirs, tv]) assert.equal(view.party.question.correct, undefined);
     for (const view of [mine, theirs, tv]) assert.equal(view.party.result, undefined);
     assert.deepEqual([tv.party.canPass, tv.party.canSkip], [true, false], 'a connected player is only passed after a confirmation');
     assert.equal((await g.party(g.host, { action: 'skip', turn, tile }, tv)).status, 409);

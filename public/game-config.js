@@ -93,17 +93,20 @@ export const strikeFrameOptions = Object.freeze([3, 5, 10]);
 export const defaultStrikeFrames = 5;
 
 /**
- * The modes. `min`/`max` are individual player counts; with Teams on, every mode that allows teams takes up to 16.
+ * The modes. `min`/`max` are individual player counts; with Teams on, every mode that allows teams takes up to 30.
+ * Big groups (19 December 2026): the two "everyone throws at once" modes take 30 on their own, since every bowler
+ * throws every volley. Classic (one bowler at a time) stays at 8 and Final Pin (heats) at 16 on their own; bigger
+ * groups play them in Teams.
  * `tv` is the one-line explanation the TV shows; `phone` the one the phone shows while waiting.
  */
 export const strikeModes = Object.freeze([
   Object.freeze({id: 'classic', name: 'Classic', min: 1, max: 8, teams: true,
     tv: 'Ten pins, frames, strikes and spares. Highest score wins.',
     phone: 'Two taps a ball: stop the arrow, then the power bar.'}),
-  Object.freeze({id: 'storm', name: 'Pin Storm', min: 2, max: 8, teams: true,
+  Object.freeze({id: 'storm', name: 'Pin Storm', min: 2, max: 30, teams: true,
     tv: 'About a hundred pins. Everyone throws at once. Most pins over three throws wins.',
     phone: 'Everyone throws at once. Knock down as many pins as you can.'}),
-  Object.freeze({id: 'lastpin', name: 'Last Pin Standing', min: 2, max: 8, teams: true,
+  Object.freeze({id: 'lastpin', name: 'Last Pin Standing', min: 2, max: 30, teams: true,
     tv: 'One pin, bumpers up. Every ball rolls at once and they crash into each other. First to touch the pin wins the round.',
     phone: 'Everyone throws at once. First ball to touch the pin wins.'}),
   Object.freeze({id: 'finalpin', name: 'Final Pin', min: 2, max: 16, teams: true,
@@ -117,7 +120,7 @@ export const isStrikeMode = id => strikeModeIds.includes(id);
 
 /** Teams: 0 is everyone for themselves; 2–4 teams are picked automatically and fairly at the start. */
 export const strikeTeamOptions = Object.freeze([0, 2, 3, 4]);
-export const TEAM_MAX_PLAYERS = 16;
+export const TEAM_MAX_PLAYERS = 30;
 export const strikeTeamPalette = Object.freeze([
   Object.freeze({name: 'Tangerine', colour: '#ff8a4c'}),
   Object.freeze({name: 'Cyan', colour: '#5fe0ff'}),
@@ -139,12 +142,19 @@ export function strikeLimits(modeId, teams = 0) {
   if (teams) return {min: Math.max(2, teams), max: TEAM_MAX_PLAYERS};
   return {min: mode.min, max: mode.max};
 }
-export function strikeStartProblem(modeId, teams, players) {
+export function strikeStartProblem(modeId, teams, players, frames) {
   const mode = strikeModeOf(modeId);
   if (teams && !mode.teams) return `${mode.name} has no Teams option.`;
   const {min, max} = strikeLimits(modeId, teams);
   if (players < min) return teams ? `Teams needs at least ${min} players, one for each team.` : `${mode.name} needs at least ${min} players.`;
   if (players > max) return teams ? `Teams takes up to ${max} players.` : `${mode.name} takes up to ${max} players. Turn on Teams for a bigger group.`;
+  // Classic Teams bowl one team-mate per frame (Baker frames): enough frames that every team-mate bowls at least once.
+  const biggest = teams ? Math.ceil(players / teams) : 0;
+  if (mode.id === 'classic' && frames !== undefined && biggest > frames) {
+    const enough = strikeFrameOptions.find(option => option >= biggest);
+    return enough ? `Teams of ${biggest} need at least ${enough} frames so every team-mate bowls. Choose ${enough} frames or more teams.`
+      : `Teams of ${biggest} are too big for Classic. Choose more teams.`;
+  }
   return '';
 }
 
@@ -334,15 +344,18 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 // Games with an adults-only After Hours prompt set. The host must switch it on.
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
+// Big groups (owner, 19 December 2026: "every game should allow a large amount of people"): these games take up to
+// 30, each with its own way of keeping everyone playing (docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md). This line comes
+// first, so older entries for these games further down no longer apply.
+export const bigGroupModes = Object.freeze(['debate', 'quizrace', 'gridgambit', 'strike', 'bloodmoon', 'shade', 'spotlight']);
+export const BIG_GROUP_MAX = 30;
 export const maximumPlayers = (mode, playStyle) =>
+  bigGroupModes.includes(mode) ? BIG_GROUP_MAX :
   mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8 : mode === 'strike' ? 16
   // Turnbuckle Tussle: up to 8 wrestlers; from 9 players everyone shares them in eight stables (19 December 2026).
   : mode === 'slamdeck' ? 30
   : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
-  : mode === 'spotlight' ? 20
-  : mode === 'bloodmoon' ? 16
   : mode === 'catchup' ? 30
-  : mode === 'shade' ? 20
   : mode === 'dontlook' ? 30
   : mode === 'wayoff' ? 30
   : ['brain', 'topanswers', 'rare', 'moreless'].includes(mode) ? 30

@@ -6,6 +6,11 @@ import {isConnected} from './room-presence.js';
 
 // Spotlight Wheel is an original Jambaloop contestant-and-helper game.
 // The host is the broadcaster, not a contestant or expert.
+//
+// Play along (big groups, 19 December 2026): while the expert advises and the contestant answers, everyone else
+// seated may lock one private guess on their phone. It scores nothing (one contestant turn each is the game, and a
+// point a question for up to 28 onlookers would outweigh it). Nobody sees another phone's guess, the contestant
+// included; the TV gets only how many are playing along and, at the reveal, how many were right.
 const topics = wheelCategories(false).map(([id,name])=>({id,name}));
 const pick = values => values[randomInt(values.length)];
 
@@ -18,6 +23,7 @@ export function startSpotlightGame(room,publish) {
   }
   room.spotlightTopicTurns = new Map();
   room.spotlightExpertTurns = new Map(room.spotlightOrder.map(key=>[key,0]));
+  room.spotlightAlong = new Map();
   room.spotlightLaps=laps;
   room.count = room.spotlightOrder.length * laps;
   return startSpotlightRound(room,publish);
@@ -47,7 +53,7 @@ export function startSpotlightRound(room,publish,skipped=[]) {
   room.party = {
     type:'spotlight',
     contestantKey,expertKey:null,category:null,question:null,
-    advice:null,choice:null,points:0,expertPoints:0,
+    advice:null,choice:null,points:0,expertPoints:0,along:new Map(),
     playedCount:room.index+1,
     skipped:skipped.length?skipped:undefined,
   };
@@ -91,6 +97,18 @@ function finishSpotlightQuestion(room,publish) {
     expert.score+=p.expertPoints;
     if(p.expertPoints) expert.wins++;
   }
+  // Older sealed rooms predate play along.
+  p.along??=new Map();
+  room.spotlightAlong??=new Map();
+  let right=0;
+  for (const [key,option] of p.along) {
+    const tally=room.spotlightAlong.get(key)??{guessed:0,right:0};
+    tally.guessed++;
+    if(option===correct){tally.right++;right++;}
+    room.spotlightAlong.set(key,tally);
+  }
+  p.guessers=p.along.size;
+  p.guessedRight=right;
   room.phase='spotlight-reveal';
   publish(room);
 }
@@ -146,6 +164,16 @@ export function submitSpotlight(room,key,data,publish) {
     publish(room);
     return [204];
   }
+  if (['spotlight-expert','spotlight-answer'].includes(room.phase) && data.action==='along') {
+    if(key===p.contestantKey||key===p.expertKey) return [409,'You are on stage this round.'];
+    if(!room.players.has(key)||!room.spotlightOrder?.includes(key)) return [403,'You joined after this game began. Play the next one.'];
+    if(!Number.isInteger(option)||option<0||option>=p.question.options.length) return [400,'Choose an available answer.'];
+    p.along??=new Map();
+    if(p.along.has(key)) return [204];
+    p.along.set(key,option);
+    publish(room);
+    return [204];
+  }
   if (room.phase==='spotlight-answer' && data.action==='answer') {
     if(key!==p.contestantKey) return [403,'Only the current contestant may answer.'];
     if(p.choice!==null) return [409,'Your answer has already been submitted.'];
@@ -175,6 +203,9 @@ export function publicSpotlight(room,key) {
   const adviceVisible=reveal || key===p.expertKey ||
     (key===p.contestantKey && room.phase==='spotlight-answer');
   const answerVisible=reveal || key===p.contestantKey;
+  const along=p.along??new Map();
+  const onlooker=key!==p.contestantKey&&key!==p.expertKey&&room.players.has(key)&&Boolean(room.spotlightOrder?.includes(key));
+  const guessing=['spotlight-expert','spotlight-answer'].includes(room.phase);
   return {
     type:'spotlight',
     contestant:playerCard(room,p.contestantKey),
@@ -192,5 +223,12 @@ export function publicSpotlight(room,key) {
     choice:answerVisible?p.choice:undefined,
     points:reveal?p.points:undefined,
     expertPoints:reveal?p.expertPoints:undefined,
+    // Play along: this phone's own guess and tally; anyone else gets only counts.
+    canGuess:guessing&&onlooker&&Boolean(p.question)&&!along.has(key),
+    yourGuess:onlooker&&along.has(key)?{option:along.get(key),right:reveal?along.get(key)===p.question.correct:undefined}:undefined,
+    playingAlong:guessing?along.size:undefined,
+    guessers:reveal?p.guessers:undefined,
+    guessedRight:reveal?p.guessedRight:undefined,
+    playAlong:room.players.has(key)?room.spotlightAlong?.get(key):undefined,
   };
 }

@@ -58,8 +58,13 @@ export function spreadSpots(lane, count) {
 /**
  * Seat `seat` of `count`'s start spot on throw `throwNo`: spots rotate one place every throw so nobody keeps the
  * best one (brief: "start spots rotate each round").
+ * Big groups (19 December 2026): on a lane of more than eight spots one place a throw left a bowler near the same
+ * edge for all three Pin Storm throws (simulated: edge starters scored a quarter of the middle's pins at 30). There
+ * the spots move a third of the lane a throw, so everyone bowls once from each third (edge 10.4 v middle 10.9 pins).
+ * Eight or fewer keep the original one-place rotation.
  */
-export const rotatingSpot = (spots, seat, throwNo) => spots[(seat + throwNo) % spots.length];
+export const spotStride = count => count > 8 ? Math.round(count / 3) : 1;
+export const rotatingSpot = (spots, seat, throwNo) => spots[(seat + throwNo * spotStride(spots.length)) % spots.length];
 
 /** Final Pin's start spot for a ball: nine places across the lane, seeded by rack and ball (no-one chooses it). */
 export function finalSpot(seed, rack, ball, lane = finalLane()) {

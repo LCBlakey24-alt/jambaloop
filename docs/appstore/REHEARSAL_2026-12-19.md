@@ -43,3 +43,9 @@ Keep submission on hold until the following evidence is attached to the release 
 - Play a complete session on a lower-memory Stick. Record any stalls and lost focus during motion, the 3D race, result reveals and controller reconnection. Browser viewport tests cannot establish device speed, store acceptance or a successful real group playtest.
 
 Keep names, photos, join codes and session credentials out of the release record.
+
+## Follow-up findings
+
+- The integrated Main Event stylesheet had an unclosed landscape block. The server returned 75 separate stylesheets. After repair the root document links one combined versioned stylesheet. The test now reports any individual file that prevents bundling.
+- The old Quiz Race preview claimed twelve drivers. The edited recording retains Max, Poppy and Vince, drops the obsolete sentence and updates the transcript timings. The original launcher opt-in and cast checks now pass locally.
+- The 30-kart TV canvas can step down its resolution during sustained slow rendering, keeping the controls and TV text at their original resolution. On this Linux runner with software WebGL, a first run sampled four frames with a median interval of 2,650 ms. A second run sampled five with a median of 1,283 ms at the 0.75 scale. Scene composition differed and the sample is too small to infer a speedup. Neither result demonstrates acceptable performance. Record sustained frame times and input delay on the physical target. Do not extrapolate these results to Fire OS.

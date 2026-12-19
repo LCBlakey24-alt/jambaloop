@@ -103,7 +103,9 @@ try {
     const phoneLayout = await phone.evaluate(()=>({overflowX:document.documentElement.scrollWidth>innerWidth+1,
       answers:[...document.querySelectorAll('.race-answer')].filter(b=>b.getBoundingClientRect().right<=innerWidth+1).length}));
     await phone.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-phone320.png`});
-    const row = {size, frames:draws.length, drawCallsMedian:pick(calls,.5), drawCallsP90:pick(calls,.9), drawCallsMax:calls.at(-1),
+    const scale = await tv.locator('.race-3d-canvas').evaluateAll(([canvas]) =>
+      canvas?.clientWidth ? Math.round(100 * canvas.width / canvas.clientWidth) / 100 : null);
+    const row = {size, scale, frames:draws.length, drawCallsMedian:pick(calls,.5), drawCallsP90:pick(calls,.9), drawCallsMax:calls.at(-1),
       frameMsMedian:Math.round(pick(times,.5)), frameMsP95:Math.round(pick(times,.95)),
       tv720:at720, tv1080:at1080, phone:phoneLayout};
     results.push(row);

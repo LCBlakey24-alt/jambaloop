@@ -8,6 +8,7 @@ on:
       - 'public/**'
       - 'scripts/appstore-safety-browser.mjs'
       - 'scripts/appstore-first-run-browser.mjs'
+      - 'scripts/big-groups-browser.mjs'
       - 'scripts/check-appstore-listing.mjs'
       - 'docs/appstore/**'
       - 'fire-tv-app/app/**'
@@ -50,12 +51,15 @@ jobs:
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
           node scripts/appstore-safety-browser.mjs
           node scripts/appstore-first-run-browser.mjs
+          GAMES=spotlight,gridgambit,debate,shade node scripts/big-groups-browser.mjs
       - name: Keep review screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: amazon-preparation-browser-review
-          path: browser-screenshots/appstore-*.png
+          path: |
+            browser-screenshots/appstore-*.png
+            browser-screenshots/big-*.png
           if-no-files-found: ignore
       - name: Keep privacy and support screenshots
         if: always()

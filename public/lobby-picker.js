@@ -2,8 +2,9 @@
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
 // the carousel and the TV introduces it.
-import { marbleRaceCapacity, afterHoursModes, maximumPlayers } from './game-config.js';
-import { capacityLabel, playlistGroupSize, queuedGameIssue } from './game-night.js';
+import {assetUrl} from './asset-url.js';
+import { marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
+import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
 import { carouselOffsets, wrapIndex, positionShelf, shelfAttributes } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
 import { modeStyle, modeVariables } from './mode-style.js';
@@ -14,9 +15,23 @@ const ids = pickerModes.map(([id]) => id);
 const info = id => pickerModes.find(([key]) => key === id);
 const indexOf = id => Math.max(0, ids.indexOf(id));
 
-const groupLabel = (mode, count) => mode === 'marble'
-  ? count > marbleRaceCapacity ? `${marbleRaceCapacity} racing spots · other players watch` : `2–${marbleRaceCapacity} racers · TV + phones`
-  : queuedGameIssue(mode, count) || capacityLabel(mode);
+// Describe what choosing the centred game will actually do for the people here.
+export function groupLabel(mode, count) {
+  if (mode === 'marble') return count > marbleRaceCapacity
+    ? `${marbleRaceCapacity} racing spots · other players watch` : `2–${marbleRaceCapacity} racers · TV + phones`;
+  const issue = queuedGameIssue(mode, count);
+  if (issue) return issue;
+  const seats = sharedSeats(mode, count);
+  if (seats) return `${count} players · ${seats} ${mode === 'slamdeck' ? 'stables' : 'crews'}`;
+  if (mode === 'offer' && resolvedOfferFormat(DEFAULT_OFFER_RULES, count) === 'teams') {
+    return `${count} players · ${DEFAULT_OFFER_RULES.teams} teams`;
+  }
+  if (mode === 'strike' && queuedSettings(mode, undefined, count).strikeMode === 'storm') {
+    return `${count} players · Pin Storm`;
+  }
+  return capacityLabel(mode, count);
+}
+
 const tooMany = (mode, count) => mode !== 'marble' && count > maximumPlayers(mode);
 const settingsLabel = mode => mode === 'marble' ? 'Race setup' : 'Game settings';
 
@@ -60,6 +75,26 @@ function shelf(mode, count) {
   }).join('')}</div>`;
 }
 
+// The picker has space for one row. Keep the captain visible and reserve the last cell for overflow.
+function roomFaces(state, escape, strip = false) {
+  const players = state.players ?? [];
+  const max = strip ? 5 : 48;
+  const total = Math.max(state.playerCount ?? 0, players.length);
+  const shown = players.slice(0, total > max ? max - 1 : max);
+  const captain = players.find(p => p.id && p.id === state.captainId);
+  if (captain && !shown.includes(captain)) shown[0] = captain;
+  const rest = total - shown.length;
+  const cols = strip ? Math.min(max, Math.max(3, total)) : wallColumns(Math.min(max, total));
+  return `<ul class="players face-wall ${strip ? 'is-strip' : 'gather-players'}" data-density="${strip ? 'strip' : total > 36 ? 'full' : total > 12 ? 'crowd' : 'room'}" style="--cols:${cols}">${shown.map(player => {
+    const leader = player === captain;
+    const away = player.connected === false;
+    return `<li data-connected="${!away}"${leader ? ' data-room-captain' : ''}>
+      ${avatarView(player, escape)}<span>${escape(player.name)}</span>
+      ${leader || away ? `<i aria-label="${away ? 'Reconnecting' : 'Captain'}" role="img">${away ? '…' : '★'}</i>` : ''}
+    </li>`;
+  }).join('')}${rest > 0 ? `<li class="players-more" aria-label="${rest} more players">+${rest}</li>` : ''}</ul>`;
+}
+
 /** The TV: a 3D shelf of tiles, the centred game's details, and how to join. */
 export function pickerTv(state, { escape, canDrive }) {
   const captain = state.captainName ? escape(state.captainName) : 'The captain';
@@ -75,7 +110,7 @@ export function pickerTv(state, { escape, canDrive }) {
         ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}</div>
       <div class="picker-centre" aria-live="polite">${centreInfo(state.picker.mode, escape, count, state.afterHoursNight)}</div>
       <div class="game-panel picker-room"><div class="eyebrow">IN THE ROOM · ${state.players.length || state.playerCount || 0}</div>
-        <ul class="players face-wall is-strip" style="--cols:${Math.max(3, Math.min(9, (state.players ?? []).length))}">${(state.players ?? []).slice(0, 18).map(player => `<li>${avatarView(player, escape)}<span>${escape(player.name)}</span></li>`).join('')}${(state.players?.length ?? 0) > 18 ? `<li class="players-more">+${state.players.length - 18} more</li>` : ''}</ul>
+        ${roomFaces(state, escape, true)}
         <p class="picker-hint">${state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join'}</p>
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
         <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings">${settingsLabel(state.picker.mode)}</button>
@@ -91,13 +126,18 @@ export function gatherTv(state, { escape }) {
   const count = state.players?.length || state.playerCount || 0;
   const captain = state.captainName ? escape(state.captainName) : '';
   return `<section class="party-gather" data-gather-tv>
-    <div class="gather-join"><div class="eyebrow">JOIN THE PARTY</div>
-      <p class="gather-how">Scan with your phone camera, or go to <strong>${escape(joinHost(state))}</strong> and enter</p>
+    <div class="gather-join">
+      <div class="eyebrow">${state.qr ? 'SCAN TO JOIN' : 'JOIN ON YOUR PHONE'}</div>
+      ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}
+      <p class="gather-how">${state.qr ? 'Or go to' : 'Go to'} <strong>${escape(joinHost(state))}</strong> and enter the room code</p>
       <div class="room-code">${escape(state.code)}</div>
-      ${state.qr ? `<img class="qr" src="${state.qr}" alt="QR code to join room ${escape(state.code)}">` : ''}</div>
-    <div class="gather-room"><div class="eyebrow">IN THE ROOM · ${count}</div>
-      <ul class="players gather-players face-wall" style="--cols:${wallColumns(Math.min((state.players ?? []).length, 48))}">${(state.players ?? []).slice(0, 48).map(player => `<li>${avatarView(player, escape)}<span>${escape(player.name)}</span></li>`).join('')}${(state.players?.length ?? 0) > 48 ? `<li class="players-more">+${state.players.length - 48} more</li>` : ''}</ul>
-      ${count ? '' : '<p class="gather-empty">Waiting for the first player…</p>'}
+    </div>
+    <div class="gather-room">
+      <div class="eyebrow" role="status">IN THE ROOM · ${count}</div>
+      ${count ? roomFaces(state, escape) : `<div class="gather-empty">
+        <img src="${assetUrl('/branding/jambaloop-logo-white.webp')}" alt="Jambaloop">
+        <p>Waiting for the first player…</p>
+      </div>`}
       <div class="gather-actions"><button type="button" class="button primary gather-start" data-action="party-start" ${count ? '' : 'disabled'}>Everyone’s in · Start the party</button>
         <p class="picker-hint">${count ? `${captain || 'The captain'} can also start it from their phone` : 'The first player to join is the captain'}</p>
         <button type="button" class="gather-skip" data-action="party-skip">Skip the intro and go to the games</button></div>
@@ -110,12 +150,14 @@ export function gatherPhone(state, { escape, canDrive }) {
   const count = state.playerCount || state.players?.length || 1;
   return `<section class="game-panel gather-phone" data-gather-phone>
     <div class="lobby-eyebrow"><span class="eyebrow">ROOM ${escape(state.code)}</span>${canDrive ? '<span class="captain-tag">★ Captain</span>' : ''}</div>
-    <h2 class="phone-welcome">${avatarView(state.player, escape)}<span>You’re in, ${escape(state.player?.name ?? '')}!</span></h2>
-    <p class="gather-count" role="status">${count === 1 ? 'You are the first one here.' : `${count} players in the room.`}</p>
-    ${canDrive ? `<p>You are the captain. When everyone has joined, start the party.</p>
-      <div class="actions"><button type="button" class="button primary" data-action="party-start" style="grid-column:1 / -1">Everyone’s in · Start the party</button></div>
-      <button type="button" class="gather-skip" data-action="party-skip">Skip the intro</button>`
-      : `<p>Waiting for ${captain} to start the party. Watch the TV.</p>`}
+    <div class="gather-ticket">
+      ${avatarView(state.player, escape)}
+      <h2 class="phone-welcome">You’re in, ${escape(state.player?.name ?? '')}!</h2>
+      <p class="gather-count" role="status">${count === 1 ? 'You’re first to join' : `${count} players in the room`}</p>
+    </div>
+    <p class="gather-next">${canDrive ? 'When everyone’s here, start the party. You’ll pick the game.' : `Watch the TV. ${captain} will start the party.`}</p>
+    ${canDrive ? `<div class="actions"><button type="button" class="button primary" data-action="party-start">Start the party</button></div>
+      <button type="button" class="gather-skip" data-action="party-skip">Skip the intro</button>` : ''}
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;
 }

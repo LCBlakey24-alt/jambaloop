@@ -7,6 +7,10 @@ on:
       - 'public-info.js'
       - 'public/**'
       - 'scripts/appstore-safety-browser.mjs'
+      - 'scripts/appstore-first-run-browser.mjs'
+      - 'scripts/check-appstore-listing.mjs'
+      - 'docs/appstore/**'
+      - 'fire-tv-app/app/**'
       - 'scripts/service-pages-browser.mjs'
       - '.github/workflows/appstore-preparation.yml'
   workflow_dispatch:
@@ -28,6 +32,8 @@ jobs:
         run: |
           npm ci
           npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Check the store listing against the games, native manifest and artwork
+        run: node scripts/check-appstore-listing.mjs
       - name: Check the privacy and support pages on phone and TV
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
@@ -43,6 +49,7 @@ jobs:
           trap 'kill "$service_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" > /dev/null
           node scripts/appstore-safety-browser.mjs
+          node scripts/appstore-first-run-browser.mjs
       - name: Keep review screenshots
         if: always()
         uses: actions/upload-artifact@v4

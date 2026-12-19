@@ -333,7 +333,7 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
   background:linear-gradient(135deg,#4c306f,#211042); padding:0; font:700 30px/1 sans-serif; cursor:pointer; }
 .me-pick-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .me-pick.me-trading { display:grid; gap:0; border-width:2px; grid-template-rows:minmax(0,1fr) auto auto auto;
-  height:clamp(165px,calc(50dvh - 105px),300px); }
+  height:clamp(165px,calc(50dvh - 126px),300px); }
 .me-pick .me-serial { font-size:13px; }
 .me-pick .me-name { font-size:clamp(15px,4vw,20px); padding:.13em 2px; border-width:1px; }
 .me-pick .me-ratings span { font-size:clamp(11px,3vw,14px); }
@@ -533,4 +533,47 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
 @media (orientation:landscape) and (max-height:500px) {
   .me-phone.is-fighter .me-stable-tag { grid-column: 1; }
   .me-stable-tag { font-size: 13px; }
+
+/* Keep the original square portrait full bleed inside a variable-height
+   trading card. The top third is the focal point on the short landscape crop. */
+@supports (width:1cqh) {
+  .me-phone .me-trading .me-print { container-type:size; }
+  .me-phone .me-trading .me-print .sd-portrait {
+    width:max(100cqw,100cqh); height:auto; left:50%; top:32%; transform:translate(-50%,-32%);
+  }
+}
+@media (forced-colors:none) {
+  .me-phone .me-pick.me-trading .me-print::after {
+    box-shadow:inset 0 0 0 2px #100a27, inset 0 0 0 3px #ffebaa8a;
+    background:linear-gradient(transparent 70%,#120423a6),
+      linear-gradient(112deg,transparent 80%,#ffffff60 80% 81%,transparent 81% 83%,#ffffff26 83% 86%,transparent 86%);
+  }
+  .me-phone .me-pick .me-ratings {
+    background:linear-gradient(110deg,#21133d,#0c0820 44%,#241439);
+  }
+  .me-phone .me-pick small {
+    background:linear-gradient(110deg,#0007,#0001),linear-gradient(100deg,#683052,#3f236c);
+    box-shadow:inset 0 1px #edcb8f7d;
+  }
+  .me-phone .me-move:enabled {
+    background:linear-gradient(124deg,#362245ee,#10091eaa),repeating-linear-gradient(-56deg,var(--class) 0 1px,#110c20 2px 8px);
+    border-color:var(--class);box-shadow:inset 0 1px #fff3,0 2px #0a061a;
+  }
+  .me-phone .me-move.is-signature:enabled,.me-phone .me-move.is-finisher:enabled {
+    background:linear-gradient(105deg,#701943,#34144c 65%,#522344);
+    border-color:#ffdc77; box-shadow:inset 0 0 0 1px #28102a, inset 0 0 0 2px #ffdc7773;
+  }
+  .me-phone .me-move:enabled .me-move-dmg { color:var(--class); text-shadow:0 1px 1px #090419; }
+  .me-phone .me-move:is(.is-signature,.is-finisher):enabled .me-move-dmg { color:#ffe798; }
+  .me-phone :is(.me-move,.me-pick):enabled:active { outline:2px solid #fff; outline-offset:-3px; }
+}
+
+/* The match clock and both 44px paging buttons have to fit alongside the
+   title. Reserve a full word for "wrestler" even on a 320px handset. */
+@media (orientation:portrait) and (max-width:360px) {
+  .me-phone.is-picker .me-pick-head h2 {font-size:15px;line-height:1.12;min-width:6.25em}
+  .me-phone.is-picker .me-browse {font-size:14px;gap:3px}
+}
+@media (orientation:portrait) and (max-height:640px) {
+  .me-phone.is-picker .me-pick {height:clamp(164px,calc(50dvh - 112px),208px)}
 }

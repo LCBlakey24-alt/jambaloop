@@ -270,10 +270,10 @@ async function apiStep(room, seat) {
  * A seat with a page taps its own buttons: a pick, a ringside call, or a target then a move. Returns what was tapped,
  * or null when there was nothing to tap or the step's clock ran out first (see forStep).
  */
-async function tapStep(room, seat, page) {
+async function tapStep(room, seat, page, {callOnly = false} = {}) {
   const s = await api(room.path, seat.key);
   const me = s.mainEvent?.me;
-  if (!me || !(me.canPick || me.canAct || me.canCall || me.canCheer)) return null;
+  if (!me || (callOnly && !me.canCall) || !(me.canPick || me.canAct || me.canCall || me.canCheer)) return null;
   const step = (label, attempt) => forStep(room, seat, s.mainEvent.turnId, label, attempt);
   if (!me.canPick && !me.canAct && !me.canCall) {
     // Out of a Battle Royal: cheer for a wrestler still in the ring (first one photographed).
@@ -287,7 +287,8 @@ async function tapStep(room, seat, page) {
     await until(() => api(room.path, seat.key), next => next.mainEvent.me?.cheer || next.mainEvent.turnId !== s.mainEvent.turnId, 'the cheer reaches the server', 15000);
     return 'cheer';
   }
-  if (!await step('buttons', tryWait(page, '[data-action^="me-"]:not([disabled])'))) return null;
+  const buttons = me.canCall ? '[data-action="me-call"]:not([disabled])' : '[data-action^="me-"]:not([disabled])';
+  if (!await step('buttons', tryWait(page, buttons))) return null;
   let label;
   if (me.canPick) { if (!await step('pick', tryTap(page, '[data-action="me-pick"]:not([disabled])'))) return null; label = 'pick'; }
   else if (me.canCall) {
@@ -307,10 +308,13 @@ async function tapStep(room, seat, page) {
     label = s.mainEvent.phase === 'round' ? 'lock-in' : 'attack';
   }
   // In a stable a vote may not move the match yet: the phone's own vote shows instead.
-  await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision
+  const after = await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision
     || next.mainEvent.me?.stable?.vote || next.mainEvent.me?.stable?.callVote, 'the tap reaches the server', 15000);
+  // Distinguish a confirmed private call (or an outstanding stable vote)
+  // from a revision advance caused solely by the clock.
+  if (label === 'call' && (after.mainEvent.boutId !== s.mainEvent.boutId ||
+    !(after.mainEvent.me?.call || after.mainEvent.me?.stable?.callVote))) return null;
   if (me.stable && !shots.vote) {
-    const after = await api(room.path, seat.key);
     if (after.mainEvent.turnId === s.mainEvent.turnId && after.mainEvent.me?.stable?.vote) {
       await page.waitForFunction(() => /Your vote is in/.test(document.querySelector('[data-me-phone]')?.textContent ?? ''), null, {timeout:8000}).catch(() => {});
       if ((await page.textContent('[data-me-phone]').catch(() => '')).includes('Your vote is in')) {
@@ -354,7 +358,7 @@ async function keepsButtons(room, pages) {
 }
 
 /**
- * Play to the end. Each pass: the TV's own step (roll-off bell, Next bout) through the API, the API seats, then the
+ * Play to the end. Each pass: the TV's own step (roll-off bell, Next bout) through the API, phone spectators, the API seats, then the
  * phones (last, so a round resolves on a phone's tap). onPass runs after every pass with the TV state.
  */
 async function playOut(room, pages, {onPass = async () => {}, limit = 900} = {}) {
@@ -368,6 +372,16 @@ async function playOut(room, pages, {onPass = async () => {}, limit = 900} = {})
       continue;
     }
     let acted = false;
+    // A singles bout can have both fighters in the API pass, in turn order. They can finish lap one
+    // before either phone gets a turn in this loop. Let spectators call before attacks close that window.
+    if (tv.mainEvent.callsOpen) {
+      for (const [index, page] of pages.entries()) {
+        if (page && await tapStep(room, room.seats[index], page, {callOnly:true})) {
+          taps.call = (taps.call ?? 0) + 1;
+          acted = true;
+        }
+      }
+    }
     for (const [index, seat] of room.seats.entries()) if (!pages[index] && await apiStep(room, seat)) acted = true;
     for (const [index, seat] of room.seats.entries()) {
       if (!pages[index]) continue;

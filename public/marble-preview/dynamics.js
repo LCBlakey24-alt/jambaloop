@@ -221,7 +221,11 @@ const clockGates = hazards.filter(h => h.kind === 'lock' || h.kind === 'shutter'
   .map(h => ({...h, s:h.at * courseLength, index:hazards.indexOf(h)}));
 const gateThickness = .04;
 /** Which part of the road a clock gate blocks at this instant: null, 'all', -1 (left) or 1 (right). */
-function gateBlock(gate, timeMs) {
+function gateBlock(gate, timeMs, clearedThrough) {
+  // Big grids use a one-way latch. Once a marble has cleared the
+  // far face, both panels stay down for the rest of this heat. A
+  // front-runner still encounters the normal clock, including shortcuts.
+  if (clearedThrough > gate.s + radius + gateThickness) return null;
   const phase = ((timeMs + (gate.offset ?? 0)) % gate.period + gate.period) % gate.period;
   if (gate.kind === 'lock') return phase < gate.closed ? 'all' : null;
   // A one-sided shutter (8 December 2026) guards a single lane: a timed
@@ -357,13 +361,13 @@ function dividerContact(body, timeMs) {
 
 // A closed clock gate is a low wall across its part of the road. A ball that
 // reaches it is held (with a small rebound); one already through rolls on.
-function gateContact(body, from, timeMs) {
+function gateContact(body, from, timeMs, clearedThrough) {
   if (!clockGates.length || body.y > railHeight || body.nextRecoveryAt !== null) return false;
   let touched = false;
   for (const gate of clockGates) {
     const reach = body.radius + gateThickness;
-    const block = gateBlock(gate, timeMs);
     if (body.s <= gate.s - reach - .05 || from > gate.s - reach + 1e-6) continue;
+    const block = gateBlock(gate, timeMs, clearedThrough);
     if (block === null) continue;
     if (block !== 'all') {
       // The closed half runs from the curb to the centre line, ending in a
@@ -397,7 +401,7 @@ function gateContact(body, from, timeMs) {
 // (or already queued) is waiting too, whether or not the two are touching.
 function queue(bodies, timeMs) {
   for (const gate of clockGates) {
-    if (gateBlock(gate, timeMs) === null) continue;
+    if (gateBlock(gate, timeMs, bodies[0].clearedThrough) === null) continue;
     const near = bodies.filter(b => b.finish === null && b.nextRecoveryAt === null && b.s > gate.s - 4 && b.s <= gate.s);
     for (let pass = 0, grew = true; grew && pass < 8; pass++) {
       grew = false;
@@ -552,7 +556,7 @@ function stepWorld(bodies, elapsedMs, dtMs) {
       if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs)) {
         restore(body, timeMs, body.nextRecoveryAt !== null ? "fall" : "stuck");
       }
-      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs) | spinnerContact(body, timeMs);
+      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs, shared.clearedThrough) | spinnerContact(body, timeMs);
       const hazard = hazards[body.nextFeature];
       if (hazard && hazard.kind !== 'gap' && !hinges.has(hazard.id)) {
         const a = hazard.from * courseLength, b = hazard.to * courseLength;
@@ -587,6 +591,11 @@ function stepWorld(bodies, elapsedMs, dtMs) {
         body.finish = timeMs - stepMs + frac * stepMs;
         body.s = courseLength;
       }
+    }
+    // Update only after every racer has faced the same gate state this
+    // tick. Keep the high-water mark even if the leader bounces backwards.
+    if (shared.clearedThrough !== undefined) {
+      for (const body of bodies) if (body.s > shared.clearedThrough) shared.clearedThrough = body.s;
     }
     if (clockGates.length) queue(bodies, timeMs);
     // A third marble can push an already resolved pair together. Revisit

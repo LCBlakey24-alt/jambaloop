@@ -135,3 +135,56 @@
   .bank-phone .bank-phone-cardline .bank-instruction {color:#e0e9e8;}
   .bank-phone .bank-phone-cardline .bank-joker-rule {color:#faddb3;}
 }
+
+/* Phone teller's desk. The fanned backs use the same print as the TV.
+   Keep the last-chance outline and the red joker warning independent. */
+@media (forced-colors:none) {
+  .bank-phone .bank-controller .bank-phone-cardline {
+    border-color:#b99d70; border-radius:13px;
+    box-shadow:inset 0 0 0 3px #0a1726, inset 0 0 0 4px #dfb26c55, inset 0 -15px 30px #040e1b44;
+  }
+  .bank-phone .bank-card figcaption {
+    background:linear-gradient(100deg,#c69b5b,#fff1bb 42%,#e4b973);
+    color:#111e2c; text-shadow:0 1px #fff6; box-shadow:0 1px 4px #070f1c;
+  }
+  .bank-phone .bank-controller .bank-choice {
+    --chip:#ffcf80; --felt:#12584f;
+    border-radius:13px; border-color:var(--chip); color:#fff9e8;
+    background:repeating-linear-gradient(125deg,#fff0 0 6px,#fff1 7px,#fff0 8px),
+      linear-gradient(145deg,var(--felt),#102639);
+    box-shadow:inset 0 0 0 3px #102132, inset 0 0 0 4px #fff3, 0 2px #0b101c;
+  }
+  .bank-phone .bank-controller .bank-lower { --chip:#c4e3ff; --felt:#344f87; }
+  .bank-phone .bank-controller .bank-choice > span {
+    border-radius:50%; height:1.15em; background:var(--chip);
+    box-shadow:inset 0 0 0 2px #fff3, 0 0 0 2px #0d2336, 0 0 0 3px var(--chip);
+    font-size:1.1em;
+  }
+  .bank-phone .bank-controller .bank-replace {
+    border-style:dashed; background:#152c40; border-color:#a7bfd0;
+  }
+  .bank-phone .bank-controller .bank-save {
+    background:linear-gradient(118deg,#db9d43,#ffe6aa 35%,#f8c677 63%,#f6dfa2);
+    border-color:#fff1b6; box-shadow:inset 0 0 0 2px #d69c48,inset 0 0 0 3px #62411f;
+  }
+  .bank-phone .bank-controller .bank-actions button:enabled:is(:focus-visible,:active) {
+    outline:3px solid white; outline-offset:1px;
+  }
+}
+/* On a tall handset make the opening deal the centrepiece. The back of
+   the deck fans out inside the table rather than through its left edge. */
+.bank-phone .bank-controller .bank-card-pocket::before { transform:translate(-11%,-1%) rotate(-7deg); }
+.bank-phone .bank-controller .bank-card-pocket::after { transform:translate(-6%,-1%) rotate(-3deg); }
+@media (orientation:portrait) and (min-width:360px) and (min-height:790px) {
+  .bank-phone .bank-controller:has(.bank-actions) .bank-phone-cardline:not(:has(.bank-call)) {
+    grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center; gap:10px;
+    background:radial-gradient(ellipse at 50% 23%,#12263b44,#0c1d30e6 68%),
+      url('/live-art/phone/bank.webp') center 32%/cover;
+  }
+  .bank-phone .bank-controller:has(.bank-actions) .bank-phone-cardline:not(:has(.bank-call)) .bank-card img {
+    width:clamp(100px,calc(49dvh - 275px),174px);
+  }
+  .bank-phone .bank-controller .bank-card-pocket::before { transform:translate(-23%,-2%) rotate(-14deg); }
+  .bank-phone .bank-controller .bank-card-pocket::after { transform:translate(-12%,-1%) rotate(-7deg); }
+  .bank-phone .bank-controller .bank-card figcaption {padding:3px 10px; border-radius:100px;}
+}

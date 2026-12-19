@@ -113,6 +113,11 @@ on:
       - 'public/offline.html'
       - 'public/phone-simple.css'
       - 'public/phone-home.js'
+      - 'public/motion-lab/**'
+      - 'public/handset-*.js'
+      - 'scripts/motion-lab-browser.mjs'
+      - 'scripts/handset-input-browser.mjs'
+      - 'scripts/race-steering-browser.mjs'
       - 'public/room-session.js'
       - 'public/captain-controls.js'
       - 'public/view-loader.js'
@@ -340,6 +345,8 @@ jobs:
             suites: card-table bank bank-presentation stuck-rooms computer-players computer-players-new-games
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
+          - group: Phone input and recap
+            suites: handset-input race-steering game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party

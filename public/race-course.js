@@ -70,7 +70,16 @@ export const circuits = {
 export const ROAD_HALF = 1.85;
 const LANES = 6;
 
-export function kartPlacement(racer, count, trackLength, courseLength, msAhead) {
+// Predict only to the next snapshot. Replay frames already contain the
+// interpolated wheel, with no steering command to extrapolate.
+export function steeringWheel(racer, ahead = 0) {
+  const wheel = racer.wheel ?? 0;
+  const step = Math.max(0, ahead) / 500;
+  return racer.finishedAt !== undefined ? wheel :
+    wheel + Math.max(-step, Math.min(step, (racer.steer ?? 0) - wheel));
+}
+
+export function kartPlacement(racer, count, trackLength, courseLength, msAhead, field = []) {
   // Up to six lanes across the road; bigger fields form a staggered second
   // rows so every car (up to thirty, in five rows) stays clear of the others.
   const perRow = Math.min(LANES, count);
@@ -78,7 +87,7 @@ export function kartPlacement(racer, count, trackLength, courseLength, msAhead) 
   const row = Math.floor((racer.marker - 1) / perRow);
   // Lanes as wide as the road allows (a car is ~0.6 wide), never touching.
   const spacing = Math.min(0.95, (ROAD_HALF * 2 - .5) / perRow);
-  const lane = (slot - (perRow - 1) / 2) * spacing;
+  let lane = (slot - (perRow - 1) / 2) * spacing;
   const ahead = racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000;
   const progress = Math.max(0, Math.min(1, (racer.distance + ahead) / Math.max(1, trackLength)));
   // The grid lines up a car-length past the start/finish arch.
@@ -89,5 +98,22 @@ export function kartPlacement(racer, count, trackLength, courseLength, msAhead) 
   const gridStart = (back + .9 - row * 1.5 - (slot % 2) * .55) / courseLength;
   const position = gridStart + progress * (1 - gridStart);
   const u = position - Math.floor(position);
-  return { u, lane, progress, scale: Math.min(1, spacing / .66) };
+  const scale = Math.min(1, spacing / .66);
+  const wheel = steeringWheel(racer, msAhead);
+  if (wheel) {
+    // Keep a half-car of clearance to the kerb. If two racers steer
+    // towards each other, split the available gap at the midpoint of
+    // their original lanes. The gap opens gradually after an overtake.
+    const side = Math.sign(wheel);
+    let room = Math.min(.9, ROAD_HALF - .36 * scale - side * lane);
+    for (const other of field) {
+      const offset = ((other.marker - 1) % perRow - slot) * side;
+      if (offset <= 0) continue;
+      const gap = (offset * spacing - .62 * scale) / 2;
+      const separation = Math.abs(other.distance - racer.distance);
+      room = Math.min(room, gap + Math.max(0, separation - 2) * .5);
+    }
+    lane += wheel * Math.max(0, room);
+  }
+  return { u, lane, progress, scale };
 }

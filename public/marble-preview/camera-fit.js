@@ -57,9 +57,26 @@ export function broadcastOrder(rows, focusId) {
 
 /** How many of the ordered points fit one shot no wider than `most`. */
 export function packSize(points, aspect, most) {
-  let count=Math.min(1,points.length);
-  while(count<points.length&&fitBroadcast(points.slice(0,count+1),aspect,null,1,0).halfY<=most)count++;
-  return count;
+  // This runs on every TV frame. Keep the four extents as we go rather
+  // than allocating and refitting every prefix of a 24-marble field.
+  let left=Infinity, right=-Infinity, bottom=Infinity, top=-Infinity;
+  for(let i=0;i<points.length;i++){
+    const {x,y,pad}=points[i];
+    left=Math.min(left,x-pad); right=Math.max(right,x+pad);
+    bottom=Math.min(bottom,y-pad); top=Math.max(top,y+pad);
+    if(i && (right-left>2*most*aspect || top-bottom>2*most))return i;
+  }
+  return points.length;
+}
+
+// A recent finisher is offered just after the leader and lead room. When
+// the finish line is too far away, keep the chase group in the shot. A
+// distant marble on another switchback must not crowd out nearby racers.
+export function broadcastPack(points, aspect, most) {
+  const count=packSize(points,aspect,most);
+  if(points[0]?.crossed || !points[count]?.crossed)return points.slice(0,count);
+  const racing=points.filter(p=>!p.crossed);
+  return racing.slice(0,packSize(racing,aspect,most));
 }
 
 // A smoothed camera that eases towards the shot of every point while always

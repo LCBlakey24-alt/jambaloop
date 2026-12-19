@@ -2,7 +2,7 @@ import * as THREE from '/vendor/three.module.js';
 import { GLTFLoader } from '/three-addons/GLTFLoader.js';
 import { shoulder, lip, lipRise, railHeight } from './course-profile.js';
 import { courseModel } from './heat.js';
-import { broadcastOrder, fitBroadcast, followShot, packSize, plateName, shotLimits } from './camera-fit.js';
+import { broadcastOrder, broadcastPack, fitBroadcast, followShot, plateName, shotLimits } from './camera-fit.js';
 
 // Kenney Marble Kit 2.0 pieces (CC0). Every model shares the kit's Variation B
 // colormap (yellow rails, blue-violet track), stored as Textures/colormap.png.
@@ -770,7 +770,7 @@ export async function mountCourse(element, options={}) {
       const marblePoint=row=>{
         const m=runners.get(row.id);
         projected.set(m.position.x,m.position.y+.17,m.position.z).applyMatrix4(tv.matrixWorldInverse);
-        return {x:projected.x,y:projected.y,pad:.75};
+        return {x:projected.x,y:projected.y,pad:.75,crossed:row.progress>=1};
       };
       let fit;
       const marbles=order.map(marblePoint);
@@ -784,9 +784,9 @@ export async function mountCourse(element, options={}) {
           list.push({x:projected.x,y:projected.y,pad:.5});
         }
         list.push(...marbles.slice(1).map(p=>({...p,label:true})));
-        const count=packSize(list,aspect,limits.most);
+        const pack=broadcastPack(list,aspect,limits.most);
         // Room above each marble for its plate.
-        const framed=list.slice(0,count).flatMap(p=>p.label?[p,{x:p.x,y:p.y+1.05,pad:.5}]:[p]);
+        const framed=pack.flatMap(p=>p.label?[p,{x:p.x,y:p.y+1.05,pad:.5}]:[p]);
         fit=followShot(framed,framed.slice(0,2),aspect,previousFit,dt,limits.least,reserve);
       }else fit=wholeCourse();
       if(!fit)return;

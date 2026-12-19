@@ -657,7 +657,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     players.forEach((racer, index) => {
       let car = cars.get(racer.id);
       if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
-      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead);
+      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
       car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
       const t = curve.getTangentAt(u);

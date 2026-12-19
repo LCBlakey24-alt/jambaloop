@@ -31,7 +31,7 @@ import { awardView, currentFrame, frameView, revealFrames, showdownFrames, score
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
-import { gameNightRecapView } from './game-night-recap.js';
+import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -674,6 +674,7 @@ async function loadNightRecap() {
     if (!active() || result.game !== game) return;
     const moveFocus = content.contains(document.activeElement);
     content.innerHTML = recapHeading + '<div class="night-recap-grid">' + gameNightRecapView({night:result.night}, {escape}) + '</div>';
+    bindNightPoster(content, result.night);
     if (moveFocus) dialog.querySelector('[data-action="close"]').focus({preventScroll:true});
   } catch (error) {
     if (!active()) return;
@@ -1291,6 +1292,7 @@ document.addEventListener('input', event => { if (event.target.closest?.('#join-
 let pendingJoin;
 
 function startSession(next) {
+  handset?.resetHandset();
   closeRoomSafety();
   promptReader.cancel();
   stream?.abort();
@@ -1338,6 +1340,7 @@ function startSession(next) {
 }
 
 function leave() {
+  handset?.resetHandset();
   closeRoomSafety();
   closeWelcome();
   promptReader.cancel();
@@ -1677,6 +1680,7 @@ const viewModeFor = s => ['lobby', 'waiting'].includes(s.phase) ? undefined : s.
  * real frame enters exactly as it would have without the wait: same title sting, entrance and focus.
  */
 function renderHolding(s) {
+  handset?.resetHandset();
   const { host } = session;
   const failed = gameViews.status(s.mode) === 'failed';
   const hadFocus = app.contains(document.activeElement) || document.activeElement === document.body;
@@ -1708,6 +1712,30 @@ function prefetchGameViews(s) {
   // The TV's how-to-play guide, ready for when the captain asks for it.
   if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
+}
+
+// Nothing to download or subscribe to on a TV or on the home shelf.
+let handset;
+function steer(direction, toggle = false) {
+  if (!session || session.host || reconnecting || state?.mode !== 'quizrace') return;
+  gameViews.module('quiz-race-view')?.sendRaceSteer?.(direction, {
+    session, state, api, toggle, current:() => ({session, state}),
+  });
+}
+function syncHandset(s, host) {
+  if (host || s.pausedAt || !app.querySelector('[data-motion], .board-turn [data-action="roll"], [data-bank-own-turn], .potato-choice, .me-moves, .sd-sig-use')) {
+    handset?.resetHandset();
+    return;
+  }
+  const screen = app.firstElementChild;
+  const valid = () => screen === app.firstElementChild && !reconnecting && !document.querySelector('dialog[open]');
+  const mount = mod => {
+    if (screen !== app.firstElementChild) return;
+    handset = mod;
+    mod.bindHandset(screen, steer, valid);
+  };
+  if (handset) mount(handset);
+  else import('./handset-controls.js').then(mount).catch(() => {}); // Touch still works offline.
 }
 
 function render(s) {
@@ -2044,6 +2072,7 @@ function render(s) {
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
+  syncHandset(s, host);
   if (s.mode === 'shade' && !host && app.querySelector('.shade-picker')) bindShade(app, s.party);
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
@@ -2346,6 +2375,7 @@ function answerCount(state) {
 }
 
 function setConnectionStatus(value) {
+  if (value) handset?.disarm();
   if (value) promptReader.cancel();
   reconnecting = value;
   const strip = document.querySelector('#reconnect-status');
@@ -3701,6 +3731,10 @@ document.addEventListener('click', async event => {
     delete button.dataset.sending;
     if (session === activeSession) await refresh();
     return;
+  }
+  if (action === 'race-steer') {
+    handset?.disarm();
+    return steer(Number(button.dataset.steer), true);
   }
   if (action === 'race-answer' || action === 'race-pass') {
     if (!session || !state?.race?.own?.question || raceAnswerIsPending(state)) return;

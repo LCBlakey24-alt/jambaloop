@@ -31,3 +31,10 @@ test('standard density loses at most one step, and low-density screens never get
   assert.deepEqual(run(low,36,220),[]);
   assert.equal(low.scale,.7);
 });
+
+test('a 30 Hz TV can return to native resolution after a heavy scene', () => {
+  const tv = raceRenderScale(1);
+  assert.deepEqual(run(tv,12,90),[.75]);
+  assert.deepEqual(run(tv,240,1000/30),[1]);
+  assert.equal(tv.scale,1);
+});

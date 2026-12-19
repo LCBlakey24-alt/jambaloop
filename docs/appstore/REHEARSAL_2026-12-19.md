@@ -9,6 +9,7 @@
 | TV party room | Initials collided with names, QR extended outside the shelf panel, short phone shelf could overlap its label | `appstore-first-run-browser.mjs` checks the invitation, captain join and refresh, 29 other SSE seats, 30-player crew choice and Pinfall selection. Three TV/tablet and four phone sizes. |
 | Group rules | At 30 people Tumble Tray returned 409 on Configure and Classic Pinfall returned 409 on Start | `test/night-settings.test.js` starts both games over HTTP. Fresh choices use four teams from 13 in Tumble Tray and Pin Storm from nine in Pinfall. Explicit saved rules stay intact, with incompatible entries flagged. |
 | Results | A split Bloodmoon vote put Continue below the TV. Shade omitted 20 of 30 TV finalists and named a single tied winner | `bloodmoon-capacity-check.mjs`, `GAMES=shade node scripts/big-groups-browser.mjs`, `test/shade.test.js` |
+| Pinfall | After resizing from 720p to 1080p, Last Pin Standing retained 16px player names until the next roll | `strike-crowd-browser.mjs` now measures at least 24px at 1080p in both 30-player variants. |
 | Quiz Race | A full grid could draw racers off the 2D fallback. Geometry was recomputed on every update | `test/race-crowd-steering.test.js` checks steering, field layout, privacy and replay. Recheck actual frame delivery on hardware with WebGL enabled and disabled. |
 | Rules and audio | The Quiz Race intro capped the field at 12. Individual instructions omitted shared decisions and large debates | `test/shared-seat-narration.test.js`, `game-guide-browser.mjs`. Alternate illustrated guides have captions. No new voice recordings. |
 | Fire TV wrapper | Saved state retained unrelated query fields. Server error pages and delayed Back callbacks could leave the TV in the wrong state | Plain Java recovery checks, package checks and Android build workflow. Exercise remote focus on an installed build. |
@@ -28,7 +29,9 @@ trap 'kill "$server_pid"' EXIT
 curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 "$SITE/" >/dev/null
 node scripts/appstore-first-run-browser.mjs
 node scripts/tv-browse-legibility-browser.mjs
-GAMES=shade node scripts/big-groups-browser.mjs
+GAMES=spotlight,gridgambit,debate,shade node scripts/big-groups-browser.mjs
+SIZES=30 node scripts/quiz-race-crowd-browser.mjs
+node scripts/strike-crowd-browser.mjs
 node scripts/game-guide-browser.mjs
 ```
 
@@ -48,4 +51,4 @@ Keep names, photos, join codes and session credentials out of the release record
 
 - The integrated Main Event stylesheet had an unclosed landscape block. The server returned 75 separate stylesheets. After repair the root document links one combined versioned stylesheet. The test now reports any individual file that prevents bundling.
 - The old Quiz Race preview claimed twelve drivers. The edited recording retains Max, Poppy and Vince, drops the obsolete sentence and updates the transcript timings. The original launcher opt-in and cast checks now pass locally.
-- The 30-kart TV canvas can step down its resolution during sustained slow rendering, keeping the controls and TV text at their original resolution. On this Linux runner with software WebGL, a first run sampled four frames with a median interval of 2,650 ms. A second run sampled five with a median of 1,283 ms at the 0.75 scale. Scene composition differed and the sample is too small to infer a speedup. Neither result demonstrates acceptable performance. Record sustained frame times and input delay on the physical target. Do not extrapolate these results to Fire OS.
+- The 30-kart TV canvas can step down its resolution during sustained slow rendering, keeping the controls and TV text at their original resolution. On this Linux runner with software WebGL, a first run sampled four frames with a median interval of 2,650 ms. A second run sampled five with a median of 1,283 ms and reached 0.75 scale later in the test. The revised probe records resolution at the same time as each sampled frame. Scene composition differed and the sample is too small to infer a speedup. Neither result demonstrates acceptable performance. Record sustained frame times and input delay on the physical target. Do not extrapolate these results to Fire OS.

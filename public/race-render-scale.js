@@ -13,7 +13,9 @@ export function raceRenderScale(deviceScale = 1) {
       if (!(ms > 0) || !Number.isFinite(ms)) return reset();
       slow = ms > 55 ? slow + 1 : 0;
       stalled = ms > 180 ? stalled + 1 : 0;
-      fast = ms < 24 ? fast + 1 : 0;
+      // A 30 Hz display presents about every 33.3 ms even at idle. Leave a
+      // little room for jitter, well below the 55 ms reduction threshold.
+      fast = ms < 38 ? fast + 1 : 0;
       // At most two reductions, one for a standard-density screen. Only
       // recover after several seconds of headroom, never on one fast frame.
       if (stalled >= 3 || slow >= 10) {

@@ -263,7 +263,13 @@ try {
     assert.equal(q.answer,undefined);
     assert.equal(questionState.party.result,undefined);
     const privateView = await snapshot(watcher.key);
-    assert.equal(privateView.party.question,undefined,'waiting phones cannot read the active clue or its options');
+    // Play-along (19 December 2026): waiting phones see the clue and its options to lock a guess that scores
+    // nothing, but never the answer or the result before the reveal.
+    assert.deepEqual(Object.keys(privateView.party.question ?? {}).filter(key => !['prompt','options','historyId'].includes(key)), [],
+      'waiting phones see only the clue and its options');
+    assert.equal(privateView.party.question?.correct,undefined,'waiting phones cannot read the answer');
+    assert.equal(privateView.party.question?.answer,undefined,'waiting phones cannot read the answer');
+    assert.equal(privateView.party.result,undefined);
     assert.equal(await watcher.page.locator('[data-action="grid-answer"]:visible').count(),0);
     if (round===0) {
       await driver.page.reload({waitUntil:'domcontentloaded'});

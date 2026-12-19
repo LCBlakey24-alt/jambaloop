@@ -533,6 +533,7 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
 @media (orientation:landscape) and (max-height:500px) {
   .me-phone.is-fighter .me-stable-tag { grid-column: 1; }
   .me-stable-tag { font-size: 13px; }
+}
 
 /* Keep the original square portrait full bleed inside a variable-height
    trading card. The top third is the focal point on the short landscape crop. */

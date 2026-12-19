@@ -1,8 +1,8 @@
 # Jambaloop: Amazon Appstore (Fire TV) submission pack
 
-Prepared **13 December 2026** on branch `claude/appstore-pack` (from `main` a3355d5), at the owner's request: *"let's get all the legal stuff up and running and then we can upload, and any issues we can update."*
+**Draft for the current source tree.** Before copying any field into Amazon, match the web build served to the release APK to this catalogue and run the checks in section 14. A change to the website can change the games and data handling even when the APK version stays the same. The policy research and image captures below date from 13 December 2026. Recheck the current console requirements before submission.
 
-**Status.** Everything here is prepared and committed locally. Nothing has been pushed, merged, deployed, uploaded or submitted. No Amazon account, signing key, secret or password was created, requested or handled. The privacy notice, terms of use and licences pages are **drafts written by Claude, not legal advice**; a solicitor's glance is recommended (checklist step 15).
+Signing, physical testing, owner decisions and approval are separate release gates. The draft legal pages need the operator's review and may need professional legal advice.
 
 This pack supersedes the listing copy in [AMAZON_LISTING_DRAFT_2026-11-30.md](../AMAZON_LISTING_DRAFT_2026-11-30.md) and the open-questions list in [APPSTORE_CONTENT_SAFETY_2026-11-30.md](../APPSTORE_CONTENT_SAFETY_2026-11-30.md). Those files remain the record of how the content controls work. [FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md](../FIRE_TV_APPSTORE_PREPARATION_2026-11-29.md) and [fire-tv-app/RELEASE.md](../../fire-tv-app/RELEASE.md) remain the build and signing records.
 
@@ -15,21 +15,21 @@ Only the owner can do these. Do them in order. Steps marked **DECIDE** need a de
 1. **Create the Amazon Developer account** at developer.amazon.com (free). Use the legal name you want shown as the developer.
 2. **Fill in the account's identity, tax and payee details** as Amazon asks. Amazon may still ask for tax and payment information for a free app; follow the console's prompts. Do not paste any of it into chat.
 3. **DECIDE the public contact email** (decision C). On Render, open the `jambaloop-family-test` service → Environment, and set `SUPPORT_EMAIL` (and `PRIVACY_CONTACT_EMAIL` if you want a separate one). The Help, Privacy and Terms pages show the address automatically; no code change is needed. Optionally set `PUBLIC_OPERATOR_NAME` to the legal name of whoever runs Jambaloop (decision C).
-4. **DECIDE the governing law** (decision B). Tell Claude the answer, and Claude will replace the placeholder paragraph marked `data-owner-placeholder="governing-law"` in `public/terms.html`.
+4. **DECIDE the governing law** (decision B). Review and replace the placeholder paragraph marked `data-owner-placeholder="governing-law"` in `public/terms.html`.
 5. **Create the permanent release key** on your own computer, following [fire-tv-app/RELEASE.md section 1](../../fire-tv-app/RELEASE.md). Back it up in two safe places. Never put it in the repository or in chat. Losing it means you cannot update the app.
 6. **Add the four GitHub secrets** (Settings → Secrets and variables → Actions → Secrets): `FIRE_TV_KEYSTORE_BASE64`, `FIRE_TV_STORE_PASSWORD`, `FIRE_TV_KEY_ALIAS`, `FIRE_TV_KEY_PASSWORD`. Then add the repository **variable** `FIRE_TV_CERT_SHA256` (the public fingerprint; RELEASE.md section 2 shows how to read it).
-7. **Merge the reviewed branches you want in the first release** (this one, and the 1.5 launch-splash branch if it is ready), and let Render deploy. Check the live `/privacy`, `/terms`, `/licences` and `/support` pages open on your Fire Stick.
+7. **Verify the approved web release** against the candidate using section 14. Check the live `/privacy`, `/terms`, `/licences` and `/support` pages open on your Fire Stick.
 8. **Run the signed release workflow**: GitHub → Actions → *Fire TV signed release candidate* → Run workflow → branch `main`, paste the full 40-character SHA of current `main`.
 9. **Download the signed APK** (`jambaloop-fire-tv-signed-candidate-<SHA>` → `app-release.apk`) and keep its `signed-verification.json`. Install it on your own Fire TV and play one game before uploading (Amazon requires a physical-device test).
 10. **Create the app record** in the Developer Console: *Add new app* → Android (Fire OS). Package must be `com.rookiequest.jambaloop.tv`. Upload the APK in the Fire OS release track.
-11. **DECIDE device targeting** (decision H, section 11). Select only the Fire TV models you have tested or are confident about. Leave Vega OS devices unselected.
+11. **DECIDE device targeting** (decision H, section 11). Select only the Fire TV models verified on physical devices. Leave Vega OS devices unselected.
 12. **Paste the listing text** from section 4 and **upload the images** from section 5 (`docs/appstore/images/`).
 13. **Answer the content rating questionnaire** using section 6. **DECIDE** the two marked answers: simulated gambling (decision F) and how to describe After Hours.
 14. **DECIDE the audience / children answer** (decision A) and answer the target-audience and user-data privacy questions using sections 7 and 8. Privacy policy URL: `https://jambaloop-family-test.onrender.com/privacy` (or your final address, decision G).
 15. *(Optional, recommended)* **Ask a solicitor to glance over** `/privacy` and `/terms`, especially the liability section, the "your rights" section and the lawful-basis question (decision D).
 16. **Paste the reviewer notes** from section 10 into *Testing instructions*. Set price **Free** and choose countries (section 12).
 17. **Consider Live App Testing first** (optional): Amazon's private beta lets you install the store-delivered build on your own Stick before going public.
-18. **Submit.** Then **tell Claude about any Amazon feedback**, word for word if you can (screenshots are fine, with any personal details cropped out). Claude will fix what it can and prepare a new version.
+18. **Submit only after explicit release approval.** Keep the feedback with the release record and remove personal details before sharing screenshots.
 
 ---
 
@@ -45,11 +45,11 @@ Your choices:
 
 | Option | What you would tell Amazon | Consequences |
 |---|---|---|
-| **1. General / family audience, not directed at children** (Claude's suggestion if true to your intent) | The app is for groups and families, hosted by an adult; not designed for children to use on their own. | Honest only if you are not marketing it to children. The privacy page is already written neutrally for this: it asks a grown-up to host and collects no ages, names or contact details. |
+| **1. General / family audience, not directed at children** (only if accurate) | The app is for groups and families, hosted by an adult; not designed for children to use on their own. | Honest only if you are not marketing it to children. An adult host is recommended. Players provide nicknames and may share photos and text. |
 | 2. Directed at children (including mixed audience) | Children are part of the intended audience. | COPPA obligations apply. The optional photo and free-text answers from children would need a parental-consent approach, and the 18+ After Hours mode would sit badly in a child-directed app. Expect much stricter review. |
 | 3. Adults only | 18+. | Would contradict the family defaults and the family listing copy. |
 
-Claude has not chosen for you. Whatever you choose, answer the same way everywhere (target audience, privacy questions, rating).
+Keep target audience, privacy answers and rating consistent with the actual audience and features.
 
 ### B. Governing law for the terms
 
@@ -61,7 +61,7 @@ Amazon asks for a support email, and the privacy notice needs a working contact.
 
 ### D. Lawful basis (UK GDPR) and rights wording
 
-The privacy notice says what is used and why ("only to run the game you have chosen to play, keep it working and keep rooms safe"), and covers rights and complaints in general terms. It does **not** name a lawful basis for each purpose, because that is a business decision. A common approach for a game like this is *legitimate interests* for running rooms and stopping abuse, and *consent* for the optional photo, but a solicitor or the ICO's guidance should confirm it. Tell Claude what you decide and it will add a short table.
+The privacy notice says what is used and why ("only to run the game you have chosen to play, keep it working and keep rooms safe"), and covers rights and complaints in general terms. It does **not** name a lawful basis for each purpose, because that is a business decision. A common approach for a game like this is *legitimate interests* for running rooms and stopping abuse, and *consent* for the optional photo, but a solicitor or the ICO's guidance should confirm it. Document the decision on the privacy page.
 
 ### E. Amazon's age-verification expectation for user-generated content
 
@@ -69,7 +69,7 @@ Amazon's [content policy](https://developer.amazon.com/docs/policy-center/unders
 
 ### F. Simulated gambling answer
 
-There is no real-money gambling, no wagering and nothing to buy. Two games use push-your-luck rules with **points only**: **Bank** (call higher or lower on playing cards, then bank your points or risk them) and **Dice Rally** (keep a safe score or roll for double or nothing). Claude's suggestion: answer **no gambling** if the form asks only about real money or casino-style games, and answer **"simulated gambling: mild/infrequent"** (or the nearest wording) if the form asks about simulated gambling or playing-card betting themes at all. Over-declaring is safer than a rejection.
+The games use fictional points and have no cash prizes or purchases. Review the actual questionnaire against Bank's higher-or-lower calls, Dice Rally's double-or-nothing rolls, The Night Broker's offers for sealed lockers and Tumble Tray's counters on a moving shelf. Check the wrestling card rewards too. Disclose the mechanics if asked about simulated betting, chance or prize play. Keep real-money gambling and simulated content separate when answering.
 
 ### G. Production address
 
@@ -118,73 +118,57 @@ Each row was read on Amazon's own developer documentation on 13 December 2026. "
 
 ## 4. Listing text
 
-All plain text, British English. Character counts checked on 13 December 2026.
+Use the plain-text fields below after section 14 passes. The category depends on the choices in the console. Look under Games for party, trivia or board and card games.
 
-**App title:** `Jambaloop`
+**App title** `Jambaloop`
 
-**Category:** Games → the closest party / trivia / family category the console offers (Amazon shows its own category list; "Trivia" or "Board & Card" are the nearest if no "Party" category exists).
-
-**Short description** (294 characters, well within 1,200; Fire TV shows the first 200, which end at "cards"):
+**Short description**
 
 ```
-Party games for your TV, played on your phones. Host on the big screen, then everyone joins by scanning a QR code: no app download or account needed. Quizzes, estimates, funny replies, drawing, cards and a marble race. Needs an internet connection and a phone or tablet browser for each player.
+Turn your Fire TV into a game show with 35 games. Scan the QR code to join with your phone. No account or phone app needed. Requires internet and a browser on each player's device.
 ```
 
-**Long description** (2,305 characters, within 4,000):
+**Long description**
 
 ```
-Bring everyone around one screen. Jambaloop turns your TV into a game show, and every player uses their own phone as a controller.
+Who can spot a vampire, defend a terrible joke or hold their nerve on the next card? Bring everyone round the TV for 35 games from Jambaloop.
 
-HOW IT WORKS
-Open Jambaloop on your Fire TV and choose Host a party. A room code and QR code appear on the TV. Each player scans the code with their phone camera, or goes to the address on screen and types the code, then picks a nickname. No app to install on the phones and no accounts. A photo is optional.
+HOW TO PLAY
+Choose Host a party with your Fire TV remote. Each player scans the QR code or types the six-digit room code at the address on screen. Pick a nickname and join. A photo is optional.
 
-The TV shows the questions, the reveals and the scores. Each phone shows only that player's answers, votes, cards or turn, so hidden answers stay hidden.
+The TV shows the action and the scores. Your phone gives you the controls when it's your turn. In crew games your crew shares a seat and takes turns making the calls.
 
-WHAT YOU CAN PLAY
-More than 30 games, including:
-- Classic Quiz, Knockout, Spin the Wheel, Board Race and Dice Rally: trivia in different shapes, from straight quizzes to last-player-standing.
-- So Close, Way Off and More or Less: guess the number or pick which is bigger.
-- Punchline Party, Fill the Blank, Same Page and Top Answers: write funny replies, match your friends and vote for favourites.
-- Sketch Sprint and Don't Look!: draw it or describe it while your team guesses.
-- Bank, Relic Riot and Colour Circuit: card games on your phone, with the table on the TV.
-- Bloodmoon: a village, a few hidden vampires and a lot of accusing.
-- Marble Race: everyone picks a marble, then gravity decides. A short 3D race to watch together.
+PICK YOUR GAME
+- Warm up with Classic Quiz or pick the bigger answer in More or Less.
+- Draw a clue in Sketch Sprint, vote on replies in Punchline Party or hunt for vampires in Bloodmoon.
+- Call higher or lower in Bank, battle with cards in Relic Riot or play a wrestler's moves in Turnbuckle Tussle.
+- Bowl in Pinfall Party, weigh an offer in The Night Broker or earn counters in Tumble Tray.
+- Pick a marble in Marble Race and watch gravity decide the winner.
 
-Games explain their rules on the TV, and many have a recorded how-to-play guide with captions. Group sizes vary by game: some work with one player, others need three or more.
+PICK YOUR CROWD
+Try Classic Quiz on your own. Some games take up to 30 players, with teams or crews for larger groups. Tumble Tray takes up to 12 individually or 30 in Teams. Marble Race has 2 to 24 racers. Check the player count on each game before starting.
 
-MADE FOR GAME NIGHT
-- Set timers, difficulty and number of rounds, including untimed play for a relaxed pace.
-- Plan a Game Night line-up and see the group's results at the end.
-- Write your own quiz in My quizzes.
-- Room safety: anyone can report a nickname, answer, photo or drawing, and the host can remove it or remove a player.
+Queue several games for Game Night and stay in the same room between games. Players can report content through Room safety. Some party games offer After Hours (18+) with adult humour. It's off by default and the host must confirm everyone is 18 or over.
 
-AFTER HOURS (18+)
-Some party games have an optional After Hours setting with grown-up humour for adults only. It is off by default and the host must confirm everyone playing is 18 or over before turning it on.
-
-GOOD TO KNOW
-- Needs an internet connection on the TV and on every phone. Games do not work offline.
-- Each player needs a phone, tablet or computer with a web browser.
-- Free, with no adverts and nothing to buy.
-- Navigate the TV with your remote.
+YOU WILL NEED
+A Fire TV with a remote, an internet connection on every device and a phone, tablet or computer with a browser for each player. No account or phone app needed. Free to play with no adverts or in-app purchases.
 ```
 
-**Feature bullets** (5):
+**Feature bullets**
 
 ```
-One TV for everyone, with private controls on each player's phone
-Join by QR code or six-digit room code: no app download or account needed
-More than 30 games: quizzes, estimates, funny replies, drawing, cards and a marble race
-Adjustable timers, difficulty and rounds, plus Game Night line-ups and results
-Free, with no adverts or in-app purchases
+Play on one TV with a phone as each player's controller
+Join by QR code or six-digit room code without an account
+Choose from 35 games including trivia, drawing, cards, bowling and racing
+Take turns with a crew in large games of Bank, Colour Circuit and Relic Riot
+Queue a Game Night and see the group's results together
 ```
 
-**Keywords:**
+**Keywords**
 
 ```
-party games, trivia, quiz, game night, family games, multiplayer, phone controller, drawing game, card games, marble race, pub quiz, icebreaker
+party games, trivia, quiz, game night, multiplayer, phone controller, drawing game, card games, bowling, marble race, pub quiz, icebreaker
 ```
-
-Do not add other companies' game or show names. The phrase "More than 30 games" stays true as games are added; check it if games are ever removed.
 
 ---
 
@@ -217,7 +201,7 @@ Answer for **everything reachable** in the app, including After Hours. Use the n
 | Category | Answer | Why |
 |---|---|---|
 | Violence (realistic) | None | No realistic violence. |
-| Cartoon / fantasy violence | **Mild, infrequent** | Relic Riot: cartoon heroes and monsters "attack" with cards, take hits and fall over; no blood. Bloodmoon: a spooky social-deduction story where vampires "bite" villagers off screen; described in words, no gore. |
+| Cartoon / fantasy violence | **Review cartoon combat and frequency** | Relic Riot features fantasy card battles. Turnbuckle Tussle depicts wrestling moves with cards. Bloodmoon describes vampire bites off screen. Review frequency in a full match. |
 | Drugs, alcohol, tobacco | **Mild references to alcohol** (After Hours only) | Some After Hours prompts mention drinking, wine and hangovers. No drug use shown or encouraged. |
 | Nudity | None | |
 | Sex / sexual content | **Mild innuendo / suggestive humour** (After Hours only) | After Hours house rules allow innuendo and grown-up jokes; sexually explicit content is banned. |
@@ -238,16 +222,20 @@ Answer for **everything reachable** in the app, including After Hours. Use the n
 
 Privacy policy URL: `https://jambaloop-family-test.onrender.com/privacy`
 
-Facts to answer the questionnaire with (all from the code on `main`, and stated on the privacy page):
+Check these data flows in both the Fire TV app and the companion website. Use the privacy URL for the actual release origin.
 
 | Data | Collected? | Purpose | Kept | Shared |
 |---|---|---|---|---|
-| Name / real identity | No (players type a nickname) | Show who is playing | With the room | Other players in the room |
+| Nickname | Yes (no real name required) | Show who is playing | With the room | Other players in the room |
 | Email, phone, address, date of birth | No | | | |
 | Photos | Optional small avatar | Show a player's face in the room | With the room; removable by host | Other players in the room |
-| User content (answers, replies, drawings, custom quizzes) | Yes | Run the game | With the room; custom quizzes stay on the device that made them | Other players in the room |
+| User content (answers, replies, drawings, custom quizzes) | Yes | Run the game | Room data expires with the room. Quiz authors can keep local copies. | Visible according to the rules, including shared crew hands |
+| QR camera on phone | Optional local code scan | Join a room | Frames discarded | Only the code is used |
+| Tilt and shake on phone | Optional local readings | Steering and rolling | Raw readings discarded | Game actions only |
+| Sound Check in Motion Lab | Optional microphone on phone | Detect sound level | No recorded or uploaded audio | Trial scores stay on the page |
+| Results poster | Created locally on request | Save Game Night results with nicknames | Any saved copy remains on the device | A user can share that copy |
 | Device or other IDs | Random room and player keys generated by the server; no advertising ID | Reconnect the right player | With the room and on the device | No |
-| IP address | Seen by the server and host; used briefly in memory for rate limits; **not stored with problem reports** | Security, stopping abuse | About a minute in memory; hosting logs per Render | Render (hosting) |
+| IP address | Seen by the server and hosting provider, used briefly in memory for rate limits; **not stored with problem reports** | Security, stopping abuse | About a minute in memory; hosting logs per Render | Render (hosting) |
 | App activity / diagnostics | Optional "Report a problem" form (game, device type, what happened), scrubbed of contact details and codes | Fix problems | In the server log for as long as the hosting plan keeps logs | Render (hosting) |
 | Location | No | | | |
 | Advertising, analytics, tracking | None | | | |
@@ -255,76 +243,63 @@ Facts to answer the questionnaire with (all from the code on `main`, and stated 
 | Encryption in transit | Yes (HTTPS only; the TV app refuses plain HTTP) | | | |
 | Deletion | Rooms are deleted from memory automatically; players can clear device data; requests to the contact address (decision C) | | | |
 
+The Fire TV APK requests internet access and network state for connectivity checks. Camera, microphone and motion options belong to the phone browser. Players can type a code, skip the photo and use touch controls. Motion Lab is a separate activity on the phone and does not count towards the TV game total.
+
 ---
 
 ## 8. Children / COPPA answers
 
-Depends on **decision A**. If you choose option 1 (family audience, not directed at children), the honest answers are:
-
-- Target audience: general / family, with an adult hosting. Not designed for children to use alone.
-- The app does not knowingly collect personal information from children beyond the nickname, optional photo and typed answers needed to run a room, and it collects no ages, contact details or location from anyone.
-- No advertising of any kind, so no ads are directed at children.
-- An 18+ After Hours mode exists, off by default, behind a host confirmation.
-
-If you choose option 2 or 3, tell Claude first: the privacy page and listing copy need changes before submitting.
+Resolve decision A before answering. A nickname, optional photo, free text or drawing may identify a child. There is no age collection during ordinary joining. The host's 18+ confirmation for After Hours is a self-declaration and cannot verify the age of individual players. Compare the actual audience, consent process, user content controls and optional phone features with current policy and applicable law. Review the privacy notice and listing together if the audience changes.
 
 ---
 
 ## 9. Release notes (version 1.5)
 
-Amazon shows release notes only for **updates**. If 1.5 is the first version submitted, the field will not appear; keep these for the next update. Confirm the splash branch is merged before using its line.
+Check the actual signed package before using these update notes. The [native source](../../fire-tv-app/app/build.gradle) specifies version 1.5 (code 6). The APK offered separately for sideloading may differ. Omit release notes for a first submission if the console has no such field.
 
 ```
-- A new launch screen while Jambaloop connects to the game.
-- Privacy notice, terms of use, and credits and licences pages, reachable from How to play on the TV.
-- Help page: report a problem in under a minute.
+- A launch screen while Jambaloop connects.
+- Help, privacy, terms and licences from How to play.
+- A form to report a problem.
 ```
-
-The native package version (`versionName`, `versionCode`) is set on the 1.5 branch, not here.
 
 ---
 
 ## 10. Reviewer testing instructions
 
-Paste into **Testing instructions** (plain text):
+Use these instructions after verifying the candidate on a physical Fire TV.
 
 ```
-Jambaloop is a party game: the Fire TV shows the shared game screen and each player uses their own phone's web browser as a controller. No login or test account is needed. The app needs an internet connection.
+Use an internet-connected Fire TV and one phone with a browser. No login, payment, photo or special test account is required. For extra players use separate devices or independent browser profiles so players keep separate sessions.
 
-To test with one person you need the Fire TV and one phone (or a second device with a web browser, such as a laptop). For games that need more players, open the same address in more browser tabs or devices.
+1. Open Jambaloop. Use the remote arrows and Select to choose Host a party. Look for the QR code and six-digit room code.
+2. Scan the QR code on your phone, or open the address shown on the TV and enter the room code under Join a game. Enter a nickname and tap Join.
+3. On the TV choose Skip the intro and go to the games, or Start the party to watch the introduction. Select Classic Quiz. Start a game, answer on the phone and watch the TV reveal the result. One player is enough.
+4. With a second phone try Bank. With three players try Punchline Party and vote on replies. In large games of Bank the next decision moves to another member of your crew. Keep the phones joined when changing games in the same room.
+5. In a room open Room safety to report content. Hosts can review reports and remove players. Anyone with the code may be able to join. Selected games offer After Hours (18+), off by default until the host confirms everyone is an adult.
+6. On the home screen open How to play for the guide, Help, Privacy, Terms and Licences. Use Back to dismiss a dialog or return. Back from home leaves the app.
 
-1. Open Jambaloop on the Fire TV. The short opening can be skipped. Use the remote's arrows and Select to move around.
-2. Choose Host a party. The TV shows a six-digit room code, a QR code and the website address.
-3. On a phone, scan the QR code with the camera. Or open https://jambaloop-family-test.onrender.com in any browser, choose Join a party and type the code. Enter any nickname and join. A photo is optional; skip it.
-4. On the TV, choose Start the party (or Skip the intro and go to the games), pick Classic Quiz, and start. Answer on the phone; watch the reveal and scores on the TV. Classic Quiz and More or Less work with one player.
-5. With two players, try Bank (a higher-or-lower card game) or So Close (guess the number). With three players, try Punchline Party (write a funny reply, then vote). Marble Race is on the game shelf: each phone picks a marble, the host starts, and gravity decides the race.
-6. Back button: on every screen except the home screen, Back closes the open dialog or returns to the previous screen. On the home screen it leaves the app.
-7. How to play (on the home screen's top bar) opens a recorded guide with captions, and links to Help, Privacy, Terms and Licences. These pages can be read with the remote: select a section, then use Up and Down.
-8. Room safety (top bar in a room) lets players report content and lets the host remove a photo, clear the game or remove a player.
+Motion Lab beneath the phone join form runs separately on the phone. Microphone access for Sound Check is optional and local. Tap controls work without granting access. The Fire TV app needs no microphone or camera.
 
-After Hours (adult humour, 18+) is OFF by default. It only appears in selected party games after the host confirms that everyone playing is 18 or over. Rooms are private: joined only by code, with no chat and no public content.
-
-The first load after a quiet period can take up to a minute while the game server wakes up. If the TV shows an offline or loading message, wait and use Retry.
+If the game server is waking up, allow time for the first connection. If the offline screen appears, check the connection and press OK on the remote to try again.
 ```
 
 ---
 
 ## 11. Device targeting recommendation
 
-- **Submit to Fire TV (Fire OS) only.** The package declares `minSdk 22`, so it can install on Fire OS 5 and later, but only claim the models you have actually tested.
-- **Select:** the Fire TV Stick or Cube models you own and have tested (record the model and Fire OS version in RELEASE.md's acceptance table). Newer Fire OS 7 and 8 devices are the most likely to give a smooth 3D Marble Race (which model runs which Fire OS version was not verified here; the console's device list shows it).
-- **Do not select Vega OS devices.** This is an Android APK; Vega OS needs a separate VPKG built with Amazon's Vega tools. The console marks Vega devices; leave them unticked. A Vega version would be a separate project.
-- **Fire tablets and phones:** suggest **not targeting** them with this TV build. Players already use any phone or tablet browser; the TV app is a landscape TV shell with no touch UI.
-- Older Fire OS 5 sticks (1st/2nd generation) may struggle with 3D games; target them only if tested.
+Target the tested Fire TV models running Fire OS. Record the device model and OS version in the acceptance table in [RELEASE.md](../../fire-tv-app/RELEASE.md). The package declares `minSdk 22`. Eligibility for installation cannot establish that the WebView and graphics run smoothly. Test a complete 3D race, a large lobby, Back navigation and offline recovery on each target model.
+
+Leave Vega OS unselected for this Android APK. Vega OS needs a separate VPKG. Leave phones and tablets unselected too. Players use those devices through the web, while this landscape app expects a TV remote.
 
 ---
 
 ## 12. Pricing and availability
 
-- **Price: Free.** No in-app purchases, no ads.
-- **Countries:** suggest starting with **United Kingdom** (the content is British English and UK-centred: pounds, UK trivia, Rare Find's UK study), then adding Ireland, the US, Canada, Australia and New Zealand once you are happy. Selling in the EU brings the under-16 child threshold (section 3).
-- **Release date:** leave blank to go live as soon as it passes review, or set a date if you want to announce it.
-- **Language:** English.
+- **Price** Free with no in-app purchases or adverts.
+- **Language** English with British spelling and UK trivia.
+- **Countries** Confirm the intended countries and review the applicable audience, consumer and privacy requirements before choosing availability.
+- **Release date** Confirm the console's publication timing with the owner before submitting. Approval can trigger public availability.
 
 ---
 
@@ -337,16 +312,15 @@ The first load after a quiet period can take up to a minute while the game serve
 5. Check Back on the home screen leaves the app, and Back in a game returns to the previous screen.
 6. Keep `signed-verification.json`, the APK hash and Amazon's approval email with the release record.
 
-## 14. Refresh the listing when these ship
+## 14. Before copying the listing
 
-Four more games and computer players are being built on other branches and are **not on `main`**. This pack describes only what is on `main` today. When they ship:
+1. Run `node scripts/check-appstore-listing.mjs` in the candidate checkout. Use `node scripts/check-appstore-listing.mjs --json` to export the checked fields for review. These are local checks and send nothing to Amazon.
+2. The TV count covers [room games](../../released-games.js) plus [Marble Race](../../public/game-carousel.js). Confirm the served build offers the same games. Check 13 players in Bank (six crews), 9 in Turnbuckle Tussle (eight stables), 13 in Tumble Tray (Teams required) and 24 racers in Marble Race. Record hardware, OS, build, player count and results. Configured limits alone do not prove real-device performance.
+3. Compare every screenshot with the candidate. Rebuild stale images with section 5, check safe areas and text at TV distance, and ensure the visible address and QR code use the release origin and a disposable room. The automated check inspects headers and dimensions only.
+4. Confirm the live support address, privacy notice and terms. Resolve every owner placeholder. Test joining with the camera declined, skipping a photo, touch-only play and declining the phone microphone. Recheck the rating and privacy answers against all reachable games, including adult options.
+5. Verify the signed artifact and physical test record in [RELEASE.md](../../fire-tv-app/RELEASE.md). Keep the APK and web build identifiers together. Obtain explicit release approval before submission.
 
-- add them to the long description's game list and, if they are visually distinct, replace or add a screenshot;
-- re-check the content rating answers if any new game adds violence, adult content or new kinds of player content;
-- update the privacy page if computer players or new games use any new data;
-- remember that ratings change only with a new app file, and that changing listing text alone does not need a new APK.
-
-## 15. Files in this change
+## 15. Files and owner placeholders
 
 | File | What |
 |---|---|
@@ -360,6 +334,7 @@ Four more games and computer players are being built on other branches and are *
 | `scripts/service-pages-browser.mjs` | Phone and TV checks now cover Terms and Licences |
 | `scripts/capture-appstore-images.mjs`, `scripts/build-appstore-art.py` | Rebuild the store images |
 | `docs/appstore/images/` | Store images |
+| `scripts/check-appstore-listing.mjs`, `test/appstore-listing.test.js` | Local listing and image checks |
 
 Owner placeholders currently on public pages (the test checks this list is complete):
 

@@ -80,23 +80,29 @@ export function steeringWheel(racer, ahead = 0) {
 }
 
 export function kartPlacement(racer, count, trackLength, courseLength, msAhead, field = []) {
-  // Up to six lanes across the road; bigger fields form a staggered second
-  // rows so every car (up to thirty, in five rows) stays clear of the others.
+  // Up to six lanes across the road, in as many as five staggered rows.
   const perRow = Math.min(LANES, count);
   const slot = (racer.marker - 1) % perRow;
-  const row = Math.floor((racer.marker - 1) / perRow);
   // Lanes as wide as the road allows (a car is ~0.6 wide), never touching.
   const spacing = Math.min(0.95, (ROAD_HALF * 2 - .5) / perRow);
   let lane = (slot - (perRow - 1) / 2) * spacing;
-  const ahead = racer.finishedAt !== undefined ? 0 : racer.speed * msAhead / 1000;
-  const progress = Math.max(0, Math.min(1, (racer.distance + ahead) / Math.max(1, trackLength)));
+  const progressOf = car => {
+    const ahead = car.finishedAt !== undefined ? 0 : car.speed * msAhead / 1000;
+    return Math.max(0, Math.min(1, (car.distance + ahead) / Math.max(1, trackLength)));
+  };
   // The grid lines up a car-length past the start/finish arch.
   // Staggered like a real grid: alternate slots sit half a car further
   // back, and the whole grid starts clear of the start/finish gantry.
   const back = (Math.ceil(count / perRow) - 1) * 1.5 + (perRow > 1 ? .55 : 0);
   // Each racer starts in its own grid slot, but all cross the same painted line at the server's finish.
-  const gridStart = (back + .9 - row * 1.5 - (slot % 2) * .55) / courseLength;
-  const position = gridStart + progress * (1 - gridStart);
+  const gridPosition = (marker, progress) => {
+    const row = Math.floor((marker - 1) / perRow);
+    const slot = (marker - 1) % perRow;
+    const gridStart = (back + .9 - row * 1.5 - (slot % 2) * .55) / courseLength;
+    return gridStart + progress * (1 - gridStart);
+  };
+  const progress = progressOf(racer);
+  const position = gridPosition(racer.marker, progress);
   const u = position - Math.floor(position);
   const scale = Math.min(1, spacing / .66);
   const wheel = steeringWheel(racer, msAhead);
@@ -110,7 +116,11 @@ export function kartPlacement(racer, count, trackLength, courseLength, msAhead, 
       const offset = ((other.marker - 1) % perRow - slot) * side;
       if (offset <= 0) continue;
       const gap = (offset * spacing - .62 * scale) / 2;
-      const separation = Math.abs(other.distance - racer.distance);
+      // Compare the rendered karts, including the stagger, extrapolation and
+      // the wrap at the arch. Server distances alone can be rows apart even
+      // when a back-row driver has just drawn level with the front row.
+      const delta = Math.abs(gridPosition(other.marker, progressOf(other)) - position);
+      const separation = Math.min(delta, 1 - delta) * courseLength;
       room = Math.min(room, gap + Math.max(0, separation - 2) * .5);
     }
     lane += wheel * Math.max(0, room);

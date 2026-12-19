@@ -49,41 +49,42 @@ async function finish(room) {
 const settingsFor = (mode, game, extra = {}) => ({ mode, category: 'mixed', count: mode === 'board' ? 12 : 5, seconds: 0, game, ...extra });
 
 test('one shared rule describes every game limit', () => {
-  assert.equal(maximumPlayers('quizrace'), 12);
-  assert.equal(maximumPlayers('spotlight'), 20);
+  // Big groups (19 December 2026): Spotlight and Quiz Race now take thirty, so the limit checks below use a 31-player room.
+  assert.equal(maximumPlayers('quizrace'), 30);
+  assert.equal(maximumPlayers('spotlight'), 30);
   for (const mode of ['brain', 'topanswers', 'rare']) assert.equal(maximumPlayers(mode), 30);
   assert.equal(maximumPlayers('board', 'individual'), 8);
   assert.equal(maximumPlayers('board', 'teams'), roomCapacity);
   assert.equal(maximumPlayers('board'), roomCapacity, 'A Board Race room can hold a group that switches to Teams');
   for (const [mode] of modes) assert.ok(maximumPlayers(mode) >= 4 && maximumPlayers(mode) <= roomCapacity);
-  assert.equal(capacityError('quizrace', 'individual', 12), undefined);
-  assert.match(capacityError('quizrace', 'individual', 13), /Quiz Race supports up to 12 players; this room has 13/);
+  assert.equal(capacityError('quizrace', 'individual', 30), undefined);
+  assert.match(capacityError('quizrace', 'individual', 31), /Quiz Race supports up to 30 players; this room has 31/);
   assert.match(capacityError('board', 'individual', 9), /eight racers/);
 });
 
 test('reconfiguring to a smaller game is refused with a clear limit', async () => {
-  const room = await roomWith(21);
+  const room = await roomWith(31);
   const { game } = await room.state();
   const refused = await request(room.path + '/configure', room.host, settingsFor('spotlight', game, { count: 1 }), 409);
-  assert.match(refused.error, /Spotlight Wheel supports up to 20 players; this room has 21/);
+  assert.match(refused.error, /Spotlight Wheel supports up to 30 players; this room has 31/);
   assert.equal((await room.state()).mode, 'classic', 'The current game is unchanged');
   await request(room.path + '/configure', room.host, settingsFor('samepage', game, { count: 3 }), 204);
 });
 
 test('the playlist cannot queue or load a game the group has outgrown', async () => {
-  const room = await roomWith(10);
+  const room = await roomWith(28);
   let { game, night } = await room.state();
   await request(room.path + '/playlist', room.host, { game, version: night.version, queue: ['quizrace', 'samepage'] }, 204);
   // Three more friends arrive after the lineup was saved.
   for (const name of ['Late A', 'Late B', 'Late C']) await request(room.path + '/join', undefined, { name }, 201);
   ({ game, night } = await finish(room));
   const refused = await request(room.path + '/playlist/next', room.host, { game, version: night.version }, 409);
-  assert.match(refused.error, /Quiz Race supports up to 12 players; this room has 13.*Edit the playlist/);
+  assert.match(refused.error, /Quiz Race supports up to 30 players; this room has 31.*Edit the playlist/);
   const after = await room.state();
   assert.deepEqual(after.night.queue, ['quizrace', 'samepage'], 'A refused load leaves the lineup untouched');
   assert.equal(after.phase, 'finished');
   const unfit = await request(room.path + '/playlist', room.host, { game, version: after.night.version, queue: ['spotlight', 'quizrace'] }, 409);
-  assert.match(unfit.error, /Quiz Race supports up to 12/);
+  assert.match(unfit.error, /Spotlight Wheel supports up to 30/);
   await request(room.path + '/playlist', room.host, { game, version: after.night.version, queue: ['samepage'] }, 204);
   const saved = await room.state();
   await request(room.path + '/playlist/next', room.host, { game, version: saved.night.version }, 204);
@@ -91,18 +92,18 @@ test('the playlist cannot queue or load a game the group has outgrown', async ()
 });
 
 test('a rematch into a smaller game is refused, the same game still works', async () => {
-  const room = await roomWith(13);
+  const room = await roomWith(31);
   const { game } = await finish(room);
   const refused = await request(room.path + '/rematch', room.host, settingsFor('quizrace', game, { raceLength: 'short' }), 409);
-  assert.match(refused.error, /Quiz Race supports up to 12/);
+  assert.match(refused.error, /Quiz Race supports up to 30/);
   await request(room.path + '/rematch', room.host, { game, sameGame: true }, 204);
   assert.equal((await room.state()).phase, 'lobby');
 });
 
 test('the phone playlist editor flags outgrown games and disables adding them', () => {
-  const html = playlistEditor(['quizrace', 'samepage'], String, () => '', 13);
-  assert.match(html, /class="playlist-unfit"[\s\S]*Quiz Race[\s\S]*<small>Up to 12 players/);
-  assert.match(html, /<option value="quizrace" disabled>Quiz Race · Up to 12 players<\/option>/);
+  const html = playlistEditor(['quizrace', 'samepage'], String, () => '', 31);
+  assert.match(html, /class="playlist-unfit"[\s\S]*Quiz Race[\s\S]*<small>Up to 30 players/);
+  assert.match(html, /<option value="quizrace" disabled>Quiz Race · Up to 30 players<\/option>/);
   assert.match(html, /<option value="samepage"\s*>Same Page · 3\+ players<\/option>/);
   assert.doesNotMatch(playlistEditor(['quizrace'], String, () => '', 4), /playlist-unfit|disabled>Quiz/);
 });

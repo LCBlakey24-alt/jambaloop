@@ -46,10 +46,15 @@ function optionsPanel(party,phase,{host,escape}) {
   const advice=phase==='spotlight-expert'&&party.expertTurn&&!party.expertSubmitted&&!host;
   const answer=phase==='spotlight-answer'&&party.contestantTurn&&!party.contestantSubmitted&&!host;
   const revealed=phase==='spotlight-reveal'||phase==='finished';
-  // Watching phones get a playbill. Only the expert or contestant gets answer buttons.
+  // Watching phones play along (19 December 2026): one private guess that scores nothing, then the playbill shows it.
+  if(!host&&party.canGuess) {
+    return '<p class="spotlight-along-head">Play along · private, scores nothing</p><div class="spotlight-options">'+question.options.map((option,index)=>
+      '<button type="button" class="spotlight-choice" data-action="spotlight-along" data-option="'+index+'"><span class="spotlight-choice-letter">'+choices[index]+'</span><span>'+escape(option)+'</span></button>').join('')+'</div>';
+  }
   if(!host&&!advice&&!answer&&!revealed) {
+    const mine=party.yourGuess?.option;
     return '<ol class="spotlight-playbill">'+question.options.map((option,index)=>
-      '<li><b aria-hidden="true">'+choices[index]+'</b><span>'+escape(option)+'</span></li>').join('')+'</ol>';
+      '<li'+(mine===index?' data-mine':'')+'><b aria-hidden="true">'+choices[index]+'</b><span>'+escape(option)+'</span>'+(mine===index?'<small>YOUR GUESS</small>':'')+'</li>').join('')+'</ol>';
   }
   return '<div class="spotlight-options">'+question.options.map((option,index) => {
     const chosen=party.choice===index&&revealed;
@@ -96,8 +101,9 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
     const headline=winners.length===1?escape(winners[0].name)+' takes the spotlight!':'A shared spotlight!';
     content='<div class="spotlight-final"><span class="spotlight-final-kicker">THE FINAL SPOTLIGHT</span>'+
       '<h1>'+headline+'</h1>'+partyFinale(state,{host,escape})+'<p>Every contestant had their chance to shine.</p>'+
-      '<ol class="spotlight-final-ranking">'+ranks.map((person,i)=>'<li><span><b>'+(i+1)+'</b> '+face(person)+escape(person.name)+'</span><strong>'+person.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
+      '<ol class="spotlight-final-ranking"'+(ranks.length>12?' data-crowd':'')+'>'+ranks.map((person,i)=>'<li><span><b>'+(i+1)+'</b> '+face(person)+escape(person.name)+'</span><strong>'+person.score.toLocaleString()+' PTS</strong></li>').join('')+'</ol>'+
       (!host?'<p class="spotlight-personal-final">Your points: <b>'+(state.player?.score?.toLocaleString()??0)+'</b></p>':'')+
+      (!host&&party.playAlong?.guessed?'<p class="spotlight-along-note">Playing along you got '+party.playAlong.right+' of '+party.playAlong.guessed+' right.</p>':'')+
       (canControl?'<div class="actions">'+replayButtons(state,icons)+'</div>':'')+
       '</div>';
   } else if(ready) {
@@ -114,9 +120,11 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
         ? party.contestantTurn?'Tap your final answer.':contestant+' is choosing their final answer.'
         : 'The points are in!';
     const acting=!host&&(phase==='spotlight-expert'&&party.expertTurn||phase==='spotlight-answer'&&party.contestantTurn);
+    const along=party.playingAlong?' · '+party.playingAlong+' playing along':'';
     const roleMessage=host
-      ? '<p class="spotlight-stage-note">'+(phase==='spotlight-expert'?'The expert is advising privately.':
-        phase==='spotlight-answer'?'The contestant has the final say.':'The question and roles are revealed.')+'</p>'
+      ? '<p class="spotlight-stage-note">'+(phase==='spotlight-expert'?'The expert is advising privately.'+along:
+        phase==='spotlight-answer'?'The contestant has the final say.'+along:'The question and roles are revealed.'+
+        (party.guessers?' '+party.guessedRight+' of '+party.guessers+' playing along got it.':''))+'</p>'
       : '<p class="spotlight-role-note"'+(acting?' data-your-cue':'')+'>'+escape(status)+'</p>';
     const privateHint=phase==='spotlight-answer'&&party.contestantTurn
       ? '<p class="spotlight-expert-tip">Expert advice: <strong>'+
@@ -126,11 +134,13 @@ export function spotlightView(state,{host,canControl,escape,icons}) {
       '<div><small>EXPERT</small><strong>'+escape(expert)+'</strong><b>+'+party.expertPoints+' pts</b></div></div>':'';
     const source=revealed&&party.question?.source?'<p class="spotlight-source">Source: <a href="'+escape(party.question.source)+'" target="_blank" rel="noopener noreferrer">Read the reference</a></p>':'';
     const locked=phase==='spotlight-expert'&&party.expertTurn&&party.expertSubmitted
-      ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted;
+      ||phase==='spotlight-answer'&&party.contestantTurn&&party.contestantSubmitted
+      ||!host&&!revealed&&party.yourGuess;
+    const ownAlong=!host&&revealed&&party.yourGuess?'<p class="spotlight-along-note" role="status">'+(party.yourGuess.right?'Your play-along guess was right.':'Your play-along guess missed.')+'</p>':'';
     content='<div class="spotlight-question-stage">'+questionPanel(party,escape)+privateHint+
       (host?'':roleMessage)+optionsPanel(party,phase,{host,escape})+(host?roleMessage:'')+
       (locked?'<p role="status" class="spotlight-locked">Your selection is locked in.</p>':'')+
-      revealSummary+source+'</div>';
+      revealSummary+ownAlong+source+'</div>';
     // The captain's phone never offers to skip the captain's own turn: as the expert they advise, and as the
     // contestant they answer. Skipping is for someone else's slow turn. The TV keeps every button.
     if(canControl&&!acting){

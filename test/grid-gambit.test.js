@@ -56,8 +56,8 @@ test('six topic columns expose only stakes; picks and private answers bind to th
   assert.equal(action(room,active,pick),409);
   assert.deepEqual([...room.seen],[question.historyId]);
   assert.equal(room.phase,'grid-question');
-  assert.equal(state(room,other).question,undefined);
-  for (const key of [room.host,active]) {
+  // Since 19 December 2026 the onlookers get the question too, to play along; never the key or anyone's choice.
+  for (const key of [room.host,active,other]) {
     const view = state(room,key);
     assert.deepEqual(view.question,{prompt:question.prompt,options:question.options,historyId:question.historyId});
     assert.equal(view.result,undefined);
@@ -75,7 +75,7 @@ test('six topic columns expose only stakes; picks and private answers bind to th
   assert.equal(room.phase,'grid-reveal');
   assert.equal(state(room).remaining,35);
   assert.equal(room.players.get(active).score,500);
-  assert.deepEqual(state(room,other).result,{correct:question.correct,choice:question.correct,points:500,skipped:false});
+  assert.deepEqual(state(room,other).result,{correct:question.correct,choice:question.correct,points:500,skipped:false,guessers:0,guessedRight:0});
   assert.equal(state(room).board[1].tiles[4].used,true);
   advanceGridGambit(room,publish);
   assert.notEqual(room.party.active,active);
@@ -98,7 +98,7 @@ test('a sourced tile shares its exact reference only at the reveal, and an edito
     assert.equal(action(room,active,{action:'pick',tile:tile.id}),204);
     assert.equal(Object.hasOwn(state(room).question,'source'),false);
     assert.equal(Object.hasOwn(state(room,active).question,'source'),false);
-    assert.equal(state(room,other).question,undefined);
+    assert.equal(Object.hasOwn(state(room,other).question,'source'),false);
     assert.equal(action(room,active,{action:'answer',tile:tile.id,option:3}),204);
     for (const key of [room.host,active,other]) {
       const question = state(room,key).question;
@@ -171,7 +171,7 @@ test('only the TV can skip without confirmation after grace, a missed pick costs
   assert.equal(action(room,room.host,passed),204);
   assert.equal(action(room,room.host,passed),409);
   assert.equal(state(room).remaining,35);
-  assert.deepEqual(state(room).result,{correct:serverQuestion(room,tile).correct,choice:null,points:0,skipped:true});
+  assert.deepEqual(state(room).result,{correct:serverQuestion(room,tile).correct,choice:null,points:0,skipped:true,guessers:0,guessedRight:0});
   assert.equal(room.players.get(key).score,0);
   for (const member of room.players.keys()) room.lastSeen.set(member,Date.now()-reconnectWindow-10);
   advanceGridGambit(room,publish);
@@ -214,7 +214,9 @@ test('a sealed room resumes the exact active seat, selected question, hidden key
   const restored = openKept(key,saved.room,saved.faces).room;
   assert.deepEqual(state(restored,active),state(room,active));
   const other = [...room.players.keys()].find(player => player!==active);
-  assert.equal(state(restored,other).question,undefined);
+  assert.deepEqual(state(restored,other),state(room,other));
+  // A play-along guess survives the handover and is still counted once.
+  assert.equal(action(restored,other,{action:'along',tile:tile.id,option:question.correct}),204);
   const answer = {action:'answer',tile:tile.id,option:question.correct};
   assert.equal(action(restored,active,answer),204);
   const scored = keepRoom(key,restored);
@@ -222,4 +224,53 @@ test('a sealed room resumes the exact active seat, selected question, hidden key
   assert.equal(action(again,active,answer),409);
   assert.equal(again.players.get(active).score,tile.points);
   assert.equal(state(again).remaining,35);
+  assert.deepEqual([state(again).result.guessers,state(again).result.guessedRight],[1,1]);
+  assert.deepEqual(state(again,other).playAlong,{guessed:1,right:1});
+});
+
+// Big groups (19 December 2026): up to 30 players, one pick each per lap, and everyone else plays along privately.
+test('thirty players: one pick each, private play-along guesses that score nothing and leak nowhere', async () => {
+  const {maximumPlayers, capacityError} = await import('../public/game-config.js');
+  assert.equal(maximumPlayers('gridgambit'),30);
+  assert.match(capacityError('gridgambit','individual',31),/Grid Gambit supports up to 30 players; this room has 31/);
+  const room = makeRoom(30);
+  assert.equal(room.count,30,'36 tiles make one whole lap of 30');
+  const keys = [...room.players.keys()];
+  const picked = [];
+  let lastRight = 0;
+  for (let turn = 0; turn < 30; turn++) {
+    const active = room.party.active;
+    picked.push(active);
+    const tile = nextTile(room);
+    const question = serverQuestion(room,tile);
+    // Before the pick there is nothing to play along with.
+    assert.equal(action(room,keys.find(key => key !== active),{action:'along',tile:tile.id,option:0}),409);
+    assert.equal(action(room,active,{action:'pick',tile:tile.id}),204);
+    const onlookers = keys.filter(key => key !== active);
+    const wrong = (question.correct + 1) % question.options.length;
+    onlookers.forEach((key,i) => assert.equal(action(room,key,{action:'along',tile:tile.id,option:i % 3 ? question.correct : wrong}),204));
+    assert.equal(action(room,onlookers[0],{action:'along',tile:tile.id,option:question.correct}),204,'a repeat is ignored');
+    assert.equal(action(room,active,{action:'along',tile:tile.id,option:0}),409,'the player on turn answers instead');
+    assert.equal(action(room,room.host,{action:'along',tile:tile.id,option:0}),403);
+    // Privacy: the TV and other phones see only how many are playing along, never a guess.
+    const tv = state(room);
+    assert.equal(tv.playingAlong,29);
+    assert.equal(tv.yourGuess,undefined);
+    assert.equal(state(room,onlookers[1]).yourGuess.option,question.correct);
+    assert.equal(state(room,onlookers[1]).yourGuess.right,undefined,'no verdict before the reveal');
+    assert.equal(state(room,onlookers[0]).canGuess,false);
+    assert.equal(state(room,active).yourGuess,undefined);
+    const before = room.players.get(onlookers[1]).score;
+    assert.equal(action(room,active,{action:'answer',tile:tile.id,option:question.correct}),204);
+    assert.equal(room.players.get(onlookers[1]).score,before,'play along scores nothing');
+    lastRight = onlookers.filter((_,i) => i % 3).length;
+    assert.deepEqual([state(room).result.guessers,state(room).result.guessedRight],[29,lastRight]);
+    assert.equal(state(room,onlookers[0]).yourGuess.right,false);
+    advanceGridGambit(room,publish);
+    if (room.phase !== 'finished') assert.equal(state(room,onlookers[1]).yourGuess,undefined,'a new turn starts clean');
+  }
+  assert.equal(room.phase,'finished');
+  assert.equal(new Set(picked).size,30,'everyone picked exactly once');
+  const tallies = keys.map(key => state(room,key).playAlong?.guessed ?? 0);
+  assert.deepEqual([...new Set(tallies)],[29],'everyone played along on every other turn');
 });

@@ -24,7 +24,8 @@ export function debateView(state,{host,canControl,escape,icons}){
  }
  const cards=sides.map(i=>{
    const own=!host&&speaker&&p.mySide===i;
-   const label=own?'Your side':escape(p.speakers[i]);
+   // A big odd group's returning speaker argues for fun: their side cannot score.
+   const label=(own?'Your side':escape(p.speakers[i]))+(p.guest===i?' · guest, no points':'');
    const count=result?p.counts[i]:0;
    const turn=host&&pitch?(i===side?'Has the floor':side===0?'Up next':'Pitch complete'):'';
    const body=`<small>${turn?`<span class="debate-mic-light">${turn}</span>`:''}${label}</small><strong>${escape(choices[i])}</strong>${result?`<b>${count} ${count===1?'vote':'votes'}</b>`:''}`;
@@ -35,12 +36,14 @@ export function debateView(state,{host,canControl,escape,icons}){
  let cue;
  if(pitch){
    if(host)cue=escape(p.speakers[side])+' has the floor';
-   else if(p.mySide===side)cue='Make the case for your side';
+   else if(p.mySide===side)cue=p.guest===side?'Make the case for your side. You are the guest speaker: this one is for fun.':'Make the case for your side';
    else if(speaker)cue=side===0?'Prepare your case. You speak next.':'Your pitch is in. Listen to the other speaker.';
    else cue='Listen to the pitch. Vote after both speakers.';
  }else if(result){
    const margin=Math.abs(p.counts[0]-p.counts[1]);
-   cue=margin?escape(p.speakers[p.counts[0]>p.counts[1]?0:1])+' wins '+margin+' '+(margin===1?'point':'points'):'Tie · no points';
+   const side=p.counts[0]>p.counts[1]?0:1;
+   cue=!margin?'Tie · no points':p.guest===side?escape(p.speakers[side])+' takes the vote · guest speaker, no points'
+     :escape(p.speakers[side])+' wins '+margin+' '+(margin===1?'point':'points');
  }else{
    cue=host?p.voted+' '+(p.voted===1?'ballot':'ballots')+' locked':speaker?'The audience is voting':p.locked?'Vote locked':'Who made the better case?';
  }

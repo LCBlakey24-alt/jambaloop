@@ -684,7 +684,7 @@ function results(strike, state, {host, canControl, icons}) {
     <p class="strike-eyebrow">${safe(eyebrow)}</p>
     <h1>${safe(headline)}</h1>
     ${winners.length ? `<p class="strike-final-score">${winners.map(row => safe(row.name)).join(' & ')} · ${safe(unitFor(strike, winners[0].total))}</p>` : ''}
-    <ol class="strike-standings">${rows.map(row => `<li${row.id === state.player?.id || (teams && row.id === mine?.side) ? ' class="you"' : ''}><span class="place">${row.rank}</span>${teams ? `<span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>` : face(row)}<span class="name">${safe(row.name)}${teams ? '' : computerTag(row)}${row.members ? `<small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}</ol>
+    <ol class="strike-standings"${rows.length > 12 ? ' data-crowd' : ''}>${rows.map(row => `<li${row.id === state.player?.id || (teams && row.id === mine?.side) ? ' class="you"' : ''}><span class="place">${row.rank}</span>${teams ? `<span class="ball-dot" style="background:${colourFor(strike)(row.id)}"></span>` : face(row)}<span class="name">${safe(row.name)}${teams ? '' : computerTag(row)}${row.members ? `<small>${safe(row.members.join(', '))}</small>` : ''}</span><strong>${safe(unitFor(strike, row.total))}</strong></li>`).join('')}</ol>
     ${host && strike.mode === 'classic' ? scorecard(strike, {compact: true}) : !host && mine ? `<p class="strike-own-total">${teams ? `${safe(mine.sideName)}: ` : 'You: '}${safe(unitFor(strike, mine.total))}.</p>` : ''}
     ${canControl ? `<div class="actions strike-replay">${replayButtons(state, icons)}</div>` : '<p class="strike-wait-note">Stay here for the next game.</p>'}
   </div>`;
@@ -743,18 +743,23 @@ function sideLabel(strike, side) {
 const pips = (count, target) => `<span class="strike-pips" aria-label="${count} of ${target}">${Array.from({length: target}, (_, index) => `<i class="${index < count ? 'on' : ''}"></i>`).join('')}</span>`;
 const marksPips = (marks, out) => `<span class="strike-marks${out ? ' out' : ''}" aria-label="${out ? 'out of this rack' : `${marks} of ${FINAL_PIN_MARKS} strike-out marks`}">${Array.from({length: FINAL_PIN_MARKS}, (_, index) => `<i class="${index < marks ? 'on' : ''}"></i>`).join('')}</span>`;
 
+// Big groups (19 December 2026): more than ten bowlers on their own list the leading nine beside the lane, and a count.
+const BOARD_ROWS = 10;
+const boardRows = rows => rows.length > BOARD_ROWS ? rows.slice(0, BOARD_ROWS - 1) : rows;
+const boardMore = rows => rows.length > BOARD_ROWS ? `<li class="strike-board-more">+${rows.length - BOARD_ROWS + 1} more · scores on every phone</li>` : '';
+
 /** The TV's board beside the lane. */
 function wideBoard(strike) {
   const colourOf = colourFor(strike);
   if (strike.mode === 'storm') {
     const rows = [...strike.standings].sort((a, b) => b.score - a.score);
     return `<p class="strike-board-head">PINS · THROW ${strike.volley?.throwNo ?? strike.last?.throwNo ?? STORM_THROWS} OF ${STORM_THROWS}</p>
-      <ol class="strike-board-list">${rows.map(row => `<li><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${safe(row.members.map(member => member.name).join(', '))}</small>` : ''}</span><strong data-live-for="${safe(row.members.map(member => member.id).join(' '))}" data-base="${row.score}">${row.score}</strong></li>`).join('')}</ol>`;
+      <ol class="strike-board-list">${boardRows(rows).map(row => `<li><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${safe(row.members.map(member => member.name).join(', '))}</small>` : ''}</span><strong data-live-for="${safe(row.members.map(member => member.id).join(' '))}" data-base="${row.score}">${row.score}</strong></li>`).join('')}${boardMore(rows)}</ol>`;
   }
   if (strike.mode === 'lastpin') {
     const rows = [...strike.standings].sort((a, b) => b.score - a.score);
     return `<p class="strike-board-head">FIRST TO ${strike.target}</p>
-      <ol class="strike-board-list">${rows.map(row => `<li><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${safe(row.members.map(member => member.name).join(', '))}</small>` : ''}</span>${pips(row.score, strike.target)}</li>`).join('')}</ol>`;
+      <ol class="strike-board-list">${boardRows(rows).map(row => `<li><span class="ball-dot" style="background:${colourOf(row.side)}"></span><span class="name">${safe(sideLabel(strike, row.side))}${strike.teams.length ? `<small>${safe(row.members.map(member => member.name).join(', '))}</small>` : ''}</span>${pips(row.score, strike.target)}</li>`).join('')}${boardMore(rows)}</ol>`;
   }
   const rack = strike.rack;
   if (!rack) return '';

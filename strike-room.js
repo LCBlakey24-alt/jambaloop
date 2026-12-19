@@ -22,7 +22,7 @@ import {closeWindow, endVolleyReplay, isVolleyMode, publicVolley, startVolley, s
 import {endFinalReplay, finalAbsent, finalRanks, finalScore, publicFinal, startFinal, submitFinal} from './strike-final.js';
 
 export const STRIKE_MIN_PLAYERS = 1;
-export const STRIKE_MAX_PLAYERS = 8;
+export const STRIKE_MAX_PLAYERS = 8; // Classic on its own (one bowler at a time); see strikeModes in game-config.js
 /** The most players any Pinfall Party setup takes (Teams, or Final Pin's heats); the room cap in game-config.js. */
 export const STRIKE_ROOM_MAX = TEAM_MAX_PLAYERS;
 export {IDLE_NUDGE_MS};
@@ -108,7 +108,8 @@ function visibleCard(state, side) { return scoreCard(visibleRolls(state, side), 
 export function strikeStartIssue(room) {
   const mode = isStrikeMode(room.strikeMode) ? room.strikeMode : defaultStrikeMode;
   const teams = strikeTeamOptions.includes(room.strikeTeams) ? room.strikeTeams : 0;
-  return strikeStartProblem(mode, teams, room.players.size);
+  const frames = strikeFrameOptions.includes(room.strikeFrames) ? room.strikeFrames : defaultStrikeFrames;
+  return strikeStartProblem(mode, teams, room.players.size, frames);
 }
 
 /**
@@ -117,10 +118,10 @@ export function strikeStartIssue(room) {
 export function startStrike(room, publish, {seed = randomInt(0, 2 ** 31), gameId = 'strike-' + randomUUID(), seatRandomInt = randomInt, now = Date.now()} = {}) {
   const mode = isStrikeMode(room.strikeMode) ? room.strikeMode : defaultStrikeMode;
   const teamCount = strikeTeamOptions.includes(room.strikeTeams) ? room.strikeTeams : 0;
-  if (room.mode !== 'strike' || room.playStyle !== 'individual' || strikeStartProblem(mode, teamCount, room.players.size)) {
-    throw new TypeError(strikeStartProblem(mode, teamCount, room.players.size) || 'Pinfall Party needs individual players.');
-  }
   const frames = strikeFrameOptions.includes(room.strikeFrames) ? room.strikeFrames : defaultStrikeFrames;
+  if (room.mode !== 'strike' || room.playStyle !== 'individual' || strikeStartProblem(mode, teamCount, room.players.size, frames)) {
+    throw new TypeError(strikeStartProblem(mode, teamCount, room.players.size, frames) || 'Pinfall Party needs individual players.');
+  }
   const target = strikeTargetOptions.includes(room.strikeTarget) ? room.strikeTarget : defaultStrikeTarget;
   // The order is shuffled once and kept for the match (as Bank shuffles its seats).
   const seats = [...room.players.values()].map(({id, name}) => ({id, name}));

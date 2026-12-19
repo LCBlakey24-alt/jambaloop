@@ -214,3 +214,11 @@ html.mobile-deck .game[data-mode="quizrace"] {margin:6px auto 24px}
 @media (orientation:portrait) and (min-height:700px) and (forced-colors:none) {
   .game.player-only[data-mode="quizrace"] .race-replay-phone::after { aspect-ratio:4 / 3; max-height:36dvh; }
 }
+/* Big groups (19 December 2026): above twelve karts the live list shows the top eight and a count; the results drop the circuit and go four across. */
+.quiz-race-standings .race-rank-row[data-off]{display:none}
+.race-rank-more{grid-column:1/-1;order:99;justify-self:center;padding:3px 12px;border-radius:999px;background:#0c0a2acc;border:1px solid #405077;color:#d6e2f2;font-weight:800;font-size:13px}
+.race-results[data-crowd]{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:5px}
+.race-results[data-crowd]>div{padding:6px 9px;min-width:0}
+.race-results[data-crowd] strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none;overflow:hidden;align-content:start;flex:1 1 auto}
+body.playing .host-screen[data-mode="quizrace"] .race-results[data-crowd]>div{padding:3px 6px;gap:6px}

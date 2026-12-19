@@ -136,3 +136,28 @@ test('the phone lens keeps a private preview across updates but never across wor
   assert.match(render(), /Place guess on P29/);
   assert.match(render(2), /data-action="shade-place" disabled/);
 });
+
+test('big groups (19 December 2026): thirty players all guess every round and the clue-giver stays capped', async () => {
+  const { maximumPlayers, capacityError } = await import('../public/game-config.js');
+  assert.equal(maximumPlayers('shade'), 30);
+  assert.equal(capacityError('shade', 'individual', 30), undefined);
+  assert.match(capacityError('shade', 'individual', 31), /Shade supports up to 30 players/);
+  const { room, guess } = table(30);
+  assert.equal(room.party.seats.length, 30, 'every player is seated');
+  assert.equal(room.count, SHADE_MAX_ROUNDS, 'still eight clue-givers a match, so the length does not grow with the room');
+  const { giver, target } = room.party;
+  const guessers = [...room.players.keys()].filter(key => key !== giver);
+  assert.equal(publicShade(room, 'host').responseTarget, 29);
+  // Everyone lands on or beside the target with all three guesses: 87 near guesses, capped at 9 for the clue-giver.
+  for (const step of [0, 1, 2]) {
+    for (const key of guessers) assert.equal(guess(key, offset(target, step, 0))[0], 204);
+  }
+  assert.equal(room.phase, 'shade-reveal', 'the round closes once all 29 guessers are in');
+  assert.equal(room.party.result.rows.length, 29);
+  assert.equal(room.party.result.giverPoints, 9);
+  assert.equal(room.players.get(giver).score, 9);
+  // The TV gets every guess (public, like pieces on a board) but never more than a guesser could see.
+  const tv = publicShade(room, 'host');
+  assert.equal(tv.guesses.length, 29);
+  assert.ok(tv.guesses.every(row => row.squares.length === 3));
+});

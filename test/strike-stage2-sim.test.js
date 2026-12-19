@@ -145,9 +145,42 @@ test('mode geometry: spread spots rotate through every seat, the single pin move
   assert.deepEqual(teams.map(team => team.members.length), [3, 2, 2]);
   assert.equal(new Set(teams.map(team => team.colour)).size, 3);
   assert.equal(strikeStartProblem('lastpin', 0, 1), 'Last Pin Standing needs at least 2 players.');
-  assert.match(strikeStartProblem('storm', 0, 9), /up to 8 players/);
+  // Big groups (19 December 2026): the everyone-at-once modes take 30 on their own; Classic stays 8 and Final Pin 16.
+  assert.equal(strikeStartProblem('storm', 0, 30), '');
+  assert.equal(strikeStartProblem('lastpin', 0, 30), '');
+  assert.match(strikeStartProblem('storm', 0, 31), /up to 30 players/);
+  assert.match(strikeStartProblem('classic', 0, 9), /up to 8 players. Turn on Teams/);
+  assert.match(strikeStartProblem('finalpin', 0, 17), /up to 16 players. Turn on Teams/);
   assert.equal(strikeStartProblem('storm', 2, 16), '');
+  assert.equal(strikeStartProblem('finalpin', 4, 30), '');
+  assert.match(strikeStartProblem('storm', 4, 31), /Teams takes up to 30/);
+  // Classic Teams bowl one team-mate a frame: enough frames for everyone, or a clear reason.
+  assert.equal(strikeStartProblem('classic', 4, 30, 10), '');
+  assert.match(strikeStartProblem('classic', 4, 30, 5), /Teams of 8 need at least 10 frames/);
+  assert.match(strikeStartProblem('classic', 2, 30, 10), /Teams of 15 are too big for Classic/);
+  assert.equal(strikeStartProblem('classic', 4, 16, 5), '');
   assert.match(strikeStartProblem('classic', 4, 3), /at least 4/);
   assert.equal(strikeStartProblem('finalpin', 0, 16), '');
   assert.match(strikeSetupSummary({strikeMode: 'lastpin', strikeTarget: 5}), /first to 5 rounds/);
+});
+
+test('big Pin Storm lanes move each start spot a third of the lane a throw, so nobody bowls all three throws from an edge', () => {
+  for (const count of [9, 16, 30]) {
+    const spots = spreadSpots(stormLane(count), count);
+    const half = (count - 1) / 2;
+    // How far from the middle a seat's three throws start, added up (0 = all from the middle, 3 = all from an edge).
+    const offCentre = [];
+    for (let seat = 0; seat < count; seat++) {
+      const used = [0, 1, 2].map(throwNo => spots.indexOf(rotatingSpot(spots, seat, throwNo)));
+      assert.equal(new Set(used).size, 3, count + ' bowlers: three different spots');
+      offCentre.push(used.reduce((sum, index) => sum + Math.abs(index - half) / half, 0));
+    }
+    // One place a throw spread this from about 0.2 to 2.9 at 30; a third of the lane keeps every seat within 1.4–1.8.
+    assert.ok(Math.max(...offCentre) - Math.min(...offCentre) <= 0.45, count + ' bowlers: ' + Math.min(...offCentre).toFixed(2) + '–' + Math.max(...offCentre).toFixed(2));
+    for (let throwNo = 0; throwNo < 3; throwNo++)
+      assert.equal(new Set(Array.from({length: count}, (_, seat) => rotatingSpot(spots, seat, throwNo))).size, count, 'no two balls share a spot');
+  }
+  // Eight or fewer keep the original one-place rotation.
+  const eight = spreadSpots(stormLane(8), 8);
+  assert.equal(rotatingSpot(eight, 2, 1), eight[3]);
 });

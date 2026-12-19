@@ -88,6 +88,17 @@ function openPitch(room,phase,publish){
  publish(room);
 }
 
+// Up to twelve speakers, everyone speaks twice (twelve debates at most). A bigger group (up to 30 since
+// 19 December 2026) speaks once each in pairs, so 30 players take 15 debates rather than 30. With an odd number the
+// last speaker is paired with the first, who returns as a guest speaker whose side scores no points: everyone
+// still has exactly one speech that can score.
+export const DEBATE_TWICE_UP_TO = 12;
+export function debatePlan(seats){
+ const offsets=Array.from({length:seats},(_,i)=>i);
+ if(seats<=DEBATE_TWICE_UP_TO)return {order:offsets.filter(i=>i%2===0).concat(offsets.filter(i=>i%2===1)),guestAt:-1};
+ return {order:offsets.filter(i=>i%2===0),guestAt:seats%2?seats-1:-1};
+}
+
 export function startDebate(room,publish){
  if(room.index===0){
    room.debateSeats=connectedPlayers(room);
@@ -95,15 +106,18 @@ export function startDebate(room,publish){
      const j=randomInt(i+1);
      [room.debateSeats[i],room.debateSeats[j]]=[room.debateSeats[j],room.debateSeats[i]];
    }
-   room.count=room.debateSeats.length;
    room.debateTopics=new Set();
-   const offsets=room.debateSeats.map((_,i)=>i);
-   room.debateOrder=offsets.filter(i=>i%2===0).concat(offsets.filter(i=>i%2===1));
+   const plan=debatePlan(room.debateSeats.length);
+   room.debateOrder=plan.order;
+   room.debateGuestAt=plan.guestAt;
+   room.count=room.debateOrder.length;
  }
  const seats=room.debateSeats;
  const start=room.debateOrder[room.index];
  const scenario = drawDebateScenario(room.seen, room.debateTopics, Boolean(room.afterDark));
- room.party={type:'debate',scenario,speakers:[seats[start],seats[(start+1)%seats.length]],votes:new Map()};
+ room.party={type:'debate',scenario,speakers:[seats[start],seats[(start+1)%seats.length]],votes:new Map(),
+   // The second speaker of an odd big group's last debate has already had their scoring speech.
+   ...(start===room.debateGuestAt?{guest:1}:{})};
  openPitch(room,'debate-first',publish);
 }
 
@@ -119,8 +133,9 @@ export function advanceDebate(room,publish){
    for(const side of p.votes.values())counts[side]++;
    p.counts=counts;
    const margin=Math.abs(counts[0]-counts[1]);
-   if(margin){
-     const winner=room.players.get(p.speakers[counts[0]>counts[1]?0:1]);
+   const side=counts[0]>counts[1]?0:1;
+   if(margin&&p.guest!==side){
+     const winner=room.players.get(p.speakers[side]);
      winner.score+=margin;
      winner.wins++;
    }
@@ -161,5 +176,5 @@ export function publicDebate(room,key){
  const {historyId,...scenario}=p.scenario ?? {premise:p.topic[0],choices:p.topic.slice(1,3),
    historyId:legacyTopics.get('debate:'+p.topic[0])?.pairs[0].historyId};
  return {type:p.type,scenario,historyId,topic:[scenario.premise,...scenario.choices],speakers:p.speakers.map(k=>room.players.get(k).name),
-   mySide:p.speakers.indexOf(key),locked:p.votes.has(key),voted:p.votes.size,counts:p.counts};
+   mySide:p.speakers.indexOf(key),locked:p.votes.has(key),voted:p.votes.size,counts:p.counts,guest:p.guest};
 }

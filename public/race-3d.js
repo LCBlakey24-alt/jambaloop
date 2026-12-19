@@ -136,7 +136,7 @@ function sharedParts() {
   return shared;
 }
 
-function makeCar(racer) {
+function makeCar(racer, crowd = false) {
   const parts = sharedParts();
   const car = new THREE.Group();
   const paint = new THREE.MeshStandardMaterial({ color: racer.color, roughness: 0.22, metalness: 0.6 });
@@ -176,7 +176,7 @@ function makeCar(racer) {
   fire.visible = false;
   car.add(glow, flame, fire, badge);
   car.userData = { wheels, flame, fire, glow, paint, glowMaterial, flameMaterial, fireMaterial, badgeTexture, badge };
-  dressCar(car, racer).catch(() => { /* keep the drawn car */ });
+  dressCar(car, racer, crowd).catch(() => { /* keep the drawn car */ });
   return car;
 }
 
@@ -200,8 +200,11 @@ function loadProp(name) {
 }
 
 /** Swap the drawn body for a model, keeping the racer's glow, flame and number. */
-async function dressCar(car, racer) {
+async function dressCar(car, racer, crowd = false) {
   const source = await loadCarModel(carModels[(racer.marker - 1) % carModels.length]);
+  // Big fields (more than twelve karts, 19 December 2026): each kart's six model parts are merged into one mesh,
+  // so thirty karts cost about three draw calls each instead of eight. The wheels no longer spin in a field that size.
+  const merge = crowd ? await import('/three-addons/BufferGeometryUtils.js').catch(() => undefined) : undefined;
   if (!car.parent) return; // the race was torn down while loading
   const model = source.clone(true);
   const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
@@ -220,13 +223,29 @@ async function dressCar(car, racer) {
     if (/^wheel/.test(node.name)) wheels.push(node);
   });
   const { glow, flame, fire, badge } = car.userData;
+  let body = model;
+  if (merge && paints.length) {
+    model.updateMatrixWorld(true);
+    const parts = [];
+    model.traverse(node => { if (node.isMesh) parts.push(node.geometry.clone().applyMatrix4(node.matrixWorld)); });
+    const geometry = parts.length ? merge.mergeGeometries(parts) : null;
+    for (const part of parts) part.dispose();
+    if (geometry) {
+      for (const material of paints.slice(1)) material.dispose();
+      paints.length = 1;
+      wheels.length = 0;
+      body = new THREE.Mesh(geometry, paints[0]);
+      body.userData.mergedGeometry = geometry;
+    }
+  }
   for (const child of [...car.children]) if (![glow, flame, fire, badge].includes(child)) car.remove(child);
-  car.add(model);
-  Object.assign(car.userData, { modelPaints: paints, modelWheels: wheels, wheels: [] });
+  car.add(body);
+  Object.assign(car.userData, { modelPaints: paints, modelWheels: wheels, wheels: [], merged: body.userData.mergedGeometry });
 }
 
 function disposeCar(car) {
   for (const material of car.userData.modelPaints ?? []) material.dispose();
+  car.userData.merged?.dispose();
   const { paint, glowMaterial, flameMaterial, fireMaterial, badgeTexture, badge } = car.userData;
   paint.dispose(); glowMaterial.dispose(); flameMaterial.dispose(); fireMaterial.dispose(); badgeTexture.dispose(); badge.material.dispose();
 }
@@ -635,9 +654,9 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     let packMax = -Infinity;
     let packNear = -Infinity;
     let packFar = Infinity;
-    players.forEach(racer => {
+    players.forEach((racer, index) => {
       let car = cars.get(racer.id);
-      if (!car) { car = makeCar(racer); cars.set(racer.id, car); scene.add(car); }
+      if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
       const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead);
       car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
@@ -684,6 +703,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         for (const wheel of car.userData.modelWheels ?? []) wheel.rotation.x = u * 260;
       }
       if (!leader || progress > leader.progress) leader = { progress, p };
+      // A big field (more than twelve karts) frames the leading twelve, so a long tail does not pull the camera back to the whole lap.
+      if (count > 12 && (racer.position ?? index + 1) > 12) return;
       packMin = Math.min(packMin, car.position.x);
       packMax = Math.max(packMax, car.position.x);
       packNear = Math.max(packNear, car.position.z);

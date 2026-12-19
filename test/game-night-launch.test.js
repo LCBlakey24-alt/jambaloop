@@ -31,7 +31,7 @@ async function request(path, key, body, expected = 200) {
 }
 
 // A catalogue can contain both small tables and larger groups: no single
-// roster size is eligible for every game (Relic Riot 2–4, Bloodmoon 5–16).
+// roster size is eligible for every game (Relic Riot 2–4, Bloodmoon 5–30).
 const rosterSize = mode => {
   const settings = partySettings(mode);
   return Math.min(maximumPlayers(mode, settings.playStyle), Math.max(2, minimumPlayers(mode), settings.playStyle === 'teams' ? settings.teamCount : 0));

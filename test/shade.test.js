@@ -161,3 +161,19 @@ test('big groups (19 December 2026): thirty players all guess every round and th
   assert.equal(tv.guesses.length, 29);
   assert.ok(tv.guesses.every(row => row.squares.length === 3));
 });
+
+test('Shade honours shared first places, shows the full TV table and gives a phone its own rank outside the top ten', async () => {
+  const {shadeView} = await import('../public/shade-view.js');
+  const players = Array.from({length:30}, (_,i) => ({name:'Guest '+(i+1), score:i<2?30:30-i, rank:i<2?1:i+1}));
+  const state = {phase:'finished', players, playerCount:30, party:{}};
+  const tv = shadeView(state, {host:true, escape:String});
+  assert.match(tv,/A tie for first place/);
+  assert.doesNotMatch(tv,/has the best eye/);
+  assert.equal((tv.match(/<li value="1">/g) ?? []).length, 2);
+  assert.match(tv,/Guest 30/);
+  const phone = shadeView({...state, players:players.slice(0,10), rank:30, party:{earned:1}}, {host:false, escape:String});
+  assert.match(phone,/Rank 30 of 30 · 1 point</);
+  assert.match(phone,/Top 10/);
+  players[1].rank = 2;
+  assert.match(shadeView(state, {host:true, escape:String}), /Guest 1 has the best eye/);
+});

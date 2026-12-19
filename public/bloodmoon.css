@@ -467,6 +467,85 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
   .game.player-only[data-mode="bloodmoon"] .blood-game > .blood-night-seats ~ .blood-actions {grid-column:2;grid-row:3}
 }
 
+/* At most eight rows of votes or six of roles. Keep Continue and Play again
+   in the panel even when the game-night controls take part of the TV. */
+@media (min-width: 900px) {
+  .game.host-screen[data-mode="bloodmoon"] .blood-game:is([data-verdict-grid], .blood-finished) {
+    padding: 1.5vh 2vw;
+    gap: 1vh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-game[data-verdict-grid] {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .game.host-screen[data-mode="bloodmoon"] :is([data-verdict-grid], .blood-finished) > .actions { margin: 0; }
+  .game.host-screen[data-mode="bloodmoon"] :is([data-verdict-grid], .blood-finished) .blood-head h1 {
+    font-size: clamp(2rem, 5.5vh, 3.5rem);
+    margin: 0;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-finished .blood-head p {
+    font-size: clamp(1rem, 2.35vh, 1.5rem);
+    max-width: none;
+  }
+  .game.host-screen[data-mode="bloodmoon"] [data-verdict-grid] .blood-news {
+    display: flex; align-items: center; justify-content: center; gap: 1vw; padding: 1vh 1vw;
+  }
+  .game.host-screen[data-mode="bloodmoon"] [data-verdict-grid] .blood-news h2 { font-size: 3.8vh; overflow-wrap: anywhere; }
+  .game.host-screen[data-mode="bloodmoon"] [data-verdict-grid] .blood-news p { font-size: 2.8vh; }
+  .game.host-screen[data-mode="bloodmoon"] :is(.blood-tally, .blood-cast) {
+    grid-template-columns: repeat(var(--blood-cols), minmax(0,1fr));
+    grid-auto-rows: minmax(0,1fr);
+    gap: .65vh;
+  }
+  .game.host-screen[data-mode="bloodmoon"] :is(.blood-tally, .blood-cast) li {
+    grid-template-columns: auto minmax(0,1fr);
+    justify-items: start; text-align: start; align-items: center;
+    padding: .25vh .6vw; column-gap: .5vw; row-gap: 0;
+    border-radius: 1.2vh;
+  }
+  .game.host-screen[data-mode="bloodmoon"] :is(.blood-tally, .blood-cast) li strong {
+    font-size: clamp(16px, 2.2vh, 40px); line-height: 1.06; text-wrap: balance; overflow-wrap: anywhere;
+  }
+  .game.host-screen[data-mode="bloodmoon"] :is(.blood-tally, .blood-cast) .player-avatar {
+    height: 4.5vh; width: 4.5vh; font-size: 2.2vh;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast li { align-content: center; }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast .blood-face { grid-row: span 2; }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast:not(:has(li:nth-child(13))) li {
+    row-gap: .65vh; column-gap: 1vw; padding-inline: 1vw;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast:not(:has(li:nth-child(13))) strong {
+    font-size: clamp(18px, min(3.2vh, 1.9vw), 34px);
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast:not(:has(li:nth-child(13))) .player-avatar {
+    width: 8vh; height: 8vh; font-size: 3.8vh;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-cast .blood-tag {
+    font-size: clamp(16px, 2.2vh, 40px); line-height: 1.05; letter-spacing: .03em; padding: .1vh .35em;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-tally li {
+    position: relative; overflow: hidden; max-height: 14vh;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    font-size: clamp(16px, 2.2vh, 40px); padding-bottom: 1vh;
+  }
+  .game.host-screen[data-mode="bloodmoon"] .blood-tally .blood-abstained { grid-template-columns: 1fr auto; }
+  .game.host-screen[data-mode="bloodmoon"] .blood-tally .blood-bar {
+    height: .65vh; position: absolute; inset: auto 0 0; border-radius: 0;
+  }
+}
+
+/* Scroll the list rather than pushing the private brief and actions off the phone. */
+.game.player-only[data-mode="bloodmoon"] :is(.blood-tally, .blood-cast) {
+  max-height: 34dvh; min-height: 0; overflow-y: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.game.player-only[data-mode="bloodmoon"] :is(.blood-news h2, .blood-tally strong, .blood-cast strong) { overflow-wrap: anywhere; }
+.game.player-only[data-mode="bloodmoon"] .blood-cast li {
+  grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start;
+  gap: .15rem .6rem; padding: .35rem .55rem; text-align: start;
+}
+.game.player-only[data-mode="bloodmoon"] .blood-cast .blood-face { grid-row: span 2; }
+
 /* Phone look, third batch (17 December 2026). The TV's village was only a faint strip at the foot of the phone.
    Upright, the phone's small village picture (the same for every role; it carries no clue) is now clearly
    visible at the foot of every Bloodmoon screen. On a waiting screen (nothing to pick, and no brief or cipher

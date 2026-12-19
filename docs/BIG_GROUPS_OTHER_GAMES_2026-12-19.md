@@ -186,8 +186,9 @@ New or updated capacity and regression tests:
 - Debate plans;
 - Shade at 30.
 
-Full-suite result: see the branch report. The only failure on `main` before this work was "Showdown preserves its
-captains... across a server handover", and it is not related to these changes.
+Full suite on commit 8efdfb7: **2,259 tests, 2,259 passed, 0 failed**. Before this work, `main` had 2,249 tests with
+one failure: "Showdown preserves its captains... across a server handover". That test passed in this run, so it looks
+intermittent and is not related to these changes.
 
 ## Open items
 

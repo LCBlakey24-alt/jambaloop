@@ -92,7 +92,7 @@ function assertPrivate(state, keys, viewerId) {
   }
 }
 
-test('Turnbuckle Tussle setup validates its own settings and caps the match at eight players', async t => {
+test('Turnbuckle Tussle setup validates its own settings and caps the room at thirty players (eight stables)', async t => {
   const server = await startServer(t);
   for (const invalid of [{slamMatch:'belt'}, {slamMatch:1}, {slamBell:'slow'}, {format:'estimate'}, {playStyle:'teams'},
     {privateQuestions:true}, {afterDark:true}, {category:'history'}]) {
@@ -106,14 +106,16 @@ test('Turnbuckle Tussle setup validates its own settings and caps the match at e
   assert.equal(lobby.autoReveal, false);
   assert.equal(lobby.slam, undefined);
   await g.advance(g.host, lobby, 409);
-  for (let i = 1; i < 8; i++) await g.api(g.path + '/join', undefined, {name:'Wrestler ' + i}, 201);
+  // Big groups (19 December 2026): up to 30 players; from nine they share eight piles in stables.
+  for (let i = 1; i < 30; i++) await g.api(g.path + '/join', undefined, {name:'Wrestler ' + i}, 201);
   await g.api(g.path + '/join', undefined, {name:'Too many'}, 409);
   await g.advance(g.keys[0], await g.state());
   const started = await g.state();
   assert.equal(started.phase, 'slam');
   assert.equal(started.slam.players.length, 8);
-  // Eight players share two copies of the roster: five cards each.
+  // Eight stables share two copies of the roster: five cards each; 30 players are six stables of four and two of three.
   assert.deepEqual(started.slam.players.map(player => player.cards), Array(8).fill(5));
+  assert.deepEqual(started.slam.stables.map(stable => stable.members.length).sort(), [3, 3, 4, 4, 4, 4, 4, 4]);
   assert.equal(started.slam.match, 'title');
   assert.equal(started.slam.bell, 'relaxed');
   assert.equal(started.slam.timing.bell, 15000);
@@ -213,4 +215,69 @@ test('a sealed handover in the middle of a bell keeps the bout, answers and cloc
   // Nobody answers now: the re-armed bell timer must close the bout by itself.
   const moved = await until(() => state(), s => s.slam.phase !== 'bell', 'the restored bell timer fires', 20000);
   assert.notEqual(moved.slam.phase, 'bell');
+});
+
+test('Classic with twenty-four players: stables share a pile, a bell answer waits for every member, votes stay private, and everyone is ranked', async t => {
+  const server = await startServer(t, {SLAM_TIME_SCALE:'0.25'});
+  const g = await makeRoom(server, {}, Array.from({length:24}, (_, index) => 'Player ' + (index + 1)));
+  const ids = [];
+  for (const key of g.keys) ids.push((await g.state(key)).player.id);
+  await g.advance(g.host, await g.state());
+  const tv = await until(() => g.state(), s => s.slam?.phase === 'bell', 'bell should open after the deal');
+  assert.deepEqual(tv.slam.stables.map(stable => stable.members.length), Array(8).fill(3));
+  assertPrivate(tv, [g.host, ...g.keys]);
+  const stable = tv.slam.stables[0];
+  const members = stable.members.map(member => g.keys[ids.indexOf(member.id)]);
+  for (const key of g.keys) await g.state(key);
+  // One member's answer is a vote: the stable has not answered yet, and only that phone sees the choice.
+  const answer = command(tv, 'answer', {choice:2});
+  await g.api(g.path + '/slam', members[0], answer);
+  await g.api(g.path + '/slam', members[0], answer, 204);
+  const second = await g.api(g.path + '/slam', members[0], {...answer, actionId:'second-vote', choice:1}, 409);
+  assert.match(second.error, /Your vote is in/);
+  const mid = await g.state();
+  assert.equal(mid.slam.players.find(player => player.id === stable.id).answered, false, 'an answer waits for every present member');
+  assert.equal(mid.slam.stables[0].voted, 1);
+  assert.doesNotMatch(JSON.stringify(mid), /"voterId"|"bySeat"|"fields"/);
+  const voter = await g.state(members[0]);
+  assert.equal(voter.slam.me.stable.vote.choice, 2);
+  assert.equal(voter.slam.me.canAnswer, false);
+  const mate = await g.state(members[1]);
+  assert.equal(mate.slam.me.stable.vote, null);
+  assert.equal(mate.slam.me.canAnswer, true);
+  assert.equal(mate.slam.me.card.id, voter.slam.me.card.id, 'stablemates share one pile');
+  assertPrivate(mate, [g.host, ...g.keys.filter(key => key !== members[1])], ids[g.keys.indexOf(members[1])]);
+  // The rest of the stable votes 2–1 for the first choice: the stable answers it.
+  await g.api(g.path + '/slam', members[1], command(tv, 'answer', {choice:2}));
+  await g.api(g.path + '/slam', members[2], command(tv, 'answer', {choice:3}));
+  assert.equal((await g.state()).slam.players.find(player => player.id === stable.id).answered, true);
+  // Play the match out with every member voting.
+  let last;
+  for (let guard = 0; guard < 800; guard++) {
+    last = await g.state();
+    if (last.phase === 'finished') break;
+    for (const [index, key] of g.keys.entries()) {
+      const phone = await g.state(key);
+      if (index % 6 === 0) assertPrivate(phone, [g.host, ...g.keys.filter((_, other) => other !== index)], ids[index]);
+      const me = phone.slam?.me;
+      if (!me) continue;
+      const fire = (type, extra) => fetch(server.origin + '/api/rooms' + g.path + '/slam', {method:'POST',
+        headers:{'content-type':'application/json', 'x-game-key':key}, body:JSON.stringify(command(phone, type, extra))}).then(r => r.text());
+      if (me.canAnswer) await fire('answer', {choice:index % 3});
+      if (me.canChoose) await fire('choose', {stat:index % 2 ? 'power' : 'speed'});
+      if (me.canSignature) await fire('signature', {use:false});
+    }
+    if (last.slam.phase === 'reveal') await g.advance(g.host, last).catch(() => {});
+    await pause(40);
+  }
+  assert.equal(last.phase, 'finished', 'the timed match ends');
+  assert.equal(last.slam.results.length, 8);
+  const total = last.slam.players.reduce((sum, player) => sum + player.cards, 0) + last.slam.ringside;
+  assert.equal(total, 40, 'two copies of the roster stay in play');
+  // Every member takes their stable's rank.
+  const top = last.slam.results.find(row => row.rank === 1).id;
+  const winners = last.slam.stables.find(item => item.id === top).members.map(member => member.id);
+  const scores = new Map(last.players.map(player => [player.id, player.score]));
+  assert.ok(winners.every(id => scores.get(id) === Math.max(...scores.values())));
+  assert.doesNotMatch(server.errors(), /error/i);
 });

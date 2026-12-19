@@ -15,7 +15,7 @@
 import {CLASSES, FINISHER_FLOOR, MOVE_SLOTS, matchUnlocks, moveDamage, moveOf, offeredWrestlers, sanitiseHouse,
   wrestlerById} from './main-event-roster.js';
 
-export const RULES_VERSION = 'main-event-2026-12-17b';
+export const RULES_VERSION = 'main-event-2026-12-19';
 export const MODES = Object.freeze(['free-for-all', 'tag']);
 /**
  * Match types (17 December 2026, docs/MAIN_EVENT_MATCH_TYPES_2026-12-17.md). Standard is the turn-based match (Free-for-all
@@ -113,6 +113,12 @@ export const RULES = Object.freeze({
    * handed the second wrestler 78% of bouts, and no head start gives 47/53 (simulation, 17 Dec).
    */
   tournamentStartMomentum:Object.freeze([0, 0]),
+  /**
+   * Battle Royal and Gauntlet crowd (19 December 2026, docs/BIG_GROUPS_TURNBUCKLE_2026-12-19.md): players whose
+   * wrestler has gone over the top rope cheer for a wrestler still in the ring. When a round plays, the crowd's clear
+   * favourite (the room tallies the cheers; a tie means no favourite) gets this much momentum before the moves.
+   */
+  crowdMomentum:1,
 });
 /**
  * Tournament first rounds by player count. Odd fields have a triple threat in place of a bye, so everyone fights in
@@ -247,6 +253,8 @@ export function createGame(options = {}, testing = {}) {
     house:checkedHouse, unlocks:null, receipts:[],
     // Battle Royal and Gauntlet: the round, every locked-in choice (private until the round plays) and the entrances.
     round:0, choices:{}, outCount:0, entryOrder:[], entered:0, nextEntryRound:null, roundLimit:null,
+    // The crowd's favourite for the round being locked in ({playerId, cheers}), set by the room; private until it plays.
+    crowd:null,
     // Tournament: the bracket (rounds of bouts) and the bout being fought.
     bracket:null, boutIndex:null,
   };
@@ -790,9 +798,17 @@ function lockIn(state, player, targetId, moveId, autopilot) {
  */
 function resolveRound(state) {
   const fighters = inRing(state);
+  const events = [];
+  // The crowd's favourite gets its pop before the order is rolled (only a wrestler still in the ring).
+  const favourite = state.crowd && playerById(state, state.crowd.playerId);
+  if (favourite && standing(favourite)) {
+    favourite.momentum = Math.min(RULES.momentumMax, favourite.momentum + RULES.crowdMomentum);
+    events.push({type:'crowd', playerId:favourite.id, cheers:state.crowd.cheers, momentum:favourite.momentum, round:state.round});
+  }
+  state.crowd = null;
   const rolls = [];
   const order = rankByRolls(state, fighters, rolls);
-  const events = [{type:'round-order', round:state.round, order:[...order], rolls:{...rolls[0].rolls}, rerolls:rolls.length - 1}];
+  events.push({type:'round-order', round:state.round, order:[...order], rolls:{...rolls[0].rolls}, rerolls:rolls.length - 1});
   const decided = () => state.players.filter(standing).length <= 1 && !waitingIds(state).length;
   for (const id of order) {
     if (decided()) break;
@@ -1002,6 +1018,7 @@ function finish(state, reason, events) {
   state.pending = null;
   state.activeId = null;
   state.choices = {};
+  state.crowd = null;
   if (state.mode === 'tag') finishTeams(state);
   else if (state.matchType === 'tournament') finishTournament(state);
   else finishSingles(state);
@@ -1061,7 +1078,7 @@ function reject(state, code, message) {
 
 const fingerprint = command => JSON.stringify([command.gameId, command.turnId, command.type, command.wrestlerId ?? null,
   command.targetId ?? null, command.moveId ?? null, command.partnerId ?? null, command.reaction ?? null, command.cls ?? null,
-  command.playerId ?? null, command.winnerId ?? null]);
+  command.playerId ?? null, command.winnerId ?? null, command.cheers ?? null]);
 
 /**
  * trustedActor is server-derived: {role:'player', playerId} or {role:'host'}.
@@ -1069,8 +1086,8 @@ const fingerprint = command => JSON.stringify([command.gameId, command.turnId, c
  * returns the earlier outcome without changing anything, and a command for an earlier step is refused.
  * Player commands: pick {wrestlerId}, spin, attack {targetId, moveId}, tag {partnerId}, react {reaction:'brace'|
  * 'counter'|'none', cls}. Host commands: begin (after the roll-off), open-all (Pack wheel, 6+), withdraw
- * {playerId}, and timeout (the room's timer for the current step: random pick, spin for them, begin, autopilot, or
- * no reaction).
+ * {playerId}, crowd {playerId|null, cheers} (the room's tally of a round's crowd cheers; the step does not move), and
+ * timeout (the room's timer for the current step: random pick, spin for them, begin, autopilot, or no reaction).
  */
 export function act(state, trustedActor, command) {
   const actorKey = trustedActor?.role === 'host' ? 'host' : trustedActor?.role === 'player'
@@ -1194,6 +1211,17 @@ function hostAction(state, command) {
   }
   case 'withdraw':
     return withdraw(state, command.playerId);
+  case 'crowd': {
+    // The room's tally of the crowd's cheers for this round: a favourite still in the ring, or null for none. It does
+    // not move the step on; resolveRound applies it. Only a Battle Royal or Gauntlet round has a crowd.
+    if (state.phase !== 'round') return ['WRONG_PHASE', 'The crowd cheers during a round.'];
+    if (command.playerId === null || command.playerId === undefined) { state.crowd = null; return null; }
+    const favourite = playerById(state, command.playerId);
+    if (!favourite || !standing(favourite)) return ['INVALID_TARGET', 'Cheer for a wrestler who is in the ring.'];
+    const cheers = Number.isInteger(command.cheers) && command.cheers > 0 ? Math.min(command.cheers, 99) : 1;
+    state.crowd = {playerId:favourite.id, cheers};
+    return null;
+  }
   case 'timeout':
     return timeout(state);
   default:

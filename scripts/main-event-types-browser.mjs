@@ -7,6 +7,10 @@
 //   2. Gauntlet, four seats on a 1920×1080 TV: the entry strip, an entrance, and the waiting entrant's phone.
 //   3. Tournament, five seats on a TV with WebGL off (the flat ring): the bracket, a triple threat, ringside calls on
 //      a 320px phone, the Next bout button and the placings.
+//   4. Big group (19 December 2026): a thirty-player Battle Royal in eight stables on the Fire TV. Measures draw calls
+//      and texture memory at every round, checks the stables fit at 1280×720 and 1920×1080, and has a 320px
+//      phone, a short landscape phone and a reduced-motion phone vote for their stable and cheer once they are out.
+//      ME_ONLY=big runs it alone.
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
 //   CHROME_BIN=... ME_TYPES_PORT=34212 node scripts/main-event-types-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
@@ -241,8 +245,9 @@ async function apiStep(room, seat) {
   const s = await api(room.path, seat.key);
   const me = s.mainEvent?.me;
   if (!me) return false;
-  if (me.canPick) { await api(room.path + '/main-event', seat.key, body(s, 'pick', {wrestlerId:s.mainEvent.pool.find(item => !item.takenBy).id})); return true; }
-  if (me.canReact) { await api(room.path + '/main-event', seat.key, body(s, 'react', {reaction:'none'})); return true; }
+  // In stables the step can settle between reading it and voting (409), like a clock running out.
+  if (me.canPick) { await api(room.path + '/main-event', seat.key, body(s, 'pick', {wrestlerId:s.mainEvent.pool.find(item => !item.takenBy).id}), [204, 409]); return true; }
+  if (me.canReact) { await api(room.path + '/main-event', seat.key, body(s, 'react', {reaction:'none'}), [204, 409]); return true; }
   if (me.canAct) {
     const targetId = me.targets[0];
     await api(room.path + '/main-event', seat.key, body(s, 'attack', {targetId, moveId:me.moves[targetId].filter(move => move.ok).at(-1).id}), [204, 409]);
@@ -252,6 +257,11 @@ async function apiStep(room, seat) {
     const bout = s.mainEvent.bracket.rounds.flatMap(round => round.bouts).find(item => item.id === s.mainEvent.boutId);
     await api(room.path + '/main-event', seat.key, body(s, 'call', {winnerId:bout.players[0]}), [204, 409]);
     return true;
+  }
+  if (me.canCheer) {
+    const standing = s.mainEvent.players.find(player => player.status === 'in');
+    if (standing) await api(room.path + '/main-event', seat.key, body(s, 'cheer', {winnerId:standing.id}), [204, 409]);
+    return Boolean(standing);
   }
   return false;
 }
@@ -263,8 +273,20 @@ async function apiStep(room, seat) {
 async function tapStep(room, seat, page) {
   const s = await api(room.path, seat.key);
   const me = s.mainEvent?.me;
-  if (!me || !(me.canPick || me.canAct || me.canCall)) return null;
+  if (!me || !(me.canPick || me.canAct || me.canCall || me.canCheer)) return null;
   const step = (label, attempt) => forStep(room, seat, s.mainEvent.turnId, label, attempt);
+  if (!me.canPick && !me.canAct && !me.canCall) {
+    // Out of a Battle Royal: cheer for a wrestler still in the ring (first one photographed).
+    if (!await step('cheer buttons', tryWait(page, '[data-action="me-cheer"]:not([disabled])'))) return null;
+    if (!shots.cheer) {
+      await noSideways(page, 'crowd cheer');
+      await shot(page, `types-phone-${page.viewportSize().width === 320 ? '320' : page.viewportSize().width === 568 ? 'landscape' : 'reduced'}-big-cheer`);
+      shots.cheer = true;
+    }
+    if (!await step('cheer', tryTap(page, '[data-action="me-cheer"]:not([disabled])'))) return null;
+    await until(() => api(room.path, seat.key), next => next.mainEvent.me?.cheer || next.mainEvent.turnId !== s.mainEvent.turnId, 'the cheer reaches the server', 15000);
+    return 'cheer';
+  }
   if (!await step('buttons', tryWait(page, '[data-action^="me-"]:not([disabled])'))) return null;
   let label;
   if (me.canPick) { if (!await step('pick', tryTap(page, '[data-action="me-pick"]:not([disabled])'))) return null; label = 'pick'; }
@@ -284,7 +306,20 @@ async function tapStep(room, seat, page) {
     if (!await step('move', tryTap(page, '.me-move:not([disabled])'))) return null;
     label = s.mainEvent.phase === 'round' ? 'lock-in' : 'attack';
   }
-  await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision, 'the tap reaches the server', 15000);
+  // In a stable a vote may not move the match yet: the phone's own vote shows instead.
+  await until(() => api(room.path, seat.key), next => next.mainEvent.revision !== s.mainEvent.revision
+    || next.mainEvent.me?.stable?.vote || next.mainEvent.me?.stable?.callVote, 'the tap reaches the server', 15000);
+  if (me.stable && !shots.vote) {
+    const after = await api(room.path, seat.key);
+    if (after.mainEvent.turnId === s.mainEvent.turnId && after.mainEvent.me?.stable?.vote) {
+      await page.waitForFunction(() => /Your vote is in/.test(document.querySelector('[data-me-phone]')?.textContent ?? ''), null, {timeout:8000}).catch(() => {});
+      if ((await page.textContent('[data-me-phone]').catch(() => '')).includes('Your vote is in')) {
+        await noSideways(page, 'stable vote waiting');
+        await shot(page, `types-phone-${page.viewportSize().width === 320 ? '320' : page.viewportSize().width === 568 ? 'landscape' : 'reduced'}-big-vote`);
+        shots.vote = true;
+      }
+    }
+  }
   return label;
 }
 
@@ -431,7 +466,8 @@ try {
         for (const [index, page] of phones.entries()) {
           const mine = await api(royal.path, royal.seats[index].key);
           if (mine.mainEvent.me?.status === 'out' && me.phase !== 'finished') {
-            await page.waitForSelector('.me-ring-list, .me-finish', {timeout:15000});
+            // Out of the ring: the crowd screen (cheer for a wrestler still in) or, between rounds, the ring list.
+            await page.waitForSelector('.me-ring-list, .me-finish, [data-action="me-cheer"]', {timeout:15000});
             await noSideways(page, 'over the top rope phone ' + index);
             await shot(page, `types-phone-${index === 1 ? 'landscape' : index === 0 ? '320' : 'reduced'}-over-the-top`);
             outShot = true;
@@ -550,6 +586,64 @@ try {
     }
     await shot(phones[0], 'types-phone-320-tournament-finish');
     console.log(`  Tournament: ${JSON.stringify(taps)} taps, champion ${done.mainEvent.results[0].playerId}, bouts ${done.mainEvent.bracket.rounds.flatMap(round => round.bouts).length}`);
+  }
+
+  // ---------------- 4. Big group: thirty players in eight stables, Battle Royal on the Fire TV ----------------
+  if (!process.env.ME_ONLY || process.env.ME_ONLY === 'big') {
+    const names = ['Ada Lovelock', 'Ben', 'Cat'].concat(Array.from({length:27}, (_, index) => 'Guest ' + (index + 4)));
+    const big = await makeRoom({matchType:'battle-royal'}, names);
+    const tv = await screen({tv:true, fire:true});
+    const phones = [await screen({phone:true}), await screen({landscape:true}), await screen({reduced:true})];
+    await mount(tv, big);
+    for (const [index, page] of phones.entries()) await mount(page, big, big.seats[index]);
+    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    await startMatch(big);
+    await tv.waitForSelector('.me-pick-screen .me-stables', {timeout:15000});
+    await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
+    await shot(tv, 'types-tv-big-pick');
+    await tvFitsBoth(tv, 'Big group pick');
+    const pages = [...phones, ...Array(27).fill(null)];
+    let peak = {calls:0, textureMB:0};
+    let seen = null;
+    let ringShot = false;
+    const taps = await playOut(big, pages, {limit:1500, onPass:async tv1 => {
+      const me = tv1.mainEvent;
+      if (me.phase !== 'round' || seen === me.turnId) return;
+      seen = me.turnId;
+      await tvDrawn(tv, me.turnId);
+      await tv.waitForFunction(() => document.querySelector('.me-stage')?.dataset.renderer, null, {timeout:20000});
+      const stats = await statsOf(tv);
+      if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
+      if (!ringShot && me.round >= 2) {
+        // In the ring the head chip names the stables, each plate its stable, and the status line counts the votes.
+        await tv.waitForSelector('.me-stables-count', {timeout:8000});
+        const plates = await tv.$$eval('.me-plate-body > b', items => items.map(item => item.textContent.trim()));
+        assert.ok(plates.length === 8 && plates.every(name => /^[A-Z][a-z]+$/.test(name)), 'each plate names its stable: ' + plates.join(', '));
+        await shot(tv, 'types-tv-big-ring');
+        await tvFitsBoth(tv, 'Big group ring');
+        ringShot = true;
+      }
+    }});
+    await tv.waitForSelector('.me-results', {timeout:40000});
+    await tvFitsBoth(tv, 'Big group results');
+    await placesVisible(tv, 'Big group results 1280×720');
+    await shot(tv, 'types-tv-big-results');
+    for (const [index, page] of phones.entries()) {
+      await page.waitForSelector('.me-finish', {timeout:20000});
+      await noSideways(page, 'Big group phone ' + index + ' finish');
+    }
+    await shot(phones[0], 'types-phone-320-big-finish');
+    const done = await api(big.path, big.host);
+    assert.equal(done.mainEvent.results.length, 8);
+    assert.equal(done.mainEvent.stables.length, 8);
+    assert.ok(ringShot, 'the TV showed the stables in the ring');
+    assert.ok((taps['lock-in'] ?? 0) + (taps.pick ?? 0) >= 2, 'the phones voted for their stables');
+    console.log('Fire TV Battle Royal, thirty players in eight stables (peak over ' + done.mainEvent.round + ' rounds): ' + JSON.stringify(peak));
+    assert.equal(peak.renderer, '3d', 'the Fire TV drew the 3D ring');
+    assert.ok(peak.calls <= 100, `big group draw calls within the Fire TV budget (${peak.calls})`);
+    assert.ok(peak.textureMB <= 48, `big group texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+    console.log(`  Big group: ${JSON.stringify(taps)} taps, ${done.mainEvent.round} rounds, vote screen ${shots.vote ? 'seen' : 'not seen'}, cheer screen ${shots.cheer ? 'seen' : 'not seen'}, winner ${done.mainEvent.results[0].playerId}`);
+    await Promise.all([tv, ...phones].map(page => page.context().close()));
   }
 
   assert.deepEqual(failedAssets, [], 'every asset loaded');

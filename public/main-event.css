@@ -515,3 +515,22 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
   .me-phone.is-calling .me-targets { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .me-phone.is-calling h2 { font-size:18px; }
 }
+
+/* Big groups (19 December 2026): stables share a wrestler. A stable's colour, its members and vote counts; never a vote. */
+.me-stables { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.me-stables li { min-width: 0; padding: 4px 10px; border-radius: 10px; border-left: 6px solid var(--stable, #888); background: rgb(255 255 255 / .08); }
+.me-stables li.is-out { opacity: .5; }
+.me-stables li.is-voting { background: rgb(255 210 63 / .16); }
+.me-stables b, .me-stables small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.me-stables b { font-size: max(16px, 2.1vh); }
+.me-stables small { font-size: max(16px, 1.9vh); opacity: .85; }
+.me-stables em { font-style: normal; color: #ffd23f; }
+.me-stables-count { background: #c7d0dc; }
+.me-stable-tag { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 15px; }
+.me-stable-tag i { align-self: center; width: 14px; height: 14px; border-radius: 50%; background: var(--stable, #888); flex: none; }
+.me-stable-tag small { opacity: .85; overflow-wrap: anywhere; }
+.me-vote-note { color: #ffd23f; }
+@media (orientation:landscape) and (max-height:500px) {
+  .me-phone.is-fighter .me-stable-tag { grid-column: 1; }
+  .me-stable-tag { font-size: 13px; }
+}

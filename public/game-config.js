@@ -335,7 +335,9 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'slamdeck' ? 8 : mode === 'strike' ? 16
+  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8 : mode === 'strike' ? 16
+  // Turnbuckle Tussle: up to 8 wrestlers; from 9 players everyone shares them in eight stables (19 December 2026).
+  : mode === 'slamdeck' ? 30
   : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
   : mode === 'spotlight' ? 20
   : mode === 'bloodmoon' ? 16

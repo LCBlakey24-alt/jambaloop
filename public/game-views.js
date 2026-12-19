@@ -160,7 +160,7 @@ function partySummary(state) {
     case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
     case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
-      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–30 players (stables from 9) · secret piles`;
     case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
@@ -370,10 +370,10 @@ function mainEventSummary(rules = {}) {
   const pick = rules.selection === 'pack' ? 'pack wheel' : 'pick your wrestler';
   const pace = rules.pace === 'relaxed' ? ' · relaxed timers' : '';
   // Match types (17 December 2026): new and not yet group-playtested, so the line says so.
-  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–8 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–8 players',
-    tournament:'Tournament (new, not yet group-playtested) · 4–8 players'};
+  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–30 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–30 players',
+    tournament:'Tournament (new, not yet group-playtested) · 4–30 players, eight slots'};
   const how = {'battle-royal':'everyone at once, over the top rope', gauntlet:'a new entrant every two rounds', tournament:'a bracket of short bouts'};
   if (types[rules.matchType]) return `Main Event · ${types[rules.matchType]} · ${pick}${pace} · ${how[rules.matchType]}`;
-  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
+  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6, 8 or 9–30 players' : 'Tag Team · 4–30 players') : 'Free-for-all · 2–30 players';
   return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${pace} · turn-based, last one standing`;
 }

@@ -4,6 +4,10 @@
 //      a reduced-motion phone). Checks the pick board, ring, results and the TV's house collection, the text floor
 //      and the no-scroll fit at 1280×720 and 1920×1080, and measures the ring's draw calls and texture memory.
 //   2. Pack wheel: a TV with WebGL switched off (the flat fallback) and a reduced-motion TV (the still), two phones.
+//   3. Eight seats on the Fire TV: the heaviest ring, measured (ME_ONLY=eight runs it alone).
+//   4. Big group (19 December 2026): twenty-four players in eight stables of three on the Fire TV. The stables on the
+//      pick screen at 1280×720 and 1920×1080, a 320px phone voting for its stable's wrestler and move ("Your vote is
+//      in" until the stable agrees), and the ring measured over sixteen moves (ME_ONLY=stables runs it alone).
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
 //   CHROME_BIN=... ME_PORT=34210 node scripts/main-event-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
@@ -267,7 +271,7 @@ async function playOut(room, tv, pages, {onStep = async () => {}} = {}) {
 
 try {
   // ME_ONLY=eight runs just the eight-seat Fire TV ring (handy while adjusting its layout).
-  if (process.env.ME_ONLY !== 'eight') {
+  if (!process.env.ME_ONLY) {
   // ---------------- Match 1: Pick, Free-for-all, Fire TV with the 3D ring ----------------
   const room = await makeRoom({}, ['Alexandria Coast', 'Bailey Rivers', 'Charlie Meadows']);
   const tv = await screen({tv:true});
@@ -378,6 +382,7 @@ try {
 
   }
   // ---------------- Eight seats on the Fire TV: the heaviest ring, measured at its busiest ----------------
+  if (process.env.ME_ONLY !== 'stables') {
   const big = await makeRoom({}, ['Ada', 'Ben', 'Cat', 'Dev', 'Eli', 'Fay', 'Gus', 'Hal']);
   const bigTv = await screen({tv:true});
   await mount(bigTv, big);
@@ -413,6 +418,84 @@ try {
   if (peak.renderer === '3d') {
     assert.ok(peak.calls <= 100, `eight-seat draw calls within the Fire TV budget (${peak.calls})`);
     assert.ok(peak.textureMB <= 48, `eight-seat texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+  }
+  await bigTv.context().close();
+  }
+
+  // ---------------- Big group: twenty-four players in eight stables of three ----------------
+  if (!process.env.ME_ONLY || process.env.ME_ONLY === 'stables') {
+    const crowd = await makeRoom({}, ['Ada Lovelock'].concat(Array.from({length:23}, (_, index) => 'Guest ' + (index + 2))));
+    const tv = await screen({tv:true});
+    const phone = await screen({phone:true});
+    await mount(tv, crowd);
+    await mount(phone, crowd, crowd.seats[0]);
+    await tv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
+    const lobby = await api(crowd.path, crowd.host);
+    await api(crowd.path + '/advance', crowd.host, {game:lobby.game, phase:lobby.phase, index:lobby.index});
+    await tv.waitForSelector('.me-pick-screen .me-stables', {timeout:15000});
+    await tv.waitForFunction(() => !document.querySelector('.show-sting'), null, {timeout:15000});
+    await shot(tv, 'tv-stables-pick');
+    await tvFitsBoth(tv, 'stables pick');
+    await phone.waitForSelector('.me-stable-tag', {timeout:15000});
+    await noSideways(phone, 'stable phone');
+    const keyOf = id => crowd.seats.find(seat => seat.id === id).key;
+    const ada = crowd.seats[0];
+    let peak = {calls:0, textureMB:0};
+    let sent = 0;
+    const phoneVotes = {};
+    for (let guard = 0; guard < 600; guard++) {
+      const state = await api(crowd.path, crowd.host);
+      if (state.mainEvent.phase === 'finished' || sent >= 16) break;
+      if (state.mainEvent.phase === 'rolloff') { await api(crowd.path + '/advance', crowd.host, {game:state.game, phase:state.phase, index:state.index}, [204, 409]); continue; }
+      const seatId = state.mainEvent.phase === 'pick' ? state.mainEvent.currentSeatId : state.mainEvent.phase === 'turn' ? state.mainEvent.activeId : null;
+      const stable = state.mainEvent.stables.find(item => item.id === seatId);
+      if (!stable) { await pause(60); continue; }
+      const members = stable.members.map(member => member.id);
+      let fields = null;
+      const label = state.mainEvent.phase === 'pick' ? 'pick' : 'attack';
+      if (members.includes(ada.id) && !phoneVotes[label]) {
+        // The 320px phone votes with its own buttons; its stablemates then agree through the API.
+        // Stablemates who have just been seen count towards the vote, so one vote of three does not settle it.
+        for (const id of members) await api(crowd.path, keyOf(id));
+        const selector = `[data-action="me-${label === 'pick' ? 'pick' : 'move'}"]:not([disabled])`;
+        await phone.waitForSelector(label === 'pick' ? selector : '.me-target:not([disabled]), ' + selector, {timeout:15000});
+        if (label === 'attack' && !(await phone.$(selector))) { await phone.click('.me-target:not([disabled])'); await phone.waitForSelector(selector, {timeout:15000}); }
+        await phone.click(selector);
+        const mine = await until(() => api(crowd.path, ada.key), next => next.mainEvent.me?.stable?.vote || next.mainEvent.turnId !== state.mainEvent.turnId, 'the phone vote lands', 15000);
+        if (mine.mainEvent.turnId === state.mainEvent.turnId) {
+          await phone.waitForFunction(() => /Your vote is in/.test(document.querySelector('[data-me-phone]')?.textContent ?? ''), null, {timeout:15000});
+          await noSideways(phone, 'stable vote ' + label);
+          await shot(phone, 'phone-320-stable-vote-' + label);
+          fields = mine.mainEvent.me.stable.vote;
+          phoneVotes[label] = true;
+        }
+      }
+      // Every member who has not voted votes: the phone's choice, or the first legal one.
+      for (const id of members) {
+        const view = await api(crowd.path, keyOf(id));
+        const me = view.mainEvent.me;
+        if (view.mainEvent.turnId !== state.mainEvent.turnId || !me || !(me.canPick || me.canAct)) continue;
+        const body = {game:view.game, gameId:view.mainEvent.gameId, turnId:view.mainEvent.turnId, actionId:'stable-' + guard + '-' + id};
+        const choice = fields ?? (me.canPick ? {type:'pick', wrestlerId:view.mainEvent.pool.find(item => !item.takenBy).id}
+          : {type:'attack', targetId:me.targets[0], moveId:me.moves[me.targets[0]].filter(move => move.ok).at(-1).id});
+        await api(crowd.path + '/main-event', keyOf(id), {...body, ...choice}, [204, 409]);
+      }
+      const after = await until(() => api(crowd.path, crowd.host), next => next.mainEvent.turnId !== state.mainEvent.turnId, 'the stable agrees', 20000);
+      if (label === 'attack') {
+        sent++;
+        await tv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, after.mainEvent.turnId, {timeout:20000}).catch(() => {});
+        await tv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
+        const stats = await tv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
+        if (stats.renderer === '3d') peak = {...stats, calls:Math.max(peak.calls, stats.calls), textureMB:Math.max(peak.textureMB, stats.textureMB)};
+        if (sent === 1) { await shot(tv, 'tv-stables-ring'); await tvFitsBoth(tv, 'stables ring'); }
+      }
+    }
+    assert.ok(phoneVotes.pick, 'the 320px phone voted for its stable\'s wrestler');
+    console.log('Fire TV ring, eight stables of three (peak over ' + sent + ' moves): ' + JSON.stringify(peak) + ' · phone votes ' + JSON.stringify(phoneVotes));
+    assert.equal(peak.renderer, '3d', 'the Fire TV drew the 3D ring');
+    assert.ok(peak.calls <= 100, `stables draw calls within the Fire TV budget (${peak.calls})`);
+    assert.ok(peak.textureMB <= 48, `stables texture memory within the Fire TV budget (${peak.textureMB} MB)`);
+    await Promise.all([tv, phone].map(page => page.context().close()));
   }
 
   assert.deepEqual(failedAssets, [], 'every asset loaded');

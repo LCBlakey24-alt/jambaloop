@@ -17,7 +17,7 @@ import { publicRaceState } from './quiz-race.js';
 import { roomTask } from './room-clock.js';
 import { publicStrike, submitStrike } from './strike-room.js';
 import { publicOffer, submitOffer } from './offer-room.js';
-import { publicSlam, submitSlam } from './slam-room.js';
+import { publicSlam, slamStepFor, submitSlam } from './slam-room.js';
 import { liveMainEvent, mainEventStep, publicMainEvent, submitMainEvent } from './main-event-room.js';
 import { TRAY } from './public/over-the-edge/pusher.js';
 import { ROSTER } from './public/slam-deck-roster.js';
@@ -202,6 +202,13 @@ function wantFor(room, key, player, now) {
     if (step?.callerIds?.includes(player.id)) {
       return { kind: 'turn', ref: `main-event:${room.game}:call:${step.boutId}`, due: () => Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale()) };
     }
+    // A bot that is out of a Battle Royal or Gauntlet cheers once a round, from the crowd.
+    if (step?.cheerIds?.includes(player.id) && !step.actorIds?.includes(player.id)) {
+      return { kind: 'turn', ref: `main-event:${room.game}:cheer:${step.turnId}`, due: () => {
+        const at = Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale());
+        return Number.isFinite(step.deadline) ? Math.max(now, Math.min(at, step.deadline - 600 * scale())) : at;
+      } };
+    }
     if (step?.actorIds?.includes(player.id) && ['pick', 'pack', 'turn', 'reaction', 'round'].includes(step.phase)) {
       return { kind: 'turn', ref: `main-event:${room.game}:${step.turnId}`, due: () => {
         const at = Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale());
@@ -213,15 +220,14 @@ function wantFor(room, key, player, now) {
   // Turnbuckle Tussle: the bell question, the stat call as first striker, and the Signature choice.
   if (room.mode === 'slamdeck' && room.slam && room.phase === 'slam') {
     const state = room.slam;
-    const inBout = Object.hasOwn(state.boutCards ?? {}, player.id);
-    if (state.phase === 'bell' && inBout && !state.answers[player.id] && state.question) {
+    // In stables this is the bot's own stable's step, until the bot has voted (slam-room.js).
+    const step = slamStepFor(room, key, now);
+    if (step === 'answer' && state.question) {
       return { kind: 'turn', ref: `slam:${room.game}:${state.boutId}:answer`, due: () => now + answerDelay(level, { prompt: state.question.prompt }, random,
         { window: Math.max(0, state.deadline - now), scale: scale() }) };
     }
-    if (state.phase === 'choose' && state.chooserId === player.id) return turnBy(`slam:${room.game}:${state.boutId}:choose`, state.deadline);
-    if (state.phase === 'signature' && state.eligible.includes(player.id) && !(player.id in state.signatures)) {
-      return turnBy(`slam:${room.game}:${state.boutId}:signature`, state.deadline);
-    }
+    if (step === 'choose') return turnBy(`slam:${room.game}:${state.boutId}:choose`, state.deadline);
+    if (step === 'signature') return turnBy(`slam:${room.game}:${state.boutId}:signature`, state.deadline);
   }
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     const racer = room.race.racers.get(key);
@@ -403,7 +409,7 @@ function actTurn(room, key, player, level, random, hooks) {
     const state = room.mainEvent.state;
     const move = view?.me && mainEventMove(level, view, { ...state, choices: {} }, random);
     if (!move) return;
-    const actionId = move.type === 'call' ? 'computer-call-' + view.boutId : 'computer-' + view.turnId;
+    const actionId = move.type === 'call' ? 'computer-call-' + view.boutId : move.type === 'cheer' ? 'computer-cheer-' + view.turnId : 'computer-' + view.turnId;
     return submitMainEvent(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, actionId, ...move }, hooks.publish);
   }
   if (room.mode === 'slamdeck') {

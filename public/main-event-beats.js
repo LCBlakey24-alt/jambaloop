@@ -22,6 +22,8 @@ export const BEATS = Object.freeze({
   missed:500,
   bracket:2400,
   'bout-winner':3200,
+  // Big groups (19 December 2026): the crowd's favourite gets its pop before a round's moves.
+  crowd:1300,
 });
 /**
  * A Battle Royal or Gauntlet round plays every wrestler's move in one update, so each move is shown faster, and the

@@ -57,6 +57,15 @@ function countdown(slam) {
 }
 
 const nameOf = (slam, id) => slam.players.find(player => player.id === id)?.name ?? 'A player';
+// Big groups (19 December 2026): from nine players everyone is in one of eight stables sharing a pile.
+const stableOf = (slam, id) => slam.stables?.find(stable => stable.id === id) ?? null;
+const firstName = name => String(name ?? '').trim().split(/\s+/)[0] || 'A player';
+/** "Ana, Ben, Cal & Dee": a stable's members. */
+export function stableMembers(stable, exceptId = null) {
+  const names = (stable?.members ?? []).filter(member => member.id !== exceptId).map(member => firstName(member.name));
+  return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names.at(-1);
+}
+const voteCount = stable => stable?.voting ? `${stable.voted} of ${stable.counted} voted` : '';
 const phaseTitle = slam => ({deal:'Cards dealt', bell:'Bell question', choose:'First strike', signature:'Signature window',
   reveal:'Bout result', finished:'Final bell'})[slam.phase] ?? 'Turnbuckle Tussle';
 
@@ -70,10 +79,11 @@ export function slamRoundLabel(state) {
 function scoreboard(slam, escape) {
   const order = [...slam.players].sort((a, b) => Number(a.withdrawn) - Number(b.withdrawn) || Number(a.pinned) - Number(b.pinned) || b.cards - a.cards);
   return `<ol class="sd-board" aria-label="Card counts">${order.map(player => {
+    const stable = stableOf(slam, player.id);
     const status = player.withdrawn ? 'Withdrawn' : player.pinned ? 'Pinned · watching' : player.away ? 'Away · card still plays'
-      : slam.phase === 'bell' && player.answered ? 'Answered' : slam.chooserId === player.id && slam.phase === 'choose' ? 'Choosing' : '';
-    return `<li class="sd-seat${player.pinned || player.withdrawn ? ' is-out' : ''}${slam.result?.winnerId === player.id && slam.phase === 'reveal' ? ' is-winner' : ''}" data-player-id="${escape(player.id)}">
-      ${face(player)}<span class="sd-seat-name">${escape(player.name)}${computerTag(player)}${status ? `<small>${escape(status)}</small>` : ''}</span>
+      : slam.phase === 'bell' && player.answered ? 'Answered' : slam.chooserId === player.id && slam.phase === 'choose' ? 'Choosing' : voteCount(stable);
+    return `<li class="sd-seat${player.pinned || player.withdrawn ? ' is-out' : ''}${slam.result?.winnerId === player.id && slam.phase === 'reveal' ? ' is-winner' : ''}${stable ? ' is-stable' : ''}" data-player-id="${escape(player.id)}"${stable ? ` style="--stable:${escape(stable.colour)}"` : ''}>
+      ${stable ? '<i class="sd-stable-dot" aria-hidden="true"></i>' : face(player)}<span class="sd-seat-name">${escape(player.name)}${computerTag(player)}${stable ? `<small class="sd-members">${escape(stableMembers(stable))}</small>` : ''}${status ? `<small>${escape(status)}</small>` : ''}</span>
       ${charges(player.charges, escape)}<b class="sd-seat-cards" aria-label="${escape(plural(player.cards, 'card'))}">${player.cards}</b>
       ${slam.phase === 'bell' && player.answered ? '<i class="sd-tick" aria-hidden="true">✓</i>' : ''}
       ${player.canWithdraw ? `<button type="button" class="button outline small sd-withdraw" data-action="slam-withdraw" data-player-id="${escape(player.id)}">Withdraw</button>` : ''}</li>`;
@@ -141,8 +151,11 @@ function finishView(state, {escape, icons, canControl, host}) {
   return `<div class="sd-finish"><div class="sd-belt" aria-hidden="true"><span>★</span></div>
     <span class="sd-eyebrow">Final bell${slam.match === 'title' ? ' · Title match' : ' · Timed match'}</span>
     <h2>${winners.length > 1 ? 'Joint champions: ' : 'Champion: '}${escape(winners.join(' and '))}</h2>
-    ${!host && mine ? `<p class="sd-mine">You finished ${mine.rank === 1 ? 'first' : '#' + mine.rank} with ${plural(mine.cards, 'card')}.</p>` : ''}
-    <ol class="sd-results">${rows.map(row => `<li class="${row.rank === 1 ? 'is-champ' : ''}"><b>${row.rank}</b>${face(slam.players.find(player => player.id === row.id))}<span>${escape(row.name)}${computerTag({id:row.id})}</span><small>${row.pinnedAt === null ? plural(row.cards, 'card') : 'Pinned in bout ' + row.pinnedAt}</small></li>`).join('')}</ol>
+    ${!host && mine ? `<p class="sd-mine">${slam.me?.stable ? 'Your stable' : 'You'} finished ${mine.rank === 1 ? 'first' : '#' + mine.rank} with ${plural(mine.cards, 'card')}.</p>` : ''}
+    <ol class="sd-results${slam.stables ? ' is-stables' : ''}">${rows.map(row => {
+      const stable = stableOf(slam, row.id);
+      return `<li class="${row.rank === 1 ? 'is-champ' : ''}"><b>${row.rank}</b>${stable ? `<i class="sd-stable-dot" style="--stable:${escape(stable.colour)}" aria-hidden="true"></i>` : face(slam.players.find(player => player.id === row.id))}<span>${escape(row.name)}${computerTag({id:row.id})}${stable ? `<small class="sd-members">${escape(stableMembers(stable))}</small>` : ''}</span><small>${row.pinnedAt === null ? plural(row.cards, 'card') : 'Pinned in bout ' + row.pinnedAt}</small></li>`;
+    }).join('')}</ol>
     ${canControl ? `<div class="actions sd-replay">${replayButtons(state, icons)}</div>` : '<p class="sd-wait">Stay here for the next game.</p>'}</div>`;
 }
 
@@ -152,16 +165,17 @@ function tvView(state, ctx) {
   let centre;
   if (slam.phase === 'deal') centre = `<div class="sd-deal">${cardBack(5)}<h2>${plural(slam.players[0]?.cards ?? 0, 'card')} each, face down</h2>
     <p>Everyone checks their secret wrestler on their phone. Answer the bell question fastest to choose the stat.</p></div>`;
-  else if (slam.phase === 'bell') centre = `${questionBlock(slam, escape)}<p class="sd-hint">Answer on your phone · fastest right answer strikes first · a wrong answer stuns −10</p>`;
+  else if (slam.phase === 'bell') centre = `${questionBlock(slam, escape)}<p class="sd-hint">${slam.stables ? 'Everyone answers on their phone · each stable plays its most popular answer, at its average time' : 'Answer on your phone'} · fastest right answer strikes first · a wrong answer stuns −10</p>`;
   else if (slam.phase === 'choose') centre = `${questionBlock(slam, escape)}${strikeLine(slam, escape)}<p class="sd-hint">${escape(nameOf(slam, slam.chooserId))} is choosing a stat…</p>`;
   else if (slam.phase === 'signature') centre = `${strikeLine(slam, escape)}${statBanner(slam, escape, icons)}<div class="sd-signature-call">${icons('sparkles')}<span>Signature window: players may spend ⚡ charges on their wrestler’s special (Crowd Roar and Rain Delay cost two). Choices stay hidden until the reveal.</span></div>`;
   else if (slam.phase === 'reveal') centre = revealCards(slam, escape, icons);
   const skip = slam.phase === 'reveal' && canControl ? `<button type="button" class="button primary sd-next" data-action="advance">${icons('bell-ring')} Next bell</button>` : '';
+  const people = slam.stables ? slam.stables.reduce((sum, stable) => sum + stable.members.length, 0) : 0;
   return `<div class="sd-tv"><header class="sd-top"><span class="sd-logo">${icons('bell-ring')} TURNBUCKLE TUSSLE</span>
-      <span class="sd-bout">${escape(slamRoundLabel(state))}</span>${countdown(slam)}</header>
+      <span class="sd-bout">${escape(slamRoundLabel(state))}${people ? ` · ${people} players in ${slam.stables.length} stables` : ''}</span>${countdown(slam)}</header>
     <div class="sd-arena"><div class="sd-ring"><span class="sd-rope r1"></span><span class="sd-rope r2"></span><span class="sd-rope r3"></span>
       <div class="sd-ring-centre" aria-live="polite">${centre}</div></div>
-      <aside class="sd-side"><h2 class="sd-side-title">Card piles</h2>${scoreboard(slam, escape)}
+      <aside class="sd-side"><h2 class="sd-side-title">${slam.stables ? 'Stable piles' : 'Card piles'}</h2>${scoreboard(slam, escape)}
         <p class="sd-ringside">${icons('layers')} Ringside pile: ${slam.ringside}</p>${skip}</aside></div></div>`;
 }
 
@@ -172,37 +186,46 @@ function phoneView(state, ctx) {
   if (!me) return `<div class="sd-phone"><p class="sd-wait">You are watching this match.</p></div>`;
   const card = me.card?.id;
   const disabled = pending ? ' disabled' : '';
-  const status = `<div class="sd-phone-top"><span>${escape(slamRoundLabel(state))}</span>${charges(me.charges, escape)}<b>${plural(me.cards, 'card')}</b></div>`;
+  const stable = me.stable;
+  const mates = stable ? stableMembers(stableOf(slam, stable.id), stable.personId) : '';
+  const stableTag = stable ? `<p class="sd-stable-tag" style="--stable:${escape(stable.colour)}"><i class="sd-stable-dot" aria-hidden="true"></i><b>${escape(stable.name)}</b><small>${mates ? 'with ' + escape(mates) : 'on your own'}</small>${stable.captain ? '<small>· captain: you break a tied vote</small>' : ''}</p>` : '';
+  const voteNote = stable ? `<p class="sd-vote-note">Stable vote · most votes wins, a tie goes to the captain · ${stable.voted} of ${stable.counted} in</p>` : '';
+  const status = `<div class="sd-phone-top"><span>${escape(slamRoundLabel(state))}</span>${charges(me.charges, escape)}<b>${plural(me.cards, 'card')}</b></div>${stableTag}`;
   if (me.withdrawn) return `<div class="sd-phone">${status}<p class="sd-wait">You were withdrawn after being away. You can join the next game.</p></div>`;
   if (me.pinned && slam.phase !== 'reveal') return `<div class="sd-phone">${status}<div class="sd-pinned"><strong>Pinned!</strong><p>You’re out of cards and watching from ringside. Big cheer for a great fight.</p></div>${countdown(slam)}</div>`;
   let action = '';
   if (slam.phase === 'bell' && me.canAnswer) {
-    action = `<div class="sd-answer">${questionBlock(slam, escape, {phone:true})}<div class="sd-answer-buttons">${slam.question.options.map((option, index) =>
+    action = `<div class="sd-answer">${questionBlock(slam, escape, {phone:true})}${stable ? `<p class="sd-vote-note">Your stable plays its most popular answer, at its average time · ${stable.voted} of ${stable.counted} in</p>` : ''}<div class="sd-answer-buttons">${slam.question.options.map((option, index) =>
       `<button type="button" class="sd-answer-button" data-action="slam-answer" data-choice="${index}"${disabled}><b>${LETTERS[index]}</b><span>${escape(option)}</span></button>`).join('')}</div></div>`;
+  } else if (slam.phase === 'bell' && stable?.vote) {
+    action = `<div class="sd-locked"><strong>Your answer: ${LETTERS[stable.vote.choice] ?? ''}</strong><p>${stable.voted} of ${stable.counted} in ${escape(stable.name)}. Waiting for the bell…</p></div>`;
   } else if (slam.phase === 'bell') {
     action = `<div class="sd-locked"><strong>${me.inBout ? 'Answer locked in' : 'Watching'}</strong><p>Waiting for the bell…</p></div>`;
   } else if (slam.phase === 'choose' && me.canChoose) {
     const item = wrestlerById.get(card);
     const peek = me.peek ? `<div class="sd-peek"><span>Curious Cat: ${escape(nameOf(slam, me.peek.targetId))} has</span>${slamCard(me.peek.card.id, {escape, icons, compact:true})}</div>`
       : me.canPeek ? `<div class="sd-peek-pick"><span>${icons('eye')} Curious Cat (⚡1): peek at</span>${me.peekTargets.map(id => `<button type="button" class="button outline small" data-action="slam-peek" data-target-id="${escape(id)}"${disabled}>${escape(nameOf(slam, id))}</button>`).join('')}</div>` : '';
-    action = `<div class="sd-choose"><p class="sd-you-strike">${slam.chooserReason === 'fastest' ? 'First strike! ' : ''}Choose the stat for every card</p>
+    action = `<div class="sd-choose"><p class="sd-you-strike">${slam.chooserReason === 'fastest' ? 'First strike! ' : ''}${stable ? 'Vote for the stat for every card' : 'Choose the stat for every card'}</p>${voteNote}
       ${slam.edge?.guard ? `<p class="sd-edge-note">Small ring: your rival${slam.players.filter(player => player.inBout).length > 2 ? 's get' : ' gets'} Guard +${slam.edge.guard}</p>` : slam.edge?.strike ? `<p class="sd-edge-note">Big ring: you get First strike +${slam.edge.strike}</p>` : ''}
       <div class="sd-stat-buttons">${STATS.map(key => `<button type="button" class="sd-stat-button" data-action="slam-choose" data-stat="${key}"${disabled}>${icons(STAT_ICONS[key])}<span>${STAT_LABELS[key]}</span><b>${item.stats[key]}</b></button>`).join('')}</div>${peek}</div>`;
+  } else if (slam.phase === 'choose' && stable?.vote) {
+    action = `<div class="sd-locked"><strong>You voted ${escape(STAT_LABELS[stable.vote.stat] ?? '')}</strong><p>${stable.voted} of ${stable.counted} in ${escape(stable.name)}.</p></div>`;
   } else if (slam.phase === 'choose') {
     action = `<div class="sd-locked"><strong>${escape(nameOf(slam, slam.chooserId))} is choosing</strong><p>${Number.isInteger(slam.question?.correct) ? 'Answer: ' + escape(slam.question.options[slam.question.correct]) + (me.answer === null ? '' : me.answer === slam.question.correct ? ' · you were right' : ' · stunned −10') : ''}</p></div>`;
   } else if (slam.phase === 'signature' && me.canSignature) {
     const item = wrestlerById.get(card);
-    action = `<div class="sd-signature"><p>${STAT_LABELS[slam.stat]} bout · use your Signature move?</p>
+    action = `<div class="sd-signature"><p>${STAT_LABELS[slam.stat]} bout · use your Signature move?</p>${voteNote}
       <button type="button" class="sd-sig-use" data-action="slam-signature" data-use="true"${disabled}>${icons('sparkles')}<span>Use ${escape(item.special.name)}</span><small>${escape(item.special.text)} Costs ⚡1.</small></button>
       <button type="button" class="button outline sd-sig-save" data-action="slam-signature" data-use="false"${disabled}>Save it</button></div>`;
   } else if (slam.phase === 'signature') {
-    action = `<div class="sd-locked"><strong>${STAT_LABELS[slam.stat]} bout</strong><p>${me.signature === true ? 'Signature move locked in.' : me.signature === false ? 'Charge saved.' : 'Signature window open…'}</p></div>`;
+    const voted = stable?.vote ? `You voted to ${stable.vote.use ? 'use it' : 'save it'} · ${stable.voted} of ${stable.counted} in.` : '';
+    action = `<div class="sd-locked"><strong>${STAT_LABELS[slam.stat]} bout</strong><p>${me.signature === true ? 'Signature move locked in.' : me.signature === false ? 'Charge saved.' : voted || 'Signature window open…'}</p></div>`;
   } else if (slam.phase === 'reveal' && slam.result) {
     const won = slam.result.winnerId === me.id;
     const mine = slam.result.cards.find(row => row.playerId === me.id);
-    action = `<div class="sd-phone-result ${won ? 'is-win' : mine ? 'is-loss' : ''}"><strong>${won ? `You win ${plural(slam.result.won, 'card')}!` : slam.result.winnerId ? escape(nameOf(slam, slam.result.winnerId)) + ' wins the bout' : 'Stand-off'}</strong>
+    action = `<div class="sd-phone-result ${won ? 'is-win' : mine ? 'is-loss' : ''}"><strong>${won ? `${stable ? 'Your stable wins' : 'You win'} ${plural(slam.result.won, 'card')}!` : slam.result.winnerId ? escape(nameOf(slam, slam.result.winnerId)) + ' wins the bout' : 'Stand-off'}</strong>
       ${won && prizeBreakdown(slam.result) ? `<p>${escape(prizeBreakdown(slam.result))}</p>` : ''}
-      ${mine ? `<p>Your ${escape(wrestlerById.get(mine.wrestlerId).name)}: ${mine.final} ${escape(STAT_LABELS[slam.result.stat])}</p>` : ''}<p>You now have ${plural(me.cards, 'card')}.</p></div>`;
+      ${mine ? `<p>Your ${escape(wrestlerById.get(mine.wrestlerId).name)}: ${mine.final} ${escape(STAT_LABELS[slam.result.stat])}</p>` : ''}<p>${stable ? 'Your stable now has' : 'You now have'} ${plural(me.cards, 'card')}.</p></div>`;
   } else if (slam.phase === 'deal') action = `<div class="sd-locked"><strong>Your secret wrestler</strong><p>Get ready for the bell question.</p></div>`;
   const showCard = card && !(slam.phase === 'bell' && me.canAnswer) && !(me.pinned);
   const cardView = showCard ? slamCard(card, {escape, icons, compact:slam.phase !== 'deal' && slam.phase !== 'choose', stat:slam.stat}) : '';

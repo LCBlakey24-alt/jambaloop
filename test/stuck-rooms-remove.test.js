@@ -14,7 +14,9 @@ test('a seat away for a while can be removed in the lobby, freeing it for the li
   const path = '/' + code;
   const tv = openLive(t, server, code, host);
   await tv.ready;
-  const seatNames = [...names, 'Lee', 'Gone'];
+  // Colour Circuit seats 30 from 19 December 2026 (crews share its eight seats above eight players;
+  // docs/BIG_GROUPS_CARD_TABLES_2026-12-19.md), so the room is filled to thirty.
+  const seatNames = [...names, 'Lee', ...Array.from({length:22}, (_, index) => 'Guest ' + (index + 1)), 'Gone'];
   const keys = [];
   for (const name of seatNames) keys.push((await server.ok(path + '/join', undefined, { name, attempt: 'attempt-' + name.padEnd(16, 'x') }, 201)).key);
   const gone = keys.at(-1);
@@ -22,7 +24,7 @@ test('a seat away for a while can be removed in the lobby, freeing it for the li
   const phones = keys.slice(0, -1).map(key => openLive(t, server, code, key));
   await Promise.all(phones.map(phone => phone.ready));
   const [captain, other] = keys;
-  assert.equal((await server.call(path + '/join', undefined, { name: 'Nine' })).status, 409, 'eight seats: Colour Circuit is full');
+  assert.equal((await server.call(path + '/join', undefined, { name: 'Nine' })).status, 409, 'thirty seats: Colour Circuit is full');
   // Inside the grace Gone is not offered for removal and cannot be removed.
   let lobbyState = await server.ok(path, host);
   assert.deepEqual(lobbyState.awaySeats, []);
@@ -41,7 +43,7 @@ test('a seat away for a while can be removed in the lobby, freeing it for the li
   const both = await Promise.all([1, 2].map(() => server.call(path + '/remove-seat', captain, { game: lobbyState.game, player: goneId })));
   assert.deepEqual(both.map(entry => entry.status), [204, 204]);
   const after = await server.ok(path, host);
-  assert.equal(after.playerCount, 7);
+  assert.equal(after.playerCount, 29);
   assert.ok(!after.players.some(player => player.id === goneId));
   assert.equal(after.lobbyVersion, lobbyState.lobbyVersion + 1, 'the lobby changed');
   assert.equal((await server.call(path, gone)).status, 403, 'the old key no longer belongs to the room');
@@ -50,14 +52,16 @@ test('a seat away for a while can be removed in the lobby, freeing it for the li
   assert.notEqual(rejoined, gone);
   const newId = (await server.ok(path, rejoined)).player.id;
   assert.notEqual(newId, goneId);
-  assert.equal((await server.call(path + '/join', undefined, { name: 'Nine' })).status, 409, 'full again at eight');
-  // The deal: eight seats, none of them the removed one.
+  assert.equal((await server.call(path + '/join', undefined, { name: 'Nine' })).status, 409, 'full again at thirty');
+  // The deal: eight crew seats, none of them holding the removed seat.
   const lobbyNow = await server.ok(path, host);
   await server.ok(path + '/advance', captain, { game: lobbyNow.game, phase: 'lobby', index: 0, lobbyVersion: lobbyNow.lobbyVersion });
   const table = (await server.ok(path, host)).cardTable;
   assert.equal(table.players.length, 8);
-  assert.ok(!table.players.some(player => player.id === goneId), 'the removed seat is not dealt in');
-  assert.ok(table.players.some(player => player.id === newId));
+  const dealt = table.crews.flatMap(crew => crew.members.map(member => member.id));
+  assert.equal(dealt.length, 30);
+  assert.ok(!dealt.includes(goneId), 'the removed seat is not dealt in');
+  assert.ok(dealt.includes(newId));
   // Not during a game.
   assert.equal((await server.call(path + '/remove-seat', host, { game: lobbyNow.game, player: otherId })).status, 409);
 });

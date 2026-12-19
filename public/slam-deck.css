@@ -377,3 +377,12 @@
     transform:translateX(-132%); animation:sd-print-glint .6s .18s ease-out both; }
   @keyframes sd-print-glint { to { transform:translateX(135%); } }
 }
+
+/* Big groups (19 December 2026): eight stables share the piles. The colour dot stands in for a face. */
+.sd-stable-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--stable, #888); flex: none; }
+.sd-seat.is-stable { border-left: 6px solid var(--stable, #888); }
+.sd-members { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sd-stable-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; font-size: .9rem; }
+.sd-stable-tag small { opacity: .85; overflow-wrap: anywhere; }
+.sd-vote-note { margin: 4px 0; font-size: .9rem; color: #ffd23f; }
+.sd-results.is-stables li span { display: grid; min-width: 0; }

@@ -62,6 +62,8 @@ export function symbolRound(size, previous, kind = symbolKinds[randomInt(symbolK
   const names = tiles.map(tokenName);
   return { type: 'choice', category: 'Symbols', kind, prompt: 'Tap the ' + names[correct], options: names, correct, tiles, target: tiles[correct] };
 }
+// Big groups (19 December 2026): up to thirty karts. Colours repeat after twelve; every kart keeps its own grid number.
+export const RACE_MAX = 30;
 export const raceColors = ['#1dd9be', '#ffbd43', '#ff6b71', '#8954ff', '#65aaff', '#f998d2', '#bbef7d', '#ff9a4d', '#6fd3eb', '#f1a9ff', '#d4e87a', '#efb18c'];
 const wait = 700;
 // Power-ups, per racer, per race.
@@ -178,7 +180,7 @@ export function createQuizRace(entries, questionPool, { length = 'medium', track
   if (![0,4,8,12,15,20,30,45,60,90,120].includes(questionSeconds)) throw new Error('Invalid answer timer');
   if (!raceStyles.includes(style)) throw new Error('Invalid race setup');
   if (!raceLengths[length] || !raceTracks.includes(track) || !raceDifficulties.includes(difficulty)) throw new Error('Invalid race setup');
-  if (entries.length < 2 || entries.length > 12) throw new Error('Quiz Race needs 2 to 12 racers');
+  if (entries.length < 2 || entries.length > RACE_MAX) throw new Error('Quiz Race needs 2 to '+RACE_MAX+' racers');
   if (style === 'symbols') questionPool = [];
   else if (!Array.isArray(questionPool) || !questionPool.length || questionPool.some(q => q.type !== 'choice' || !Array.isArray(q.options) || !Number.isInteger(q.correct))) {
     throw new Error('A valid multiple-choice question pool is required');

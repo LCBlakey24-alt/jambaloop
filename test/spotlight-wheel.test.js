@@ -152,25 +152,30 @@ test('Spotlight rotates contestant, keeps expert hints confidential and scores b
   });
 });
 
-test('Spotlight handles twenty individual players without duplicating contestant turns',async()=>{
+test('Spotlight handles thirty individual players without duplicating contestant turns, and everyone else plays along privately',async()=>{
   await withServer(async request=>{
     const made=await request('',null,{mode:'spotlight',category:'mixed',format:'choice',count:1,seconds:0},201);
     const base='/'+made.code;
     const keys=[];
-    for(let i=0;i<20;i++) keys.push((await request(base+'/join',null,{name:'Guest '+i},201)).key);
-    const full=await request(base+'/join',null,{name:'Guest 21'},409);
+    for(let i=0;i<30;i++) keys.push((await request(base+'/join',null,{name:'Guest '+i},201)).key);
+    const full=await request(base+'/join',null,{name:'Guest 31'},409);
     assert.match(full.error,/full/i);
-    const state=()=>request(base,made.host);
+    const state=(key=made.host)=>request(base,key);
     const advance=async()=>{
       const s=await state();
       return request(base+'/advance',made.host,{game:s.game,index:s.index,phase:s.phase},204);
     };
+    const ids=new Map();
+    for(const key of keys) ids.set((await state(key)).player.id,key);
     await advance();
-    assert.equal((await state()).total,20);
+    assert.equal((await state()).total,30);
     const turns=[];
     const topics=[];
     const prompts=[];
-    for(let i=0;i<20;i++){
+    let guessedRight=0;
+    let firstWatcher;
+    let guessed=0;
+    for(let i=0;i<30;i++){
       let s=await state();
       turns.push(s.party.contestant.id);
       await advance();
@@ -179,15 +184,57 @@ test('Spotlight handles twenty individual players without duplicating contestant
       assert.notEqual(s.party.contestant.id,s.party.expert.id);
       topics.push(s.party.question.category);
       prompts.push(s.party.question.prompt);
-      await advance();
-      await advance();
+      if(i<2){
+        // Play along (19 December 2026): everyone who is neither contestant nor expert may lock one private guess.
+        const contestantKey=ids.get(s.party.contestant.id);
+        const expertKey=ids.get(s.party.expert.id);
+        const watchers=keys.filter(key=>key!==contestantKey&&key!==expertKey);
+        assert.equal(watchers.length,28);
+        firstWatcher??=watchers[0];
+        const correct=correctOption(s.party.question);
+        assert.equal((await state(watchers[0])).party.canGuess,true);
+        assert.equal((await state(contestantKey)).party.canGuess,false,'the contestant answers for real, not along');
+        await request(base+'/party',contestantKey,{game:s.game,index:s.index,action:'along',option:0},409);
+        await request(base+'/party',expertKey,{game:s.game,index:s.index,action:'along',option:0},409);
+        await request(base+'/party',watchers[0],{game:s.game,index:s.index,action:'along',option:7},400);
+        for(const [n,key] of watchers.entries()) await request(base+'/party',key,{game:s.game,index:s.index,action:'along',option:n%3===0?correct:(correct+1)%4},204);
+        await request(base+'/party',watchers[1],{game:s.game,index:s.index,action:'along',option:correct},204);
+        const own=(await state(watchers[1])).party;
+        assert.deepEqual(own.yourGuess,{option:(correct+1)%4},'a repeat changes nothing; the phone sees only its own guess');
+        assert.equal(own.canGuess,false);
+        const tv=await state();
+        assert.equal(tv.party.playingAlong,28,'the TV sees how many play along');
+        assert.equal(tv.party.yourGuess,undefined,'and never anyone\'s guess');
+        assert.doesNotMatch(JSON.stringify(tv),/yourGuess|"along"/);
+        assert.equal((await state(contestantKey)).party.yourGuess,undefined);
+        assert.equal((await state(watchers[2])).party.yourGuess.option,(correct+1)%4,'each phone holds only its own guess');
+        await advance();
+        await advance();
+        s=await state();
+        assert.equal(s.phase,'spotlight-reveal');
+        assert.equal(s.party.guessers,28);
+        assert.equal(s.party.guessedRight,10,'ten of the twenty-eight guessed right');
+        assert.equal(s.players.reduce((sum,p)=>sum+p.score,0),0,'play-along guesses score nothing');
+        const mine=(await state(watchers[0])).party;
+        assert.deepEqual(mine.yourGuess,{option:correct,right:true});
+        guessed++;
+        if(mine.yourGuess.right)guessedRight++;
+      } else {
+        await advance();
+        await advance();
+      }
       assert.equal((await state()).phase,'spotlight-reveal');
       await advance();
     }
-    assert.equal(new Set(turns).size,20);
+    assert.equal(new Set(turns).size,30);
     assert.equal(new Set(topics.slice(0,15)).size,15,'All fifteen playable topics appear before a topic repeats');
-    assert.equal(new Set(prompts).size,20,'Every contestant receives an unseen question in this game');
-    assert.equal((await state()).phase,'finished');
+    assert.equal(new Set(prompts).size,30,'Every contestant receives an unseen question in this game');
+    const done=await state();
+    assert.equal(done.phase,'finished');
+    const tally=(await state(firstWatcher)).party.playAlong;
+    assert.ok(tally.guessed>=1&&tally.guessed<=2&&tally.right<=tally.guessed,'the final tally counts only that phone\'s own guesses');
+    assert.equal((await state()).party.playAlong,undefined,'the TV has no tally of anyone\'s guesses');
+    assert.ok(guessed===2&&guessedRight===2);
   });
 });
 

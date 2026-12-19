@@ -202,3 +202,20 @@ button.offer-locker:disabled {cursor:default}
   .offer-phone[data-locker-picker] .offer-controller > :not(.offer-eyebrow,.offer-headline) {grid-column:1/-1}
   .offer-phone[data-locker-picker] .offer-locker-plate {min-width:1.8em;font-size:16px;padding:1px 4px}
 }
+
+/* Big rooms (19 December 2026): up to 30 tipsters. Claims and leans pack into columns and the TV's final table
+   splits in two, so 20–30 names stay readable at 720p and 1080p without scrolling. */
+.offer-claims ul[data-offer-many],.offer-leans ul[data-offer-many] {grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.offer-tv .offer-claims ul[data-offer-many] li,.offer-tv .offer-leans ul[data-offer-many] li {gap:5px;font-size:clamp(13px,1.8vh,20px)}
+.offer-tv :is(.offer-claims,.offer-leans) ul[data-offer-many] .face {width:1.3em;height:1.3em;min-width:1.3em;font-size:.85em}
+.offer-tv .offer-claims ul[data-offer-many] li small {display:none}
+.offer-standings-split {display:grid;grid-template-columns:repeat(var(--offer-split,2),minmax(0,1fr));gap:clamp(10px,1.6vw,28px);width:100%;max-width:1700px}
+.offer-standings-split .offer-standings {font-size:clamp(13px,1.75vh,22px)}
+.offer-standings-split .offer-standings :is(th,td) {padding:1px 4px}
+.offer-standings-split .offer-standings tbody th {gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.offer-standings-split .offer-standings .face {width:1.25em;height:1.25em;min-width:1.25em;font-size:.8em}
+.offer-standings-split .offer-standings + .offer-standings caption {visibility:hidden}
+.offer-phone :is(.offer-claims,.offer-leans) ul[data-offer-many] {grid-template-columns:1fr}
+@media (max-width:900px) and (orientation:portrait) {
+  .offer-standings-split {grid-template-columns:1fr}
+}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {startDebate,voteDebate,advanceDebate,publicDebate,expireDebate,drawDebateScenario} from '../debate.js';
+import {startDebate,voteDebate,advanceDebate,publicDebate,expireDebate,drawDebateScenario,debatePlan,DEBATE_TWICE_UP_TO} from '../debate.js';
+import {maximumPlayers,capacityError} from '../public/game-config.js';
 import {stopDeadline} from '../room-clock.js';
 import {debateScenarios} from '../debate-scenarios.js';
 import {afterHoursDebates} from '../after-hours.js';
@@ -49,6 +50,51 @@ for(const size of [4,5,12])test('Floor Time rotates both speaking positions for 
    for(const side of positions)assert.deepEqual(side.sort(),[...keys].sort());
    assert.equal(topics.size,size);
  }finally{stopDeadline(room);}
+});
+
+// Big groups (19 December 2026): up to 30, everyone speaks once above twelve; an odd group's returning speaker is
+// a guest whose side cannot score, so every player has exactly one speech that can.
+for(const size of [13,29,30])test('Floor Time gives each of '+size+' players one scoring speech',()=>{
+ assert.equal(maximumPlayers('debate'),30);
+ assert.match(capacityError('debate','individual',31),/Floor Time supports up to 30 players; this room has 31/);
+ const keys=Array.from({length:size},(_,i)=>'seat'+i);
+ const room={index:0,game:1,players:new Map(keys.map(name=>[name,{name,score:0,wins:0}])),
+   lastSeen:new Map(keys.map(k=>[k,Date.now()])),seen:new Set()};
+ const publish=()=>{};
+ const scoring=new Map(keys.map(k=>[k,0]));
+ const guests=[];
+ try{
+   startDebate(room,publish);
+   assert.equal(room.count,Math.ceil(size/2),'half as many debates as players');
+   for(let i=0;i<room.count;i++){
+     const p=room.party;
+     p.speakers.forEach((k,side)=>{ if(p.guest===side) guests.push(k); else scoring.set(k,scoring.get(k)+1); });
+     advanceDebate(room,publish); advanceDebate(room,publish);
+     assert.equal(room.phase,'debate-vote');
+     // Everyone in the audience backs the guest (if any), else the first speaker.
+     const backed=p.guest ?? 0;
+     for(const k of keys.filter(k=>!p.speakers.includes(k)))voteDebate(room,k,{action:'vote',index:room.index,game:1,option:backed},publish);
+     assert.equal(room.phase,'debate-reveal');
+     const winner=room.players.get(p.speakers[backed]);
+     if(p.guest===backed){
+       assert.equal(publicDebate(room,'host').guest,1);
+       assert.match(debateView({...room,party:publicDebate(room,'host'),phase:room.phase,index:room.index,total:room.count,players:[]},{host:true,canControl:true,escape:String,icons:()=>''}),/guest speaker, no points/);
+     }
+     advanceDebate(room,publish);
+     if(p.guest===backed)assert.equal(winner.wins,1,'a guest win adds nothing to the earlier speech');
+   }
+   assert.equal(room.phase,'finished');
+   assert.deepEqual([...scoring.values()].filter(n=>n!==1),[],'exactly one scoring speech each');
+   assert.equal(guests.length,size%2);
+ }finally{stopDeadline(room);}
+});
+
+test('the speaking plan: twice each up to twelve, once each above',()=>{
+ assert.equal(DEBATE_TWICE_UP_TO,12);
+ assert.deepEqual(debatePlan(12).order.length,12);
+ assert.deepEqual(debatePlan(13),{order:[0,2,4,6,8,10,12],guestAt:12});
+ assert.deepEqual(debatePlan(30).order.length,15);
+ assert.equal(debatePlan(30).guestAt,-1);
 });
 
 const pairId = ({id,choices}) => id+'|'+[...choices].sort().join('|');

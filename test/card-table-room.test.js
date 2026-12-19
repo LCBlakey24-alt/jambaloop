@@ -197,7 +197,7 @@ test('Relic Riot adapter: the cards are dealt when the last phone has chosen, an
   assert.equal(teams.cardTable.mode, 'ffa', 'an unknown setting falls back to the free-for-all');
 });
 
-test('Relic Riot adapter: 2–12 players, and a rematch remembers each player’s last character only as a highlight', () => {
+test('Relic Riot adapter: 2–12 seats, and a rematch remembers each player’s last character only as a highlight', () => {
   const room = {mode:'relicriot', game:1, host:'tv', captain:'k1', playStyle:'individual', waiting:new Map(), lastSeen:new Map(), liveConnections:new Map(),
     players:new Map(Array.from({length:12}, (_, index) => [`k${index + 1}`, {id:`p${index + 1}`, name:`Player ${index + 1}`, score:0}]))};
   const publish = () => {};
@@ -216,8 +216,13 @@ test('Relic Riot adapter: 2–12 players, and a rematch remembers each player’
     assert.equal(view.pickedId, null);
   }
   assert.equal(publicCardTable(room, 'tv').lastCharacterId, null);
-  room.players.set('k13', {id:'p13', name:'One too many', score:0});
-  assert.throws(() => startCardTable(room, publish, {gameId:'thirteen'}), TypeError);
+  // A thirteenth player no longer overflows the table: the group plays twelve crews (test/table-crews.test.js).
+  room.players.set('k13', {id:'p13', name:'Thirteenth', score:0});
+  startCardTable(room, publish, {gameId:'thirteen'});
+  assert.equal(room.cardTable.players.length, 12);
+  assert.equal(room.tableCrews.list.reduce((sum, crew) => sum + crew.members.length, 0), 13);
+  for (let index = 14; index <= 31; index++) room.players.set(`k${index}`, {id:`p${index}`, name:`Player ${index}`, score:0});
+  assert.throws(() => startCardTable(room, publish, {gameId:'thirty-one'}), TypeError, 'thirty is the limit');
   room.players = new Map([['k1', room.players.get('k1')]]);
   assert.throws(() => startCardTable(room, publish, {gameId:'one'}), TypeError);
 });

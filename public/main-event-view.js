@@ -75,11 +75,45 @@ export function mainEventLabel(s) {
   return `Main Event · turn ${view.turnNumber}`;
 }
 
+// ---------- Stables (big groups, 19 December 2026) ----------
+
+/** The stable a seat belongs to (only when the room plays in stables). */
+const stableOf = (view, id) => view?.stables?.find(stable => stable.id === id) ?? null;
+const firstName = name => String(name ?? '').trim().split(/\s+/)[0] || 'A player';
+/** "Ana, Ben, Cal & Dee": a stable's members, short enough for a TV chip or a phone line. */
+function memberLine(stable, exceptId = null) {
+  const names = (stable?.members ?? []).filter(member => member.id !== exceptId).map(member => firstName(member.name));
+  return names.length <= 1 ? names.join('') : names.slice(0, -1).join(', ') + ' & ' + names.at(-1);
+}
+function stableBadge(view, me) {
+  const stable = me?.stable;
+  if (!stable) return '';
+  const mates = memberLine(stableOf(view, stable.id), stable.personId);
+  return `<p class="me-stable-tag" style="--stable:${esc(stable.colour)}"><i aria-hidden="true"></i><b>${esc(stable.name)}</b>${mates ? `<small>with ${esc(mates)}</small>` : '<small>on your own</small>'}${stable.captain ? '<small>· captain: you break a tied vote</small>' : ''}</p>`;
+}
+/** The note over a stable's choice: one vote each, most votes wins. */
+function voteNote(me) {
+  const stable = me?.stable;
+  if (!stable) return '';
+  return `<p class="me-note me-vote-note">Stable vote · most votes wins, a tie goes to the captain · ${stable.voted} of ${stable.counted} in</p>`;
+}
+/** What this phone voted, in words (only its own vote is ever sent to it). */
+function voteWords(view, me) {
+  const vote = me?.stable?.vote;
+  if (!vote) return '';
+  if (vote.type === 'pick') return wrestlerName(vote.wrestlerId);
+  if (vote.type === 'attack') return `${wrestler(me.wrestlerId)?.moves.find(m => m.id === vote.moveId)?.name ?? 'a move'} on ${nameOf(view, vote.targetId)}`;
+  if (vote.type === 'tag') return `tag in ${nameOf(view, vote.partnerId)}`;
+  if (vote.type === 'react') return vote.reaction === 'brace' ? 'Brace' : vote.reaction === 'counter' ? `Counter ${CLASS_LABEL[vote.cls] ?? ''}`.trim() : 'Take it';
+  if (vote.type === 'spin') return 'spin the wheel';
+  return '';
+}
+
 // ---------- Phone ----------
 
 function ownCard(view, me) {
-  if (!me?.wrestlerId) return '';
-  return `<div class="me-own">${portrait(me.wrestlerId, 'is-small')}<div class="me-own-body"><b>${esc(wrestlerName(me.wrestlerId))}</b>
+  if (!me?.wrestlerId) return stableBadge(view, me);
+  return `${stableBadge(view, me)}<div class="me-own">${portrait(me.wrestlerId, 'is-small')}<div class="me-own-body"><b>${esc(wrestlerName(me.wrestlerId))}</b>
     ${me.rarity && me.rarity !== 'standard' ? `<em class="me-rarity is-${me.rarity}">${RARITY_LABEL[me.rarity]}</em>` : ''}
     ${hpBar(me.hp, me.maxHp)}${pips(me.momentum)}</div></div>`;
 }
@@ -107,7 +141,7 @@ function pickList(view, busy) {
     <button data-action="me-page" data-dir="-1" aria-label="Previous wrestlers">‹</button>
     <span aria-live="polite">${page + 1} / ${pages}</span>
     <button data-action="me-page" data-dir="1" aria-label="Next wrestlers">›</button></nav>` : '';
-  return `<div class="me-pick-head"><h2>Pick your wrestler</h2>${pager}</div>
+  return `<div class="me-pick-head"><h2>${view.me?.stable ? 'Vote for your wrestler' : 'Pick your wrestler'}</h2>${pager}</div>${voteNote(view.me)}
     <div class="me-pick-list">${free.slice(start, start + PAGE_SIZE).map(item => {
     const w = wrestler(item.id);
     return `<button class="me-pick me-trading${w.set === 'hall-of-fame' ? ' is-hof' : ''}" data-action="me-pick" data-wrestler="${esc(item.id)}" style="--ink-plate:${w.colours[0]}" ${busy ? 'disabled' : ''}>
@@ -129,9 +163,10 @@ function actView(view, me, busy) {
   const partners = me.tagPartners ?? [];
   const tagRow = partners.length ? `<div class="me-tags">${partners.map(id => `<button class="button outline" data-action="me-tag" data-partner="${esc(id)}" ${busy ? 'disabled' : ''}>Tag in ${esc(nameOf(view, id))}</button>`).join('')}</div>` : '';
   const round = view.phase === 'round';
-  const lockNote = round ? '<p class="me-note">Everyone locks in at once. A D100 roll sets the order the moves play in.</p>' : '';
+  const voting = Boolean(me.stable);
+  const lockNote = voting ? voteNote(me) : round ? '<p class="me-note">Everyone locks in at once. A D100 roll sets the order the moves play in.</p>' : '';
   if (!target) {
-    return `<h2>${round ? `Round ${view.round}: choose who to hit` : 'Your turn: choose who to hit'}</h2>${lockNote}<div class="me-targets">${targets.map(id => {
+    return `<h2>${round ? `Round ${view.round}: ${voting ? 'vote' : 'choose'} who to hit` : voting ? 'Your stable’s turn: vote who to hit' : 'Your turn: choose who to hit'}</h2>${lockNote}<div class="me-targets">${targets.map(id => {
       const p = playerOf(view, id);
       return `<button class="me-target" data-action="me-target" data-target="${esc(id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}
         <span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`;
@@ -139,8 +174,8 @@ function actView(view, me, busy) {
   }
   const p = playerOf(view, target);
   const forced = view.openingLap && targets.length === 1;
-  return `<h2>${round ? `Round ${view.round}: lock in a move on ${esc(p.name)}` : `Your turn: hit ${esc(p.name)}`}</h2>
-    ${forced ? '<p class="me-note">Opening lap · hit the next wrestler.</p>' : ''}
+  return `<h2>${round ? `Round ${view.round}: ${voting ? 'vote for' : 'lock in'} a move on ${esc(p.name)}` : voting ? `Vote: hit ${esc(p.name)}` : `Your turn: hit ${esc(p.name)}`}</h2>
+    ${forced ? '<p class="me-note">Opening lap · hit the next wrestler.</p>' : ''}${voting && targets.length === 1 ? voteNote(me) : ''}
     <p class="me-target-line">${esc(wrestlerName(p.wrestlerId))} · ${p.hp} HP${targets.length > 1 ? ` · <button class="me-link" data-action="me-retarget">Change target</button>` : ''}</p>
     ${moveButtons(view, me, target, busy)}${tagRow}`;
 }
@@ -149,7 +184,7 @@ function reactView(view, busy) {
   const attacker = playerOf(view, view.incoming?.attackerId);
   const b = (attrs, label, cls = 'button primary') => `<button class="${cls}" data-action="me-react" ${attrs} ${busy ? 'disabled' : ''}>${label}</button>`;
   return `<h2>${esc(attacker?.name ?? 'A rival')} attacks!</h2>
-    <p class="me-note">Guess the move type to reverse it. A miss hurts more. Signatures beat counters. Finishers always land.</p>
+    ${view.me?.stable ? voteNote(view.me) : '<p class="me-note">Guess the move type to reverse it. A miss hurts more. Signatures beat counters. Finishers always land.</p>'}
     <div class="me-react">${b('data-reaction="brace"', 'Brace · 25% less damage')}
     ${b('data-reaction="counter" data-cls="strike"', 'Counter strike', 'button outline')}
     ${b('data-reaction="counter" data-cls="grapple"', 'Counter grapple', 'button outline')}
@@ -169,10 +204,17 @@ function ringsideCard(me) {
 }
 
 function waitLine(view, me) {
+  const voted = voteWords(view, me);
+  if (voted && !me.locked) {
+    const left = me.stable.counted - me.stable.voted;
+    return `Your vote is in: ${esc(voted)}. ${left > 0 ? `Waiting for ${left} more in ${esc(me.stable.name)}.` : 'Counting the votes.'}`;
+  }
   if (view.matchType === 'tournament' && view.bracket) return '';
   if (me?.status === 'out' && brawl(view)) {
     const left = view.players.filter(p => p.status === 'in' || p.status === 'waiting').length;
-    return `You went over the top rope. ${left} still in it.`;
+    const who = me.stable ? `${esc(me.stable.name)}’s wrestler went` : 'You went';
+    if (me.cheer) return `${who} over the top rope. You cheered for ${esc(nameOf(view, me.cheer))} this round.`;
+    return `${who} over the top rope. ${left} still in it.`;
   }
   if (me?.status === 'waiting' && view.gauntlet) {
     const n = view.gauntlet.nextIn;
@@ -182,12 +224,12 @@ function waitLine(view, me) {
   }
   if (me?.locked) {
     const left = view.players.filter(p => p.status === 'in').length - view.lockedIn.length;
-    return `Locked in: ${esc(wrestler(me.wrestlerId)?.moves.find(m => m.id === me.locked.moveId)?.name ?? 'your move')} on ${esc(nameOf(view, me.locked.targetId))}. ${left > 0 ? `Waiting for ${left} more.` : 'Playing the round.'}`;
+    return `${me.stable ? `${esc(me.stable.name)} locked in` : 'Locked in'}: ${esc(wrestler(me.wrestlerId)?.moves.find(m => m.id === me.locked.moveId)?.name ?? 'your move')} on ${esc(nameOf(view, me.locked.targetId))}. ${left > 0 ? `Waiting for ${left} more.` : 'Playing the round.'}`;
   }
   if (view.phase === 'round') return 'The round is playing on the TV.';
   if (me?.status === 'out') return 'You are out. Cheer on the others from ringside.';
   if (me?.status === 'apron') return 'You are on the apron. Your partner can tag you in.';
-  if (view.phase === 'pick') return `${esc(nameOf(view, view.currentSeatId))} is picking a wrestler.`;
+  if (view.phase === 'pick') return `${esc(nameOf(view, view.currentSeatId))} ${view.stables ? 'is voting for' : 'is picking'} a wrestler.`;
   if (view.phase === 'pack') return `${esc(nameOf(view, view.currentSeatId))} is spinning the pack wheel.`;
   if (view.phase === 'rolloff') return view.matchType === 'gauntlet' ? 'Rolling the D100 for the entry order. Highest goes in first.' : 'Rolling the D100 for turn order. Watch the TV.';
   if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking. Watch the TV.`;
@@ -198,10 +240,12 @@ function finishPhone(s, view, ctx) {
   const mine = view.results?.find(row => row.playerId === view.me?.id)
     ?? view.results?.find(row => row.teamId && view.teams.find(team => team.id === row.teamId)?.members.includes(view.me?.id));
   const won = view.winnerIds.includes(view.me?.id);
-  const how = view.matchType === 'tournament' ? (won ? 'You won the Tournament.' : mine?.reached ? `You went out in the ${esc(mine.reached.toLowerCase())}.${mine.calls ? ` Ringside calls right: ${mine.calls}.` : ''}` : '')
+  const you = view.me?.stable ? 'Your stable' : 'You';
+  const how = view.matchType === 'tournament' ? (won ? `${you} won the Tournament.` : mine?.reached ? `${you} went out in the ${esc(mine.reached.toLowerCase())}.${mine.calls ? ` Ringside calls right: ${mine.calls}.` : ''}` : '')
     : view.endReason === 'final-bell' ? 'The Final Bell rang: hit points left decided it.' : brawl(view) ? 'Last one standing in the ring.' : 'Decided by knockout.';
   return `<section class="game-panel me-phone me-finish"><div class="eyebrow">${esc(typeLabel(view).toUpperCase())}</div>
-    <h1>${won ? (view.draw ? 'A draw at the top' : view.matchType === 'tournament' ? 'Champion!' : 'You win!') : mine ? 'Place ' + mine.place : 'Match over'}<span class="brand-dot">.</span></h1>
+    <h1>${won ? (view.draw ? 'A draw at the top' : view.matchType === 'tournament' ? 'Champion!' : view.me?.stable ? 'Your stable wins!' : 'You win!') : mine ? 'Place ' + mine.place : 'Match over'}<span class="brand-dot">.</span></h1>
+    ${view.me?.stable ? `<p>${esc(view.me.stable.name)}${memberLine(stableOf(view, view.me.stable.id)) ? ': ' + esc(memberLine(stableOf(view, view.me.stable.id))) : ''}</p>` : ''}
     <p>${how}</p>
     ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : '<p class="me-wait">Stay here for the next game.</p>'}</section>`;
 }
@@ -212,20 +256,32 @@ function phoneView(s, view, ctx) {
   const busy = pending(s);
   let body;
   if (me?.canPick) body = pickList(view, busy);
-  else if (me?.canSpin) body = `<h2>Your spin</h2><p class="me-note">Spin the wheel for a sealed pack. Foil and Prism cards are rare.</p>
+  else if (me?.canSpin) body = `<h2>${me.stable ? 'Your stable’s spin' : 'Your spin'}</h2><p class="me-note">Spin the wheel for a sealed pack. Foil and Prism cards are rare.${me.stable ? ' The first tap in your stable spins.' : ''}</p>
     <div class="actions"><button class="button primary me-big" data-action="me-spin" ${busy ? 'disabled' : ''}>Spin the wheel</button></div>`;
   else if (me?.canAct) body = actView(view, me, busy);
   else if (me?.canReact) body = reactView(view, busy);
-  else if (view.matchType === 'tournament' && view.bracket) body = ringsideView(view, me, busy);
+  else if (me?.canCheer) body = cheerView(view, me, busy);
+  else if (view.matchType === 'tournament' && view.bracket && !voteWords(view, me)) body = ringsideView(view, me, busy);
   else body = `<p class="me-wait" role="status">${waitLine(view, me)}</p>${brawl(view) && ['waiting','out'].includes(me?.status) ? ringList(view) : ringsideCard(me)}`;
-  const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact || me.canCall);
-  const layout = me?.canPick ? ' is-picker' : me?.canAct ? ' is-fighter' : me?.canReact ? ' is-defending' : me?.canCall ? ' is-calling' : '';
+  const acting = me && (me.canPick || me.canSpin || me.canAct || me.canReact || me.canCall || me.canCheer);
+  const layout = me?.canPick ? ' is-picker' : me?.canAct ? ' is-fighter' : me?.canReact ? ' is-defending' : me?.canCall || me?.canCheer ? ' is-calling' : '';
   const header = me?.canReact ? hpBar(me.hp, me.maxHp) : `<span class="eyebrow">${esc(typeLabel(view).toUpperCase())}</span>`;
   return `<section class="game-panel me-phone${layout}${acting ? ' is-acting' : ''}" data-me-phone>
     <div class="me-phone-top">${header}${acting ? clock(view, ctx.now) : ''}</div>
     ${me?.canCall || me?.canReact ? '' : ownCard(view, me)}${body}<p class="error" role="alert">${esc(errorFor(s))}</p></section>`;
 }
 
+
+/**
+ * The crowd (Battle Royal and Gauntlet, 19 December 2026): a phone whose wrestler is out cheers once a round for a
+ * wrestler still in the ring. The clear favourite gets +1 momentum when the round plays. Cheers stay private.
+ */
+function cheerView(view, me, busy) {
+  const inRing = view.players.filter(p => p.status === 'in');
+  return `<h2>Cheer from the crowd</h2><p class="me-note">Round ${view.round}: the crowd’s favourite gets +1 momentum. One cheer a round.</p>
+    <div class="me-targets">${inRing.map(p => `<button class="me-target" data-action="me-cheer" data-winner="${esc(p.id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}
+      <span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`).join('')}</div>`;
+}
 
 /** Who is still in the ring, with their hit points: something to watch for a phone that is out or waiting. */
 function ringList(view) {
@@ -243,12 +299,14 @@ function ringsideView(view, me, busy) {
   const fighters = (bout?.players ?? []).filter(Boolean).map(id => playerOf(view, id)).filter(Boolean);
   const out = me?.status === 'out';
   const head = view.phase === 'bout-end' ? 'Bout over' : `${esc(bout?.roundName ?? 'Tournament')}: on now`;
-  const callLine = me?.call ? `<p class="me-note">Your call: ${esc(nameOf(view, me.call))}.</p>`
-    : me?.canCall ? '<p class="me-note">Who wins this bout? Right calls break ties in the placings.</p>' : '';
+  const callLine = me?.call ? `<p class="me-note">${me.stable ? 'Your stable’s call' : 'Your call'}: ${esc(nameOf(view, me.call))}.</p>`
+    : me?.stable?.callVote ? `<p class="me-note">Your call vote: ${esc(nameOf(view, me.stable.callVote))}. ${me.stable.voted} of ${me.stable.counted} in.</p>`
+      : me?.canCall ? `<p class="me-note">Who wins this bout? Right calls break ties in the placings.${me.stable ? ' Your stable votes one call.' : ''}</p>` : '';
   const card = fighters.map(p => me?.canCall
     ? `<button class="me-target" data-action="me-call" data-winner="${esc(p.id)}" ${busy ? 'disabled' : ''}>${portrait(p.wrestlerId, 'is-small')}<span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></button>`
     : `<div class="me-target is-static">${portrait(p.wrestlerId, 'is-small')}<span><b>${esc(p.name)}</b><small>${esc(wrestlerName(p.wrestlerId))}</small>${hpBar(p.hp, p.maxHp)}</span></div>`).join('');
-  const status = out ? 'You are out of the Tournament. Keep making ringside calls.' : me?.status === 'waiting' ? 'You are through. Rest up for your next bout.' : '';
+  const you = me?.stable ? 'Your stable is' : 'You are';
+  const status = out ? `${you} out of the Tournament. Keep making ringside calls.` : me?.status === 'waiting' ? `${you} through. Rest up for the next bout.` : '';
   // A call is this phone's one current action, so its buttons come straight after the heading.
   return me?.canCall ? `<h2>Ringside call</h2>${callLine}<div class="me-targets">${card}</div>${status ? `<p class="me-wait">${status}</p>` : ''}${bracketList(view, 'is-phone')}`
     : `<h2>${head}</h2>${status ? `<p class="me-wait">${status}</p>` : ''}${callLine}<div class="me-targets">${card}</div>${bracketList(view, 'is-phone')}`;
@@ -295,12 +353,19 @@ function packWheel(s, view, ctx) {
     ? `<p class="me-rare-call is-${latest.rarity}" role="status">${RARITY_LABEL[latest.rarity]}! ${esc(nameOf(view, latest.playerId))} pulls ${esc(wrestlerName(latest.wrestlerId))}</p>` : ''}`;
 }
 
+/** A stable's vote count for the TV: "2 of 4 voted". */
+function votesFor(view, id) {
+  const stable = stableOf(view, id);
+  return stable?.voting ? ` · ${stable.voted} of ${stable.counted} voted` : '';
+}
+
 function statusLine(view, ctx) {
   if (view.phase === 'round') {
     const inRing = view.players.filter(p => p.status === 'in').length;
     const entry = view.gauntlet?.nextId ? ` · next in: ${esc(nameOf(view, view.gauntlet.nextId))} (No. ${playerOf(view, view.gauntlet.nextId)?.entry ?? ''}) ${view.gauntlet.nextIn > 1 ? `in ${view.gauntlet.nextIn} rounds` : 'after this round'}` : '';
     const bell = view.round >= view.roundLimit - 1 ? ` · Final Bell after round ${view.roundLimit}` : '';
-    return `Round ${view.round}${bell} · lock in your move on your phone · ${view.lockedIn.length} of ${inRing} locked in${entry}`;
+    const crowd = view.crowd?.cheers ? ` · crowd: ${view.crowd.cheers} cheer${view.crowd.cheers === 1 ? '' : 's'}` : '';
+    return `Round ${view.round}${bell} · ${view.stables ? 'stables vote' : 'lock in'} your move on your phone · ${view.lockedIn.length} of ${inRing} locked in${entry}${crowd}`;
   }
   if (view.phase === 'bout-end') {
     const bout = boutOf(view);
@@ -312,11 +377,11 @@ function statusLine(view, ctx) {
     return `${esc(bout?.roundName ?? 'Bout')}: ${(bout?.players ?? []).map(id => esc(nameOf(view, id))).join(' v ')} · rolling for turn order · make your ringside calls`;
   }
   if (view.phase === 'rolloff') return 'Rolling the D100 for turn order. Highest goes first.';
-  if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking ${esc(nameOf(view, view.incoming?.targetId))}: brace or counter on your phone.`;
+  if (view.phase === 'reaction') return `${esc(nameOf(view, view.incoming?.attackerId))} is attacking ${esc(nameOf(view, view.incoming?.targetId))}: brace or counter on your phone${votesFor(view, view.incoming?.targetId)}.`;
   if (view.phase === 'turn') {
     const lapNote = view.lap >= view.finalBellLaps - 1 ? ` · Final Bell after lap ${view.finalBellLaps}` : '';
     const bout = view.matchType === 'tournament' ? `${esc(boutOf(view)?.roundName ?? '')} · ` : '';
-    return `${bout}Turn ${view.turnNumber} · lap ${view.lap}${lapNote} · ${esc(nameOf(view, view.activeId))} to move${view.openingLap ? ' · Opening exchange: hit the next wrestler' : ''}`;
+    return `${bout}Turn ${view.turnNumber} · lap ${view.lap}${lapNote} · ${esc(nameOf(view, view.activeId))} to move${votesFor(view, view.activeId)}${view.openingLap ? ' · Opening exchange: hit the next wrestler' : ''}`;
   }
   return '';
 }
@@ -325,13 +390,15 @@ function resultsView(s, view, ctx) {
   const rows = view.mode === 'tag'
     ? view.results.map(row => {
       const team = view.teams.find(item => item.id === row.teamId);
-      return {place:row.place, title:team.members.map(id => nameOf(view, id)).join(' & '), detail:`${row.hpLeft} HP left · ${row.damageDealt} damage dealt`, corner:team.corner};
+      const members = view.stables ? team.members.map(id => memberLine(stableOf(view, id))).filter(Boolean).join(' · ') : '';
+      return {place:row.place, title:team.members.map(id => nameOf(view, id)).join(' & '), detail:`${members ? esc(members) + ' · ' : ''}${row.hpLeft} HP left · ${row.damageDealt} damage dealt`, corner:team.corner};
     })
     : view.results.map(row => {
       const p = playerOf(view, row.playerId);
-      const detail = view.matchType === 'tournament'
+      const members = memberLine(stableOf(view, row.playerId));
+      const detail = (members ? esc(members) + ' · ' : '') + (view.matchType === 'tournament'
         ? `${esc(wrestlerName(p.wrestlerId))} · ${row.reached === 'Champion' ? 'Champion' : `out in the ${esc(String(row.reached ?? '').toLowerCase())}`} · ${row.knockouts} KO${row.calls ? ` · ${row.calls} right call${row.calls === 1 ? '' : 's'}` : ''}`
-        : `${esc(wrestlerName(p.wrestlerId))} · ${row.hp} HP left · ${row.knockouts} KO`;
+        : `${esc(wrestlerName(p.wrestlerId))} · ${row.hp} HP left · ${row.knockouts} KO`);
       return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail};
     });
   const house = ctx.host && view.unlocks ? houseNote(view) : '';
@@ -369,14 +436,15 @@ function houseNote(view) {
 function tvView(s, view, ctx) {
   const now = ctx.now;
   if (view.phase === 'finished' && !(view.showUntil > now)) return resultsView(s, view, ctx);
-  const head = `<div class="me-tv-head"><span class="eyebrow">TURNBUCKLE TUSSLE · ${esc(typeLabel(view).toUpperCase())}</span>${newLabel}${clock(view, now)}</div>`;
+  const people = view.stables ? view.stables.reduce((sum, stable) => sum + stable.members.length, 0) : 0;
+  const head = `<div class="me-tv-head"><span class="eyebrow">TURNBUCKLE TUSSLE · ${esc(typeLabel(view).toUpperCase())}</span>${newLabel}${people ? `<span class="me-new me-stables-count">${people} players · ${view.stables.length} stables</span>` : ''}${clock(view, now)}</div>`;
   if (view.phase === 'pick') {
-    return `<section class="game-panel me-tv me-pick-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, pick your wrestler<span class="brand-dot">.</span></h1>
-      <p class="me-sub">Pick ${view.players.filter(p => p.wrestlerId).length + 1} of ${view.players.length} · choose on your phone</p>${pickBoard(s, view, ctx)}</section>`;
+    return `<section class="game-panel me-tv me-pick-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, ${view.stables ? 'vote for' : 'pick'} your wrestler<span class="brand-dot">.</span></h1>
+      <p class="me-sub">Pick ${view.players.filter(p => p.wrestlerId).length + 1} of ${view.players.length} · ${view.stables ? `everyone in the stable votes on their phone${votesFor(view, view.currentSeatId)}` : 'choose on your phone'}</p>${pickBoard(s, view, ctx)}${stableStrip(view)}</section>`;
   }
   if (view.phase === 'pack') {
     return `<section class="game-panel me-tv me-pack-screen">${head}<h1>${esc(nameOf(view, view.currentSeatId))}, spin the pack wheel<span class="brand-dot">.</span></h1>
-      <p class="me-sub">Every pack is sealed until it is opened. Foil and Prism cards start with a few extra hit points.</p>${packWheel(s, view, ctx)}
+      <p class="me-sub">Every pack is sealed until it is opened. Foil and Prism cards start with a few extra hit points.${view.stables ? ' The first in the stable to tap spins.' : ''}</p>${packWheel(s, view, ctx)}${stableStrip(view)}
       ${ctx.canControl && view.openAllTogether ? '<div class="actions"><button class="button outline" data-action="advance">Open every pack together</button></div>' : ''}</section>`;
   }
   return `<section class="game-panel me-tv me-ring-screen">${head}
@@ -385,6 +453,20 @@ function tvView(s, view, ctx) {
     ${view.matchType === 'tournament' ? bracketList(view, 'is-tv') : view.gauntlet ? entryStrip(view) : ''}
     ${ctx.canControl && view.phase === 'rolloff' ? '<div class="actions"><button class="button primary" data-action="advance">Ring the bell</button></div>' : ''}
     ${ctx.canControl && view.phase === 'bout-end' ? '<div class="actions"><button class="button primary" data-action="advance">Next bout</button></div>' : ''}</section>`;
+}
+
+/**
+ * Big groups: the eight stables on the TV, each with its colour, its members and (while it votes) how many have
+ * voted. Never a vote itself. Shown while wrestlers are chosen; in the ring the status line carries the vote count,
+ * so the ring keeps its full height (and its text stays above the TV floor at 1280×720).
+ */
+function stableStrip(view) {
+  if (!view.stables) return '';
+  return `<ol class="me-stables" aria-label="Stables">${view.stables.map(stable => {
+    const seat = playerOf(view, stable.id);
+    const out = seat && ['out', 'withdrawn'].includes(seat.status);
+    return `<li class="${out ? 'is-out' : ''}${stable.voting ? ' is-voting' : ''}" style="--stable:${esc(stable.colour)}"><b>${esc(stable.name.replace(/ Stable$/, ''))}${stable.voting ? ` <em>${stable.voted}/${stable.counted}</em>` : ''}</b><small>${esc(memberLine(stable))}</small></li>`;
+  }).join('')}</ol>`;
 }
 
 /** The Gauntlet's entry order on the TV: who is in, who is out and who is still to come (with the countdown). */
@@ -465,6 +547,7 @@ export function mainEventAction(button) {
   else if (action === 'me-tag') send({type:'tag', partnerId:button.dataset.partner});
   else if (action === 'me-react') send({type:'react', reaction:button.dataset.reaction, ...(button.dataset.cls && {cls:button.dataset.cls})});
   else if (action === 'me-call') send({type:'call', winnerId:button.dataset.winner});
+  else if (action === 'me-cheer') send({type:'cheer', winnerId:button.dataset.winner});
   else return false;
   return true;
 }
@@ -659,6 +742,14 @@ export function buildStage(view, before, events) {
       say(t + .2, `Entrant number ${event.number}… ${nameOf(view, event.playerId)}!`, 2);
       if (event.number > 2) B.bell(t, 1);
       t += 2.4;
+    } else if (event.type === 'crowd') {
+      // The crowd's favourite gets its pop before the round's moves.
+      const i = index.get(event.playerId);
+      if (i === undefined) continue;
+      B.caption(t, t + 1.3, 'info', `The crowd is behind ${shortName(nameOf(view, event.playerId))}!`, `${event.cheers} cheer${event.cheers === 1 ? '' : 's'} · +1 momentum`);
+      say(t + .1, `The crowd is behind ${nameOf(view, event.playerId)}!`, 1.4);
+      B.mom(i, t + .6, event.momentum);
+      t += 1.3;
     } else if (event.type === 'recover') {
       const i = index.get(event.playerId);
       if (i !== undefined) B.hpSet(i, t, event.hp);
@@ -823,7 +914,7 @@ function fitStage() {
 function buildPlates(view) {
   const seats = stageSeats(view);
   ring.plates.innerHTML = seats.map(p => `<div class="me-plate" data-me-plate="${esc(p.id)}" style="--plate:${esc(wrestler(p.wrestlerId).colours[0])}">
-    ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><b>${esc(p.name)}</b><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
+    ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><b>${esc(p.stable ? p.name.replace(/ Stable$/, '') : p.name)}</b><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
     <span class="me-hp"><i></i><b></b></span><span class="me-pips">${'<i></i>'.repeat(5)}</span></div></div>`).join('');
   ring.plateRows = new Map([...ring.plates.querySelectorAll('[data-me-plate]')].map(node => [node.dataset.mePlate,
     {node, fill:node.querySelector('.me-hp i'), num:node.querySelector('.me-hp b'), pips:[...node.querySelectorAll('.me-pips i')], last:''}]));

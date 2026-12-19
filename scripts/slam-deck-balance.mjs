@@ -90,7 +90,55 @@ export function simulate({players = 2, bouts = 20000, rules = 'stats', seed} = {
     chooserRate:decided ? chooserWins / decided : 0, standOffRate:standOffs / bouts};
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+/**
+ * Big groups (19 December 2026, docs/BIG_GROUPS_TURNBUCKLE_2026-12-19.md): who wins the bell when eight stables of
+ * different sizes answer. Each member answers like a player above (60% right, 25% wrong, 15% silent, uniform over 4 s);
+ * the stable answers its members' plurality (a tie goes to the captain, else the earliest) at their average time, as the server
+ * does. Reports each stable size's share of the stat choice (1.00 = an even eighth) and how often it answers right.
+ */
+export function stableBell({people = 30, bouts = 200000, seed = 20261219} = {}) {
+  const rng = seeded(seed + people);
+  const sizes = Array.from({length:8}, (_, index) => Math.floor(people / 8) + (index < people % 8 ? 1 : 0));
+  const ids = sizes.map((_, index) => 's' + index);
+  const tally = new Map();
+  for (let bout = 0; bout < bouts; bout++) {
+    const answers = {};
+    sizes.forEach((size, index) => {
+      const votes = [];
+      for (let member = 0; member < size; member++) {
+        const roll = rng.random();
+        if (roll < .6) votes.push({choice:0, at:rng.randomInt(4000), captain:member === 0});
+        else if (roll < .85) votes.push({choice:1 + rng.randomInt(3), at:rng.randomInt(4000), captain:member === 0});
+      }
+      if (!votes.length) return;
+      // Plurality; a tie goes to the captain (the first member) when they answered, else the earliest answer.
+      const count = new Map();
+      for (const vote of [...votes].sort((a, b) => Number(b.captain) - Number(a.captain) || a.at - b.at)) count.set(vote.choice, (count.get(vote.choice) ?? 0) + 1);
+      const choice = [...count].reduce((top, item) => item[1] > top[1] ? item : top)[0];
+      answers[ids[index]] = {choice, at:Math.round(votes.reduce((sum, vote) => sum + vote.at, 0) / votes.length)};
+    });
+    // Seats are dealt at random, so the photo finish's seat tie-break is not tied to a stable's size.
+    const seatOrder = [...ids].sort(() => rng.random() - 0.5);
+    const state = {players:ids.map(id => ({id, withdrawn:false, pile:['x']})), seatOrder, answers, question:{correct:0}, bell:'standard', lastWinnerId:null,
+      boutCards:Object.fromEntries(ids.map(id => [id, 'x']))};
+    const {strike} = strikeOrder(state);
+    sizes.forEach((size, index) => {
+      const item = tally.get(size) ?? {seats:0, chosen:0, right:0};
+      item.seats++;
+      if (strike[0] === ids[index]) item.chosen++;
+      if (answers[ids[index]]?.choice === 0) item.right++;
+      tally.set(size, item);
+    });
+  }
+  return [...tally].sort((a, b) => b[0] - a[0]).map(([size, item]) => ({size, chooser:item.chosen / item.seats * 8, right:item.right / item.seats}));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href && process.argv.includes('--stables')) {
+  for (const people of [8, 9, 12, 16, 20, 25, 30]) {
+    const rows = stableBell({people});
+    console.log(`${people} players: ` + rows.map(row => `stable of ${row.size}: chooses ${row.chooser.toFixed(2)}, right ${(row.right * 100).toFixed(1)}%`).join(' · '));
+  }
+} else if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const bouts = Number(process.argv[2]) || 300000;
   const pct = value => (value * 100).toFixed(1) + '%';
   for (const [players, rules] of [[2, 'stats'], [2, 'full'], [4, 'full'], [8, 'full']]) {

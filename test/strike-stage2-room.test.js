@@ -387,7 +387,11 @@ test('setup limits: each mode refuses the wrong group size with a reason', () =>
   const room = players => ({strikeMode: 'lastpin', strikeTeams: 0, players: new Map(Array.from({length: players}, (_, index) => [index, {}]))});
   assert.match(strikeStartIssue(room(1)), /at least 2/);
   assert.equal(strikeStartIssue(room(2)), '');
-  assert.match(strikeStartIssue(room(9)), /Teams/);
+  assert.equal(strikeStartIssue(room(30)), '', 'everyone throws at once, so thirty can play on their own (19 December 2026)');
+  assert.match(strikeStartIssue(room(31)), /up to 30/);
+  assert.match(strikeStartIssue({...room(9), strikeMode: 'classic'}), /Teams/);
+  assert.match(strikeStartIssue({...room(30), strikeMode: 'classic', strikeTeams: 4, strikeFrames: 5}), /at least 10 frames/);
+  assert.equal(strikeStartIssue({...room(30), strikeMode: 'classic', strikeTeams: 4, strikeFrames: 10}), '');
   assert.equal(strikeStartIssue({...room(12), strikeTeams: 3}), '');
   assert.equal(strikeStartIssue({...room(12), strikeMode: 'finalpin'}), '');
   assert.throws(() => fixture({mode: 'storm', players: 1}), /at least 2/);

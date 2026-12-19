@@ -286,3 +286,18 @@ html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mo
     box-shadow:0 14px 34px #0008,inset 0 0 0 3px #102c2699;
   }
 }
+/* Play along (big groups, 19 December 2026): the phones not on turn get the question to guess privately. */
+.gg-along {display:grid;gap:10px;min-width:0}
+.gg-along-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin:0}
+.gg-along-head b {font:750 clamp(15px,3.8vw,19px)/1.15 var(--gg-type);overflow-wrap:anywhere}
+.gg-along-head small,.gg-along-result {color:var(--gg-mint);font-size:clamp(12px,3vw,15px)}
+.gg-answer[data-gg-mine] {border-color:var(--gg-gold);background:#305d45}
+.gg-answer[data-gg-mine] .gg-letter {background:var(--gg-gold);color:#173026}
+.gg-along-note {margin:0;color:var(--gg-mint);font-size:clamp(13px,3.3vw,16px)}
+.gg-verdict .gg-along-result {display:block;flex-basis:100%;font-size:clamp(13px,1.2vw,20px)}
+.gg-verdict:has(.gg-along-result) {flex-wrap:wrap}
+.gg-tv .gg-along-result {font-size:clamp(14px,1.25vw,23px)}
+/* A full room's final table: more columns, so thirty names stay on a 720p screen. */
+.gg-final .gg-standings:has(> li:nth-child(13)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+.gg-final .gg-standings:has(> li:nth-child(21)) {grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:360px) {.gg-along .gg-answers {grid-template-columns:minmax(0,1fr)}}

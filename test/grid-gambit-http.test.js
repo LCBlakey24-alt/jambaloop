@@ -68,7 +68,9 @@ test('a full two-phone Grid Gambit supports captain control, ties, a waiting pla
     const question = await state();
     assert.equal(question.phase,'grid-question');
     assert.deepEqual((await state(active)).party.question,question.party.question);
-    assert.equal((await state(other)).party.question,undefined);
+    // The onlooker gets the question to play along, never the key.
+    assert.deepEqual((await state(other)).party.question,question.party.question);
+    assert.equal((await state(other)).party.canGuess,true);
     assert.equal(question.party.question.correct,undefined);
     assert.equal(question.party.result,undefined);
     // Host-acknowledged passes make a deterministic tied final regardless of which facts are drawn.

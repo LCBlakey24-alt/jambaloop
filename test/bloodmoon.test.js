@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ABSTAIN, advanceBloodmoon, bloodmoonRoles, bloodmoonWhenReady, expireBloodmoon, publicBloodmoon, startBloodmoon, submitBloodmoon } from '../bloodmoon.js';
+import { capacityError, maximumPlayers } from '../public/game-config.js';
+import { ABSTAIN, BLOODMOON_MAX, advanceBloodmoon, bloodmoonRoles, bloodmoonWhenReady, expireBloodmoon, publicBloodmoon, startBloodmoon, submitBloodmoon } from '../bloodmoon.js';
 
 function table(size) {
   const room = { mode: 'bloodmoon', game: 1, phase: 'lobby', players: new Map(), lastSeen: new Map(), liveConnections: new Map(), waiting: new Map(), host: 'host', pausedAt: 0, ends: 0 };
@@ -32,6 +33,56 @@ test('role counts for every table size', () => {
     assert.deepEqual(dealt, bloodmoonRoles(size));
     stop();
   }
+});
+
+test('bigger villages (19 December 2026): one more vampire every five seats, up to 30 players', () => {
+  const expected = { 17: 3, 18: 4, 22: 4, 23: 5, 27: 5, 28: 6, 30: 6 };
+  for (const [size, vampires] of Object.entries(expected)) {
+    assert.deepEqual(bloodmoonRoles(Number(size)), { vampire: vampires, oracle: 1, warden: 1, villager: Number(size) - vampires - 2 });
+  }
+  // Never a vampire majority at the start, and the share stays near one in five from 8 seats up.
+  for (let size = 5; size <= 30; size++) {
+    const { vampire } = bloodmoonRoles(size);
+    assert.ok(vampire < (size - vampire), `${size}: vampires start outnumbered`);
+    if (size >= 8) assert.ok(vampire / size >= .15 && vampire / size <= .25, `${size}: ${vampire} vampires`);
+  }
+  assert.equal(BLOODMOON_MAX, 30);
+  assert.equal(maximumPlayers('bloodmoon'), 30);
+  assert.match(capacityError('bloodmoon', 'individual', 31), /Bloodmoon supports up to 30 players; this room has 31/);
+});
+
+test('a full table of 30 deals every role privately and plays a night and a vote', () => {
+  const { room, party, withRole, act, id, stop } = table(30);
+  const dealt = {};
+  for (const role of party.roles.values()) dealt[role] = (dealt[role] ?? 0) + 1;
+  assert.deepEqual(dealt, { vampire: 6, oracle: 1, warden: 1, villager: 22 });
+  for (const key of party.roles.keys()) act(key, { action: 'ready' });
+  assert.equal(room.phase, 'blood-night');
+  const vampires = withRole('vampire');
+  const villagers = withRole('villager');
+  const [oracle] = withRole('oracle');
+  const [warden] = withRole('warden');
+  // Six vampires must agree; a split bites nobody, so they line up on one name.
+  for (const vampire of vampires) assert.deepEqual(act(vampire, { action: 'night', id: id(villagers[0]) }), [204]);
+  act(oracle, { action: 'night', id: id(vampires[0]) });
+  act(warden, { action: 'night', id: id(villagers[1]) });
+  for (const villager of villagers) act(villager, { action: 'night', id: id(oracle) });
+  assert.equal(room.phase, 'blood-dawn');
+  assert.equal(party.dawn.victim, villagers[0]);
+  // The shared view names no living role; each vampire sees exactly its five partners.
+  const shared = publicBloodmoon(room, 'host');
+  assert.equal(shared.seats.length, 30);
+  assert.ok(shared.seats.filter(seat => seat.alive).every(seat => seat.role === undefined));
+  for (const vampire of vampires) assert.equal(publicBloodmoon(room, vampire).you.mates.length, 5);
+  assert.equal(publicBloodmoon(room, villagers[2]).you.mates.length, 0);
+  advanceBloodmoon(room, () => {});
+  advanceBloodmoon(room, () => {});
+  assert.equal(room.phase, 'blood-vote');
+  for (const key of party.alive) act(key, { action: 'vote', id: key === vampires[0] ? id(villagers[2]) : id(vampires[0]) });
+  assert.equal(room.phase, 'blood-verdict');
+  assert.equal(party.verdict.banished, vampires[0]);
+  assert.equal(publicBloodmoon(room, 'host').hiding, 5);
+  stop();
 });
 
 test('too few players never deals roles', () => {

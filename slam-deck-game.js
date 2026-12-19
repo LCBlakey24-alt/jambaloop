@@ -494,7 +494,9 @@ export function act(state, trustedActor, command, deps = {}) {
       if (next.phase !== 'bell') return reject(state, 'WINDOW_CLOSED', 'The bell question has closed.');
       if (next.answers[player.id]) return reject(state, 'ALREADY_ANSWERED', 'Your answer is already locked in.');
       if (!Number.isInteger(command.choice) || command.choice < 0 || command.choice >= next.question.options.length) return reject(state, 'INVALID_CHOICE', 'Choose one of the answers.');
-      next.answers[player.id] = {choice:command.choice, at:now};
+      // deps.answerAt (server only): a stable's answer counts at its members' average answer time (19 December 2026).
+      const at = Number.isFinite(deps.answerAt) ? Math.max(next.phaseStarted, Math.min(now, deps.answerAt)) : now;
+      next.answers[player.id] = {choice:command.choice, at};
     } else if (command.type === 'choose') {
       if (next.phase !== 'choose') return reject(state, 'WRONG_PHASE', 'There is no stat to choose right now.');
       if (next.chooserId !== player.id) return reject(state, 'NOT_CHOOSER', 'Only the first striker chooses the stat.');

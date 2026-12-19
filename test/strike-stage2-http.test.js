@@ -64,9 +64,13 @@ test('bowling setup takes a way to play, 0/2/3/4 teams and a 1/3/5 target, and e
     await solo.start(409);
     assert.equal((await solo.state()).phase, 'lobby', strikeMode + ' needs two bowlers');
   }
-  // Nine bowlers: too many for one Pin Storm lane on their own; fine as teams.
-  const crowd = await makeRoom(server, {strikeMode: 'storm'}, 9);
+  // Nine bowlers: too many for Classic on their own; fine as teams. Since 19 December 2026 Pin Storm takes up to
+  // thirty bowlers on their own, so nine solo bowlers start a storm.
+  const crowd = await makeRoom(server, {}, 9);
   await crowd.start(409);
+  const storm = await makeRoom(server, {strikeMode: 'storm'}, 9);
+  await storm.start();
+  assert.equal((await storm.state()).strike.mode, 'storm');
   const teams = await makeRoom(server, {strikeMode: 'storm', strikeTeams: 3}, 9);
   await teams.start();
   const started = await teams.state();

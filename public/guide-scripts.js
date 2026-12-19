@@ -22,7 +22,7 @@ export const gameGuides = {
     ['poppy', 'The last character standing wins, or in a team battle the last side. Let the riot begin!', 'go'],
   ],
   slamdeck: [
-    ['max', 'Welcome to Turnbuckle Tussle. A card battle of cartoon wrestlers, two to eight players.', 'title'],
+    ['max', 'Welcome to Turnbuckle Tussle. A card battle of cartoon wrestlers, two to thirty players.', 'title'],
     ['poppy', 'In Classic, your phone holds a secret pile. Only your top wrestler is in the bout, and nobody else can see it.', 'secret'],
     ['max', 'The bell rings and one quick-fire question appears on the TV. Answer it on your phone.', 'answer'],
     ['poppy', 'The fastest right answer picks the stat: Power, Speed, Agility, Stamina or Crowd. A wrong answer takes ten off your wrestler.', 'speed'],
@@ -45,7 +45,7 @@ export const gameGuides = {
   ],
   strike: [
     ['poppy', 'This is Pinfall Party. Ten-pin bowling on the big screen, with your phone as the ball.', 'title'],
-    ['max', 'In Classic, one to eight bowlers take turns, or up to sixteen in teams. Choose three, five or ten frames.', 'laneFrames'],
+    ['max', 'In Classic, one to eight bowlers take turns, or up to thirty in teams. Choose three, five or ten frames.', 'laneFrames'],
     ['max', 'Watch your starting spot. On your phone, an arrow swings from that spot. Tap Stop arrow to aim.', 'laneAim'],
     ['poppy', 'Then tap Stop power when the marker reaches the glowing zone. Too soft drifts, too hard skids.', 'lanePower'],
     ['max', 'A strike scores ten plus your next two balls. A spare scores ten plus your next ball.', 'laneScore'],

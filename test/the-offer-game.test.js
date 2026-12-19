@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {
   ASK_MS, FACTORS, LADDERS, REVEAL_STEP_MS, SCHEDULES, SPOT_BONUS, WOBBLE_LIMIT, act, bandOf, brokerMood, brokerOffer,
-  createGame, nextDeadline, publicView, ranks, readOfferRules, round2sf, scores, shiftDeadlines, tick,
+  createGame, nextDeadline, publicView, ranks, readOfferRules, round2sf, scores, shiftDeadlines, teamHand, tick,
 } from '../offer-game.js';
 import {offerSummary, resolvedOfferFormat} from '../public/offer-rules.js';
 
@@ -420,7 +420,7 @@ test('an away contestant: Move on suspends the turn to the end with no penalty; 
   assert.equal(publicView(run.state, null).didNotPlay[0].name, run.state.players.find(player => player.id === first).name);
 });
 
-test('teams: members of the playing team act and vote, majority decides, a tie goes to the captain; other teams tip', () => {
+test('teams: the locker hand rotates round the playing team, everyone votes, majority decides, a tie goes to the captain; other teams tip', () => {
   const run = game({count:9, rules:{format:'auto', teams:3}, randomInt:seeded(8)});
   assert.equal(run.state.format, 'teams');
   assert.equal(run.state.teams.length, 3);
@@ -430,14 +430,27 @@ test('teams: members of the playing team act and vote, majority decides, a tie g
   assert.equal(team.captainId, captain);
   assert.equal(run.tipsters().length, 6);
   assert.ok(team.members.every(id => !(id in run.state.turn.leans)));
-  assert.equal(run.do(second, 'pick', {locker:1}).ok, true, 'any team member handles the lockers');
+  // Big groups (19 December 2026): one member at a time holds the lockers, starting with the first, and the hand
+  // moves along after every pick and open, so a big team takes turns instead of racing to tap.
+  assert.equal(teamHand(run.state), captain);
+  assert.equal(run.do(second, 'pick', {locker:1}).error.code, 'NOT_YOUR_TURN', 'only the member holding the lockers picks');
+  assert.deepEqual(publicView(run.state, second).availableActions, []);
+  assert.deepEqual(publicView(run.state, captain).availableActions, ['pick']);
+  assert.equal(publicView(run.state, null).turn.handName, run.state.players.find(player => player.id === captain).name);
+  assert.equal(run.do(captain, 'pick', {locker:1}).ok, true);
+  const openers = [];
   run.openRound = () => {
     while (run.state.turn.stage === 'open') {
       const turn = run.state.turn;
-      run.do(third, 'open', {locker:turn.lockers.findIndex((_, i) => i !== turn.own && !turn.opened.includes(i))});
+      const hand = teamHand(run.state);
+      openers.push(hand);
+      run.do(hand, 'open', {locker:turn.lockers.findIndex((_, i) => i !== turn.own && !turn.opened.includes(i))});
     }
   };
   run.openRound();
+  assert.deepEqual(openers.slice(0, 3), [second, third, captain], 'the hand rotates round the team');
+  // An away member is skipped.
+  assert.equal(teamHand({...run.state, turn:{...run.state.turn, stage:'open', moves:1}}, new Set([captain, third])), third);
   assert.equal(run.do(captain, 'decide', {choice:'take'}).error.code, 'INVALID_ACTION', 'teams vote');
   const vote = (id, choice, present) => run.do(id, 'vote', {choice, offerNumber:run.state.turn.offers.length, stage:run.state.turn.stage}, {present});
   const everyone = new Set(run.state.players.map(player => player.id));
@@ -450,10 +463,10 @@ test('teams: members of the playing team act and vote, majority decides, a tie g
   // A tie with one member away: the captain's vote wins.
   const tied = game({count:9, rules:{format:'teams', teams:3}, randomInt:seeded(8)});
   const tteam = tied.state.teams.find(entry => 't:' + entry.id === tied.state.turn.contestant);
-  tied.do(tteam.members[1], 'pick', {locker:0});
+  assert.equal(tied.do(teamHand(tied.state), 'pick', {locker:0}).ok, true);
   while (tied.state.turn.stage === 'open') {
     const turn = tied.state.turn;
-    tied.do(tteam.members[0], 'open', {locker:turn.lockers.findIndex((_, i) => i !== turn.own && !turn.opened.includes(i))});
+    assert.equal(tied.do(teamHand(tied.state), 'open', {locker:turn.lockers.findIndex((_, i) => i !== turn.own && !turn.opened.includes(i))}).ok, true);
   }
   const present = new Set(tied.state.players.map(player => player.id).filter(id => id !== tteam.members[2]));
   const tvote = (id, choice) => tied.do(id, 'vote', {choice, offerNumber:tied.state.turn.offers.length, stage:tied.state.turn.stage}, {present});

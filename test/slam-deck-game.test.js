@@ -509,3 +509,14 @@ test('TV reveal fit: names never break mid-word, text keeps the TV floor, and th
   assert.equal(fitSlamReveal(null), 0, 'nothing to fit without a stage');
   for (let step = 1; step <= SLAM_FIT_STEPS; step++) assert.match(css, step === 1 ? /\.sd-reveal\[data-sd-fit\] / : new RegExp(`data-sd-fit="${step}"`), `fit step ${step} is styled`);
 });
+
+test('a stable\'s answer counts at its members\' average time, clamped inside the bell (big groups, 19 December 2026)', () => {
+  const state = bell({a:['iron-pudding'], b:['iron-pudding.2']});
+  const opened = state.phaseStarted;
+  const at = (answerAt, now) => act(state, {role:'player', playerId:'a'}, {gameId:state.gameId, boutId:state.boutId, actionId:'avg' + (++actions),
+    type:'answer', choice:0}, {now, answerAt, randomInt:first, drawQuestion, present:all(state)}).state.answers.a.at;
+  assert.equal(at(opened + 1200, opened + 3000), opened + 1200, 'the mean, not the moment the last member answered');
+  assert.equal(at(opened - 50, opened + 3000), opened, 'never before the bell opened');
+  assert.equal(at(opened + 9000, opened + 3000), opened + 3000, 'never after the vote was played');
+  assert.equal(at(undefined, opened + 3000), opened + 3000, 'one player answers at their own time');
+});

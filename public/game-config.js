@@ -93,17 +93,20 @@ export const strikeFrameOptions = Object.freeze([3, 5, 10]);
 export const defaultStrikeFrames = 5;
 
 /**
- * The modes. `min`/`max` are individual player counts; with Teams on, every mode that allows teams takes up to 16.
+ * The modes. `min`/`max` are individual player counts; with Teams on, every mode that allows teams takes up to 30.
+ * Big groups (19 December 2026): the two "everyone throws at once" modes take 30 on their own, since every bowler
+ * throws every volley. Classic (one bowler at a time) stays at 8 and Final Pin (heats) at 16 on their own; bigger
+ * groups play them in Teams.
  * `tv` is the one-line explanation the TV shows; `phone` the one the phone shows while waiting.
  */
 export const strikeModes = Object.freeze([
   Object.freeze({id: 'classic', name: 'Classic', min: 1, max: 8, teams: true,
     tv: 'Ten pins, frames, strikes and spares. Highest score wins.',
     phone: 'Two taps a ball: stop the arrow, then the power bar.'}),
-  Object.freeze({id: 'storm', name: 'Pin Storm', min: 2, max: 8, teams: true,
+  Object.freeze({id: 'storm', name: 'Pin Storm', min: 2, max: 30, teams: true,
     tv: 'About a hundred pins. Everyone throws at once. Most pins over three throws wins.',
     phone: 'Everyone throws at once. Knock down as many pins as you can.'}),
-  Object.freeze({id: 'lastpin', name: 'Last Pin Standing', min: 2, max: 8, teams: true,
+  Object.freeze({id: 'lastpin', name: 'Last Pin Standing', min: 2, max: 30, teams: true,
     tv: 'One pin, bumpers up. Every ball rolls at once and they crash into each other. First to touch the pin wins the round.',
     phone: 'Everyone throws at once. First ball to touch the pin wins.'}),
   Object.freeze({id: 'finalpin', name: 'Final Pin', min: 2, max: 16, teams: true,
@@ -117,7 +120,7 @@ export const isStrikeMode = id => strikeModeIds.includes(id);
 
 /** Teams: 0 is everyone for themselves; 2–4 teams are picked automatically and fairly at the start. */
 export const strikeTeamOptions = Object.freeze([0, 2, 3, 4]);
-export const TEAM_MAX_PLAYERS = 16;
+export const TEAM_MAX_PLAYERS = 30;
 export const strikeTeamPalette = Object.freeze([
   Object.freeze({name: 'Tangerine', colour: '#ff8a4c'}),
   Object.freeze({name: 'Cyan', colour: '#5fe0ff'}),
@@ -139,12 +142,19 @@ export function strikeLimits(modeId, teams = 0) {
   if (teams) return {min: Math.max(2, teams), max: TEAM_MAX_PLAYERS};
   return {min: mode.min, max: mode.max};
 }
-export function strikeStartProblem(modeId, teams, players) {
+export function strikeStartProblem(modeId, teams, players, frames) {
   const mode = strikeModeOf(modeId);
   if (teams && !mode.teams) return `${mode.name} has no Teams option.`;
   const {min, max} = strikeLimits(modeId, teams);
   if (players < min) return teams ? `Teams needs at least ${min} players, one for each team.` : `${mode.name} needs at least ${min} players.`;
   if (players > max) return teams ? `Teams takes up to ${max} players.` : `${mode.name} takes up to ${max} players. Turn on Teams for a bigger group.`;
+  // Classic Teams bowl one team-mate per frame (Baker frames): enough frames that every team-mate bowls at least once.
+  const biggest = teams ? Math.ceil(players / teams) : 0;
+  if (mode.id === 'classic' && frames !== undefined && biggest > frames) {
+    const enough = strikeFrameOptions.find(option => option >= biggest);
+    return enough ? `Teams of ${biggest} need at least ${enough} frames so every team-mate bowls. Choose ${enough} frames or more teams.`
+      : `Teams of ${biggest} are too big for Classic. Choose more teams.`;
+  }
   return '';
 }
 
@@ -192,15 +202,21 @@ export function readOfferRules(input) {
   return {size:rules.size, finalSwap:rules.finalSwap, ranking:rules.ranking, spot:rules.spot, format:rules.format, teams:rules.teams, draw:rules.draw};
 }
 
+/**
+ * "Everyone takes a turn" seats at most this many contestants: a bigger group (up to 30, 19 December 2026)
+ * plays Teams instead, so the game stays near an hour (one contestant turn is about five minutes).
+ */
+export const OFFER_EVERYONE_LIMIT = 12;
 /** The format a room of this size actually plays. */
 export const resolvedOfferFormat = (rules, playerCount) => rules.format === 'auto'
-  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone' : rules.format;
+  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone'
+  : rules.format === 'everyone' && playerCount > OFFER_EVERYONE_LIMIT ? 'teams' : rules.format;
 
 const formatLabel = (rules, players) => {
   const format = resolvedOfferFormat(rules, players ?? 0);
   if (format === 'teams') return `${rules.teams} teams take a turn each`;
   if (format === 'draw') return `${rules.draw} contestants drawn`;
-  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : 'Everyone takes a turn';
+  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : `Everyone takes a turn (teams above ${OFFER_EVERYONE_LIMIT} players)`;
 };
 
 /** One short lobby line describing the chosen rules. */
@@ -327,20 +343,29 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
   : mode === 'shade' ? 3
   : mode === 'dontlook' ? 2
   : mode === 'tracks' ? 3 : ['potato', 'showdown'].includes(mode) ? 2 : 1;
-// Tumble Tray is 1–12 individual players: solo is a score chase on the same tray.
+// Tumble Tray is 1–12 individual players (solo is a score chase on the same tray), or up to 30 in 2–4 Teams.
+export const edgeIndividualLimit = 12;
 // One shared rule for how many players a game supports. `playStyle` matters
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.
 // Games with an adults-only After Hours prompt set. The host must switch it on.
 export const afterHoursModes = Object.freeze(['tracks', 'punchline', 'cards', 'bluff', 'samepage', 'debate', 'dontlook']);
 export const roomCapacity = 300;
+// Big groups (owner, 19 December 2026: "every game should allow a large amount of people"): these games take up to
+// 30, each with its own way of keeping everyone playing (docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md). This line comes
+// first, so older entries for these games further down no longer apply.
+export const bigGroupModes = Object.freeze(['debate', 'quizrace', 'gridgambit', 'strike', 'bloodmoon', 'shade', 'spotlight']);
+export const BIG_GROUP_MAX = 30;
+// Big groups (owner, 19 December 2026): the card tables seat up to their balanced number and deal a bigger
+// group into crews that share a seat (table-crews.js); The Night Broker plays teams; Tumble Tray takes 30 in Teams.
+export const bigGroupLimit = BIG_GROUP_MAX;
 export const maximumPlayers = (mode, playStyle) =>
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' || mode === 'slamdeck' ? 8 : mode === 'strike' ? 16
-  : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
-  : mode === 'spotlight' ? 20
-  : mode === 'bloodmoon' ? 16
+  bigGroupModes.includes(mode) ? BIG_GROUP_MAX
+  : ['relicriot', 'colourcircuit', 'bank', 'offer'].includes(mode) ? bigGroupLimit
+  : mode === 'edge' ? playStyle === 'individual' ? edgeIndividualLimit : bigGroupLimit
+  // Turnbuckle Tussle: up to 8 wrestlers; from 9 players everyone shares them in eight stables (19 December 2026).
+  : mode === 'slamdeck' ? 30
   : mode === 'catchup' ? 30
-  : mode === 'shade' ? 20
   : mode === 'dontlook' ? 30
   : mode === 'wayoff' ? 30
   : ['brain', 'topanswers', 'rare', 'moreless'].includes(mode) ? 30
@@ -356,6 +381,7 @@ export const capacityError = (mode, playStyle, players) => {
   const limit = maximumPlayers(mode, playStyle);
   if (players <= limit) return undefined;
   const name = modes.find(([id]) => id === mode)?.[1] ?? 'This game';
+  if (mode === 'edge' && playStyle === 'individual') return `Tumble Tray supports up to ${edgeIndividualLimit} individual players. Choose Teams for a bigger group (up to ${bigGroupLimit}).`;
   return mode === 'board' && playStyle === 'individual'
     ? 'Individual Board Race supports up to eight racers. Choose Teams for larger groups.'
     : `${name} supports up to ${limit} players; this room has ${players}. Choose another game or a smaller group.`;

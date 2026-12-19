@@ -11,7 +11,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
-import {makeQuestions} from '../questions.js';
+import {makeQuestions, choiceRowsForAudit} from '../questions.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({headless: true, executablePath: process.env.CHROME_BIN || '/usr/bin/google-chrome',
@@ -75,7 +75,7 @@ try {
       for (const key of [host, maya.key, priya.key]) {
         const body = await raw(key);
         assert.ok(!/"correct"/.test(body), 'no answer key while the question is open');
-        assert.ok(!/seed/i.test(body), 'the tray seed never leaves the server');
+        assert.ok(!/"[^"]*seed[^"]*"\s*:/i.test(body), 'the tray seed never leaves the server'); // a field, not an answer such as "Seeds"
       }
       await portrait.locator('.edge-answer').first().waitFor({timeout: 15000});
       await landscape.locator('.edge-answer').first().waitFor({timeout: 15000});
@@ -385,7 +385,10 @@ try {
   // ---------- Pot mode: drop first, then answer for the pot ----------
   // The script knows the Easy answers from the question banks (Node side only), so it can bank one pot and miss
   // another on purpose. Nothing here is sent to the browser; the room still never shows a key before the verdict.
-  const answerOf = new Map(makeQuestions('mixed', 100000, new Set(), 'choice', false, 'standard', 'easy').map(q => [q.prompt, q.options[q.correct]]));
+  // A large draw keeps one question from each group of related facts, so a pot can ask a sibling it left out: add every
+  // authored row (its first option is the answer) behind the drawn ones (19 December 2026).
+  const answerOf = new Map([...choiceRowsForAudit().map(({row}) => [row[0], row[1]]),
+    ...makeQuestions('mixed', 100000, new Set(), 'choice', false, 'standard', 'easy').map(q => [q.prompt, q.options[q.correct]])]);
   const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 15}}, ['Nia', 'Omar', 'Pip']);
   const potTv = await potRoom.page(potRoom.host, true, fire);
   await potTv.locator('.game.host-screen').waitFor({timeout: 15000});
@@ -461,7 +464,8 @@ try {
       for (const key of [potRoom.host, nia.key, omar.key, pip.key]) {
         const body = await potRaw(key);
         assert.ok(!/"correct"/.test(body), 'no answer key while the pot question is open');
-        assert.ok(!/seed/i.test(body), 'the seed never leaves the server');
+        // A field named seed, not the word: an answer option such as "Seeds" is fine (19 December 2026).
+        assert.ok(!/"[^"]*seed[^"]*"\s*:/i.test(body), 'the seed never leaves the server');
       }
       const answerer = potRoom.seats.find(seat => seat.id === pot.player.id);
       const phone = potPhones.get(answerer.id);

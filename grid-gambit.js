@@ -2,6 +2,11 @@ import {randomInt} from 'node:crypto';
 import {makeGridBoard} from './grid-gambit-bank.js';
 import {captainCovers, connectedPlayers, isConnected} from './room-presence.js';
 
+// Play along (big groups, 19 December 2026). While the player on turn answers, everyone else seated may lock one
+// private guess on their own phone. It scores nothing: one pick a lap each is the game, and a point a turn for 29
+// onlookers would outweigh it. Nobody sees another phone's guess; the TV gets only how many are playing along and,
+// at the reveal, how many of them were right. Each phone keeps its own running tally, shown at the finish.
+
 const tileId = (category, level) => category + ':' + level;
 
 function publicTile(column, level, used) {
@@ -29,6 +34,7 @@ export function startGridGambit(room, publish) {
   room.party = {
     type:'gridgambit', columns, used:new Set(), order,
     active:connected.length ? connected[randomInt(connected.length)] : order[0], turn:1,
+    along:new Map(), alongTally:new Map(),
   };
   room.phase = 'grid-pick';
   publish(room);
@@ -49,6 +55,7 @@ function rotate(room, key) {
   party.turn++;
   delete party.selected;
   delete party.result;
+  party.along = new Map();
   room.index = party.used.size;
   room.phase = 'grid-pick';
 }
@@ -62,7 +69,17 @@ function resolveTile(room, tile, choice, publish) {
     player.score += points;
     player.wins++;
   }
-  party.result = {correct:tile.question.correct, choice, points, skipped:choice === null};
+  // Older sealed rooms predate play along.
+  party.along ??= new Map();
+  party.alongTally ??= new Map();
+  let right = 0;
+  for (const [key, option] of party.along) {
+    const tally = party.alongTally.get(key) ?? {guessed:0, right:0};
+    tally.guessed++;
+    if (option === tile.question.correct) { tally.right++; right++; }
+    party.alongTally.set(key, tally);
+  }
+  party.result = {correct:tile.question.correct, choice, points, skipped:choice === null, guessers:party.along.size, guessedRight:right};
   room.phase = 'grid-reveal';
   publish(room);
 }
@@ -103,12 +120,25 @@ export function submitGridGambit(room, key, data, publish) {
     }
     return [204];
   }
+  if (data.action === 'along') {
+    if (room.phase !== 'grid-question' || data.tile !== party.selected) return [409,'This question has closed.'];
+    if (key === party.active) return [409,'Answer your own question.'];
+    if (!party.order.includes(key)) return [403,'You joined after this game began. Play the next one.'];
+    const tile = findTile(party, party.selected);
+    if (!Number.isInteger(data.option) || data.option < 0 || data.option >= tile.question.options.length) return [400,'Choose one of the answers.'];
+    party.along ??= new Map();
+    if (party.along.has(key)) return [204];
+    party.along.set(key, data.option);
+    publish(room);
+    return [204];
+  }
   if (key !== party.active) return [403,'Wait for your turn.'];
   if (room.phase === 'grid-pick' && data.action === 'pick') {
     const tile = findTile(party, data.tile);
     if (!tile) return [400,'Choose a tile on the board.'];
     if (party.used.has(data.tile)) return [409,'That tile has already been played.'];
     party.selected = data.tile;
+    party.along = new Map();
     room.seen.delete(tile.question.historyId);
     room.seen.add(tile.question.historyId);
     room.phase = 'grid-question';
@@ -134,7 +164,11 @@ export function publicGridGambit(room, key) {
   const connected = isConnected(room, party.active);
   const tile = findTile(party, party.selected);
   const revealed = room.phase === 'grid-reveal' || room.phase === 'finished';
-  const privateQuestion = key === room.host || key === party.active || revealed;
+  // The TV shows the question to the room anyway; seated phones get it too, to play along.
+  const seated = party.order.includes(key) && room.players.has(key);
+  const privateQuestion = key === room.host || key === party.active || seated || revealed;
+  const along = party.along ?? new Map();
+  const ownGuess = seated && key !== party.active ? along.get(key) : undefined;
   const covering = key !== room.host && !connected && captainCovers(room, key);
   const canPass = (key === room.host || covering) && (room.phase === 'grid-question' || (room.phase === 'grid-pick' && Boolean(nextConnected(room))));
   return {
@@ -151,5 +185,10 @@ export function publicGridGambit(room, key) {
       ...(revealed && tile.question.source && {source:tile.question.source}),
     } : undefined,
     result:revealed ? party.result : undefined,
+    // Play along: may this phone guess now, its own guess, and only a count for anyone else.
+    canGuess:room.phase === 'grid-question' && seated && key !== party.active && !along.has(key),
+    yourGuess:ownGuess !== undefined ? {option:ownGuess, right:revealed && party.result ? ownGuess === party.result.correct : undefined} : undefined,
+    playingAlong:room.phase === 'grid-question' ? along.size : undefined,
+    playAlong:seated ? party.alongTally?.get(key) : undefined,
   };
 }

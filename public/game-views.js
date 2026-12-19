@@ -156,12 +156,12 @@ function partySummary(state) {
     case 'strike': return strikeSetupSummary(state);
     case 'bank': return `First to ${state.bankTarget ?? 20} · ${counted(state.bankJokerCount ?? 2, 'Joker')} · last bank ${(state.bankTarget ?? 20) - 5}`;
     // The card tables play one battle or one hand, not "1 round" (home text audit, 12 December 2026).
-    case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–12 players · twelve characters · private hands`;
+    case 'relicriot': return `${state.relicBattle === 'teams' ? 'Heroes v Monsters' : 'Free-for-all'} · 2–30 players · crews above 12 · twelve characters · private hands`;
     case 'offer': return offerSummary(state.offerRules, state.playerCount);
-    case 'colourcircuit': return '2–8 players · seven cards each · private hands · first empty hand wins';
+    case 'colourcircuit': return '2–30 players · crews share a hand above 8 · seven cards each · private hands · first empty hand wins';
     case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
-      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–8 players · secret piles`;
-    case 'gridgambit': return '2–12 individuals · six topics × six levels · 36 squares · 100–600 points per correct answer';
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–30 players (stables from 9) · secret piles`;
+    case 'gridgambit': return '2–30 individuals · everyone else plays along · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
     case 'moreless': return `${rounds} · ${moreLessDifficultyLabel(state.moreLessDifficulty)} · ${state.moreLessStyle === 'elimination' ? 'elimination' : 'points for each right call'}`;
@@ -188,13 +188,13 @@ function partySummary(state) {
 function groupingLine(state) {
   if (state.playStyle === 'teams') return `${state.teamCount} balanced teams · players automatically allocated`;
   if (state.mode === 'strike') return strikeGroupingLine(state);
-  if (state.mode === 'bank') return '2–12 individuals · the active player chooses on their phone';
-  if (state.mode === 'offer') return '2–12 players · one contestant at a time · everyone else tips privately';
+  if (state.mode === 'bank') return '2–30 players · up to 12 alone, then six crews that take turns to call · the active player chooses on their phone';
+  if (state.mode === 'offer') return '2–30 players · one contestant at a time · everyone else tips privately · teams above 12';
   if (state.mode === 'gridgambit') return 'Only the player whose turn it is can choose and answer';
   if (state.mode === 'board') return `Individual racers · up to ${BOARD_PIECES} pieces`;
   if (state.mode === 'dontlook') return 'Two teams with 4 or more players · 2 or 3 play as one group';
   if (state.mode === 'catchup') return 'Two sides · players split automatically';
-  if (state.mode === 'edge') return 'Everyone plays individually · droppers take turns, starting one seat later each round · Teams suits 9 or more';
+  if (state.mode === 'edge') return 'Everyone plays individually · droppers take turns, starting one seat later each round · up to 12 players; Teams take up to 30';
   return teamPlayModes.includes(state.mode) ? 'Everyone plays individually' : '';
 }
 
@@ -231,7 +231,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
-  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–12 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : state.raceQuestionSeconds===0?'No answer timer · race continues':(state.raceQuestionSeconds??12)+' seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
+  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : state.raceQuestionSeconds===0?'No answer timer · race continues':(state.raceQuestionSeconds??12)+' seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
     ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
@@ -370,10 +370,10 @@ function mainEventSummary(rules = {}) {
   const pick = rules.selection === 'pack' ? 'pack wheel' : 'pick your wrestler';
   const pace = rules.pace === 'relaxed' ? ' · relaxed timers' : '';
   // Match types (17 December 2026): new and not yet group-playtested, so the line says so.
-  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–8 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–8 players',
-    tournament:'Tournament (new, not yet group-playtested) · 4–8 players'};
+  const types = {'battle-royal':'Battle Royal (new, not yet group-playtested) · 3–30 players', gauntlet:'Gauntlet (new, not yet group-playtested) · 3–30 players',
+    tournament:'Tournament (new, not yet group-playtested) · 4–30 players, eight slots'};
   const how = {'battle-royal':'everyone at once, over the top rope', gauntlet:'a new entrant every two rounds', tournament:'a bracket of short bouts'};
   if (types[rules.matchType]) return `Main Event · ${types[rules.matchType]} · ${pick}${pace} · ${how[rules.matchType]}`;
-  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6 or 8 players' : 'Tag Team · 4–8 players') : 'Free-for-all · 2–8 players';
+  const match = rules.mode === 'tag' ? (rules.teamFormat === 'pairs' ? 'Tag Team in pairs · 6, 8 or 9–30 players' : 'Tag Team · 4–30 players') : 'Free-for-all · 2–30 players';
   return `Main Event (new) · ${match} · ${pick}${rules.reaction ? ' · Brace or Counter' : ''}${pace} · turn-based, last one standing`;
 }

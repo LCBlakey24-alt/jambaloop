@@ -14,12 +14,19 @@ import { dealNightCiphers, answerNightCipher, privateNightCipher, settleNightCip
 
 export const bloodmoonTimes = Object.freeze({ roles: 45, night: 45, dawn: 0, day: 150, vote: 45, verdict: 0 });
 export const BLOODMOON_MIN = 5;
-export const BLOODMOON_MAX = 16;
+// Up to 30 since 19 December 2026 (owner: every game should allow a large group). See
+// docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md and scripts/bloodmoon-balance.mjs.
+export const BLOODMOON_MAX = 30;
 export const ABSTAIN = 'abstain';
 
-/** How many of each role for a table of `players`. */
+/**
+ * How many of each role for a table of `players`. One more vampire every five seats: one for 5–7, two for 8–12,
+ * three for 13–17, four for 18–22, five for 23–27 and six for 28–30. The first three steps are the playtest table;
+ * the rest continue its rhythm, which keeps the simulated village win rate for 17–30 seats inside the 8–16 range.
+ * One Oracle and one Warden at every size.
+ */
 export function bloodmoonRoles(players) {
-  const vampires = players >= 13 ? 3 : players >= 8 ? 2 : 1;
+  const vampires = 1 + Math.floor(Math.max(0, players - 3) / 5);
   return { vampire: vampires, oracle: 1, warden: 1, villager: Math.max(0, players - vampires - 2) };
 }
 

@@ -80,7 +80,7 @@ Private information never appears in untrusted HTML, room host state, spectator 
 
 ## What was built (26 November 2026)
 
-- **Name and ID:** "Bloodmoon", mode ID `bloodmoon`. 5 to 16 players; later joiners watch.
+- **Name and ID:** "Bloodmoon", mode ID `bloodmoon`. 5 to 16 players; later joiners watch. (19 December 2026: raised to 5 to 30, with the vampire count set to one plus one for every five players above three; see docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md.)
 - **Roles:** 1 vampire for 5 to 7 players, 2 for 8 to 12, 3 for 13 to 16; one Oracle, one Warden, the rest Villagers. Provisional balance.
 - **Phases:** role deal (45s or everyone ready) → night (45s or everyone has chosen) → dawn → day discussion (150s, host or captain can open the vote early) → vote (45s or all in) → verdict → next night or the end.
 - **Night:** every living player taps a choice so no phone stands out. Villagers record a private hunch that has no effect. Vampires must agree on one target (they see each other's pick and may change it); a split bites nobody. The Warden cannot guard the same player two nights running and may guard themselves.

@@ -184,8 +184,11 @@ test('Grid Gambit: the bots pick squares and answer on their own turns; the boar
   assert.equal((await start(server, room)).status, 204);
   const { state, seen } = await play(server, room, {
     onState: view => {
-      // Ada never sees a bot's question before it is answered.
-      if (view.phase === 'grid-question' && !view.party.isActive) assert.equal(view.party.question, undefined);
+      // Ada may play along with a bot's question (19 December 2026), as the TV shows it, but never sees its answer early.
+      if (view.phase === 'grid-question' && !view.party.isActive) {
+        assert.equal(view.party.result, undefined);
+        assert.equal(view.party.question?.correct, undefined);
+      }
     },
   });
   assert.equal(state.phase, 'finished');

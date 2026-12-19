@@ -65,7 +65,12 @@ function village(party, escape, centre) {
       <span class="blood-home">${out ? grave : cottage}<span class="blood-face">${avatarView(seat, escape)}</span></span>
       <strong>${escape(seat.name)}</strong>${out && seat.role ? `<b class="blood-tag" data-role="${seat.role}">${roleNames[seat.role]}</b>` : ''}</li>`;
   }).join('');
-  return `<div class="blood-village" data-size="${count > 10 ? 'large' : count > 7 ? 'medium' : 'small'}"${hasLongNames(party.seats) ? ' data-long-names' : ''}><ul>${homes}</ul>
+  // More than 16 homes no longer fit round the fire, whatever the names: they line up in streets (the long-name
+  // layout), five to a street from 17 seats so a 30-seat village still shows every full name (19 December 2026).
+  const streets = count > 16 || hasLongNames(party.seats);
+  const columns = count > 16 ? 5 : 4;
+  const grid = count > 16 ? ` data-crowd style="--village-cols:${columns};--village-rows:${Math.ceil(count / columns)}"` : '';
+  return `<div class="blood-village" data-size="${count > 10 ? 'large' : count > 7 ? 'medium' : 'small'}"${streets ? ' data-long-names' : ''}${grid}><ul>${homes}</ul>
     <div class="blood-green">${kicon('campfire')}${centre ?? ''}</div></div>`;
 }
 
@@ -81,7 +86,8 @@ function chronicle(party, escape) {
     ${events ? `<ol>${events}</ol>` : '<p class="blood-quiet">Nobody has fallen yet.</p>'}</aside>`;
 }
 
-const tvStage = (party, escape, centre) => `<div class="blood-stage">${village(party, escape, centre)}${chronicle(party, escape)}</div>`;
+// A village of more than 16 takes more of the width, so every full name still fits at the TV's text floor.
+const tvStage = (party, escape, centre) => `<div class="blood-stage"${party.seats.length > 16 ? ' data-crowd' : ''}>${village(party, escape, centre)}${chronicle(party, escape)}</div>`;
 
 const progress = (party, label) => party.expected ? `<p class="blood-progress" role="status"><strong>${party.done} / ${party.expected}</strong><span>${label}</span></p>` : '';
 // Keep the phase clock and its authorized control inside the native header.

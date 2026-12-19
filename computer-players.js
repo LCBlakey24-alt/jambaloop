@@ -559,6 +559,13 @@ export function mainEventMove(level, view, state, random) {
     return free.length ? { type: 'pick', wrestlerId: rng.pick(free).id } : undefined;
   }
   if (me.canSpin) return { type: 'spin' };
+  // Out of a Battle Royal or Gauntlet: cheer for a wrestler still in the ring (Hard backs the one with the most hit points).
+  if (me.canCheer) {
+    const inRing = view.players.filter(player => player.status === 'in');
+    if (!inRing.length) return undefined;
+    const pick = level === 'hard' ? inRing.reduce((best, item) => item.hp > best.hp ? item : best) : rng.pick(inRing);
+    return { type: 'cheer', winnerId: pick.id };
+  }
   if (me.canReact) return { type: 'react', ...mainEventReact(rng) };
   // Tournament ringside call: any wrestler in the bout on now (Hard backs the one with the most hit points).
   if (me.canCall) {

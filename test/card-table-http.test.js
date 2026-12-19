@@ -148,8 +148,10 @@ async function preparedRoom(t, mode, mutate, names = ['Alex','Sam','Robin']) {
   return binding(server, original);
 }
 
-test('card-table setup enforces 2–12 / 2–8 individual players and rejects quiz/After Hours fields', async t => {
+test('card-table setup seats 2–12 / 2–8 players individually and rejects quiz/After Hours fields', async t => {
   const server = await startServer(t);
+  // At the seat limit everyone still has a seat of their own; above it (to 30) the group plays in crews
+  // (test/big-groups-http.test.js).
   for (const [mode, limit] of [['relicriot',12], ['colourcircuit',8]]) {
     for (const invalid of [{format:'estimate'}, {playStyle:'teams'}, {category:'science'}, {privateQuestions:true},
       {customQuiz:{}}, {afterDark:true}, {questionDifficulty:'easy'}, {count:5}]) {
@@ -161,12 +163,13 @@ test('card-table setup enforces 2–12 / 2–8 individual players and rejects qu
     assert.equal(lobby.autoReveal, false);
     await g.advance(g.host, lobby, 409);
     for (let index = 1; index < limit; index++) await g.api(g.path + '/join', undefined, {name:`Player ${index}`}, 201);
-    await g.api(g.path + '/join', undefined, {name:'Overflow'}, 409);
     await startRoom(g);
     const table = await g.state();
     assert.equal(table.phase, 'card-table');
     assert.equal(table.ends, 0);
     assert.equal(table.cardTable.players.length, limit);
+    assert.equal(table.cardTable.crew, undefined);
+    assert.ok(table.cardTable.players.every(player => player.members === undefined), 'no crews at the seat limit');
     assertPrivate(table, [g.host, ...g.keys]);
   }
   // Relic Riot's battle is a room setting: free-for-all unless the host chooses Heroes v Monsters.

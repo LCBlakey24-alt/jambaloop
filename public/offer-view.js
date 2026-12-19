@@ -12,6 +12,10 @@ const leanCopy = {
   helper:{name:'Helper', short:'You want them to do well.', earn:'You earn 10% of their result.'},
   spoiler:{name:'Spoiler', short:'You want them to miss out.', earn:'You earn 10% of what they end up below their best offer.'},
 };
+// A big room (up to 30 tipsters, 19 December 2026) packs its claims and leans into columns, and the TV's final
+// table splits in two, so every name still fits a 720p screen.
+const MANY_ROWS = 10;
+const SPLIT_STANDINGS = 12;
 const kindCopy = {deal:'took the Broker’s offer', keep:'kept their locker', swap:'swapped for the last locker'};
 
 function lockerTag(locker, {button = '', escape, compact = false} = {}) {
@@ -65,7 +69,7 @@ function claimsPanel(offer, turn, escape) {
     <p class="offer-claims-note">${plural(turn.tipsterIds.length, 'tipster')} secretly know${turn.tipsterIds.length === 1 ? 's' : ''} a locker each. Some help, some spoil.</p></section>` : '';
   const claims = turn.claims.filter(claim => claim.round === latestRound);
   return `<section class="offer-claims"><p class="offer-eyebrow">WHAT THE ROOM SAID · ROUND ${latestRound + 1}</p>
-    <ul>${claims.map(claim => {
+    <ul${claims.length > MANY_ROWS ? ' data-offer-many' : ''}>${claims.map(claim => {
       const player = offer.players.find(row => row.id === claim.playerId);
       const record = player?.honesty?.checked ? `<small>${player.honesty.honest}/${player.honesty.checked} true</small>` : '';
       const verdict = claim.verdict === 'honest' ? '<b class="offer-verdict" data-offer-verdict="honest">True</b>'
@@ -77,6 +81,11 @@ function claimsPanel(offer, turn, escape) {
 
 function stageCopy(offer, turn, own, viewerIsTeam) {
   const who = own ? (viewerIsTeam ? 'Your team' : 'You') : turn.contestant.name;
+  // In a team, one teammate at a time has the lockers; the others watch them choose and vote on every offer.
+  const handHeld = own && viewerIsTeam && turn.handName && ['pick', 'open'].includes(turn.stage)
+    && !offer.availableActions?.some(action => action === 'pick' || action === 'open');
+  if (handHeld) return {title:turn.stage === 'pick' ? `${turn.handName} is choosing your locker` : `${turn.handName} is opening lockers`,
+    detail:'The lockers pass round your team after each pick or open. Your vote counts on every offer.'};
   const lockersLeft = turn.lockers.filter(locker => !locker.opened).length;
   switch (turn.stage) {
     case 'pick': return {title:own ? 'Choose your locker' : `${turn.contestant.name} is choosing a locker`, detail:own ? 'You keep it, sealed, to the end. Nobody knows what is inside.' : 'The one they keep stays sealed to the end.'};
@@ -104,7 +113,7 @@ function resultCopy(turn, own, viewerIsTeam) {
 
 function leansPanel(turn, escape, viewerId) {
   if (!turn.leans?.length) return '';
-  return `<section class="offer-leans"><p class="offer-eyebrow">HELPERS AND SPOILERS</p><ul>${turn.leans.map(row => `<li data-offer-lean="${row.lean}"${row.id === viewerId ? ' data-offer-me' : ''}>
+  return `<section class="offer-leans"><p class="offer-eyebrow">HELPERS AND SPOILERS</p><ul${turn.leans.length > MANY_ROWS ? ' data-offer-many' : ''}>${turn.leans.map(row => `<li data-offer-lean="${row.lean}"${row.id === viewerId ? ' data-offer-me' : ''}>
     ${face({id:row.id, name:row.name})}<span class="offer-claim-name">${escape(row.name)}</span><span class="offer-lean-word">${leanCopy[row.lean].name}</span><b>+${Number(row.earned).toLocaleString('en-GB')}</b></li>`).join('')}</ul>
     ${turn.spot?.guess && turn.spot.guess !== 'none' ? `<p class="offer-spot-line">${turn.spot.bonus ? 'Spoiler spotted: +100 bonus.' : 'The spoiler guess missed.'}</p>` : ''}</section>`;
 }
@@ -164,7 +173,14 @@ function contestantControls(offer, escape, pending) {
   return `<div class="offer-actions" aria-busy="${pending}">${parts.join('')}<p class="offer-send-status" role="status">${pending ? 'Sending…' : ''}</p></div>`;
 }
 
-function standingsView(offer, escape, viewerId) {
+function standingsView(offer, escape, viewerId, {split = false} = {}) {
+  if (split && offer.standings.length > SPLIT_STANDINGS) {
+    // Two tables side by side up to 24 rows, three beyond that (up to 30 players).
+    const parts = offer.standings.length > 24 ? 3 : 2;
+    const size = Math.ceil(offer.standings.length / parts);
+    const part = index => standingsView({...offer, standings:offer.standings.slice(index * size, (index + 1) * size)}, escape, viewerId);
+    return `<div class="offer-standings-split" style="--offer-split:${parts}">${Array.from({length:parts}, (_, index) => part(index)).join('')}</div>`;
+  }
   const total = offer.ranking !== 'best';
   return `<table class="offer-standings"><caption class="offer-eyebrow">${total ? 'FINAL TOTALS · RESULT + TIPS' : 'FINAL PLACES · BEST RESULT'}</caption>
     <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Result</th><th scope="col">Tips</th>${total ? '<th scope="col">Total</th>' : ''}</tr></thead>
@@ -181,7 +197,7 @@ function finaleView(state, offer, {host, canControl, escape, icons}) {
   const missed = offer.didNotPlay.length ? `<p class="offer-secret-note">Did not play: ${escape(offer.didNotPlay.map(row => row.name).join(', '))}</p>` : '';
   return `<div class="offer-finale" data-offer-final>
     <p class="offer-eyebrow">THE LAST TICKET · FICTIONAL POINTS ONLY</p><h1>${escape(!host && top.some(row => row.id === viewerId) ? (top.length > 1 ? 'You share first!' : 'You win!') : heading)}</h1>
-    ${host ? standingsView(offer, escape, viewerId) : mine ? `<p class="offer-personal">Place ${mine.rank} · ${pts(offer.ranking === 'best' ? mine.result : mine.total)}</p>${standingsView(offer, escape, viewerId)}` : `<p class="offer-personal">You did not take a contestant turn this game.</p>${standingsView(offer, escape, viewerId)}`}
+    ${host ? standingsView(offer, escape, viewerId, {split:true}) : mine ? `<p class="offer-personal">Place ${mine.rank} · ${pts(offer.ranking === 'best' ? mine.result : mine.total)}</p>${standingsView(offer, escape, viewerId)}` : `<p class="offer-personal">You did not take a contestant turn this game.</p>${standingsView(offer, escape, viewerId)}`}
     ${sharp}${missed}
     ${canControl ? `<div class="offer-replay actions">${replayButtons(state, icons)}</div>` : '<p class="offer-wait-note">Stay here for the next game.</p>'}
   </div>`;
@@ -215,7 +231,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
       <div class="offer-hall-main">
         <div class="offer-turnline">${turn.contestant.kind === 'team' ? `<i class="offer-team-dot" style="--offer-team:${escape(turn.contestant.color ?? '#7fd8cf')}"></i>` : face({id:turn.contestant.id, name:turn.contestant.name})}
           <p class="offer-eyebrow">${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))} · TURN ${offer.turnNumber}${turn.stage === 'open' || turn.stage === 'ask' ? ` · ROUND ${turn.round + 1} OF ${turn.rounds}` : ''}</p>
-          ${turn.contestant.kind === 'team' ? '' : computerTag({id:turn.contestant.id})}${!done && !['reveal', 'offer'].includes(turn.stage) && !offer.contestantAway ? `<span class="offer-phone-cue">${turn.contestant.kind !== 'team' && computerLevel({id:turn.contestant.id}) ? 'Computer player' : 'On their phone'}</span>` : ''}</div>
+          ${turn.contestant.kind === 'team' ? '' : computerTag({id:turn.contestant.id})}${!done && !['reveal', 'offer'].includes(turn.stage) && !offer.contestantAway ? `<span class="offer-phone-cue">${turn.contestant.kind !== 'team' && computerLevel({id:turn.contestant.id}) ? 'Computer player' : turn.contestant.kind === 'team' && turn.handName && ['pick', 'open'].includes(turn.stage) ? `${escape(turn.handName)} has the lockers` : 'On their phone'}</span>` : ''}</div>
         <div class="offer-headline"${done ? ' data-offer-result role="status"' : ''}><h1>${escape(copy.title)}</h1><p>${escape(done ? copy.how : copy.detail)}</p></div>
         ${lockerGrid(turn, escape)}
         ${awayPanel(offer, host, escape)}${nextButton(offer, canControl)}
@@ -232,7 +248,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
     const watchGrid = !controls && !done && ['open', 'ask', 'offer', 'final', 'reveal'].includes(turn.stage) ? lockerGrid(turn, escape) : '';
     const myEarning = done ? turn.leans?.find(row => row.id === viewerId) : null;
     content = `<div class="offer-controller"${own ? ' data-offer-own-turn' : ' data-offer-watching'}>
-      <p class="offer-eyebrow">${own ? (viewerIsTeam ? `YOUR TEAM · ${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))}` : 'YOUR TURN') : `${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))}’S TURN`}${turn.own ? ` · LOCKER ${turn.own}` : ''}</p>
+      <p class="offer-eyebrow">${own ? (viewerIsTeam ? `YOUR TEAM · ${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))}${turn.handId === viewerId && ['pick', 'open'].includes(turn.stage) ? ' · YOU HAVE THE LOCKERS' : ''}` : 'YOUR TURN') : `${escape(turn.contestant.name.toLocaleUpperCase('en-GB'))}’S TURN`}${turn.own ? ` · LOCKER ${turn.own}` : ''}</p>
       <div class="offer-headline"${done ? ' data-offer-result role="status"' : ''}><h1>${escape(copy.title)}</h1><p>${escape(done ? copy.how : copy.detail)}</p></div>
       ${turn.stage === 'offer' && !own ? `<p class="offer-phone-offer">${pts(turn.offer)}</p>` : ''}
       ${!own ? tipsterCard(offer, escape, pending) : ''}

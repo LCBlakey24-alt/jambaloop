@@ -179,7 +179,9 @@ test('TV and phone show the requirements for the settings selected from the caro
   for (const view of [pickerPhone, pickerTv]) {
     assert.match(render(view, 'board', 2), /Needs 4 players for 4 teams/);
     assert.match(render(view, 'board', 8), /4\+ players · 4 teams/);
-    assert.match(render(view, 'quizrace', 13), /data-action="picker-play" disabled/);
+    // Quiz Race takes thirty from 19 December 2026 (docs/BIG_GROUPS_OTHER_GAMES_2026-12-19.md).
+    assert.doesNotMatch(render(view, 'quizrace', 30), /data-action="picker-play" disabled/);
+    assert.match(render(view, 'quizrace', 31), /data-action="picker-play" disabled/);
     assert.doesNotMatch(render(view, 'board', 2), /data-action="picker-play" disabled/);
   }
 });

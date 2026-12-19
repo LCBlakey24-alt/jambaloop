@@ -72,7 +72,7 @@ const LANES = 6;
 
 export function kartPlacement(racer, count, trackLength, courseLength, msAhead) {
   // Up to six lanes across the road; bigger fields form a staggered second
-  // row so all twelve cars stay clear of each other.
+  // rows so every car (up to thirty, in five rows) stays clear of the others.
   const perRow = Math.min(LANES, count);
   const slot = (racer.marker - 1) % perRow;
   const row = Math.floor((racer.marker - 1) / perRow);

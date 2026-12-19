@@ -324,9 +324,10 @@ test('match types: the server checks the type and each type\'s player count befo
   const pair = await makeRoom(server, {mainEventRules:rules({matchType:'battle-royal'})}, ['Alex', 'Sam']);
   const lobby = await pair.state();
   assert.equal(lobby.mainEventRules.matchType, 'battle-royal');
-  assert.match((await pair.advance(pair.host, lobby, 409)).error, /Battle Royal needs 3 to 8 players/);
+  // Big groups (19 December 2026): every type takes up to 30, in eight stables from nine players.
+  assert.match((await pair.advance(pair.host, lobby, 409)).error, /Battle Royal needs 3 to 30 players/);
   const three = await makeRoom(server, {mainEventRules:rules({matchType:'tournament'})});
-  assert.match((await three.advance(three.host, await three.state(), 409)).error, /Tournament needs 4 to 8 players/);
+  assert.match((await three.advance(three.host, await three.state(), 409)).error, /Tournament needs 4 to 30 players/);
   const standard = await makeRoom(server);
   assert.equal((await standard.state()).mainEventRules.matchType, 'standard', 'Standard stays the default');
 });

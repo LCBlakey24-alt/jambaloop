@@ -253,3 +253,9 @@
   .strike-phone[data-strike-watching] {height:auto;gap:6px}
   .strike-phone[data-strike-watching] .strike-phone-head {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px}
 }
+/* Big groups (19 December 2026): a count row under the leading nine, and the final standings three across for more than twelve. */
+.strike-board-list li.strike-board-more {justify-content:center;background:transparent;color:var(--sn-muted);font-weight:700}
+.strike-standings[data-crowd] {grid-template-columns:repeat(3,minmax(0,1fr));width:min(1180px,100%);gap:5px}
+.strike-standings[data-crowd] li {padding:4px 10px;gap:8px}
+.strike-standings[data-crowd] .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
+@media (max-width:600px) {.strike-standings[data-crowd] {grid-template-columns:minmax(0,1fr)}}

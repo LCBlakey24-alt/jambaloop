@@ -2504,7 +2504,7 @@ function receive(next, current) {
   }
   if (introduce && !next.briefing) {
     lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
-    toggleNarration(next.mode);
+    toggleNarration(next.mode, next.playerCount);
   }
   if (!current.host && next.mode === 'quizrace') updateRacePowers(app, next);
   if (welcomeMoved) showWelcome(next.welcome);
@@ -2826,19 +2826,19 @@ function showGuide(s) {
     }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
     return;
   }
-  const {gameGuides, panelGuide, openGuide} = guideModule;
-  if (!gameGuides[s.mode]) { briefingAction('end'); return; }
+  const {guideForRoom, openGuide} = guideModule;
+  const {script, recordingKey, illustrated} = guideForRoom(s);
+  if (!script) { briefingAction('end'); return; }
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
-  const script=panel?panelGuide:gameGuides[mode];
   const onSkip = () => briefingAction('skip');
   const onEnd = () => briefingAction('end');
   const playScenes = () => {
-    guide = openGuide(document.body, mode, { script, onSkip });
+    guide = openGuide(document.body, mode, { script, recordingKey, onSkip });
     guide.line(0);
-    playScript(panel ? 'guide-panel' : 'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: onEnd });
+    playScript(recordingKey, script, { onLine: index => guide?.line(index), onDone: onEnd });
   };
-  if (!hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (illustrated || !hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     playScenes();
     return;
   }

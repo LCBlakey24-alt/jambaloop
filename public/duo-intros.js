@@ -168,8 +168,7 @@ export const duoIntros = {
   quizrace: [
     ['max', '[excited] Start your engines! It\'s Quiz Race!'],
     ['poppy', '[cheerfully] Let\'s go up to the commentary box. Vince, over to you!'],
-    ['vince', '[fast, excited] Thanks, Poppy! Right answers put your foot down. Wrong answers and passes hit the brakes!'],
-    ['vince', '[shouting] It\'s lights out... and away we go!'],
+    ['vince', '[fast, excited] Thanks, Poppy! Right answers put your foot down. Wrong answers and passes hit the brakes! [shouting] It\'s lights out... and away we go!'],
   ],
   showdown: showdownIntro,
   samepage: [

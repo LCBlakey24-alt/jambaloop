@@ -9,9 +9,10 @@ import {launcherPreview} from '../public/home-launcher.js';
 import {playableTake} from '../public/outdated-recordings.js';
 
 test('the Quiz Race cast and transcript skip the outdated driver count and keep the send-off', () => {
-  assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','poppy','vince','vince']);
+  assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','poppy','vince']);
   const timings = playableTake('quizrace');
   assert.equal(timings.length, duoIntros.quizrace.length);
+  assert.equal(timings.at(-1)[0], 6.11);
   assert.ok(Math.abs(timings.at(-1)[1] - 14.36) < .04);
   const preview = launcherPreview('quizrace');
   assert.match(preview, /Max:.*Start your engines.*Poppy:.*Vince:.*away we go/s);

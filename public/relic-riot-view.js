@@ -3,6 +3,17 @@
 import {replayButtons} from './game-night.js';
 import {animateRelicActions} from './relic-action-motion.js';
 
+// Big groups (19 December 2026): a crew shares one character; this phone's seat is its crew's seat.
+const seatIdOf = (state, table) => table?.crew?.seatId ?? state.player?.id;
+const crewMembers = (player, escape, tag = 'small') => player?.members?.length ? `<${tag} class="rr-crew" title="${escape(player.members.join(', '))}">${escape(player.members.join(' · '))}</${tag}>` : '';
+function crewStrip(table, escape) {
+  const crew = table.crew;
+  if (!crew) return '';
+  const now = crew.active ? crew.isCaller ? 'Your turn to play for the crew' : `${crew.callerName} is playing for the crew`
+    : crew.members.length < 2 ? '' : crew.isCaller ? 'You play next for the crew' : `${crew.callerName} plays next for the crew`;
+  return `<p class="rr-crew-line" data-crew="${escape(crew.seatId)}"><b>${escape(crew.name)}</b> · ${escape(crew.members.map(member => member.name).join(', '))}${now ? `<small>${escape(now)}</small>` : ''}</p>`;
+}
+
 const sideName = side => side === 'heroes' ? 'Heroes' : 'Monsters';
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const ordinal = rank => rank + (rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
@@ -124,7 +135,7 @@ function seat(table, player, escape) {
   const teams = table.battle === 'teams';
   return `<article class="rr-seat${active ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}${change ? ' is-changed' : ''}${teams ? ' rr-side-' + player.side : ''}" data-seat-id="${escape(player.id)}"${active ? ' aria-current="true"' : ''} style="--rr-colour:${colourOf(player.hero)}">
     ${portrait(player.hero, escape, 72, active && !player.eliminated)}
-    <div class="rr-seat-name"><h2 title="${escape(player.name)}">${escape(player.name)}</h2><p>${escape(player.hero?.name ?? '')}</p></div>
+    <div class="rr-seat-name"><h2 title="${escape(player.name)}">${escape(player.name)}</h2><p>${escape(player.hero?.name ?? '')}</p>${crewMembers(player, escape)}</div>
     <div class="rr-seat-stats"><span class="rr-health" aria-label="${player.health} health">♥ <b>${player.health}</b></span><span class="rr-shield" aria-label="${player.shield} shield">◇ <b>${player.shield}</b></span>${player.guard ? '<span class="rr-guard" aria-label="Will block the next hit">GUARD</span>' : ''}<span class="rr-cards" aria-label="${plural(player.handCount, 'card')}">▤ ${player.handCount}</span></div>
     <div class="rr-health-track" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, player.health / (player.maxHealth || 12) * 100))}%"></i></div>
     <span class="rr-seat-tag">${player.eliminated ? 'Knocked out' : active ? 'PLAYING NOW' : teams ? sideName(player.side) : escape(player.hero?.title ?? '')}</span>
@@ -155,7 +166,7 @@ function tvFightArena(table, escape) {
   const plate = player => {
     const isActive = player.id === table.currentPlayerId && table.phase === 'playing';
     return `<li class="rr-fight-static-plate${isActive ? ' is-active' : ''}${player.eliminated ? ' is-out' : ''}${teams ? ' rr-side-' + player.side : ''}" data-seat-id="${escape(player.id)}" style="--rr-colour:${colourOf(player.hero)}">
-      <b>${escape(player.name)}</b><span>${escape(player.hero?.name ?? '')}</span><span class="rr-fight-static-stats"><span class="rr-health">♥ <b>${player.health}</b></span> <span class="rr-shield">◇ <b>${player.shield}</b></span> <span>▤ ${player.handCount}</span>${player.guard ? ' <span class="rr-guard">GUARD</span>' : ''}</span>
+      <b>${escape(player.name)}</b><span>${escape(player.hero?.name ?? '')}</span>${crewMembers(player, escape)}<span class="rr-fight-static-stats"><span class="rr-health">♥ <b>${player.health}</b></span> <span class="rr-shield">◇ <b>${player.shield}</b></span> <span>▤ ${player.handCount}</span>${player.guard ? ' <span class="rr-guard">GUARD</span>' : ''}</span>
       <small>${player.eliminated ? 'Knocked out' : isActive ? 'Playing now' : teams ? sideName(player.side) : escape(player.hero?.title ?? '')}</small></li>`;
   };
   return `<div class="rr-fight-tv" data-seat-count="${table.players.length}">
@@ -164,7 +175,7 @@ function tvFightArena(table, escape) {
       <div class="rr-fight-card">${captionCard(table, escape)}</div>
       <div class="rr-fight-words"><p class="rr-story-now rr-fight-story" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(tableRule(table))}</p></div>
       <div class="rr-fight-turn"><span class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
-        <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
+        <h1>${escape(active?.name ?? 'Next player')}<small>${active?.callerName ? `${escape(active.callerName)} plays ${escape(active?.hero?.name ?? '')}` : `${escape(active?.hero?.name ?? '')} is choosing`} · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
         <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
     </footer>
   </div>`;
@@ -180,7 +191,7 @@ function tvArena(table, escape) {
     <div class="rr-row">${table.players.slice(0, top).map(player => seat(table, player, escape)).join('')}</div>
     <div class="rr-centre">
       <div class="rr-turn"><span class="ct-eyebrow">${table.battle === 'teams' ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'} · LAP ${table.round}</span>
-        <h1>${escape(active?.name ?? 'Next player')}<small>${escape(active?.hero?.name ?? '')} is choosing · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
+        <h1>${escape(active?.name ?? 'Next player')}<small>${active?.callerName ? `${escape(active.callerName)} plays ${escape(active?.hero?.name ?? '')}` : `${escape(active?.hero?.name ?? '')} is choosing`} · ${plural(table.playsRemaining ?? 1, 'play')} left</small></h1>
         <p class="rr-storm${table.stormDamage ? ' is-on' : ''}">${escape(stormLine(table))}</p></div>
       <div class="rr-last-card">${played ? playedFace(table, played, escape) : '<img class="rr-deck-back" src="/card-table/moonmoss-deck-back.webp" width="120" height="163" alt="The Moonmoss Arena deck">'}</div>
       <div class="rr-story"><p class="rr-story-now" role="status">${escape(message(table))}</p>${earlier.map(event => `<p class="rr-story-then">${escape(event.message)}</p>`).join('')}<p class="rr-rule">${escape(rule)}</p></div>
@@ -205,7 +216,7 @@ function pickTile(table, item, escape, {phone, pending, mine}) {
 }
 
 function pickView(state, {host, escape, pending}) {
-  const table = state.cardTable, mine = state.player?.id;
+  const table = state.cardTable, mine = seatIdOf(state, table);
   const chosen = table.players.filter(player => player.ready).length;
   const waiting = table.players.filter(player => !player.ready);
   const teams = table.battle === 'teams';
@@ -220,13 +231,15 @@ function pickView(state, {host, escape, pending}) {
   const surprised = !host && Boolean(table.pickReady) && !own;
   const deal = table.canDeal ? `<button type="button" class="rr-deal" data-action="table-deal"${pending ? ' disabled' : ''}>${chosen ? 'Deal the rest at random' : 'Deal everyone at random'}</button>` : '';
   const surprise = host ? '' : `<button type="button" class="rr-surprise" data-action="table-pick" data-character-id="" aria-pressed="${surprised}"${pending ? ' disabled' : ''}>${surprised ? '✓ Surprise me' : 'Surprise me'}</button>`;
-  const status = `${chosen} of ${table.players.length} have chosen${waiting.length && waiting.length <= 4 ? ` · waiting for ${waiting.map(player => player.name).join(', ')}` : ''}`;
-  const heading = host ? 'Choose your character on your phone' : own ? `You asked for ${escape(own.name)}` : surprised ? 'You asked for a surprise' : 'Choose your character';
+  const crews = table.crews?.length;
+  const status = `${chosen} of ${table.players.length}${crews ? ' crews' : ''} have chosen${waiting.length && waiting.length <= 4 ? ` · waiting for ${waiting.map(player => player.name).join(', ')}` : ''}`;
+  const crew = table.crew;
+  const heading = host ? 'Choose your character on your phone' : own ? `${crew ? 'Your crew asked' : 'You asked'} for ${escape(own.name)}` : surprised ? `${crew ? 'Your crew asked' : 'You asked'} for a surprise` : crew ? 'Choose your crew’s character' : 'Choose your character';
   const rule = teams ? 'A hero puts you on the Heroes side, a monster on the Monsters side. The sides stay level.'
     : 'Everyone has their own deck. If two people ask for the same character, the draw decides.';
   return `<div class="rr-picking">
     <div class="rr-pick-heading">${guideButton(own?.id ?? table.lastCharacterId, escape)}<p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
-      <p>${rule}</p></div>
+      <p>${rule}${crew ? ' Your crew shares one character: anyone in it may choose.' : host && crews ? ` ${table.crews.reduce((sum, row) => sum + row.members.length, 0)} players in ${crews} crews: each crew shares a character, and anyone in it may choose.` : ''}</p>${host ? '' : crewStrip(table, escape)}</div>
     ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
     <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
@@ -235,7 +248,7 @@ function pickView(state, {host, escape, pending}) {
 
 function finaleView(state, {host, canControl, escape, icons}) {
   const table = state.cardTable;
-  const me = state.player?.id;
+  const me = seatIdOf(state, table);
   const winners = table.players.filter(player => table.winnerIds?.includes(player.id));
   const ownWin = winners.some(player => player.id === me);
   const teams = table.battle === 'teams';
@@ -246,7 +259,7 @@ function finaleView(state, {host, canControl, escape, icons}) {
       : teams ? `The last side standing.${!host && me ? ownWin ? ' That is your side!' : ' Better luck in the rematch.' : ''}` : 'The last character standing.';
   const row = result => {
     const player = table.players.find(item => item.id === result.id) ?? result;
-    return `<li class="${result.rank === 1 ? 'is-winner' : ''}${result.id === me ? ' is-me' : ''}" style="--rr-colour:${colourOf(player.hero)}"><b>${teams ? '' : result.rank}</b>${portrait(player.hero, escape, 40)}<span>${escape(result.name)}<small>${escape(player.hero?.name ?? '')}</small></span><strong>${result.eliminated ? 'Out' : `${result.health} ♥`}</strong></li>`;
+    return `<li class="${result.rank === 1 ? 'is-winner' : ''}${result.id === me ? ' is-me' : ''}" style="--rr-colour:${colourOf(player.hero)}"><b>${teams ? '' : result.rank}</b>${portrait(player.hero, escape, 40)}<span>${escape(result.name)}<small>${escape(player.hero?.name ?? '')}${player.members?.length ? ' · ' + escape(player.members.join(', ')) : ''}</small></span><strong>${result.eliminated ? 'Out' : `${result.health} ♥`}</strong></li>`;
   };
   const results = table.results ?? [];
   const lists = teams ? ['heroes', 'monsters'].map(side => `<section class="rr-result-side rr-side-${side}${table.winningSide === side ? ' is-winner' : ''}"><h2>${sideName(side)}${table.winningSide === side ? ' · WINNERS' : ''}</h2><ol>${results.filter(result => result.side === side).map(row).join('')}</ol></section>`).join('')
@@ -264,9 +277,11 @@ function personButton(player, escape, {action, attribute, pressed, disabled, tag
 
 function phoneView(state, {escape, pending, selection}) {
   const table = state.cardTable;
-  const me = table.players.find(player => player.id === state.player?.id);
+  const me = table.players.find(player => player.id === seatIdOf(state, table));
   const active = table.players.find(player => player.id === table.currentPlayerId);
-  const own = Boolean(me) && active?.id === me.id && !me.eliminated;
+  // In a crew, only the member whose turn it is to play holds the controls; crewmates see the same cards.
+  const crewWatch = Boolean(table.crew && me && active?.id === me.id && !table.crew.isCaller);
+  const own = Boolean(me) && active?.id === me.id && !me.eliminated && !crewWatch;
   const hand = table.hand ?? [];
   const legal = new Set(table.legalCardIds ?? []);
   const selected = hand.find(card => card.id === selection?.cardId);
@@ -291,8 +306,8 @@ function phoneView(state, {escape, pending, selection}) {
     for (let index = from; index !== to; index = (index + 1) % order.length) if (!order[index].eliminated) count++;
     return count;
   })() : 0;
-  const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? 'YOUR TURN' : 'WAITING FOR YOUR TURN'}</p>
-    <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : `${escape(active?.name ?? 'The next player')} is playing`}</h1>
+  const header = `<div class="rr-me${own ? ' is-turn' : ''}" style="--rr-colour:${colourOf(me?.hero)}">${portrait(me?.hero, escape, 56)}<div><p class="ct-eyebrow">${own ? table.crew ? 'YOUR TURN FOR THE CREW' : 'YOUR TURN' : crewWatch ? 'YOUR CREW’S TURN' : 'WAITING FOR YOUR TURN'}</p>
+    <h1>${own ? selected ? 'Play this card?' : 'Choose a card' : crewWatch ? `${escape(table.crew.callerName)} is playing` : `${escape(active?.name ?? 'The next player')} ${table.crew ? 'are' : 'is'} playing`}</h1>
     <p class="rr-me-stats"><span class="rr-health">♥ <b>${me?.health ?? 0}</b></span><span class="rr-shield">◇ <b>${me?.shield ?? 0}</b></span>${me?.guard ? '<span class="rr-guard">GUARD</span>' : ''}<span>${own ? `${plural(table.playsRemaining, 'play')} left` : turnsAway === 1 ? 'You are next' : turnsAway ? `Your turn in ${turnsAway}` : escape(me?.hero?.name ?? '')}</span></p></div></div>`;
   const hint = own && table.firstTurn && !selected ? '<p class="rr-hint">Tap a card to read it, then play it. <b>↻</b> means go again: up to 3 cards a turn.</p>' : '';
   let body;
@@ -304,12 +319,12 @@ function phoneView(state, {escape, pending, selection}) {
       <div class="rr-chosen-actions">${own ? `<button type="button" class="rr-play" data-action="table-play"${canPlay ? '' : ' disabled'}>${pending ? 'Sending…' : selected.requiresTarget && !target ? 'Choose a rival above' : `Play ${escape(selected.label)}`}</button>` : ''}
         <button type="button" class="rr-back" data-action="table-back"${disabled}>${own ? 'Back to my cards' : 'Close'}</button></div></div>`;
   } else {
-    body = `<div class="rr-hand-heading"><h2>Your cards <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
-      <div class="rr-hand" role="group" aria-label="Your private cards">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape, me?.hero)}<span class="rr-hand-text" aria-hidden="true">${escape(card.description)}</span></button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
+    body = `<div class="rr-hand-heading"><h2>${table.crew ? 'Your crew’s cards' : 'Your cards'} <span>${hand.length}</span></h2><small>${own ? 'Tap one to play' : 'Tap one to read it'}</small></div>
+      <div class="rr-hand" role="group" aria-label="${table.crew ? 'Your crew’s private cards' : 'Your private cards'}">${hand.map(card => `<button type="button" class="rr-hand-card${own && legal.has(card.id) ? ' is-legal' : ''}" data-action="table-select" data-card-id="${escape(card.id)}" aria-label="${escape(card.label)}: ${escape(card.description)}"${disabled}>${cardFace(card, escape, me?.hero)}<span class="rr-hand-text" aria-hidden="true">${escape(card.description)}</span></button>`).join('') || '<p class="rr-empty">No cards in your hand. You draw one at the start of your turn.</p>'}</div>`;
   }
   const impact = me && ownImpact(table.latestEvent, me.id);
   const strip = impact ? `<p class="rr-impact rr-impact-${impact.kind}" data-rr-impact="${impact.kind}">${escape(impact.text)}</p>` : '';
-  return `<div class="rr-phone">${header}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
+  return `<div class="rr-phone">${header}${crewStrip(table, escape)}${hint}<p class="rr-event" role="status">${escape(message(table))}</p>${strip}${body}
     <div class="rr-phone-actions">${own && table.canEnd && !selected ? `<button type="button" data-action="table-end"${disabled}>End my turn <span>Keep the rest of my cards</span></button>` : ''}</div>
     <p class="rr-note">Lap ${table.round} · ${escape(table.openingProtection ? `First lap: no more than ${table.openingDamageLimit} damage from one rival’s turn${table.openingFloor ? `, and no one drops below ${table.openingFloor}` : ""}` : stormLine(table))}</p>${me?.heroId ? guideButton(me.heroId, escape) : ''}</div>`;
 }

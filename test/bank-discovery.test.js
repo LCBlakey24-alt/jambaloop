@@ -39,7 +39,7 @@ test('Bank remains registered alongside the original private-hand card tables an
   assert.equal(launcherCopy('bank').kind, 'CARD GAME');
   assert.equal(shelfSteps.bank.length, 3);
   for (const html of [launcherTile(game), launcherPreview('bank'), carouselInfo(game, false)]) {
-    assert.match(html, /2–12/);
+    assert.match(html, /2–30/);
     assert.doesNotMatch(html, /\/covers\/classic|Show Classic|Recorded announcer/);
   }
   // Since 1 December 2026 Max and Poppy's Bank introduction is recorded, so the preview credits the voice.
@@ -58,13 +58,14 @@ test('Bank starts one untimed individual card game with explicit target and Joke
     assert.equal(practicePlan(settings), undefined, 'Bank never offers quiz-answer practice');
   }
   assert.deepEqual(questionCounts('bank', 'choice', 'mixed'), [1]);
-  assert.deepEqual([minimumPlayers('bank'), maximumPlayers('bank')], [2, 12]);
+  // Big groups (19 December 2026): up to 12 have a seat each; 13–30 play in crews.
+  assert.deepEqual([minimumPlayers('bank'), maximumPlayers('bank')], [2, 30]);
   assert.equal(validPlayStyle('bank', 'teams'), false);
   assert.equal(validPlayStyle('bank', 'individual'), true);
-  assert.equal(capacityLabel('bank'), '2–12 players');
+  assert.equal(capacityLabel('bank'), '2–30 players');
   assert.match(queuedGameIssue('bank', 1), /Needs 2/);
-  for (const count of [2, 12]) assert.equal(queuedGameIssue('bank', count), '');
-  assert.match(queuedGameIssue('bank', 13), /Up to 12/);
+  for (const count of [2, 12, 13, 30]) assert.equal(queuedGameIssue('bank', count), '');
+  assert.match(queuedGameIssue('bank', 31), /Up to 30/);
   assert.equal(supportsScoreCheckpoints('bank'), false);
   assert.equal(afterHoursModes.includes('bank'), false);
   assert.equal(partyModes.includes('bank'), true);

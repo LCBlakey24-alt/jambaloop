@@ -243,9 +243,11 @@ test('shared room API uses existing membership, trusted QR and private controls 
   assert.equal(back.playerCount,4);
 });
 
-test('a Marble lobby opened from Colour Circuit admits 24 people and a spectator, even with computer players', async t => {
+// Colour Circuit seats 30 from 19 December 2026 (crews; docs/BIG_GROUPS_CARD_TABLES_2026-12-19.md), so the smaller
+// game here is Turnbuckle Tussle, which keeps eight.
+test('a Marble lobby opened from a smaller game admits 24 people and a spectator, even with computer players', async t => {
   const {api} = await startServer(t);
-  const {body:{code,host}} = await api('',null,{mode:'colourcircuit',category:'mixed',format:'choice',count:1,seconds:0,playStyle:'individual'});
+  const {body:{code,host}} = await api('',null,{mode:'slamdeck',category:'mixed',format:'choice',count:1,seconds:0,playStyle:'individual'});
   const call = (suffix,key,body) => api('/'+code+suffix,key,body);
   const join = name => call('/join',null,{name});
   const captain = (await join('Ada')).body.key;

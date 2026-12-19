@@ -9,8 +9,8 @@
 // - A plan holds only when to act. The choice is made at that moment, from the seat's own projection (and, for a
 //   quiz question, the answer key read then). Nothing about a plan is ever sent to a client or logged.
 import { randomInt } from 'node:crypto';
-import { publicBank, submitBank } from './bank-room.js';
-import { publicCardTable, submitCardTable } from './card-table-room.js';
+import { bankCallerKey, publicBank, submitBank } from './bank-room.js';
+import { cardTableCallerKey, publicCardTable, submitCardTable } from './card-table-room.js';
 import { publicParty } from './party-games.js';
 import { canPass, usesTwists } from './public/quiz-twists.js';
 import { publicRaceState } from './quiz-race.js';
@@ -150,10 +150,11 @@ function wantFor(room, key, player, now) {
       return { kind: 'roll', ref: `roll:${room.game}:${room.index}`, due: () => now + turnDelay(level, random, scale()) };
     }
   }
-  if (room.mode === 'bank' && room.phase === 'bank-turn' && room.bank?.currentPlayerId === player.id && ['opening', 'playing'].includes(room.bank.phase)) {
+  // At a crewed table (big groups) the bot plays only when it holds its crew's call.
+  if (room.mode === 'bank' && room.phase === 'bank-turn' && room.bank && bankCallerKey(room) === key && ['opening', 'playing'].includes(room.bank.phase)) {
     return { kind: 'bank', ref: `bank:${room.game}:${room.bank.revision}`, due: () => now + turnDelay(level, random, scale()) };
   }
-  if (room.mode === 'colourcircuit' && room.phase === 'card-table' && room.cardTable?.phase === 'playing' && room.cardTable.currentPlayerId === player.id) {
+  if (room.mode === 'colourcircuit' && room.phase === 'card-table' && room.cardTable?.phase === 'playing' && cardTableCallerKey(room) === key) {
     return { kind: 'card', ref: `card:${room.game}:${room.cardTable.revision}`, due: () => now + turnDelay(level, random, scale()) };
   }
   // ---- Phase 3 ----
@@ -176,11 +177,10 @@ function wantFor(room, key, player, now) {
     const turn = view?.turn;
     if (actions.has('claim')) return turnBy(`offer:${room.game}:${view.turnId}:claim:${turn.ask.round}`, turn.ask.endsAt);
     if (actions.has('vote') && view.myVote === undefined) return turnBy(`offer:${room.game}:${view.turnId}:vote:${turn.offers.length}:${turn.stage}`);
-    // In a team turn people pick and open for themselves ("first tap wins"): bots do it only for a team of bots.
-    // A bot that is its team's captain names the spoiler, because only the captain may.
-    const people = (turn?.contestant.members ?? []).some(id => !isComputerKey(keyOf(room, id)));
+    // In a team turn the locker hand rotates round the team (offer-game.js teamHand): a bot picks, asks or opens
+    // only when the hand is its own. A bot that is its team's captain names the spoiler, because only the captain may.
     const own = ['pick', 'open', 'ask', 'decide'].some(type => actions.has(type));
-    if ((own && (turn.contestant.kind !== 'team' || !people)) || actions.has('spot')) return turnBy(`offer:${room.game}:${view.revision}`);
+    if (own || actions.has('spot')) return turnBy(`offer:${room.game}:${view.revision}`);
   }
   // Tumble Tray: its answer to the round's question (or, in Pot mode, to its own pot question), and its own drops.
   if (room.mode === 'edge' && party?.type === 'edge') {
@@ -424,8 +424,6 @@ function actTurn(room, key, player, level, random, hooks) {
     if (me.canSignature) return submitSlam(room, key, { ...body, type: 'signature', actionId: 'computer-signature-' + view.boutId, use: slamSignature(level, stats, view.stat, random) }, hooks.publish);
   }
 }
-
-const keyOf = (room, id) => [...room.players].find(([, player]) => player.id === id)?.[0];
 
 /** The question behind Grid Gambit's selected square (server side, read at the bot's answer time). */
 function gridTile(party) {

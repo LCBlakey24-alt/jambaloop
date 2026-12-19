@@ -87,9 +87,11 @@ test('bot keys are refused at the HTTP boundary and bots are seated, labelled an
 
 test('the cap of seven, each game\'s maximum, and a person joining a full lobby takes a bot\'s seat', { timeout: 60_000 }, async t => {
   const server = await startServer(t, fast);
-  const room = await lobby(t, server, { mode: 'colourcircuit', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual' });
+  // Turnbuckle Tussle seats eight. (Colour Circuit took this role until 19 December 2026, when the card tables
+  // began seating big groups in crews.)
+  const room = await lobby(t, server, { mode: 'slamdeck', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual' });
   for (let index = 0; index < 7; index++) assert.equal((await add(server, room)).status, 204);
-  assert.equal((await add(server, room)).status, 409, 'Colour Circuit seats eight: one person and seven bots');
+  assert.equal((await add(server, room)).status, 409, 'Turnbuckle Tussle seats eight: one person and seven bots');
   let state = await server.ok(room.path, room.host);
   assert.equal(state.playerCount, 8);
   assert.equal(state.computers.canAdd, false);

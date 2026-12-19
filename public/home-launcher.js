@@ -11,7 +11,7 @@ export const LAUNCHER_PAGE_SIZE = 8;
 
 const identities = {
   relicriot: {lines:['RELIC','RIOT'],strap:'SMALL HANDS. BIG TROUBLE.',kind:'CARD BATTLE',steps:[
-    'Pick one of twelve characters, six heroes and six monsters, each with their own deck. 2 to 12 players: everyone for themselves, or Heroes v Monsters.',
+    'Pick one of twelve characters, six heroes and six monsters, each with their own deck. 2 to 30 players: everyone for themselves, or Heroes v Monsters, with crews sharing a seat above 12.',
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},

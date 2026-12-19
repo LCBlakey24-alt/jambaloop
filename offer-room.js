@@ -4,6 +4,7 @@ import {randomBytes, randomInt, randomUUID} from 'node:crypto';
 import {act, createGame, nextDeadline, publicView, ranks, resolvedOfferFormat, scores, shiftDeadlines, tick} from './offer-game.js';
 import {captainCovers, isConnected} from './room-presence.js';
 import {roomTask} from './room-clock.js';
+import {maximumPlayers} from './public/game-config.js';
 
 const live = room => room.mode === 'offer' && Boolean(room.offer);
 const controls = (room, key) => key === room.host || Boolean(room.captain && key === room.captain);
@@ -107,7 +108,7 @@ export function drawContestants(room, count, trustedRandomInt = randomInt) {
 }
 
 export function startOffer(room, publish, {trustedRandomInt = randomInt, gameId = 'offer-' + randomUUID(), seed = randomBytes(16).toString('hex'), now = Date.now()} = {}) {
-  if (room.mode !== 'offer' || room.players.size < 2 || room.players.size > 12) throw new TypeError('The Night Broker needs 2–12 players.');
+  if (room.mode !== 'offer' || room.players.size < 2 || room.players.size > maximumPlayers('offer')) throw new TypeError(`The Night Broker needs 2–${maximumPlayers('offer')} players.`);
   const players = [...room.players.values()].map(({id, name}) => ({id, name}));
   const rules = room.offerRules;
   const contestants = resolvedOfferFormat(rules, players.length) === 'draw' ? drawContestants(room, rules.draw, trustedRandomInt) : undefined;
@@ -160,10 +161,10 @@ function passCopy(view, offer) {
 export function publicOffer(room, key) {
   if (!live(room) || room.waiting.has(key) || key !== room.host && !room.players.has(key)) return undefined;
   const viewerId = key === room.host ? null : room.players.get(key)?.id ?? null;
-  const view = publicView(room.offer, viewerId);
+  const present = presentIds(room);
+  const view = publicView(room.offer, viewerId, {present});
   const roster = new Map([...room.players.values()].map(player => [player.id, player]));
   view.players = view.players.map(player => ({...player, ...(roster.get(player.id)?.avatar && {avatar:roster.get(player.id).avatar})}));
-  const present = presentIds(room);
   view.awayIds = view.players.filter(player => !present.has(player.id)).map(player => player.id);
   const away = offerContestantAway(room);
   view.contestantAway = away;

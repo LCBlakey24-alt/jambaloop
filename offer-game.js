@@ -93,6 +93,26 @@ function membersOf(state, key) {
   return kind === 'team' ? state.teams.find(team => team.id === id)?.members ?? [] : [id];
 }
 
+/**
+ * In a team turn the locker hand rotates (big groups, 19 December 2026): one member picks the team's locker,
+ * then each locker is opened by the next member along, so everyone on a big team takes part and each phone has
+ * one current action instead of a race to tap. A member who is away (`present` is the set of connected player
+ * IDs) is skipped. The team still votes together on every offer and the final swap. Returns the player ID who
+ * holds the hand, or null outside a team turn's pick and open stages.
+ */
+export function teamHand(state, present) {
+  const turn = state.turn;
+  if (state.format !== 'teams' || state.phase !== 'turn' || !turn || !['pick', 'open', 'ask'].includes(turn.stage)) return null;
+  const members = membersOf(state, turn.contestant);
+  if (!members.length) return null;
+  const start = (turn.moves ?? 0) % members.length;
+  for (let step = 0; step < members.length; step++) {
+    const id = members[(start + step) % members.length];
+    if (!present || present.has(id)) return id;
+  }
+  return members[start];
+}
+
 function tipstersFor(state, key) {
   const members = new Set(membersOf(state, key));
   return state.players.filter(player => !members.has(player.id)).map(player => player.id);
@@ -174,7 +194,7 @@ function startNextTurn(state, randomInt, now) {
   }
   const values = shuffled(LADDERS[state.rules.size], randomInt);
   state.turn = {
-    contestant:key, stage:'pick', lockers:values, own:null, opened:[], round:0, openedThisRound:0, askedRound:-1,
+    contestant:key, stage:'pick', lockers:values, own:null, opened:[], round:0, openedThisRound:0, askedRound:-1, moves:0,
     offers:[], tips:{}, leans:{}, claims:[], ask:null, votes:{}, voteOrder:[], decision:null, spotGuess:null,
     reveal:null, earnings:{}, spotBonus:0,
   };
@@ -429,6 +449,11 @@ export function act(state, trustedActor, command, {randomInt, now = Date.now(), 
   } else {
     if (!isContestant) return reject(state, 'NOT_YOUR_TURN', 'Only the contestant can do that.');
     if (state.phase !== 'turn') return reject(state, 'WRONG_PHASE', 'Wait for the next turn.');
+    const hand = ['pick', 'open', 'ask'].includes(type) ? teamHand(state, present) : null;
+    if (hand && hand !== playerId) {
+      const name = state.players.find(player => player.id === hand)?.name ?? 'A teammate';
+      return reject(state, 'NOT_YOUR_TURN', `${name} has the lockers for your team just now. Your vote counts on the offers.`);
+    }
     const lockerOk = Number.isInteger(command.locker) && command.locker >= 0 && command.locker < turn.lockers.length;
     if (type === 'pick') {
       if (turn.stage !== 'pick') return reject(state, 'WRONG_PHASE', 'Your locker is already chosen.');
@@ -491,11 +516,13 @@ export function act(state, trustedActor, command, {randomInt, now = Date.now(), 
       settleVotes(next, present ?? new Set(members), now);
     } else if (type === 'pick') {
       nextTurn.own = command.locker;
+      nextTurn.moves = (nextTurn.moves ?? 0) + 1;
       nextTurn.stage = 'open';
       dealTips(next, randomInt);
       next.latestEvent = {type:'picked', locker:command.locker};
     } else if (type === 'open') {
       nextTurn.opened.push(command.locker);
+      nextTurn.moves = (nextTurn.moves ?? 0) + 1;
       nextTurn.openedThisRound++;
       setVerdicts(next, command.locker);
       next.latestEvent = {type:'opened', locker:command.locker, value:nextTurn.lockers[command.locker]};
@@ -572,7 +599,7 @@ function contestantInfo(state, key) {
  * null and gets a neutral view. Nothing unopened, no tip and no lean appears unless its reveal stage has come,
  * except the viewer's own tip and lean.
  */
-export function publicView(state, viewerId = null) {
+export function publicView(state, viewerId = null, {present} = {}) {
   const turn = state.turn;
   const names = new Map(state.players.map(player => [player.id, player.name]));
   const ladder = LADDERS[state.rules.size];
@@ -630,6 +657,7 @@ export function publicView(state, viewerId = null) {
     ask:turn.ask ? {round:turn.ask.round, endsAt:turn.ask.endsAt, answered:Object.keys(turn.ask.claims).length,
       tipsters:Object.keys(turn.leans).length, answeredIds:Object.keys(turn.ask.claims)} : null,
     tipsterIds:Object.keys(turn.leans),
+    ...(teamHand(state, present) && {handId:teamHand(state, present), handName:names.get(teamHand(state, present))}),
     votes:state.format === 'teams' && ['offer', 'final'].includes(turn.stage) ? {count:Object.keys(turn.votes).length, of:contestant.members.length} : null,
     decision:decided ? {kind:decided.kind, offerNumber:decided.offerNumber ?? null,
       ...((decided.kind === 'deal' || showOwn) && {result:decided.result}), ...(showOwn && {locker:decided.locker + 1})} : null,
@@ -649,9 +677,11 @@ export function publicView(state, viewerId = null) {
   }
   if (isContestant && state.phase === 'turn') {
     const teams = state.format === 'teams';
-    if (turn.stage === 'pick') view.availableActions.push('pick');
-    if (turn.stage === 'open') view.availableActions.push('open');
-    if (view.turn.canAskThisRound) view.availableActions.push('ask');
+    // A team's locker hand rotates: only the member holding it picks, asks and opens.
+    const holdsHand = !teams || view.turn.handId === viewerId;
+    if (turn.stage === 'pick' && holdsHand) view.availableActions.push('pick');
+    if (turn.stage === 'open' && holdsHand) view.availableActions.push('open');
+    if (view.turn.canAskThisRound && holdsHand) view.availableActions.push('ask');
     if (turn.stage === 'offer') view.availableActions.push(teams ? 'vote' : 'decide');
     if (turn.stage === 'final') view.availableActions.push(teams ? 'vote' : 'decide');
     if (teams && viewerId in turn.votes) view.myVote = turn.votes[viewerId];

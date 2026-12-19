@@ -202,15 +202,21 @@ export function readOfferRules(input) {
   return {size:rules.size, finalSwap:rules.finalSwap, ranking:rules.ranking, spot:rules.spot, format:rules.format, teams:rules.teams, draw:rules.draw};
 }
 
+/**
+ * "Everyone takes a turn" seats at most this many contestants: a bigger group (up to 30, 19 December 2026)
+ * plays Teams instead, so the game stays near an hour (one contestant turn is about five minutes).
+ */
+export const OFFER_EVERYONE_LIMIT = 12;
 /** The format a room of this size actually plays. */
 export const resolvedOfferFormat = (rules, playerCount) => rules.format === 'auto'
-  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone' : rules.format;
+  ? playerCount >= AUTO_TEAMS_FROM ? 'teams' : 'everyone'
+  : rules.format === 'everyone' && playerCount > OFFER_EVERYONE_LIMIT ? 'teams' : rules.format;
 
 const formatLabel = (rules, players) => {
   const format = resolvedOfferFormat(rules, players ?? 0);
   if (format === 'teams') return `${rules.teams} teams take a turn each`;
   if (format === 'draw') return `${rules.draw} contestants drawn`;
-  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : 'Everyone takes a turn';
+  return rules.format === 'auto' ? `Everyone takes a turn (teams from ${AUTO_TEAMS_FROM} players)` : `Everyone takes a turn (teams above ${OFFER_EVERYONE_LIMIT} players)`;
 };
 
 /** One short lobby line describing the chosen rules. */
@@ -337,7 +343,8 @@ export const minimumPlayers = mode => mode === 'debate' ? 4 : [...cardTableModes
   : mode === 'shade' ? 3
   : mode === 'dontlook' ? 2
   : mode === 'tracks' ? 3 : ['potato', 'showdown'].includes(mode) ? 2 : 1;
-// Tumble Tray is 1–12 individual players: solo is a score chase on the same tray.
+// Tumble Tray is 1–12 individual players (solo is a score chase on the same tray), or up to 30 in 2–4 Teams.
+export const edgeIndividualLimit = 12;
 // One shared rule for how many players a game supports. `playStyle` matters
 // only for Board Race, where individual racing uses at most eight pieces; the
 // room itself can still hold a larger group that switches to Teams.
@@ -349,12 +356,15 @@ export const roomCapacity = 300;
 // first, so older entries for these games further down no longer apply.
 export const bigGroupModes = Object.freeze(['debate', 'quizrace', 'gridgambit', 'strike', 'bloodmoon', 'shade', 'spotlight']);
 export const BIG_GROUP_MAX = 30;
+// Big groups (owner, 19 December 2026): the card tables seat up to their balanced number and deal a bigger
+// group into crews that share a seat (table-crews.js); The Night Broker plays teams; Tumble Tray takes 30 in Teams.
+export const bigGroupLimit = BIG_GROUP_MAX;
 export const maximumPlayers = (mode, playStyle) =>
-  bigGroupModes.includes(mode) ? BIG_GROUP_MAX :
-  mode === 'relicriot' ? 12 : mode === 'colourcircuit' ? 8 : mode === 'strike' ? 16
+  bigGroupModes.includes(mode) ? BIG_GROUP_MAX
+  : ['relicriot', 'colourcircuit', 'bank', 'offer'].includes(mode) ? bigGroupLimit
+  : mode === 'edge' ? playStyle === 'individual' ? edgeIndividualLimit : bigGroupLimit
   // Turnbuckle Tussle: up to 8 wrestlers; from 9 players everyone shares them in eight stables (19 December 2026).
   : mode === 'slamdeck' ? 30
-  : ['bank','offer','debate','quizrace','gridgambit','edge'].includes(mode) ? 12
   : mode === 'catchup' ? 30
   : mode === 'dontlook' ? 30
   : mode === 'wayoff' ? 30
@@ -371,6 +381,7 @@ export const capacityError = (mode, playStyle, players) => {
   const limit = maximumPlayers(mode, playStyle);
   if (players <= limit) return undefined;
   const name = modes.find(([id]) => id === mode)?.[1] ?? 'This game';
+  if (mode === 'edge' && playStyle === 'individual') return `Tumble Tray supports up to ${edgeIndividualLimit} individual players. Choose Teams for a bigger group (up to ${bigGroupLimit}).`;
   return mode === 'board' && playStyle === 'individual'
     ? 'Individual Board Race supports up to eight racers. Choose Teams for larger groups.'
     : `${name} supports up to ${limit} players; this room has ${players}. Choose another game or a smaller group.`;

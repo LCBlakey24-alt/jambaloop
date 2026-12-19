@@ -6,6 +6,8 @@ import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
+const origin = new URL(site);
+assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname), 'Use a local disposable server');
 const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome', args:['--no-sandbox']});
 const live = new AbortController();
 const errors = [];
@@ -27,6 +29,12 @@ async function fit(page, sizes, label, selector) {
         const b = node.getBoundingClientRect();
         const tag = node.dataset.action || node.className;
         if (!b.width || b.left < -1 || b.top < -1 || b.bottom > innerHeight + 1 || b.right > innerWidth + 1) issues.push(tag+' outside screen');
+        for (const text of node.querySelectorAll('strong,span')) {
+          const line = text.getBoundingClientRect();
+          if (line.right > b.right+1 || line.bottom > b.bottom+1 || line.left < b.left-1 || line.top < b.top-1) {
+            issues.push(tag+' label overflows');
+          }
+        }
         const hit = document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
         if (!node.contains(hit)) issues.push(tag+' covered');
         if (node.matches('button') && navigator.maxTouchPoints && Math.min(b.width,b.height)<44) issues.push(tag+' below 44px');

@@ -834,6 +834,9 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 [data-picker-tv] .picker-join .qr { width:clamp(96px,17dvh,220px); padding:5px; background:white; }
 [data-picker-tv] .picker-join .room-code { line-height:1; }
 [data-picker-tv] .picker-kind { letter-spacing:.075em; text-wrap:balance; }
+/* At tablet widths the status wraps as one phrase inside the remote target. */
+[data-picker-tv] .picker-room .picker-night { flex-wrap:wrap; gap:.1em .55em; justify-content:space-evenly; }
+[data-picker-tv] .picker-room .picker-night span { white-space:normal; }
 
 /* On a phone the name, room code and captain controls stay together. */
 .game.player-only .gather-phone {
@@ -850,7 +853,7 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 .gather-ticket .phone-welcome { display:block; font-size:clamp(23px,7.2vw,36px); line-height:1.08; margin:2.5dvh 0 10px; overflow-wrap:anywhere; }
 .gather-ticket .gather-count { margin:0; color:#82f7df; }
 .gather-phone .gather-next { margin:2dvh auto; max-width:30ch; line-height:1.4; overflow-wrap:anywhere; }
-.gather-phone .actions .button { grid-column:1 / -1; min-height:52px; font-size:1.1rem; }
+.gather-phone .actions .button { width:100%; justify-content:center; grid-column:1 / -1; min-height:52px; font-size:1.1rem; }
 .gather-phone .gather-skip { min-height:44px; opacity:1; font-size:1rem; }
 @media (max-height:610px) {
   .gather-phone .gather-ticket { margin-top:8px; padding-bottom:8px; }
@@ -883,13 +886,14 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
   .mobile-deck .picker-phone .picker-controls [data-action="picker-step"] { min-width:46px; }
   .mobile-deck .picker-phone .picker-night { margin-top:2px; padding-inline:6px; font-size:.9rem; }
 }
-.gather-phone .actions .button { width:100%; justify-content:center; }
 @media (orientation:portrait) and (min-height:700px) {
   .game.player-only .gather-phone { margin-block:clamp(10px,6dvh,66px); }
   .gather-phone .gather-ticket { margin-block:4dvh 2dvh; padding-bottom:4dvh; }
 }
 @media (orientation:landscape) and (max-height:355px) {
   .mobile-deck .picker-phone[data-driver] > .eyebrow { display:none; }
+  .mobile-deck .picker-phone[data-driver] > .picker-hint { grid-column:1; grid-row:1; align-self:start; text-align:center; }
+  .mobile-deck .picker-phone[data-driver] > .picker-carousel.is-phone { grid-row:2 / span 6; --card:min(48dvh,180px); }
   .mobile-deck .picker-phone .picker-hint { line-height:1.1; }
   .mobile-deck .picker-phone .picker-controls { gap:4px; }
   .mobile-deck .picker-phone .picker-controls .button { padding:3px; }

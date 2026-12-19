@@ -6,15 +6,15 @@ import {DEBATE_TWICE_UP_TO, debatePlan} from '../debate.js';
 import {gameGuides, guideForRoom, guideScenes, panelGuide} from '../public/guide-show.js';
 import {duoIntros, sharedIntros, spoken} from '../public/duo-intros.js';
 import {launcherPreview} from '../public/home-launcher.js';
-import {narratorAsset, narration} from '../public/narration-scripts.js';
 import {playableTake} from '../public/outdated-recordings.js';
 
-test('Quiz Race offers the existing announcer and matching transcript instead of the twelve-driver take', () => {
-  assert.match(duoIntros.quizrace.flat().join(' '), /up to twelve drivers/i);
-  assert.equal(playableTake('quizrace'), undefined);
-  assert.equal(narratorAsset('quizrace'), '/audio/narrator/quizrace.mp3');
+test('the Quiz Race cast and transcript skip the outdated driver count and keep the send-off', () => {
+  assert.deepEqual(duoIntros.quizrace.map(([host]) => host), ['max','poppy','vince','vince']);
+  const timings = playableTake('quizrace');
+  assert.equal(timings.length, duoIntros.quizrace.length);
+  assert.ok(Math.abs(timings.at(-1)[1] - 14.36) < .04);
   const preview = launcherPreview('quizrace');
-  assert.ok(preview.includes(narration.quizrace));
+  assert.match(preview, /Max:.*Start your engines.*Poppy:.*Vince:.*away we go/s);
   assert.doesNotMatch(preview, /up to twelve drivers/i);
   assert.ok(playableTake('guide-quizrace'));
 });
@@ -72,7 +72,7 @@ test('the TV selects the right source on room entry and cancels shared-seat spee
   toggleNarration('relicriot', 12);
   stopNarration();
   toggleNarration('relicriot', 13);
-  assert.deepEqual(audio, ['/audio/narrator/quizrace.mp3', '/audio/duo/relicriot.mp3']);
+  assert.deepEqual(audio, ['/audio/duo/quizrace.mp3', '/audio/duo/relicriot.mp3']);
   assert.match(lines[0], /Twelve crews/);
   assert.equal(narrationPlaying(), 'relicriot');
   assert.ok(endOutlivedNarration({intro:{mode:'relicriot'}, next:{phase:'lobby', mode:'bank'}}));

@@ -174,7 +174,7 @@ party games, trivia, quiz, game night, multiplayer, phone controller, drawing ga
 
 ## 5. Images
 
-All in [`docs/appstore/images/`](images/). Screenshots were captured on 13 December 2026 from the real game on `main` (local server, Fire TV user agent, 1280 × 720 layout at 1.5× pixel density) with invented player names (Maya, Theo, Priya, Sam, Jules, Ravi). Room codes are random throwaway codes. Every image was opened and checked by eye.
+All in [`docs/appstore/images/`](images/). Screenshots 1, 2, 5 and 7 use the 19 December integration build. Screenshots 3, 4 and 6 are from 13 December on `main`. These are browser captures of real rooms (local server, Fire TV user agent, 1280 × 720 layout at 1.5× pixel density) with invented player names (Maya, Theo, Priya, Sam, Jules, Ravi). The lobby invite belongs to a throwaway local room with the wrapper’s default family-test URL. Recapture with the approved public origin before submission. The screenshots have been visually reviewed, but still need comparison with the actual signed build.
 
 | File | Amazon slot | Size / format | Shows |
 |---|---|---|---|

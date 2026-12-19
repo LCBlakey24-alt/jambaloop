@@ -51,7 +51,7 @@ export const gameGuides = {
     ['max', 'A strike scores ten plus your next two balls. A spare scores ten plus your next ball.', 'laneScore'],
     ['poppy', 'Prefer it slower? Choose Steady for half speed, or Pick to choose an arrow and a power with no timing.', 'laneControls'],
     ['max', 'A strike or spare in the last frame earns bonus balls. Highest total wins, and equal totals share.', 'win'],
-    ['poppy', 'Two games have everyone bowl at once, up to thirty of you. In Pin Storm, score the most pins in three throws. In Last Pin Standing, hit the single pin first.', 'laneRace'],
+    ['poppy', 'Two games have everyone bowl at once. In Pin Storm, score the most pins in three throws. In Last Pin Standing, hit the single pin first.', 'laneRace'],
     ['max', 'In Final Pin, you take turns. The pins stay down. Knock over the very last one to win the rack.', 'laneFinal'],
     ['poppy', 'Eyes on the lane. Let us bowl!', 'go'],
   ],

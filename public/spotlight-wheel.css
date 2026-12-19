@@ -255,6 +255,8 @@ button.spotlight-choice:hover,button.spotlight-choice:focus-visible {background:
 .spotlight-playbill li[data-mine] {border-color:#ffd18f;box-shadow:inset 0 0 0 2px #ffd18f7d;}
 .spotlight-playbill li small {margin-left:auto;font:900 10px/1 'House Sans',sans-serif;color:#ffdda6;white-space:nowrap;}
 .spotlight-along-note {margin:6px 0 0;font-weight:850;color:#ffe2b8;text-align:center;}
-.spotlight-final-ranking[data-crowd] {grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,1180px);gap:5px;}
-.spotlight-final-ranking[data-crowd] li {padding:5px 8px;}
+.spotlight-final-ranking[data-crowd] {grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px;margin:0;}
+.spotlight-final-ranking[data-crowd] li {padding:2px 8px;line-height:1.2;}
+.spotlight-final:has(.spotlight-final-ranking[data-crowd]) {gap:5px;}
+.spotlight-final:has(.spotlight-final-ranking[data-crowd]) > p:not(.spotlight-personal-final):not(.spotlight-along-note) {display:none;}
 @media (max-width:600px) {.spotlight-final-ranking[data-crowd] {grid-template-columns:minmax(0,1fr);}}

@@ -300,3 +300,4 @@ html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mo
 /* A full room's final table: more columns, so thirty names stay on a 720p screen. */
 .gg-final .gg-standings:has(> li:nth-child(13)) {grid-template-columns:repeat(4,minmax(0,1fr))}
 .gg-final .gg-standings:has(> li:nth-child(21)) {grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:360px) {.gg-along .gg-answers {grid-template-columns:minmax(0,1fr)}}

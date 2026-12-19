@@ -161,8 +161,14 @@ test('Grid Gambit: another phone’s reveal shows the question only once it is p
     const question = room.party.columns.find(column => tile.id.startsWith(column.category + ':')).questions[0];
     submitGridGambit(room, active, { game: 1, index: 0, turn: room.party.turn, action: 'pick', tile: tile.id }, publish);
     assert.equal(room.phase, 'grid-question');
-    assert.ok(!view(other).includes(escape(question.prompt)), 'while the question is live, another phone does not get it');
-    assert.doesNotMatch(view(other), /gg-reveal-prompt/);
+    // Big groups (19 December 2026): the TV already shows the question, so seated phones play along privately.
+    // They get the prompt and options inside the play-along panel, never the answer, and no reveal block yet.
+    const live = view(other);
+    assert.match(live, /data-gg-along/, 'another phone plays along while the question is live');
+    assert.ok(live.includes(escape(question.prompt)));
+    assert.equal(publicGridGambit(room, other).question.correct, undefined, 'no answer key on another phone');
+    assert.equal(publicGridGambit(room, other).result, undefined);
+    assert.doesNotMatch(live, /gg-reveal-prompt/);
     submitGridGambit(room, active, { game: 1, index: 0, turn: room.party.turn, action: 'answer', tile: tile.id, option: question.correct }, publish);
     assert.equal(room.phase, 'grid-reveal');
     const reveal = view(other);

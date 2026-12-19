@@ -10,16 +10,21 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Html;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.TextView;
 
 /**
  * Jambaloop on a Fire TV: the website, full screen, as the TV everyone watches.
@@ -50,10 +55,13 @@ public class MainActivity extends Activity {
     private static final String HOME = BuildConfig.JAMBALOOP_ORIGIN + "/?tv";
     private static final String SAVED_PAGE = "jambaloop.page";
     private static final int BACKGROUND = Color.parseColor("#101226");
-    private static final String OFFLINE = noticePage("Jambaloop can't reach the internet",
-            "Check the Fire TV is online, then press OK to try again.");
-    private static final String STOPPED = noticePage("Jambaloop had to stop",
-            "The TV ran short of memory a few times in a row. The room stays open for the phones: press OK to go back to it.");
+    // Local text only. Never show a server's error body, URL or WebView diagnostic on the TV.
+    private static final String OFFLINE = "<big><b>Jambaloop can’t connect</b></big><br>"
+            + "Check the Fire TV’s internet connection, then try again.";
+    private static final String UNAVAILABLE = "<big><b>Jambaloop couldn’t open this page</b></big><br>"
+            + "Wait a moment, then try again.";
+    private static final String STOPPED = "<big><b>Jambaloop had to stop</b></big><br>"
+            + "The TV stopped the game several times. Try reopening it.";
 
     /** How often the app asks whether the Jambaloop page has painted, while the launch screen is up. */
     private static final long LAUNCH_CHECK_MS = 750;
@@ -78,8 +86,6 @@ public class MainActivity extends Activity {
     private boolean notice;
     /** The Jambaloop page now loading failed. Its late "finished" call must not switch OK off on the notice. */
     private boolean loadFailed;
-    /** Invalidates a late JavaScript reply after a newer Back press or page replacement. */
-    private int backRequest;
     private static final String BACK_SCRIPT = "(function(){"
             + "var handled=document.createEvent('Event');"
             + "handled.initEvent('jambaloop-native-back',true,true);"
@@ -91,31 +97,20 @@ public class MainActivity extends Activity {
             + "if(dialog.dispatchEvent(cancel))dialog.close();"
             + "return true;})()";
 
-    private static String noticePage(String title, String line) {
-        return "<html><body style=\"margin:0;background:#101226;color:#fff;font-family:sans-serif;"
-                + "display:flex;align-items:center;justify-content:center;height:100vh;text-align:center\"><div>"
-                + "<h1 style=\"font-size:48px;margin:0 0 16px\">" + title + "</h1>"
-                + "<p style=\"font-size:26px;opacity:.8;max-width:900px;margin:0 auto\">" + line + "</p>"
-                + "</div></body></html>";
-    }
-
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         // The theme's window background is the launch screen: leave it showing (no plain colour over it).
-        web = buildWebView();
-        setContentView(web);
+        openFreshView();
         // Reopened after Fire OS closed the app in the background: go back to the page it was showing.
         String saved = state == null ? null : state.getString(SAVED_PAGE);
         if (PageRecovery.onSite(saved, HOST)) {
-            lastPage = saved;
+            lastPage = PageRecovery.reopen(saved, HOME, HOST, null);
             web.loadUrl(PageRecovery.reopen(saved, HOME, HOST, "restore"));
         } else {
             web.loadUrl(HOME);
         }
-        web.requestFocus();
-        hideSystemBars();
         launch.postDelayed(launchCheck, LAUNCH_CHECK_MS);
     }
 
@@ -152,6 +147,10 @@ public class MainActivity extends Activity {
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        // Older Fire OS WebViews can allow local files or content providers by default.
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         // Music, voices and sound effects play without anyone touching the screen first.
         settings.setMediaPlaybackRequiresUserGesture(false);
         // Honour the page's own width (1280 on a TV) and fit it to the screen.
@@ -175,7 +174,10 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView v, String url, Bitmap favicon) {
-                if (v == web && PageRecovery.onSite(url, HOST)) loadFailed = false;
+                if (v != web || notice) return;
+                recovery.cancelBack();
+                loadFailed = false;
+                lastPage = PageRecovery.reopen(url, HOME, HOST, null);
             }
 
             @Override
@@ -192,21 +194,27 @@ public class MainActivity extends Activity {
                 showNotice(OFFLINE);
             }
 
+            // API 23+. HTTP errors do not go through onReceivedError. Keep media, stream
+            // and other subresource failures with the game, where it can recover itself.
+            @Override
+            public void onReceivedHttpError(WebView v, WebResourceRequest request, WebResourceResponse response) {
+                if (v != web || !PageRecovery.documentFailed(request.isForMainFrame(), response.getStatusCode())) return;
+                loadFailed = true;
+                showNotice(UNAVAILABLE);
+            }
+
             @Override
             public void onPageFinished(WebView v, String url) {
                 if (v != web || loadFailed) return;
                 // Loaded, so painted: the launch screen can go if the check has not already ended it.
                 endLaunchScreen();
-                if (PageRecovery.onSite(url, HOST)) {
-                    notice = false;
-                    lastPage = url;
-                }
+                lastPage = PageRecovery.reopen(url, HOME, HOST, null);
             }
 
             // The site moves between screens without loading a new page (history.replaceState): keep up.
             @Override
             public void doUpdateVisitedHistory(WebView v, String url, boolean isReload) {
-                if (v == web && PageRecovery.onSite(url, HOST)) lastPage = url;
+                if (v == web && !loadFailed && !notice) lastPage = PageRecovery.reopen(url, HOME, HOST, null);
             }
 
             // Fire OS can stop the page's engine to free memory. Without this the whole app would close.
@@ -222,27 +230,60 @@ public class MainActivity extends Activity {
         return view;
     }
 
-    /** The stopped page engine cannot be reused: swap in a fresh page, then reopen the last page or say why not. */
-    private void replacePage(boolean reopen) {
-        backRequest++;
-        WebView dead = web;
+    /** A failed document must not end up in Back history. The website can restore this TV's
+     *  room from local storage when a fresh WebView opens (see public/room-session.js).
+     */
+    private void openFreshView() {
+        loadFailed = false;
         web = buildWebView();
         setContentView(web);
-        if (dead != null) dead.destroy();
-        if (reopen) web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "engine"));
-        else showNotice(STOPPED);
         web.requestFocus();
         hideSystemBars();
     }
 
+    private void closeView() {
+        recovery.cancelBack();
+        WebView dead = web;
+        web = null;
+        if (dead != null && dead.getParent() instanceof ViewGroup) {
+            ((ViewGroup) dead.getParent()).removeView(dead);
+        }
+        if (dead != null) dead.destroy();
+    }
+
+    private void replacePage(boolean reopen) {
+        closeView();
+        // At the crash limit, don't start another renderer just to display the notice.
+        if (reopen) openFreshView();
+        if (reopen) web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "engine"));
+        else showNotice(STOPPED);
+    }
+
+    /** Local Android controls work even when the page cannot render. Back exits, OK retries. */
+    @SuppressWarnings("deprecation") // The single-argument Html.fromHtml supports Fire OS 5.
     private void showNotice(String html) {
         endLaunchScreen();
+        if (notice || isFinishing()) return;
         notice = true;
-        web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+        if (web != null) closeView();
+        setContentView(R.layout.recovery);
+        TextView message = findViewById(R.id.recovery_message);
+        message.setText(Html.fromHtml(html));
+        Button retry = findViewById(R.id.recovery_retry);
+        retry.setOnClickListener(v -> retryPage());
+        retry.requestFocus();
+    }
+
+    private void retryPage() {
+        if (!notice || isFinishing()) return;
+        openFreshView();
+        notice = false;
+        recovery.reset();
+        web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "retry"));
     }
 
     private void hideSystemBars() {
-        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
@@ -251,19 +292,24 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemBars();
+        else recovery.cancelBack();
     }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // On the "can't reach the internet" or "had to stop" notice, OK opens the last page again.
+        // The focused button normally handles OK. Keep a fallback if a remote loses focus.
         if (notice && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-            notice = false;
-            recovery.reset();
-            web.loadUrl(PageRecovery.reopen(lastPage, HOME, HOST, "retry"));
+            if (event.getRepeatCount() == 0) retryPage();
             return true;
         }
         // The remote's menu button takes you back to the Jambaloop home screen.
         if (keyCode == KeyEvent.KEYCODE_MENU) {
+            if (event.getRepeatCount() != 0) return true;
+            recovery.cancelBack();
+            if (notice) {
+                openFreshView();
+                notice = false;
+            }
             web.loadUrl(HOME);
             return true;
         }
@@ -272,26 +318,24 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        final int request = recovery.beginBack();
         if (notice || !PageRecovery.onSite(web.getUrl(), HOST)) {
             nativeBack();
             return;
         }
         final WebView page = web;
-        final int request = ++backRequest;
         // Web dialogs get the same cancellable close request as Escape in a browser. Closing a guide
         // also runs the website's close listener, which stops its soundtrack. No native JS bridge is exposed.
         final Runnable fallback = () -> {
-            if (request != backRequest || page != web || isFinishing()) return;
-            backRequest++;
+            if (page != web || isFinishing() || !recovery.finishBack(request)) return;
             nativeBack();
         };
         // A stalled renderer must never trap the remote's Back button.
         page.postDelayed(fallback, 750);
         try {
             page.evaluateJavascript(BACK_SCRIPT, handled -> {
-                if (request != backRequest || page != web || isFinishing()) return;
+                if (page != web || isFinishing() || !recovery.finishBack(request)) return;
                 page.removeCallbacks(fallback);
-                backRequest++;
                 if (!"true".equals(handled)) nativeBack();
             });
         } catch (IllegalStateException stoppedPage) {
@@ -312,22 +356,22 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        recovery.cancelBack();
         super.onPause();
-        web.onPause();
+        if (web != null) web.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) web.onResume();
         hideSystemBars();
     }
 
     @Override
     protected void onDestroy() {
-        backRequest++;
         launch.removeCallbacks(launchCheck);
-        web.destroy();
+        closeView();
         super.onDestroy();
     }
 }

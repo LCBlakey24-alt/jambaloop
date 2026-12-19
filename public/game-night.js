@@ -45,8 +45,8 @@ export const playlistGroupSize = state => (state?.playerCount ?? 0) + (state?.wa
  * Settings for a game chosen in a party: the quick-switch defaults, but quiz
  * games start on the standard bank with every question type and ten rounds.
  */
-export function partySettings(mode, theme) {
-  const quick = queuedSettings(mode, theme);
+export function partySettings(mode, theme, players = 0) {
+  const quick = queuedSettings(mode, theme, players);
   if (!['classic', 'dice', 'knockout', 'wheel', 'board'].includes(mode)) return quick;
   const counts = questionCounts(mode, 'mixed', quick.category);
   return { ...quick, format: 'mixed', difficulty: 'standard', count: counts.includes(10) ? 10 : quick.count };
@@ -154,7 +154,7 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
     <span role="status" class="sr-only" data-night-status></span>
     ${queue.length ? `<ol class="playlist-editor">${ordered}</ol>` : '<p class="playlist-empty">Your playlist is empty.</p>'}
     <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode" ${anyAvailable ? '' : 'disabled'}>
-      ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id)}</option>`).join('')}</select></label>
+      ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id, players)}</option>`).join('')}</select></label>
       <button type="button" class="button outline small" data-night-edit="add" ${queue.length >= playlistLimit || !anyAvailable ? 'disabled' : ''}>Add ${icons('plus')}</button></div>
       ${modesById.has(currentMode) ? `<button type="button" class="button outline small playlist-current" data-night-edit="current" ${queue.length >= playlistLimit || !canAddCurrent ? 'disabled' : ''}>${icons('copy-plus')} Add current game with these settings</button>` : ''}
       <label class="night-pace">Pace for queued games<select name="nightPace">${nightPaces.map(([id, name]) => `<option value="${id}" ${id === pace ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select><small>${escape(nightPaceHelp)} Your saved game timers are kept if you switch back.</small></label>

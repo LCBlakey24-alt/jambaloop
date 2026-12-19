@@ -292,3 +292,12 @@ test('Relic Riot crews: anyone in a crew picks its character, the caller plays i
   assert.notEqual(room.cardTable.currentPlayerId, seat);
   assert.equal(callerKey(room, seat), members[1], 'the crew’s next turn belongs to its next member');
 });
+
+test('shelf and guide distinguish individual seats from shared controls at the engine thresholds', async () => {
+  const {sharedSeats} = await import('../public/game-config.js');
+  for (const [mode, size] of Object.entries({...CARD_TABLE_SEATS, bank: BANK_SEATS, slamdeck: 8})) {
+    assert.equal(sharedSeats(mode, size), 0);
+    assert.equal(sharedSeats(mode, size + 1), mode === 'bank' ? BANK_CREW_SEATS : size);
+  }
+  assert.equal(sharedSeats('quizrace', 30), 0);
+});

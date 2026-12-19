@@ -58,7 +58,7 @@ import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, picker
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
-import {teamPlayModes, defaultPlayStyle} from './team-play.js';
+import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
@@ -716,6 +716,10 @@ function openDialog(mode, value, gameMode, quizId) {
     const rematch = mode === 'rematch';
     // From the lobby carousel, settings open on the game being browsed.
     const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
+    const groupSize = configured ? playlistGroupSize(setupState) : 0;
+    const fresh = queuedSettings(selectedMode, setupState?.theme, groupSize);
+    const useSavedRules = configured && setupState.mode === selectedMode && !setupState.picker;
+    const openingStyle = useSavedRules ? setupState.playStyle : fresh.playStyle;
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
     const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
     const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
@@ -774,7 +778,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–30 players. Up to 12 play alone; from 13, crews share six seats and take turns to call. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
-      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
+      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), useSavedRules && selectedMode === 'strike' ? setupState.strikeMode ?? 'classic' : fresh.strikeMode ?? 'classic')}</select></label>
       <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
       <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
       <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
@@ -813,8 +817,8 @@ function openDialog(mode, value, gameMode, quizId) {
       <small>Double points apply to correct answers and their speed bonus. Dice Rally also applies its dice multiplier.</small></fieldset>
     <fieldset class="team-play-setup" id="team-play-setup"><legend>How are you playing?</legend>
       <div class="play-style-options" role="group" aria-label="Play style">
-        <label><input type="radio" name="playStyle" value="individual" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
-        <label><input type="radio" name="playStyle" value="teams" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
+        <label><input type="radio" name="playStyle" value="individual" ${openingStyle === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
+        <label><input type="radio" name="playStyle" value="teams" ${openingStyle === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
       </div>
       <p id="team-play-help" class="team-play-help" aria-live="polite">Players will be assigned automatically when the game starts.</p>
     </fieldset>
@@ -856,7 +860,9 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('.explainer-slot').innerHTML = setupPreview(game, true);
         if (event?.target?.name === 'mode') {
           if(isEstimateShow(game))form.elements.seconds.value='0';
-          const preferred = defaultPlayStyle(game);
+          const defaults = queuedSettings(game, setupState?.theme, groupSize);
+          const preferred = defaults.playStyle;
+          if (game === 'strike' && setupState?.mode !== game) form.elements.strikeMode.value = defaults.strikeMode ?? 'classic';
           form.querySelector('[name="playStyle"][value="' + preferred + '"]').checked = true;
         }
         explained = game;
@@ -3545,13 +3551,13 @@ document.addEventListener('click', async event => {
     rememberPlaylistPace();
     if (nightEdit === 'settings') return openDialog('night-entry', queue[Number(index)]?.id);
     if (nightEdit === 'cancel-settings') return openDialog('night', 'draft');
-    if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players));
+    if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players), state.theme, players);
     else if (nightEdit === 'surprise') {
       const history = [...(state.night.results ?? []), ...queue.slice().reverse()];
-      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history));
+      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history), state.theme, players);
     } else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
-      if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode])[0]);
+      if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode], state.theme, players)[0]);
     } else if (nightEdit === 'current' && queue.length < playlistLimit) {
       queue.push(currentNightEntry(state));
     } else if (nightEdit === 'remove') queue.splice(Number(index), 1);
@@ -3990,7 +3996,7 @@ document.addEventListener('click', async event => {
     button.disabled = true;
     const mode = centredPick();
     try {
-      await api('/' + session.code + '/configure', { ...partySettings(mode, state.theme), game: state.game, lobbyVersion: state.lobbyVersion });
+      await api('/' + session.code + '/configure', { ...partySettings(mode, state.theme, playlistGroupSize(state)), game: state.game, lobbyVersion: state.lobbyVersion });
     } catch (error) { button.disabled = false; showGameError(error); }
     return;
   }
@@ -4000,7 +4006,7 @@ document.addEventListener('click', async event => {
     const buttons = [...(button.closest('.lobby-switcher')?.querySelectorAll('button') ?? [])];
     buttons.forEach(item => { item.disabled = true; });
     try {
-      await api('/' + session.code + '/configure', { ...queuedSettings(button.dataset.mode, state.theme), game: state.game, lobbyVersion: state.lobbyVersion });
+      await api('/' + session.code + '/configure', { ...queuedSettings(button.dataset.mode, state.theme, playlistGroupSize(state)), game: state.game, lobbyVersion: state.lobbyVersion });
     } catch (error) {
       buttons.forEach(item => { item.disabled = false; });
       const notice = document.querySelector('#game-error');

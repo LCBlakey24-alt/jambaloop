@@ -1,3 +1,5 @@
+import { nightCup } from './result-highlights.js';
+export {nightCup};
 import {assetUrl} from './asset-url.js';
 import {modes, questionCounts} from './game-config.js';
 import {
@@ -70,21 +72,6 @@ export function nightLeaders(standings = []) {
     detail: `${stars} ${stars === 1 ? 'star' : 'stars'} · ${wins} ${wins === 1 ? 'win' : 'wins'}${first.length > 1 ? ' each' : ''}`,
   };
 }
-
-// Original flat enamel cup. The geometry is fixed and can be repeated without IDs.
-export const nightCup = `<svg class="night-cup" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-  <g stroke="#291847" stroke-width="2.5" stroke-linejoin="round">
-    <path fill="#ee9b26" fill-rule="evenodd" d="M20 14H5Q5 38 25 38L23 32Q13 32 12 20H21ZM52 14H67Q67 38 47 38L49 32Q59 32 60 20H51Z"/>
-    <path fill="#ef9e24" d="M32 40Q34 52 24 54V59H48V54Q38 52 40 40Z"/>
-    <path fill="#ffcf50" d="M17 12H55C55 54 17 54 17 12Z"/>
-    <path fill="#ef9922" stroke="none" d="M48 14H53C53 37 42 43 34 42Q47 37 48 14Z"/>
-    <path fill="#fff3ac" stroke="none" d="M20 14H26Q25 28 31 37Q21 33 20 14Z"/>
-    <rect x="14" y="8" width="44" height="7" rx="3" fill="#ffe582"/>
-    <path fill="#7e54e9" d="M20 57H52L55 66H17Z"/>
-    <path fill="#34224f" stroke="none" d="M36 17L39 23L46 24L41 29L42 36L36 33L30 36L31 29L26 24L33 23Z"/>
-    <path stroke="#65f3db" stroke-linecap="round" d="M26 62H46"/>
-  </g>
-</svg>`;
 
 export function gameNightView(state, { canControl, escape, icons, host = false }) {
   const { queue, played, standings = [], entries = [], pace = 'game' } = state.night;

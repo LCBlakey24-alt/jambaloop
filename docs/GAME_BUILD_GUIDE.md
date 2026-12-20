@@ -2,6 +2,8 @@
 
 **Start here for scope and priorities.** Source and release snapshot: 11 December 2026, main `e77c2b2` ([#230](https://github.com/LCBlakey24-alt/jambaloop/pull/230)). Refresh that evidence before making release claims. This document does not change game rules, buy tools, or authorise a merge.
 
+**20 December development check.** [Victory, questions and physics](VICTORY_AND_PLAY_2026-12-20.md) covers the gold cup, 112 new question cards, 90 new family matchups, pin replays and paired Marble Race simulations. Whirlpool still needs group testing.
+
 **Game Night trailer and 3D details.** The home How to play guide now offers a separate [captioned trailer](../scripts/game-night-trailer/README.md). The Board Race crown opens around the die, Quiz Race has striped gantry supports and Marble Race has two-colour spinner bars. Verify TV remote focus and real device performance on candidate hardware.
 
 **19 December integration check.** [Fire TV rehearsal](appstore/REHEARSAL_2026-12-19.md) covers large groups, first-run TV and phone controls, store assets and the physical checks still required for release.

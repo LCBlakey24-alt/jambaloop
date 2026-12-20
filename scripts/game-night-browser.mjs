@@ -146,6 +146,8 @@ async function expandedNightChecks(errors){
     await tv.locator('[data-action="night-recap"]').first().waitFor();
     await phone.locator('[data-action="night-recap"]').first().waitFor();
 
+    // All three compact podium slots are joint winners. Their order must not make two look like runners-up.
+    assert.equal(await tv.locator('.podium-place.place-1').count(),3);
     await request(tvContext,'/'+room.code+'/recap',null,undefined,403);
     const copies=[];
     for(const key of [room.host,seats[0].key,seats[1].key,waiting.key])copies.push(await request(tvContext,'/'+room.code+'/recap',key));

@@ -357,3 +357,7 @@ The two championship images are original renders made for Jambaloop. The geometr
 
 - `public/branding/champion-turn.webp` is one strip of 16 square 128 px frames rendered from different camera angles. The stylesheet advances one full frame at a time over 680 ms. The last frame also serves as the still for reduced motion.
 - `public/branding/champion.webp` is the 512 px still used only when building a results poster. The original enamel SVG remains the fallback there.
+
+### Marble Race finishes, 20 December 2026
+
+Lagoon's sea-green ribbon, Apricot's glazed stripes and Onyx's cut diamonds and flecks are original colour maps painted by `public/marble-preview/course.js`. Each uses the existing 320 × 160 canvas, palette and marks. One core sphere is shared within a mounted course. There are no new model files, texture downloads, screen-space glass effects or extra lights in the game. The optional close-up test uses the same materials under studio lights. The wide race still uses the existing nameplates, tethers and camera.

@@ -4,6 +4,7 @@
 import {familyDebateExpansion} from './debate-replay-expansion.js';
 import {familyDebateDepth} from './debate-depth-2026-11-30.js';
 import {familyPartyDepthDebates} from './family-party-depth-2026-12-01.js';
+import {familyDilemmas} from './debate-family-dilemmas.js';
 
 export const debateScenarios = [
   {
@@ -129,4 +130,5 @@ export const debateScenarios = [
   ...familyDebateExpansion,
   ...familyDebateDepth,
   ...familyPartyDepthDebates,
+  ...familyDilemmas,
 ];

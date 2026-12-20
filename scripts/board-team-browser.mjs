@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {mkdir} from 'node:fs/promises';
+import {keepTestSeatsOnline} from './keep-test-seats.mjs';
 const site=process.env.SITE||'http://127.0.0.1:32000';
 const browser=await chromium.launch({
   headless:true,executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',
@@ -31,10 +32,16 @@ try {
     await page.locator('.room-code').waitFor({timeout:15000});
     const code=(await page.locator('.room-code').innerText()).trim();
     assert.match(code,/^\d{6}$/);
+    const seats=[];
     for(let i=0;i<players;i++) {
       const joined=await context.request.post(site+'/api/rooms/'+code+'/join',{data:{name:'Browser '+i}});
-      assert.equal(joined.status(),201,await joined.text());
+      assert.equal(joined.status(),201,'Board player joins');
+      seats.push(await joined.json());
     }
+    // A screenshot can outlast join grace on a software GPU. Keep real streams open.
+    const streams = new AbortController();
+    context.once('close', () => streams.abort());
+    await keepTestSeatsOnline(site,code,seats,streams.signal);
     await page.waitForFunction(count=>document.querySelectorAll('.lobby-team').length===count,
       groups,{timeout:15000});
     await page.waitForFunction(n=>document.querySelector('.roster-panel h2')?.textContent?.includes('('+n+')'),

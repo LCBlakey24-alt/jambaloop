@@ -86,6 +86,28 @@ async function frame(browser, course, view, width, height) {
   }, [view, course, fieldSize]);
   await tab.waitForTimeout(150);
   await tab.screenshot({path:join(output, `${course}-${view}-${width}x${height}.png`)});
+  if (course === 'cascade' && view === 'pov') {
+    // Seed 34 puts Onyx against an orange guardrail. The camera-mounted
+    // rolling marble must cover it, even when the rail is nearer the eye.
+    const orangePixels = await tab.evaluate(async () => {
+      const heat = await import('/marble-preview/heat.js');
+      const world = heat.createHeatWorld(heat.seededRandom(34),heat.marbles.map(m=>m.id),'cascade');
+      const rows = heat.standings(world.racers,17900);
+      window.__course.draw(rows,0);
+      window.__course.draw(rows,8);
+      const canvas = document.querySelector('#world canvas');
+      // A small patch inside the right side of the hood, in 390 × 844 CSS pixels.
+      const probe = document.createElement('canvas').getContext('2d');
+      const sx = canvas.width/390, sy = canvas.height/844;
+      probe.drawImage(canvas,292*sx,681*sy,16*sx,24*sy,0,0,16,24);
+      const pixels = probe.getImageData(0,0,16,24).data;
+      let warm = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i] > pixels[i+2]+40) warm++;
+      if (!pixels.some((v,i) => i%4 !== 3 && v > 10)) throw new Error('empty POV frame');
+      return warm;
+    });
+    assert.equal(orangePixels,0,'a foreground rail must not cut through the Onyx hood');
+  }
   assert.equal(await tab.evaluate(() => window.__coreReleases), 0, 'reselection keeps the core alive');
   await tab.evaluate(() => window.__course.dispose());
   assert.equal(await tab.evaluate(() => window.__coreReleases), 1, 'one sphere released for the entire field');

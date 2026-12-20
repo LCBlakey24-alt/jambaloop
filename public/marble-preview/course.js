@@ -801,7 +801,14 @@ export async function mountCourse(element, options={}) {
     // sphere inside it turns with the marble. Turning the flattened shape itself
     // made its outline swell, shrink and tip as the ball rolled: a wobble.
     const hood=new THREE.Group();
-    const hoodBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshStandardMaterial({color:'#55d9c5',roughness:.25}));
+    // The hood belongs to the camera. Draw it last, in the same pass, so a
+    // nearby guardrail cannot cut through it. Only its colour map is shared:
+    // rivals in the race still test depth against the actual world.
+    const hoodFinish=new THREE.MeshStandardMaterial({
+      depthTest:false,depthWrite:false,transparent:true,blending:THREE.NoBlending,
+    });
+    const hoodBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),hoodFinish);
+    hood.renderOrder=100;
     hoodBall.frustumCulled=false;hood.add(hoodBall);
     hood.scale.set(.31,.20,.25);hood.position.set(0,-.48,-.62);hood.visible=false;
     pov.add(hood);scene.add(pov);
@@ -974,7 +981,10 @@ export async function mountCourse(element, options={}) {
         m.badgeTop.position.copy(m.position);m.badgeTop.position.y+=m.radius+h*.8;
       }
       hood.visible=true;hoodBall.rotation.x=entry.ball.rotation.x;hoodBall.rotation.z=entry.ball.rotation.z;
-      if(hoodBall.material!==entry.material){if(!hoodBall.userData.shared)hoodBall.material.dispose();hoodBall.material=entry.material;hoodBall.userData.shared=true;}
+      if(hoodFinish.map!==entry.material.map){
+        const {map,metalness,roughness}=entry.material;
+        hoodFinish.setValues({map,metalness,roughness});
+      }
       if(canvas.dataset.follow!==String(owner.id))canvas.dataset.follow=String(owner.id);
       renderer.render(scene,pov);
     }

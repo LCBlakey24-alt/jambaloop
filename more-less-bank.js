@@ -1,3 +1,4 @@
+import { cultureCloseCalls } from './more-less-culture-2026-12-20.js';
 import { comparisonsDecember18, worldCloseCalls } from './more-less-statistics-2026-12-18.js';
 import { comparisonsNovember29 } from './more-less-pack-2026-11-29.js';
 import { comparisonsEasyNovember29 } from './more-less-pack-easy-2026-11-29.js';
@@ -41,4 +42,5 @@ export const comparisons = [
   ...comparisonsDecember06,
   ...comparisonsDecember18,
   ...worldCloseCalls,
+  ...cultureCloseCalls,
 ];

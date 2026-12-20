@@ -61,6 +61,7 @@ jobs:
             preview)
               node scripts/marble-preview-browser.mjs
               node scripts/marble-course-budget-browser.mjs
+              node scripts/marble-finishes-browser.mjs
               ;;
             room) node scripts/marble-room-browser.mjs ;;
             remote) node scripts/marble-remote-browser.mjs ;;

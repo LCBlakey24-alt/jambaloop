@@ -42,6 +42,15 @@ async function frame(browser, course, view, width, height) {
   await tab.route('**/marble-preview/__budget.html', route => route.fulfill({contentType:'text/html', body:page}));
   await tab.goto(new URL('/marble-preview/__budget.html', site).href);
   const result = await tab.evaluate(async ([view, courseId, count]) => {
+    // A change of focus rebuilds the TV labels. It must not dispose a shared
+    // core and force every other racer to upload the same buffers again.
+    const {SphereGeometry} = await import('/vendor/three.module.js');
+    const disposeSphere = SphereGeometry.prototype.dispose;
+    window.__coreReleases = 0;
+    SphereGeometry.prototype.dispose = function () {
+      if (this.parameters.radius === .185) window.__coreReleases++;
+      return disposeSphere.call(this);
+    };
     const heat = await import('/marble-preview/heat.js');
     const {mountCourse} = await import('/marble-preview/course.js');
     let seed = 7;
@@ -77,7 +86,9 @@ async function frame(browser, course, view, width, height) {
   }, [view, course, fieldSize]);
   await tab.waitForTimeout(150);
   await tab.screenshot({path:join(output, `${course}-${view}-${width}x${height}.png`)});
+  assert.equal(await tab.evaluate(() => window.__coreReleases), 0, 'reselection keeps the core alive');
   await tab.evaluate(() => window.__course.dispose());
+  assert.equal(await tab.evaluate(() => window.__coreReleases), 1, 'one sphere released for the entire field');
   assert.equal(await tab.locator('#world canvas').count(), 0, 'dispose removes the canvas');
   assert.deepEqual(errors, [], `${view} page errors`);
   await context.close();

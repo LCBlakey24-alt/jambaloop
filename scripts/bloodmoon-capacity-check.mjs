@@ -110,6 +110,64 @@ export async function checkBloodmoonCapacity(browser, site, out, size = 30) {
     await answers.last().tap();
     await phone.waitForFunction(()=>!document.querySelector('[data-action="blood-cipher"]'));
     assert.equal((await api(room,guard.key)).party.you.nightCipher.locked,true);
+    // A full-table vote used to put Continue more than 3,000 pixels down a 720p TV.
+    // Use one live host connection from here, resizing it to cover both TV sizes.
+    await tv1080.close();
+    await tv.reload({waitUntil:'domcontentloaded'});
+    await tv.locator('[data-blood="night"]').waitFor();
+    async function checkResults(list) {
+      await tv.locator(list+' li').last().waitFor();
+      assert.equal(await tv.locator(list+' li').count(),size);
+      for (const [width,height] of [[1280,720],[1920,1080],[1024,768]]) {
+        await tv.setViewportSize({width,height});
+        // The TV recomputes the sofa-distance font floor on the next animation frame after resizing.
+        await tv.evaluate(async()=>{
+          await document.fonts.ready;
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        });
+        const fits=await tv.locator(list).evaluate(el=>{
+          const panel=el.closest('.blood-game').getBoundingClientRect();
+          function inside(node,box) {
+            const r=node.getBoundingClientRect();
+            return r.width>0 && r.height>0 && r.left>=box.left-1 && r.right<=box.right+1 &&
+              r.top>=box.top-1 && r.bottom<=box.bottom+1 && r.bottom<=innerHeight+1;
+          }
+          const buttons=el.parentElement.querySelectorAll('.actions button');
+          return buttons.length>0 && [...buttons].every(b=>inside(b,panel)) &&
+            [...el.children].every(li=>inside(li,panel) && [...li.querySelectorAll('strong, b')].every(label=>
+              inside(label,li.getBoundingClientRect()) && label.scrollWidth<=label.clientWidth+1));
+        });
+        assert.ok(fits,width+'px: '+list+' names, labels and host actions must all fit');
+        if (width===1280) await tv.screenshot({path:out+'/tv-'+size+'-'+list.slice(1)+'.png'});
+      }
+      const phoneList=phone.locator(list);
+      await phoneList.waitFor();
+      assert.ok(await phoneList.evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        el.scrollTop=el.scrollHeight;
+        return box.height>0 && box.bottom<=innerHeight+1 && el.lastElementChild.getBoundingClientRect().bottom<=box.bottom+1;
+      }),list+': the last result is reachable inside the phone list');
+    }
+    async function openVote() {
+      await advance(); // dawn
+      await advance(); // discussion
+      await advance(); // ballot
+      const state=await api(room,host);
+      assert.equal(state.phase,'blood-vote');
+      return (seat,id)=>api(room+'/party',seat.key,{game:state.game,index:state.index,night:state.party.night,action:'vote',id});
+    }
+    const vote=await openVote();
+    await Promise.all(seats.map((seat,i)=>vote(seat,dealt[(i+1)%size].player.id)));
+    await checkResults('.blood-tally');
+    assert.equal(await tv.locator('.blood-game [data-role]').count(),0,'the tie reveals no living roles');
+    for (const player of dealt.filter(state=>state.party.you.role==='vampire')) {
+      await advance(); // night, with no bite
+      const ballot=await openVote();
+      await ballot(guard,player.player.id);
+      await advance(); // close voting
+    }
+    await advance(); // village win
+    await checkResults('.blood-cast');
     assert.deepEqual(errors,[]);
     console.log(`PASS: ${size} full-length names on 720p and 1080p TV and 320px phone, last target tapped, cipher optional`);
   } finally {

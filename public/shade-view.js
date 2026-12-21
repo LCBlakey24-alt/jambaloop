@@ -184,9 +184,21 @@ export function shadeView(state, { host, canControl, escape, icons }) {
   let body = '';
 
   if (phase === 'finished') {
-    body = `<header class="shade-head"><span class="shade-kicker">SHADE · FINAL SCORES</span><h1>${state.players?.[0] ? `${escape(state.players[0].name)} has the best eye!` : 'Game over'}</h1></header>
-      ${!host && party.earned !== undefined ? `<p class="shade-note" role="status">You scored ${party.earned} points.</p>` : ''}
-      <ol class="shade-final">${(state.players ?? []).slice(0, 10).map(player => `<li>${avatarView(player, escape)}<span>${escape(player.name)}</span><b>${player.score}</b></li>`).join('')}</ol>
+    // The host receives the full table. Phones receive the top ten and their own
+    // placing. Use the server's shared places, including ties for first.
+    const players = state.players ?? [];
+    const columns = Math.max(1, Math.ceil(players.length / 10));
+    const rows = Math.max(1, Math.ceil(players.length / columns));
+    const headline = players[1]?.rank === 1 ? 'A tie for first place!' :
+      players[0] ? `${escape(players[0].name)} has the best eye!` : 'Game over';
+    const rank = state.rank ? `Rank ${state.rank} of ${state.playerCount} · ` : '';
+    const label = players.length < state.playerCount ? `Top ${players.length}` : 'Final scores';
+    body = `<header class="shade-head"><span class="shade-kicker">SHADE · ${label.toUpperCase()}</span><h1>${headline}</h1></header>
+      ${!host && party.earned !== undefined ? `<p class="shade-note" role="status">${rank}${party.earned} ${party.earned === 1 ? 'point' : 'points'}</p>` : ''}
+      <ol class="shade-final" aria-label="${label}" style="--cols:${columns};--rows:${rows}"${host ? '' : ' tabindex="0"'}>
+        ${players.map((player,index) => `<li value="${player.rank ?? index + 1}">
+          <span class="shade-place">${player.rank ?? index + 1}</span>${avatarView(player,escape)}<span>${escape(player.name)}</span><b>${player.score}</b></li>`).join('')}
+      </ol>
       <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div>`;
   } else if (host) {
     const result = party.result;

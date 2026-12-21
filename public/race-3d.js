@@ -2,6 +2,7 @@
 // course as the SVG track and places cars from the server's race snapshot.
 // Visual positions never decide who wins.
 import * as THREE from '/vendor/three.module.js';
+import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
 export { courseCurve };
@@ -259,7 +260,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const circuit = circuits[course] ?? circuits.medium;
   const theme = themes[track] ?? themes.neon;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  const quality = raceRenderScale(window.devicePixelRatio);
+  renderer.setPixelRatio(quality.scale);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setClearColor(theme.sky);
   const canvas = renderer.domElement;
@@ -638,6 +640,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
 
   function resize() {
     if (!container) return;
+    quality.reset();
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
@@ -657,7 +660,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     players.forEach((racer, index) => {
       let car = cars.get(racer.id);
       if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
-      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead);
+      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
       car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
       const t = curve.getTangentAt(u);
@@ -773,6 +776,13 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       // lets newly loaded track props appear while the host is holding the race.
       const now = performance.now();
       if (sim === lastSim && msAhead === lastAhead && now - lastDraw < 500) return true;
+      // Paused clocks deliberately redraw at 2 Hz. Hidden tabs and camera
+      // cuts also give no useful timing information about a running race.
+      if (document.hidden || sim === lastSim || now < lastDraw || lastDraw === -Infinity) quality.reset();
+      else {
+        const scale = quality.sample(now - lastDraw);
+        if (scale !== undefined) renderer.setPixelRatio(scale);
+      }
       lastSim = sim; lastAhead = msAhead; lastDraw = now;
       frame(players, trackLength, msAhead, sim);
       return true;

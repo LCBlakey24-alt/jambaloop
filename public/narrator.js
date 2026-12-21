@@ -1,7 +1,8 @@
 // Optional single-channel Jambaloop narrator. Pre-recorded MP3 where available;
 // otherwise speechSynthesis reads the exact transcript locally (no AI calls or charges).
 import { narration, narratorAsset } from './narration-scripts.js';
-import { duoIntros, hosts, spoken, welcomeScript, castNames } from './duo-intros.js';
+import { sharedSeats } from './game-config.js';
+import { duoIntros, sharedIntros, hosts, spoken, welcomeScript, castNames } from './duo-intros.js';
 import { duoTake } from './duo-recordings.js';
 import { outdatedTakes, playableTake } from './outdated-recordings.js';
 import { duckMusic } from './sfx.js';
@@ -374,12 +375,17 @@ export function endOutlivedNarration(context) {
 export const narrationPlaying = () => currentMode ?? (reading ? 'reading' : undefined);
 export const isWelcomeNarration = () => ['welcome', 'welcome-back'].includes(currentMode) || /^skip-/.test(currentMode ?? '');
 
-export function toggleNarration(mode) {
+export function toggleNarration(mode, players = 0) {
   if (!narration[mode] && !duoIntros[mode]) return;
   if (currentMode === mode) { stopNarration(); return; }
   stopNarration();
   const token = generation;
   currentMode = mode;
+  // Keep the original mode key so changing games still cancels a shared-seat introduction.
+  if (sharedIntros[mode] && sharedSeats(mode, players)) {
+    speakLines(mode, token, sharedIntros[mode], {});
+    return;
+  }
   // The double act leads unless only the single announcer has been recorded.
   // A muted introduction (its words are no longer true, such as Dice Rally's since 6 December 2026) is read from the
   // current narration text, which is what the transcript shows, never from the outdated two-host script.

@@ -48,5 +48,12 @@ export function regularChoices(fresh, used, round) {
   }
   const frequency = q => counts.get(regularTopic(q)) ?? 0;
   const fewest = Math.min(...candidates.map(frequency));
-  return candidates.filter(q => frequency(q) === fewest);
+  const rotated = candidates.filter(q => frequency(q) === fewest);
+  // A population question and a forest question can still feel like the
+  // same contest if the same countries keep turning up. Prefer new faces
+  // only after respecting the difficulty, prior plays and topic rotation.
+  const labels = new Set(used.flatMap(q => q.options.map(option => option.label)));
+  const repeats = q => q.options.filter(option => labels.has(option.label)).length;
+  const least = Math.min(...rotated.map(repeats));
+  return rotated.filter(q => repeats(q) === least);
 }

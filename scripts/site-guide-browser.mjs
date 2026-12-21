@@ -91,7 +91,9 @@ async function checkGameFilm(phone) {
       await page.keyboard.press('Enter');
       await page.waitForFunction(()=>document.querySelector('.site-guide video')?.currentTime>.25);
       await expectCaptionsOff(player,'/videos/'+mode+'.vtt');
-      await dialog.locator('[data-film-captions]').click();
+      // Healthy video uses the browser's native controls; the custom toggle is for illustrated recovery.
+      assert.equal(await player.evaluate(el=>el.controls),true);
+      await player.evaluate(el=> { el.querySelector('track[srclang="en"]').track.mode='showing'; });
       await page.waitForFunction(()=>document.querySelector('.site-guide video')?.textTracks[0]?.cues?.length>0);
       const decoded=await player.evaluate(async el=>{
         const seeked=new Promise(resolve=>el.addEventListener('seeked',resolve,{once:true}));

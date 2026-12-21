@@ -53,6 +53,7 @@ export function partySettings(mode, theme) {
 }
 
 export function replayButtons(state, icons) {
+  if (state.cup?.status === 'active') return '';
   return `${state.night.queue.length ? '' : `<button class="button primary" data-action="quick-replay">${icons('rotate-ccw')} Replay this game</button>`}
     <button class="button ${state.night.queue.length ? 'primary' : 'outline'}" data-action="choose-game">${icons('layout-grid')} Choose another game</button>
     <button class="button outline" data-action="again">Change settings</button>`;

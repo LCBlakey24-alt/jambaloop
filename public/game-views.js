@@ -200,7 +200,8 @@ function groupingLine(state) {
 
 export function lobbyView(state, { host, escape, icons, modeName }) {
   const canControl = host || state.isCaptain;
-  const config = `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`
+  const inCup = state.cup?.status === 'active';
+  const config = (inCup ? '' : `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`)
     + (state.quizTitle || !host ? '' : `<button class="button outline" data-action="guide-play">${icons('play')} How to play</button>`);
   // While the hosts explain the game on the TV, phones say so and the captain can skip.
   const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Watch the TV.</strong> The hosts are explaining how to play.</p>
@@ -210,7 +211,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const order = modes.map(([id]) => id);
   const at = order.indexOf(state.mode);
   const neighbour = step => order[(at + step + order.length) % order.length];
-  const switcher = canControl && !state.quizTitle && at >= 0 ? `<div class="lobby-switcher" role="group" aria-label="Switch game">
+  const switcher = canControl && !inCup && !state.quizTitle && at >= 0 ? `<div class="lobby-switcher" role="group" aria-label="Switch game">
     <button type="button" class="button outline lobby-browse" data-action="picker-open">Browse all games</button>
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(-1)}" aria-label="Previous game: ${escape(modeName(neighbour(-1)))}"><span aria-hidden="true">‹</span> ${escape(modeName(neighbour(-1)))}</button>
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(1)}" aria-label="Next game: ${escape(modeName(neighbour(1)))}">${escape(modeName(neighbour(1)))} <span aria-hidden="true">›</span></button></div>` : '';
@@ -285,7 +286,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
       twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
-    const phoneConfig = state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
+    const phoneConfig = inCup ? '' : state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
       <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;
     const scene = modes.some(([id]) => id === state.mode)
       ? ` style="--welcome-scene:url('${assetUrl('/live-art/phone/' + state.mode + '.webp')}')"` : '';
@@ -298,12 +299,12 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
     ${playerGuide}
     ${canControl ? `<div class="actions phone-lobby-captain">${start}<div class="phone-lobby-more">${phoneConfig}</div></div>` : ''}
-    ${canControl ? computerPlayersView(state, { escape, modeName }) : ''}
+    ${canControl && !inCup ? computerPlayersView(state, { escape, modeName }) : ''}
     <div class="room-install-offer" data-install-slot hidden></div></div>`;
   }
 
   const people = state.players.filter(player => !player.computer);
-  const computerHead = computerPlayersView(state, { escape, modeName, compact: true });
+  const computerHead = !inCup && computerPlayersView(state, { escape, modeName, compact: true });
   const transfer = people.length > 1 ? `<form id="captain-form" class="captain-form"><label>Change captain<select name="player">${people.map(player =>
     `<option value="${player.id}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
     <button class="button outline small" type="submit">Assign</button></form>` : '';

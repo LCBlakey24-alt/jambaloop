@@ -31,6 +31,8 @@ import { awardView, currentFrame, frameView, revealFrames, showdownFrames, score
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
+import { cupSetup, cupView } from './cups.js';
+import { cupMaxGames } from './cup-config.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
@@ -1112,6 +1114,10 @@ function openDialog(mode, value, gameMode, quizId) {
     form.addEventListener('change', update);
     form.elements.plannedPlayers.addEventListener('input', update);
     update();
+  } else if (mode === 'cup-setup') {
+    content.innerHTML = cupSetup(escape, state.connected ?? 0);
+  } else if (mode === 'cup-leave') {
+    content.innerHTML = '<h2>Leave this Cup?</h2><p>The Cup will end without a trophy. Your ordinary Game Night results stay saved.</p><button class="button outline" data-action="cup-leave">End Cup</button>';
   } else if (mode === 'night') {
     if (value !== 'draft') playlistDraft = {
       entries: cloneNightEntries(state.night.entries?.length ? state.night.entries : state.night.queue),
@@ -1379,6 +1385,23 @@ document.addEventListener('submit', async event => {
   if(form.id==='sketch-guess-form'){
     event.preventDefault();
     await sendParty({action:'guess',text:form.elements.guess.value},form.querySelector('button'));
+    return;
+  }
+  if (form.id === 'cup-form') {
+    event.preventDefault();
+    const submit = event.submitter;
+    const preset = submit?.value;
+    if (!preset || !session || !state) return;
+    const current = session;
+    const modes = Array.from({length:cupMaxGames}, (_,i) => form.elements['cupMode'+i].value).filter(Boolean);
+    const error = form.querySelector('.error');
+    submit.disabled = true;
+    try {
+      await api('/' + current.code + '/cup', {action:'start',preset,modes,game:state.game});
+      if (session === current) { dialog.close(); await refresh(); }
+    } catch (e) {
+      error.textContent = e.message;
+    } finally { submit.disabled = false; }
     return;
   }
   if (form.id === 'night-form') {
@@ -1746,7 +1769,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} ${s.cup?.status === 'active' ? 'This Cup’s seats are locked. You can join the next Cup or open game.' : 'Keep this open and you’ll join the next lobby automatically.'}</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
@@ -1936,17 +1959,22 @@ function render(s) {
   if (s.phase === 'finished' && !replayPlaying(s)) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
-    const nextUp = gameNightView(s, { canControl, escape, icons, host });
+    const cup = cupView(s, {canControl,escape});
+    const nextUp = s.cup?.status === 'active' ? cup : cup + gameNightView(s, { canControl, escape, icons, host });
+    const showNextFirst = Boolean(s.cup || s.night.queue.length);
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
       const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, Date.now() + offset - s.ceremony.starts) >= 0;
-      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${s.night.queue.length ? nextUp : ''}
-        ${body}${awardView(s.awards, escape, icons)}${s.night.queue.length ? '' : nextUp}</div>`;
+      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? nextUp : ''}
+        ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : nextUp}</div>`;
     } else {
-      body = (s.night.queue.length ? nextUp : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (s.night.queue.length ? '' : nextUp);
+      body = (showNextFirst ? nextUp : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (showNextFirst ? '' : nextUp);
     }
-  } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
+  } else if (s.phase === 'lobby') {
+    if (s.cup) body += cupView(s, {canControl,escape});
+    if (!s.picker && host && s.cup?.status !== 'active') body += gameNightView(s, {canControl,escape,icons,host});
+  } else if (s.phase === 'waiting' && s.cup) body += cupView(s, {canControl:false,escape});
   const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
   const enter = renderedPhase !== phaseKey;
   // TV broadcast stings: the show's title card at kick-off, a band before the last round.
@@ -2025,10 +2053,11 @@ function render(s) {
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
-      ${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
+      ${s.cup?.status === 'active' ? `<span class="captain-tag">${escape(s.cup.name)} · ${s.cup.current+1}/${s.cup.slots.length}</span>` : ''}${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
+    ${s.phase === 'lobby' && !s.cup && canControl ? '<button class="button outline small" data-action="cup-setup">Jambaloop Cups</button>' : ''}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
@@ -3902,6 +3931,8 @@ document.addEventListener('click', async event => {
     };
     return onDemand.retry('relic-guide').then(show, show);
   }
+  if (action === 'cup-setup' && session && state) return openDialog('cup-setup');
+  if (action === 'cup-leave-ask' && session && state) return openDialog('cup-leave');
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'room-safety' && session && state) {
@@ -4127,6 +4158,10 @@ document.addEventListener('click', async event => {
       await refresh();
     } else if (action === 'potato-rescue') {
       await api('/' + current.code + '/potato-rescue', { game: state.game, step: state.party.step });
+      await refresh();
+    } else if (action === 'cup-next' || action === 'cup-leave') {
+      await api('/' + current.code + '/cup', { action:action.slice(4), game:state.game, id:state.cup?.id });
+      if (action === 'cup-leave') dialog.close();
       await refresh();
     } else if (action === 'night-next') {
       await api('/' + current.code + '/playlist/next', { game: state.game, version: state.night.version });

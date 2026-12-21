@@ -5,6 +5,7 @@ import { boardRollDuration, categories } from './game-config.js';
 import { tableSurface, towerDieScale, towerExit, towerImpacts, towerOrigin, towerPose, towerRamps, towerSettle } from './tower-motion.js';
 import { boardPrint, brushedMetal, checkerFace, coated, dieFace, tileCard, tileDisc, tileFace, woodMaterial } from './table-materials.js';
 import { identityOf } from './game-identities.js';
+import { towerLampHeights, towerTrim } from './board-tower.js';
 
 const diceFaces = [
   [1, [0, 1, 0]], [6, [0, -1, 0]], [2, [0, 0, 1]],
@@ -165,6 +166,7 @@ function makePawn(color, teamId) {
 function disposeScene(scene) {
   const resources = new Set();
   scene.traverse(object => {
+    if (object.isInstancedMesh) resources.add(object);
     if (object.geometry) resources.add(object.geometry);
     if (object.material) {
       resources.add(object.material);
@@ -495,19 +497,13 @@ function buildTower(scene, baseColor, accent) {
   box(1.32, .087, .13, brass, 0, 1.61, .6);
   box(1.1, .39, .077, frame, 0, 3.56, .621, .036);
   const badge = new THREE.Mesh(new THREE.PlaneGeometry(1.0, .31), new THREE.MeshBasicMaterial({
-    map: label('DICE', '#2a1a14', '#f3d9a4', 'Tower', 1.0 / .31), transparent: true,
+    map: label('DICE', baseColor, '#ffe5a9', 'Tower', 1.0 / .31), transparent: true,
   }));
   badge.position.set(0, 3.56, .662);
   group.add(badge);
 
-  // Rivets up each front post, corner brackets, a cross-brace on the back and turned feet.
-  const rivet = new THREE.SphereGeometry(.026, 10, 8);
-  for (const x of [-.62, .62]) for (let y = .55; y < 3.7; y += .32) {
-    const stud = new THREE.Mesh(rivet, edge);
-    stud.position.set(x, y, .705);
-    stud.scale.z = .5;
-    group.add(stud);
-  }
+  group.add(towerTrim(THREE, { frame, brass, edge, baseColor, accent }));
+  // Corner brackets, cross-braces on the back and turned feet.
   for (const x of [-.62, .62]) for (const y of [.5, 3.6]) for (const z of [-.6, .6]) {
     box(.24, .05, .24, brass, x, y, z, .012);
   }
@@ -527,23 +523,8 @@ function buildTower(scene, baseColor, accent) {
   const glow = new THREE.PointLight('#ffd9a0', 9, 5, 1.6);
   glow.position.set(0, 2.4, .1);
   group.add(glow);
-  // A stepped crown with a finial, like a turned wooden tower.
-  box(1.62, .09, 1.62, frame, 0, 4.12, 0, .04);
-  box(1.3, .12, 1.3, brass, 0, 4.22, 0, .05);
-  for (const [x, z] of [[-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) {
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(.09, 14, 10), edge);
-    knob.position.set(x, 4.24, z);
-    group.add(knob);
-  }
   // A felt-lined tray at the foot, where the die comes to rest.
   box(1.7, .1, 1.7, frame, 0, .02, 0, .05);
-  const bolt = new THREE.SphereGeometry(.034, 12, 8);
-  for (const x of [-.60, .60]) for (const y of [.35, 1.61, 3.25, 3.78]) {
-    const pin = new THREE.Mesh(bolt, edge);
-    pin.position.set(x, y, .683);
-    pin.scale.z = .44;
-    group.add(pin);
-  }
   const gates = [-1, 1].map(side => {
     const hinge = new THREE.Group();
     hinge.position.set(0, 4.079, side * .42);
@@ -568,7 +549,7 @@ function buildTower(scene, baseColor, accent) {
   });
 
   const lampGeometry = new THREE.SphereGeometry(.041, 10, 8);
-  const lamps = [3.81, 3.40, 2.99, 2.58, 2.17, 1.79, 1.36, .95, .54].map(height => {
+  const lamps = towerLampHeights.map(height => {
     const lamp = new THREE.Mesh(lampGeometry, new THREE.MeshBasicMaterial({ color: '#fac188', toneMapped: false }));
     lamp.position.set(-.62, height, .702);
     group.add(lamp);

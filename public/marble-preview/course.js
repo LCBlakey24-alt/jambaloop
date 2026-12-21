@@ -624,7 +624,22 @@ function courseScene(model) {
     let bars=null;
     const barMatrix=new THREE.Matrix4();
     if(turning.length){
-      bars=new THREE.InstancedMesh(cubes,new THREE.MeshStandardMaterial({color:'#ffc244',emissive:'#5a2d00',emissiveIntensity:.3,roughness:.45}),turning.length);
+      // Alternating colour bands make the sweep easy to follow. They are
+      // baked into one geometry, so all spinners still share a single draw.
+      const segmentedBar=new THREE.BoxGeometry(1,1,1,8,1,1);
+      const stripedBar=segmentedBar.toNonIndexed();
+      segmentedBar.dispose();
+      const positions=stripedBar.getAttribute('position');
+      const colors=new Float32Array(positions.count*3);
+      const bands=[new THREE.Color('#ffc244'),new THREE.Color('#3a2f7d')];
+      for(let vertex=0;vertex<positions.count;vertex+=3){
+        const centre=(positions.getX(vertex)+positions.getX(vertex+1)+positions.getX(vertex+2))/3;
+        const band=Math.min(7,Math.max(0,Math.floor((centre+.5)*8)));
+        const tint=bands[band%2];
+        for(let corner=0;corner<3;corner++)colors.set([tint.r,tint.g,tint.b],(vertex+corner)*3);
+      }
+      stripedBar.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      bars=new THREE.InstancedMesh(stripedBar,new THREE.MeshStandardMaterial({vertexColors:true,emissive:'#5a2d00',emissiveIntensity:.3,roughness:.45}),turning.length);
       bars.frustumCulled=false;
       const hubs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.09,.34,12),new THREE.MeshStandardMaterial({color:'#3a2f7d',roughness:.5}),turning.length);
       turning.forEach((h,i)=>{const f=roadPlan(h.at),x=h.x??0;hubs.setMatrixAt(i,transform(f.x+f.dz*x,floorAt(h.at,x)+.17,f.z-f.dx*x,0,1));});

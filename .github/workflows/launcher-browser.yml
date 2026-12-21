@@ -23,6 +23,8 @@ on:
       - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
+      - 'scripts/trailer-browser.mjs'
+      - 'public/videos/game-night-trailer.*'
       - 'public/live-control-state.js'
       - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
@@ -303,6 +305,7 @@ jobs:
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
           node scripts/site-guide-browser.mjs
+          node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
           SITE: http://127.0.0.1:32000

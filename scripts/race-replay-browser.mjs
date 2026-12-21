@@ -1,5 +1,5 @@
 // The action replay after a race: the TV plays the whole race back on the same 3D track, sped up with the
-// finish in slow motion; phones point at the TV; the captain can skip it and the TV can watch it again.
+// finish at race speed; phones point at the TV; the captain can skip it and the TV can watch it again.
 // Starts its own server with very short races (RACE_LENGTH_SCALE), so it does not need the shared test server.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -93,14 +93,15 @@ try{
   assert.equal(recorded.status(),200);
   const timeline = replayTimeline(await recorded.json());
   assert.equal(timeline.duration,state.raceReplay.until-state.raceReplay.startedAt);
-  let slowAt = 0;
-  for (let t=0; t<timeline.duration; t+=100) {
-    if (timeline.at(t).slow) slowAt=t;
-  }
-  assert.ok(slowAt>0 && timeline.at(slowAt).at>timeline.at(0).at,'the slow-motion finish is later in the genuine recording');
-  await setReplayTime(state.raceReplay.startedAt+slowAt);
+  const gridHold = 1200;
+  const finishAt = gridHold + timeline.first - timeline.at(0).at;
+  assert.ok(finishAt >= gridHold && finishAt < timeline.duration);
+  const sampleAt = Math.max(gridHold, finishAt - 500);
+  assert.equal(timeline.at(sampleAt + 250).at - timeline.at(sampleAt).at, 250,
+    'the replay uses the recorded clock as it approaches the finish');
+  await setReplayTime(state.raceReplay.startedAt + finishAt);
   await tv.waitForFunction(p=>parseFloat(document.querySelector('[data-replay-progress]')?.style.width)>p &&
-    document.querySelector('[data-replay-slow]')?.hidden===false &&
+    document.querySelector('[data-replay-slow]')?.hidden===true &&
     [...document.querySelectorAll('.race-replay-panel .race-rank-percent')].some(el=>parseFloat(el.textContent)>0),
     first,{timeout:30000});
   await tv.screenshot({path:'browser-screenshots/race-replay-tv.png'});
@@ -115,7 +116,7 @@ try{
   await tv.locator('.race-replay-panel').waitFor({timeout:10000});
   const replay=await snap(host);
   const remaining=replay.raceReplay.until-replay.now;
-  assert.ok(remaining>3000&&remaining<60000,'the replay runs for a while but well under a minute: '+remaining);
+  assert.ok(remaining>1000&&remaining<=timeline.duration,'the encore uses the full recorded replay clock: '+remaining);
   await phone.locator('.race-replay-phone').waitFor({timeout:10000});
   // No skip on the encore. The server's running clock must end the same
   // replay unaided, then both actual clients must display the final results.
@@ -131,5 +132,5 @@ try{
   await tv.screenshot({path:'browser-screenshots/race-replay-after-tv.png'});
   assert.equal(await tv.locator('.race-replay-panel').count(),0);
   assert.deepEqual(errors,[],'no page errors');
-  console.log('PASS: action replay plays on the TV after the race (sped up, slow-motion finish), phones point at the TV, captain skips, TV watches it again');
+  console.log('PASS: action replay plays on the TV after the race (original race speed), phones point at the TV, captain skips, TV watches it again');
 }finally{connections.abort();await browser.close();server.kill();}

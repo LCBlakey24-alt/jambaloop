@@ -4,47 +4,19 @@
 
 const HOLD_START = 1200;   // a moment on the grid before the karts move
 const HOLD_END = 2500;     // the finishing order held on screen at the end
-const SLOW_BEFORE = 5000;  // slow motion from five seconds before the first kart crosses the line...
-const SLOW_AFTER = 1500;   // ...until just after
-const SLOW_RATE = .6;
-const BULK_TARGET = 22000; // the rest of the race is sped up to take about this long
-const TAIL_RATE = 3;
-
-/**
- * How the replay maps its own clock onto the race clock. The race is sped up, the finish is in slow motion,
- * and the stragglers after the finish are sped up again.
- */
+// Keep replay at the recorded race speed. The TV and server share this clock;
+// only the short grid and results holds are outside race time.
 export function replayTimeline(replay) {
   const from = replay.from;
   const end = from + Math.max(0, replay.frames.length - 1) * replay.step;
   const finishes = replay.racers.map(racer => racer.finishedAt).filter(at => Number.isFinite(at));
   const first = finishes.length ? Math.min(...finishes) : end;
-  const slowFrom = Math.min(end, Math.max(from, first - SLOW_BEFORE));
-  const slowTo = Math.min(end, Math.max(slowFrom, first + SLOW_AFTER));
-  const bulkRate = Math.min(8, Math.max(1, (slowFrom - from) / BULK_TARGET));
-  // Each piece: race time from..to, played at a rate (race ms per replay ms).
-  const pieces = [
-    { from, to: from, rate: 1, hold: HOLD_START },
-    { from, to: slowFrom, rate: bulkRate },
-    { from: slowFrom, to: slowTo, rate: SLOW_RATE, slow: true },
-    { from: slowTo, to: end, rate: TAIL_RATE },
-    { from: end, to: end, rate: 1, hold: HOLD_END },
-  ];
-  let start = 0;
-  for (const piece of pieces) {
-    piece.start = start;
-    piece.length = piece.hold ?? (piece.to - piece.from) / piece.rate;
-    start += piece.length;
-  }
-  const duration = Math.round(start);
+  const duration = HOLD_START + (end - from) + HOLD_END;
   return {
     duration, first, end,
-    /** The race time to show at a moment of the replay, and whether that moment is in slow motion. */
     at(play) {
-      const t = Math.max(0, Math.min(duration, play));
-      const piece = pieces.find(entry => t < entry.start + entry.length) ?? pieces.at(-1);
-      const into = Math.max(0, t - piece.start);
-      return { at: piece.hold ? piece.from : Math.min(piece.to, piece.from + into * piece.rate), slow: Boolean(piece.slow), done: t >= duration };
+      const at = Math.max(from, Math.min(end, from + play - HOLD_START));
+      return { at, slow: false, done: play >= duration };
     },
   };
 }

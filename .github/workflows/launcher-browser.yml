@@ -8,6 +8,7 @@ on:
       - 'public/game-views.js'
       - 'public/host-viewport.css'
       - 'scripts/host-lobby-fit-browser.mjs'
+      - 'scripts/symbol-dash-compact-browser.mjs'
       - 'scripts/host-question-fit-browser.mjs'
       - 'scripts/finale-shell-browser.mjs'
       - 'scripts/host-pause-mouse-browser.mjs'
@@ -352,7 +353,7 @@ jobs:
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap
-            suites: handset-input race-steering game-night-poster motion-lab
+            suites: handset-input race-steering symbol-dash-compact game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party

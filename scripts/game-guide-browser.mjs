@@ -165,7 +165,7 @@ try {
   assert.equal((await read(bankRoom.code, bankRoom.host)).briefing, undefined);
   assert.deepEqual(bankMediaRequests, [], 'Reduced-motion Bank guide must not fetch a film or extra narrator');
   // The same captain can replay the guide after the room grows. Above twelve Bank seats,
-  // the TV must teach callers even with motion enabled, without the old film or solo voice.
+  // the TV must show the shared-seat written rules even with motion enabled, without the old film or solo voice.
   for (let n = 2; n <= 13; n++) {
     const response = await api.request.post(site + '/api/rooms/' + bankRoom.code + '/join', {data:{name:'Guest ' + n}});
     assert.ok(response.ok(), 'joining Bank player ' + n);
@@ -177,9 +177,12 @@ try {
   });
   await bankTv.emulateMedia({reducedMotion:'no-preference'});
   await bankTv.locator('[data-action="guide-play"]').first().click();
-  await bankTv.locator('.guide-show[data-mode="bank"] .guide-device-voice').waitFor({timeout:8000});
-  await bankTv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.includes('Six crews'), null, {timeout:8000});
-  await bankTv.locator('.guide-stage[data-scene="crewTurn"]').waitFor({timeout:16000});
+  const bankCrewRules = bankTv.locator('.guide-quick-rules[data-mode="bank"]');
+  await bankCrewRules.waitFor({timeout:8000});
+  // A guide without its own recording uses written rules even when motion is enabled.
+  assert.match(await bankCrewRules.locator('ol').innerText(), /next call passes to a crewmate/i);
+  assert.equal(await bankCrewRules.locator('.guide-stage, .guide-device-voice, video').count(), 0);
+  await bankPhone.locator('.guide-phone-note').waitFor({timeout:8000});
   await bankTv.screenshot({path:'browser-screenshots/guide/bank-shared.png'});
   await bankPhone.locator('[data-action="guide-skip"]').click();
   await bankTv.locator('.guide-show').waitFor({state:'detached', timeout:8000});

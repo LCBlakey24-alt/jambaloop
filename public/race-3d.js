@@ -7,7 +7,10 @@ import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
 import { raceCameraShot, RACE_CAMERA_UP, RACE_CAMERA_BACK } from './race-camera.js';
+import { isTvScreen } from './device.js';
 export { courseCurve };
+// The longest the flat track waits for kart and building models before the 3D circuit opens anyway.
+const WARM_LIMIT_MS = 6000;
 
 // A small repeatable random stream, so the crowd and scenery are the same on every TV and every frame.
 function seeded(seed) {
@@ -102,6 +105,74 @@ export function raceGantrySupports(span = 0) {
   return supports;
 }
 
+/**
+ * Fire TV budget (22 December 2026): merge every still mesh under `root` that shares one material
+ * into a single mesh in world space, so hundreds of walls, dashes, tyres, trees and grandstands cost a
+ * handful of draw calls instead of one each. Anything that moves, is instanced, or uses several
+ * materials is left as it is. Returns how many meshes were folded away.
+ */
+export function bakeStill(root) {
+  root.updateMatrixWorld(true);
+  const groups = new Map();
+  root.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isSkinnedMesh || Array.isArray(mesh.material) || !mesh.visible) return;
+    const g = mesh.geometry;
+    if (!g?.attributes?.position || !g.attributes.normal || Object.keys(g.morphAttributes ?? {}).length) return;
+    const names = Object.keys(g.attributes).filter(name => ['position', 'normal', 'uv', 'color'].includes(name)).sort().join();
+    const key = mesh.material.uuid + '|' + names;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(mesh);
+  });
+  let folded = 0;
+  const spent = new Set();
+  const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  for (const meshes of groups.values()) {
+    if (meshes.length < 2) continue;
+    const names = Object.keys(meshes[0].geometry.attributes).filter(name => ['position', 'normal', 'uv', 'color'].includes(name));
+    let vertices = 0, indices = 0;
+    for (const mesh of meshes) { const g = mesh.geometry; vertices += g.attributes.position.count; indices += g.index ? g.index.count : g.attributes.position.count; }
+    const out = Object.fromEntries(names.map(name => [name, new Float32Array(vertices * meshes[0].geometry.attributes[name].itemSize)]));
+    const index = vertices > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    const local = new THREE.Matrix4(), normal = new THREE.Matrix3(), v = new THREE.Vector3();
+    let base = 0, at = 0;
+    for (const mesh of meshes) {
+      const g = mesh.geometry;
+      // Into the root's own space, so the merged mesh can live under it.
+      local.multiplyMatrices(inverse, mesh.matrixWorld);
+      normal.getNormalMatrix(local);
+      for (const name of names) {
+        const source = g.attributes[name], size = source.itemSize, target = out[name];
+        for (let i = 0; i < source.count; i++) {
+          if (name === 'position' || name === 'normal') {
+            v.fromBufferAttribute(source, i);
+            if (name === 'position') v.applyMatrix4(local); else v.applyMatrix3(normal).normalize();
+            target.set([v.x, v.y, v.z], (base + i) * 3);
+          } else for (let c = 0; c < size; c++) target[(base + i) * size + c] = source.getComponent(i, c);
+        }
+      }
+      if (g.index) for (let i = 0; i < g.index.count; i++) index[at++] = base + g.index.getX(i);
+      else for (let i = 0; i < g.attributes.position.count; i++) index[at++] = base + i;
+      base += g.attributes.position.count;
+    }
+    const merged = new THREE.BufferGeometry();
+    for (const name of names) merged.setAttribute(name, new THREE.BufferAttribute(out[name], meshes[0].geometry.attributes[name].itemSize));
+    merged.setIndex(new THREE.BufferAttribute(index, 1));
+    merged.computeBoundingSphere();
+    const baked = new THREE.Mesh(merged, meshes[0].material);
+    baked.name = 'baked ' + (meshes[0].material.name || meshes[0].material.type);
+    baked.matrixAutoUpdate = false;
+    root.add(baked);
+    for (const mesh of meshes) { mesh.parent?.remove(mesh); spent.add(mesh.geometry); folded++; }
+  }
+  // The originals are never drawn again. (A cached prop model re-uploads its own copy if it is ever drawn.)
+  for (const geometry of spent) geometry.dispose();
+  // Empty groups left behind (trees, models) are removed too, so nothing is traversed for nothing.
+  const empty = [];
+  root.traverse(object => { if (object !== root && !object.isMesh && !object.children.length && object.type === 'Group') empty.push(object); });
+  for (const object of empty) object.parent?.remove(object);
+  return folded;
+}
+
 function canvasTexture(size, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -123,14 +194,15 @@ function chequer(size = 64, cells = 8) {
 }
 
 function label(text, colour) {
-  return canvasTexture(128, (ctx, s) => {
+  // 64 pixels square: the disc is about 20 pixels tall on a 720p broadcast (it was 128, four times the memory).
+  return canvasTexture(64, (ctx, s) => {
     ctx.fillStyle = colour;
-    ctx.beginPath(); ctx.arc(s / 2, s / 2, s / 2 - 6, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 8; ctx.strokeStyle = '#0b0920'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s / 2, s / 2, s / 2 - 3, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#0b0920'; ctx.stroke();
     ctx.fillStyle = '#0b0920';
-    ctx.font = '900 68px system-ui, sans-serif';
+    ctx.font = '900 34px system-ui, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(text), s / 2, s / 2 + 4);
+    ctx.fillText(String(text), s / 2, s / 2 + 2);
   });
 }
 
@@ -244,7 +316,7 @@ function makeCar(racer, crowd = false) {
   fire.visible = false;
   car.add(glow, flame, fire, badge);
   car.userData = { wheels, flame, fire, glow, paint, glowMaterial, flameMaterial, fireMaterial, badgeTexture, badge };
-  dressCar(car, racer, crowd).catch(() => { /* keep the drawn car */ });
+  dressCar(car, racer, crowd);
   return car;
 }
 
@@ -252,11 +324,17 @@ function makeCar(racer, crowd = false) {
 // stays as the fallback until a model has loaded, and for good if it fails.
 const carModels = ['kart-oobi', 'kart-oodi', 'kart-ooli', 'kart-oopi', 'kart-oozi'];
 const modelCache = new Map();
+// Models that have finished loading, so a kart created after that is dressed in the same frame.
+const modelReady = new Map();
 function loadCarModel(name) {
   if (!modelCache.has(name)) modelCache.set(name, import('/three-addons/GLTFLoader.js')
-    .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(`/models/cars/${name}.glb`)).then(gltf => gltf.scene));
+    .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(`/models/cars/${name}.glb`)).then(gltf => { modelReady.set(name, gltf.scene); return gltf.scene; }));
   return modelCache.get(name);
 }
+let mergeUtils;
+const loadMergeUtils = () => import('/three-addons/BufferGeometryUtils.js').then(module => (mergeUtils = module)).catch(() => undefined);
+/** Every kart model (and the merge helper a big field uses), so the 3D view can be complete before it is shown. */
+export const preloadKarts = crowd => Promise.allSettled([...carModels.map(loadCarModel), crowd ? loadMergeUtils() : undefined]);
 
 // Kenney Racing Kit (CC0): grandstands, pit garages, light towers, banner towers and flags round the circuit.
 // Each is loaded once and cloned; if a model fails to load, that prop is simply missing.
@@ -268,12 +346,18 @@ function loadProp(name) {
 }
 
 /** Swap the drawn body for a model, keeping the racer's glow, flame and number. */
-async function dressCar(car, racer, crowd = false) {
-  const source = await loadCarModel(carModels[(racer.marker - 1) % carModels.length]);
-  // Big fields (more than twelve karts, 19 December 2026): each kart's six model parts are merged into one mesh,
-  // so thirty karts cost about three draw calls each instead of eight. The wheels no longer spin in a field that size.
-  const merge = crowd ? await import('/three-addons/BufferGeometryUtils.js').catch(() => undefined) : undefined;
-  if (!car.parent) return; // the race was torn down while loading
+function dressCar(car, racer, crowd = false) {
+  const name = carModels[(racer.marker - 1) % carModels.length];
+  // Already loaded (the usual case once the view is shown): dress it now, so it never flashes the stand-in.
+  if (modelReady.has(name) && (!crowd || mergeUtils)) return fitModel(car, racer, modelReady.get(name), crowd ? mergeUtils : undefined);
+  Promise.all([loadCarModel(name), crowd ? loadMergeUtils() : undefined]).then(([source, merge]) => {
+    if (car.parent && !car.userData.disposed) fitModel(car, racer, source, merge);
+  }).catch(() => { /* keep the drawn car */ });
+}
+
+// Big fields (more than twelve karts, 19 December 2026): each kart's six model parts are merged into one mesh,
+// so thirty karts cost about three draw calls each instead of eight. The wheels no longer spin in a field that size.
+function fitModel(car, racer, source, merge) {
   const model = source.clone(true);
   const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
   // The kit's cars point along +z; the track drives cars along +x.
@@ -312,6 +396,7 @@ async function dressCar(car, racer, crowd = false) {
 }
 
 function disposeCar(car) {
+  car.userData.disposed = true;
   for (const material of car.userData.modelPaints ?? []) material.dispose();
   car.userData.merged?.dispose();
   const { paint, glowMaterial, flameMaterial, fireMaterial, badgeTexture, badge } = car.userData;
@@ -327,7 +412,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const circuit = circuits[course] ?? circuits.medium;
   const theme = themes[track] ?? themes.neon;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  const quality = raceRenderScale(window.devicePixelRatio);
+  // A TV draws at most one buffer pixel per layout pixel: a Fire TV reports 1.5 for its 1280-wide layout on a 1080p panel.
+  const quality = raceRenderScale(window.devicePixelRatio, { tv: isTvScreen() });
   renderer.setPixelRatio(quality.scale);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setClearColor(theme.sky);
@@ -371,6 +457,9 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   }
 
   const curve = courseCurve(course);
+  // Track furniture that never moves: merged by material once it is built (see bakeStill).
+  const still = new THREE.Group();
+  scene.add(still);
   // Everything painted on the road is drawn in front of the layer beneath it, so kerbs, lines and the
   // chequered flag never flicker into the tarmac, and the tarmac never flickers into the verge.
   const onTop = (material, level) => Object.assign(material, { polygonOffset: true, polygonOffsetFactor: -level, polygonOffsetUnits: -level * 4 });
@@ -385,11 +474,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     : new THREE.MeshBasicMaterial({ color: theme.edge });
   if (edgeMaterial.map) { edgeMaterial.map.wrapS = edgeMaterial.map.wrapT = THREE.RepeatWrapping; }
   onTop(edgeMaterial, 2);
-  scene.add(keep(ribbon(curve, -ROAD_HALF - 0.26, -ROAD_HALF, 0.02, edgeMaterial)));
-  scene.add(keep(ribbon(curve, ROAD_HALF, ROAD_HALF + 0.26, 0.02, edgeMaterial)));
+  still.add(ribbon(curve, -ROAD_HALF - 0.26, -ROAD_HALF, 0.02, edgeMaterial));
+  still.add(ribbon(curve, ROAD_HALF, ROAD_HALF + 0.26, 0.02, edgeMaterial));
   // Dashed centre line: short ribbons along the course.
   const lineMaterial = onTop(new THREE.MeshBasicMaterial({ color: theme.line }), 2);
-  for (let u = 0.02; u < 0.985; u += 0.012) scene.add(keep(ribbon(curve, -0.04, 0.04, 0.014, lineMaterial, 4, u, u + 0.006)));
+  for (let u = 0.02; u < 0.985; u += 0.012) still.add(ribbon(curve, -0.04, 0.04, 0.014, lineMaterial, 4, u, u + 0.006));
   // Start grid and chequered finish line across the road.
   const flag = chequer();
   flag.wrapS = flag.wrapT = THREE.RepeatWrapping;
@@ -441,6 +530,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   arch.position.copy(end);
   arch.rotation.y = Math.atan2(-tangent.z, tangent.x);
   scene.add(arch);
+  bakeStill(arch); // the five start lights become one draw
 
   // The bridge: walls along the raised section, pillars down to the ground
   // (kept clear of the road passing underneath).
@@ -461,18 +551,18 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       const wall = new THREE.Mesh(wallGeometry, wallMaterial);
       wall.position.set(p.x + n.x * side * (ROAD_HALF + .2), p.y + .17, p.z + n.z * side * (ROAD_HALF + .2));
       wall.rotation.y = Math.atan2(-t.z, t.x);
-      scene.add(keep(wall));
+      still.add(wall);
       if (i % 14 === 0 && p.y > .6 && circuit.crossing.every(([cx, cz]) => Math.hypot(p.x - cx, p.z - cz) > ROAD_HALF * 2.1)) {
         const post = new THREE.Mesh(pillar, pillarMaterial);
         post.scale.y = p.y;
         post.position.set(p.x + n.x * side * (ROAD_HALF - .3), p.y / 2, p.z + n.z * side * (ROAD_HALF - .3));
-        scene.add(keep(post));
+        still.add(post);
       }
     }
   }
   // Underside of the raised deck so the bridge reads as solid from the side.
   const deck = new THREE.MeshStandardMaterial({ color: '#2a2f3d', roughness: .8, side: THREE.DoubleSide });
-  for (const { from, to } of raised) if (to > from) scene.add(keep(ribbon(curve, -ROAD_HALF - .3, ROAD_HALF + .3, -.18, deck, 60, from, to)));
+  for (const { from, to } of raised) if (to > from) still.add(ribbon(curve, -ROAD_HALF - .3, ROAD_HALF + .3, -.18, deck, 60, from, to));
 
   // Where the road is, sampled once: used to keep the crowd and the scenery off every part of the lap.
   const roadSamples = [];
@@ -504,8 +594,10 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         shirt: crowdColours[Math.floor(random() * crowdColours.length)], skin: skinTones[Math.floor(random() * skinTones.length)] });
     }
   }
-  const bodies = keep(new THREE.InstancedMesh(new THREE.CapsuleGeometry(.11, .2, 3, 8), new THREE.MeshStandardMaterial({ roughness: .8 }), people.length));
-  const heads = keep(new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 10, 8), new THREE.MeshStandardMaterial({ roughness: .7 }), people.length));
+  // Fire TV budget (22 December 2026): about 1,600 spectators are a few pixels tall in the broadcast shot, so each
+  // is 72 triangles (it was 252, over 400,000 a frame and most of the whole scene). Same colours, places and bob.
+  const bodies = keep(new THREE.InstancedMesh(new THREE.CapsuleGeometry(.11, .2, 1, 6), new THREE.MeshStandardMaterial({ roughness: .8 }), people.length));
+  const heads = keep(new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 6, 4), new THREE.MeshStandardMaterial({ roughness: .7 }), people.length));
   const colour = new THREE.Color();
   people.forEach((person, i) => { bodies.setColorAt(i, colour.set(person.shirt)); heads.setColorAt(i, colour.set(person.skin)); });
   const personMatrix = new THREE.Matrix4();
@@ -615,14 +707,15 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   let tornDown = false;
   const props = new THREE.Group();
   scene.add(props);
-  const prop = (name, x, z, size, turn = 0, y = GROUND) => loadProp(name).then(source => {
+  const propLoads = [];
+  const prop = (name, x, z, size, turn = 0, y = GROUND) => propLoads.push(loadProp(name).then(source => {
     if (tornDown) return;
     const model = source.clone(true);
     model.scale.setScalar(size);
     model.rotation.y = turn;
     model.position.set(x, y, z);
     props.add(model);
-  }).catch(() => { /* the circuit still works without it */ });
+  }).catch(() => { /* the circuit still works without it */ }));
   const width = bounds.maxX - bounds.minX;
   const depth = bounds.maxZ - bounds.minZ;
   // Grandstands along the back of the lap, facing the camera, with gaps between blocks.
@@ -680,8 +773,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     for (const leg of [-2.2, 2.2]) { const post = new THREE.Mesh(towerGeometry, towerMaterial); post.scale.y = .25; post.position.set(x + leg, GROUND + .6, z - .1); scatter.add(post); }
     scatter.add(board);
   });
-  scatter.traverse(object => { if (object.isMesh) keep(object); });
-  scene.add(scatter);
+  still.add(scatter);
+  bakeStill(still);
+  // Once every building has arrived (or failed), fold them together too: about thirty models with three to
+  // five materials each become one draw per material.
+  const propsReady = Promise.all(propLoads).then(() => { if (!tornDown) bakeStill(props); });
 
   const cars = new Map();
   let container;
@@ -709,17 +805,27 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     lastDraw = -Infinity;
   }
 
-  function frame(players, trackLength, msAhead, sim, now) {
+  // Scratch objects and colours reused every frame: no allocation or colour parsing while racing.
+  const at = new THREE.Vector3(), along = new THREE.Vector3(), side = new THREE.Vector3();
+  const tone = { hit: new THREE.Color('#ff2a2a'), boost: new THREE.Color('#ffffff'), shield: new THREE.Color('#58b7ff'), armed: new THREE.Color('#58d5ff'),
+    none: new THREE.Color('#000000'), blue: new THREE.Color('#8fdcff'), fire: new THREE.Color('#ff5a1f'), flame: new THREE.Color('#ffb347') };
+  const points = [];
+  let pass = 0;
+
+  /** Move every kart and aim the camera for this moment, without drawing. */
+  function place(players, trackLength, msAhead, sim, now) {
     const count = players.length;
-    const points = [];
-    players.forEach(racer => {
+    pass++;
+    points.length = count;
+    players.forEach((racer, index) => {
       let car = cars.get(racer.id);
-      if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
+      if (!car) { car = makeCar(racer, count > 12); car.userData.base = new THREE.Color(racer.color); cars.set(racer.id, car); scene.add(car); }
+      car.userData.pass = pass;
       const { u, lane, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
       car.scale.setScalar(scale);
-      const p = curve.getPointAt(u);
-      const t = curve.getTangentAt(u);
-      const n = new THREE.Vector3(-t.z, 0, t.x).normalize();
+      const p = curve.getPointAt(u, at);
+      const t = curve.getTangentAt(u, along);
+      const n = side.set(-t.z, 0, t.x).normalize();
       car.position.set(p.x + n.x * lane, p.y, p.z + n.z * lane);
       car.rotation.order = 'YXZ';
       car.rotation.y = Math.atan2(-t.z, t.x);
@@ -734,18 +840,19 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       car.rotation.y += stunt.lunge + stunt.spin;
       const boosted = racer.power === 'boost';
       // A raised shield glows blue round the car.
-      glowMaterial.color.set(rammed ? '#ff2a2a' : boosted ? '#ffffff' : racer.shield ? '#58b7ff' : racer.color);
+      glowMaterial.color.copy(rammed ? tone.hit : boosted ? tone.boost : racer.shield ? tone.shield : car.userData.base);
       glowMaterial.opacity = rammed || boosted || racer.shield ? 0.9 : 0.2;
-      paint.emissive.set(rammed ? '#ff2a2a' : '#000000');
-      paint.emissiveIntensity = rammed ? 0.6 : 0;
-      for (const material of car.userData.modelPaints ?? []) { material.emissive.set(rammed ? '#ff2a2a' : '#000000'); material.emissiveIntensity = rammed ? 0.6 : 0; }
+      if (car.userData.rammedShown !== rammed || car.userData.paintsShown !== car.userData.modelPaints) {
+        car.userData.rammedShown = rammed; car.userData.paintsShown = car.userData.modelPaints;
+        for (const material of [paint, ...(car.userData.modelPaints ?? [])]) { material.emissive.copy(rammed ? tone.hit : tone.none); material.emissiveIntensity = rammed ? 0.6 : 0; }
+      }
       // On fire (five right in a row): flames pour out of the back for as long as the run lasts.
       const onFire = Boolean(racer.fire) && racer.finishedAt === undefined;
       if (boosted || onFire) flame.visible = true;
-      flameMaterial.color.set(boosted ? '#8fdcff' : onFire ? '#ff5a1f' : '#ffb347');
+      flameMaterial.color.copy(boosted ? tone.blue : onFire ? tone.fire : tone.flame);
       car.userData.fire.visible = onFire;
       // A boost armed for the next answer: the kart hums blue until it is used or wasted.
-      if (racer.armed && !rammed && !boosted) { glowMaterial.color.set('#58d5ff'); glowMaterial.opacity = 0.75; }
+      if (racer.armed && !rammed && !boosted) { glowMaterial.color.copy(tone.armed); glowMaterial.opacity = 0.75; }
       if (!reducedMotion) {
         const beat = (sim ?? performance.now()) / 45;
         // A wasted nudge: the kart swings out at nobody and wobbles back.
@@ -762,10 +869,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       }
       // Include every racer, even in a 30-seat room. Radius covers the body,
       // raised marker and boost tail without traversing model geometry.
-      points.push({ x: car.position.x, y: car.position.y + .35 * scale, z: car.position.z, radius: 1.9 * scale });
+      const point = points[index] ??= {};
+      point.x = car.position.x; point.y = car.position.y + .35 * scale; point.z = car.position.z; point.radius = 1.9 * scale;
     });
     for (const [id, car] of cars) {
-      if (players.some(racer => racer.id === id)) continue;
+      if (car.userData.pass === pass) continue;
       scene.remove(car); disposeCar(car); cars.delete(id);
     }
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -774,8 +882,35 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     camera.lookAt(shot.x, 0, shot.z);
     const far = Math.max(190, shot.distance + courseLength);
     if (far > camera.far) { camera.far = far; camera.updateProjectionMatrix(); }
-    if (!reducedMotion) placeCrowd(now);
+  }
+
+  function frame(players, trackLength, msAhead, sim, now) {
+    place(players, trackLength, msAhead, sim, now);
+    // The lowest detail step keeps the spectators still: no crowd upload each frame.
+    if (!reducedMotion && quality.detail !== 'low') placeCrowd(now);
     renderer.render(scene, camera);
+  }
+
+  // The flat track stays on screen until the 3D circuit is complete and has drawn once (22 December 2026):
+  // models loaded, every shader compiled (including the boost flames, which are hidden at the start) and the
+  // first frame uploaded. Then the canvas fades in over the flat track. Never longer than WARM_LIMIT_MS on a
+  // slow connection: then it opens with whatever has arrived and late models appear as they load, as before.
+  let shown = false, warming = false, pending;
+  const assetsSettled = Promise.race([Promise.all([propsReady, preloadKarts(true)]), new Promise(resolve => setTimeout(resolve, WARM_LIMIT_MS))]);
+  async function warmUp() {
+    warming = true;
+    await assetsSettled;
+    if (tornDown || lost) return;
+    place(...pending, performance.now());
+    const hidden = [];
+    scene.traverse(object => { if (!object.visible) { hidden.push(object); object.visible = true; } });
+    try { await renderer.compileAsync(scene, camera); } catch { /* compiled by the first draw instead */ }
+    for (const object of hidden) object.visible = false;
+    if (tornDown || lost) return;
+    frame(...pending, performance.now());
+    shown = true;
+    lastDraw = -Infinity; // the warm-up frame says nothing about the race's frame rate
+    if (container?.isConnected) container.dataset.race3d = 'ready';
   }
 
   const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.race3d; };
@@ -819,7 +954,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
 
   return {
     key,
-    get ready() { return !lost && Boolean(container?.isConnected); },
+    get ready() { return !lost && shown && Boolean(container?.isConnected); },
     attach(next) {
       if (!next) return;
       if (container !== next) {
@@ -830,10 +965,12 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
         observer.observe(container);
         resize();
       }
-      if (!lost) container.dataset.race3d = 'ready';
+      if (!lost && shown) container.dataset.race3d = 'ready';
     },
     update(players, trackLength, msAhead = 0, _reduced = false, sim) {
       if (lost || !container?.isConnected) return false;
+      // Until the 3D circuit is ready the flat track keeps drawing (false), and this is the moment to warm up with.
+      if (!shown) { pending = [players, trackLength, msAhead, sim]; if (!warming) warmUp(); return false; }
       // Pausing the server clock also pauses full-speed drawing. A slow refresh
       // lets newly loaded track props appear while the host is holding the race.
       const now = performance.now();

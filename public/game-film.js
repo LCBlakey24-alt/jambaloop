@@ -10,14 +10,14 @@ export function filmPlayer(mode, title) {
   return `<div class="film-player" data-film="${mode}"><div class="film-screen">
   <video aria-label="How to play ${title}" controls playsinline preload="none" poster="${assetUrl(`/videos/${mode}.jpg`)}">
     <source src="${assetUrl(`/videos/${mode}.mp4`)}" type="video/mp4">
-    <track kind="captions" src="${assetUrl(`/videos/${mode}.vtt`)}" srclang="en" label="English" default>
+    <track kind="captions" src="${assetUrl(`/videos/${mode}.vtt`)}" srclang="en" label="English">
   </video><img class="film-still" data-film-still alt="Illustrated scenes from the ${title} guide" hidden>
   <p class="film-caption" data-film-caption hidden></p></div>
   <div class="film-controls" data-film-controls hidden>
     <button type="button" data-film-play>Play</button>
     <label><input type="range" data-film-seek min="0" max="1" step="0.1" value="0" aria-label="Guide playback position"><span data-film-time>0:00</span></label>
     <button type="button" data-film-mute aria-pressed="false">Mute</button>
-    <button type="button" data-film-captions aria-pressed="true" aria-label="Turn captions off">Captions</button>
+    <button type="button" data-film-captions aria-pressed="false" aria-label="Turn captions on">Captions</button>
   </div><div class="film-help"><button type="button" data-film-picture aria-pressed="false">Picture not showing?</button>
     <span data-film-status role="status"></span></div></div>`;
 }

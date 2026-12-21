@@ -26,7 +26,8 @@ test('every setup has written rules and only published films advertise playable 
       assert.ok(html.includes(path), path);
       assert.ok(existsSync(new URL('../public' + path, import.meta.url)), path);
     }
-    assert.match(html, /kind="captions"[^>]+srclang="en"[^>]+default/);
+    assert.match(html, /<track kind="captions"[^>]+srclang="en"[^>]+label="English">/);
+    assert.doesNotMatch(html, /<track[^>]+\bdefault\b/, mode + ' captions are available but off by default');
     const captions = readFileSync(new URL(`../public/videos/${mode}.vtt`, import.meta.url), 'utf8');
     assert.match(captions, /^WEBVTT/);
     assert.ok((captions.match(/ --> /g) || []).length >= 5, mode);

@@ -2707,8 +2707,13 @@ app.post('/api/rooms/:code/rematch', (req, res) => {
   if (!settings) return res.status(400).json({ error: 'Check the game settings.' });
   if (customQuizSafetyIssue(settings.customQuiz)) return res.status(400).json({error: 'Please review the wording in this saved quiz.'});
   if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
-  const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
-  if (tooMany) return res.status(409).json({ error: tooMany });
+  // Opening the carousel doesn't start another round. Let the whole group
+  // browse even if late arrivals outgrew the last game; configure/start still check capacity.
+  const browseOnly = req.body?.sameGame === true && req.body?.picker === true;
+  if (!browseOnly) {
+    const tooMany = capacityError(settings.mode, settings.playStyle, groupSize(room));
+    if (tooMany) return res.status(409).json({ error: tooMany });
+  }
   acceptAdultConfirmation(room, req.body, settings.afterDark);
   room.game++;
   resetGame(room, settings);

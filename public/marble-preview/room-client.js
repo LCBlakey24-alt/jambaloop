@@ -458,10 +458,15 @@ function render(next) {
   text($('phase-heading'), lobby ? 'Starting grid' : raceTitle);
   text($('code'), next.code);
   $('join-panel').hidden = !(host && lobby);
-  if (host && lobby && next.joinUrl) {
-    const url = new URL(next.joinUrl);
-    $('invite').href = url.href;
-    text($('invite'), url.host + ' · ' + next.code);
+  if (host && lobby) {
+    text($('display-join-code'), next.code);
+    $('invite').hidden = !next.joinUrl;
+    if (next.joinUrl) {
+      const url = new URL(next.joinUrl);
+      $('invite').href = url.href;
+      text($('invite'), url.host);
+    }
+    $('qr').hidden = !next.qr;
     if (next.qr && $('qr').getAttribute('src') !== next.qr) $('qr').src = next.qr;
   }
   $('pick-panel').hidden = host || !lobby || next.spectating;

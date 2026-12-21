@@ -73,6 +73,8 @@ try {
   await tv.locator('#room:not([hidden]) #qr').waitFor();
   session = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));
   assert.ok(session?.host && session.key && session.code);
+  assert.equal(await tv.locator('#join-panel #display-join-code').innerText(), session.code);
+  assert.ok(await tv.locator('#display-join-code').isVisible());
   const race = await (await fetch(site+'/api/rooms/'+session.code+'/marble',{headers:{'x-game-key':session.key}})).json();
   assert.ok(await tv.locator('#start').isDisabled(), 'an empty grid cannot start');
   const joined = await post('/'+session.code+'/join',{name:'Solo racer'});

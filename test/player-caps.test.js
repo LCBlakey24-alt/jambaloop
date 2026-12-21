@@ -126,3 +126,41 @@ test('a lineup planned before anyone joins waits for enough players and can then
   assert.equal(player.mode, 'board');
   assert.equal(player.phase, 'lobby');
 });
+
+test('Tumble Tray can return to the carousel when late joiners exceed its individual limit', async () => {
+  const room = await roomWith(3, { mode: 'edge', count: 6, playStyle: 'individual' });
+  const { game, index, phase } = await room.state();
+  await request(room.path + '/advance', room.host, { game, index, phase }, 204);
+  assert.notEqual((await room.state()).phase, 'lobby');
+
+  const late = [];
+  for (let n = 0; n < 10; n++) late.push(await request(room.path + '/join', undefined, { name: 'Late ' + n }, 201));
+  const keys = [...room.players, ...late].map(player => player.key);
+  const before = await Promise.all(keys.map(key => request(room.path, key)));
+  assert.ok(before.slice(3).every(player => player.phase === 'waiting'));
+  const finished = await finish(room);
+  assert.equal(finished.waitingCount, 10);
+  assert.match((await request(room.path + '/rematch', room.host, { game, sameGame: true }, 409)).error, /up to 12 individual players/);
+  await request(room.path + '/rematch', keys[1], { game, sameGame: true, picker: true }, 403);
+
+  await request(room.path + '/rematch', room.host, { game, sameGame: true, picker: true }, 204);
+  await request(room.path + '/rematch', room.host, { game, sameGame: true, picker: true }, 204);
+  const lobby = await room.state();
+  assert.equal(lobby.game, game + 1);
+  assert.equal(lobby.code, room.code);
+  assert.equal(lobby.phase, 'lobby');
+  assert.equal(lobby.picker?.mode, 'edge');
+  assert.equal(lobby.waitingCount, 0);
+  assert.deepEqual(lobby.night, finished.night);
+  assert.equal(lobby.roster.length, 13);
+  const returned = await Promise.all(keys.map(key => request(room.path, key)));
+  assert.ok(returned.every(player => player.phase === 'lobby'));
+  assert.deepEqual(returned.map(player => player.player.id), before.map(player => player.player.id));
+
+  await request(room.path + '/advance', room.host, { game: lobby.game, index: lobby.index, phase: lobby.phase }, 409);
+  await request(room.path + '/configure', room.host, settingsFor('edge', lobby.game, {count: 6, playStyle: 'individual'}), 409);
+  await request(room.path + '/configure', room.host, settingsFor('classic', lobby.game), 204);
+  const configured = await room.state();
+  await request(room.path + '/advance', room.host, { game: configured.game, index: configured.index, phase: configured.phase }, 204);
+  assert.equal((await room.state()).phase, 'question');
+});

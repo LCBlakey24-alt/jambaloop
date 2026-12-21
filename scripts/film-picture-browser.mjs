@@ -74,6 +74,10 @@ try {
   await waitPicture(tv,'classic',12);
   assert.deepEqual(await tv.locator('video').evaluate(v=>({time:v.currentTime,src:v.currentSrc})),before,'picture switch preserves source and exact clock');
   assert.equal(await tv.locator('video').evaluate(v=>v.paused),true,'switch preserves pause');
+  assert.equal(await tv.locator('[data-film-caption]').isVisible(),false,'illustrated fallback also starts with captions off');
+  assert.equal(await tv.locator('video').evaluate(v=>v.textTracks[0].mode),'disabled');
+  await tv.locator('[data-film-captions]').click();
+  await tv.waitForFunction(()=>document.querySelector('[data-film-caption]').textContent.length > 0);
   const expectedCaption = await tv.locator('video').evaluate(v=>[...v.textTracks[0].activeCues].map(c=>c.getCueAsHTML().textContent).join('\n'));
   assert.equal(await tv.locator('[data-film-caption]').innerText(),expectedCaption,'same VTT words at same time');
   await tv.locator('[data-film-captions]').click();
@@ -109,7 +113,7 @@ try {
   assert.ok(recoveryTime>=2&&recoveryTime<9,'tolerant recovery after sustained blank output');
   await waitPicture(tv,'samepage',recoveryTime);
   assert.match(await tv.locator('[data-film-status]').innerText(),/Narration continues/);
-  assert.ok(await tv.locator('[data-film-caption]').innerText());
+  assert.equal(await tv.locator('[data-film-caption]').isVisible(),false,'black-picture recovery does not turn subtitles on');
   await tv.evaluate(()=>{window.failFilmPixels=false;});
   await tv.locator('[data-film-picture]').click();
   await tv.waitForFunction(time=>document.querySelector('video').currentTime>time+4,recoveryTime);
@@ -138,6 +142,17 @@ try {
   assert.equal(await tv.locator('.guide-cinema').count(),0);
   assert.deepEqual((await tv.evaluate(()=>window.filmEvents)).music,[true,false]);
   await tv.unroute('**/videos/classic.mp4*');
+  await tv.evaluate(async () => {
+    const {openFilmGuide} = await import('/game-film.js');
+    window.pictureGuide = openFilmGuide(document.body,'welcome','Jambaloop',{
+      room:{code:'123456'}, onSkip(){window.pictureGuide.close();}, onEnd(){},
+      onFallback(){throw new Error('Welcome movie did not play');}, onMusic(){},
+    });
+  });
+  await tv.waitForFunction(() => document.querySelector('video')?.currentTime > .25);
+  assert.ok(await tv.locator('video').evaluate(v => [...v.textTracks].every(t => t.mode === 'disabled')),
+    'welcome starts without subtitles, including its in-band default track');
+  await tv.locator('.guide-skip').click();
   await tvContext.close();
   console.log('PASS restricted pixel readback retains manual recovery; true media errors keep existing fallback');
 
@@ -162,7 +177,9 @@ try {
     await waitPicture(page,'gridgambit',12);
     const bounds=await page.locator('.film-player').boundingBox();
     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1,'phone picture stays within viewport');
-    assert.ok(await page.locator('[data-film-caption]').innerText());
+    assert.equal(await page.locator('[data-film-caption]').isVisible(),false);
+    await page.locator('[data-film-captions]').tap();
+    await page.waitForFunction(()=>document.querySelector('[data-film-caption]').textContent.length > 0);
     await page.screenshot({path:`${output}/phone-${width}.png`});
     await page.locator('[data-film-play]').click();
     await page.evaluate(()=>{window.removedFilm=document.querySelector('video');document.querySelector('#dialog-content').replaceChildren();});

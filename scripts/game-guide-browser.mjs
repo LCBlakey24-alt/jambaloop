@@ -86,7 +86,7 @@ try {
   await tv.locator('.guide-show').waitFor({ timeout: 8000 });
   await tv.waitForFunction(() => {
     const film = document.querySelector('.guide-cinema video');
-    return film?.currentTime > 0 && film.textTracks[0]?.cues?.length > 0;
+    return film?.currentTime > 0 && [...film.textTracks].every(track => track.mode === 'disabled');
   }, null, { timeout: 15000 });
   assert.equal(await phone.locator('.guide-cinema video').count(), 0);
   await tv.locator('.guide-film-toggle').click();
@@ -97,7 +97,7 @@ try {
   await tv.waitForTimeout(1500);
   await tv.screenshot({ path: 'browser-screenshots/guide/flow-tv.png' });
   await phone.screenshot({ path: 'browser-screenshots/guide/flow-phone.png' });
-  console.log('PASS: picking a game plays its guide on the TV, with captions, and phones are told to watch');
+  console.log('PASS: picking a game plays its guide on the TV without captions by default, and phones are told to watch');
 
   // 2. The captain skips; the lobby is back; it can be replayed.
   await phone.locator('[data-action="guide-skip"]').click();
@@ -119,11 +119,13 @@ try {
   assert.ok(!(await read(code, host)).briefing, 'end releases the room briefing');
   console.log('PASS: the film ending returns the connected room to the lobby');
 
-  // A TV without the film can still run and skip the narrated scene guide.
+  // A TV without the film shows current rules, not a second animated guide.
   await tv.route('**/videos/*.mp4*', route => route.fulfill({ status: 404, body: '' }));
   await tv.locator('[data-action="guide-play"]').first().click();
-  await tv.locator('.guide-stage[data-scene="title"]').waitFor({timeout:12000});
-  await tv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.length > 5);
+  const fallbackRules = tv.locator('.guide-quick-rules[data-mode="classic"]');
+  await fallbackRules.waitFor({timeout:12000});
+  assert.ok(await fallbackRules.locator('ol li').count() >= 3);
+  assert.equal(await tv.locator('video, .duo-caption, .guide-stage').count(), 0);
   await tv.locator('.guide-skip').click();
   await tv.locator('.guide-show').waitFor({state:'detached'});
   await tv.unroute('**/videos/*.mp4*');
@@ -135,7 +137,7 @@ try {
   await tv.locator('.guide-skip').click();
   await tv.locator('.guide-show').waitFor({state:'detached'});
   await tv.emulateMedia({reducedMotion:'no-preference'});
-  console.log('PASS: failed media and reduced motion both use the narrated scene guide');
+  console.log('PASS: failed media uses current rules; reduced motion keeps the narrated scene guide');
 
   // The same recorded rule guide also works without motion. Phones stay silent.
   const bankRoomResponse = await api.request.post(site + '/api/rooms', {data: queuedSettings('bank', 'club')});

@@ -6,7 +6,6 @@ import {existsSync, readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {modes} from '../public/game-config.js';
 import {awaitingRecording, hasFilm} from '../public/game-media.js';
-import {outdatedFilms} from '../public/outdated-recordings.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const executablePath = process.env.CHROME_BIN ||
@@ -20,7 +19,7 @@ assert.ok(chosen.length && (!selection || chosen.length === selection.length), '
 // play anywhere; the preview falls back to the written guide instead. A game
 // still awaiting its first recording (game-media.js awaitingRecording) takes the
 // same written-guide path; it is never described as filmed.
-const noFilm = id => outdatedFilms.has(id) || awaitingRecording.has(id);
+const noFilm = id => !hasFilm(id);
 const games = chosen.filter(([id]) => !noFilm(id));
 const withdrawn = chosen.filter(([id]) => noFilm(id));
 const browser = await chromium.launch({executablePath, headless: true, args: ['--no-sandbox','--disable-dev-shm-usage']});
@@ -62,6 +61,17 @@ async function checkDevice({name, ...options}) {
     });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(site, {waitUntil:'domcontentloaded'});
+    // Render computes large asset folder hashes in the background at boot.
+    // Audit against a warm page, while normal cold visitors can still revalidate.
+    let version;
+    for (let attempt = 0; attempt < 30 && !version; attempt++) {
+      version = await page.evaluate(() => JSON.parse(document.querySelector('#asset-versions').textContent)['/videos/']);
+      if (!version) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await page.reload({waitUntil:'domcontentloaded'});
+      }
+    }
+    assert.ok(version, 'warm deployment publishes the film asset version');
     await page.evaluate(() => {
       const dialog = document.getElementById('dialog');
       dialog.classList.add('setup-dialog');
@@ -105,7 +115,7 @@ async function checkDevice({name, ...options}) {
       assert.equal(await player.getAttribute('aria-label'), 'How to play ' + title);
       const attributes = await player.evaluate(v => ({
         controls:v.controls, inline:v.playsInline, autoplay:v.autoplay,
-        track:v.querySelector('track[default][srclang="en"][kind="captions"]')?.label,
+        track:v.querySelector('track[srclang="en"][kind="captions"]')?.label,
         rect:v.getBoundingClientRect().toJSON(), viewport:document.documentElement.clientWidth
       }));
       assert.ok(attributes.controls && attributes.inline && !attributes.autoplay && attributes.track === 'English', id);
@@ -114,16 +124,21 @@ async function checkDevice({name, ...options}) {
       await pressPlay(page, player, options.hasTouch);
       await page.waitForFunction(() => {
         const v = document.querySelector('video');
-        return v.currentTime > .05 && !v.paused && v.readyState >= 2 && v.textTracks[0]?.cues?.length;
+        return v.currentTime > .05 && !v.paused && v.readyState >= 2;
       }, null, {timeout:20000});
       const media = await player.evaluate(v => ({
         duration:v.duration, width:v.videoWidth, height:v.videoHeight,
-        currentSrc:new URL(v.currentSrc).pathname, captionMode:v.textTracks[0].mode
+        currentSrc:new URL(v.currentSrc).pathname,
+        expectedVersion:JSON.parse(document.querySelector('#asset-versions').textContent)['/videos/'],
+        activeVersion:new URL(v.currentSrc).searchParams.get('v'), captionMode:v.textTracks[0].mode
       }));
       assert.equal(media.currentSrc, '/videos/' + id + '.mp4');
+      assert.ok(media.expectedVersion && media.activeVersion === media.expectedVersion, id + ' plays the deployed, versioned film');
       assert.ok(media.width >= 1280 && media.height >= 720 && Math.abs(media.width/media.height - 16/9) < .01, id + ' TV raster');
       assert.ok(Math.abs(media.duration - (id === 'tracks' ? fork.duration : films[id].duration)) <= .12, id + ' film duration ' + media.duration);
-      assert.equal(media.captionMode, 'showing', id + ' captions visible by default');
+      assert.equal(media.captionMode, 'disabled', id + ' captions are off by default');
+      await player.evaluate(v => { v.textTracks[0].mode = 'showing'; });
+      await page.waitForFunction(() => document.querySelector('video').textTracks[0]?.cues?.length);
       await player.focus();
       await page.keyboard.press('Space');
       await page.waitForFunction(() => document.querySelector('video').paused, null, {timeout:12000});

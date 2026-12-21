@@ -83,7 +83,16 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
   const listen = (element, type, action) => element?.addEventListener(type, action, {signal:events.signal});
   const check = createPictureCheck();
   let active = true, illustrated = false, timer, canvas, unreadable = false;
-  let imageToken = 0, requested = '', loading, showCaptions = true, formerTrackMode;
+  let imageToken = 0, requested = '', loading, showCaptions = false;
+  const captionElement = video.querySelector('track');
+  const captionsTrack = () => captionElement?.track ?? video.textTracks[0];
+  // The welcome MP4 also carries an in-band track marked default. Keep in-band
+  // tracks from switching themselves on; the selectable English WebVTT stays available.
+  const disableInBand = track => {
+    if (track && captionElement && track !== captionElement.track && track.mode !== 'disabled') track.mode = 'disabled';
+  };
+  for (const track of video.textTracks) disableInBand(track);
+  listen(video.textTracks, 'addtrack', event => disableInBand(event.track));
   const removal = new view.MutationObserver(() => {
     if (!player.isConnected) { video.pause(); destroy(); }
   });
@@ -138,14 +147,15 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
       if (!active || token !== imageToken) return;
       loading = undefined;
       // The poster keeps the game visible while its exact captions continue.
-      status.textContent = 'Illustrated guide · narration and captions continue.';
+      status.textContent = 'Illustrated guide · narration continues.';
     };
     loading.src = assetUrl(wanted);
   }
   function followCaption() {
     if (!active || !illustrated) return;
-    const track = video.textTracks[0];
-    if (track && track.mode !== 'hidden') track.mode = 'hidden';
+    const track = captionsTrack();
+    const mode = showCaptions ? 'hidden' : 'disabled';
+    if (track && track.mode !== mode) track.mode = mode;
     caption.textContent = showCaptions && track?.activeCues
       ? [...track.activeCues].map(captionText).join('\n') : '';
     caption.hidden = !showCaptions || !caption.textContent;
@@ -170,20 +180,21 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
     caption.hidden = true;
     switcher.textContent = value ? 'Try video again' : 'Picture not showing?';
     switcher.setAttribute('aria-pressed', String(value));
-    const track = video.textTracks[0];
+    const track = captionsTrack();
     if (value) {
-      formerTrackMode = track?.mode;
-      if (track) track.mode = 'hidden';
+      showCaptions = track?.mode === 'showing';
+      captions.setAttribute('aria-pressed', String(showCaptions));
+      captions.setAttribute('aria-label', showCaptions ? 'Turn captions off' : 'Turn captions on');
       // One currently displayed image and one pending replacement at most.
       image.src = video.poster || assetUrl(`/videos/${player.dataset.film}.jpg`);
       requested = '';
-      status.textContent = automatic ? 'Showing the illustrated guide. Narration continues.' : 'Illustrated guide · narration and captions continue.';
+      status.textContent = automatic ? 'Showing the illustrated guide. Narration continues.' : 'Illustrated guide · narration continues.';
     } else {
       imageToken++;
       requested = '';
       if (loading) { loading.onload = loading.onerror = null; loading.removeAttribute('src'); loading = undefined; }
       image.removeAttribute('src');
-      if (track) track.mode = formerTrackMode || 'showing';
+      if (track) track.mode = showCaptions ? 'showing' : 'disabled';
       status.textContent = 'Showing the film.';
       unreadable = false;
     }
@@ -199,7 +210,7 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
     if (loading) { loading.onload = loading.onerror = null; loading.removeAttribute('src'); }
     removal.disconnect();
     events.abort();
-    if (illustrated && video.textTracks[0]) video.textTracks[0].mode = formerTrackMode || 'showing';
+    if (illustrated && captionsTrack()) captionsTrack().mode = showCaptions ? 'showing' : 'disabled';
     player.classList.remove('is-illustrated');
     controls.hidden = image.hidden = caption.hidden = true;
     image.removeAttribute('src');
@@ -235,8 +246,8 @@ export function attachFilmPicture(player, {samplePixels} = {}) {
   listen(video, 'seeking', resetWatch);
   listen(video, 'seeked', () => { resetWatch(); watch(); });
   listen(video.textTracks, 'change', followCaption);
-  listen(video.textTracks[0], 'cuechange', followCaption);
-  listen(video.querySelector('track'), 'load', followCaption);
+  listen(captionsTrack(), 'cuechange', followCaption);
+  listen(captionElement, 'load', followCaption);
   listen(doc, 'visibilitychange', () => { resetWatch(); watch(); });
   // Preview dialogs can be reused. Reattach lazily on the next Play rather
   // than holding timers or listeners on content replaced by another preview.

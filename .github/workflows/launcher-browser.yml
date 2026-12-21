@@ -191,6 +191,7 @@ on:
       - 'public/over-the-edge*'
       - 'public/over-the-edge/**'
       - 'scripts/over-the-edge-browser.mjs'
+      - 'scripts/over-the-edge-tv-fit-browser.mjs'
       - 'public/party-views.js'
       - 'rare-find.js'
       - 'rare-find-bank.js'
@@ -354,7 +355,7 @@ jobs:
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap
-            suites: handset-input race-steering symbol-dash-compact game-night-poster motion-lab
+            suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party

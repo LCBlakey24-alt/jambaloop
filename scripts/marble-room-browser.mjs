@@ -126,6 +126,8 @@ try {
   const displayed = new URL(await tv.locator('#invite').getAttribute('href'), site);
   assert.equal(displayed.pathname, '/marble-preview/room.html');
   assert.equal(displayed.searchParams.get('room'), code);
+  assert.equal((await tv.locator('#display-join-code').innerText()).trim(), code);
+  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'true', 'Fill starts on');
   const invite = new URL(displayed.pathname + displayed.search, site);
   await tv.waitForFunction(() => document.querySelector('#qr')?.naturalWidth > 0);
   await snap(tv, 'lobby');
@@ -170,7 +172,16 @@ try {
     const alternatives = await page.locator('#picks [data-pick][aria-pressed=false]:visible').evaluateAll(buttons =>
       buttons.map(button => button.disabled));
     assert.ok(alternatives.length && alternatives.every(Boolean), 'After locking, alternative picks visibly disable');
-    if (phones.length === 1) assert.ok(await tv.locator('#start').isDisabled(), 'A second racer is required to start');
+    await tv.locator(`#rankings li[data-marble-id="${pick}"]`).waitFor();
+    if (phones.length === 1) {
+      assert.match(await tv.locator('#status').innerText(), /five house marbles/);
+      assert.ok(await tv.locator('#start').isEnabled(), 'One locked racer is enough with Fill the grid on');
+      await tv.locator('#fill-grid').click();
+      await tv.locator('#fill-grid[aria-pressed="false"]').waitFor();
+      assert.ok(await tv.locator('#start').isDisabled(), 'Fill off needs a second locked racer');
+    } else if (phones.length === 2) {
+      assert.ok(await tv.locator('#start').isEnabled(), 'A second locked racer enables Start with Fill off');
+    }
   }
   await tv.bringToFront();
   // Several courses (7 December 2026): the TV picks a course; phones see its name.
@@ -197,13 +208,9 @@ try {
     await watcher.waitForFunction(() => document.querySelector('#notice').textContent.includes('no longer available'));
     await tv.bringToFront();
   }
-  // Fill the grid (17 December 2026) is on by default; this run is about the three players' own marbles, so the
-  // TV switches it off, which also exercises the switch. House marbles are covered in marble-house-fill.test.js.
-  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'true', 'Fill the grid starts on');
-  assert.match(await tv.locator('#status').innerText(), /House marbles make it six/);
-  await tv.locator('#fill-grid').click();
-  await tv.locator('#fill-grid[aria-pressed="false"]').waitFor();
-  assert.ok(!/House marbles/.test(await tv.locator('#status').innerText()));
+  // This heat is for the three real entrants with Fill left off.
+  assert.equal(await tv.locator('#fill-grid').getAttribute('aria-pressed'), 'false');
+  assert.doesNotMatch(await tv.locator('#status').innerText(), /House marbles/);
   await reachable(tv, '#start');
   await tv.locator('#start').click();
   console.log(`All three entrants locked on ${chosenCourse}. Race started.`);
@@ -361,6 +368,33 @@ try {
   await snap(tv, 'shared-picker-reentry');
   await tv.locator('#exit').click();
   await tv.waitForURL(url => url.pathname === '/');
+  if (fallbackOnly) {
+    // Use a clean host session so the previous three entrants cannot accidentally
+    // satisfy the solo start requirement.
+    const soloTV = await screen(false, true);
+    await soloTV.goto(new URL('/marble-preview/room.html?host=1', site).href);
+    await soloTV.locator('#invite').waitFor();
+    const soloCode = (await soloTV.locator('#display-join-code').innerText()).trim();
+    assert.match(soloCode, /^\d{6}$/);
+    assert.equal(await soloTV.locator('#fill-grid').getAttribute('aria-pressed'), 'true');
+    const soloPhone = await screen(true, true);
+    await soloPhone.goto(new URL(await soloTV.locator('#invite').getAttribute('href'),site).href);
+    await soloPhone.locator('#join-name').fill('Solo racer');
+    await soloPhone.locator('#join-room').tap();
+    await soloPhone.locator('#picks button[data-pick]').first().tap();
+    await soloPhone.locator('#picks button[data-pick][aria-pressed=true]').waitFor();
+    await soloTV.waitForFunction(() => !document.querySelector('#start').disabled);
+    await reachable(soloTV,'#start');
+    await snap(soloTV,'solo-tv');
+    await snap(soloPhone,'solo-phone');
+    await soloTV.locator('#start').focus();
+    await soloTV.keyboard.press('Enter');
+    await soloTV.locator('main[data-phase="racing"]').waitFor();
+    await watching(soloPhone);
+    assert.equal(await soloTV.locator('#rankings li.house').count(),5);
+    assert.equal(await soloTV.locator('#rankings li:not(.house)').count(),1);
+    console.log('PASS solo filled heat: phone picks, TV starts, and exactly five house marbles join.');
+  }
   assert.deepEqual(errors, []);
   console.log(`PASS ${fallbackOnly ? 'flat room' : 'room'} ${code}: Host game, normal code join, three racing controllers, reconnect, finish, rematch and captain's shared-picker re-entry all retain the same room.`);
 } catch (error) {

@@ -102,7 +102,9 @@ test('illustrated captions preserve spoken words without printing WebVTT voice m
 test('film markup keeps native playback and captions without preloading illustrations', () => {
   const html = filmPlayer('classic', 'Classic Quiz');
   assert.match(html, /controls playsinline preload="none"/);
-  assert.match(html, /<track kind="captions"[^>]+default/);
+  assert.match(html, /<track kind="captions"[^>]+label="English">/);
+  assert.doesNotMatch(html, /<track[^>]+\bdefault\b/);
+  assert.match(html, /data-film-captions aria-pressed="false"/);
   assert.match(html, /Picture not showing\?/);
   assert.match(html, /data-film-controls hidden/);
   assert.doesNotMatch(html, /src="\/videos\/stills\//);

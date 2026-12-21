@@ -2861,12 +2861,12 @@ function showGuide(s) {
   const panel=mode==='rare' && s.rareScoring==='panel';
   const onSkip = () => briefingAction('skip');
   const onEnd = () => briefingAction('end');
+  const showCurrentRules = () => {
+    stopNarration();
+    guide = openWrittenGuide(document.body, mode, {onSkip, script:illustrated ? script : undefined});
+  };
   const playScenes = () => {
-    if (!hasRecordedGuide(recordingKey, script)) {
-      stopNarration();
-      guide = openWrittenGuide(document.body, mode, {onSkip, script:illustrated ? script : undefined});
-      return;
-    }
+    if (!hasRecordedGuide(recordingKey, script)) return showCurrentRules();
     guide = openGuide(document.body, mode, { script, recordingKey, onSkip });
     guide.line(0);
     playScript(recordingKey, script, { onLine: index => guide?.line(index), onDone: onEnd });
@@ -2877,7 +2877,8 @@ function showGuide(s) {
   }
   stopNarration();
   guide = openFilmGuide(document.body, mode, modes.find(([id]) => id === mode)[1], {
-    onSkip, onEnd, onFallback: playScenes, onMusic: muteMusicForFilm,
+    // If the current film cannot play, don't start a different guide that looks like an older cut.
+    onSkip, onEnd, onFallback: showCurrentRules, onMusic: muteMusicForFilm,
     scoreSetting: mode === 'rare' ? (panel ? 'UK panel scoring' : 'Room scoring') : '',
   });
 }

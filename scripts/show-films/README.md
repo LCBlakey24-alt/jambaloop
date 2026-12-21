@@ -43,3 +43,9 @@ When rules change, check the spoken words, the on-screen example, captions and t
 ## Review an export
 
 Run `python scripts/show-films/verify.py` to decode the collection, compare media and caption timelines, sample movement across shots and measure programme loudness. Append space-separated game IDs to review a subset. With the site running, `SITE=http://127.0.0.1:32000 CHROME_BIN=/usr/bin/chromium node scripts/film-library-browser.mjs` exercises TV and portrait-phone playback. A physical TV and speaker listening pass complements these checks.
+
+## What the game actually plays
+
+Each enabled guide uses the versioned `public/videos/<mode>.mp4` in the running build. English subtitles start off for the welcome and game films, but remain selectable. If an MP4 fails to play in a room, show the current written rules rather than starting a second animated explainer. A blank picture with working audio can still switch to stills from the **same** film without restarting the soundtrack.
+
+The current film library has 27 playable game guides, plus the welcome. Spin the Wheel, Dice Rally, Relic Riot and Marble Race have older recordings that are intentionally withheld because their rules changed. Pinfall Party, The Night Broker, Tumble Tray and the locked Turnbuckle Tussle still need a current film. Turnbuckle's older take remains withdrawn. Keep these distinctions rather than activating a silent or out-of-date clip just because the file exists.

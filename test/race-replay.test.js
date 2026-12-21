@@ -50,25 +50,22 @@ test('the server records the race four times a second while it runs, and hands i
   assert.ok(replay.frames.some(frame => frame[0][1] === 'armed' || frame[0][1] === 'boost' || (frame[0][2] & 4)), 'power-ups are in it, so the replay shows them too');
 });
 
-test('the replay timeline: sped up, slow motion at the finish, and the whole thing over in under a minute', () => {
+test('the TV replay plays every recorded second at race speed, including the finish and the tail', () => {
   const replay = raceReplay(runRace());
   const timeline = replayTimeline(replay);
-  assert.ok(timeline.duration > 5000 && timeline.duration < 60000, 'duration ' + timeline.duration);
-  assert.deepEqual(timeline.at(0), { at: 3000, slow: false, done: false }, 'it opens on the grid');
+  assert.deepEqual(timeline.at(0), { at: replay.from, slow: false, done: false });
+  assert.equal(timeline.at(1200).at, replay.from);
+  assert.equal(timeline.at(timeline.duration - 2500).at, timeline.end);
+  assert.equal(timeline.at(timeline.duration - 1).done, false);
   assert.equal(timeline.at(timeline.duration).done, true);
-  assert.equal(timeline.at(timeline.duration + 5000).at, timeline.end, 'it holds on the finishing order');
-  // Race time only moves forwards as the replay plays.
-  let last = 0, sawSlow = false;
-  for (let play = 0; play <= timeline.duration; play += 50) {
-    const { at, slow } = timeline.at(play);
-    assert.ok(at >= last - 1e-9);
-    last = at;
-    if (slow) { sawSlow = true; assert.ok(at >= timeline.first - 5000 - 1 && at <= timeline.first + 1500 + 1, 'slow motion is around the first finish'); }
+  const long = { step: 250, from: 3000, length: 190, racers: [{ id: 'A', finishedAt: 183000 }, { id: 'B' }], frames: Array.from({ length: 761 }, () => []) };
+  const result = replayTimeline(long);
+  assert.equal(result.duration, 193700);
+  for (const seconds of [0, 80, 179, 180, 181, 189]) {
+    const play = 1200 + seconds * 1000;
+    assert.deepEqual(result.at(play), { at: 3000 + seconds * 1000, slow: false, done: false });
+    assert.equal(result.at(play + 500).at - result.at(play).at, 500);
   }
-  assert.ok(sawSlow, 'the finish is shown in slow motion');
-  // A long race is squeezed: three minutes of racing replays in well under a minute.
-  const long = { step: 250, from: 3000, length: 190, racers: [{ id: 'A', finishedAt: 183000 }, { id: 'B' }], frames: Array.from({ length: 761 }, (_, i) => [[i / 4, '', 0], [i / 5, '', 0]]) };
-  assert.ok(replayTimeline(long).duration < 45000, 'long race replay ' + replayTimeline(long).duration);
 });
 
 test('replay karts are drawn exactly where they were, places included, in the same shape as the live race', () => {

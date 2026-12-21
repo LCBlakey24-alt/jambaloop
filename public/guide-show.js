@@ -5,7 +5,7 @@
 // artwork; the real game tile and a few recorded sprites are reused.
 import { modes } from './game-config.js';
 import { identityVariables } from './game-identities.js';
-import { tileArt } from './home-launcher.js';
+import { launcherCopy, tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 // The screen reads the scripts through this module, which it loads on demand (public/view-loader.js).
 export { gameGuides, panelGuide };
@@ -148,6 +148,33 @@ const scenes = {
 /** The scenes a script may name (the tests check every script against this). */
 export const guideScenes = Object.keys(scenes);
 
+const guideRecordingKey = (mode, script) => mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode;
+export const hasRecordedGuide = (mode, script = gameGuides[mode]) =>
+  Boolean(script?.length && playableTake(guideRecordingKey(mode, script))?.length === script.length);
+
+/** Unrecorded rules stay readable without a silent timed show. */
+export function openWrittenGuide(root, mode, { onSkip } = {}) {
+  const overlay = document.createElement('section');
+  overlay.className = 'guide-show guide-quick-rules';
+  overlay.dataset.mode = mode;
+  overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
+  overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile" aria-hidden="true">${tileArt(mode)}</span>
+    <span><small>QUICK RULES</small><strong>${nameOf(mode)}</strong></span>
+    <button type="button" class="button primary guide-skip">Back to lobby</button></header>
+    <ol class="guide-quick-steps"></ol>`;
+  const steps = overlay.querySelector('ol');
+  for (const text of launcherCopy(mode).steps) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    steps.append(li);
+  }
+  const back = overlay.querySelector('.guide-skip');
+  back.addEventListener('click', () => onSkip?.());
+  root.append(overlay);
+  back.focus({preventScroll: true});
+  return { close: () => overlay.remove() };
+}
+
 /** Open the guide on the TV. Returns { line(index), close() }. */
 export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] } = {}) {
   root.querySelector('.guide-show')?.remove();
@@ -156,7 +183,7 @@ export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] 
   overlay.dataset.mode = mode;
   overlay.setAttribute('style', identityVariables(mode));
   overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
-  const recordingKey = mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode;
+  const recordingKey = guideRecordingKey(mode, script);
   const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
   overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile">${tileArt(mode)}</span>
       <span><small>HOW TO PLAY</small><strong>${nameOf(mode)}</strong>${voiceNote}</span>

@@ -46,7 +46,7 @@ export function explainer(mode, play) {
   const title = game[1];
   const steps = launcherCopy(mode).steps;
   return `<details class="mode-explainer" ${play ? 'open' : ''}><summary>How to play ${title}</summary>
-    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">Illustrated TV guide · captions and ${playableTake('guide-' + mode) ? 'recorded hosts' : 'optional device voice'}.</p>`}
+    ${hasFilm(mode) ? `${filmPlayer(mode, title)}<p class="explainer-video-note">Narrated film · English captions available.</p>` : `<p class="explainer-video-note">${playableTake('guide-' + mode) ? 'Illustrated TV guide · captions and recorded hosts.' : 'Quick written rules · no video to wait for.'}</p>`}
     ${summaries[mode] ? `<p>${summaries[mode]}</p>` : ''}
     <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol></details>`;
 }

@@ -16,9 +16,9 @@ test('every setup has written rules and only published films advertise playable 
     assert.match(html, /How to play/);
     assert.match(html, /<ol>/);
     // A film whose words are no longer true stays on disk, but How to play shows the illustrated guide instead.
-    if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide/); continue; }
+    if (outdatedFilms.has(mode)) { assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide|Quick written rules/); continue; }
     // A game with no film yet (game-media.js awaitingRecording) offers its written rules and illustrated guide, never a missing video.
-    if (awaitingRecording.has(mode)) { assert.equal(hasFilm(mode), false); assert.doesNotMatch(html, /<video/); assert.match(html, /Illustrated TV guide · captions and optional device voice/); continue; }
+    if (awaitingRecording.has(mode)) { assert.equal(hasFilm(mode), false); assert.doesNotMatch(html, /<video/); assert.match(html, /Quick written rules · no video to wait for/); continue; }
     assert.ok(hasFilm(mode), mode + ' has a released how-to film');
     assert.match(html, /controls playsinline preload="none"/);
     for (const ext of ['mp4','jpg','vtt']) {

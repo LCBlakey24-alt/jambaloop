@@ -42,7 +42,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, endOutlivedNarration, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, hasRecordedIntro, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
@@ -2466,7 +2466,7 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing) {
+  if (introduce && !next.briefing && hasRecordedIntro(next.mode)) {
     lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
     toggleNarration(next.mode);
   }
@@ -2790,7 +2790,7 @@ function showGuide(s) {
     }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
     return;
   }
-  const {gameGuides, panelGuide, openGuide} = guideModule;
+  const {gameGuides, panelGuide, openGuide, openWrittenGuide, hasRecordedGuide} = guideModule;
   if (!gameGuides[s.mode]) { briefingAction('end'); return; }
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
@@ -2798,6 +2798,11 @@ function showGuide(s) {
   const onSkip = () => briefingAction('skip');
   const onEnd = () => briefingAction('end');
   const playScenes = () => {
+    if (!hasRecordedGuide(mode, script)) {
+      stopNarration();
+      guide = openWrittenGuide(document.body, mode, { onSkip });
+      return;
+    }
     guide = openGuide(document.body, mode, { script, onSkip });
     guide.line(0);
     playScript(panel ? 'guide-panel' : 'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: onEnd });

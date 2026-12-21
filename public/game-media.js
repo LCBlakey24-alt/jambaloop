@@ -1,5 +1,5 @@
 // Media is opt-in. A future game can ship a written guide before it has a film.
-import {outdatedFilms} from './outdated-recordings.js';
+import {outdatedFilms, playableTake} from './outdated-recordings.js';
 export const recordedShowIds = Object.freeze([
   'classic', 'wheel', 'board', 'dice', 'knockout', 'punchline',
   'cards', 'tracks', 'bluff', 'bloodmoon', 'potato', 'quizrace', 'showdown',
@@ -24,5 +24,8 @@ const themedShows = new Set(themedShowIds);
 
 // A film whose words are no longer true stays on disk but is not offered; the illustrated guide plays instead.
 export const hasFilm = mode => films.has(mode) && !outdatedFilms.has(mode);
+// Only spoken guides autoplay when a game is chosen; written rules stay available on demand.
+export const hasNarratedGuide = (mode, panel = false) =>
+  hasFilm(mode) || Boolean(playableTake(mode === 'rare' && panel ? 'guide-panel' : 'guide-' + mode)?.length);
 export const musicFor = mode => themedShows.has(mode) ? 'game-' + mode : 'lobby';
 export const titleStingFor = mode => themedShows.has(mode) ? 'sting-' + mode : null;

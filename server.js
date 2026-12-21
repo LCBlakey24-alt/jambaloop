@@ -1,3 +1,4 @@
+import {hasNarratedGuide} from './public/game-media.js';
 import {answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
@@ -2369,9 +2370,9 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   // Choosing a game closes the lobby's game carousel.
   room.picker = undefined;
   // A game picked from the carousel is explained on the TV first, once per
-  // game per room, unless the room chose to skip the intros.
+  // game per room, only if it has narration and the room didn't skip intros.
   room.briefed ??= new Set();
-  if (picked && room.guides && !room.briefed.has(settings.mode)) setBriefing(room, 'playing');
+  if (picked && room.guides && !room.briefed.has(settings.mode) && hasNarratedGuide(settings.mode, settings.rareScoring === 'panel')) setBriefing(room, 'playing');
   else setBriefing(room, undefined);
   publish(room);
   res.sendStatus(204);

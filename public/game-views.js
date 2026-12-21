@@ -203,7 +203,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const config = `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`
     + (state.quizTitle || !host ? '' : `<button class="button outline" data-action="guide-play">${icons('play')} How to play</button>`);
   // While the hosts explain the game on the TV, phones say so and the captain can skip.
-  const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Watch the TV.</strong> The hosts are explaining how to play.</p>
+  const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Look at the TV.</strong> How to play is on the big screen.</p>
     ${state.isCaptain ? '<button type="button" class="button outline" data-action="guide-skip">Skip · we know this one</button>' : ''}</div>` : '';
   // Flick between games from the captain's phone (or the TV): the TV lobby
   // re-themes to each show as it arrives. Saved quizzes keep their own setup.
@@ -273,7 +273,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     <ol>${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     <p>Keep this phone open. The game will start when the captain is ready.</p>
     ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
-    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">▶ Play the guide on the TV</button>' : ''}
+    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">Show the guide on the TV</button>' : ''}
   </details>` : '';
   if (!host) {
     // The phone lobby is one simple screen (owner direction, 28 November 2026): who you are, the game, ready,

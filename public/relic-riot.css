@@ -85,6 +85,9 @@
 
 /* Phones */
 .ct-phone .rr-picking {padding:10px;gap:10px}
+.ct-phone .rr-pick-quick {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:8px}
+.ct-phone .rr-pick-quick button {padding:6px 8px;min-height:48px;font-size:14px;line-height:1.15}
+.ct-phone .rr-pick-quick button:only-child {justify-self:start}
 .ct-phone .rr-pick-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .ct-phone .rr-pick {grid-template-columns:auto minmax(0,1fr);grid-template-areas:"art copy" "art owner";justify-items:start;text-align:left;align-items:center;gap:0 8px;min-height:60px;padding:7px 8px;cursor:pointer}
 .ct-phone .rr-pick .rr-portrait {grid-area:art}.ct-phone .rr-pick-copy {grid-area:copy}.ct-phone .rr-pick-owner {grid-area:owner;font-size:11px}

@@ -127,6 +127,7 @@ on:
       - 'scripts/lazy-views-browser.mjs'
       - 'public/party-views.js'
       - 'public/punchline-show*'
+      - 'scripts/party-phone-quick-actions-browser.mjs'
       - 'social-games.js'
       - 'scripts/punchline-show-browser.mjs'
       - 'public/bluff-view.js'
@@ -190,6 +191,7 @@ on:
       - 'public/over-the-edge*'
       - 'public/over-the-edge/**'
       - 'scripts/over-the-edge-browser.mjs'
+      - 'scripts/over-the-edge-tv-fit-browser.mjs'
       - 'public/party-views.js'
       - 'rare-find.js'
       - 'rare-find-bank.js'
@@ -353,11 +355,11 @@ jobs:
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
           - group: Phone input and recap
-            suites: handset-input race-steering symbol-dash-compact game-night-poster motion-lab
+            suites: handset-input race-steering symbol-dash-compact over-the-edge-tv-fit game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party
-            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot after-hours sketch bloodmoon bloodmoon-glance
+            suites: fork party-reconnect same-page spotlight top-answers rare-find debate legacy-party punchline-show potato-match party-cards bluff phone-ballot party-phone-quick-actions after-hours sketch bloodmoon bloodmoon-glance
           - group: Quiz
             suites: live-control-focus board-team showdown-rivalry stale-game-inputs brain-ladder grid-gambit wheel-controller more-less screen-transitions so-close so-close-ruler so-close-short-phone question-types question-level knockout live-guesses shade dont-look catch-up host-question-fit host-pause-mouse
           - group: Racing

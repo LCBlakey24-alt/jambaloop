@@ -240,9 +240,10 @@ function pickView(state, {host, escape, pending}) {
   return `<div class="rr-picking">
     <div class="rr-pick-heading">${guideButton(own?.id ?? table.lastCharacterId, escape)}<p class="ct-eyebrow">${teams ? 'HEROES v MONSTERS' : 'FREE-FOR-ALL'}</p><h1>${heading}</h1>
       <p>${rule}${crew ? ' Your crew shares one character: anyone in it may choose.' : host && crews ? ` ${table.crews.reduce((sum, row) => sum + row.members.length, 0)} players in ${crews} crews: each crew shares a character, and anyone in it may choose.` : ''}</p>${host ? '' : crewStrip(table, escape)}</div>
+    ${host ? '' : `<div class="rr-pick-quick">${surprise}${deal}</div>`}
     ${!host && own ? `<div class="rr-pick-own" style="--rr-colour:${colourOf(own)}">${portrait(own, escape, 56)}<div><p>${escape(own.description)}</p><ul>${own.cards.map(card => `<li><b>${escape(card.label)}</b> ${escape(card.description)}</li>`).join('')}</ul><p class="rr-pick-why"><b>Good at:</b> ${escape(own.reason ?? '')} <b>Watch out:</b> ${escape(own.limit ?? '')}</p><small>Tap another character to change, until the cards are dealt.</small></div></div>` : ''}
     <div class="rr-pick-sides">${group('heroes')}${group('monsters')}</div>
-    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${surprise}${deal}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
+    <footer class="rr-pick-footer"><p role="status">${escape(status)}</p>${host ? deal : ''}${!deal && !host ? '<p class="rr-wait">The cards are dealt when everyone has chosen.</p>' : ''}</footer>
   </div>`;
 }
 

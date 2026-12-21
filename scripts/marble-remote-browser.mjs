@@ -87,6 +87,14 @@ try {
   await post('/'+session.code+'/marble/fill',{heat:race.heat,fill:true},session.key);
   await tv.waitForFunction(() => !document.querySelector('#start').disabled);
   await downTo(tv,'#start');
+  await tv.keyboard.press('ArrowRight');
+  assert.ok(await focusMatches(tv,'#marble-sound'), 'Sound is reachable from Start with the remote');
+  await tv.keyboard.press('Enter');
+  assert.equal(await tv.locator('#marble-sound').getAttribute('aria-pressed'), 'true');
+  await tv.keyboard.press('Enter');
+  assert.equal(await tv.locator('#marble-sound').getAttribute('aria-pressed'), 'false');
+  await tv.keyboard.press('ArrowLeft');
+  assert.ok(await focusMatches(tv,'#start'), 'return from optional Sound to Start');
   await tv.keyboard.press('Enter');
   await tv.waitForFunction(() => document.querySelector('main').dataset.phase === 'racing');
   const started = await (await fetch(site+'/api/rooms/'+session.code+'/marble',{headers:{'x-game-key':session.key}})).json();

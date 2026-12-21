@@ -213,6 +213,7 @@ test('Grid Gambit starts a default answer clock only after a tile is picked; exp
   assert.equal(room.phase,'grid-reveal');
   assert.equal(room.party.result.timedOut,true);
   assert.equal(room.party.result.points,0);
+  assert.equal(submitParty(room,key,{game:1,index:0,turn:1,action:'answer',tile,option:0},publish)[0],409,'late answer cannot alter the reveal');
   assert.equal(room.ends,0);
   expireParty(room,publish);
   assert.equal(room.party.used.size,1);

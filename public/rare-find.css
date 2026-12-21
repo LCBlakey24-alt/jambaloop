@@ -236,3 +236,20 @@
    stage has and only scrolls when that runs out. */
 .host-screen .rare-game[data-rare-phase="rare-reveal"] .rare-reveal-rows{max-height:none;flex:0 1 auto;}
 .game.player-only .rare-finale > .results-player-finish {align-self:stretch;}
+
+/* A short portrait controller needs both captain actions visible with the timer
+   on. Keep the entire prompt and tap targets; reclaim the empty gutters. */
+@media (orientation:portrait) and (max-width:480px) and (max-height:600px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="rare"][data-phase="rare-write"]:has(> .phase-timer-bar) {
+    gap:3px;
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="rare"][data-phase="rare-write"]:has(> .phase-timer-bar) > .game-top {
+    margin-bottom:2px;
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="rare"][data-phase="rare-write"]:has(> .phase-timer-bar) > .game-panel.rare-game {
+    margin-top:2px;padding-block:4px;gap:4px;
+  }
+  html.mobile-deck body.playing .game.player-only[data-mode="rare"][data-phase="rare-write"] > .phase-timer-bar {
+    padding-block:0;
+  }
+}

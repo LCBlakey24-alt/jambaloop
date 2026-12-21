@@ -67,7 +67,7 @@ async function checkAnswerDesk(page, phone) {
   if(phone) {
     if(!desk.advanceFits || !desk.clockFits) await page.screenshot({path:'browser-screenshots/brain-phone-overflow.png'});
     assert.ok(desk.advanceFits,'the captain can also reach the solution control: '+JSON.stringify(desk));
-    if(desk.height>desk.width) assert.ok(desk.clockFits,'the answer clock stays visible on portrait phones: '+JSON.stringify(desk));
+    assert.ok(desk.clockFits,'the answer clock stays visible on phones: '+JSON.stringify(desk));
   }
   assert.ok(desk.keys.every(k=>k.fits && (!phone || (k.w>=44 && k.h>=44))),
     'every answer fits and every phone has four touch targets: '+JSON.stringify(desk.keys));
@@ -206,6 +206,7 @@ try {
       await phone.setViewportSize({width:844,height:390});
       await phone.waitForFunction(()=>innerWidth===844);
       await checkAnswerDesk(phone,true);
+      await phone.screenshot({path:'browser-screenshots/brain-phone-answer-844x390.png'});
       await phone.setViewportSize({width:320,height:568});
       await phone.waitForFunction(()=>innerWidth===320);
     }

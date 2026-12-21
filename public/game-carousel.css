@@ -922,3 +922,13 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 @media (max-height:450px) {
   .guide-quick-steps { align-content:start; padding-block:4px 10px; font-size:clamp(15px, 2.9vw, 19px); line-height:1.25; }
 }
+
+/* Keep the six Night Broker rules on one TV screen without shrinking their type.
+   The list stays in reading order and on a single column on phone-sized displays. */
+@media (min-width:900px) and (min-height:451px) {
+  .guide-quick-rules[data-mode="offer"] .guide-quick-steps {
+    width:min(92vw, 1160px);
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    column-gap:clamp(36px, 5vw, 74px);
+  }
+}

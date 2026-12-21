@@ -633,7 +633,7 @@ try {
         // The name now sits in a wrapper so the computer badge can share its row.
         const nameplates = '[data-me-plate] .me-plate-name > b';
         await tv.waitForSelector(nameplates, {timeout:8000});
-        const plates = await tv.$eval(nameplates, items => items.map(item => item.textContent.trim()));
+        const plates = await tv.locator(nameplates).evaluateAll(items => items.map(item => item.textContent.trim()));
         assert.ok(plates.length === 8 && plates.every(name => /^[A-Z][a-z]+$/.test(name)), 'each plate names its stable: ' + plates.join(', '));
         await shot(tv, 'types-tv-big-ring');
         await tvFitsBoth(tv, 'Big group ring');

@@ -52,6 +52,7 @@ import { createPromptReader } from './prompt-reader.js';
 import { hasFilm, openFilmGuide } from './game-film.js';
 import { relicAllowedVariants } from './relic-riot-voice.js';
 import { musicFor, titleStingFor } from './game-media.js';
+import { createRaceSound } from './race-audio.js';
 import { playChiptune, playCue, playTick, playRulerTick, playTowerImpact } from './sound-cues.js';
 import { duckMusic, muteMusicForFilm, playMusic, playSfx, preloadSfx, stopMusic } from './sfx.js';
 import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, pickerTv, stepMode } from './lobby-picker.js';
@@ -288,6 +289,7 @@ let raceAnimationFrame = 0;
 let raceSnapshotLocal = 0;
 let sound;
 let soundEnabled = false;
+const raceSound = createRaceSound();
 // The lobby introduction the TV is playing for the game just chosen ({ code, game, mode }); see narrationOutlived.
 let lobbyIntro;
 let draftKey;
@@ -496,6 +498,7 @@ function updateQuizRaceVisuals() {
 }
 
 function renderHome() {
+  raceSound.stop();
   stopNarration();
   loadLiveArt();
   boardDisplay?.dispose();
@@ -2412,6 +2415,7 @@ function setConnectionStatus(value) {
   if (value) handset?.disarm();
   if (value) promptReader.cancel();
   reconnecting = value;
+  if (value) raceSound.stop();
   const strip = document.querySelector('#reconnect-status');
   if (strip) {
     strip.hidden = !value;
@@ -2443,6 +2447,7 @@ function receive(next, current) {
   }
   offset = next.now - Date.now();
   setConnectionStatus(false);
+  raceSound.update(current.host && soundEnabled && !document.hidden ? sound : null, state, next);
   // A line that belongs to a screen the room has left ends with it, caption and all, before anything new is said.
   if (current.host) endOutlivedNarration({ intro: lobbyIntro, before: state, next });
   if (soundEnabled && current.host && state) {
@@ -2694,7 +2699,7 @@ function raceCommentary(before, next) {
   // Power-ups: a new ram or boost anywhere on the track gets a call.
   const fresh = kind => next.race.racers.some(racer => racer.power === kind && before.race?.racers?.find(old => old.id === racer.id)?.power !== kind);
   if (fresh('rammed')) { if (soundEnabled) playSfx(sound, 'wrong', { volume: 0.4 }); return call('ram', 5000); }
-  if (fresh('boost')) { if (soundEnabled) playSfx(sound, 'whoosh', { volume: 0.5 }); return call('boost', 5000); }
+  if (fresh('boost')) return call('boost', 5000);
   if (fresh('blocked')) return call('blocked', 5000);
   if (fresh('miss')) return call('miss', 6000);
   // Five right in a row: flames on the TV, and Vince notices.
@@ -4112,7 +4117,9 @@ document.addEventListener('click', async event => {
         playSfx(sound, 'ui-switch', { volume: 0.5 });
         preloadSfx(sound, ['whoosh', 'lockin', 'drumroll', 'reveal', 'correct', 'fanfare', 'cheer', 'bell', 'wheel', 'sizzle', 'ui-tap', 'dice-shake', 'dice-throw-1', 'dice-throw-2', 'card-place-1', 'card-slide']);
         roomMusic(state);
+        raceSound.update(session?.host && !document.hidden && !reconnecting ? sound : null, null, state);
       } else {
+        raceSound.stop();
         stopMusic();
         stopGameCommentary();
       }
@@ -4478,9 +4485,9 @@ window.addEventListener('pageshow', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') reconnectNow();
-  else promptReader.cancel();
+  else { raceSound.stop(); promptReader.cancel(); }
 });
-window.addEventListener('pagehide', () => promptReader.cancel());
+window.addEventListener('pagehide', () => { raceSound.stop(); promptReader.cancel(); });
 setInterval(() => {
   if (!session) return;
   if (stream && Date.now() - lastUpdate > 26000) stream.abort();

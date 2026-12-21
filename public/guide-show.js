@@ -205,7 +205,17 @@ export function openWrittenGuide(root, mode, { onSkip, script } = {}) {
     <ol class="guide-quick-steps"></ol>`;
   const steps = overlay.querySelector('ol');
   const lines = script ? script.filter(([, , scene]) => !['title', 'go', 'handover'].includes(scene)).map(([, text]) => spoken(text)) : launcherCopy(mode).steps;
-  for (const text of lines) {
+  // The full narration has room for scene-setting. On a 720p TV keep the
+  // written version short enough to read without scrolling the rule list.
+  const quickSteps = mode === 'offer' ? [
+    'On your turn, choose one sealed locker to keep.',
+    'Tipsters secretly see another locker. Helpers help; Spoilers can bluff.',
+    'Open other lockers to remove their values. Ask the room: Low, Middle, High or No comment.',
+    'Take the Broker’s offer or play on. At the end, keep or swap.',
+    'Helpers earn a tenth of the result. Spoilers earn a tenth of what was missed.',
+    'Your own result plus tipster points is your score. Highest total wins.',
+  ] : lines;
+  for (const text of quickSteps) {
     const li = document.createElement('li');
     li.textContent = text;
     steps.append(li);

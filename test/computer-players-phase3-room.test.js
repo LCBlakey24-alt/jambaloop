@@ -208,7 +208,7 @@ for (const [label, settings, bots] of [
 
 test('Turnbuckle Tussle: one person and computer players answer the bell, call stats and play the timed match out', { timeout: 300_000 }, async t => {
   const server = await startServer(t, fast);
-  const room = await lobby(t, server, { mode: 'slamdeck', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', slamMatch: 'timed' });
+  const room = await lobby(t, server, { mode: 'slamdeck', slamFormat: 'classic', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', slamMatch: 'timed' });
   await add(server, room, 'easy'); await add(server, room, 'hard');
   assert.equal((await start(server, room)).status, 204);
   const { state, tv, seen } = await play(server, room, {
@@ -267,7 +267,7 @@ test('handover: a bot dropping in Tumble Tray drops on the new server', { timeou
 });
 
 test('handover: Turnbuckle Tussle bots answer the bell on the new server', { timeout: 120_000 }, async t => {
-  await handover(t, { mode: 'slamdeck', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', slamBell: 'relaxed' },
+  await handover(t, { mode: 'slamdeck', slamFormat: 'classic', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', slamBell: 'relaxed' },
     (phone, tv) => tv.slam?.phase === 'bell' && !tv.slam.players.some(player => botIds(phone).has(player.id) && player.answered),
     (tv, before) => tv.slam?.boutId === before.slam.boutId && (tv.slam.players.some(player => botIds(tv).has(player.id) && player.answered)
       || Object.keys(tv.slam.answers ?? {}).some(id => botIds(tv).has(id))), { bots: ['medium', 'hard'], env: { COMPUTER_TIME_SCALE: '1', SLAM_TIME_SCALE: '1' } });

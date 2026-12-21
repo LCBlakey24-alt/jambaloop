@@ -1,4 +1,3 @@
-import {isComingSoon} from './release-status.js';
 import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
@@ -6,7 +5,7 @@ import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardM
 import { avatarView, wallColumns } from './party-views.js';
 import { computerLevel } from './player-face.js';
 import { computerPlayersView, computerRemoveButton } from './computer-players-view.js';
-import { categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
+import { isComingSoon, categories, categoryName, modes, partyModes, minimumPlayers, wheelCategories, capacityError, BOARD_PIECES, offerSummary, strikeGroupingLine, strikeSetupSummary } from './game-config.js';
 import {requiredPlayers, teamPlayModes} from './team-play.js';
 import { practicePlan } from './learning.js';
 import { launcherSteps } from './home-launcher.js';

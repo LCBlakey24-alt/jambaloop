@@ -1,8 +1,7 @@
-import {isComingSoon} from './release-status.js';
 import { nightCup } from './result-highlights.js';
 export {nightCup};
 import {assetUrl} from './asset-url.js';
-import {modes, questionCounts} from './game-config.js';
+import { isComingSoon,modes, questionCounts} from './game-config.js';
 import {
   cupMaxGames, cupModes, cupModeName, cupPresets, nightEntryCapacity, nightEntryIssue, nightEntryMode, nightPaces, nightPaceHelp,
   nightSettingsSummary, playlistLimit, queuedSettings,

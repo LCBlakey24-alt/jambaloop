@@ -2,9 +2,8 @@
 // captain swipes through it on their phone; the TV shows the same 3D shelf
 // gliding in step and re-themes to the game in front. Playing a game closes
 // the carousel and the TV introduces it.
-import {isComingSoon} from './release-status.js';
 import {assetUrl} from './asset-url.js';
-import { marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
+import { isComingSoon, marbleRaceCapacity, afterHoursModes, maximumPlayers, sharedSeats, DEFAULT_OFFER_RULES, resolvedOfferFormat } from './game-config.js';
 import { capacityLabel, playlistGroupSize, queuedGameIssue, queuedSettings } from './game-night.js';
 import { carouselOffsets, wrapIndex, positionShelf, shelfAttributes } from './game-carousel.js';
 import { homeLauncherModes, tileArt, launcherCopy, launcherTheme, launcherVariables } from './home-launcher.js';
@@ -117,7 +116,7 @@ export function pickerTv(state, { escape, canDrive }) {
         ${roomFaces(state, escape, true)}
         <p class="picker-hint">${state.playerCount ? `${captain} is choosing on their phone` : 'Waiting for players to join'}</p>
         ${canDrive ? `${chooseButton(state.picker.mode, count)}
-        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings" ${isComingSoon(state.picker.mode) ? 'disabled' : ''}>${settingsLabel(state.picker.mode)}</button>
+        <span class="picker-room-actions"><button type="button" class="button outline" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button>
         <button type="button" class="button outline" data-action="welcome-play">▶ Play the welcome</button></span>` : ''}
         ${nightSwitch(state, canDrive)}</div>
     </div></section>`;
@@ -215,7 +214,7 @@ export function pickerPhone(state, { escape, canDrive }) {
     ${canDrive ? `<div class="picker-controls"><button type="button" class="button outline" data-action="picker-step" data-direction="-1" aria-label="Previous game">‹</button>
       ${chooseButton(state.picker.mode, count)}
       <button type="button" class="button outline" data-action="picker-step" data-direction="1" aria-label="Next game">›</button>
-      <button type="button" class="button outline picker-settings" data-action="picker-settings" ${isComingSoon(state.picker.mode) ? 'disabled' : ''}>${settingsLabel(state.picker.mode)}</button></div>` : ''}
+      <button type="button" class="button outline picker-settings" data-action="picker-settings"${isComingSoon(state.picker.mode) ? ' disabled' : ''}>${settingsLabel(state.picker.mode)}</button></div>` : ''}
     ${nightSwitch(state, canDrive)}
     <div class="room-install-offer" data-install-slot hidden></div>
   </section>`;

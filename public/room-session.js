@@ -114,7 +114,9 @@ export function parseRoomCode(value) {
   const compact = value.trim().replace(/[\s-]/g, '');
   if (/^\d{6}$/.test(compact)) return compact;
   try {
-    const code = new URL(value.trim()).searchParams.get('join');
+    const url = new URL(value.trim());
+    const marbleInvite = (url.protocol === 'https:' || url.protocol === 'http:') && url.pathname === '/marble-preview/room.html';
+    const code = url.searchParams.get('join') ?? (marbleInvite ? url.searchParams.get('room') : null);
     return /^\d{6}$/.test(code ?? '') ? code : '';
   } catch {
     return '';

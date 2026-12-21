@@ -493,7 +493,7 @@ function silhouette(ctx, cx, top, scale, colour) {
 }
 
 /** Draws a wrestler's card face. opts: {art (Image or null), rarity, maxHp} */
-function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp} = {}) {
+function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp, hideRatings = false} = {}) {
   const w = TT.WRESTLERS[id], st = STYLE[w.set], ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
   const prism = rarity === 'prism', foil = rarity === 'foil';
@@ -634,6 +634,12 @@ function drawCardFace(canvas, id, {art = null, rarity = 'standard', maxHp} = {})
   ctx.restore();
   for (const x of [42, W - 44]) {
     star(ctx, x, x < 100 ? 649 : 706, 35, 4, .19); ctx.fillStyle = '#fff'; ctx.fill();
+  }
+  if (hideRatings) {
+    facet([65,767,721,767,704,1064,47,1064],grad(ctx,50,0,718,0,[dark,INK,dark]),metal,5);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe281'; ctx.font = font(400,45,NAME_FONT);
+    ctx.fillText('MOVE MATCH',W/2,922);
+    return canvas;
   }
   const stats = [['POW',w.stats.power],['SPD',w.stats.speed],['AGI',w.stats.agility],['STA',w.stats.stamina]];
   stats.forEach(([label,value],i) => {
@@ -1302,7 +1308,7 @@ function perform(B, a, b, t0, opts) {
   if (m.tier === 'signature') { B.spot(t0, tHit + .7, a); B.dim(t0 + .1, tHit + .6, .35); }
   if (m.tier === 'finisher') { B.spot(t0 + .2, tHit + .3, a); B.dim(t0 + .2, tHit + .9, .78); B.sweep(tHit - .4, a, 1.2); }
   // Only landed hits award momentum. A knocked-out defender never earns another pip.
-  if (!opts.gallery && !opts.reversed) {
+  if (!opts.gallery && !opts.reversed && !opts.authoritativeMomentum) {
     if (m.tier === 'signature') B.mom(a, t0 + .1, ca.momNow - 3);
     else if (m.tier === 'finisher') B.mom(a, t0 + .1, 0);
     else B.mom(a, tHit + .1, ca.momNow + 1);

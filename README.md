@@ -136,6 +136,8 @@ On the shared screen, the checkpoint starts at the previous standings and reveal
 
 ## Game Night playlists
 
+**Jambaloop Cups** use separately scored preset or custom tournaments in the same room. See the [Cups guide](docs/JAMBALOOP_CUPS.md) for rules and branch scope.
+
 Choose **Build a playlist** in the lobby to line up the games that follow the current one. Add games yourself or choose **Quick mix**, **Variety mix** or **Full lineup**. Choose **Settings** beside a queued game to retain its own difficulty, rounds, timers, team choices and supported rules. Duplicate games can have different choices. **Add current game with these settings** also keeps its saved quiz privately. Save the playlist when you have finished editing. Presets use the current group size and default team sizes; each edited entry uses its actual configured capacity. You can also plan before anyone joins.
 
 The host and captain can reorder or skip upcoming games. **Pace for queued games** can use each game's timers, remove optional timers with **No rush**, or apply the documented **Brisk** timings. Saved choices remain available when switching back. Chosen turn clocks and Hot Potato's catch timer stay as set. Select **Load next game** from results to open the next lobby with the same room code, players and avatars. Each game starts with fresh raw scores. The games-night table awards three, two or one stars for podium places, so differently scaled raw scores are not added together; tied places share the same stars.

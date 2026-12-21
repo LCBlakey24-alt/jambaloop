@@ -19,6 +19,9 @@ on:
 permissions:
   contents: read
 
+env:
+  JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+
 jobs:
   appstore-browser:
     runs-on: ubuntu-latest

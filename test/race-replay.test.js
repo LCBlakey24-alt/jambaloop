@@ -118,7 +118,7 @@ test('the app plays the replay on the TV only, holds the confetti until the resu
   assert.match(app, /s\.raceReplay\?\.playing &&/, 'the end of the replay changes the state every screen compares, so nobody is left on the replay');
   assert.match(app, /raceTrackView\?\.update\(racers,loaded\.data\.length,0,reducedReplay,at\);/, 'the replay draws through the same track view as the live race');
   assert.match(app, /if \(replayPlaying\(s\)\) return;/, 'no celebration during the replay');
-  assert.match(app, /if \(s\.phase === 'finished' && !replayPlaying\(s\)\) \{/, 'no Game Night panel under the replay');
+  assert.match(app, /if \(s\.phase === 'finished' && !replayPlaying\(s\) && !finishingMainEvent\) \{/, 'no Game Night panel under the replay or finishing ring sequence');
   assert.match(app, /const stageSelector=host \? '\.race-track-wrap' : '\.race-driver-view';/);
   assert.match(app, /import\('\.\/race-driver\.js'\)\.then\(module=>module\.mountRaceDriver\)/);
 });

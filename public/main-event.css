@@ -132,7 +132,7 @@
 .me-plate.is-away::after { content: 'away'; font-size: max(16px, 2.2vh); font-weight: 800; color: #ffd27a; margin-left: auto; }
 .me-plate-body { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .me-plate .me-hp { min-width: 0; }
-.me-plate-body > b { font-family: 'Show Potato', 'Arial Black', sans-serif; font-weight: 400; font-size: max(20px, 2.8vh); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-plate-name > b { font-family: 'Show Potato', 'Arial Black', sans-serif; font-weight: 400; font-size: max(20px, 2.8vh); line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me-plate-body > small { font-size: max(16px, 2.2vh); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .me-portrait { --plate: #888; display: inline-grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; flex: none;
@@ -477,7 +477,7 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
   background:linear-gradient(105deg,#112947df,#0c122ef2); color:#ffe599; font:400 clamp(12px,2.1vh,19px)/1 'Show Potato',sans-serif; }
 .me-phone .me-print .me-hof { font-size:12px; }
 .me-board.is-full .me-hof { letter-spacing:0; font-size:clamp(12px,2.1vh,18px); }
-/* Five to eight places (Battle Royal, Gauntlet, Tournament, a big Standard match): two columns, so the TV fits. */
+/* Three to eight places: two columns leave room for the TV Next Game and replay controls. */
 .me-podium.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 4), auto); grid-auto-flow: column; }
 .me-podium.is-many li { padding: 4px 10px; gap: 10px; }
 .me-podium.is-many b, .me-podium.is-many small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -534,6 +534,12 @@ body.playing .host-screen .game-panel:is(.me-tv, .me-results) .eyebrow { font-si
   .me-phone.is-fighter .me-stable-tag { grid-column: 1; }
   .me-stable-tag { font-size: 13px; }
 }
+
+/* Keep the computer label legible even on the narrower eight-wrestler plates. */
+.me-plate-name { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.me-plate-name > .computer-tag { flex:none; font-size:clamp(11px,1.28vw,19px); line-height:1.05; }
+.me-podium li .me-result-name { display:flex; align-items:center; gap:6px; }
+.me-podium li .me-result-name > .computer-tag { display:inline-block; flex:none; }
 
 /* Keep the original square portrait full bleed inside a variable-height
    trading card. The top third is the focal point on the short landscape crop. */

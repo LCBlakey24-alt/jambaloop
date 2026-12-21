@@ -15,6 +15,56 @@ const api = await browser.newContext();
 const call = async (path, key, data) => (await api.request.post(site + '/api/rooms' + path, { headers: key ? { 'x-game-key': key } : {}, data })).status();
 const read = async (code, key) => (await api.request.get(site + '/api/rooms/' + code, { headers: { 'x-game-key': key } })).json();
 try {
+  // Unrecorded guides show the rules immediately and never wait on a device speech service.
+  const writtenGames = ['wheel', 'dice', 'strike', 'offer', 'edge', 'slamdeck'];
+  for (const [index, mode] of writtenGames.entries()) {
+    const settings = queuedSettings(mode, 'club');
+    const created = await api.request.post(site + '/api/rooms', { data: settings });
+    assert.equal(created.status(), 201, await created.text());
+    const {code, host} = await created.json();
+    const joined = await api.request.post(site + '/api/rooms/' + code + '/join', { data: {name: 'Guide Tester'} });
+    assert.equal(joined.status(), 201, await joined.text());
+    const {key: captain} = await joined.json();
+    const viewport = index === 1 ? {width:1920, height:1080} : index === 3 ? {width:568, height:320} : {width:1280,height:720};
+    const tvContext = await browser.newContext({viewport});
+    const phoneContext = await browser.newContext({viewport:{width:320,height:540}, isMobile:true, hasTouch:true});
+    for (const [ctx, key, isHost] of [[tvContext, host, true], [phoneContext, captain, false]]) {
+      await ctx.addInitScript(({code,key,isHost}) => {
+        sessionStorage.setItem('quizmas-session', JSON.stringify({code,key,host:isHost}));
+        Object.defineProperty(window,'speechSynthesis',{configurable:true,value:undefined});
+      }, {code,key,isHost});
+    }
+    const big = await tvContext.newPage(); watch(big);
+    const small = await phoneContext.newPage(); watch(small);
+    await big.goto(site + '/?tv', {waitUntil:'domcontentloaded'});
+    await small.goto(site, {waitUntil:'domcontentloaded'});
+    await big.locator('[data-action="guide-play"]').first().click();
+    const rules = big.locator('.guide-quick-rules');
+    await rules.waitFor();
+    await small.locator('.guide-phone-note').waitFor();
+    assert.ok(await rules.locator('li').count() >= 3, mode+' has readable rules');
+    assert.equal(await rules.locator('video, .guide-stage').count(),0,'no timed film or animated slides');
+    const dims = await rules.evaluate(el => {
+      const box=el.querySelector('.guide-skip').getBoundingClientRect();
+      const list=el.querySelector('ol');
+      return {fits:box.left>=0 && box.right<=innerWidth && box.top>=0 && box.bottom<=innerHeight,scroll:list.scrollHeight-list.clientHeight};
+    });
+    assert.ok(dims.fits && dims.scroll<=1, mode+' fits TV '+JSON.stringify(dims));
+    await big.screenshot({path:`browser-screenshots/guide/written-${mode}-tv.png`});
+    if (index === 0) {
+      await small.screenshot({path:'browser-screenshots/guide/written-captain-phone.png'});
+      await small.locator('[data-action="guide-skip"]').click();
+    } else {
+      assert.ok(await rules.locator('.guide-skip').evaluate(button => button===document.activeElement));
+      await big.keyboard.press('Enter');
+    }
+    await rules.waitFor({state:'detached'});
+    await small.locator('.guide-phone-note').waitFor({state:'detached'});
+    assert.equal((await read(code,host)).briefing,undefined);
+    await tvContext.close();
+    await phoneContext.close();
+  }
+  console.log('PASS: six unrecorded games show static TV rules with an immediate captain or remote exit');
   const tv = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); watch(tv);
   await tv.goto(site + '/?tv', { waitUntil: 'domcontentloaded' });
   await tv.locator('[data-action="party"]').first().click();
@@ -115,7 +165,7 @@ try {
   assert.equal((await read(bankRoom.code, bankRoom.host)).briefing, undefined);
   assert.deepEqual(bankMediaRequests, [], 'Reduced-motion Bank guide must not fetch a film or extra narrator');
   // The same captain can replay the guide after the room grows. Above twelve Bank seats,
-  // the TV must teach callers even with motion enabled, without the old film or solo voice.
+  // the TV must show the shared-seat written rules even with motion enabled, without the old film or solo voice.
   for (let n = 2; n <= 13; n++) {
     const response = await api.request.post(site + '/api/rooms/' + bankRoom.code + '/join', {data:{name:'Guest ' + n}});
     assert.ok(response.ok(), 'joining Bank player ' + n);
@@ -127,9 +177,12 @@ try {
   });
   await bankTv.emulateMedia({reducedMotion:'no-preference'});
   await bankTv.locator('[data-action="guide-play"]').first().click();
-  await bankTv.locator('.guide-show[data-mode="bank"] .guide-device-voice').waitFor({timeout:8000});
-  await bankTv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.includes('Six crews'), null, {timeout:8000});
-  await bankTv.locator('.guide-stage[data-scene="crewTurn"]').waitFor({timeout:16000});
+  const bankCrewRules = bankTv.locator('.guide-quick-rules[data-mode="bank"]');
+  await bankCrewRules.waitFor({timeout:8000});
+  // A guide without its own recording uses written rules even when motion is enabled.
+  assert.match(await bankCrewRules.locator('ol').innerText(), /next call passes to a crewmate/i);
+  assert.equal(await bankCrewRules.locator('.guide-stage, .guide-device-voice, video').count(), 0);
+  await bankPhone.locator('.guide-phone-note').waitFor({timeout:8000});
   await bankTv.screenshot({path:'browser-screenshots/guide/bank-shared.png'});
   await bankPhone.locator('[data-action="guide-skip"]').click();
   await bankTv.locator('.guide-show').waitFor({state:'detached', timeout:8000});

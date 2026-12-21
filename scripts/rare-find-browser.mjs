@@ -33,7 +33,7 @@ async function checkCompactEntry(page,width,height,prompt){
     const range=document.createRange();
     range.selectNodeContents(title);
     const text=range.getBoundingClientRect();
-    const controls=[...document.querySelectorAll('#rare-answer, .rare-entry-form button, .rare-footer button')].map(el=>{
+    const controls=[...document.querySelectorAll('#rare-answer, .rare-entry-form button, .rare-footer button, .phase-timer-bar [data-action="clock"]')].map(el=>{
       const r=el.getBoundingClientRect();
       const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
       return {label:el.id||el.innerText,height:r.height,top:r.top,bottom:r.bottom,reachable:!!hit&&el.contains(hit)};
@@ -43,7 +43,11 @@ async function checkCompactEntry(page,width,height,prompt){
       pageHeight:app.scrollHeight, pageWidth:app.scrollWidth, titleWidth:text.width};
   });
   const note=width+'×'+height+' '+JSON.stringify(boxes);
-  assert.equal(boxes.controls.length,3,note);
+  if (width===320 && height===540) {
+    const team = await page.locator('.rare-prompt .rare-eyebrow').count();
+    await page.screenshot({path:`browser-screenshots/rare-entry-phone-320x540${team ? '-team' : ''}.png`});
+  }
+  assert.equal(boxes.controls.length,4,note);
   assert.ok(boxes.textTop>=0 && boxes.textBottom<=boxes.firstControl && boxes.titleWidth<=width,note);
   assert.ok(boxes.pageHeight<=height+1 && boxes.pageWidth<=width+1,note);
   assert.ok(boxes.controls.every(c=>c.height>=44 && c.top>=0 && c.bottom<=height && c.reachable),note);

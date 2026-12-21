@@ -375,6 +375,9 @@ export function endOutlivedNarration(context) {
 export const narrationPlaying = () => currentMode ?? (reading ? 'reading' : undefined);
 export const isWelcomeNarration = () => ['welcome', 'welcome-back'].includes(currentMode) || /^skip-/.test(currentMode ?? '');
 
+export const hasRecordedIntro = (mode, players = 0) => !(sharedIntros[mode] && sharedSeats(mode, players)) &&
+  Boolean(playableTake(mode) || narratorAsset(mode));
+
 export function toggleNarration(mode, players = 0) {
   if (!narration[mode] && !duoIntros[mode]) return;
   if (currentMode === mode) { stopNarration(); return; }

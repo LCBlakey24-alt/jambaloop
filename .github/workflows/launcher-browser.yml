@@ -271,6 +271,9 @@ on:
 permissions:
   contents: read
 
+env:
+  JAMBALOOP_TURNBUCKLE_PREVIEW: "on"
+
 jobs:
   browser-layout:
     runs-on: ubuntu-latest

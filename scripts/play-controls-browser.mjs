@@ -41,9 +41,9 @@ const fit=async(page,selector)=>{
 try{
  const estimate=await roomFor(queuedSettings('soclose','club'));
  let form=await settings(estimate);
- assert.equal(await form.locator('[name="timerEnabled"]').inputValue(),'off');
+ assert.equal(await form.locator('[name="timerEnabled"]').inputValue(),'on');
+ assert.equal(await form.locator('[name="seconds"]').inputValue(),'20');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy');
- await form.locator('[name="timerEnabled"]').selectOption('on');
  await form.locator('[name="seconds"]').selectOption('90');await save(form);
  assert.equal((await estimate.state()).seconds,90);
  form=await settings(estimate);assert.equal(await form.locator('[name="seconds"]').inputValue(),'90');

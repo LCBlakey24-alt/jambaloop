@@ -149,6 +149,10 @@ try {
         await page.evaluate(()=>document.fonts.ready);
         await checkFit(page,label);
         if (phase==='lobby' && key===host && width>=1280) {
+          assert.equal((await page.locator('#display-join-code').innerText()).trim(),code,label+' shows the full manual invitation');
+          const qr=await page.locator('#qr').boundingBox();
+          assert.ok(qr && qr.width>=200 && qr.height>=200 && qr.x>=0 && qr.y>=0 && qr.x+qr.width<=width && qr.y+qr.height<=height,
+            label+' keeps the full-size square QR inside the screen');
           // Read from across the room (bug hunt, 9 December 2026): the course names were 11.5px on a 720p TV.
           // 16px there is the same share of a 1080p screen as 24px.
           const floor=16*height/720;

@@ -1,3 +1,4 @@
+import {STANDARD_QUESTION_SECONDS} from './public/play-controls.js';
 /**
  * Turnbuckle Tussle's authoritative rules engine (owner approved the build on 13 December 2026).
  * Rules: docs/BRIEF_SLAM_DECK_2026-12-13.md and docs/SLAM_DECK_BUILD_2026-12-13.md.
@@ -15,10 +16,10 @@ export const BELLS = Object.freeze(['standard', 'relaxed']);
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 export const MATCH_BOUTS = Object.freeze({timed:15, title:25});
-/** Milliseconds. "Relaxed bell" is the brief's accessibility setting: a 15-second bell and a 1-second photo finish. */
+/** Milliseconds. "Relaxed bell" is the brief's accessibility setting: a 30-second bell and a 1-second photo finish. */
 export const TIMING = Object.freeze({
-  standard:Object.freeze({deal:4000, bell:8000, band:250, choose:6000, signature:5000, reveal:7000}),
-  relaxed:Object.freeze({deal:4000, bell:15000, band:1000, choose:10000, signature:8000, reveal:8000}),
+  standard:Object.freeze({deal:4000, bell:STANDARD_QUESTION_SECONDS * 1000, band:250, choose:6000, signature:5000, reveal:7000}),
+  relaxed:Object.freeze({deal:4000, bell:30000, band:1000, choose:10000, signature:8000, reveal:8000}),
 });
 const TOKEN = /^[A-Za-z0-9._:-]{1,96}$/;
 const RECEIPT_LIMIT = 256;

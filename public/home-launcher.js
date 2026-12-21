@@ -1,5 +1,5 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
-import { marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
+import { isComingSoon, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
@@ -15,10 +15,10 @@ const identities = {
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
-  slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
-    'In Classic, each phone holds a secret pile of wrestlers. The fastest correct answer to the bell question picks the stat.',
-    'Spend a lightning charge on a Signature move. The highest stat wins the cards. Collect the most in 15 bouts or choose a Title match.',
-    'Try Main Event in Settings (new, not yet group-playtested). Take turns using moves until one wrestler or team remains. Tag Team needs at least four players.',
+  slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'PICK A RIVAL. PLAY FOR THE PIN.',kind:'CARD BATTLE',steps:[
+    'Pick a wrestler and a rival, then choose a move. If your hidden attack beats their defence, the move lands.',
+    'A basic hit costs the rival one life. Land three to unlock a Signature for two lives or a Finisher for three.',
+    'At zero lives the TV counts the pin. Choose Free-for-all, Tag Team, Battle Royal or a Tournament.',
   ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',
@@ -122,7 +122,7 @@ export function tileArt(id, isPreview = false) {
   const style = id === 'marble' ? {motif:'marbles'} : modeStyle(id);
   const {lines} = identity(id);
   return `<span class="tile-art ${isPreview?'tile-art-preview':''}" data-motif="${style.motif}" data-show="${id}" aria-hidden="true">
-    <span class="tile-wordmark">${lines.map(line=>`<span>${line}</span>`).join('')}</span>
+    ${isComingSoon(id) ? '<span class="tile-release-status"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V4a3 3 0 1 1 6 0v3"/></svg>Coming Soon</span>' : ''}<span class="tile-wordmark">${lines.map(line=>`<span>${line}</span>`).join('')}</span>
   </span>`;
 }
 
@@ -135,7 +135,7 @@ export function launcherTile(mode) {
   const {kind} = identity(id);
   const players = playerRange(id);
   return `<button type="button" class="game-tile" data-action="preview-mode" data-mode="${id}"
-      style="${modeVariables(id)}" aria-label="${name}. ${description} Preview game details.">
+      style="${modeVariables(id)}" aria-label="${name}. ${isComingSoon(id) ? 'Coming Soon. ' : ''}${description} Preview game details.">
     ${tileArt(id)}
     <span class="tile-info"><span class="tile-kind">${kind}</span><span class="tile-minimum">${players}<span class="tile-players-word"> players</span></span></span>
   </button>`;
@@ -147,6 +147,14 @@ export function launcherPreview(id) {
   const [key,name,description]=mode;
   const {steps,kind}=identity(key);
   const players=playerRange(key);
+  if (isComingSoon(key)) return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
+    <div class="preview-cover">${tileArt(key, true)}</div>
+    <div class="preview-copy"><header class="preview-heading"><div class="preview-overline">COMING SOON</div>
+      <h2 id="preview-title">${name}</h2></header>
+      <p class="preview-description">${description}</p>
+      <p>Turnbuckle Tussle is still in development and cannot be played yet.</p>
+      <div class="preview-actions"><button type="button" class="button outline" data-action="close-preview">Back to games</button></div>
+    </div></div>`;
   return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">
     ${hasFilm(key) ? `<button type="button" class="preview-cover" data-action="preview-film" data-mode="${key}" aria-label="Watch how to play ${name}">
       ${tileArt(key,true)}<span class="preview-film-badge" aria-hidden="true"><i></i><span>How to play</span></span></button>`

@@ -81,7 +81,7 @@ test('wrong, pass and timeout are different recoverable slowdowns', () => {
   assert.ok(raceSpeed(r.racers.get('key-a'),r.time)<raceSpeed(r.racers.get('key-b'),r.time));
   assert.equal(raceSpeed(r.racers.get('key-a'),r.time+5000),1);
   const t=start();
-  advanceQuizRace(t,16000);
+  advanceQuizRace(t,t.racers.get('key-a').question.deadline + 20);
   assert.ok(t.racers.get('key-a').timeouts>=1);
 });
 

@@ -901,3 +901,47 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
   .mobile-deck .picker-phone .picker-night { padding-inline:4px; font-size:.86rem; margin-top:0; }
   .mobile-deck .picker-phone .picker-name { font-size:20px; }
 }
+
+/* Games without a recorded guide use three static rules, never a silent animation. */
+.guide-show.guide-quick-rules { animation:none; }
+.guide-quick-rules .guide-head > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+.guide-quick-rules .guide-skip { margin-inline-start:auto; flex:none; }
+.guide-quick-steps {
+  margin:0 auto; width:min(92vw, 900px); min-height:0; box-sizing:border-box;
+  overflow:auto; display:grid; align-content:start; align-content:safe center; gap:clamp(7px, 1.7dvh, 18px);
+  padding:12px 12px 28px clamp(44px, 7vw, 90px); font-size:clamp(17px, 3.4dvh, 32px); line-height:1.35;
+}
+.guide-quick-steps li { padding:clamp(7px, 1.5dvh, 16px); background:#101222eb; color:white; border-radius:12px; }
+.guide-quick-steps li::marker { color:var(--id-accent,#ffd166); font-weight:900; }
+@media (max-width:470px) {
+  .guide-quick-rules .guide-head { flex-wrap:wrap; }
+  .guide-quick-rules .guide-head > span:nth-child(2) { flex:1; }
+  .guide-quick-rules .guide-skip { margin-inline-start:0; min-height:44px; }
+  .guide-quick-steps { align-content:start; }
+}
+@media (max-height:450px) {
+  .guide-quick-steps { align-content:start; padding-block:4px 10px; font-size:clamp(15px, 2.9vw, 19px); line-height:1.25; }
+}
+
+/* Keep the six Night Broker rules on one TV screen without shrinking their type.
+   The list stays in reading order and on a single column on phone-sized displays. */
+@media (min-width:900px) and (min-height:451px) {
+  .guide-quick-rules[data-mode="offer"] .guide-quick-steps {
+    width:min(92vw, 1160px);
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    column-gap:clamp(36px, 5vw, 74px);
+  }
+}
+
+/* Short landscape TV still has room for two columns; reclaim the decorative gutters. */
+@media (orientation:landscape) and (min-width:500px) and (max-height:450px) {
+  .guide-quick-rules[data-mode="offer"] .guide-head { padding-block:4px; column-gap:8px; }
+  .guide-quick-rules[data-mode="offer"] .guide-head-tile { display:none; }
+  .guide-quick-rules[data-mode="offer"] .guide-skip { min-height:44px; }
+  .guide-quick-rules[data-mode="offer"] .guide-quick-steps {
+    width:min(96vw, 900px); padding:4px 8px 8px 27px;
+    grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:28px; row-gap:6px;
+    line-height:1.22; align-content:start;
+  }
+  .guide-quick-rules[data-mode="offer"] .guide-quick-steps li { padding:6px 7px; }
+}

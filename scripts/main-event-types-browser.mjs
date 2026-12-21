@@ -417,12 +417,11 @@ async function checkMatchSettings(tv) {
     const rounds = ['battle-royal', 'gauntlet'].includes(mode);
     assert.equal(await field('mePace').inputValue(), 'relaxed', mode + ': preserve timer preference');
     assert.deepEqual(await field('mePace').locator('option').allTextContents(), rounds
-      ? ['Standard · 20-second rounds', 'Relaxed · 30-second rounds']
-      : ['Standard · 15-second turns', 'Relaxed · 25-second turns'], mode + ': match clock');
-    for (const [name, enabled] of [['meTeamFormat', mode === 'tag'], ['meReaction', !rounds]]) {
-      assert.equal(await field(name).isEnabled(), enabled, mode + ': ' + name + ' remote access');
-      assert.equal(await field(name).locator('..').isVisible(), enabled, mode + ': ' + name + ' label');
-    }
+      ? ['Standard · 25-second rounds', 'Relaxed · 35-second rounds']
+      : ['Standard · 20-second turns', 'Relaxed · 30-second turns'], mode + ': match clock');
+    assert.equal(await field('meTeamFormat').isEnabled(), mode === 'tag', mode + ': Team options remote access');
+    assert.equal(await field('meTeamFormat').locator('..').isVisible(), mode === 'tag', mode + ': Team options label');
+    assert.equal(await field('meReaction').count(), 0, mode + ': Move Match has no reaction setting');
   }
   for (const value of ['pack', 'pick']) {
     await field('meSelection').selectOption(value);
@@ -631,7 +630,10 @@ try {
       if (!ringShot && me.round >= 2) {
         // In the ring the head chip names the stables, each plate its stable, and the status line counts the votes.
         await tv.waitForSelector('.me-stables-count', {timeout:8000});
-        const plates = await tv.$$eval('.me-plate-body > b', items => items.map(item => item.textContent.trim()));
+        // The name now sits in a wrapper so the computer badge can share its row.
+        const nameplates = '[data-me-plate] .me-plate-name > b';
+        await tv.waitForSelector(nameplates, {timeout:8000});
+        const plates = await tv.locator(nameplates).evaluateAll(items => items.map(item => item.textContent.trim()));
         assert.ok(plates.length === 8 && plates.every(name => /^[A-Z][a-z]+$/.test(name)), 'each plate names its stable: ' + plates.join(', '));
         await shot(tv, 'types-tv-big-ring');
         await tvFitsBoth(tv, 'Big group ring');

@@ -3,7 +3,7 @@
 // optional voice guide reads its introduction, and a TV remote (arrow keys),
 // swipe, scroll or click moves the shelf. Phones keep the tile grid.
 import { launcherCopy, launcherRoute, launcherTheme, launcherVariables, tileArt } from './home-launcher.js';
-import { marbleRaceCapacity, playerRange } from './game-config.js';
+import { isComingSoon, marbleRaceCapacity, playerRange } from './game-config.js';
 import { narratorAsset } from './narration-scripts.js';
 import { playableTake } from './outdated-recordings.js';
 import { castNames, duoIntros } from './duo-intros.js';
@@ -44,7 +44,7 @@ export function shelfAttributes(offset, name) {
 
 function card([id, name], offset) {
   return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${Math.abs(offset)}"
-    ${shelfAttributes(offset, name)}>
+    ${shelfAttributes(offset, isComingSoon(id) ? name + ' · Coming Soon' : name)}>
     ${tileArt(id)}</button>`;
 }
 
@@ -52,7 +52,7 @@ function card([id, name], offset) {
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
   relicriot: ['Pick a hero or a monster. Each has their own deck.', 'Hit, shield, heal, draw and go again.', 'Last one standing, or last side, wins.'],
-  slamdeck: ['Choose your format in Settings.', 'Classic: answer fast to pick the winning stat.', 'Main Event: fight solo or in tag teams.'],
+  slamdeck: ['Pick a wrestler, a rival and a move.', 'Land three hits to charge a Signature or Finisher.', 'No quiz questions: win by pinning your rivals.'],
   colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
   strike: ['Choose one of four games in Settings.', 'Tap to aim, then tap to set the power.', 'Watch your ball roll on the TV.'],
   offer: ['Keep one sealed locker. Open the rest.', 'Take the Broker’s offer or play on.', 'Tipsters know a locker: help or bluff.'],
@@ -101,6 +101,11 @@ export function carouselInfo([id, name, description], voiceOn) {
     <small class="carousel-voice-note">TV follows the leaders · Phones ride with their own marble</small>
   </div>`;
   const players = playerRange(id);
+  if (isComingSoon(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
+    <p class="carousel-kind">COMING SOON</p><h2 class="carousel-name">${escapeHtml(name)}</h2>
+    <p class="carousel-description">${escapeHtml(description)}</p>
+    <div class="carousel-actions"><button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button></div>
+    <small class="carousel-voice-note">Not playable yet · ← → or swipe to browse</small></div>`;
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">${kind} · ${players} players · ${escapeHtml(launcherTheme(id).title)}</p>
     <h2 class="carousel-name">${escapeHtml(name)}</h2>
@@ -147,7 +152,7 @@ export function positionShelf(cards, centre, buttons) {
     if (element.hasAttribute('aria-current') !== current) {
       if (current) element.setAttribute('aria-current', 'true');
       else element.removeAttribute('aria-current');
-      if (buttons) element.setAttribute('aria-label', cardLabel(buttons[i][1], current));
+      if (buttons) element.setAttribute('aria-label', cardLabel(buttons[i][1] + (isComingSoon(buttons[i][0]) ? ' · Coming Soon' : ''), current));
     }
     const hidden = distance > CAROUSEL_REACH;
     if (element.hasAttribute('aria-hidden') !== hidden) {

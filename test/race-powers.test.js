@@ -37,10 +37,17 @@ test('a boost is armed before answering: a right answer is worth double, a wrong
 test('an armed boost is lost if the question times out', () => {
   const race = start();
   const ada = race.racers.get('a');
-  useRacePower(race, 'a', 'boost');
-  advanceQuizRace(race, race.lastWall + 13000);
-  assert.equal(ada.armed, false);
+  assert.equal(useRacePower(race, 'a', 'boost').status, 204);
+  const deadline = race.lastWall + ada.question.deadline - race.time;
+  advanceQuizRace(race, deadline - 1);
+  assert.equal(ada.armed, true, 'the boost survives until the actual question deadline');
+  assert.equal(ada.timeouts, 0);
+  advanceQuizRace(race, deadline + 51);
+  assert.equal(ada.armed, false, 'the timeout consumes the armed boost');
   assert.equal(ada.timeouts, 1);
+  advanceQuizRace(race, deadline + 101);
+  assert.equal(ada.timeouts, 1, 'the same question only times out once');
+  assert.equal(ada.boosts, racePowers.boosts - 1, 'no second boost was spent');
 });
 
 test('three nudges: one only lands on a rival alongside and slows them briefly; at nobody it is wasted', () => {

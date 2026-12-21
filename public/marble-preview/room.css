@@ -38,8 +38,12 @@ input{display:block;width:100%;min-height:44px;margin-top:4px;padding:6px 12px;f
 .room-grid{align-items:stretch}
 #join-panel{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(125deg,#245450,#123339);min-height:32vh}
 #join-panel p{color:var(--soft);margin:.65em 0}
+.join-details{min-width:0}
+.join-code-plate{display:grid;gap:.15em;width:max-content;max-width:100%;margin-top:.55em;padding:.35em .62em .5em;background:#082f35;border:1px solid var(--line);border-radius:10px;line-height:1}
+.join-code-plate span{color:var(--teal);font-size:.76em;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+.join-code-plate strong{font-family:system-ui,sans-serif;font-size:clamp(1.65rem,4.5vw,4.8rem);font-weight:850;letter-spacing:.07em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #invite{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:var(--teal)}
-#qr{width:clamp(96px,14.5vw,245px);height:auto;border-radius:10px}
+#qr{width:clamp(96px,17vw,245px);height:auto;aspect-ratio:1;flex:none;background:#fff;padding:clamp(5px,.8vw,12px);border-radius:4px;image-rendering:pixelated}
 #picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 [data-pick]{min-width:0;text-align:left;display:flex;gap:10px;align-items:center;padding:.6em .75em}
 [data-pick] i,.ball{width:1.5em;height:1.5em;display:inline-grid;place-items:center;flex:none;background:var(--paint);color:#13272d;border:2px solid #f5f7e5;border-radius:50%;font-style:normal;font-weight:700;font-family:'House Sans',sans-serif}
@@ -148,6 +152,14 @@ main[data-role=phone][data-phase=finished] #rankings li b{
   main[data-role=phone] .controls-strip{margin:6px 0 0}
   main[data-role=phone] .host-controls{flex-wrap:nowrap}
   main[data-role=phone] .host-controls button{font-size:.86rem;min-height:44px;padding:.4em .55em}
+}
+
+/* Make room for the full-size invitation and the remote controls on a 720p TV.
+   Keep the QR itself large; reclaim space from the outer frame and title. */
+@media (min-width:1100px) and (max-height:800px) and (orientation:landscape) {
+  main[data-role=tv][data-phase=lobby]{padding-block:16px}
+  main[data-role=tv][data-phase=lobby] .room-heading h1{font-size:clamp(2.5rem,4.5vw,3.75rem)}
+  main[data-role=tv][data-phase=lobby] #join-panel{padding-block:12px}
 }
 
 /* Course choice (7 December 2026): under the invitation on the TV, below the

@@ -2,6 +2,7 @@
 // course as the SVG track and places cars from the server's race snapshot.
 // Visual positions never decide who wins.
 import * as THREE from '/vendor/three.module.js';
+import { raceStuntPose } from './race-stunts.js';
 import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
@@ -726,9 +727,11 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       const boosting = racer.speed > 1.02;
       const { wheels, flame, flameMaterial, glowMaterial, paint } = car.userData;
       flame.visible = boosting && racer.finishedAt === undefined;
-      // Power-ups: a rammed car flashes red and fishtails; a boosting car
-      // glows white-hot with a long flame; the rammer lunges forward.
-      const rammed = racer.power === 'rammed';
+      // An impact has the same race-clock pose live and in the replay.
+      const stunt = raceStuntPose(racer.stunts, sim, reducedMotion);
+      const rammed = stunt.hit || racer.power === 'rammed';
+      car.position.addScaledVector(n, stunt.lateral * scale);
+      car.rotation.y += stunt.lunge + stunt.spin;
       const boosted = racer.power === 'boost';
       // A raised shield glows blue round the car.
       glowMaterial.color.set(rammed ? '#ff2a2a' : boosted ? '#ffffff' : racer.shield ? '#58b7ff' : racer.color);
@@ -745,8 +748,6 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       if (racer.armed && !rammed && !boosted) { glowMaterial.color.set('#58d5ff'); glowMaterial.opacity = 0.75; }
       if (!reducedMotion) {
         const beat = (sim ?? performance.now()) / 45;
-        if (rammed) { car.rotation.y += Math.sin(beat) * 0.32; car.position.y += Math.abs(Math.sin(beat * 1.3)) * 0.07; }
-        if (racer.power === 'ram') car.position.addScaledVector(t, 0.18);
         // A wasted nudge: the kart swings out at nobody and wobbles back.
         if (racer.power === 'miss') { car.position.addScaledVector(n, Math.sin(beat * .5) * 0.22); car.rotation.y += Math.sin(beat * .5) * 0.14; }
         flame.scale.y = flame.scale.z = boosted ? 2.4 : onFire ? 1.5 : 1;

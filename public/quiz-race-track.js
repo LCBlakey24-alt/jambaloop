@@ -1,6 +1,7 @@
 /* Lightweight arc-length SVG race track. Visual coordinates never decide who wins. */
 const ns = 'http://www.w3.org/2000/svg';
-import { coursePath as pathData, steeringWheel } from './race-course.js';
+import { coursePath as pathData, steeringWheel, raceLaneCount } from './race-course.js';
+import { raceStuntPose } from './race-stunts.js';
 const createSvg = (tag, attrs = {}) => {
   const node = document.createElementNS(ns, tag);
   for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -22,7 +23,7 @@ export function raceTrackMarkup() {
 // The road is 123 units across. Fit the numbered discs inside it, including
 // at full lock. Wider fields start in rows, all converging on the same flag.
 export function raceMarkerPlacement(racer, count, trackLength, msAhead = 0) {
-  const columns = Math.min(count, 5);
+  const columns = raceLaneCount(count);
   const slot = (racer.marker - 1) % columns;
   const row = Math.floor((racer.marker - 1) / columns);
   const spacing = Math.min(54, 112 / columns);
@@ -94,14 +95,16 @@ export function mountQuizRaceTrack(root) {
     return item;
   }
   return {
-    update(players, trackLength, msAhead = 0, reduced = false) {
+    update(players, trackLength, msAhead = 0, reduced = false, sim) {
       const count = players.length;
       centreline ??= sampleCourse(guide);
       players.forEach(racer => {
         const item = objects.get(racer.id) ?? add(racer);
         const {lane, scale, start, position} = raceMarkerPlacement(racer, count, trackLength, msAhead);
-        const [x,y] = offsetPoint(position,lane);
-        item.group.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale})`);
+        const pose = raceStuntPose(racer.stunts,sim,reduced);
+        const [x,y] = offsetPoint(position,lane + pose.lateral * 25 * scale);
+        item.group.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(-(pose.spin + pose.lunge) * 180 / Math.PI).toFixed(1)}) scale(${scale})`);
+        item.group.toggleAttribute('data-race-impact', pose.hit || racer.power === 'rammed');
         const distance = reduced ? .045 : racer.speed > 1.02 ? .085 : .06;
         item.line.setAttribute('d',pathPart(start,position,lane,Math.max(3,Math.ceil(38*(position-start)))));
         item.wake.setAttribute('d',pathPart(Math.max(start,position-distance),position,lane,12));

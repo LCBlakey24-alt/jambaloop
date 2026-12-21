@@ -3,6 +3,8 @@ import {defaultRaceAnswerSeconds} from './public/play-controls.js';
 import {triviaFactId} from './related-trivia-facts.js';
 import {randomInt} from 'node:crypto';
 import {raceSymbols, symbolGridSize} from './public/race-symbols.js';
+import {raceShoveSide} from './public/race-course.js';
+import {activeRaceStunts} from './public/race-stunts.js';
 export const raceLengths = Object.freeze({ short: 70, medium: 120, long: 190 });
 // A league is three races, one on each circuit, with points for every placing.
 export const leagueCircuits = Object.freeze(['short', 'medium', 'long']);
@@ -114,6 +116,8 @@ export function useRacePower(race, key, kind, at = race.time) {
     racer.rams--;
     // Nobody alongside: the nudge is wasted.
     if (!target) { racer.power = { kind: 'miss', at }; return { status: 204, missed: true }; }
+    const side = raceShoveSide(racer, target, race.racers.size);
+    racer.shoveAt = at; racer.shoveSide = side;
     racer.power = { kind: 'ram', at };
     // A raised shield soaks up the hit; the ram is still spent.
     if (target.shieldUntil > at) {
@@ -122,6 +126,7 @@ export function useRacePower(race, key, kind, at = race.time) {
     }
     target.effect = { ...racePowers.rammed, start: at };
     target.power = { kind: 'rammed', at, by: racer.name };
+    target.hitAt = at; target.hitSide = side;
     return { status: 204, target: target.id };
   }
   if (kind === 'shield') {
@@ -311,7 +316,9 @@ function recordRace(race, last = false) {
       racing ? (racer.streak >= streaksFor(race).fireStreak ? 1 : 0) + (racer.shieldUntil > race.time ? 2 : 0) + (racer.armed ? 4 : 0) : 0,
     ];
     // Existing recordings have three entries. Neutral steering costs nothing.
-    if (racer.wheel) frame.push(Math.round(racer.wheel * 100));
+    const stunts = activeRaceStunts(racer, race.time);
+    if (racer.wheel || stunts) frame.push(Math.round((racer.wheel || 0) * 100));
+    if (stunts) frame.push(stunts);
     return frame;
   }));
 }
@@ -406,6 +413,7 @@ export function publicRaceState(race, key, isHost) {
       id: r.id, name: r.name, color: r.color, marker: r.marker, distance: +r.distance.toFixed(3), speed: +r.speed.toFixed(3),
       position: i + 1, finishedAt: r.finishedAt, trail: r.feedback?.outcome ?? 'normal',
       power: r.power && race.time < r.power.at + 1800 ? r.power.kind : undefined,
+      stunts: activeRaceStunts(r, race.time),
       shield: r.shieldUntil > race.time || undefined, slip: (r.slip && r.finishedAt === undefined) || undefined,
       turbo: (r.turboAt !== undefined && race.time < r.turboAt + 2500) || undefined,
       // On fire: five or more right in a row. Public, like the flames on the TV.

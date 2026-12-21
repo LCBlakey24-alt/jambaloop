@@ -2,6 +2,8 @@
 // Shared by the server (which works out how long the replay runs, so every screen agrees when it ends)
 // and the TV (which draws it). Presentation only: the recording holds what the TV showed live, nothing more.
 
+import {replayRaceStunts} from './race-stunts.js';
+
 const HOLD_START = 1200;   // a moment on the grid before the karts move
 const HOLD_END = 2500;     // the finishing order held on screen at the end
 // Keep replay at the recorded race speed. The TV and server share this clock;
@@ -43,6 +45,7 @@ export function replayRacers(replay, at) {
     return { id: racer.id, name: racer.name, color: racer.color, marker: racer.marker, distance: +distance.toFixed(3), speed: +speed.toFixed(3),
       wheel: ((a[3] ?? 0) * (1 - mix) + (b[3] ?? 0) * mix) / 100,
       finishedAt: finished ? racer.finishedAt : undefined, power: a[1] || undefined,
+      stunts: replayRaceStunts(a[4], b[4], at),
       fire: Boolean(flags & 1) || undefined, shield: Boolean(flags & 2) || undefined, armed: Boolean(flags & 4) || undefined };
   });
   // Places as they stood at that moment: finishers in finishing order, then the rest by distance.

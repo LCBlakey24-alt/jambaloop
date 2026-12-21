@@ -1,3 +1,4 @@
+import {isComingSoon} from './release-status.js';
 import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
@@ -209,7 +210,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     ${state.isCaptain ? '<button type="button" class="button outline" data-action="guide-skip">Skip · we know this one</button>' : ''}</div>` : '';
   // Flick between games from the captain's phone (or the TV): the TV lobby
   // re-themes to each show as it arrives. Saved quizzes keep their own setup.
-  const order = modes.map(([id]) => id);
+  const order = modes.map(([id]) => id).filter(id => !isComingSoon(id));
   const at = order.indexOf(state.mode);
   const neighbour = step => order[(at + step + order.length) % order.length];
   const switcher = canControl && !inCup && !state.quizTitle && at >= 0 ? `<div class="lobby-switcher" role="group" aria-label="Switch game">
@@ -217,7 +218,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(-1)}" aria-label="Previous game: ${escape(modeName(neighbour(-1)))}"><span aria-hidden="true">‹</span> ${escape(modeName(neighbour(-1)))}</button>
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(1)}" aria-label="Next game: ${escape(modeName(neighbour(1)))}">${escape(modeName(neighbour(1)))} <span aria-hidden="true">›</span></button></div>` : '';
   const minimum = requiredPlayers(state.mode,state.playStyle,state.teamCount,minimumPlayers(state.mode));
-  const start = `<button class="button primary" data-action="advance" ${state.connected < minimum ? 'disabled' : ''}>Start ${gameNoun(state.mode)} ${icons('play')}</button>`;
+  const start = `<button class="button primary" data-action="advance" ${state.connected < minimum || isComingSoon(state.mode) ? 'disabled' : ''}>${isComingSoon(state.mode) ? 'Coming Soon' : 'Start ' + gameNoun(state.mode) + ' ' + icons('play')}</button>`;
   // Practice only where it fits the game: its own walk-through, or the answer types this room asks.
   const plan = practicePlan(state);
   const practice = plan ? `<button class="button outline" data-action="practice">${plan.demo ? 'Try a practice round' : 'Practice answers'}</button>` : '';

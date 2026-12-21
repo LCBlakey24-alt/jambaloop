@@ -13,3 +13,9 @@ Two players can duel; three can pick either rival in Free-for-all. Tag teams hav
 ## Verification
 
 Run `node --test test/move-match.test.js test/wrestling-computer-timing.test.js test/main-event*.test.js`. Smoke-test actual TV/phone links, a human against bots, a blocked move followed by a landed move, and the complete three-count. Check reduced motion, readable target and move controls, and these rules in the guide before publishing. The first implementation uses the existing card-ring presentation with a scored pin count, not bespoke wrestler animations.
+
+## Public Coming Soon hold
+
+Turnbuckle Tussle remains visible but locked by default on the public game shelf and room picker. The server refuses new rooms, new/rematch setups, starts from a restored lobby, and queued entries while locked. The game code and TV’s 3D ring are retained for testing. An existing match is not interrupted, and Relic Riot is unaffected.
+
+Run `JAMBALOOP_TURNBUCKLE_PREVIEW=on npm start` only on a private test instance to exercise the ring; no player-facing link, URL or room setting unlocks it. Production stays locked until the owner approves release. This branch does not change the Amazon Appstore submission or deployed build.

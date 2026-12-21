@@ -1,3 +1,4 @@
+import {isComingSoon} from './release-status.js';
 import { nightCup } from './result-highlights.js';
 export {nightCup};
 import {assetUrl} from './asset-url.js';
@@ -20,7 +21,7 @@ const presetNames = {15: 'Quick mix', 30: 'Variety mix', 60: 'Full lineup'};
 const presetAlternatives = ['soclose', 'moreless', 'classic', 'quizrace', 'dontlook', 'wheel', 'catchup', 'knockout', 'dice'];
 
 export const capacityLabel = nightEntryCapacity;
-export const queuedGameIssue = nightEntryIssue;
+export const queuedGameIssue = (entry, players) => isComingSoon(nightEntryMode(entry)) ? 'Coming Soon' : nightEntryIssue(entry, players);
 
 export function presetLineup(preset, players = 0) {
   const preferred = gameNightPresets[preset];
@@ -124,7 +125,7 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
     const name = modesById.get(id)?.[1] ?? unavailableName;
     const issue = queuedGameIssue(entry, players);
     return `<li ${issue ? 'class="playlist-unfit"' : ''}><span class="playlist-number">${index + 1}</span><strong>${escape(name)}<small class="night-settings-summary">${escape(nightSettingsSummary(entry, pace))}</small>${issue ? `<small>${escape(issue)} · change settings or remove to save</small>` : ''}</strong><div class="playlist-buttons">
-      <button type="button" class="button outline small" data-night-edit="settings" data-index="${index}" ${modesById.has(id) ? '' : 'disabled'} aria-label="Settings for ${escape(name)}">${icons('settings-2')} Settings</button>
+      <button type="button" class="button outline small" data-night-edit="settings" data-index="${index}" ${modesById.has(id) && !isComingSoon(id) ? '' : 'disabled'} aria-label="Settings for ${escape(name)}">${icons('settings-2')} Settings</button>
       <button type="button" class="button outline small" data-night-edit="up" data-index="${index}" ${index ? '' : 'disabled'} aria-label="Move ${escape(name)} up">${icons('arrow-up')}</button>
       <button type="button" class="button outline small" data-night-edit="down" data-index="${index}" ${index < queue.length - 1 ? '' : 'disabled'} aria-label="Move ${escape(name)} down">${icons('arrow-down')}</button>
       <button type="button" class="button outline small" data-night-edit="remove" data-index="${index}" aria-label="${index ? 'Remove' : 'Skip'} ${escape(name)}">${icons('x')}</button>
@@ -144,7 +145,7 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
     <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode" ${anyAvailable ? '' : 'disabled'}>
       ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id, players)}</option>`).join('')}</select></label>
       <button type="button" class="button outline small" data-night-edit="add" ${queue.length >= playlistLimit || !anyAvailable ? 'disabled' : ''}>Add ${icons('plus')}</button></div>
-      ${modesById.has(currentMode) ? `<button type="button" class="button outline small playlist-current" data-night-edit="current" ${queue.length >= playlistLimit || !canAddCurrent ? 'disabled' : ''}>${icons('copy-plus')} Add current game with these settings</button>` : ''}
+      ${modesById.has(currentMode) ? `<button type="button" class="button outline small playlist-current" data-night-edit="current" ${queue.length >= playlistLimit || !canAddCurrent || isComingSoon(currentMode) ? 'disabled' : ''}>${icons('copy-plus')} Add current game with these settings</button>` : ''}
       <label class="night-pace">Pace for queued games<select name="nightPace">${nightPaces.map(([id, name]) => `<option value="${id}" ${id === pace ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select><small>${escape(nightPaceHelp)} Your saved game timers are kept if you switch back.</small></label>
       <p class="error" role="alert"></p>
       <button class="button primary" type="submit" ${unfitQueue ? 'disabled' : ''}>Save playlist ${icons('check')}</button></form>`;
@@ -152,11 +153,11 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
 
 export function cupSetup(escape, players) {
   const option = (mode, selected) => {
-    const issue = nightEntryIssue(mode, players);
+    const issue = queuedGameIssue(mode, players);
     return `<option value="${mode}" ${selected === mode && !issue ? 'selected' : ''} ${issue ? 'disabled' : ''}>${escape(cupModeName(mode) + (issue ? ' · ' + issue : ''))}</option>`;
   };
   const presets = cupPresets.map(preset => {
-    const issue = preset.modes.map(mode => nightEntryIssue(mode,players)).find(Boolean);
+    const issue = preset.modes.map(mode => queuedGameIssue(mode,players)).find(Boolean);
     return `<p><b>${escape(preset.name)}</b> · ${preset.modes.length} games<br>${escape(preset.modes.map(cupModeName).join(' → '))}</p>
       <button class="button outline" type="submit" name="preset" value="${preset.id}" ${players < 2 || issue ? 'disabled' : ''}>Start ${escape(preset.name)}${issue ? ' · ' + escape(issue) : ''}</button>`;
   }).join('');

@@ -141,6 +141,9 @@ body:not(.playing) .footer { display:none !important; }
   background: radial-gradient(circle at 52% 66%,color-mix(in srgb,var(--game-accent) 20%,transparent),transparent 58%),
     linear-gradient(135deg,var(--mode-panel),var(--mode-backdrop) 85%);
 }
+.tile-release-status { position:absolute; z-index:4; display:inline-flex; align-items:center; gap:4px; inset:8px auto auto 8px; max-width:calc(100% - 16px);
+  padding:3px 6px; border-radius:5px; background:#171124; color:#fff2ce; border:1px solid #ffdc78;
+  font:750 clamp(10px,1.15vw,17px)/1.2 'House Sans',sans-serif; white-space:nowrap; }
 .tile-art::before {
   content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
   background:linear-gradient(130deg,#ffffff17 0%,transparent 29%,#ffffff04 51%,transparent 75%);

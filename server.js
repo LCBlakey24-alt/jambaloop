@@ -91,7 +91,15 @@ const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', im
 // Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
 // (static-assets.js, faster loading 6 December 2026). Ahead of every static folder so their versioned replies
 // carry the long cache life; unversioned addresses are served as before.
+// Production keeps the tile visible but locked. Only the server operator or Node's isolated test
+// workers may opt into preview. No URL, browser storage or request parameter can open it.
+const turnbucklePreview = ['on', 'off'].includes(process.env.JAMBALOOP_TURNBUCKLE_PREVIEW)
+  ? process.env.JAMBALOOP_TURNBUCKLE_PREVIEW === 'on' : Boolean(process.env.NODE_TEST_CONTEXT && !process.env.RENDER_EXTERNAL_URL);
+const isGameComingSoon = mode => mode === 'slamdeck' && !turnbucklePreview;
+const comingSoonMessage = 'Turnbuckle Tussle is coming soon. Choose another game.';
 const staticAssets = createStaticAssets({
+  transformPage: html => turnbucklePreview
+    ? html.replace('<meta name="jambaloop-lock-turnbuckle" content="on">', '<meta name="jambaloop-lock-turnbuckle" content="off">') : html,
   mounts: [{prefix: '/vendor', dir: vendorRoot}, {prefix: '/icons', dir: iconRoot}, {prefix: '/', dir: fileURLToPath(new URL('./public/', import.meta.url))}],
   fontPreloads: ['/fonts/dmsans.woff2', '/fonts/spacegrotesk.woff2'],
 });
@@ -175,6 +183,7 @@ function withAfterHoursNight(room, body) {
 }
 
 function readSettings(body = {}) {
+  if (isGameComingSoon(body?.mode)) return;
   const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
@@ -356,6 +365,7 @@ app.post('/api/rooms', async (req, res) => {
   if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
   if (movingOut) return reconnectLater(res);
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
+  if (isGameComingSoon(req.body?.mode)) return res.status(409).json({error:comingSoonMessage});
   const settings = readSettings(req.body);
   if (!settings) return res.status(400).json({ error: 'Choose a game mode, category, question count and timer.' });
   if (adultConfirmationNeeded(res, undefined, req.body, settings.afterDark)) return;
@@ -2024,6 +2034,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
   if (room.phase === 'lobby') {
+    if (isGameComingSoon(room.mode)) return res.status(409).json({error:comingSoonMessage});
     if (room.picker) return res.status(409).json({ error: 'Choose a game from the carousel first.' });
     room.welcome = undefined;
     setBriefing(room, undefined);
@@ -2394,6 +2405,9 @@ app.post('/api/rooms/:code/playlist', (req, res) => {
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can edit the playlist.' });
   const { game, version } = req.body ?? {};
   if (game !== room.game || version !== room.night.version) return res.status(409).json({ error: 'The lineup changed. Open it again to see the latest games.' });
+  const entries = req.body?.entries ?? req.body?.queue;
+  if (Array.isArray(entries) && entries.some(entry => isGameComingSoon(typeof entry === 'string' ? entry : entry?.mode)))
+    return res.status(409).json({error:comingSoonMessage});
   const planned = prepareNightPlaylist(room, req.body, {readSettings, groupSize, capacityError});
   if (planned.error) return res.status(planned.status).json({error:planned.error});
   const adultQueue = planned.entries.some(entry => withAfterHoursNight(room, {...entry.settings, mode: entry.mode}).afterDark === true);
@@ -2418,6 +2432,7 @@ app.post('/api/rooms/:code/playlist/next', (req, res) => {
   if (room.phase !== 'finished' || game !== room.game || version !== room.night.version || !room.night.queue.length) {
     return res.status(409).json({ error: 'Check the current game and playlist before loading the next game.' });
   }
+  if (isGameComingSoon(room.night.queue[0])) return res.status(409).json({error:'Turnbuckle Tussle is coming soon. Remove it from the playlist to continue.'});
   const next = prepareNightNext(room, {readSettings, withAfterHoursNight, groupSize, capacityError});
   if (next.error) return res.status(next.status).json({error:next.error});
   if (adultConfirmationNeeded(res, room, req.body, next.settings.afterDark)) return;
@@ -2439,6 +2454,7 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   if (req.body?.lobbyVersion !== undefined && req.body.lobbyVersion !== room.lobbyVersion)
     return res.status(409).json({error:'Lobby settings changed. Reopen setup to review the current choices.'});
   const body = req.body?.useRoomQuiz === true && room.customQuiz ? { ...req.body, customQuiz: room.customQuiz } : req.body;
+  if (isGameComingSoon(body?.mode)) return res.status(409).json({error:comingSoonMessage});
   const settings = readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings or saved quiz.' });
   if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
@@ -2674,6 +2690,7 @@ app.post('/api/rooms/:code/rematch', (req, res) => {
   // Playing the same game again follows the night's After Hours switch if it was flipped since.
   const again = room.afterHoursNight === undefined || !afterHoursModes.includes(room.settings.mode) ? room.settings
     : { ...room.settings, afterDark: room.afterHoursNight };
+  if (isGameComingSoon(body?.sameGame === true ? again.mode : body?.mode)) return res.status(409).json({error:comingSoonMessage});
   const settings = body?.sameGame === true ? again : readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings.' });
   if (customQuizSafetyIssue(settings.customQuiz)) return res.status(400).json({error: 'Please review the wording in this saved quiz.'});

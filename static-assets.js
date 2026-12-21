@@ -84,7 +84,7 @@ export function joinableCss(css) {
  * @param {boolean} [options.background] hash the large folders after start-up (false: only when asked, for tests).
  * @param {number} [options.recheckMs] how often a small folder is checked for changed files.
  */
-export function createStaticAssets({mounts, page = 'index.html', fontPreloads = [], background = true, recheckMs = 2000}) {
+export function createStaticAssets({mounts, page = 'index.html', fontPreloads = [], transformPage = html => html, background = true, recheckMs = 2000}) {
   const ordered = mounts.map(({prefix, dir}) => ({prefix: prefix.endsWith('/') ? prefix : prefix + '/', dir: path.resolve(dir)}));
   const fileCache = new Map();
   const folderVersions = new Map();
@@ -323,7 +323,7 @@ export function createStaticAssets({mounts, page = 'index.html', fontPreloads = 
     const pagePath = '/' + page;
     const source = entry(pagePath);
     if (!source) return null;
-    let html = source.body.toString('utf8');
+    let html = transformPage(source.body.toString('utf8'));
     // 1. The run of stylesheets becomes one.
     const sheetTag = /<link rel="stylesheet" href="(\/[^"?#]+\.css)">\n?/g;
     const sheets = [...html.matchAll(sheetTag)].map(match => match[1]);

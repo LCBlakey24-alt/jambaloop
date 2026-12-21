@@ -30,7 +30,7 @@ const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
-import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
+import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
 import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
@@ -39,6 +39,7 @@ import { createRoomKeeper, readRoomStream } from './room-keeper.js';
 import {clearRoomRecoveryNotice, showRoomRecoveryNotice} from './room-recovery-notice.js';
 import {readQuestionHistory, rememberQuestion, questionHistoryId, clearQuestionHistory} from './question-history.js';
 import { modeVariables, sceneBackdrop } from './mode-style.js';
+import {isComingSoon} from './release-status.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
@@ -715,7 +716,9 @@ function openDialog(mode, value, gameMode, quizId) {
     const configured = mode !== 'host';
     const rematch = mode === 'rematch';
     // From the lobby carousel, settings open on the game being browsed.
-    const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
+    const requestedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
+    if (queued && isComingSoon(requestedMode)) return openDialog('night', 'draft');
+    const selectedMode = isComingSoon(requestedMode) ? 'classic' : requestedMode;
     const groupSize = configured ? playlistGroupSize(setupState) : 0;
     const fresh = queuedSettings(selectedMode, setupState?.theme, groupSize);
     const useSavedRules = configured && setupState.mode === selectedMode && !setupState.picker;
@@ -741,8 +744,8 @@ function openDialog(mode, value, gameMode, quizId) {
     <p>${queued ? 'Choose how this queued game will play. Your current game keeps running. Save the playlist when you have finished editing.' : rematch ? 'Everyone stays in the room and starts with a fresh score.' : configured ? 'Changes appear on every screen in this room.' : 'Choose a mode, then share the room code with your group.'}</p>
     <form id="${mode}-form" class="${phoneSettings ? 'room-settings' : ''}">
     <fieldset class="mode-options"><legend>Game mode</legend>${modes.map(([id, name, description]) => `<label>
-      <input name="mode" type="radio" value="${id}" ${id === selectedMode ? 'checked' : ''}>
-      <span><i class="mode-thumb" style="${identityVariables(id)}" aria-hidden="true"></i><strong>${name}</strong><small>${description}</small></span></label>`).join('')}</fieldset>
+      <input name="mode" type="radio" value="${id}" ${id === selectedMode ? 'checked' : ''} ${isComingSoon(id) ? 'disabled' : ''}>
+      <span><i class="mode-thumb" style="${identityVariables(id)}" aria-hidden="true"></i><strong>${name}</strong><small>${isComingSoon(id) ? 'Coming Soon · not playable yet' : description}</small></span></label>`).join('')}</fieldset>
     <div class="explainer-slot">${setupPreview(selectedMode, Boolean(gameMode))}</div>
     <div class="quiz-source advanced-setting" id="quiz-source"><label>Question source<select name="quiz">${selected(quizChoices, selectedQuiz)}</select></label>
       ${queued ? '<small>Choose a quiz saved on this device, or keep this entry’s saved quiz.</small>' : '<button type="button" class="button outline small" data-action="library">My quizzes</button>'}</div>
@@ -1395,6 +1398,7 @@ document.addEventListener('submit', async event => {
     const current = session;
     const modes = Array.from({length:cupMaxGames}, (_,i) => form.elements['cupMode'+i].value).filter(Boolean);
     const error = form.querySelector('.error');
+    if (modes.some(isComingSoon)) { error.textContent = 'Turnbuckle Tussle is coming soon.'; return; }
     submit.disabled = true;
     try {
       await api('/' + current.code + '/cup', {action:'start',preset,modes,game:state.game});
@@ -1407,6 +1411,10 @@ document.addEventListener('submit', async event => {
   if (form.id === 'night-form') {
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');
+    if (playlistDraft?.entries?.some(entry => isComingSoon(nightEntryMode(entry)))) {
+      form.querySelector('.error').textContent = 'Remove Turnbuckle Tussle before saving. It is coming soon.';
+      return;
+    }
     submit.disabled = true;
     try {
       rememberPlaylistPace();
@@ -1446,6 +1454,7 @@ document.addEventListener('submit', async event => {
   button.disabled = true;
   const { mode, theme, format, category, count, seconds, code, name, autoReveal, includeChristmas, afterDark, phoneView, quiz, teamCount, boardLength, playStyle, privateQuestions, difficulty, basePoints, speedPoints, doublePoints, boardSpeed, scoreInterval, raceLength, raceTrack, raceDifficulty, raceLeague, raceStyle } = Object.fromEntries(new FormData(form));
   try {
+    if (isComingSoon(mode)) throw new Error('Turnbuckle Tussle is coming soon.');
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
@@ -3583,7 +3592,7 @@ document.addEventListener('click', async event => {
     } else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
       if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode], state.theme, players)[0]);
-    } else if (nightEdit === 'current' && queue.length < playlistLimit) {
+    } else if (nightEdit === 'current' && queue.length < playlistLimit && !isComingSoon(state.mode)) {
       queue.push(currentNightEntry(state));
     } else if (nightEdit === 'remove') queue.splice(Number(index), 1);
     else if (['up', 'down'].includes(nightEdit)) {
@@ -3713,7 +3722,7 @@ document.addEventListener('click', async event => {
     stopNarration();
     moveCarousel(app.querySelector('#game-carousel'), list, carouselIndex, carouselVoice);
     const mode = list[wrapIndex(carouselIndex, list.length)][0];
-    if (carouselVoice && !launcherRoute(mode)) toggleNarration(mode);
+    if (carouselVoice && !launcherRoute(mode) && !isComingSoon(mode)) toggleNarration(mode);
     app.querySelector('.carousel-voice')?.focus({ preventScroll: true });
     return;
   }
@@ -4010,7 +4019,7 @@ document.addEventListener('click', async event => {
     return api('/' + session.code + '/browse', { open: true, game: state.game }).catch(error => showGameError(error));
   }
   if (action === 'picker-step' && session && state?.picker) return stepPicker(Number(button.dataset.direction));
-  if (action === 'picker-settings' && session && state?.picker) return centredPick() === 'marble'
+  if (action === 'picker-settings' && session && state?.picker && !isComingSoon(centredPick())) return centredPick() === 'marble'
     ? chooseMarble(button) : openDialog('configure', state.category, centredPick());
   // After Hours (18+) for the whole night: the games with grown-up prompts use them; nothing else changes.
   if (action === 'after-hours-night' && session && state && ['lobby', 'finished'].includes(state.phase)) {
@@ -4019,6 +4028,7 @@ document.addEventListener('click', async event => {
       .catch(showGameError).finally(() => { if (button.isConnected) button.disabled = false; });
   }
   if (action === 'picker-play' && session && state?.picker) {
+    if (isComingSoon(centredPick())) return;
     if (centredPick() === 'marble') return chooseMarble(button);
     button.disabled = true;
     const mode = centredPick();
@@ -4028,6 +4038,7 @@ document.addEventListener('click', async event => {
     return;
   }
   if (action === 'lobby-mode' && session && state?.phase === 'lobby') {
+    if (isComingSoon(button.dataset.mode)) return;
     // Quick switch from the lobby: the new game arrives with sensible defaults
     // (the full setup is still one tap away under Choose game).
     const buttons = [...(button.closest('.lobby-switcher')?.querySelectorAll('button') ?? [])];
@@ -4043,6 +4054,7 @@ document.addEventListener('click', async event => {
   }
   if (action === 'again' || action === 'configure') return openDialog(action === 'again' ? 'rematch' : 'configure', state.category);
   if (action === 'party') {
+    if (isComingSoon(button.dataset.mode)) return;
     // Phones and small tablets are controllers: recommend a TV before turning one into the main screen.
     if (smallScreen() && !button.dataset.anyway) return openDialog('bigscreen', undefined, button.dataset.mode);
     // "This screen is our TV": remember it, and lay the page out like a TV from now on.
@@ -4349,7 +4361,7 @@ function stepCarousel(delta) {
     if (!carouselVoice || session || dialog.open || homeTab !== 'games' || !carouselActive()) return;
     const games = carousel.closest('[data-home-panel="games"]');
     if (!games || games.hidden || carousel.hidden || carousel.offsetParent === null || app.querySelector('#game-carousel') !== carousel) return;
-    if (carousel.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode !== mode || launcherRoute(mode)) return;
+    if (carousel.querySelector('.carousel-card[aria-current="true"]')?.dataset.mode !== mode || launcherRoute(mode) || isComingSoon(mode)) return;
     toggleNarration(mode);
   }, 700);
 }

@@ -781,6 +781,42 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const onLost = event => { event.preventDefault(); lost = true; if (container) delete container.dataset.race3d; };
   canvas.addEventListener('webglcontextlost', onLost);
 
+  // Read-only budget numbers for the browser performance checks. Nothing here changes a frame.
+  const projected = new THREE.Vector3();
+  function stats() {
+    const textures = new Set();
+    const breakdown = {};
+    scene.traverse(object => {
+      if (object.isMesh && object.geometry) {
+        const g = object.geometry;
+        const tris = (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3 * (object.isInstancedMesh ? object.count : 1);
+        const kind = object.isInstancedMesh ? 'instanced:' + g.type : g.type;
+        breakdown[kind] ??= { meshes: 0, triangles: 0 };
+        breakdown[kind].meshes++; breakdown[kind].triangles += Math.round(tris);
+      }
+      const materials = Array.isArray(object.material) ? object.material : object.material ? [object.material] : [];
+      for (const material of materials) for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    });
+    let textureBytes = 0;
+    for (const texture of textures) {
+      const image = texture.image;
+      const w = image?.width ?? 0, h = image?.height ?? 0;
+      textureBytes += w * h * 4 * (texture.generateMipmaps === false ? 1 : 4 / 3);
+    }
+    let inFrame = 0;
+    for (const car of cars.values()) {
+      projected.copy(car.position).project(camera);
+      if (Math.abs(projected.x) <= 1 && Math.abs(projected.y) <= 1 && projected.z <= 1) inFrame++;
+    }
+    return {
+      calls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      geometries: renderer.info.memory.geometries, textures: textures.size, textureBytes: Math.round(textureBytes),
+      programs: renderer.info.programs?.length ?? 0, scale: renderer.getPixelRatio(),
+      buffer: [renderer.domElement.width, renderer.domElement.height], karts: cars.size, kartsInFrame: inFrame, breakdown,
+    };
+  }
+  Object.defineProperty(canvas, 'raceStats', { value: stats, configurable: true });
+
   return {
     key,
     get ready() { return !lost && Boolean(container?.isConnected); },

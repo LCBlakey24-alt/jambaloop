@@ -6,7 +6,7 @@ import {asksFacts,factsCheckedOn} from '../public/content-date.js';
 
 test('update labels distinguish factual-bank changes, creative editions and the whole-bank review',()=>{
   assert.equal(contentUpdatedLabel({mode:'classic'}),'Question bank updated 30 November 2026');
-  assert.equal(contentUpdatedLabel({mode:'debate'}),'Debates updated 1 December 2026');
+  assert.equal(contentUpdatedLabel({mode:'debate'}),'Debates updated 20 December 2026');
   assert.equal(contentUpdatedLabel({mode:'debate',afterDark:true}),'Debates updated 12 December 2026');
   assert.equal(contentUpdatedLabel({mode:'tracks'}),'Cards updated 1 December 2026');
   assert.equal(contentUpdatedLabel({mode:'tracks',afterDark:true}),'Cards updated 12 December 2026');

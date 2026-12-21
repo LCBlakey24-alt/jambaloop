@@ -77,3 +77,54 @@ dialog.guide-cinema[open], dialog[open]:has(.film-player), dialog[open]:has(.fil
 #dialog.site-guide-dialog .dialog-inner > .icon-button img { width:20px; height:20px; filter:brightness(0) invert(1); }
 #dialog.site-guide-dialog .dialog-inner > .icon-button:focus-visible { outline:3px solid #ffbd43; outline-offset:2px; }
 #dialog.site-guide-dialog #dialog-content .site-guide-play { min-height:44px; }
+
+/* The guide offers an optional trailer without adding another home navigation item. */
+/* Leave room for Replay and separate the rows so horizontal remote movement stays on the actions. */
+@media (min-width:761px) {
+  .site-guide-home { grid-template-columns:142px auto minmax(0,1fr); column-gap:12px; margin-block:8px; }
+}
+.site-trailer-open, .site-trailer .trailer-back, .site-trailer .trailer-cc {
+  min-height:44px; padding:8px 14px; color:#fff; background:#233053; border:1px solid #7e90b6;
+  border-radius:12px; font:750 16px/1.2 'House Sans',system-ui,sans-serif;
+}
+.site-trailer-open { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.site-trailer-open svg { color:#ffbd43; flex:none; }
+.site-trailer-open:hover, .site-trailer .trailer-back:hover { background:#304273; }
+dialog.site-trailer {
+  width:min(94vw, 144vh, 1500px); width:min(94vw, 144dvh, 1500px); max-width:98vw;
+  max-height:96vh; max-height:96dvh; padding:0; color:#fff; background:#101626; border:1px solid #475a84;
+  border-radius:18px; box-shadow:0 18px 65px #0009;
+}
+.site-trailer::backdrop { background:#050815ee; backdrop-filter:none; }
+.site-trailer video {
+  display:block; width:100%; height:auto; aspect-ratio:16/9; max-height:calc(96dvh - 92px);
+  object-fit:contain; background:#03060d; margin:0; border-radius:0;
+}
+.site-trailer-bar { display:flex; gap:12px; align-items:center; padding:14px 18px; background:#131a33; }
+.site-trailer h2 { margin:0 auto 0 0; color:white; font:800 clamp(20px,2vw,32px)/1.15 'House Sans',system-ui,sans-serif; }
+.site-trailer .guide-film-toggle { min-width:100px; min-height:44px; }
+.site-trailer .trailer-cc { min-width:46px; padding-inline:8px; }
+.site-trailer .trailer-cc[aria-pressed="true"] { background:#0d3d42; border-color:#1dd9be; color:#97f9ea; }
+.site-trailer button:focus-visible { outline:3px solid #ffbd43; outline-offset:3px; }
+.site-trailer [hidden], .site-trailer [role="status"]:empty { display:none; }
+.site-trailer [role="status"] { margin:0; padding:10px 18px 16px; color:#ffe3a8; }
+@media (max-width:760px) {
+  .site-guide-home, .site-guide-home:has(.site-guide-steps[open]) { grid-template-columns:1fr 1fr; gap:5px 10px; }
+  .site-guide-home .site-guide-steps { grid-column:1 / -1; }
+  .site-guide-home :is(.site-guide-play,.site-trailer-open) { min-width:0; padding-inline:4px; font-size:14px; }
+  .site-trailer-open { gap:4px; }
+}
+@media (max-width:660px), (max-height:460px) {
+  dialog.site-trailer { width:98vw; border-radius:12px; }
+  .site-trailer-bar { justify-content:center; gap:10px; padding:12px 8px; }
+  .site-trailer h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .site-trailer .guide-film-toggle, .site-trailer .trailer-back { min-width:76px; font-size:15px; padding-inline:8px; }
+  .site-trailer video::cue { font-size:clamp(14px,3.7vw,18px); }
+  .site-trailer video { max-height:calc(96vh - 71px); max-height:calc(96dvh - 71px); }
+}
+@media (max-width:380px) {
+  .site-trailer-open svg { display:none; }
+}
+@media (max-height:620px) and (max-width:760px) {
+  .site-guide header p { display:none; }
+}

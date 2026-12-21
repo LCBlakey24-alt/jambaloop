@@ -1,13 +1,18 @@
 // Original close calls based on dated observations. All source data stays on
 // the server. See docs/MORE_LESS_STATISTICS_2026-12-18.md for the review.
 const checked = '2026-12-18';
-const wdi = (indicator, unit, measure) => ({
-  indicator, unit, year: '2024', measure: 'World Bank, World Development Indicators, ' + measure,
-  source: `https://api.worldbank.org/v2/country/all/indicator/${indicator}?date=2024&format=json&per_page=400`
+const wdi = (indicator, unit, measure, year = '2024') => ({
+  indicator, unit, year, measure: 'World Bank, World Development Indicators, ' + measure,
+  source: `https://api.worldbank.org/v2/country/all/indicator/${indicator}?date=${year}&format=json&per_page=400`
 });
 
 const series = {
   population: wdi('SP.POP.TOTL', 'people', 'total population'),
+  density: wdi('EN.POP.DNST', 'people/km²', 'population per square kilometre of land'),
+  farmland: wdi('AG.LND.AGRI.ZS', '%', 'agricultural land as a share of land area'),
+  yield: wdi('AG.YLD.CREL.KG', 'kg/ha', 'cereal yield per hectare'),
+  woodland: wdi('AG.LND.FRST.K2', 'km²', 'forest area in square kilometres'),
+  internet: wdi('IT.NET.USER.ZS', '%', 'individuals using the internet as a share of the population', '2023'),
   land: wdi('AG.SRF.TOTL.K2', 'km²', 'surface area including inland waters'),
   forest: wdi('AG.LND.FRST.ZS', '%', 'forest area as a share of land area'),
   urban: wdi('SP.URB.TOTL.IN.ZS', '%', 'urban share of the population under national definitions'),
@@ -120,4 +125,61 @@ export const comparisonsDecember18 = Object.freeze([
     ['Oliver Bearman', 41], ['Liam Lawson', 38]),
   pair('racing', 'verstappen-piastri', 4, 'less', 'Who scored fewer points in the 2025 F1 season?',
     ['Max Verstappen', 421], ['Oscar Piastri', 410])
+]);
+
+// Extra round of checked pairs. The internet series uses a different year.
+export const worldCloseCalls = Object.freeze([
+  pair('population', 'esp-col', 3, 'more', 'Which country had more residents in 2024?',
+    ['Spain', 48873996], ['Colombia', 52886363]),
+  pair('population', 'bel-cze', 3, 'less', 'Which country had fewer residents in 2024?',
+    ['Belgium', 11850296], ['Czechia', 10905028]),
+  pair('population', 'che-aut', 4, 'more', 'Which country had more residents in 2024?',
+    ['Switzerland', 9006644], ['Austria', 9177982]),
+  pair('population', 'rou-nld', 4, 'less', 'Which country had fewer residents in 2024?',
+    ['Romania', 19055364], ['Netherlands', 17993485]),
+
+  pair('density', 'aus-isl', 3, 'more', 'Which had more people per km² of land in 2024?',
+    ['Australia', 3.53710598992988], ['Iceland', 3.83324407418427]),
+  pair('density', 'nzl-fin', 3, 'less', 'Which had fewer people per km² of land in 2024?',
+    ['New Zealand', 20.0903877558771], ['Finland', 18.4865493421053]),
+  pair('density', 'deu-che', 4, 'more', 'Which had more people per km² of land in 2024?',
+    ['Germany', 239.008078871305], ['Switzerland', 227.960727549208]),
+  pair('density', 'vnm-jpn', 4, 'less', 'Which had fewer people per km² of land in 2024?',
+    ['Vietnam', 322.202750862237], ['Japan', 340.124474622771]),
+
+  pair('farmland', 'gbr-irl', 3, 'more', 'Where was a larger share of land agricultural in 2024?',
+    ['United Kingdom', 69.2119146033977], ['Ireland', 65.1473363332849]),
+  pair('farmland', 'esp-fra', 3, 'less', 'Where was a smaller share of land agricultural in 2024?',
+    ['Spain', 49.2979367148308], ['France', 52.7739957324427]),
+  pair('farmland', 'arg-bra', 4, 'more', 'Where was a larger share of land agricultural in 2024?',
+    ['Argentina', 29.5243695851558], ['Brazil', 28.3664427731529]),
+  pair('farmland', 'chn-ita', 4, 'less', 'Where was a smaller share of land agricultural in 2024?',
+    ['China', 41.7356450271138], ['Italy', 43.6275192749899]),
+
+  pair('yield', 'nzl-usa', 3, 'more', 'Which had the higher cereal yield per hectare in 2024?',
+    ['New Zealand', 9101.9], ['United States', 8413.5]),
+  pair('yield', 'ita-swe', 3, 'less', 'Which had the lower cereal yield per hectare in 2024?',
+    ['Italy', 4981.8], ['Sweden', 5242.3]),
+  pair('yield', 'jpn-chn', 4, 'more', 'Which had the higher cereal yield per hectare in 2024?',
+    ['Japan', 6247.7], ['China', 6494.7]),
+  pair('yield', 'gbr-fra', 4, 'less', 'Which had the lower cereal yield per hectare in 2024?',
+    ['United Kingdom', 6558.2], ['France', 6280.8]),
+
+  pair('woodland', 'jpn-swe', 3, 'more', 'Which country had more square kilometres of forest in 2024?',
+    ['Japan', 249102], ['Sweden', 279340]),
+  pair('woodland', 'nor-deu', 3, 'less', 'Which country had fewer square kilometres of forest in 2024?',
+    ['Norway', 121110.7], ['Germany', 114766]),
+  pair('woodland', 'chl-fra', 4, 'more', 'Which country had more square kilometres of forest in 2024?',
+    ['Chile', 181667.8], ['France', 177056]),
+  pair('woodland', 'gbr-prt', 4, 'less', 'Which country had fewer square kilometres of forest in 2024?',
+    ['United Kingdom', 32654], ['Portugal', 33569.8]),
+
+  pair('internet', 'idn-ind', 3, 'more', 'Where did a larger share of people use the internet in 2023?',
+    ['Indonesia', 69.20836554], ['India', 60.25230026]),
+  pair('internet', 'fra-can', 3, 'less', 'Where did a smaller share of people use the internet in 2023?',
+    ['France', 86.83635789], ['Canada', 94.14530182]),
+  pair('internet', 'aus-tha', 4, 'more', 'Where did a larger share of people use the internet in 2023?',
+    ['Australia', 96.1160965], ['Thailand', 89.53525238]),
+  pair('internet', 'bra-mex', 4, 'less', 'Where did a smaller share of people use the internet in 2023?',
+    ['Brazil', 84.15060238], ['Mexico', 81.18318755]),
 ]);

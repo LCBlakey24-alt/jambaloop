@@ -34,6 +34,24 @@ test('recording frames for the TV never changes the outcome, at any drawing rate
   }
 });
 
+test('TV playback shows each fall at its exact simulation tick, even between sparse samples', () => {
+  const launch = throwFor({seed: 34, aim: 0.13});
+  const reference = run(launch, rackPins(), {record: 1});
+  assert.ok(reference.pins.some(pin => pin.down));
+  for (const record of [2, 3, 16]) {
+    const {frames, ...result} = run(launch, rackPins(), {record});
+    assert.deepEqual(result, run(launch), 'recording leaves the authoritative result unchanged');
+    assert.ok(frames.every((frame, i) => !i || frame.t > frames[i - 1].t), 'only one frame per tick');
+    reference.pins.forEach((pin, index) => {
+      if (!pin.down) return;
+      const hit = reference.frames.find(frame => frame.pins[index][2]).t;
+      assert.equal(frames.find(frame => frame.pins[index][2]).t, hit, '3D tilt and live counts start on impact');
+      assert.equal(frameAt(frames, hit - 0.01).pins[index][2], 0, 'standing until contact');
+      assert.equal(frameAt(frames, hit).pins[index][2], 1);
+    });
+  }
+});
+
 test('every throw across the meters settles inside the hard cap', () => {
   let settled = 0, total = 0;
   for (let aim = -1; aim <= 1.0001; aim += 0.125) for (let power = 0; power <= 1.0001; power += 0.1) for (const frame of [1, 2, 3]) {

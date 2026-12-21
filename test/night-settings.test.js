@@ -362,3 +362,43 @@ test('sealed recovery retains queued custom quizzes privately and launches their
   await advance(room, restoredServer.origin);
   assert.equal((await request(room.path, room.host, undefined, 200, restoredServer.origin)).question.prompt, 'Survives restart private question sentinel.');
 });
+
+test('a 30-phone party can choose and start Tumble Tray and Pinfall from the shelf', async () => {
+  const {partySettings} = await import('../public/game-night.js');
+  for (const mode of ['edge', 'strike']) {
+    const room = await roomWithPlayers(30);
+    const state = await room.state();
+    await request(room.path + '/configure', room.captain, {
+      ...partySettings(mode, state.theme, state.playerCount), game: state.game, lobbyVersion: state.lobbyVersion,
+    }, 204);
+    await advance(room);
+    const playing = await room.state();
+    assert.notEqual(playing.phase, 'lobby');
+    assert.equal(playing.playerCount, 30);
+    assert.equal(mode === 'strike' ? playing.strikeMode : playing.playStyle, mode === 'strike' ? 'storm' : 'teams');
+  }
+});
+
+test('only new lineup entries adapt, including the cutovers at 9 bowlers and 13 pushers', async () => {
+  const small = cloneNightEntries(['strike', 'edge'], undefined, 8);
+  assert.equal(small[0].settings.strikeMode ?? 'classic', 'classic');
+  assert.equal(small[1].settings.playStyle, 'individual');
+  assert.equal(cloneNightEntries(['strike'], undefined, 9)[0].settings.strikeMode, 'storm');
+  assert.equal(cloneNightEntries(['edge'], undefined, 12)[0].settings.playStyle, 'individual');
+  assert.equal(cloneNightEntries(['edge'], undefined, 13)[0].settings.playStyle, 'teams');
+  assert.deepEqual(cloneNightEntries(small, undefined, 30), small);
+  assert.match(nightEntryIssue(small[0], 30), /Classic takes up to 8/);
+  assert.match(nightEntryIssue(small[1], 30), /Up to 12/);
+  assert.equal(nightEntryIssue('edge', 30), '');
+  assert.equal(nightEntryIssue('strike', 30), '');
+  const room = await roomWithPlayers(30);
+  const fresh = cloneNightEntries(['strike', 'edge'], undefined, 30);
+  const saved = await save(room, fresh);
+  assert.equal(saved.night.entries[0].settings.strikeMode, 'storm');
+  assert.equal(saved.night.entries[1].settings.playStyle, 'teams');
+  const result = await request(room.path + '/playlist', room.host, {
+    game: saved.game, version: saved.night.version, entries: [small[0]],
+  }, 409);
+  assert.match(result.error, /Classic takes up to 8/);
+  assert.deepEqual((await room.state()).night.entries, saved.night.entries);
+});

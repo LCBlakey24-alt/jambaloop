@@ -31,7 +31,7 @@ import { awardView, currentFrame, frameView, revealFrames, showdownFrames, score
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
-import { gameNightRecapView } from './game-night-recap.js';
+import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, keepPlayerAfterMissing, parseRoomCode, recentRooms, rememberPlayer, rememberedPlayer, restoreRoomSession, saveRoomSession } from './room-session.js';
@@ -58,7 +58,7 @@ import { bindPickerSwipe, gatherPhone, gatherTv, movePicker, pickerPhone, picker
 import { freeMissPhoneNote, freeMissTvNote } from './free-miss-view.js';
 import { replyDraftKey, typingProgress, updateTypingProgress, withoutReplyCounts } from './typing-progress.js';
 import { boardLengths, boardRoute, boardDuration, durationLabel, suggestedTurnCap, boardRequiresChoice, boardPathChoices } from './board-route.js';
-import {teamPlayModes, defaultPlayStyle} from './team-play.js';
+import {teamPlayModes} from './team-play.js';
 import { avatarView, partyView } from './party-views.js';
 import { identityVariables } from './game-identities.js';
 import { loadLiveArt } from './live-art.js';
@@ -674,6 +674,7 @@ async function loadNightRecap() {
     if (!active() || result.game !== game) return;
     const moveFocus = content.contains(document.activeElement);
     content.innerHTML = recapHeading + '<div class="night-recap-grid">' + gameNightRecapView({night:result.night}, {escape}) + '</div>';
+    bindNightPoster(content, result.night);
     if (moveFocus) dialog.querySelector('[data-action="close"]').focus({preventScroll:true});
   } catch (error) {
     if (!active()) return;
@@ -715,6 +716,10 @@ function openDialog(mode, value, gameMode, quizId) {
     const rematch = mode === 'rematch';
     // From the lobby carousel, settings open on the game being browsed.
     const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
+    const groupSize = configured ? playlistGroupSize(setupState) : 0;
+    const fresh = queuedSettings(selectedMode, setupState?.theme, groupSize);
+    const useSavedRules = configured && setupState.mode === selectedMode && !setupState.picker;
+    const openingStyle = useSavedRules ? setupState.playStyle : fresh.playStyle;
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
     const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
     const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
@@ -773,7 +778,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Jokers in the deck<select name="bankJokerCount">${selected([[1,'1 Joker'],[2,'2 Jokers']], configured && setupState.mode === 'bank' ? setupState.bankJokerCount ?? 2 : 2)}</select></label>
     </div><small>2–30 players. Up to 12 play alone; from 13, crews share six seats and take turns to call. A standard 52-card deck plus your chosen Jokers. More Jokers make each run riskier.</small></fieldset>
     <fieldset id="strike-setup" hidden><legend>Pinfall Party</legend><div class="form-row">
-      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), configured && setupState.mode === 'strike' ? setupState.strikeMode ?? 'classic' : 'classic')}</select></label>
+      <label>Way to play<select name="strikeMode">${selected(strikeModes.map(entry => [entry.id, entry.name]), useSavedRules && selectedMode === 'strike' ? setupState.strikeMode ?? 'classic' : fresh.strikeMode ?? 'classic')}</select></label>
       <label data-strike-for="classic">Frames<select name="strikeFrames">${selected(strikeFrameOptions.map(frames => [frames, frames + ' frames']), configured && setupState.mode === 'strike' ? setupState.strikeFrames ?? defaultStrikeFrames : defaultStrikeFrames)}</select></label>
       <label data-strike-for="lastpin finalpin">First to<select name="strikeTarget">${selected(strikeTargetOptions.map(count => [count, String(count)]), configured && setupState.mode === 'strike' ? setupState.strikeTarget ?? defaultStrikeTarget : defaultStrikeTarget)}</select></label>
       <label>Teams<select name="strikeTeams">${selected(strikeTeamOptions.map(count => [count, count ? count + ' teams' : 'Everyone for themselves']), configured && setupState.mode === 'strike' ? setupState.strikeTeams ?? 0 : 0)}</select></label>
@@ -812,8 +817,8 @@ function openDialog(mode, value, gameMode, quizId) {
       <small>Double points apply to correct answers and their speed bonus. Dice Rally also applies its dice multiplier.</small></fieldset>
     <fieldset class="team-play-setup" id="team-play-setup"><legend>How are you playing?</legend>
       <div class="play-style-options" role="group" aria-label="Play style">
-        <label><input type="radio" name="playStyle" value="individual" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
-        <label><input type="radio" name="playStyle" value="teams" ${(configured ? setupState.playStyle : defaultPlayStyle(selectedMode)) === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
+        <label><input type="radio" name="playStyle" value="individual" ${openingStyle === 'individual' ? 'checked' : ''}><span><b>Individual</b><small>Everyone plays for themselves</small></span></label>
+        <label><input type="radio" name="playStyle" value="teams" ${openingStyle === 'teams' ? 'checked' : ''}><span><b>Teams</b><small>Balanced groups compete together</small></span></label>
       </div>
       <p id="team-play-help" class="team-play-help" aria-live="polite">Players will be assigned automatically when the game starts.</p>
     </fieldset>
@@ -855,7 +860,9 @@ function openDialog(mode, value, gameMode, quizId) {
         form.querySelector('.explainer-slot').innerHTML = setupPreview(game, true);
         if (event?.target?.name === 'mode') {
           if(isEstimateShow(game))form.elements.seconds.value='0';
-          const preferred = defaultPlayStyle(game);
+          const defaults = queuedSettings(game, setupState?.theme, groupSize);
+          const preferred = defaults.playStyle;
+          if (game === 'strike' && setupState?.mode !== game) form.elements.strikeMode.value = defaults.strikeMode ?? 'classic';
           form.querySelector('[name="playStyle"][value="' + preferred + '"]').checked = true;
         }
         explained = game;
@@ -1291,6 +1298,7 @@ document.addEventListener('input', event => { if (event.target.closest?.('#join-
 let pendingJoin;
 
 function startSession(next) {
+  handset?.resetHandset();
   closeRoomSafety();
   promptReader.cancel();
   stream?.abort();
@@ -1338,6 +1346,7 @@ function startSession(next) {
 }
 
 function leave() {
+  handset?.resetHandset();
   closeRoomSafety();
   closeWelcome();
   promptReader.cancel();
@@ -1526,9 +1535,9 @@ function fullLeaderboard(players, title) {
 }
 
 function standings(players) {
-  return players.slice(0, 3).map((player, index) => {
+  return players.slice(0, 3).map(player => {
     const rank = rankOf(players, player);
-    return `<div class="podium-place place-${index + 1}"><span>${rank === 1 ? '★' : '#' + rank}</span>
+    return `<div class="podium-place place-${rank}"><span>${rank === 1 ? '★ #1' : '#' + rank}</span>
       <strong>${escape(player.name)}</strong><small data-count-up>${player.score.toLocaleString()} pts</small></div>`;
   }).join('');
 }
@@ -1677,6 +1686,7 @@ const viewModeFor = s => ['lobby', 'waiting'].includes(s.phase) ? undefined : s.
  * real frame enters exactly as it would have without the wait: same title sting, entrance and focus.
  */
 function renderHolding(s) {
+  handset?.resetHandset();
   const { host } = session;
   const failed = gameViews.status(s.mode) === 'failed';
   const hadFocus = app.contains(document.activeElement) || document.activeElement === document.body;
@@ -1708,6 +1718,30 @@ function prefetchGameViews(s) {
   // The TV's how-to-play guide, ready for when the captain asks for it.
   if (s.phase === 'lobby' && session?.host) onDemand.prefetch('guide');
   if (['finished', 'score-break'].includes(s.phase) && s.night?.queue?.length) gameViews.prefetch(s.night.queue[0]);
+}
+
+// Nothing to download or subscribe to on a TV or on the home shelf.
+let handset;
+function steer(direction, toggle = false) {
+  if (!session || session.host || reconnecting || state?.mode !== 'quizrace') return;
+  gameViews.module('quiz-race-view')?.sendRaceSteer?.(direction, {
+    session, state, api, toggle, current:() => ({session, state}),
+  });
+}
+function syncHandset(s, host) {
+  if (host || s.pausedAt || !app.querySelector('[data-motion], .board-turn [data-action="roll"], [data-bank-own-turn], .potato-choice, .me-moves, .sd-sig-use')) {
+    handset?.resetHandset();
+    return;
+  }
+  const screen = app.firstElementChild;
+  const valid = () => screen === app.firstElementChild && !reconnecting && !document.querySelector('dialog[open]');
+  const mount = mod => {
+    if (screen !== app.firstElementChild) return;
+    handset = mod;
+    mod.bindHandset(screen, steer, valid);
+  };
+  if (handset) mount(handset);
+  else import('./handset-controls.js').then(mount).catch(() => {}); // Touch still works offline.
 }
 
 function render(s) {
@@ -2044,6 +2078,7 @@ function render(s) {
     ${host && roomToolsOpen && !['lobby', 'waiting'].includes(s.phase) ? roomToolsView(s, { escape, extra: endGameView(s, { escape, confirming: endConfirming(s) }) }) : ''}
     ${s.phase === 'lobby' ? endedEarlyView(s, { escape, modeName }) + awaySeatsView(s, { escape }) : ''}
     ${!host && s.captainCover ? captainCoverView(s, { escape, confirming: coverConfirm?.session === session && coverConfirm.token === coverToken(s) }) : ''}${body}${!host && s.captainNotice && captainNoticeSeen !== captainNoticeKey(s) ? captainNoticeView(s, { escape }) : ''}${!host ? captainEndGameView(s, { escape, confirming: endConfirming(s) }) : ''}${!host && s.mode === 'board' && ownTeam && !['lobby', 'waiting', 'finished'].includes(s.phase) ? powerBar(s, ownTeam) : ''}<p class="error" id="game-error" role="alert">${escape(tableError || bankError || offerError || raceError || slamError(s))}</p></section>`;
+  syncHandset(s, host);
   if (s.mode === 'shade' && !host && app.querySelector('.shade-picker')) bindShade(app, s.party);
   if (sketchCanvas) app.querySelector('canvas[data-sketch-interactive="true"]')?.replaceWith(sketchCanvas);
   if (guideWasOpen) {
@@ -2346,6 +2381,7 @@ function answerCount(state) {
 }
 
 function setConnectionStatus(value) {
+  if (value) handset?.disarm();
   if (value) promptReader.cancel();
   reconnecting = value;
   const strip = document.querySelector('#reconnect-status');
@@ -2466,9 +2502,9 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing && hasRecordedIntro(next.mode)) {
+  if (introduce && !next.briefing && hasRecordedIntro(next.mode, next.playerCount)) {
     lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
-    toggleNarration(next.mode);
+    toggleNarration(next.mode, next.playerCount);
   }
   if (!current.host && next.mode === 'quizrace') updateRacePowers(app, next);
   if (welcomeMoved) showWelcome(next.welcome);
@@ -2790,24 +2826,24 @@ function showGuide(s) {
     }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
     return;
   }
-  const {gameGuides, panelGuide, openGuide, openWrittenGuide, hasRecordedGuide} = guideModule;
-  if (!gameGuides[s.mode]) { briefingAction('end'); return; }
+  const {guideForRoom, hasRecordedGuide, openGuide, openWrittenGuide} = guideModule;
+  const {script, recordingKey, illustrated} = guideForRoom(s);
+  if (!script) { briefingAction('end'); return; }
   const mode = s.mode;
   const panel=mode==='rare' && s.rareScoring==='panel';
-  const script=panel?panelGuide:gameGuides[mode];
   const onSkip = () => briefingAction('skip');
   const onEnd = () => briefingAction('end');
   const playScenes = () => {
-    if (!hasRecordedGuide(mode, script)) {
+    if (!hasRecordedGuide(recordingKey, script)) {
       stopNarration();
-      guide = openWrittenGuide(document.body, mode, { onSkip });
+      guide = openWrittenGuide(document.body, mode, {onSkip, script:illustrated ? script : undefined});
       return;
     }
-    guide = openGuide(document.body, mode, { script, onSkip });
+    guide = openGuide(document.body, mode, { script, recordingKey, onSkip });
     guide.line(0);
-    playScript(panel ? 'guide-panel' : 'guide-' + mode, script, { onLine: index => guide?.line(index), onDone: onEnd });
+    playScript(recordingKey, script, { onLine: index => guide?.line(index), onDone: onEnd });
   };
-  if (!hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (illustrated || !hasFilm(mode) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     playScenes();
     return;
   }
@@ -3520,13 +3556,13 @@ document.addEventListener('click', async event => {
     rememberPlaylistPace();
     if (nightEdit === 'settings') return openDialog('night-entry', queue[Number(index)]?.id);
     if (nightEdit === 'cancel-settings') return openDialog('night', 'draft');
-    if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players));
+    if (nightEdit === 'preset') playlistDraft.entries = cloneNightEntries(presetLineup(minutes, players), state.theme, players);
     else if (nightEdit === 'surprise') {
       const history = [...(state.night.results ?? []), ...queue.slice().reverse()];
-      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history));
+      playlistDraft.entries = cloneNightEntries(surpriseLineup(players, state.mode, history), state.theme, players);
     } else if (nightEdit === 'add' && queue.length < playlistLimit) {
       const mode = content.querySelector('[name="queuedMode"]').value;
-      if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode])[0]);
+      if (mode && !queuedGameIssue(mode, players)) queue.push(cloneNightEntries([mode], state.theme, players)[0]);
     } else if (nightEdit === 'current' && queue.length < playlistLimit) {
       queue.push(currentNightEntry(state));
     } else if (nightEdit === 'remove') queue.splice(Number(index), 1);
@@ -3706,6 +3742,10 @@ document.addEventListener('click', async event => {
     delete button.dataset.sending;
     if (session === activeSession) await refresh();
     return;
+  }
+  if (action === 'race-steer') {
+    handset?.disarm();
+    return steer(Number(button.dataset.steer), true);
   }
   if (action === 'race-answer' || action === 'race-pass') {
     if (!session || !state?.race?.own?.question || raceAnswerIsPending(state)) return;
@@ -3961,7 +4001,7 @@ document.addEventListener('click', async event => {
     button.disabled = true;
     const mode = centredPick();
     try {
-      await api('/' + session.code + '/configure', { ...partySettings(mode, state.theme), game: state.game, lobbyVersion: state.lobbyVersion });
+      await api('/' + session.code + '/configure', { ...partySettings(mode, state.theme, playlistGroupSize(state)), game: state.game, lobbyVersion: state.lobbyVersion });
     } catch (error) { button.disabled = false; showGameError(error); }
     return;
   }
@@ -3971,7 +4011,7 @@ document.addEventListener('click', async event => {
     const buttons = [...(button.closest('.lobby-switcher')?.querySelectorAll('button') ?? [])];
     buttons.forEach(item => { item.disabled = true; });
     try {
-      await api('/' + session.code + '/configure', { ...queuedSettings(button.dataset.mode, state.theme), game: state.game, lobbyVersion: state.lobbyVersion });
+      await api('/' + session.code + '/configure', { ...queuedSettings(button.dataset.mode, state.theme, playlistGroupSize(state)), game: state.game, lobbyVersion: state.lobbyVersion });
     } catch (error) {
       buttons.forEach(item => { item.disabled = false; });
       const notice = document.querySelector('#game-error');

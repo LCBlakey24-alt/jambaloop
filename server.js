@@ -47,7 +47,7 @@ import { promisify } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzip } from 'node:zlib';
 import { replayTimeline } from './public/race-replay.js';
-import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
+import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, steerRace, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
@@ -2080,6 +2080,11 @@ app.post('/api/rooms/:code/advance', (req, res) => {
   res.sendStatus(204);
 });
 
+// Steering is a bounded lane choice. The normal race tick broadcasts it.
+app.post('/api/rooms/:code/race-steer', (req, res) => {
+  res.sendStatus(steerRace(res.locals.room, res.locals.key, req.body));
+});
+
 app.post('/api/rooms/:code/race-answer', (req, res) => reply(res, raceAnswer(res.locals.room, res.locals.key, req.body)));
 
 // One race answer, from a phone or a computer racer. Returns [status, error?].
@@ -2372,7 +2377,7 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   // A game picked from the carousel is explained on the TV first, once per
   // game per room, only if it has narration and the room didn't skip intros.
   room.briefed ??= new Set();
-  if (picked && room.guides && !room.briefed.has(settings.mode) && hasNarratedGuide(settings.mode, settings.rareScoring === 'panel')) setBriefing(room, 'playing');
+  if (picked && room.guides && !room.briefed.has(settings.mode) && hasNarratedGuide(settings.mode, settings.rareScoring === 'panel', room.players.size, liveCounts(room).connected)) setBriefing(room, 'playing');
   else setBriefing(room, undefined);
   publish(room);
   res.sendStatus(204);

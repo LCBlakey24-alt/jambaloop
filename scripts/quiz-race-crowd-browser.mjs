@@ -29,7 +29,9 @@ try {
       assert.equal(joined.status(),201);
       players.push(await joined.json());
     }
-    await keepTestSeatsOnline(site,code,players,streams.signal);
+    // The real phone owns the second seat's stream. A simulated connection
+    // for that same key would cause a 409 and leave feedback stuck on screen.
+    await keepTestSeatsOnline(site,code,players.filter((_, i) => i !== 1),streams.signal);
     const tvContext = await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1.5,userAgent:fireTv,reducedMotion:process.env.REDUCED?'reduce':'no-preference'});
     await tvContext.addInitScript(session=>{
       sessionStorage.setItem('quizmas-session',JSON.stringify(session));
@@ -46,7 +48,12 @@ try {
       const frame = window.requestAnimationFrame.bind(window);
       let last = performance.now();
       const tick = time => {
-        if (window.raceDraws.current) window.raceDraws.frames.push({calls:window.raceDraws.current, ms:time-last});
+        if (window.raceDraws.current) {
+          // Read the drawing buffer now, before resizing the TV.
+          const canvas = document.querySelector('.race-3d-canvas');
+          const scale = canvas?.clientWidth ? Math.round(100 * canvas.width / canvas.clientWidth) / 100 : null;
+          window.raceDraws.frames.push({calls:window.raceDraws.current, ms:time-last, scale});
+        }
         window.raceDraws.current = 0; last = time; frame(tick);
       };
       frame(tick);
@@ -56,11 +63,34 @@ try {
     tv.on('pageerror',error=>errors.push(error.message));
     await tv.goto(site,{waitUntil:'domcontentloaded'});
     await tv.locator('.game[data-mode="quizrace"]').waitFor({timeout:30000});
+    // A 320px phone in the same race.
+    const phoneContext = await browser.newContext({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+    await phoneContext.addInitScript(session=>sessionStorage.setItem('quizmas-session',JSON.stringify(session)),{code,key:players[1].key,host:false});
+    const phone = await phoneContext.newPage();
+    phone.on('pageerror',error=>errors.push(error.message));
+    const connected = phone.waitForResponse(response => new URL(response.url()).pathname === '/api/rooms/'+code+'/live');
+    await phone.goto(site,{waitUntil:'domcontentloaded'});
+    assert.equal((await connected).status(),200,'the phone receives live updates before the race starts');
     const lobby = await (await api.request.get(url,{headers:{'x-game-key':host}})).json();
     const start = await api.request.post(url+'/advance',{headers:{'x-game-key':host},data:{game:lobby.game,phase:lobby.phase,index:lobby.index,lobbyVersion:lobby.lobbyVersion}});
     assert.equal(start.status(),204);
     await tv.locator('.race-3d-canvas').waitFor({timeout:60000});
     await tv.waitForFunction(()=>document.querySelector('.game')?.dataset.phase==='race',null,{timeout:30000});
+    await phone.locator('.race-phone').first().waitFor({timeout:20000});
+    await phone.waitForTimeout(2500); // past the opening splash
+    // A timed question can change to its feedback card between waiting for
+    // the first button and measuring the fourth. Sample one live question atomically.
+    const readButtons = requireAnswers => {
+      const buttons = [...document.querySelectorAll('.race-answer')];
+      if (requireAnswers && buttons.length !== 4) return false;
+      return {overflowX:document.documentElement.scrollWidth>innerWidth+1,
+        answers:buttons.filter(button => {
+          const box = button.getBoundingClientRect();
+          return box.width>0 && box.height>0 && box.left>=-1 && box.right<=innerWidth+1;
+        }).length};
+    };
+    const phoneLayout = await (await phone.waitForFunction(readButtons,!process.env.FINISH,{timeout:30000})).jsonValue();
+    await phone.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-phone320.png`});
     // Let the kart models load, then measure five seconds of racing.
     await tv.waitForTimeout(4000);
     await tv.evaluate(()=>{ window.raceDraws.frames = []; });
@@ -71,6 +101,8 @@ try {
       if (q) await api.request.post(url+'/race-answer',{headers:{'x-game-key':player.key},data:{game:seen.game,questionId:q.id,pass:true}});
     }
     await tv.waitForTimeout(5000);
+    // Rendering can take longer than the sample window under software WebGL.
+    if (!process.env.FINISH) await tv.waitForFunction(() => window.raceDraws.frames.length > 0, null, {timeout:30000});
     const draws = await tv.evaluate(()=>window.raceDraws.frames.slice());
     const calls = draws.map(f=>f.calls).sort((a,b)=>a-b);
     const times = draws.map(f=>f.ms).sort((a,b)=>a-b);
@@ -86,24 +118,15 @@ try {
         overflowX:document.documentElement.scrollWidth>innerWidth+1};
     });
     const at720 = await layout();
-    await tv.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-720.png`});
+    await tv.screenshot({timeout:60000,path:`browser-screenshots/quiz-race-crowd-${size}-720.png`});
     await tv.setViewportSize({width:1920,height:1080});
     await tv.waitForTimeout(800);
     const at1080 = await layout();
-    await tv.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-1080.png`});
-    // A 320px phone in the same race.
-    const phoneContext = await browser.newContext({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
-    await phoneContext.addInitScript(session=>sessionStorage.setItem('quizmas-session',JSON.stringify(session)),{code,key:players[1].key,host:false});
-    const phone = await phoneContext.newPage();
-    phone.on('pageerror',error=>errors.push(error.message));
-    await phone.goto(site,{waitUntil:'domcontentloaded'});
-    await phone.locator('.race-phone').first().waitFor({timeout:20000});
-    if (!process.env.FINISH) await phone.locator('.race-answer').first().waitFor({timeout:20000});
-    await phone.waitForTimeout(2500); // past the opening splash
-    const phoneLayout = await phone.evaluate(()=>({overflowX:document.documentElement.scrollWidth>innerWidth+1,
-      answers:[...document.querySelectorAll('.race-answer')].filter(b=>b.getBoundingClientRect().right<=innerWidth+1).length}));
-    await phone.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-phone320.png`});
-    const row = {size, frames:draws.length, drawCallsMedian:pick(calls,.5), drawCallsP90:pick(calls,.9), drawCallsMax:calls.at(-1),
+    await tv.screenshot({timeout:60000,path:`browser-screenshots/quiz-race-crowd-${size}-1080.png`});
+    const scales = [...new Set(draws.map(f => f.scale))];
+    if (!process.env.FINISH) assert.ok(scales.length && scales.every(v => v >= .74 && v <= 1.51),
+      'the live TV track rendered within its dynamic resolution limits');
+    const row = {size, scales, frames:draws.length, drawCallsMedian:pick(calls,.5), drawCallsP90:pick(calls,.9), drawCallsMax:calls.at(-1),
       frameMsMedian:Math.round(pick(times,.5)), frameMsP95:Math.round(pick(times,.95)),
       tv720:at720, tv1080:at1080, phone:phoneLayout};
     results.push(row);
@@ -140,7 +163,7 @@ try {
             canvasHeight:document.querySelector('.race-3d-canvas, .quiz-race-svg')?.getBoundingClientRect().height ?? 0};
         });
         console.log('finish',size,width+'x'+height,JSON.stringify(finish));
-        await tv.screenshot({path:`browser-screenshots/quiz-race-crowd-${size}-finish-${height}.png`});
+        await tv.screenshot({timeout:60000,path:`browser-screenshots/quiz-race-crowd-${size}-finish-${height}.png`});
         assert.equal(finish.rows,size,'every racer is in the TV results');
         assert.equal(finish.offscreen,0,'no result falls off the TV');
         assert.ok(finish.clipped <= Math.ceil(size/5),'only the longest names are shortened');

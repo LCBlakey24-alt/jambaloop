@@ -3,7 +3,8 @@
 // module draws it as a mock TV and a mock phone in the game's own colours, so
 // the guide looks like the screens players are about to use. Original CSS
 // artwork; the real game tile and a few recorded sprites are reused.
-import { modes } from './game-config.js';
+import { modes, sharedSeats } from './game-config.js';
+import { sharedIntros, spoken } from './duo-intros.js';
 import { identityVariables } from './game-identities.js';
 import { launcherCopy, tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
@@ -56,7 +57,9 @@ const scenes = {
   laneRace: () => illustratedStep('All at once', 'Pin Storm · most pins<br>Last Pin Standing · first hit'),
   laneFinal: () => illustratedStep('Final Pin', 'Last pin wins the rack'),
   ringTurn: () => illustratedStep('Main Event', 'Pick a target and a move'),
-  ringTeams: () => illustratedStep('Tag Team', '4–8 players · last team standing'),
+  ringTeams: () => illustratedStep('Tag Team', '4–30 players · last team standing'),
+  crewTurn: mode => illustratedStep('Your crew', mode === 'bank' ? 'New caller after each decision' : 'Take turns playing one hand'),
+  stableVote: () => illustratedStep('8 stables', 'Vote privately on your phone'),
 
   cardhand: () => pair(tv(faces(4) + chip('PRIVATE HANDS')), phone(`<span class="guide-hand">${many(4,n=>`<i style="--n:${n}"></i>`)}</span><span class="guide-button">INSPECT · PLAY</span>`)),
   circuitmatch: () => solo(`<span class="guide-circuit-cards"><i>●<b>7</b>CORAL</i><i>▲<b>7</b>TEAL</i><i>▲<b>3</b>TEAL</i></span>${chip('COLOUR · NUMBER · SYMBOL')}`),
@@ -148,12 +151,46 @@ const scenes = {
 /** The scenes a script may name (the tests check every script against this). */
 export const guideScenes = Object.keys(scenes);
 
-const guideRecordingKey = (mode, script) => mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode;
-export const hasRecordedGuide = (mode, script = gameGuides[mode]) =>
-  Boolean(script?.length && playableTake(guideRecordingKey(mode, script))?.length === script.length);
+/** The shared-seat explanations replace the opening rules only. They always use their own
+ * playback key so even a script of the same length cannot play the individual recording. */
+const sharedGuides = {
+  bank: [...sharedIntros.bank, ...gameGuides.bank.slice(1)],
+  relicriot: [...sharedIntros.relicriot, ...gameGuides.relicriot.slice(2)],
+  colourcircuit: [...sharedIntros.colourcircuit, ...gameGuides.colourcircuit.slice(2)],
+  slamdeck: [
+    ...sharedIntros.slamdeck,
+    ['max', 'In Classic, only your stable can see your top wrestler. Vote on the bell question. Your average answer time counts.', 'secret'],
+    ['poppy', 'The fastest correct stable votes on a stat. A wrong answer costs your wrestler ten.', 'speed'],
+    ...gameGuides.slamdeck.slice(4, 7),
+    ['poppy', 'In Main Event, vote for a wrestler. When your stable is up, vote for your target and move.', 'ringTurn'],
+    ...gameGuides.slamdeck.slice(8),
+  ],
+};
+
+// Floor Time draws only connected speakers (debatePlan on the server). A guest in an
+// odd-sized crowd must never think their second appearance is a second chance to score.
+const crowdDebate = [
+  ...gameGuides.debate.slice(0, -1),
+  ['poppy', 'Above twelve players, everyone gets one scoring turn. If a speaker returns as a guest, that guest plays for fun.', 'debate'],
+  ['poppy', 'The highest score wins. The floor is yours!', 'go'],
+];
+
+export function guideForRoom({mode, playerCount, connected, rareScoring}) {
+  if (mode === 'debate' && (connected ?? playerCount) > 12) {
+    return {script:crowdDebate, recordingKey:'guide-debate-crowd', illustrated:true};
+  }
+  if (mode === 'rare' && rareScoring === 'panel') return {script:panelGuide, recordingKey:'guide-panel'};
+  if (sharedGuides[mode] && sharedSeats(mode, playerCount)) {
+    return {script:sharedGuides[mode], recordingKey:'guide-' + mode + '-shared', illustrated:true};
+  }
+  return {script:gameGuides[mode], recordingKey:'guide-' + mode};
+}
+
+export const hasRecordedGuide = (recordingKey, script) =>
+  Boolean(script?.length && playableTake(recordingKey)?.length === script.length);
 
 /** Unrecorded rules stay readable without a silent timed show. */
-export function openWrittenGuide(root, mode, { onSkip } = {}) {
+export function openWrittenGuide(root, mode, { onSkip, script } = {}) {
   const overlay = document.createElement('section');
   overlay.className = 'guide-show guide-quick-rules';
   overlay.dataset.mode = mode;
@@ -163,11 +200,13 @@ export function openWrittenGuide(root, mode, { onSkip } = {}) {
     <button type="button" class="button primary guide-skip">Back to lobby</button></header>
     <ol class="guide-quick-steps"></ol>`;
   const steps = overlay.querySelector('ol');
-  for (const text of launcherCopy(mode).steps) {
+  const lines = script ? script.filter(([, , scene]) => !['title', 'go', 'handover'].includes(scene)).map(([, text]) => spoken(text)) : launcherCopy(mode).steps;
+  for (const text of lines) {
     const li = document.createElement('li');
     li.textContent = text;
     steps.append(li);
   }
+  if (script) steps.tabIndex = 0;
   const back = overlay.querySelector('.guide-skip');
   back.addEventListener('click', () => onSkip?.());
   root.append(overlay);
@@ -176,14 +215,16 @@ export function openWrittenGuide(root, mode, { onSkip } = {}) {
 }
 
 /** Open the guide on the TV. Returns { line(index), close() }. */
-export function openGuide(root, mode, { onSkip, script = gameGuides[mode] ?? [] } = {}) {
+export function openGuide(root, mode, {
+  onSkip, script = gameGuides[mode] ?? [],
+  recordingKey = mode === 'rare' && script === panelGuide ? 'guide-panel' : 'guide-' + mode,
+} = {}) {
   root.querySelector('.guide-show')?.remove();
   const overlay = document.createElement('section');
   overlay.className = 'guide-show';
   overlay.dataset.mode = mode;
   overlay.setAttribute('style', identityVariables(mode));
   overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
-  const recordingKey = guideRecordingKey(mode, script);
   const voiceNote = playableTake(recordingKey) ? '' : '<small class="guide-device-voice">Device voice · captions</small>';
   overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile">${tileArt(mode)}</span>
       <span><small>HOW TO PLAY</small><strong>${nameOf(mode)}</strong>${voiceNote}</span>

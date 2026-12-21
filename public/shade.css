@@ -31,7 +31,30 @@
 .shade-scores li span, .shade-final li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .shade-scores b, .shade-final b { color:#ff8fbd; }
 .shade-scores .player-avatar, .shade-final .player-avatar { width:1.8em; height:1.8em; font-size:.8em; }
-.shade-final { max-width:720px; font-size:1.2em; }
+/* Read down each column. Leave room below the scores for rematch and playlist controls. */
+.shade-final { gap:.6vh 1.2vw; font-variant-numeric:tabular-nums; }
+.shade-final li {
+  grid-template-columns:2ch auto minmax(0,1fr) auto; background:#15151d;
+  padding:.1vh .65em; border-radius:.55em; border-inline-start:.22em solid #595965;
+}
+.shade-place { color:#cfcfdc; text-align:center; }
+.shade-final [value="1"] { background:#4d1c35; border-color:#ff8fbd; }
+.shade-final [value="1"] .shade-place { color:#ff8fbd; }
+.shade-game[data-shade="finished"] h1 { overflow-wrap:anywhere; }
+.game.host-screen[data-mode="shade"] .shade-game[data-shade="finished"] { grid-template-rows:auto minmax(0,1fr) auto; }
+.game.host-screen[data-mode="shade"] .shade-final {
+  grid-auto-flow:column;
+  grid-template-columns:repeat(var(--cols),minmax(0,1fr));
+  grid-template-rows:repeat(var(--rows),minmax(0,1fr));
+}
+.game.host-screen[data-mode="shade"] .shade-final li { font-size:clamp(16px,2.3vh,28px); }
+.game.host-screen[data-mode="shade"] .shade-final .player-avatar { width:3.7vh; height:3.7vh; }
+.game.host-screen[data-mode="shade"] .shade-final:not(:has(li:nth-child(7))) li { font-size:clamp(18px,3.1vh,34px); }
+.game.host-screen[data-mode="shade"] .shade-final:not(:has(li:nth-child(7))) .player-avatar { width:5.8vh; height:5.8vh; }
+.game.player-only[data-mode="shade"] .shade-final {
+  overflow-y:auto; max-height:max(10rem, 100dvh - 20rem); grid-template-columns:minmax(0,1fr);
+}
+.game.player-only[data-mode="shade"] .shade-final li { padding:.2rem .4rem; gap:.4rem; }
 
 /* Phone palette. The spectrum is one continuous jump/drag surface. Only
    full-size swatches select a guess and only the separate button sends it. */

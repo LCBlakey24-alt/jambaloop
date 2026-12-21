@@ -2,7 +2,7 @@ import * as THREE from '/vendor/three.module.js';
 import { GLTFLoader } from '/three-addons/GLTFLoader.js';
 import { shoulder, lip, lipRise, railHeight } from './course-profile.js';
 import { courseModel } from './heat.js';
-import { broadcastOrder, fitBroadcast, followShot, packSize, plateName, shotLimits } from './camera-fit.js';
+import { broadcastOrder, broadcastPack, fitBroadcast, followShot, plateName, shotLimits } from './camera-fit.js';
 
 // Kenney Marble Kit 2.0 pieces (CC0). Every model shares the kit's Variation B
 // colormap (yellow rails, blue-violet track), stored as Textures/colormap.png.
@@ -90,6 +90,61 @@ function plate(text, background, accent, ink = '#fff9e9') {
   sprite.userData.ratio = w/128;
   return sprite;
 }
+// All three finishes use the existing 320 × 160 colour map. The wide camera
+// needs one legible motif, the phone hood also shows the edge work. Shapes
+// meet at the longitude seam. No lighting pass, per-frame paint or random draw.
+function lagoon(ctx,stroke,colour) {
+  const glass=ctx.createLinearGradient(0,0,0,160);
+  for(const [stop,ink] of [[0,'#035961'],[.22,colour],[.48,'#009fae'],[.77,'#22e1cb'],[1,'#004b69']])glass.addColorStop(stop,ink);
+  ctx.fillStyle=glass;ctx.fillRect(0,0,320,160);
+  for(const mid of [23,80,137]){
+    const wave=offset=>Array.from({length:83},(_,i)=>{
+      const x=(i-1)*4, a=x*Math.PI/80;
+      return [x,mid+16*Math.sin(a)+5*Math.sin(a*2)+offset];
+    });
+    stroke(wave(0),25,'#044160');
+    stroke(wave(-2),17,'#087e9f');
+    stroke(wave(-6),6,'#92ffe2');
+    stroke(wave(7),3,'#29e1ce');
+    for(let i=0;i<4;i++){
+      const x=i*80+38,y=mid+28+(i%2?-16:14);
+      ctx.beginPath();ctx.arc(x,y,3,0,2*Math.PI);
+      ctx.fillStyle='#cdfff4';ctx.fill();
+    }
+  }
+}
+
+function apricot(ctx,stroke) {
+  for(let x=-160;x<=400;x+=80){
+    const stripe=(offset,width,ink)=>stroke([[x+offset,0],[x+offset+104,160]],width,ink);
+    stripe(0,33,'#b74119');
+    stripe(0,26,'#fff1cb');
+    stripe(2,16,'#ff6c2d');
+    stripe(8,3,'#f9bd49');
+    stripe(32,3,'#fff5d7');
+  }
+}
+
+function onyx(ctx) {
+  ctx.fillStyle='#273346';ctx.fillRect(0,0,320,160);
+  // Fixed mineral flecks, identical after a reconnect.
+  for(let i=1;i<=96;i++){
+    ctx.fillStyle=['#91a2b6','#495c70','#111925'][i%3];
+    ctx.fillRect(5+i*83%310, i*53%156, i%3+2, i%4+1);
+  }
+  for(let row=0;row<3;row++)for(let i=0;i<=5;i++){
+    const x=64*i+32*(row%2),y=24+56*row;
+    const facet=(w,h,ink)=>{
+      ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x+w,y);
+      ctx.lineTo(x,y+h);ctx.lineTo(x-w,y);ctx.closePath();ctx.fill();
+    };
+    facet(26,25,'#0c1426');
+    facet(22,21,'#cbdbe3');
+    facet(15,15,'#536883');
+    facet(8,9,'#162335');
+  }
+}
+
 function marbleTexture(racer) {
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=160;
   const ctx=canvas.getContext('2d'), colour=new THREE.Color(racer.color);
@@ -101,13 +156,14 @@ function marbleTexture(racer) {
     points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
   };
   const pattern=racer.id;
-  if(pattern===0||pattern===4){
+  if(pattern===0)lagoon(ctx,stroke,racer.color);
+  else if(pattern===1)apricot(ctx,stroke);
+  else if(pattern===8)onyx(ctx);
+  else if(pattern===4){
     for(let y=12;y<185;y+=45){
-      const line=Array.from({length:81},(_,i)=>[i*4, y+(pattern===0?Math.sin(i*Math.PI/12)*8:[-8,3,10,2][Math.floor(i/3)%4])]);
+      const line=Array.from({length:81},(_,i)=>[i*4, y+[-8,3,10,2][Math.floor(i/3)%4]]);
       stroke(line,13,shade);stroke(line,4,shine);
     }
-  }else if(pattern===1){
-    for(let x=-180;x<380;x+=58){stroke([[x,0],[x+110,160]],19,shade);stroke([[x+11,0],[x+121,160]],5,shine);}
   }else if(pattern===5||pattern===9){
     for(let y=17;y<165;y+=39){stroke([[0,y],[320,y]],pattern===5?10:4,shade);stroke([[0,y+7],[320,y+7]],3,shine);}
     if(pattern===9)for(let x=0;x<350;x+=32)stroke([[x,75],[x+12,55]],6,shine);
@@ -123,7 +179,16 @@ function marbleTexture(racer) {
   const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
   map.wrapS=THREE.RepeatWrapping;return map;
 }
-function makeRacer(scene, model, racer, view, mine=false) {
+// The studio proof and live racer share the exact same material.
+export function marbleMaterial(racer) {
+  const finish = racer.id === 0 ? {roughness:.15, metalness:.08}
+    : racer.id === 1 ? {roughness:.32, metalness:.02}
+    : racer.id === 8 ? {roughness:.76, metalness:.04}
+    : {roughness:racer.id%3===1?.43:.24, metalness:racer.id%3===2?.29:.08};
+  return new THREE.MeshStandardMaterial({map:marbleTexture(racer), ...finish});
+}
+
+function makeRacer(scene, model, coreGeometry, racer, view, mine=false) {
   // The whole-course shot only shows the patterned core. Keep its rotation
   // parent but skip the hidden glass shell and its materials on that view.
   const broadcast=view==='tv';
@@ -139,8 +204,8 @@ function makeRacer(scene, model, racer, view, mine=false) {
   });
   const radius=Number(racer.radius)||.17;
   ball.scale.setScalar(radius/.20);
-  const material=new THREE.MeshStandardMaterial({map:marbleTexture(racer),metalness:racer.id%3===2?.29:.08,roughness:racer.id%3===1?.43:.24});
-  const core=new THREE.Mesh(new THREE.SphereGeometry(.185,24,16),material);
+  const material=marbleMaterial(racer);
+  const core=new THREE.Mesh(coreGeometry,material);
   ball.add(core);head.add(ball);
   // A phone watching the race sees its own marble labelled YOU, on cream, with
   // a wider ring. Everyone else carries a first-name plate on the TV and three
@@ -624,7 +689,22 @@ function courseScene(model) {
     let bars=null;
     const barMatrix=new THREE.Matrix4();
     if(turning.length){
-      bars=new THREE.InstancedMesh(cubes,new THREE.MeshStandardMaterial({color:'#ffc244',emissive:'#5a2d00',emissiveIntensity:.3,roughness:.45}),turning.length);
+      // Alternating colour bands make the sweep easy to follow. They are
+      // baked into one geometry, so all spinners still share a single draw.
+      const segmentedBar=new THREE.BoxGeometry(1,1,1,8,1,1);
+      const stripedBar=segmentedBar.toNonIndexed();
+      segmentedBar.dispose();
+      const positions=stripedBar.getAttribute('position');
+      const colors=new Float32Array(positions.count*3);
+      const bands=[new THREE.Color('#ffc244'),new THREE.Color('#3a2f7d')];
+      for(let vertex=0;vertex<positions.count;vertex+=3){
+        const centre=(positions.getX(vertex)+positions.getX(vertex+1)+positions.getX(vertex+2))/3;
+        const band=Math.min(7,Math.max(0,Math.floor((centre+.5)*8)));
+        const tint=bands[band%2];
+        for(let corner=0;corner<3;corner++)colors.set([tint.r,tint.g,tint.b],(vertex+corner)*3);
+      }
+      stripedBar.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      bars=new THREE.InstancedMesh(stripedBar,new THREE.MeshStandardMaterial({vertexColors:true,emissive:'#5a2d00',emissiveIntensity:.3,roughness:.45}),turning.length);
       bars.frustumCulled=false;
       const hubs=new THREE.InstancedMesh(new THREE.CylinderGeometry(.075,.09,.34,12),new THREE.MeshStandardMaterial({color:'#3a2f7d',roughness:.5}),turning.length);
       turning.forEach((h,i)=>{const f=roadPlan(h.at),x=h.x??0;hubs.setMatrixAt(i,transform(f.x+f.dz*x,floorAt(h.at,x)+.17,f.z-f.dx*x,0,1));});
@@ -721,11 +801,20 @@ export async function mountCourse(element, options={}) {
     // sphere inside it turns with the marble. Turning the flattened shape itself
     // made its outline swell, shrink and tip as the ball rolled: a wobble.
     const hood=new THREE.Group();
-    const hoodBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),new THREE.MeshStandardMaterial({color:'#55d9c5',roughness:.25}));
+    // The hood belongs to the camera. Draw it last, in the same pass, so a
+    // nearby guardrail cannot cut through it. Only its colour map is shared:
+    // rivals in the race still test depth against the actual world.
+    const hoodFinish=new THREE.MeshStandardMaterial({
+      depthTest:false,depthWrite:false,transparent:true,blending:THREE.NoBlending,
+    });
+    const hoodBall=new THREE.Mesh(new THREE.SphereGeometry(1,32,16),hoodFinish);
+    hood.renderOrder=100;
     hoodBall.frustumCulled=false;hood.add(hoodBall);
     hood.scale.set(.31,.20,.25);hood.position.set(0,-.48,-.62);hood.visible=false;
     pov.add(hood);scene.add(pov);
     canvas.setAttribute('aria-hidden','true');canvas.dataset.view=cameraView;canvas.dataset.course=model.id;element.append(canvas);
+    // One geometry per mounted scene. release() deduplicates the final disposal.
+    const coreGeometry=new THREE.SphereGeometry(.185,24,16);
     const runners=new Map(), projected=new THREE.Vector3(), target=new THREE.Vector3(), eye=new THREE.Vector3();
     let latest=[],previousFit=null;
     // The whole course outline, in TV camera space: the shot when there are
@@ -770,7 +859,7 @@ export async function mountCourse(element, options={}) {
       const marblePoint=row=>{
         const m=runners.get(row.id);
         projected.set(m.position.x,m.position.y+.17,m.position.z).applyMatrix4(tv.matrixWorldInverse);
-        return {x:projected.x,y:projected.y,pad:.75};
+        return {x:projected.x,y:projected.y,pad:.75,crossed:row.progress>=1};
       };
       let fit;
       const marbles=order.map(marblePoint);
@@ -784,9 +873,9 @@ export async function mountCourse(element, options={}) {
           list.push({x:projected.x,y:projected.y,pad:.5});
         }
         list.push(...marbles.slice(1).map(p=>({...p,label:true})));
-        const count=packSize(list,aspect,limits.most);
+        const pack=broadcastPack(list,aspect,limits.most);
         // Room above each marble for its plate.
-        const framed=list.slice(0,count).flatMap(p=>p.label?[p,{x:p.x,y:p.y+1.05,pad:.5}]:[p]);
+        const framed=pack.flatMap(p=>p.label?[p,{x:p.x,y:p.y+1.05,pad:.5}]:[p]);
         fit=followShot(framed,framed.slice(0,2),aspect,previousFit,dt,limits.least,reserve);
       }else fit=wholeCourse();
       if(!fit)return;
@@ -892,7 +981,10 @@ export async function mountCourse(element, options={}) {
         m.badgeTop.position.copy(m.position);m.badgeTop.position.y+=m.radius+h*.8;
       }
       hood.visible=true;hoodBall.rotation.x=entry.ball.rotation.x;hoodBall.rotation.z=entry.ball.rotation.z;
-      if(hoodBall.material!==entry.material){if(!hoodBall.userData.shared)hoodBall.material.dispose();hoodBall.material=entry.material;hoodBall.userData.shared=true;}
+      if(hoodFinish.map!==entry.material.map){
+        const {map,metalness,roughness}=entry.material;
+        hoodFinish.setValues({map,metalness,roughness});
+      }
       if(canvas.dataset.follow!==String(owner.id))canvas.dataset.follow=String(owner.id);
       renderer.render(scene,pov);
     }
@@ -945,15 +1037,14 @@ export async function mountCourse(element, options={}) {
         const mine=highlight&&racer.id===follow;
         if(entry&&entry.mine!==mine){
           // The chosen marble changed before the gun: rebuild both labels.
-          // Its materials are its own; the shell geometry belongs to the kit
-          // model and the sprite quad is shared, so neither is disposed here.
+          // Materials are private. Core, shell geometry and sprite quad are shared.
           const parts=[entry.head,entry.ring,entry.badgeTop,entry.tether].filter(Boolean);
           scene.remove(...parts);
           for(const part of parts)part.traverse(node=>{for(const m of [].concat(node.material??[])){m.map?.dispose();m.dispose();}});
-          for(const g of [entry.core.geometry,entry.ring.geometry,entry.tether?.geometry])g?.dispose();
+          for(const g of [entry.ring.geometry,entry.tether?.geometry])g?.dispose();
           runners.delete(racer.id);entry=undefined;
         }
-        if(!entry){entry=makeRacer(scene,kit[driverShell],racer,cameraView,mine);runners.set(racer.id,entry);}
+        if(!entry){entry=makeRacer(scene,kit[driverShell],coreGeometry,racer,cameraView,mine);runners.set(racer.id,entry);}
         const p=Number.isFinite(racer.stationMeters)?Math.min(1,racer.stationMeters/length):clamp(racer.progress,0,1);
         const f=frame(p),side=Number(racer.lateralMeters)||0,r=Number(racer.radius)||.17;
         const surface=floorAt(p,side),air=Number(racer.height)||0;

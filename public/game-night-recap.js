@@ -38,8 +38,11 @@ export function gameNightRecapView(state, { escape = safe } = {}) {
         <strong>${escape(leaders.title)}</strong></div>
       <b>${escape(leaders.detail)}</b>
     </div>` : ''}
-    <div class="night-recap-summary"><p>${escape(countText)} · ${escape(plural(participants.length, 'person', 'people'))}</p>
-    <p class="night-recap-note">This room’s evening, with the same Game Night stars.</p></div>
+    <div class="night-recap-summary"><p>${escape(countText)} · ${escape(plural(participants.length, 'person', 'people'))}</p></div>
+    ${leaders ? `<details class="night-export"><summary>Results poster</summary>
+      <p class="night-recap-note">Includes podium names and scores. Save on your phone or press and hold the picture.</p>
+      <div id="night-poster"></div><span class="night-recap-note" role="status"></span></details>` : ''}
+    ${rivalryPanel(results, participants, escape)}
     <section class="night-recap-section" aria-labelledby="night-recap-standings-title">
       <h3 id="night-recap-standings-title">Everyone’s Game Night</h3>
       <p class="night-recap-note">Stars first, then wins. Equal stars and wins share a place. Podium places earn 3, 2 or 1 stars.</p>
@@ -63,4 +66,95 @@ export function gameNightRecapView(state, { escape = safe } = {}) {
         </li>`;
       }).join('')}</ol>` : '<p class="night-recap-note">Finish a game to add its result here.</p>'}
     </section>`;
+}
+
+// Only compare actual individual finishes in games both people played. This
+// belongs to the recap, never the championship standings or server scoring.
+const individual = result => result.scored && ['individual', 'shared'].includes(result.outcome?.kind);
+
+export function compareFinishes(results, a, b) {
+  const comparison = { left: 0, right: 0, ties: 0 };
+  if (a === b) return comparison;
+  for (const result of results) {
+    if (!individual(result)) continue;
+    const left = result.participants?.find(player => player.id === a)?.placing;
+    const right = result.participants?.find(player => player.id === b)?.placing;
+    if (!left || !right) continue;
+    if (left === right) comparison.ties++;
+    else if (left < right) comparison.left++;
+    else comparison.right++;
+  }
+  return comparison;
+}
+
+function rivalryPanel(results, participants, escape) {
+  const eligible = new Set();
+  let latest;
+  for (const result of results) {
+    if (!individual(result)) continue;
+    const placed = result.participants?.filter(p => p.placing);
+    if (!placed || placed.length < 2) continue;
+    latest = new Set(placed.map(p => p.id));
+    for (const id of latest) eligible.add(id);
+  }
+  if (!latest) return '';
+  // Default to two players with a shared game, even if the top two never met.
+  const rows = participants.map(({id, name}, i) => ({id, name, i})).filter(p => eligible.has(p.id));
+  const pair = rows.filter(p => latest.has(p.id));
+  if (pair.length < 2) return '';
+  const pick = (side, selected) => `<select aria-label="${side} player">${rows.map(p =>
+    `<option value="${p.i}"${p === selected ? ' selected' : ''}>${escape(p.name)}</option>`).join('')}</select>`;
+  return `<details class="night-duel"><summary>Head to head</summary>
+    <p class="night-recap-note">Compare finishes in the individual games below. Each player gets a tally for finishing ahead of the other. Ties stay level. No extra stars.</p>
+    <div class="night-duel-pair">${pick('First', pair[0])}<b>vs</b>${pick('Second', pair[1])}</div>
+    <p role="status"></p></details>`;
+}
+
+// Bind only the freshly rendered dialog. No page listeners, stored scores or
+// new data requests. A detached recap cannot replace a later room's preview.
+export function bindNightPoster(content, night) {
+  const duel = content.querySelector('.night-duel');
+  if (duel) {
+    const [a, b] = duel.querySelectorAll('select');
+    const update = () => {
+      const roster = night.recap.participants;
+      const first = roster[a.value], second = roster[b.value];
+      const {left, right, ties} = compareFinishes(night.results, first.id, second.id);
+      duel.querySelector('[role=status]').textContent = first === second ? 'Choose two different players.'
+        : left + right + ties === 0 ? 'No shared individual games in this recap.'
+        : `${first.name} ${left} · ${second.name} ${right} · ${plural(ties, 'tie')}`;
+    };
+    duel.addEventListener('change', update);
+    update();
+  }
+  const section = content.querySelector('.night-export');
+  if (!section) return;
+  const panel = section.querySelector('#night-poster');
+  const status = section.querySelector('[role=status]');
+  section.addEventListener('toggle', async () => {
+    if (!section.open || panel.firstChild || panel.hasAttribute('aria-busy')) return;
+    panel.setAttribute('aria-busy', 'true');
+    status.textContent = 'Making a poster on this device…';
+    try {
+      const { makePoster } = await import('./game-night-poster.js');
+      const image = await makePoster(night);
+      if (!section.isConnected) return;
+      const download = document.createElement('a');
+      download.href = image.src;
+      download.download = 'Jambaloop-game-night.png';
+      download.className = 'button primary';
+      download.textContent = 'Save PNG';
+      panel.append(image, download);
+      status.textContent = '';
+      const summary = section.querySelector('summary');
+      summary.textContent = 'Results poster · ready';
+      // Keep the keyboard or remote on the disclosure. If the player moved
+      // on to the history while images loaded, never pull them back up.
+      if (section.open && document.activeElement === summary) panel.scrollIntoView({block:'nearest'});
+    } catch {
+      status.textContent = 'Poster unavailable. Reopen this section to retry or use another phone.';
+    } finally {
+      panel.removeAttribute('aria-busy');
+    }
+  });
 }

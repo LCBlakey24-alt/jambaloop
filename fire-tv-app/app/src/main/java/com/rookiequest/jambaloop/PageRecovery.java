@@ -17,6 +17,24 @@ final class PageRecovery {
     private final long[] stops = new long[LIMIT];
     private int count;
 
+    // One Back press races a JavaScript response against the native timeout. Only the first
+    // response to the latest press may act, and only while the same page still has focus.
+    private int backSequence;
+
+    int beginBack() {
+        return ++backSequence;
+    }
+
+    void cancelBack() {
+        backSequence++;
+    }
+
+    boolean finishBack(int request) {
+        if (request != backSequence) return false;
+        cancelBack();
+        return true;
+    }
+
     /** Note that the page engine stopped at {@code now} (milliseconds); true if the page should reopen by itself. */
     boolean engineStopped(long now) {
         int kept = 0;
@@ -40,24 +58,27 @@ final class PageRecovery {
                 || url.startsWith("https://" + host + "?"));
     }
 
-    /**
-     * The page to reopen: {@code last} if it is on the site, otherwise {@code home}; any earlier "back"
-     * reason and any #fragment are dropped, then {@code reason} is added (when not null).
+    /** Only a failed document should take over the TV. A missing image or a rejected API call must not. */
+    static boolean documentFailed(boolean mainFrame, int status) {
+        return mainFrame && status >= 400 && status < 600;
+    }
+
+    /** Store and reopen only the destinations used by the host. A link can be safe to visit without
+     *  being safe to save, replay automatically or hand to a new WebView after a restart.
      */
     static String reopen(String last, String home, String host, String reason) {
-        String url = onSite(last, host) ? last : home;
-        int hash = url.indexOf('#');
-        if (hash >= 0) url = url.substring(0, hash);
-        int mark = url.indexOf('?');
-        String path = mark < 0 ? url : url.substring(0, mark);
-        StringBuilder query = new StringBuilder();
-        if (mark >= 0) {
-            for (String part : url.substring(mark + 1).split("&")) {
-                if (part.isEmpty() || part.equals("back") || part.startsWith("back=")) continue;
-                query.append(query.length() == 0 ? "" : "&").append(part);
+        String target = home;
+        if (onSite(last, host)) {
+            String origin = "https://" + host;
+            int hash = last.indexOf('#');
+            String route = last.substring(origin.length(), hash < 0 ? last.length() : hash);
+            route = route.replaceFirst("[?&]back=(engine|restore|retry)$", "");
+            // The TV clears its query on entering a room. Marble Race has its own page.
+            if (route.equals("/") || route.matches("/marble-preview/room\\.html\\?room=[1-9][0-9]{5}")) {
+                target = origin + route;
             }
         }
-        if (reason != null) query.append(query.length() == 0 ? "" : "&").append("back=").append(reason);
-        return query.length() == 0 ? path : path + "?" + query;
+        if (reason == null) return target;
+        return target + (target.contains("?") ? "&" : "?") + "back=" + reason;
     }
 }

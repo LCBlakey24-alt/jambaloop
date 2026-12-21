@@ -778,13 +778,137 @@ html.mobile-deck #app .picker-phone .picker-night { min-height:48px; padding-blo
 @keyframes guide-aim { 25% { transform:rotate(36deg); } 75% { transform:rotate(-36deg); } }
 @keyframes guide-power { 14% { left:94%; } 64% { left:2%; } }
 
+/* Party room. The TV keeps a scannable invitation at the left, with a separate
+   space for arrivals. The captain gets the same pass on their phone. */
+.party-gather, .gather-phone {
+  --party-border:#85baff59;
+  --party-card:radial-gradient(ellipse at 50% 0%,#23458080,transparent 70%),linear-gradient(150deg,#142652f5,#0b132ef5);
+}
+.gather-join, .game.player-only .gather-phone {
+  color:#fff; border:1px solid var(--party-border); background:var(--party-card);
+  border-radius:clamp(18px,2vw,32px); box-shadow:0 12px 36px #030b253d,inset 0 1px #ffffff21;
+}
+.gather-join { min-width:0; padding:3dvh 1.6vw 2.6dvh; gap:1.7dvh; }
+.gather-join .qr { width:min(32dvh,25vw,390px); padding:clamp(6px,1dvh,12px); background:white; box-shadow:0 0 0 4px #1dd9be33,0 6px 22px #030f2f; }
+.gather-join .gather-how { opacity:1; color:#d7e5ff; max-width:100%; line-height:1.24; overflow-wrap:anywhere; }
+.gather-join .gather-how strong { display:block; color:white; }
+.gather-join .room-code { font-size:min(11dvh,8vw,145px); font-variant-numeric:tabular-nums; }
+.gather-room .gather-empty {
+  height:clamp(200px,48dvh,560px); display:grid; place-items:center; align-content:center;
+  gap:3dvh; background:radial-gradient(ellipse,#28379070,transparent 70%);
+  border:2px dashed var(--party-border); border-radius:24px; opacity:1; text-align:center;
+}
+.gather-empty img { max-width:65%; max-height:22dvh; }
+.gather-empty p { margin:0; color:#dfebff; }
+.gather-actions .picker-hint { margin:0; overflow-wrap:anywhere; }
+.gather-actions .gather-skip { opacity:1; color:#cbdcfb; }
+[data-gather-tv] .gather-room, [data-picker-tv] .picker-room { min-width:0; }
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li {
+  --badge:#49e8d0; border:1px solid color-mix(in srgb,var(--badge) 42%,transparent);
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--badge) 24%,#121c40),#0c1435);
+  box-shadow:inset 0 1px #ffffff1a;
+}
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li:nth-child(4n+2) { --badge:#ff968d; }
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li:nth-child(4n+3) { --badge:#c9adff; }
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li:nth-child(4n+4) { --badge:#7abfff; }
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li[data-room-captain] { --badge:#ffd462; border-color:var(--badge); }
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall > li > i {
+  position:absolute; top:2px; right:4px; color:#ffd462; font-style:normal; text-shadow:0 1px 3px #000;
+}
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall[data-density] > li > .avatar-initial {
+  color:var(--badge); background:transparent; display:grid; place-items:center; line-height:1;
+}
+:is([data-picker-tv],[data-gather-tv]) ul.face-wall[data-density] > li > span:not(.player-avatar) {
+  padding:.1em .24em; line-height:1.16; background:#060e24c9;
+}
+[data-gather-tv] ul.gather-players.face-wall[data-density] > li > .avatar-initial { height:calc(100% - 3.7dvh); font-size:clamp(22px,5.3dvh,70px); }
+[data-gather-tv] ul.gather-players.face-wall[data-density="crowd"] > li > .avatar-initial { font-size:clamp(18px,3.9dvh,48px); }
+[data-gather-tv] ul.gather-players.face-wall[data-density="full"] > li > .avatar-initial { font-size:clamp(16px,2.6dvh,36px); }
+[data-picker-tv] .picker-room ul.face-wall.is-strip > li { border-radius:10px; }
+[data-picker-tv] .picker-room ul.face-wall.is-strip > li > .avatar-initial { height:58%; font-size:clamp(16px,3.3dvh,40px); }
+[data-picker-tv] .picker-room .players-more { font-size:var(--tv-body,1.1rem); color:white; }
+[data-picker-tv] .picker-join {
+  grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto; align-content:center;
+  justify-items:center; gap:1dvh; padding:1dvh 1vw; text-align:center;
+}
+[data-picker-tv] .picker-join .qr { width:clamp(96px,17dvh,220px); padding:5px; background:white; }
+[data-picker-tv] .picker-join .room-code { line-height:1; }
+[data-picker-tv] .picker-kind { letter-spacing:.075em; text-wrap:balance; }
+/* At tablet widths the status wraps as one phrase inside the remote target. */
+[data-picker-tv] .picker-room .picker-night { flex-wrap:wrap; gap:.1em .55em; justify-content:space-evenly; }
+[data-picker-tv] .picker-room .picker-night span { white-space:normal; }
+
+/* On a phone the name, room code and captain controls stay together. */
+.game.player-only .gather-phone {
+  width:min(100%,480px); margin:auto; align-self:center; padding:clamp(14px,4vw,24px); text-align:center;
+}
+.gather-phone .lobby-eyebrow { display:flex; align-items:center; justify-content:space-between; }
+.gather-phone .captain-tag { background:#ffcf62; color:#131a33; padding:6px 10px; font-weight:850; }
+.gather-phone .gather-ticket { margin:3dvh 0 0; padding-bottom:2.6dvh; border-bottom:1px dashed var(--party-border); }
+.gather-ticket .player-avatar {
+  display:grid; place-items:center; width:clamp(56px,15dvh,134px); height:clamp(56px,15dvh,134px);
+  font-size:clamp(28px,7dvh,68px); border-radius:50%; border:3px solid #4fefcc; margin:0 auto;
+  box-shadow:0 0 0 7px #1dd9be1c; object-fit:cover; color:white; background:#18427b;
+}
+.gather-ticket .phone-welcome { display:block; font-size:clamp(23px,7.2vw,36px); line-height:1.08; margin:2.5dvh 0 10px; overflow-wrap:anywhere; }
+.gather-ticket .gather-count { margin:0; color:#82f7df; }
+.gather-phone .gather-next { margin:2dvh auto; max-width:30ch; line-height:1.4; overflow-wrap:anywhere; }
+.gather-phone .actions .button { width:100%; justify-content:center; grid-column:1 / -1; min-height:52px; font-size:1.1rem; }
+.gather-phone .gather-skip { min-height:44px; opacity:1; font-size:1rem; }
+@media (max-height:610px) {
+  .gather-phone .gather-ticket { margin-top:8px; padding-bottom:8px; }
+  .gather-ticket .player-avatar { width:56px; height:56px; font-size:28px; }
+  .gather-ticket .phone-welcome { margin:12px 0 6px; }
+  .gather-phone .gather-next, .gather-phone .gather-skip { margin:6px auto; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .mobile-deck .game.player-only .gather-phone {
+    width:100%; padding:10px 16px; display:grid; grid-template-columns:1fr 1fr;
+    align-items:center; gap:4px 16px;
+  }
+  .gather-phone .gather-ticket { grid-area:2 / 1 / 4 / 2; margin:0; border:0; padding:0; }
+  .gather-phone :is(.actions,.gather-skip,.room-install-offer) { grid-column:2; margin:0 auto; }
+  .gather-phone .actions { width:100%; }
+}
+
+/* A flex item can shrink below a fixed-height carousel. Bound the card itself
+   and keep its perspective and glow behind the selected game's label. */
+.mobile-deck .picker-phone .picker-carousel.is-phone { isolation:isolate; flex:none; }
+.mobile-deck .picker-phone .picker-phone-info { position:relative; z-index:1; }
+@media (orientation:portrait) and (max-height:720px) {
+  .mobile-deck .game.player-only:has([data-picker-phone]) > .picker-phone {
+    gap:5px; padding:9px; justify-content:safe center; overflow-y:auto;
+  }
+  .mobile-deck .picker-phone .picker-carousel.is-phone { --card:min(52vw, max(98px,calc(100dvh - 430px))); padding:6px 0; }
+  .mobile-deck .picker-phone .picker-name { font-size:clamp(20px,6vw,26px); }
+  .mobile-deck .picker-phone .picker-controls { gap:5px; }
+  .mobile-deck .picker-phone .picker-controls .button { padding:4px; min-height:46px; }
+  .mobile-deck .picker-phone .picker-controls [data-action="picker-step"] { min-width:46px; }
+  .mobile-deck .picker-phone .picker-night { margin-top:2px; padding-inline:6px; font-size:.9rem; }
+}
+@media (orientation:portrait) and (min-height:700px) {
+  .game.player-only .gather-phone { margin-block:clamp(10px,6dvh,66px); }
+  .gather-phone .gather-ticket { margin-block:4dvh 2dvh; padding-bottom:4dvh; }
+}
+@media (orientation:landscape) and (max-height:355px) {
+  .mobile-deck .picker-phone[data-driver] > .eyebrow { display:none; }
+  .mobile-deck .picker-phone[data-driver] > .picker-hint { grid-column:1; grid-row:1; align-self:start; text-align:center; }
+  .mobile-deck .picker-phone[data-driver] > .picker-carousel.is-phone { grid-row:2 / span 6; --card:min(48dvh,180px); }
+  .mobile-deck .picker-phone .picker-hint { line-height:1.1; }
+  .mobile-deck .picker-phone .picker-controls { gap:4px; }
+  .mobile-deck .picker-phone .picker-controls .button { padding:3px; }
+  .mobile-deck .picker-phone .picker-controls [data-action="picker-step"] { min-width:44px; }
+  .mobile-deck .picker-phone .picker-night { padding-inline:4px; font-size:.86rem; margin-top:0; }
+  .mobile-deck .picker-phone .picker-name { font-size:20px; }
+}
+
 /* Games without a recorded guide use three static rules, never a silent animation. */
 .guide-show.guide-quick-rules { animation:none; }
 .guide-quick-rules .guide-head > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
 .guide-quick-rules .guide-skip { margin-inline-start:auto; flex:none; }
 .guide-quick-steps {
   margin:0 auto; width:min(92vw, 900px); min-height:0; box-sizing:border-box;
-  overflow:auto; display:grid; align-content:center; gap:clamp(7px, 1.7dvh, 18px);
+  overflow:auto; display:grid; align-content:start; align-content:safe center; gap:clamp(7px, 1.7dvh, 18px);
   padding:12px 12px 28px clamp(44px, 7vw, 90px); font-size:clamp(17px, 3.4dvh, 32px); line-height:1.35;
 }
 .guide-quick-steps li { padding:clamp(7px, 1.5dvh, 16px); background:#101222eb; color:white; border-radius:12px; }

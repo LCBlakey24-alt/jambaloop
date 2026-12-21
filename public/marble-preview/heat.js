@@ -106,8 +106,14 @@ export function createHeatWorld(random=Math.random, ids=[0,1,2,3], course=defaul
     body.cell = grid[slot];
     return house.includes(skin.id) ? {...skin,slot,house:true,body} : {...skin,slot,body};
   });
-  const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0,
+  // Preserve the exact collision rules of a running heat across server
+  // handover. Older sealed heats lack the version and use the original solver.
+  const world = {course:model.id,racers,bodies:racers.map(racer=>racer.body),tick:0,latestMs:0,physicsVersion:2,
     cutoffAfterMs:Number.isFinite(cutoffAfterMs) && cutoffAfterMs>=0 ? cutoffAfterMs : null};
+  // The second launch deck puts many more marbles through each gate.
+  // Its latch travels with the shared hinges on body zero. Small fields
+  // and existing sealed heats have no latch and keep cycling as before.
+  if (racers.length > 12) world.bodies[0].clearedThrough = 0;
   attachHeatWorld(world);
   return world;
 }
@@ -152,8 +158,9 @@ function advanceWorld(world, elapsed) {
   // Counting integer ticks avoids a different number of collision solves when
   // the caller renders at 30/60/120 Hz, or skips directly to a reconnect.
   let stop = cutoffTick(world);
+  const legacy = (world.physicsVersion ?? 1) < 2;
   while (world.tick<target && (stop==null || world.tick<stop) && world.bodies.some(body=>body.finish==null)) {
-    courseModel(world.course).dynamics.stepWorld(world.bodies,world.tick*stepMs,stepMs);
+    courseModel(world.course).dynamics.stepWorld(world.bodies,world.tick*stepMs,stepMs,legacy);
     world.tick++;
     stop ??= cutoffTick(world);
   }
@@ -205,8 +212,8 @@ function snapshot(racer,now,model) {
     stationMeters:body.s,lateralMeters:body.x,height:body.y,radius:body.radius,grounded:body.grounded,
     velocity:{forward:body.vs,lateral:body.vx,vertical:body.vy},
     ...(slot===0 && body.gateAngles ? {gateAngles:[...body.gateAngles]} : {}),
-    // Clock gates run on the race clock alone; the first row carries their state for the renderers.
-    ...(slot===0 && model.dynamics.clockGates.length ? {gates:model.dynamics.clockGates.map(gate=>({id:gate.id,block:model.dynamics.gateBlock(gate,now)}))} : {}),
+    // The renderers see the same clock and clearance as the simulation.
+    ...(slot===0 && model.dynamics.clockGates.length ? {gates:model.dynamics.clockGates.map(gate=>({id:gate.id,block:model.dynamics.gateBlock(gate,now,body.clearedThrough)}))} : {}),
     // Spinners turn on the race clock too: their angles (radians, 0 along the road) ride on the first row.
     ...(slot===0 && model.dynamics.spinners.length ? {spinners:model.dynamics.spinners.map(spinner=>({id:spinner.id,angle:model.dynamics.spinnerAngle(spinner,now)}))} : {}),
     lastCollision:body.lastCollision ? {...body.lastCollision} : null,

@@ -722,7 +722,21 @@ function drawFromTopics(category, count, seen, format, includeChristmas, rowsFor
   const ids = questionTopics(category, includeChristmas);
   // A topic without questions in this format contributes none, rather than
   // passing its multiple-choice rows off as estimates or orders.
-  const pools = ids.map(id => shuffle(rowsForTopic(id)).map(row => ({ id, row })));
+  const pools = ids.map(id => {
+    let rows = rowsForTopic(id);
+    // Equivalent estimates can have different slider bounds. Keep the first
+    // eligible range stable across rematches, then shuffle the distinct facts.
+    if (format === 'estimate') {
+      const facts = new Set();
+      rows = rows.filter(([prompt]) => {
+        const key = triviaFactId(prompt);
+        if (facts.has(key)) return false;
+        facts.add(key);
+        return true;
+      });
+    }
+    return shuffle(rows).map(row => ({ id, row }));
+  });
   const rank = sharedRank ?? triviaHistoryRank(seen, pools.flat().map(({row}) => row[0]));
   const groups = pools.map(rows => {
     return {

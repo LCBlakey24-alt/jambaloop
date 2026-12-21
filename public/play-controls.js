@@ -1,4 +1,8 @@
 // Settings describe actual game phases. Zero always means no deadline.
+export const STANDARD_QUESTION_SECONDS = 20;
+export const defaultRaceAnswerSeconds = style => style === 'symbols' ? 4 : STANDARD_QUESTION_SECONDS;
+const commonQuestions = new Set(['classic', 'dice', 'wheel', 'knockout', 'showdown', 'board', 'soclose', 'wayoff']);
+export const defaultCommonAnswerSeconds = mode => commonQuestions.has(mode) ? STANDARD_QUESTION_SECONDS : 0;
 export const answerDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120]);
 export const turnDurations = Object.freeze([15, 20, 30, 45, 60, 90, 120, 150, 180]);
 export const questionDifficulties = Object.freeze([
@@ -25,14 +29,15 @@ export const phaseTimerFields = Object.freeze({
   punchline:[writing(),voting()], cards:[writing(),voting()], samepage:[writing()],
   bluff:[writing(),field('discussion','Discussion timer',['bluff-discuss']),voting()],
   tracks:[field('choose','Team card choice timer',['party-build'])],
-  topanswers:[field('poll','Favourite-choice timer',['top-poll']),field('guess','Prediction timer',['top-guess'])],
-  rare:[field('write','Answer timer',['rare-write'])],
-  moreless:[field('answer','Answer timer',['moreless-vote'])],
+  topanswers:[field('poll','Favourite-choice timer',['top-poll'],STANDARD_QUESTION_SECONDS),field('guess','Prediction timer',['top-guess'],STANDARD_QUESTION_SECONDS)],
+  rare:[field('write','Answer timer',['rare-write'],STANDARD_QUESTION_SECONDS)],
+  moreless:[field('answer','Answer timer',['moreless-vote'],STANDARD_QUESTION_SECONDS)],
+  gridgambit:[field('answer','Answer timer',['grid-question'],STANDARD_QUESTION_SECONDS)],
   // Tumble Tray's drop timer is always on by default so an idle dropper cannot hold the game (13 December 2026).
   // Tumble Tray's Pot mode question has its own clock, on by default, so one answerer cannot hold the room (15 December 2026).
-  edge:[field('answer','Answer timer',['edge-question']),field('drop','Drop timer',['edge-drop'],20,false),field('pot','Pot question timer',['edge-pot'],20,false)],
-  spotlight:[field('advice','Expert advice timer',['spotlight-expert']),field('answer','Contestant answer timer',['spotlight-answer'])],
-  brain:[field('answer','Puzzle answer timer',['brain-question'])],
+  edge:[field('answer','Answer timer',['edge-question'],STANDARD_QUESTION_SECONDS),field('drop','Drop timer',['edge-drop'],20,false),field('pot','Pot question timer',['edge-pot'],STANDARD_QUESTION_SECONDS,false)],
+  spotlight:[field('advice','Expert advice timer',['spotlight-expert'],STANDARD_QUESTION_SECONDS),field('answer','Contestant answer timer',['spotlight-answer'],STANDARD_QUESTION_SECONDS)],
+  brain:[field('answer','Puzzle answer timer',['brain-question'],STANDARD_QUESTION_SECONDS)],
   shade:[field('clue','Time for each clue and guesses',['shade-clue','shade-clue2','shade-clue3'])],
   catchup:[field('turn','Time per leg',['catch-leg'],60,false)],
   dontlook:[field('turn','Time per guessing turn',['look-turn'],60,false)],

@@ -1,7 +1,7 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
@@ -717,7 +717,7 @@ function openDialog(mode, value, gameMode, quizId) {
     const selectedMode = queued ? entry.mode : quizId ? 'classic' : configured ? gameMode ?? setupState.mode : gameMode ?? 'classic';
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
     const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
-    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
+    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : defaultCommonAnswerSeconds(selectedMode);
     const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
     const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
     const intervalLabels = { 0: 'Final scores only', 1: 'Every question', 3: 'Every 3 questions', 5: 'Every 5 questions' };
@@ -756,7 +756,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <fieldset id="race-setup" class="race-setup"><legend>Quiz Race</legend><div class="form-row">
       <label>Race type<select name="raceStyle">${selected([['quiz','Quiz · answer questions'],['symbols','Symbol Dash · tap the matching symbol']],raceSetup.raceStyle ?? 'quiz')}</select></label>
       <label>Answer timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
-      <label>Time to answer<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds|| (raceSetup.raceStyle==='symbols'?4:12))}</select></label>
+      <label>Time to answer<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(raceSetup.raceStyle))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
       <label>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Difficulty<select name="raceDifficulty">${selected([['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed']],raceSetup.raceDifficulty ?? 'mixed')}</select></label>
@@ -789,7 +789,7 @@ function openDialog(mode, value, gameMode, quizId) {
     </div><small>2–30 players. In teams, one teammate at a time has the lockers and everyone votes on the offers. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
     <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
       <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
-      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
+      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 20 seconds'],['relaxed','Relaxed bell · 30 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
     </div><small data-slam-for="classic">2–30 players. From nine players everyone is dealt into eight stables that share a pile and vote on the bell answer and the stat. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
@@ -854,7 +854,6 @@ function openDialog(mode, value, gameMode, quizId) {
       if (explained !== game) {
         form.querySelector('.explainer-slot').innerHTML = setupPreview(game, true);
         if (event?.target?.name === 'mode') {
-          if(isEstimateShow(game))form.elements.seconds.value='0';
           const preferred = defaultPlayStyle(game);
           form.querySelector('[name="playStyle"][value="' + preferred + '"]').checked = true;
         }
@@ -917,7 +916,8 @@ function openDialog(mode, value, gameMode, quizId) {
       }
       form.querySelector('#format-note').textContent = formatNote;
       form.elements.format.value = soClose ? 'estimate' : race || grid || bank || strike || offer || cardTable || game === 'slamdeck' ? 'choice' : formatId(ticked);
-      if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
+      if (event?.target?.name === 'mode') form.elements.seconds.value = String(defaultCommonAnswerSeconds(game));
+      if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||STANDARD_QUESTION_SECONDS);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
       scoreFields.hidden = !canSetScore(game);
@@ -3989,7 +3989,7 @@ document.addEventListener('click', async event => {
       // Lobby first: everyone joins, then the captain picks the game on the
       // carousel. Hosting from a game's tile starts the carousel on that game.
       const chosen = modes.some(([id]) => id === button.dataset.mode) ? button.dataset.mode : undefined;
-      const settings = chosen ? partySettings(chosen, previewTheme) : { mode: 'classic', category: 'mixed', count: 10, seconds: 20, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
+      const settings = chosen ? partySettings(chosen, previewTheme) : { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
       // A topic card starts a Classic Quiz party on that topic.
       if (chosen === 'classic' && categories.some(([id]) => id === button.dataset.category)) settings.category = button.dataset.category;
       const room = await api('', { ...settings, picker: true, seenQuestions: readQuestionHistory() });

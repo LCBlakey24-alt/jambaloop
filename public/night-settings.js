@@ -5,13 +5,13 @@ import {
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {defaultMoreLessDifficulty} from './more-less-settings.js';
-import {gradedModes, timerFieldsFor} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS, defaultCommonAnswerSeconds, defaultRaceAnswerSeconds, gradedModes, timerFieldsFor} from './play-controls.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([
   ['game', 'Use each game’s timers'], ['relaxed', 'No rush'], ['brisk', 'Brisk'],
 ]);
-export const nightPaceHelp = 'Applied when queued games load. No rush removes answer and optional round timers. Brisk uses 15-second quiz answers, 60-second writing and 30-second optional stages. Quiz Race uses 12-second answers, or 4 seconds for Symbol Dash. Chosen turn clocks and Hot Potato’s catch timer stay as set.';
+export const nightPaceHelp = 'Applied when queued games load. No rush removes answer and optional round timers. Brisk uses 15-second quiz answers, 60-second writing and 30-second optional stages. Under Brisk, Quiz Race uses 12-second answers, or 4 seconds for Symbol Dash. Chosen turn clocks and Hot Potato’s catch timer stay as set.';
 
 // Only configuration belongs in a playlist. Room state, answer keys, player
 // submissions and role information are never part of a public entry.
@@ -41,7 +41,7 @@ export function queuedSettings(mode, theme) {
   return {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',
-    seconds: estimate || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode) ? 0 : 20, autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
+    seconds: defaultCommonAnswerSeconds(mode), autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
     playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty: defaultMoreLessDifficulty} : {}),
@@ -134,7 +134,7 @@ export function applyNightPace(settings, pace = 'game') {
     if (pace === 'relaxed') next.slamBell = 'relaxed';
     return next;
   }
-  if (!['relaxed', 'brisk'].includes(pace) || [...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike'].includes(settings.mode)) return next;
+  if (!['relaxed', 'brisk'].includes(pace) || [...cardTableModes, 'bank', 'offer', 'potato', 'strike'].includes(settings.mode)) return next;
   if (settings.mode === 'quizrace') {
     next.raceQuestionSeconds = pace === 'relaxed' ? 0 : settings.raceStyle === 'symbols' ? 4 : 12;
     return next;
@@ -144,7 +144,7 @@ export function applyNightPace(settings, pace = 'game') {
   const optional = fields.filter(field => field.optional);
   if (optional.length) {
     next.phaseTimers = {...next.phaseTimers};
-    for (const field of optional) next.phaseTimers[field.id] = pace === 'relaxed' ? 0 : field.id === 'write' ? 60 : 30;
+    for (const field of optional) next.phaseTimers[field.id] = pace === 'relaxed' ? 0 : field.seconds === STANDARD_QUESTION_SECONDS ? 15 : field.id === 'write' ? 60 : 30;
   }
   return next;
 }
@@ -193,7 +193,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   }
   if (![...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike', 'slamdeck'].includes(mode)) {
     const fields = timerFieldsFor(mode);
-    if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? (settings.raceStyle === 'symbols' ? 4 : 12)}s answers`);
+    if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? defaultRaceAnswerSeconds(settings.raceStyle)}s answers`);
     else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');
     else {
       const timed = fields.filter(field => (settings.phaseTimers?.[field.id] ?? field.seconds) > 0);

@@ -1,4 +1,4 @@
-import {turnDurations,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultRaceAnswerSeconds,turnDurations,timerFieldsFor,phaseSeconds,gradedModes} from './play-controls.js';
 import {readQuestionHistory} from './question-history.js';
 
 const options=(values,current)=>values.map(value=>`<option value="${value}"${value===current?' selected':''}>${value} seconds</option>`).join('');
@@ -17,7 +17,7 @@ export function updatePlayControls(form,mode,seed,event) {
   const ordinary=!timerFieldsFor(mode).length && !['bank','gridgambit','potato','quizrace'].includes(mode);
   const toggle=form.elements.timerEnabled;
   toggle.closest('label').hidden=!ordinary;
-  if(event?.target===toggle)form.elements.seconds.value=toggle.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
+  if(event?.target===toggle)form.elements.seconds.value=toggle.value==='off'?'0':String(Number(form.elements.seconds.value)||STANDARD_QUESTION_SECONDS);
   toggle.value=form.elements.seconds.value==='0'?'off':'on';
   toggle.closest('label').classList.toggle('is-off',toggle.value==='off');
   form.elements.seconds.closest('label').hidden=!ordinary||toggle.value==='off';
@@ -33,7 +33,7 @@ export function updatePlayControls(form,mode,seed,event) {
   potato.value=form.elements.potatoSeconds.value==='0'?'off':'on';
   form.elements.potatoSeconds.closest('label').hidden=potato.value==='off';
   const race=form.elements.raceTimerEnabled;
-  if(event?.target?.name==='raceStyle')form.elements.raceQuestionSeconds.value=form.elements.raceStyle.value==='symbols'?'4':'12';
+  if(event?.target?.name==='raceStyle')form.elements.raceQuestionSeconds.value=String(defaultRaceAnswerSeconds(form.elements.raceStyle.value));
   form.elements.raceQuestionSeconds.closest('label').hidden=race.value==='off';
 }
 export const readPhaseTimers=(form,mode)=>Object.fromEntries(timerFieldsFor(mode).map(field=>[field.id,

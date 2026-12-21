@@ -185,7 +185,7 @@ export function gridGambitView(state, {host,canControl,escape,icons,pending=fals
     } else content += party.question ? playAlong(party,escape,pending) : follow(party,escape);
   } else if (state.phase === 'grid-reveal') {
     const result = party.result ?? {};
-    const verdict = result.skipped ? 'Turn skipped' : result.points ? (active ? 'You got it right!' : name+' got it right!') : (active ? 'Your answer missed' : name+' missed this one');
+    const verdict = result.timedOut ? 'Time’s up' : result.skipped ? 'Turn skipped' : result.points ? (active ? 'You got it right!' : name+' got it right!') : (active ? 'Your answer missed' : name+' missed this one');
     const room = result.guessers ? `<small class="gg-along-result" data-gg-along-result>${result.guessedRight} of ${result.guessers} playing along got it</small>` : '';
     const own = !host && party.yourGuess ? `<small class="gg-along-result">${party.yourGuess.right ? 'Your play-along guess was right' : 'Your play-along guess missed'}</small>` : '';
     content = ticket(party.selected,escape)+`<div class="gg-verdict" data-gg-verdict role="status"><b>${result.points ? '+'+score(result.points) : '0'} <small>pts</small></b><strong>${verdict}</strong>${host ? room : own}</div>`;

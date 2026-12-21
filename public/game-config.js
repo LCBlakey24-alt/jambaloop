@@ -82,7 +82,7 @@ export const defaultBankTarget = 20;
 export const defaultBankJokerCount = 2;
 // Turnbuckle Tussle: a Timed match of 15 bouts (default) or a Title match until one player holds every card.
 export const slamMatches = Object.freeze(['timed', 'title']);
-// Relaxed bell (accessibility): a 15-second bell question and a 1-second photo finish.
+// Relaxed bell (accessibility): a 30-second bell question and a 1-second photo finish.
 export const slamBells = Object.freeze(['standard', 'relaxed']);
 // Pinfall Party setup (bowling stage 2, 13 December 2026): the ways to play, frames, teams and targets, their player
 // limits and the lobby lines. The one source for these: kept here with the other host settings so the home screen

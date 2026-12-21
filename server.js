@@ -1,4 +1,4 @@
-import {answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField} from './public/play-controls.js';
+import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
@@ -172,7 +172,7 @@ function withAfterHoursNight(room, body) {
 }
 
 function readSettings(body = {}) {
-  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds, autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
+  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
@@ -232,7 +232,7 @@ function readSettings(body = {}) {
   const phaseTimers=validatePhaseTimers(mode,body.phaseTimers);
   const questionDifficulty=body.questionDifficulty === undefined ? 'mixed' : body.questionDifficulty;
   const sketchDifficulty=body.sketchDifficulty === undefined ? 'mixed' : body.sketchDifficulty;
-  const raceQuestionSeconds=body.raceQuestionSeconds === undefined ? (raceStyle==='symbols'?4:12) : body.raceQuestionSeconds;
+  const raceQuestionSeconds=body.raceQuestionSeconds === undefined ? defaultRaceAnswerSeconds(raceStyle) : body.raceQuestionSeconds;
   if(!phaseTimers || !questionDifficulties.some(([id])=>id===questionDifficulty)
     || (!gradedModes.includes(mode) && questionDifficulty!=='mixed')
     || (mode==='sketch' && !['mixed','easy','standard','challenge'].includes(sketchDifficulty))

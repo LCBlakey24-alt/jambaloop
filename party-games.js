@@ -1,5 +1,5 @@
 import {phaseTimerField,phaseSeconds} from './public/play-controls.js';
-import {advanceGridGambit, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
+import {advanceGridGambit, expireGridQuestion, publicGridGambit, startGridGambit, submitGridGambit} from './grid-gambit.js';
 import {startMoreLess,advanceMoreLess,voteMoreLess,publicMoreLess,moreLessReady} from './more-less.js';
 import { clockExpired, stopDeadline, watchDeadline } from './room-clock.js';
 import { captainCovers, connectedPlayers, holdUnlessReady, holdWhileShortHanded, isConnected, responseTarget, shortHandedCount } from './room-presence.js';
@@ -327,13 +327,16 @@ export function syncPartyTimer(room, publish) {
   room.pausedAt=0;
   room.clockVersion=(room.clockVersion??0)+1;
   room.opened=Date.now();
-  const seconds=phaseSeconds(room,field.id,0);
+  const seconds=phaseSeconds(room,field.id);
   room.ends=seconds?room.opened+seconds*1000:0;
   watchDeadline(room,()=>expireParty(room,publish));
 }
 
 export function expireParty(room, publish) {
-  if(phaseTimerField(room.mode,room.phase)?.optional && clockExpired(room))return advanceParty(room,publish);
+  if(phaseTimerField(room.mode,room.phase)?.optional && clockExpired(room)){
+    if(room.mode==='gridgambit')return expireGridQuestion(room,publish);
+    return advanceParty(room,publish);
+  }
   if(room.mode==='edge')return expireEdge(room,publish);
   if(room.mode==='debate')return expireDebate(room,publish);
   if(room.mode==='catchup')return expireCatchUp(room,publish);

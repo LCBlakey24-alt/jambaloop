@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { before, after, test } from 'node:test';
 import { createCup, cupLineup, publicCup, recordCupResult } from '../cup-results.js';
-import { cupModes, cupPresets } from '../public/cup-config.js';
+import { cupModes, cupPresets } from '../public/night-settings.js';
 import { encodeRoom, decodeRoom } from '../room-handover.js';
 import { nightAward } from '../result-ranks.js';
 
@@ -122,4 +122,24 @@ test('complete two games in the same room; late seats wait and a second Cup star
   assert.notEqual(newCup.id,s.cup.id);
   assert.deepEqual(newCup.standings.map(p=>p.stars),[0,0,0,0]);
   assert.equal((await r.get(late)).phase,'lobby');
+});
+
+test('presets offer distinct 3, 4, 5 and 8-game lineups, and Ultimate scores every slot once', () => {
+  assert.deepEqual([...new Set(cupPresets.map(p => p.modes.length))], [3,4,5,8]);
+  const plan = cupLineup({preset:'ultimate'});
+  assert.equal(plan.modes.length,8);
+  assert.equal(new Set(plan.modes).size,8);
+  const entrants = ['A','B'].map(id => ({id,name:id}));
+  const room = {game:42,phase:'finished',cup:createCup(plan,entrants,42)};
+  for(const [i,slot] of room.cup.slots.entries()) {
+    room.cup.current=i;
+    room.game=slot.game=42+i;
+    const result={game:room.game,mode:slot.mode,scored:true,participants:[{id:'A',...nightAward(1)},{id:'B',...nightAward(2)}]};
+    assert.equal(recordCupResult(room,result),true);
+    assert.equal(recordCupResult(room,result),false);
+    assert.equal(publicCup(room).standings[0].stars,(i+1)*3);
+  }
+  const results=publicCup(room);
+  assert.equal(results.status,'complete');
+  assert.deepEqual(results.standings.map(p=>p.stars),[24,16]);
 });

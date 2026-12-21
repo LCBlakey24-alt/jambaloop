@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { cupMaxGames, cupModes, cupPresets } from './public/cup-config.js';
+import { cupMaxGames, cupModes, cupPresets } from './public/night-settings.js';
 import { placementRanks } from './result-ranks.js';
 
 export function cupLineup(body) {

@@ -17,7 +17,7 @@ async function pageFor(session,size){
   return p;
 }
 try{
-  const a=await api('',null,{mode:'classic',category:'mixed',count:5,seconds:0,picker:true},201);
+  const a=await api('',null,{mode:'classic',category:'mixed',count:5,seconds:0},201);
   const path='/'+a.code;
   const key=await api(path+'/join',null,{name:'First guest'},201);
   const third=await api(path+'/join',null,{name:'Second guest'},201);
@@ -25,11 +25,13 @@ try{
   const host=await pageFor({code:a.code,key:a.host,host:true},{width:1280,height:720});
   const phone=await pageFor({code:a.code,key:key.key,host:false},{width:390,height:844});
   const guest=await pageFor({code:a.code,key:third.key,host:false},{width:390,height:844});
+  await phone.getByRole('button',{name:'Settings',exact:true}).click();
   await phone.getByRole('button',{name:'Jambaloop Cups',exact:true}).click();
   await phone.getByRole('heading',{name:'Pick a tournament'}).waitFor();
   assert.equal(await phone.getByRole('button',{name:'Start Party Cup',exact:true}).isEnabled(),true);
   assert.equal(await phone.getByRole('button',{name:'Start Quickfire Cup',exact:true}).isEnabled(),true);
   assert.equal(await phone.getByRole('button',{name:'Start Estimation Cup',exact:true}).isEnabled(),true);
+  for (const name of ['Variety Cup','Main Event Cup','Ultimate Cup']) assert.equal(await phone.getByRole('button',{name:'Start '+name,exact:true}).isEnabled(),true);
   await phone.getByLabel('Game 2',{exact:true}).selectOption('classic');
   await phone.getByRole('button',{name:'Start Custom Cup',exact:true}).click();
   await host.getByText('GAME 1 OF 2',{exact:true}).waitFor();

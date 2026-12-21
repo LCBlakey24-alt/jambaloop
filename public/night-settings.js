@@ -204,3 +204,16 @@ export function nightSettingsSummary(entry, pace = 'game') {
   if (settings.afterDark) parts.push('After Hours 18+');
   return parts.join(' · ');
 }
+
+// Only individually ranked games, with family-safe default settings.
+export const cupModes = Object.freeze(['classic', 'punchline', 'soclose', 'wayoff', 'moreless', 'samepage', 'cards', 'bluff']);
+export const cupPresets = Object.freeze([
+  {id:'party', name:'Party Cup', modes:['classic', 'punchline', 'soclose']},
+  {id:'quickfire', name:'Quickfire Cup', modes:['classic', 'moreless', 'soclose']},
+  {id:'estimation', name:'Estimation Cup', modes:['soclose', 'moreless', 'wayoff']},
+  {id:'variety', name:'Variety Cup', modes:['classic', 'cards', 'moreless', 'soclose']},
+  {id:'main-event', name:'Main Event Cup', modes:['classic', 'bluff', 'moreless', 'punchline', 'soclose']},
+  {id:'ultimate', name:'Ultimate Cup', modes:['classic', 'cards', 'moreless', 'bluff', 'samepage', 'wayoff', 'punchline', 'soclose']},
+]);
+export const cupMaxGames = 6;
+export const cupModeName = id => modes.find(([mode]) => mode === id)?.[1] ?? 'Unavailable game';

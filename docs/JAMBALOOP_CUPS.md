@@ -1,12 +1,15 @@
 # Jambaloop Cups
 
-Host or join through the normal TV lobby. With players connected, the TV host or phone captain can open **Jambaloop Cups**. The first game opens in its lobby, and the host/captain starts each game normally.
+Host or join through the normal TV lobby. With players connected, the TV host can open **Build a playlist → Jambaloop Cups**, or the phone captain can open **Settings → Jambaloop Cups**. The first game opens in its lobby, and the host/captain starts each game normally.
 
 | Preset | Lineup |
 | --- | --- |
 | Party Cup | Classic Quiz → Punchline Party → So Close |
 | Quickfire Cup | Classic Quiz → More or Less → So Close |
 | Estimation Cup | So Close → More or Less → Way Off |
+| Variety Cup (4) | Classic Quiz → Fill the Blank → More or Less → So Close |
+| Main Event Cup (5) | Classic Quiz → Spot the Bluff → More or Less → Punchline Party → So Close |
+| Ultimate Cup (8) | Classic Quiz → Fill the Blank → More or Less → Spot the Bluff → Same Page → Way Off → Punchline Party → So Close |
 | Custom Cup | Choose two to six supported individual games in order; repeats are allowed. |
 
 The choices are family-friendly, with the normal game settings and timing. The whole lineup must fit the connected group. Cup seats lock at the start; returning phones keep their seats and late joiners wait for the next Cup or open game.

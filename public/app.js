@@ -29,10 +29,8 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
+import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
-import { cupSetup, cupView } from './cups.js';
-import { cupMaxGames } from './cup-config.js';
 import { gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
 import { computerTag, face, setRoster } from './player-face.js';
@@ -651,7 +649,7 @@ function rememberPlaylistPace() {
 }
 
 function renderPlaylistEditor(next = state) {
-  content.innerHTML = playlistEditor(playlistDraft.entries, escape, icons, playlistGroupSize(next), {
+  content.innerHTML = '<div class="actions"><button type="button" class="button outline" data-action="cup-setup">Jambaloop Cups</button></div>' + playlistEditor(playlistDraft.entries, escape, icons, playlistGroupSize(next), {
     pace:playlistDraft.pace, currentMode:next.mode, canAddCurrent:true,
   });
 }
@@ -842,6 +840,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <p class="settings-note" id="scoring-note" aria-live="polite"></p>
     ${phoneSettings ? '<button type="button" class="button outline small more-settings-toggle" data-more-settings aria-expanded="false">More options</button>' : ''}
     <p class="error" role="alert"></p><button class="button primary" type="submit">${queued ? 'Keep these game settings' : rematch ? 'Set up rematch' : phoneSettings ? 'Save settings' : configured ? 'Apply to lobby' : 'Create room'} ${icons('arrow-up-right')}</button>${queued ? '<button type="button" class="button outline" data-night-edit="cancel-settings">Back to playlist</button>' : ''}</form>`;
+    if (configured && !setupState.cup) content.insertAdjacentHTML('beforeend', '<div class="actions"><button type="button" class="button outline" data-action="cup-setup">Jambaloop Cups</button></div>');
     const form = content.querySelector('form');
     if (configured) {
       form.dataset.game = setupState.game;
@@ -1959,22 +1958,22 @@ function render(s) {
   if (s.phase === 'finished' && !replayPlaying(s)) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
+    const nextUp = gameNightView(s, { canControl, escape, icons, host });
     const cup = cupView(s, {canControl,escape});
-    const nextUp = s.cup?.status === 'active' ? cup : cup + gameNightView(s, { canControl, escape, icons, host });
+    const upper = s.cup?.status === 'active' ? cup : cup + nextUp;
     const showNextFirst = Boolean(s.cup || s.night.queue.length);
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
       const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, Date.now() + offset - s.ceremony.starts) >= 0;
-      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? nextUp : ''}
-        ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : nextUp}</div>`;
+      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? upper : ''}
+        ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : upper}</div>`;
     } else {
-      body = (showNextFirst ? nextUp : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (showNextFirst ? '' : nextUp);
+      body = (showNextFirst ? upper : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (showNextFirst ? '' : upper);
     }
-  } else if (s.phase === 'lobby') {
-    if (s.cup) body += cupView(s, {canControl,escape});
-    if (!s.picker && host && s.cup?.status !== 'active') body += gameNightView(s, {canControl,escape,icons,host});
-  } else if (s.phase === 'waiting' && s.cup) body += cupView(s, {canControl:false,escape});
+  } else if (s.cup && ['lobby', 'waiting'].includes(s.phase)) {
+    body += cupView(s, {canControl:canControl && s.phase === 'lobby',escape});
+  } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
   const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
   const enter = renderedPhase !== phaseKey;
   // TV broadcast stings: the show's title card at kick-off, a band before the last round.
@@ -2057,7 +2056,6 @@ function render(s) {
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
-    ${s.phase === 'lobby' && !s.cup && canControl ? '<button class="button outline small" data-action="cup-setup">Jambaloop Cups</button>' : ''}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}

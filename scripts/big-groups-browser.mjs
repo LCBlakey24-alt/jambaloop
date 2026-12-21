@@ -240,6 +240,19 @@ try {
     assert.ok(shot.board,'the board stays on the TV');
     assert.equal((await phoneFits(view.phone)).overflowX,false);
     await view.phone.screenshot({path:`browser-screenshots/big-shade-${size}-phone.png`});
+    // The TV used to drop every player after tenth place and name just one winner in a tie.
+    // Close the remaining words as host. A match has at most eight rounds of four steps.
+    for (let step=0;step<32 && s.phase!=='finished';step++) {
+      assert.equal((await r.advance()).status(),204);
+      s = await r.get(r.host);
+    }
+    assert.equal(s.phase,'finished');
+    await checkFinale(view.tv,'shade','.shade-final li');
+    assert.equal(await view.tv.locator('.shade-final li[value="1"]').count(),s.players.filter(p=>p.rank===1).length);
+    const own = await r.get(watcher.key);
+    await view.phone.locator('.shade-final').waitFor();
+    assert.ok((await view.phone.locator('.shade-note').innerText()).includes('Rank '+own.rank+' of '+size));
+    assert.equal((await phoneFits(view.phone)).overflowX,false);
     assert.deepEqual(view.errors,[]);
     streams.abort(); await view.close(); await api.close();
   }

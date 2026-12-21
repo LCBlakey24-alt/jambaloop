@@ -269,6 +269,24 @@ async function playOut(room, tv, pages, {onStep = async () => {}} = {}) {
   assert.fail('the match did not finish');
 }
 
+// The eight API-controlled players need the same live presence as phone tabs.
+// Without a stream, the five-second away grace can expire while the TV draws
+// an attack. Autopilot can then skip the very frame this test is measuring.
+const presence = new AbortController();
+const feeds = [];
+let lostSeat = false;
+async function connectSeats(room) {
+  await Promise.all(room.seats.map(async seat => {
+    const res = await fetch(site + '/api/rooms' + room.path + '/live', {
+      headers:{'x-game-key':seat.key}, signal:presence.signal,
+    });
+    assert.equal(res.status, 200, 'the simulated wrestler opened a live feed');
+    // Consume the private stream without storing or printing a snapshot.
+    const closed = () => { if (!presence.signal.aborted) lostSeat = true; };
+    feeds.push(res.body.pipeTo(new WritableStream()).then(closed, closed));
+  }));
+}
+
 try {
   // ME_ONLY=eight runs just the eight-seat Fire TV ring (handy while adjusting its layout).
   if (!process.env.ME_ONLY) {
@@ -384,6 +402,7 @@ try {
   // ---------------- Eight seats on the Fire TV: the heaviest ring, measured at its busiest ----------------
   if (process.env.ME_ONLY !== 'stables') {
   const big = await makeRoom({}, ['Ada', 'Ben', 'Cat', 'Dev', 'Eli', 'Fay', 'Gus', 'Hal']);
+  await connectSeats(big);
   const bigTv = await screen({tv:true});
   await mount(bigTv, big);
   await bigTv.waitForSelector('.lobby-tile, .lobby', {timeout:15000});
@@ -392,8 +411,11 @@ try {
   let peak = {calls:0, textureMB:0};
   let bigShot = false;
   let sent = 0;
+  let expectedTurn;
   for (let guard = 0; guard < 400; guard++) {
     const state = await api(big.path, big.host);
+    assert.equal(lostSeat, false, 'all eight player feeds should remain open');
+    if (expectedTurn) assert.ok(state.mainEvent.turnId === expectedTurn, 'the TV capture must not skip a turn');
     if (state.mainEvent.phase === 'finished' || sent >= 16) break;
     if (state.mainEvent.phase === 'rolloff') { await api(big.path + '/advance', big.host, {game:state.game, phase:state.phase, index:state.index}); continue; }
     const seat = big.seats.find(item => [state.mainEvent.currentSeatId, state.mainEvent.activeId].includes(item.id) && state.mainEvent.phase !== 'reaction');
@@ -407,6 +429,7 @@ try {
       await api(big.path + '/main-event', seat.key, {...body, type:'attack', targetId, moveId:me.moves[targetId].filter(move => move.ok).at(-1).id});
       sent++;
       const after = await api(big.path, big.host);
+      expectedTurn = after.mainEvent.turnId;
       await bigTv.waitForFunction(turn => document.querySelector('.me-stage')?.dataset.meTurn === turn, after.mainEvent.turnId, {timeout:20000});
       await bigTv.waitForSelector('.tt-caption.is-on', {timeout:10000}).catch(() => {});
       const stats = await bigTv.evaluate(async () => (await import('/main-event-view.js')).mainEventStats());
@@ -414,6 +437,8 @@ try {
       if (!bigShot) { await shot(bigTv, 'tv-ring-eight'); await tvFitsBoth(bigTv, 'eight-seat ring'); bigShot = true; }
     } else await pause(60);
   }
+  assert.ok(sent === 16 || (sent > 0 && (await api(big.path, big.host)).mainEvent.phase === 'finished'),
+    'capture all sixteen moves or a completed match');
   console.log('Fire TV ring, eight seats (peak over ' + sent + ' moves): ' + JSON.stringify(peak));
   if (peak.renderer === '3d') {
     assert.ok(peak.calls <= 100, `eight-seat draw calls within the Fire TV budget (${peak.calls})`);
@@ -503,6 +528,8 @@ try {
   console.log(`  Phone taps given up because the step's clock ran out first: ${missed.count}${missed.notes.length ? ' · ' + missed.notes.join('; ') : ''}`);
   console.log('Main Event browser check passed.');
 } finally {
+  presence.abort();
+  await Promise.all(feeds);
   await browser.close().catch(() => {});
   await noGl.close().catch(() => {});
   server.kill('SIGTERM');

@@ -69,6 +69,7 @@ export function replayRacers(replay, at) {
     const speed = finished ? 1 : span > 0 ? Math.max(.3, Math.min(2.8, (after - before) / span)) : 1;
     const flags = a[2] ?? 0;
     return { id: racer.id, name: racer.name, color: racer.color, marker: racer.marker, distance: +distance.toFixed(3), speed: +speed.toFixed(3),
+      wheel: ((a[3] ?? 0) * (1 - mix) + (b[3] ?? 0) * mix) / 100,
       finishedAt: finished ? racer.finishedAt : undefined, power: a[1] || undefined,
       fire: Boolean(flags & 1) || undefined, shield: Boolean(flags & 2) || undefined, armed: Boolean(flags & 4) || undefined };
   });

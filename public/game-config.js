@@ -359,6 +359,15 @@ export const BIG_GROUP_MAX = 30;
 // Big groups (owner, 19 December 2026): the card tables seat up to their balanced number and deal a bigger
 // group into crews that share a seat (table-crews.js); The Night Broker plays teams; Tumble Tray takes 30 in Teams.
 export const bigGroupLimit = BIG_GROUP_MAX;
+
+// The number of seats controlled collectively, or zero when everyone plays independently.
+// Kept in sync with the authoritative table and stable limits by the crew tests.
+export function sharedSeats(mode, players) {
+  if (mode === 'bank' && players > 12) return 6;
+  if (mode === 'relicriot' && players > 12) return 12;
+  if ((mode === 'colourcircuit' || mode === 'slamdeck') && players > 8) return 8;
+  return 0;
+}
 export const maximumPlayers = (mode, playStyle) =>
   bigGroupModes.includes(mode) ? BIG_GROUP_MAX
   : ['relicriot', 'colourcircuit', 'bank', 'offer'].includes(mode) ? bigGroupLimit

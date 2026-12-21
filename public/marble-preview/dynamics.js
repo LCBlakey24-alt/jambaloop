@@ -24,9 +24,15 @@ const flapRadius = .045;
 // hard bounce is left alone until the cap.
 export const stuckMs = 2500;
 export const stuckCapMs = 6000;
-const stuck = (body, timeMs) => {
+const progressInterval = .20;
+const stuck = (body, timeMs, legacy) => {
   const idle = timeMs - body.lastProgressAt;
-  return idle > stuckCapMs || (idle > stuckMs && Math.hypot(body.vs, body.vx) < .35);
+  if (idle > stuckCapMs) return true;
+  // A marble knocked back more than one progress interval slows to a
+  // stop as it changes direction. Let gravity take it downhill again.
+  // A genuine pocket still has the same six-second hard limit.
+  if (!legacy && body.s < body.furthest - progressInterval) return false;
+  return idle > stuckMs && Math.hypot(body.vs, body.vx) < .35;
 };
 
 const built = new WeakMap();
@@ -221,7 +227,11 @@ const clockGates = hazards.filter(h => h.kind === 'lock' || h.kind === 'shutter'
   .map(h => ({...h, s:h.at * courseLength, index:hazards.indexOf(h)}));
 const gateThickness = .04;
 /** Which part of the road a clock gate blocks at this instant: null, 'all', -1 (left) or 1 (right). */
-function gateBlock(gate, timeMs) {
+function gateBlock(gate, timeMs, clearedThrough) {
+  // Big grids use a one-way latch. Once a marble has cleared the
+  // far face, both panels stay down for the rest of this heat. A
+  // front-runner still encounters the normal clock, including shortcuts.
+  if (clearedThrough > gate.s + radius + gateThickness) return null;
   const phase = ((timeMs + (gate.offset ?? 0)) % gate.period + gate.period) % gate.period;
   if (gate.kind === 'lock') return phase < gate.closed ? 'all' : null;
   // A one-sided shutter (8 December 2026) guards a single lane: a timed
@@ -355,15 +365,22 @@ function dividerContact(body, timeMs) {
   return touched;
 }
 
+function holdAtGate(body, gate, timeMs) {
+  body.heldAt = timeMs;
+  // A sphere stops one radius before the panel, outside the centre-based
+  // hazard interval. Remember the hit until the marble leaves the gate.
+  if (body.nextFeature === gate.index) body.featureContact = true;
+}
+
 // A closed clock gate is a low wall across its part of the road. A ball that
-// reaches it is held (with a small rebound); one already through rolls on.
-function gateContact(body, from, timeMs) {
+// reaches it is held against its padding. One already through rolls on.
+function gateContact(body, from, timeMs, clearedThrough) {
   if (!clockGates.length || body.y > railHeight || body.nextRecoveryAt !== null) return false;
   let touched = false;
   for (const gate of clockGates) {
     const reach = body.radius + gateThickness;
-    const block = gateBlock(gate, timeMs);
     if (body.s <= gate.s - reach - .05 || from > gate.s - reach + 1e-6) continue;
+    const block = gateBlock(gate, timeMs, clearedThrough);
     if (block === null) continue;
     if (block !== 'all') {
       // The closed half runs from the curb to the centre line, ending in a
@@ -377,14 +394,14 @@ function gateContact(body, from, timeMs) {
         body.s += ns * (reach - distance); body.x += nx * (reach - distance);
         const closing = body.vs * ns + body.vx * nx;
         if (closing < 0) { body.vs -= closing * ns; body.vx -= closing * nx; receipt(body, 'hazard', timeMs, -closing); }
-        body.heldAt = timeMs;
+        holdAtGate(body, gate, timeMs);
         touched = true;
         continue;
       }
     }
     if (body.s > gate.s - reach) {
       body.s = gate.s - reach;
-      body.heldAt = timeMs;
+      holdAtGate(body, gate, timeMs);
       // The gate face is padded: a ball stops against it, it does not bounce away.
       if (body.vs > 0) { receipt(body, 'hazard', timeMs, body.vs); body.vs = 0; }
       touched = true;
@@ -397,7 +414,7 @@ function gateContact(body, from, timeMs) {
 // (or already queued) is waiting too, whether or not the two are touching.
 function queue(bodies, timeMs) {
   for (const gate of clockGates) {
-    if (gateBlock(gate, timeMs) === null) continue;
+    if (gateBlock(gate, timeMs, bodies[0].clearedThrough) === null) continue;
     const near = bodies.filter(b => b.finish === null && b.nextRecoveryAt === null && b.s > gate.s - 4 && b.s <= gate.s);
     for (let pass = 0, grew = true; grew && pass < 8; pass++) {
       grew = false;
@@ -522,7 +539,7 @@ function contacts(a, b, timeMs) {
   return true;
 }
 
-function stepWorld(bodies, elapsedMs, dtMs) {
+function stepWorld(bodies, elapsedMs, dtMs, legacy = false) {
   if (!bodies.length || !(dtMs > 0)) return;
   // The heat controller supplies 60 Hz steps. Subdivide other callers' long
   // intervals too, so a reconnect cannot tunnel through a narrow post.
@@ -545,14 +562,14 @@ function stepWorld(bodies, elapsedMs, dtMs) {
       roll(body, timeMs, dt);
       // A slowly reversed ball can rock at the base of a steep ramp after a
       // knock. The marshal puts it back in play just as it would a fallen ball.
-      if (body.s > body.furthest + .20) {body.furthest = body.s; body.lastProgressAt = timeMs;}
+      if (body.s > body.furthest + progressInterval) {body.furthest = body.s; body.lastProgressAt = timeMs;}
       // Waiting at a closed gate, or in its queue, is not being stuck; nor is
       // pulling away again from rest in the moments after it opens.
       if (timeMs - body.heldAt <= 1500) body.lastProgressAt = timeMs;
-      if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs)) {
+      if ((body.nextRecoveryAt !== null && timeMs >= body.nextRecoveryAt) || stuck(body, timeMs, legacy)) {
         restore(body, timeMs, body.nextRecoveryAt !== null ? "fall" : "stuck");
       }
-      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs) | spinnerContact(body, timeMs);
+      const knocked = pegContacts(body, timeMs) | dividerContact(body, timeMs) | gateContact(body, from, timeMs, shared.clearedThrough) | spinnerContact(body, timeMs);
       const hazard = hazards[body.nextFeature];
       if (hazard && hazard.kind !== 'gap' && !hinges.has(hazard.id)) {
         const a = hazard.from * courseLength, b = hazard.to * courseLength;
@@ -588,6 +605,12 @@ function stepWorld(bodies, elapsedMs, dtMs) {
         body.s = courseLength;
       }
     }
+    // Update only after every racer has faced the same gate state this
+    // tick. Keep the high-water mark even if the leader bounces backwards.
+    const clearanceAtStart = shared.clearedThrough;
+    if (clearanceAtStart !== undefined) {
+      for (const body of bodies) if (body.s > shared.clearedThrough) shared.clearedThrough = body.s;
+    }
     if (clockGates.length) queue(bodies, timeMs);
     // A third marble can push an already resolved pair together. Revisit
     // the pack only on steps where the first pass actually found a contact.
@@ -595,14 +618,23 @@ function stepWorld(bodies, elapsedMs, dtMs) {
       let touched = false;
       for (let i = 0; i < bodies.length - 1; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
-          if (contacts(bodies[i], bodies[j], timeMs)) touched = true;
+          const a = bodies[i], b = bodies[j], fromA = a.s, fromB = b.s;
+          if (!contacts(a, b, timeMs)) continue;
+          touched = true;
+          // A shove can push the leading marble through a closed gate.
+          // Resolve the wall before the next pair, while we still know
+          // which side each ball came from. Use the same latch as roll().
+          if (!legacy) {
+            gateContact(a, fromA, timeMs, clearanceAtStart);
+            gateContact(b, fromB, timeMs, clearanceAtStart);
+          }
         }
       }
       if (!touched) break;
     }
   }
 }
-const dynamics = {course, makeBody, stepWorld, crosswind, gateBlock, clockGates, spinners, spinnerAngle};
+const dynamics = {course, makeBody, stepWorld, crosswind, gateBlock, gateThickness, clockGates, spinners, spinnerAngle};
 built.set(course, dynamics);
 return dynamics;
 }

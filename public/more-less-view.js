@@ -16,6 +16,7 @@ export function comparisonValue(value, unit) {
 // The answer projection supplies the source URLs only after voting closes.
 // Give the TV a short credit without exposing a long query string or a link.
 const sourceNames = new Map([
+  ['about.netflix.com', 'Netflix'], ['www.ssa.gov', 'US Social Security'], ['www2.census.gov', 'US Census Bureau'],
   ['api.worldbank.org', 'World Bank'], ['www.alva.org.uk', 'ALVA'], ['www.formula1.com', 'Formula 1'],
   ['nssdc.gsfc.nasa.gov', 'NASA'], ['science.nasa.gov', 'NASA'], ['www.usgs.gov', 'USGS'],
   ['www.paralympic.org', 'IPC'], ['www.uefa.com', 'UEFA'], ['www.expo2025.or.jp', 'Expo 2025'],

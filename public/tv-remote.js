@@ -23,11 +23,14 @@ export function nextInDirection(from, direction, boxes) {
   return best;
 }
 
-function shown(element) {
+// Reject parked shelf cards and closed panels before requesting layout.
+// A single key press scores the same boxes it already measured for visibility.
+function visibleBox(element) {
+  if (element.closest('[hidden], [inert], [aria-hidden="true"]')) return;
   const box = element.getBoundingClientRect();
-  if (!box.width || !box.height) return false;
+  if (!box.width || !box.height) return;
   const style = getComputedStyle(element);
-  return style.visibility !== 'hidden' && style.display !== 'none' && !element.closest('[hidden], [inert], [aria-hidden="true"]');
+  if (style.visibility !== 'hidden' && style.display !== 'none') return box;
 }
 
 /** Listen for the remote. `isTv` is checked on every key press, so choosing "This is our TV" takes effect at once. */
@@ -42,7 +45,7 @@ export function enableRemote(isTv, win = globalThis.window) {
       // Use the existing visible controls so illustrated guide recovery and the
       // shared server clock keep exactly the same behaviour as a button press.
       const control = [...scope.querySelectorAll('.guide-film-toggle, [data-film-play], [data-action="clock"]')]
-        .find(element => !element.disabled && shown(element));
+        .find(element => !element.disabled && visibleBox(element));
       if (control) { event.preventDefault(); control.click(); }
       return;
     }
@@ -53,29 +56,25 @@ export function enableRemote(isTv, win = globalThis.window) {
     if (typing && (direction === 'left' || direction === 'right')) return;
     const dialogs = [...doc.querySelectorAll('dialog[open]')];
     const scope = dialogs[dialogs.length - 1] ?? doc;
-    const items = [...scope.querySelectorAll(focusable)].filter(shown);
-    if (!items.length) return;
-    // Nothing highlighted yet: start from the middle of the action (the centre game, or the main button),
-    // not from whatever happens to come first on the page.
-    const start = doc.querySelector('.carousel-card[aria-current="true"]') ?? scope.querySelector('.button.primary');
-    // The first press only shows where the highlight is: on the centre game, the main button or the first item.
-    if (!items.includes(doc.activeElement)) {
+    const highlight = element => {
       event.preventDefault();
-      const first = items.includes(start) ? start : items[0];
-      first.focus();
-      first.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-      return;
+      element.focus();
+      element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+    // The first press highlights the centre game or primary action. No need
+    // to measure the rest of the page until a direction has an origin.
+    const start = scope.querySelector('.carousel-card[aria-current="true"]') ?? scope.querySelector('.button.primary');
+    if (doc.activeElement === doc.body && start?.matches(focusable) && visibleBox(start)) return highlight(start);
+    const boxes = new Map();
+    for (const element of scope.querySelectorAll(focusable)) {
+      const box = visibleBox(element);
+      if (box) boxes.set(element, box);
     }
+    if (!boxes.size) return;
+    const items = [...boxes.keys()];
+    if (!boxes.has(doc.activeElement)) return highlight(boxes.has(start) ? start : items[0]);
     const current = doc.activeElement;
-    let next = items[0];
-    if (current) {
-      const others = items.filter(item => item !== current);
-      const index = nextInDirection(current.getBoundingClientRect(), direction, others.map(item => item.getBoundingClientRect()));
-      if (index < 0 && current === doc.activeElement) return;
-      next = index < 0 ? current : others[index];
-    }
-    event.preventDefault();
-    next.focus();
-    next.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const index = nextInDirection(boxes.get(current), direction, [...boxes.values()]);
+    if (index >= 0) highlight(items[index]);
   });
 }

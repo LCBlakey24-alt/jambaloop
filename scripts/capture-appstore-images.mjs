@@ -12,7 +12,7 @@ const site = process.env.SITE || 'http://127.0.0.1:33610';
 const only = process.argv.slice(2);
 const folder = new URL('../docs/appstore/images/', import.meta.url);
 mkdirSync(folder, { recursive: true });
-const agent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 JambaloopTV/1.4';
+const agent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 JambaloopTV/1.5';
 const players = ['Maya', 'Theo', 'Priya', 'Sam', 'Jules', 'Ravi'];
 const pause = ms => new Promise(done => setTimeout(done, ms));
 const errors = [];

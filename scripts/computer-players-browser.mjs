@@ -71,6 +71,27 @@ try {
   const tv = await screen(code, host, 'tv');
   const phone = await screen(code, ada, 'phone');
 
+  // One tap fills the solo lobby on TV, removes the shortcut on both screens, and focuses Start.
+  const fill = tv.getByRole('button', { name: 'Fill with bots' });
+  const phoneFill = phone.getByRole('button', { name: 'Fill with bots' });
+  await fill.waitFor();
+  await phoneFill.waitFor();
+  await noSideScroll(tv, 'TV lobby with Fill');
+  await noSideScroll(phone, '320px captain lobby with Fill');
+  await fill.focus();
+  await tv.keyboard.press('Enter');
+  await until(async () => (await api(path, host)).computers.players.length === 1, 'the Fill opponent');
+  await fill.waitFor({ state: 'hidden' });
+  await phoneFill.waitFor({ state: 'hidden' });
+  await until(async () => await tv.evaluate(() => document.activeElement?.dataset?.action === 'advance'), 'focus to move to Start', 5000);
+  await tv.locator('.players [data-action="computer-remove"]').click();
+  await phoneFill.waitFor();
+  await phoneFill.click();
+  await until(async () => (await api(path, host)).computers.players.length === 1, 'the phone Fill opponent');
+  await tv.locator('.players [data-action="computer-remove"]').click();
+  await fill.waitFor();
+  console.log('PASS: one-tap Fill works on the Fire TV-style screen and a 320px phone; it focuses Start on TV');
+
   // 1. The TV host reaches "+ Medium" with the remote's arrows alone and presses it twice.
   await tv.locator('[data-action="computer-add"][data-level="medium"]').waitFor({ timeout: 20_000 });
   const focused = () => tv.evaluate(() => { const element = document.activeElement; return element?.dataset?.action === 'computer-add' ? element.dataset.level : ''; });

@@ -829,7 +829,7 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     // Already visible to the room in the lobby; left out of very large rooms to keep updates small.
     roster: !waiting && players.size <= 60 ? [...players.values()].map(entry => ({ id: entry.id, name: entry.name, avatar: entry.avatar, ...(entry.computer && { computer: { level: entry.computer.level } }) })) : undefined,
     // The TV and the captain, in the lobby: the computer players control (only for games that support them).
-    computers: phase === 'lobby' && !waiting && !room.marble && controlsRoom(room, key) ? publicComputers(room, { fits: seatsFit(room) }) : undefined,
+    computers: phase === 'lobby' && !waiting && !room.marble && controlsRoom(room, key) ? lobbyComputers(room) : undefined,
     includeChristmas: room.includeChristmas, afterDark: room.afterDark || undefined, afterHoursNight: room.afterHoursNight || undefined, autoReveal: room.autoReveal, theme: room.theme, format: room.format, motion: room.motion, activeTeam,
     showdownRound: publicShowdownRound(room, hiddenScores),
     teams: hiddenScores ? room.teams.map(team => ({ ...team, score: room.lastScoreBreak.get(team.id)?.row.score ?? 0, roundPoints: undefined })) : room.teams,
@@ -2111,6 +2111,12 @@ const computerHooks = {
 
 // The lobby's computer players control: the TV host or the captain adds or removes a bot, in the lobby only,
 // for a game that supports them (computer-players.js computerModes).
+function lobbyComputers(room) {
+  const info = publicComputers(room, { fits: seatsFit(room) });
+  return { ...info, canFill: info.canAdd && humanEntries(room).some(([key]) => isConnected(room, key))
+    && liveCounts(room).connected < Math.max(2, requiredPlayers(room.mode,room.playStyle,room.teamCount,minimumPlayers(room.mode))) };
+}
+
 app.post('/api/rooms/:code/computer', (req, res) => {
   const { room, key } = res.locals;
   if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the captain or TV host can add or remove computer players.' });
@@ -2123,7 +2129,13 @@ app.post('/api/rooms/:code/computer', (req, res) => {
     if (!seatsFit(room)(room.players.size + room.waiting.size + 1)) return res.status(409).json({ error: 'This game has no free seats for a computer player.' });
     const [status, error] = addComputer(room, req.body?.level, { newId: token, resetPlayer });
     if (error) return res.status(status).json({ error });
-  } else return res.status(400).json({ error: 'Choose add or remove.' });
+  } else if (action === 'fill') {
+    if (!lobbyComputers(room).canFill) return res.sendStatus(204);
+    while (lobbyComputers(room).canFill) {
+      const [, error] = addComputer(room, 'medium', { newId: token, resetPlayer });
+      if (error) break;
+    }
+  } else return res.status(400).json({ error: 'Choose add, fill or remove.' });
   room.kept = undefined;
   publish(room);
   res.sendStatus(204);

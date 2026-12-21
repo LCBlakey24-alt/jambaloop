@@ -4048,7 +4048,7 @@ document.addEventListener('click', async event => {
   const punchlineRequestFocus = action === 'punchline-show' && document.activeElement === button
     ? {game:state.game, index:state.index, phase:state.phase, action:button.dataset.showAction} : undefined;
   // Likewise the remote stays on the computer players' level button that was pressed, after the lobby redraws.
-  const computerRequestFocus = action === 'computer-add' && document.activeElement === button
+  const computerRequestFocus = (action === 'computer-add' || action === 'computer-fill') && document.activeElement === button
     ? {game:state.game, level:button.dataset.level} : undefined;
   button.disabled = true;
   try {
@@ -4131,11 +4131,12 @@ document.addEventListener('click', async event => {
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/remove-seat', { game: state.game, player: button.dataset.player });
       await refresh();
-    } else if (action === 'computer-add' || action === 'computer-remove') {
+    } else if (action === 'computer-add' || action === 'computer-fill' || action === 'computer-remove') {
       // The lobby's computer players: the TV host or captain adds one at a level, or removes one.
       if (state.phase !== 'lobby') return;
       await api('/' + current.code + '/computer', action === 'computer-add'
         ? { game: state.game, action: 'add', level: button.dataset.level }
+        : action === 'computer-fill' ? { game: state.game, action: 'fill' }
         : { game: state.game, action: 'remove', player: button.dataset.player });
       await refresh();
     } else if (action === 'end-game-ask' || action === 'end-game-cancel') {
@@ -4226,7 +4227,7 @@ document.addEventListener('click', async event => {
     button.disabled = false;
     if (computerRequestFocus && session === current && state?.phase === 'lobby' && state.game === computerRequestFocus.game
         && [document.body, button].includes(document.activeElement)) {
-      (app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(computerRequestFocus.level)}"]:enabled`)
+      ((computerRequestFocus.level && app.querySelector(`button[data-action="computer-add"][data-level="${CSS.escape(computerRequestFocus.level)}"]:enabled`))
         ?? app.querySelector('[data-action="advance"]:enabled'))?.focus({preventScroll:true});
     }
     if (punchlineRequestFocus && session === current && state?.mode === 'punchline'

@@ -47,7 +47,7 @@ test('the captain can flick between games from the lobby; saved quizzes are left
   assert.doesNotMatch(lobbyView({ ...base, isCaptain: false }, helpers), /data-action="(lobby-mode|picker-open)"/, 'only the captain or TV switches');
   assert.doesNotMatch(lobbyView({ ...base, quizTitle: 'My quiz' }, { ...helpers, host: true }), /data-action="lobby-mode"/);
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-  assert.match(app, /api\('\/' \+ session\.code \+ '\/configure', \{ \.\.\.queuedSettings\(button\.dataset\.mode, state\.theme\), game: state\.game, lobbyVersion: state\.lobbyVersion \}\)/);
+  assert.match(app, /api\('\/' \+ session\.code \+ '\/configure', \{ \.\.\.queuedSettings\(button\.dataset\.mode, state\.theme, playlistGroupSize\(state\)\), game: state\.game, lobbyVersion: state\.lobbyVersion \}\)/);
   // Voice is opt-in and waits for the shelf to settle.
   assert.match(app, /if \(carouselVoice\) carouselTimer = setTimeout/);
 });

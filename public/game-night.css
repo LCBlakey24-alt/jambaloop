@@ -194,7 +194,25 @@ body.playing .game.host-screen[data-phase="finished"] .game-panel.night-panel {
   width:clamp(44px,7dvh,68px) !important;height:clamp(44px,7dvh,68px) !important;
   background:#24164b;box-shadow:0 0 0 2px #ffcf50,0 3px 8px #0004;
 }
-.night-icon .night-cup {width:100%;height:100%;display:block}
+/* Each frame is 1/16th of the strip. Keep the last frame when motion is off,
+   the panel updates in place or a TV browser does not animate transforms. */
+.night-cup {position:relative;display:block;overflow:hidden;width:100%;min-width:0;aspect-ratio:1;pointer-events:none}
+.night-cup::before {
+  content:"";position:absolute;top:0;left:0;height:100%;width:1600%;
+  background:url('/branding/champion-turn.webp') 0 0 / 100% 100% no-repeat;
+  transform:translateX(-93.75%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .phase-enter .results-winner-mark .night-cup::before,
+  .host-screen.phase-enter .night-icon .night-cup::before,
+  .night-honours .night-cup::before {
+    animation:champion-turn .68s steps(15,end) both;
+  }
+}
+@keyframes champion-turn {
+  from {transform:translateX(0)}
+  to {transform:translateX(-93.75%)}
+}
 .host-screen .night-panel .night-standings li[data-night-first] {
   background:#24164b;border-color:#ffcf50;color:#fff;
 }
@@ -222,7 +240,6 @@ body.playing .game.host-screen[data-phase="finished"] .game-panel.night-panel {
     repeating-linear-gradient(120deg,transparent 0 14px,#ffffff06 14px 17px),
     linear-gradient(110deg,#341d68,#1e1748 55%,#102745);
 }
-.night-honours .night-cup {width:100%;display:block}
 .night-honours span {font-size:.75rem;font-weight:850;letter-spacing:.12em;color:#ffe285}
 .night-honours strong {display:block;overflow-wrap:anywhere;font:750 clamp(24px,3vw,38px)/1.12 var(--head)}
 .night-honours b {font-size:1.05rem;color:#fff1ba;text-align:right}
@@ -232,3 +249,72 @@ body.playing .game.host-screen[data-phase="finished"] .game-panel.night-panel {
   .night-honours b {text-align:left;grid-column:2;font-size:.85rem}
   .night-honours span {font-size:.67rem;letter-spacing:.06em}
 }
+
+/* The native recap owns the scroll surface. Everything here is on demand,
+   including the local PNG and selectors for an individual matchup. */
+.night-recap-summary > p {margin:0}
+.night-export {
+  grid-column:1/-1;
+  border:1px solid #857041;
+  border-radius:16px;
+  color:#ffdc75;
+  padding:0 16px;
+  background:linear-gradient(110deg,#30263d,#121533);
+}
+.night-export .night-recap-note {display:block;color:#dfdaff;margin:0 0 10px}
+.night-export [role=status]:empty {display:none}
+#night-poster:not(:empty) {
+  grid-column:1/-1;
+  display:grid;
+  justify-items:center;
+  gap:10px;
+  padding:14px;
+  border:1px solid var(--edge);
+  border-radius:18px;
+  background:linear-gradient(125deg,#2e1b5e,#101226 50%,#123447);
+}
+#night-poster img {
+  width:min(100%,360px,48dvh);
+  height:auto;
+  border-radius:14px;
+  box-shadow:0 9px 26px #09051f88;
+}
+#night-poster a {min-width:138px;min-height:44px;text-decoration:none}
+.night-duel {
+  grid-column:1/-1;
+  color:#fff;
+  border:1px solid #675296;
+  border-radius:16px;
+  background:linear-gradient(110deg,#291e50,#121533);
+  padding:0 16px;
+}
+.night-export summary, .night-duel summary {padding:12px 0;min-height:44px;font-weight:800;cursor:pointer}
+.night-duel .night-recap-note {color:#dfdaff;margin:0 0 10px}
+.night-duel-pair {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.night-duel-pair b {font-size:.9rem;color:#ffdc75}
+.night-duel-pair select {
+  width:100%;min-width:0;min-height:46px;
+  border:1px solid #9489cb;border-radius:10px;
+  padding:8px;color:#fff;background:#18143a;
+  font:700 16px/1.2 'House Sans',sans-serif;
+}
+.night-duel [role=status] {color:#73ffdf;font-weight:800;overflow-wrap:anywhere;text-align:center;margin:13px 0}
+.night-duel :focus-visible, #night-poster a:focus-visible, .night-export summary:focus-visible {
+  outline:3px solid #ffe285;outline-offset:3px;
+}
+@media(max-width:620px) {
+  .night-export, .night-duel {padding-inline:10px}
+  .night-duel-pair {gap:6px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #night-poster:not(:empty), .night-duel[open] .night-duel-pair {animation:night-unfold .24s ease-out}
+  .night-honours, .host-screen.phase-enter .night-panel[data-night-champions] .night-icon {overflow:hidden}
+  .night-honours::after, .host-screen.phase-enter .night-panel[data-night-champions] .night-icon::after {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(115deg,transparent 38%,#fff3b944 50%,transparent 62%);
+    animation:night-sheen .8s ease-out both;
+  }
+  .host-screen.phase-enter .night-panel[data-night-champions] .night-icon {position:relative}
+}
+@keyframes night-sheen {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes night-unfold {from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}

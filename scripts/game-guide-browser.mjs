@@ -114,6 +114,27 @@ try {
   await bankTv.locator('.guide-show').waitFor({state:'detached'});
   assert.equal((await read(bankRoom.code, bankRoom.host)).briefing, undefined);
   assert.deepEqual(bankMediaRequests, [], 'Reduced-motion Bank guide must not fetch a film or extra narrator');
+  // The same captain can replay the guide after the room grows. Above twelve Bank seats,
+  // the TV must teach callers even with motion enabled, without the old film or solo voice.
+  for (let n = 2; n <= 13; n++) {
+    const response = await api.request.post(site + '/api/rooms/' + bankRoom.code + '/join', {data:{name:'Guest ' + n}});
+    assert.ok(response.ok(), 'joining Bank player ' + n);
+  }
+  await bankTv.waitForFunction(() => document.querySelectorAll('.face-wall li').length >= 13, null, {timeout:10000});
+  bankTv.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path === '/audio/duo/guide-bank.mp3') bankMediaRequests.push(path);
+  });
+  await bankTv.emulateMedia({reducedMotion:'no-preference'});
+  await bankTv.locator('[data-action="guide-play"]').first().click();
+  await bankTv.locator('.guide-show[data-mode="bank"] .guide-device-voice').waitFor({timeout:8000});
+  await bankTv.waitForFunction(() => document.querySelector('.duo-caption')?.innerText.includes('Six crews'), null, {timeout:8000});
+  await bankTv.locator('.guide-stage[data-scene="crewTurn"]').waitFor({timeout:16000});
+  await bankTv.screenshot({path:'browser-screenshots/guide/bank-shared.png'});
+  await bankPhone.locator('[data-action="guide-skip"]').click();
+  await bankTv.locator('.guide-show').waitFor({state:'detached', timeout:8000});
+  assert.deepEqual(bankMediaRequests, [], 'a shared bank avoids the individual recording and film');
+  console.log('PASS: a room crossing the crew threshold gets the shared-seat guide and can skip from the same phone');
   await bankTvContext.close();
   await bankPhoneContext.close();
   console.log('PASS: Bank uses illustrated scenes and captions directly, with captain Skip and no film downloads in reduced motion');

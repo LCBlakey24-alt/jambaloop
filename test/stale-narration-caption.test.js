@@ -152,7 +152,7 @@ test('a caption moves to the top while a control is underneath it, and back once
 test('the TV wires both rules in: room updates end outlived lines, and captions are placed against the controls', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(app, /if \(current\.host\) endOutlivedNarration\(\{ intro: lobbyIntro, before: state, next \}\);/);
-  assert.match(app, /lobbyIntro = \{ code: next\.code, game: next\.game, mode: next\.mode \};\s*toggleNarration\(next\.mode\);/);
+  assert.match(app, /lobbyIntro = \{ code: next\.code, game: next\.game, mode: next\.mode \};\s*toggleNarration\(next\.mode, next\.playerCount\);/);
   const css = await readFile(new URL('../public/game-carousel.css', import.meta.url), 'utf8');
   assert.match(css, /\.duo-caption\[data-place="top"\]\s*\{[^}]*top:[^}]*bottom:auto/);
   // The browser check runs with the other controller suites whenever the narrator changes.

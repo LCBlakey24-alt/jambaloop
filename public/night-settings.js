@@ -1,6 +1,7 @@
 import {
   cardTableModes, defaultBankJokerCount, defaultBankTarget, defaultScoreInterval, fixedQuestionModes,
   isEstimateShow, maximumPlayers, minimumPlayers, modes, questionCounts, roomCapacity,
+  edgeIndividualLimit, strikeLimits, strikeStartProblem, defaultStrikeMode,
   supportsScoreCheckpoints, defaultStrikeFrames, strikeNightParts, DEFAULT_OFFER_RULES, offerSummary, readOfferRules,
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
@@ -32,7 +33,8 @@ const newEntryId = () => globalThis.crypto?.randomUUID?.()
 
 export const nightEntryMode = entry => typeof entry === 'string' ? entry : entry?.mode;
 
-export function queuedSettings(mode, theme) {
+// Only fresh choices adapt to the group. Saved rules are explicit and must survive roster changes.
+export function queuedSettings(mode, theme, players = 0) {
   const category = 'mixed';
   const estimate = isEstimateShow(mode);
   const format = estimate ? 'estimate' : 'choice';
@@ -42,14 +44,17 @@ export function queuedSettings(mode, theme) {
     mode, theme, category, format, count: counts.includes(preferred) ? preferred : counts[0],
     questionDifficulty: estimate ? 'easy' : 'mixed',
     seconds: defaultCommonAnswerSeconds(mode), autoReveal: ![...cardTableModes, 'bank', 'offer', 'gridgambit', 'strike', 'slamdeck'].includes(mode),
-    playStyle: defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
+    playStyle: mode === 'edge' && players > edgeIndividualLimit ? 'teams' : defaultPlayStyle(mode), teamCount: defaultTeamCount(mode),
     ...(mode === 'rare' ? {rareScoring: 'panel'} : {}),
     ...(mode === 'moreless' ? {moreLessDifficulty: defaultMoreLessDifficulty} : {}),
     ...(mode === 'gridgambit' ? {phoneView: 'full'} : {}),
     ...(cardTableModes.includes(mode) ? {phoneView: 'full'} : {}),
     ...(mode === 'relicriot' ? {relicBattle: 'ffa', relicFights: true} : {}),
     ...(mode === 'bank' ? {bankTarget: defaultBankTarget, bankJokerCount: defaultBankJokerCount, phoneView: 'full'} : {}),
-    ...(mode === 'strike' ? {strikeFrames: defaultStrikeFrames, phoneView: 'full'} : {}),
+    ...(mode === 'strike' ? {
+      strikeFrames: defaultStrikeFrames, phoneView: 'full',
+      ...(players > strikeLimits(defaultStrikeMode).max ? {strikeMode: 'storm'} : {}),
+    } : {}),
     ...(mode === 'offer' ? {offerRules: {...DEFAULT_OFFER_RULES}, phoneView: 'full'} : {}),
     ...(mode === 'slamdeck' ? {slamMatch: 'timed', slamBell: 'standard', phoneView: 'full'} : {}),
     scoreInterval: supportsScoreCheckpoints(mode) ? defaultScoreInterval : undefined,
@@ -94,10 +99,10 @@ export function settingsForNightEntry(entry, theme) {
   };
 }
 
-export function cloneNightEntry(entry, theme) {
+export function cloneNightEntry(entry, theme, players = 0) {
   const mode = nightEntryMode(entry);
   const settings = typeof entry === 'string' || !plain(entry?.settings)
-    ? publicNightSettings(queuedSettings(mode, theme))
+    ? publicNightSettings(queuedSettings(mode, theme, players))
     : publicNightSettings({...entry.settings, mode});
   // A quiz chosen from this browser's library is already the author's data.
   // Keep it in the unsaved draft; the server never echoes it in public state.
@@ -113,7 +118,7 @@ export function cloneNightEntry(entry, theme) {
   };
 }
 
-export const cloneNightEntries = (entries = [], theme) => entries.map(entry => cloneNightEntry(entry, theme));
+export const cloneNightEntries = (entries = [], theme, players = 0) => entries.map(entry => cloneNightEntry(entry, theme, players));
 
 export function currentNightEntry(state) {
   const settings = publicNightSettings(state);
@@ -149,9 +154,16 @@ export function applyNightPace(settings, pace = 'game') {
   return next;
 }
 
-export function nightEntryLimits(entry) {
+export function nightEntryLimits(entry, players = 0) {
   const mode = nightEntryMode(entry);
-  const settings = settingsForNightEntry(entry);
+  const settings = typeof entry === 'string' ? queuedSettings(mode, undefined, players) : settingsForNightEntry(entry);
+  if (mode === 'strike') {
+    const teams = settings.strikeTeams ?? 0;
+    const {min, max} = strikeLimits(settings.strikeMode, teams);
+    const frames = settings.strikeFrames ?? defaultStrikeFrames;
+    const classic = (settings.strikeMode ?? defaultStrikeMode) === 'classic';
+    return {min, max: teams && classic ? Math.min(max, teams * frames) : max, teams};
+  }
   return {
     min: requiredPlayers(mode, settings.playStyle, settings.teamCount, minimumPlayers(mode)),
     max: maximumPlayers(mode, settings.playStyle),
@@ -159,15 +171,19 @@ export function nightEntryLimits(entry) {
   };
 }
 
-export function nightEntryCapacity(entry) {
-  const {min, max, teams} = nightEntryLimits(entry);
+export function nightEntryCapacity(entry, players = 0) {
+  const {min, max, teams} = nightEntryLimits(entry, players);
   const range = max === roomCapacity ? `${min}+` : `${min}–${max}`;
   return `${range} players${teams ? ' · ' + teams + ' teams' : ''}`;
 }
 
 export function nightEntryIssue(entry, players) {
   if (!knownModes.has(nightEntryMode(entry))) return 'Unavailable game';
-  const {min, max, teams} = nightEntryLimits(entry);
+  if (players > 0 && entry?.mode === 'strike') {
+    const rules = settingsForNightEntry(entry);
+    return strikeStartProblem(rules.strikeMode, rules.strikeTeams, players, rules.strikeFrames ?? defaultStrikeFrames);
+  }
+  const {min, max, teams} = nightEntryLimits(entry, players);
   if (players > 0 && players < min) return `Needs ${min} ${min === 1 ? 'player' : 'players'}${teams ? ' for ' + teams + ' teams' : ''}`;
   if (players > max) return `Up to ${max} players`;
   return '';

@@ -7,6 +7,66 @@ const name = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&am
 export const CROWD_ROWS = 8;
 const percent = (distance, total) => Math.min(100, Math.round(100 * distance / Math.max(total,1)));
 
+// Queue absolute directions, never button toggles or sensor samples. A slow
+// request can only leave one following command, even on a high-rate sensor.
+function driver(state) {
+  if (state?.phase !== 'race' || state.mode !== 'quizrace' || state.pausedAt ||
+      !state.race?.own || state.race.paused || state.race.finished) return;
+  const player = state.race.racers.find(r => r.id === state.player?.id);
+  if (player?.finishedAt === undefined) return player;
+}
+
+export function createSteeringQueue(now = () => performance.now(), wait = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  let pending, busy = false, readyAt = 0;
+  return async (steer, {state, session, current, api, toggle}) => {
+    const player = driver(state);
+    if (!player || !session || session.host || ![-1,0,1].includes(steer)) return;
+    if (toggle && steer === player.steer) steer = 0;
+    pending = {session, game:state.game, round:state.league?.round ?? 0, steer, current, api};
+    if (busy) return;
+    busy = true;
+    try {
+      while (pending) {
+        const delay = readyAt - now();
+        if (delay > 0) await wait(delay);
+        const next = pending;
+        pending = undefined;
+        const live = next.current();
+        if (live.session !== next.session || live.state?.game !== next.game ||
+            (live.state.league?.round ?? 0) !== next.round || !driver(live.state)) continue;
+        readyAt = now() + 250;
+        try {
+          await next.api('/' + next.session.code + '/race-steer',
+            {game: next.game, raceRound: next.round, steer: next.steer}, next.session.key);
+        } catch {
+          // A stale turn or a failed request never latches the phone controls.
+          // The pressed indicator follows only the last confirmed race state.
+          const screen = next.current();
+          if (screen.session === next.session && screen.state?.game === next.game && driver(screen.state)) {
+            const message = globalThis.document?.querySelector('.race-steering-status');
+            if (message) message.textContent = 'Steering missed. Tap again.';
+          }
+        }
+      }
+    } finally { busy = false; }
+  };
+}
+
+export const sendRaceSteer = createSteeringQueue();
+
+function steeringControls(player) {
+  const paddle = (direction, label) => `<button type="button" data-action="race-steer" data-steer="${direction}"
+    aria-label="Steer ${label}, tap again to centre" aria-pressed="${player.steer === direction}">
+    <svg aria-hidden="true" viewBox="0 0 30 24" width="26" height="22"><path d="M14 3 5 12l9 9M25 3l-9 9 9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg>
+  </button>`;
+  return `<div class="race-steering" role="group" aria-label="Steer within your lane. Answers determine speed.">
+    ${paddle(-1, 'left')}
+    <button type="button" data-motion="tilt" aria-label="Tilt your phone to steer" aria-pressed="false" title="Tilt to steer. Answers determine speed.">Tilt</button>
+    ${paddle(1, 'right')}
+    <span class="race-steering-status" role="status"></span>
+  </div>`;
+}
+
 export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,replaying=false}) {
   // During the action replay the standings start on the grid, in kart order, and move as they did in the race.
   const onGrid = replaying && ['finished', 'race-standings'].includes(s.phase);
@@ -114,7 +174,7 @@ export function quizRaceView(s, {host,canControl,icons,replayButtons,sending,rep
   return `<section class="game-panel race-phone ${symbols?'is-symbols':''}" data-race-round="${league?.round ?? 0}"><div class="race-phone-head"><div><div class="eyebrow">${symbols?'SYMBOL DASH':'QUIZ RACE'}</div><strong data-race-position>${own?.position??'-'} / ${s.playerCount}</strong></div><div class="race-phone-speed" data-race-speed>READY</div></div>
     ${teamRace ? `<p class="race-team-label">Your team: ${name(s.teams.find(t=>t.id===s.player?.team)?.name || 'Unassigned')}</p>` : ''}
     <div class="race-phone-progress" aria-label="Race progress"><i data-race-progress style="width:${percent(own?.distance||0,r.length)}%;background:${player?.color||'#1dd9be'}"></i></div>
-    ${player ? `<div class="race-driver-view" role="img" aria-label="View from your kart on the ${name(r.track)} circuit" style="--kart-paint:${player.color}"><div class="race-driver-flat" aria-hidden="true"></div></div>` : ''}
+    ${player ? `<div class="race-driver-view" role="group" aria-label="View from your kart on the ${name(r.track)} circuit" style="--kart-paint:${player.color}"><div class="race-driver-flat" aria-hidden="true"></div>${driver(s) ? steeringControls(player) : ''}</div>` : ''}
     ${intro?`<div class="race-phone-intro"><h1>Ready, set…</h1><p>${r.questionSeconds===0?'Answer or pass at your pace. The race keeps moving.':symbols?'Tap the match as fast as you can: shapes, numbers and letters. The wrong one slows you down. Watch the replay on the TV afterwards.':'Quick, correct answers give you a bigger boost.'}</p><strong data-race-countdown>3</strong></div>`:s.pausedAt?'<div class="race-phone-intro"><h1>Race paused</h1><p>Waiting for the host or captain to resume.</p></div>':symbols?symbolBoard+(r.questionSeconds===0&&q?`<button class="button outline race-pass" data-action="race-pass" ${sending?'disabled':''}>Pass symbol · small slowdown</button>`:''):q?`<div class="race-question" data-question-id="${q.id}"><div class="race-question-label"><span>QUESTION ${q.id}</span>${questionLevelBadge(q.difficulty)}<span data-race-deadline>${r.questionSeconds===0?'No timer':(r.questionSeconds??defaultRaceAnswerSeconds(r.style))+'s'}</span></div><h2>${name(q.prompt)}</h2><div class="race-options">${q.options.map((opt,index)=>`<button class="race-answer" data-action="race-answer" data-race-option="${index}" ${sending?'disabled':''}><span>${'ABCD'[index]}</span>${name(opt)}</button>`).join('')}</div><button class="button outline race-pass" data-action="race-pass" ${sending?'disabled':''}>Pass question · small slowdown</button></div>`:`<div class="race-phone-intro"><h2>${feedback?.outcome==='correct'?'Correct! Speed boost!':feedback?.outcome==='wrong'?'Not quite — slowing down':feedback?.outcome==='timeout'?'Time is up!':feedback?.outcome==='pass'?'Question passed':'Next question coming…'}</h2><p>${feedback?.answer?'Correct answer: '+name(feedback.answer):'Keep racing!'}</p></div>`}
     ${intro?'':`<div class="race-powers" data-race-powers><button type="button" class="race-power is-boost" data-action="race-power" data-kind="boost"><b>🚀 Boost</b><small data-power-note></small></button>
       <button type="button" class="race-power is-ram" data-action="race-power" data-kind="ram"><b>💥 Nudge</b><small data-power-note></small></button>
@@ -129,6 +189,21 @@ export function updateRacePowers(root, state) {
   const bar = root.querySelector('[data-race-powers]');
   const own = state.race?.own;
   if (!bar || !own) return;
+  const racer = driver(state);
+  const controls = root.querySelector('.race-steering');
+  if (controls) {
+    controls.hidden = !racer;
+    if (racer) {
+      for (const paddle of controls.querySelectorAll('[data-steer]')) {
+        const active = String(racer.steer === Number(paddle.dataset.steer));
+        if (paddle.getAttribute('aria-pressed') !== active) {
+          paddle.setAttribute('aria-pressed', active);
+          controls.querySelector('.race-steering-status').textContent = '';
+        }
+      }
+      controls.parentElement.style.setProperty('--race-wheel', String(racer.wheel ?? 0));
+    }
+  }
   const live = state.phase === 'race' && !state.pausedAt && !state.race.finished;
   const set = (kind, enabled, note) => {
     const button = bar.querySelector(`[data-kind="${kind}"]`);

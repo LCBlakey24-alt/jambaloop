@@ -386,3 +386,50 @@
 .sd-stable-tag small { opacity: .85; overflow-wrap: anywhere; }
 .sd-vote-note { margin: 4px 0; font-size: .9rem; color: #ffd23f; }
 .sd-results.is-stables li span { display: grid; min-width: 0; }
+
+/* The bell bout uses the TV belt colours. Corner ropes, riveted plates and
+   the referee's answer markers stay inside the existing hit rectangles. */
+@media (forced-colors:none) {
+  .sd-phone .sd-card {
+    background:radial-gradient(circle at 1px 1px,#7a461418 .8px,transparent 1px) 0 0/5px 5px,
+      linear-gradient(110deg,#fffae8,#fff3ce 70%,#f7d486);
+  }
+  .sd-phone .sd-card .sd-card-plate {
+    background:repeating-linear-gradient(126deg,#fff0 0 6px,#fff1 7px,#fff0 8px),
+      linear-gradient(110deg,var(--sd-plate),#21113b 50%,#140b2e);
+    box-shadow:inset 0 0 0 1px #fff6, inset 0 -5px #1204254d;
+  }
+  .sd-phone .sd-card .sd-stat-bar i {
+    background:repeating-linear-gradient(115deg,#fef9df00 0 8px,#fff6 8px 10px),linear-gradient(100deg,#4d31b0,#ac2468);
+  }
+  .sd-phone :is(.sd-answer-button,.sd-stat-button) {
+    border-radius:8px 16px 8px 16px;
+    background:linear-gradient(115deg,#fff8dc 0 25%,#fffdf5 25% 80%,#ffe7ab 115%);
+    box-shadow:inset 0 -3px #d7b16b,0 3px 0 var(--sd-ink);
+  }
+  .sd-phone .sd-answer-button b {
+    border-radius:8px; background:linear-gradient(130deg,#5d369d,#261763);
+    box-shadow:inset 0 1px #fff7,0 0 0 2px #21103a;
+  }
+  .sd-phone .sd-stat-button b {color:#5e1c6c;font-variant-numeric:tabular-nums;}
+  .sd-phone .sd-sig-use {
+    background:linear-gradient(122deg,#fff1bc,#ffe9f2 70%,#ffcc8b);
+    box-shadow:inset 0 0 0 3px #f3ad39,0 3px var(--sd-ink);
+  }
+}
+
+/* Show the signature while the card is dealt, including on short screens. */
+@media (max-height:620px) {
+  .sd-phone.sd-phase-deal,.sd-phone.sd-phase-deal .sd-phone-body {gap:5px}
+  .sd-phone.sd-phase-deal .sd-card {gap:4px;padding:6px}
+  .sd-phone.sd-phase-deal .sd-card-plate {grid-template-columns:54px 1fr;gap:8px;padding:6px}
+  .sd-phone.sd-phase-deal .sd-card-medallion {width:54px;height:54px}
+  .sd-phone.sd-phase-deal .sd-stats {gap:0}
+  .sd-phone.sd-phase-deal .sd-stat {padding-block:0}
+  .sd-phone.sd-phase-deal .sd-locked {padding:6px}
+}
+@media (orientation:landscape) and (min-width:680px) and (max-height:440px) {
+  .sd-phone.sd-phase-deal .sd-phone-body {grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+  .sd-phone.sd-phase-deal .sd-card {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .sd-phone.sd-phase-deal .sd-card-plate {grid-column:1/-1}
+}

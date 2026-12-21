@@ -17,6 +17,13 @@ const devices = [
   {name:'small-phone', viewport:{width:360,height:740}, phone:true, reducedMotion:'reduce'}
 ];
 
+async function expectCaptionsOff(player,src) {
+  const track = player.locator('track[srclang="en"]');
+  assert.equal((await track.getAttribute('src')).split('?')[0],src);
+  assert.equal(await player.locator('track[default]').count(),0,'captions are optional');
+  assert.deepEqual(await player.evaluate(el=>[...el.textTracks].map(track=>track.mode)),['disabled']);
+}
+
 async function checkGameFilm(phone) {
   const mode = phone ? 'bank' : 'classic';
   const viewport = phone ? {width:320,height:568} : {width:1280,height:720};
@@ -72,7 +79,7 @@ async function checkGameFilm(phone) {
     await play.waitFor();
     assert.ok(await play.evaluate(el=>el===document.activeElement));
     assert.equal((await player.getAttribute('poster')).split('?')[0],'/videos/'+mode+'.jpg');
-    assert.equal((await player.locator('track[default]').getAttribute('src')).split('?')[0],'/videos/'+mode+'.vtt');
+    await expectCaptionsOff(player,'/videos/'+mode+'.vtt');
     assert.ok(await player.evaluate(el=>el.paused));
     assert.deepEqual(movies,[],'opening a game film waits for an explicit play');
     if(phone) {
@@ -83,6 +90,11 @@ async function checkGameFilm(phone) {
     } else {
       await page.keyboard.press('Enter');
       await page.waitForFunction(()=>document.querySelector('.site-guide video')?.currentTime>.25);
+      await expectCaptionsOff(player,'/videos/'+mode+'.vtt');
+      // Healthy video uses the browser's native controls; the custom toggle is for illustrated recovery.
+      assert.equal(await player.evaluate(el=>el.controls),true);
+      await player.evaluate(el=> { el.querySelector('track[srclang="en"]').track.mode='showing'; });
+      await page.waitForFunction(()=>document.querySelector('.site-guide video')?.textTracks[0]?.cues?.length>0);
       const decoded=await player.evaluate(async el=>{
         const seeked=new Promise(resolve=>el.addEventListener('seeked',resolve,{once:true}));
         el.currentTime=4; await seeked;
@@ -126,7 +138,7 @@ try {
     await play.waitFor();
     assert.equal(await play.evaluate(el => el === document.activeElement), true);
     assert.equal((await video.getAttribute('poster')).split('?')[0], '/videos/welcome.jpg'); // versioned: ?v=<folder version>
-    assert.equal((await video.locator('track[default]').getAttribute('src')).split('?')[0], '/videos/welcome.vtt');
+    await expectCaptionsOff(video,'/videos/welcome.vtt');
     assert.equal(await video.evaluate(el => el.paused), true);
     if (reducedMotion) {
       await dialog.locator('[data-film-still][data-scene]').waitFor();

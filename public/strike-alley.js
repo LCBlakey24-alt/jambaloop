@@ -5,11 +5,10 @@
 // Stage 2: the main lane can be extra wide (Pin Storm, Last Pin Standing, Final Pin), with bumper rails in Last Pin
 // Standing; pins are one instanced mesh (up to 128, so a hundred-pin rack is a single draw call on a Fire TV) and
 // any number of balls, each in its bowler's or team's colour.
-import {alleyBuffer, compactAlley} from './strike-render.js';
+import {alleyBuffer, compactAlley, CLASSIC_REPLAY_EYE, PIN_PROFILE, pinPose} from './strike-render.js';
 import * as THREE from '/vendor/three.module.js';
-import {frameAt, LANE, laneFor, BALL_RADIUS, PIN_RADIUS} from './strike-sim.js';
+import {frameAt, LANE, laneFor, BALL_RADIUS} from './strike-sim.js';
 
-const PIN_HEIGHT = 0.381;
 const LANE_GAP = LANE.halfWidth * 2 + LANE.gutterWidth * 2 + 0.16; // one lane to the next, centre to centre
 const MAX_PINS = 128;
 let LANE_END = laneFor(4).deckEnd;
@@ -70,9 +69,7 @@ function approachTexture() {
 
 // A pin's outline (radius against height) for the lathe, close to the regulation shape.
 function pinGeometry(compact) {
-  const profile = [[0, 0], [0.026, 0], [0.04, 0.03], [0.058, 0.1], [0.0605, 0.14], [0.055, 0.18], [0.034, 0.25],
-    [0.022, 0.285], [0.024, 0.31], [0.03, 0.34], [0.031, 0.355], [0.026, 0.372], [0.012, 0.38], [0, PIN_HEIGHT]];
-  return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), compact ? 14 : 20);
+  return new THREE.LatheGeometry(PIN_PROFILE.map(([r, y]) => new THREE.Vector2(r, y)), compact ? 14 : 20);
 }
 
 function pinTexture() {
@@ -302,17 +299,11 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
     shown.add(slot);
     if (y >= LANE_END + 0.2) { pinSet.setMatrixAt(slot, hidden); return; }
     place(holder, x, y);
-    holder.rotation.set(0, 0, 0);
-    holder.rotation.order = 'XYZ';
     if (down) {
-      // Fall away along the direction it was struck.
-      const length = Math.hypot(fx, fy) || 1;
-      const dx = fx / length, dy = fy / length;
-      holder.rotation.order = 'YXZ';
-      holder.rotation.y = Math.atan2(dx, dy);
-      holder.rotation.x = -tilt * Math.PI / 2 * 0.96;
-      holder.position.y = PIN_RADIUS * 0.7 * tilt;
-    }
+      const {pitch, yaw, lift} = pinPose(tilt, fx, fy);
+      holder.rotation.set(pitch, yaw, 0, 'YXZ');
+      holder.position.y = lift;
+    } else holder.rotation.set(0, 0, 0);
     holder.updateMatrix();
     pinSet.setMatrixAt(slot, holder.matrix);
   }
@@ -416,7 +407,7 @@ export function mountStrikeAlley({key, lane: mainLane = laneFor(4), wake = () =>
       const headY = play.last.before.length === 1 ? play.last.before[0].y : LANE.headY;
       const pinX = play.last.before.length === 1 ? play.last.before[0].x : 0;
       if (!wide) {
-        if (play.stage === 'replay') { wantPosition.set(1.05, 0.42, -LANE.headY + 1.6); wantTarget.set(-0.05, 0.15, -LANE.headY - 0.35); }
+        if (play.stage === 'replay') { wantPosition.fromArray(CLASSIC_REPLAY_EYE); wantTarget.set(0, 0.15, -LANE.headY - 0.35); }
         else if (final) { wantPosition.set(0.0, 1.35, -LANE.headY + 2.2); wantTarget.set(0, 0.05, -LANE.headY - 0.4); }
         else if (lead < LANE.headY - 4.5) { wantPosition.set(leadX * 0.5, 0.75, -lead + 2.4); wantTarget.set(leadX * 0.3, 0.1, -lead - 6); }
         else { wantPosition.set(0.55, 0.85, -LANE.headY + 2.6); wantTarget.set(0, 0.15, -LANE.headY - 0.3); }

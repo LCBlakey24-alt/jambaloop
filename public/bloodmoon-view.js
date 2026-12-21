@@ -155,10 +155,12 @@ function finale(state, { host, canControl, escape, icons }) {
   const [title, line] = winnerBanner(party);
   const mine = party.you;
   const own = mine && party.winner ? `<p class="blood-own-result">${(mine.team === 'vampires') === (party.winner === 'vampires') ? 'Your side won.' : 'Your side lost this one.'} <strong>+${mine.earned ?? 0} points</strong>${mine.cipherBonus ? `<small>Includes ${mine.cipherBonus} Night Cipher points for your side.</small>` : ''}</p>` : '';
+  // Keep the replay controls above the games-night strip, even with thirty full-length names.
+  const columns = party.seats.length > 20 ? 5 : party.seats.length > 12 ? 4 : 3;
   return `<section class="game-panel blood-game blood-finished" data-winner="${party.winner ?? ''}">
     <header class="blood-head"><div><span class="blood-kicker">BLOODMOON · THE END</span><h1>${party.winner ? title : 'Not enough players'}</h1><p>${party.winner ? line : 'Bloodmoon needs at least five players in the room.'}</p></div></header>
     ${host ? '' : own}
-    <ul class="blood-cast">${party.seats.map(seat => `<li data-role="${seat.role}"${seat.alive ? '' : ' data-out'}>
+    <ul class="blood-cast" style="--blood-cols:${columns}" aria-label="Revealed roles"${host ? '' : ' tabindex="0"'}>${party.seats.map(seat => `<li data-role="${seat.role}"${seat.alive ? '' : ' data-out'}>
       <span class="blood-face">${avatarView(seat, escape)}</span><strong>${escape(seat.name)}</strong><b class="blood-tag" data-role="${seat.role}">${roleIcon(seat.role)}${roleNames[seat.role] ?? ''}</b></li>`).join('')}</ul>
     <div class="actions">${canControl ? replayButtons(state, icons) : '<p>Stay here if the captain starts another game.</p>'}</div></section>`;
 }
@@ -175,6 +177,7 @@ export function bloodmoonView(state, { host, canControl, escape, icons, pauseBut
   const head = (title, line) => `<header class="blood-head"><div><span class="blood-kicker">${kicker}</span><h1>${title}</h1>${line ? `<p>${line}</p>` : ''}</div>${clock(state, pauseButton)}</header>`;
   const mix = `${plural(party.counts.vampire, 'vampire')}, 1 Oracle, 1 Warden and ${plural(party.counts.villager, 'villager')}`;
   let body = '';
+  let denseVerdict = false;
 
   if (phase === 'roles') {
     body = host
@@ -221,15 +224,18 @@ export function bloodmoonView(state, { host, canControl, escape, icons, pauseBut
       ${you.voted ? `<p class="blood-locked" role="status">${you.ballot === 'abstain' ? 'You abstained.' : 'Your vote is in.'}</p>` : '<div class="actions"><button type="button" class="button outline" data-action="blood-vote" data-id="abstain">Abstain</button></div>'}${next('Close the vote')}`;
   } else if (phase === 'verdict') {
     const verdict = party.verdict ?? { tally: [] };
+    const entries = verdict.tally.length + (verdict.abstained ? 1 : 0);
+    denseVerdict = entries >= 3;
+    const columns = Math.max(1, Math.ceil(entries / 8));
     const top = Math.max(1, ...verdict.tally.map(row => row.votes));
     const out = verdict.banished;
     const news = out
       ? `<div class="blood-news" data-kind="${out.role === 'vampire' ? 'caught' : 'wrong'}"><span class="blood-face">${avatarView(out, escape)}</span><h2>${escape(out.name)} is banished</h2><p>They were ${article(out.role)}${out.role === 'vampire' ? '!' : '.'}</p></div>`
       : `<div class="blood-news" data-kind="safe"><h2>Nobody is banished</h2><p>${verdict.tied ? 'The vote was tied.' : 'Nobody was voted for.'}</p></div>`;
     body = `${head('The verdict', '')}${news}
-      <ol class="blood-tally">${verdict.tally.map(row => `<li><span class="blood-face">${avatarView(row, escape)}</span><strong>${escape(row.name)}</strong>
+      <ol class="blood-tally" style="--blood-cols:${columns}" aria-label="Final vote totals"${host ? '' : ' tabindex="0"'}>${verdict.tally.map(row => `<li><span class="blood-face">${avatarView(row, escape)}</span><strong>${escape(row.name)}</strong>
         <span class="blood-bar"><i style="width:${Math.round(100 * row.votes / top)}%"></i></span><b>${plural(row.votes, 'vote')}</b></li>`).join('')}
         ${verdict.abstained ? `<li class="blood-abstained"><strong>Abstained</strong><b>${verdict.abstained}</b></li>` : ''}</ol>${you ? roleCard(you, party, escape) : ''}${next('Continue')}`;
   }
-  return `<section class="game-panel blood-game" data-blood="${phase}"${phase === 'night' && you?.pick ? ` data-night-choice="${escape(you.pick)}"` : ''}${you ? ` data-alive="${you.alive}"` : ''}>${body}</section>`;
+  return `<section class="game-panel blood-game" data-blood="${phase}"${denseVerdict ? ' data-verdict-grid' : ''}${phase === 'night' && you?.pick ? ` data-night-choice="${escape(you.pick)}"` : ''}${you ? ` data-alive="${you.alive}"` : ''}>${body}</section>`;
 }

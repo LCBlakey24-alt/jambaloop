@@ -2,6 +2,7 @@
 // course as the SVG track and places cars from the server's race snapshot.
 // Visual positions never decide who wins.
 import * as THREE from '/vendor/three.module.js';
+import { raceRenderScale } from './race-render-scale.js';
 import { circuits } from './race-course.js';
 import { courseCurve, kartPlacement, ROAD_HALF, themes } from './race-world.js';
 export { courseCurve };
@@ -32,6 +33,71 @@ function skirt(curve, offset, top, bottom, material, samples = 320) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry, material);
+}
+
+/**
+ * A single enamel upright for export, or both at ±span in one TV draw.
+ * Local +Z faces out, X runs down the track. Rotate the second upright
+ * half a turn so its flat inner face also clears the kerbs.
+ */
+export function raceGantrySupports(span = 0) {
+  const positions = [], colours = [], indices = [];
+  const navy = 0x10243f, petrol = 0x086678, enamel = 0x1dd9be, mint = 0x86ffdf;
+  const mango = 0xffbd43, gold = 0xffdf75, amber = 0xe48121;
+  const colour = new THREE.Color();
+  function face(points, paint) {
+    const first = positions.length / 3;
+    colour.setHex(paint);
+    for (const point of points) {
+      positions.push(...point);
+      colours.push(colour.r, colour.g, colour.b);
+    }
+    for (let i = 2; i < points.length; i++) indices.push(first, first + i - 1, first + i);
+  }
+  for (const side of span ? [1, -1] : [1]) {
+    // Chamfered cross sections. Each band shares its edges with its
+    // neighbours, including the sloped stripes. No decals or z-fighting.
+    const section = (y, depth, inner, outer, bevel, slope = 0) => [
+      [depth,inner + bevel], [depth,outer - bevel], [depth - bevel,outer], [bevel - depth,outer],
+      [-depth,outer - bevel], [-depth,inner + bevel], [bevel - depth,inner], [depth - bevel,inner],
+    ].map(([x,z]) => [side * x, y - slope * z, side * (span + z)]);
+    let rim = section(0, .31, -.135, .37, .075);
+    face(rim, navy);
+    function band(next, paint, edge = paint, flank = paint) {
+      for (let i = 0; i < rim.length; i++) {
+        const j = (i + 1) % rim.length;
+        face([rim[i], next[i], next[j], rim[j]], i % 2 ? edge : i % 4 ? flank : paint);
+      }
+      rim = next;
+    }
+    // Rubber plinth, flared mint foot and tapered shaft.
+    band(section(.07, .31, -.135, .37, .075), navy);
+    band(section(.09, .29, -.135, .35, .07), petrol);
+    band(section(.2, .25, -.135, .32, .06), enamel, mint, petrol);
+    band(section(.24, .22, -.13, .3, .055), mint);
+    band(section(.24, .17, -.12, .25, .045), navy);
+    const shaft = (y, slope = .72) => section(y, .17, -.12, .25 - (y - .24) * .08, .045, slope);
+    band(shaft(.91), enamel, mint, petrol);
+    band(shaft(1.1), mango, gold, amber);
+    band(shaft(1.25), enamel, mint, petrol);
+    band(shaft(1.44), mango, gold, amber);
+    band(shaft(1.92, 0), enamel, mint, petrol);
+    // Top collar with a narrow socket inside the existing FINISH board.
+    band(section(1.96, .18, -.135, .135, .04), mint);
+    band(section(2.04, .18, -.135, .135, .04), navy, petrol);
+    band(section(2.08, .13, -.09, .09, .025), navy);
+    band(section(2.5, .13, -.09, .09, .025), navy);
+    face(rim.reverse(), navy);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshBasicMaterial({vertexColors:true});
+  const supports = new THREE.Mesh(geometry, material);
+  supports.name = 'Quiz Race gantry support';
+  return supports;
 }
 
 function canvasTexture(size, draw) {
@@ -259,7 +325,8 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   const circuit = circuits[course] ?? circuits.medium;
   const theme = themes[track] ?? themes.neon;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+  const quality = raceRenderScale(window.devicePixelRatio);
+  renderer.setPixelRatio(quality.scale);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.setClearColor(theme.sky);
   const canvas = renderer.domElement;
@@ -336,14 +403,9 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
   // carrying a deep beam with the FINISH board on both faces and a row of
   // start lights, so it reads as one square-on structure from any angle.
   const span = ROAD_HALF + .45;
-  for (const side of [-1, 1]) {
-    const post = keep(new THREE.Mesh(new THREE.BoxGeometry(.2, 2.5, .2), postMaterial));
-    post.position.set(0, 1.25, side * span);
-    arch.add(post);
-    const foot = keep(new THREE.Mesh(new THREE.BoxGeometry(.42, .14, .42), postMaterial));
-    foot.position.set(0, .07, side * span);
-    arch.add(foot);
-  }
+  const supports = keep(raceGantrySupports(span));
+  supports.position.y = -.05; // Sit on the verge, just below the tarmac.
+  arch.add(supports);
   // The board is long and shallow (about 8:1), so its canvas is too; the
   // text faces along the road (the long sides) and the top is chequered.
   const bannerCanvas = document.createElement('canvas');
@@ -638,6 +700,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
 
   function resize() {
     if (!container) return;
+    quality.reset();
     const { clientWidth: width, clientHeight: height } = container;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
@@ -657,7 +720,7 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
     players.forEach((racer, index) => {
       let car = cars.get(racer.id);
       if (!car) { car = makeCar(racer, count > 12); cars.set(racer.id, car); scene.add(car); }
-      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead);
+      const { u, lane, progress, scale } = kartPlacement(racer, count, trackLength, courseLength, msAhead, players);
       car.scale.setScalar(scale);
       const p = curve.getPointAt(u);
       const t = curve.getTangentAt(u);
@@ -773,6 +836,13 @@ export function mountRace3D({ key, track = 'neon', course = 'medium', reducedMot
       // lets newly loaded track props appear while the host is holding the race.
       const now = performance.now();
       if (sim === lastSim && msAhead === lastAhead && now - lastDraw < 500) return true;
+      // Paused clocks deliberately redraw at 2 Hz. Hidden tabs and camera
+      // cuts also give no useful timing information about a running race.
+      if (document.hidden || sim === lastSim || now < lastDraw || lastDraw === -Infinity) quality.reset();
+      else {
+        const scale = quality.sample(now - lastDraw);
+        if (scale !== undefined) renderer.setPixelRatio(scale);
+      }
       lastSim = sim; lastAhead = msAhead; lastDraw = now;
       frame(players, trackLength, msAhead, sim);
       return true;

@@ -97,8 +97,12 @@ export function bluffReply(text) {
   return tidy.replace(/^\p{Ll}(?=[^\s\p{Lu}]*(?:\s|$))/u, letter => letter.toLocaleUpperCase('en-GB'));
 }
 
+// Keep only a short queue in the room. Every queued option and answer key
+// travels in each sealed recovery snapshot. The normal history-aware dealer
+// refills it as needed, even during an unusually long practice game.
+const potatoBatchSize = 96;
 function potatoQuestion(room) {
-  if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', 600, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
+  if (!room.party.pool.length) room.party.pool = makeQuestions('mixed', potatoBatchSize, room.seen, 'choice', room.includeChristmas, 'standard', room.questionDifficulty);
   room.party.question = room.party.pool.shift();
   rememberTriviaFact(room.seen, room.party.question.prompt);
   room.party.step++;
@@ -113,6 +117,22 @@ function shuffleBluffRoles(keys) {
   return order;
 }
 
+// Build each immutable prompt index once, lazily. No room or player input
+// enters the cache, and After Hours is never mixed into the family deck.
+const bluffDecks=new WeakMap();
+function bluffDeck(bank) {
+  if(!bluffDecks.has(bank)){
+    const cards=bank.map(prompt=>({prompt,id:questionHistoryId(prompt),hint:bluffHint(prompt)}));
+    const byHistory=new Map();
+    for(const card of cards){
+      byHistory.set(card.prompt,card);
+      byHistory.set(card.id,card);
+    }
+    bluffDecks.set(bank,{cards,byHistory});
+  }
+  return bluffDecks.get(bank);
+}
+
 function startBluffRound(room,publish) {
   const keys=connectedPlayers(room);
   if(keys.length<3){
@@ -125,26 +145,32 @@ function startBluffRound(room,publish) {
   // The first queued player who is here bluffs. Someone briefly away keeps their place, and the
   // queue carries into a rematch, so players who have not bluffed yet go first in the next match.
   const queue=(room.bluffQueue??[]).filter(key=>room.players.has(key));
-  if(!queue.some(key=>keys.includes(key)))queue.push(...shuffleBluffRoles(keys.filter(key=>!queue.includes(key))));
+  if(!queue.some(key=>keys.includes(key))){
+    const cycle=shuffleBluffRoles(keys);
+    // The last person in the old cycle shouldn't immediately bluff again.
+    // Swap with a random other seat, preserving one turn per person.
+    if(cycle.length>1&&room.players.get(cycle[0]).id===room.previousBlufferId){
+      const other=randomInt(1,cycle.length);
+      [cycle[0],cycle[other]]=[cycle[other],cycle[0]];
+    }
+    queue.push(...cycle);
+  }
   room.bluffQueue=queue;
   const liar=queue.splice(queue.findIndex(key=>keys.includes(key)),1)[0];
-  const bank=room.afterDark?afterHoursBluffs:prompts;
-  const fresh = bank.filter(prompt => !room.seen.has(prompt) && !room.seen.has(questionHistoryId(prompt)));
-  // Once a pack runs out, rotate the oldest eligible prompt to the back.
-  // Existing rooms can contain plain text; returning devices supply IDs.
-  let prompt;
-  if (fresh.length) prompt = random(fresh);
-  else {
-    const byHistory = new Map();
-    for (const item of bank) {
-      byHistory.set(item, item);
-      byHistory.set(questionHistoryId(item), item);
-    }
-    for (const key of room.seen) {
-      if (byHistory.has(key)) { prompt = byHistory.get(key); break; }
-    }
+  room.previousBlufferId=room.players.get(liar).id;
+  const {cards,byHistory}=bluffDeck(room.afterDark?afterHoursBluffs:prompts);
+  const fresh=cards.filter(card=>!room.seen.has(card.prompt)&&!room.seen.has(card.id));
+  let next;
+  if(fresh.length){
+    // Vary the kind of answer the bluffer has to fake, keeping fresh prompts first.
+    const different=fresh.filter(item=>item.hint!==room.previousBluffHint);
+    next=random(different.length?different:fresh);
+  }else{
+    // Recycle the oldest prompt. Old rooms can hold text and returning devices use IDs.
+    for(const id of room.seen)if(byHistory.has(id)){next=byHistory.get(id);break;}
   }
-  const id = questionHistoryId(prompt);
+  const {id,prompt,hint}=next;
+  room.previousBluffHint=hint;
   room.seen.delete(prompt);
   room.seen.delete(id);
   room.seen.add(id);

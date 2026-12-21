@@ -46,10 +46,10 @@ function writtenGuide(unavailable = false) {
         <li><strong>Choose your marble.</strong> Up to ${marbleRaceCapacity} players pick on their phones. With Fill the grid on, one player can race five house marbles. The host or captain starts the race. If the grid is full, watch this heat and pick in the next one.</li>
         <li><strong>Small group?</strong> With two or three players, house marbles fill the grid to six. The host or captain can turn this off. Solo practice races you against three other marbles.</li>
         <li><strong>Then watch gravity do the rest.</strong> Starting spots are shuffled. Every marble launches together and there are no buttons to press during the race.</li>
-        <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>
-        <li><strong>Watch your marble.</strong> The TV shows the whole course; your phone follows your marble with your place, and marks it YOU once you finish.</li>
+        <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Spinners, forks, timed gates and crosswinds shuffle the pack. With 13 or more racers, each gate stays open once a marble clears it.</li>
+        <li><strong>Watch your marble.</strong> Follow the pack on TV. Your phone follows your marble and shows your place.</li>
         <li><strong>Nobody is knocked out.</strong> A marble that falls off or gets stuck is put back on the track a little further on.</li>
-        <li><strong>The best-placed player wins.</strong> House marbles cannot win. The first player across the line starts a 15-second countdown. The race ends sooner if everyone finishes. Marbles still rolling are placed by distance. The host or captain can start another race.</li>
+        <li><strong>How the finish works.</strong> In a solo room, all six marbles race for first place. With two or more players, the highest-placed player wins. The race ends when everyone finishes or the finish countdown runs out. Marbles still rolling are placed by distance. The host or captain can start another race.</li>
       </ol><div class="marble-guide-actions">${filmWithdrawn ? '' : '<button type="button" data-guide-film>Play film</button>'}<button type="button" data-guide-close>Back to the race</button></div>
     </div>`;
   root.append(dialog);

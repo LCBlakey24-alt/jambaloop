@@ -1,3 +1,6 @@
+// Static decoration only. The stylesheet loads the rendered turn when a cup is actually shown.
+export const nightCup = '<span class="night-cup" aria-hidden="true"></span>';
+
 // Present the scores supplied by the room, never recompute the winner from a UI vote.
 function finalNames(names, escape) {
   const shown = names.slice(0, 3).map(escape);
@@ -15,11 +18,14 @@ export function winnerBanner(state, escape) {
     : leaders.map(player => player.name);
   if (!winners.length) return '';
   const label = winners.length === 1 ? (teamFinish && state.playStyle !== 'individual' ? 'WINNING TEAM' : 'GAME WINNER') : 'SHARED VICTORY';
+  // In survival modes several players can share a placing with different point totals.
+  const splitScores = leaders.some(player => player.score !== top.score);
   const score = teamFinish
     ? teams.length === 1 && Number.isFinite(teams[0].score) ? teams[0].score.toLocaleString('en-GB') + (teams[0].captain ? (teams[0].score === 1 ? ' round win' : ' round wins') : ' points') : 'Final team standings'
+    : splitScores ? 'Shared first place'
     : top.score.toLocaleString('en-GB') + ' points' + (leaders.length === 1 && ranked[1] && ranked[1].score === top.score && ranked[1].lives === top.lives ? ' · level on points, won on speed' : '');
   return `<div class="results-winner-banner" role="note">
-    <span class="results-winner-mark" aria-hidden="true">★</span>
+    <span class="results-winner-mark" aria-hidden="true">${nightCup}</span>
     <div class="results-winner-copy"><small>${label}</small>
       <strong>${finalNames(winners, escape)}</strong>
       <span>${score}</span>

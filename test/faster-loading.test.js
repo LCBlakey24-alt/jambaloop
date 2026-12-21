@@ -250,3 +250,11 @@ test('the real site: one stylesheet, versioned scripts and fonts cached for a ye
   assert.ok(order.every(position => position >= 0), 'every stylesheet is joined');
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'in the page\'s order');
 });
+
+test('each shipping stylesheet closes its own blocks before the next game begins', () => {
+  // Report the offending sheet directly. An open landscape rule in Main Event
+  // used to disable bundling for the entire catalogue, including the homepage.
+  const sheets = [...read('public/index.html').matchAll(/<link rel="stylesheet" href="(\/[^"]+\.css)">/g)];
+  assert.ok(sheets.length);
+  for (const [, sheet] of sheets) assert.ok(joinableCss(read('public' + sheet)), sheet + ' cannot join the page bundle');
+});

@@ -22,7 +22,11 @@ export const rareSources=Object.freeze({
 export function normaliseRare(text){
  return String(text??'').normalize('NFKD').toLocaleLowerCase('en-GB')
    .replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ')
-   .replace(/[\p{P}\p{S}]/gu,' ').replace(/\s+/g,' ').trim()
+   // Keep meaningful notation. Dropping every symbol made C♯ a natural C,
+   // −4 a positive square and $2 a £2 coin. Unknowns go to the host.
+   .replace(/[-−‐‑‒–—]\s*(?=\p{N})/gu,'−')
+   .replace(/(?![\p{Sc}♭♯#%−+])[\p{P}\p{S}]/gu,' ')
+   .replace(/(\p{Sc})\s+(?=\p{N})/gu,'$1').replace(/\s+/g,' ').trim()
    .replace(/^(?:a|an|the) /,'');
 }
 const planets=['Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'];
@@ -113,6 +117,19 @@ export function selectRarePrompt(seen=new Set(),scoring='room',played=new Set(),
  const unused=bank.filter(p=>!played.has(p.id));
  const candidates=unused.length?unused:bank;
  const fresh=candidates.filter(p=>!seen.has(p.historyId)&&!seen.has('rarefind:'+p.id));
- const choices=fresh.length?fresh:candidates;
+ if(!fresh.length){
+   // The host and returning phones supply history in chronological order.
+   // A restored room can hold both forms of a prompt ID, so use its last sighting.
+   const rank=new Map();
+   let index=0;
+   for(const id of seen)rank.set(id,index++);
+   const last=prompt=>Math.max(rank.get(prompt.historyId)??-1,rank.get('rarefind:'+prompt.id)??-1);
+   return candidates.reduce((oldest,item)=>last(item)<last(oldest)?item:oldest);
+ }
+ // Avoid a run of related sets (several US state or science lists, for example).
+ // An unseen prompt always takes precedence over one already played.
+ const topics=new Set(bank.filter(row=>played.has(row.id)).map(row=>row.category));
+ const otherTopics=fresh.filter(row=>!topics.has(row.category));
+ const choices=otherTopics.length?otherTopics:fresh;
  return choices[randomInt(choices.length)];
 }

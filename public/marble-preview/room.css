@@ -231,6 +231,8 @@ main[data-role=phone] #mini-map{width:34%;right:6px;bottom:6px;border-radius:8px
 
 /* The TV gives the race picture most of the screen during a heat and at the finish. */
 @media (min-width:900px) and (orientation:landscape){
+  /* A long away name wraps in the status. Keep Start and Back together on a 720p TV. */
+  main[data-role=tv][data-phase=lobby] .host-controls{flex-shrink:0}
   main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) .room-grid{grid-template-columns:minmax(0,1fr) clamp(250px,23vw,440px)}
   main[data-role=tv]:is([data-phase=racing],[data-phase=finished]) .room-heading h1{font-size:clamp(1.6rem,3vw,3.4rem)}
   main[data-role=tv]:is([data-phase=racing],[data-phase=finished]){display:flex;flex-direction:column;min-height:100vh;min-height:100svh}

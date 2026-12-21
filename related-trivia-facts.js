@@ -95,7 +95,36 @@ const animalFamilies = [
     ],
   },
 ];
-const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies, ...animalFamilies];
+// 20 December 2026. The NHLBI describes the heart as the pump, and traces
+// flow through both atria and ventricles. NASA gives nitrogen's share as 78%.
+// These are same-level, same-format repeats, including two numerical cards.
+const scienceFamilies = [
+  {
+    source: 'https://www.nhlbi.nih.gov/health/heart',
+    prompts: [
+      'Which organ pumps blood around the human body?',
+      'Which organ pumps blood through the human body?',
+      'Which organ pumps blood around the body?',
+      'Which part of your body pumps blood all the way round it?',
+    ],
+  },
+  {
+    source: 'https://www.nhlbi.nih.gov/health/heart/blood-flow',
+    prompts: [
+      'How many chambers does a healthy human heart have?',
+      'How many chambers does a human heart have?',
+    ],
+  },
+  {
+    source: 'https://science.nasa.gov/earth/facts/',
+    prompts: [
+      'What is the most abundant gas in the Earth’s atmosphere?',
+      'Which gas makes up most of Earth’s atmosphere?',
+      'Which gas makes up most of the air around us?',
+    ],
+  },
+];
+const families = [...chessFamilies.map(prompts => ({prompts, source: chessSource})), ...musicFamilies, ...animalFamilies, ...scienceFamilies];
 const byPrompt = new Map();
 for (const {prompts, source} of families) {
   const ids = prompts.map(questionHistoryId);

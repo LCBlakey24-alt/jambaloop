@@ -98,7 +98,8 @@ export function prepareNightPlaylist(room, body, {readSettings, groupSize, capac
     const requested = entry.settings ?? {};
     if (!validRequestSettings(requested) || (requested.mode !== undefined && requested.mode !== entry.mode)) return fail('These queued game settings are not valid.');
     const baseline = entry.source === 'current' ? currentRequest(room)
-      : previous ? copyRequest(previous.settings) : queuedSettings(entry.mode, room.theme);
+      : previous ? copyRequest(previous.settings) : queuedSettings(entry.mode, room.theme,
+        entry.settings === undefined ? sizeOf(room, groupSize) : 0);
     const raw = {...baseline, ...Object.fromEntries(Object.entries(requested).filter(([, value]) => value !== undefined)), mode: entry.mode};
     // Copying the current public settings should not silently change an older
     // game's estimation scoring convention merely because its normalized
@@ -122,6 +123,10 @@ export function prepareNightPlaylist(room, body, {readSettings, groupSize, capac
     if (!effective || effective.mode !== entry.mode) return fail('This game cannot use the selected night pace.');
     const unfit = tooMany(effective, sizeOf(room, groupSize), capacityError);
     if (unfit) return fail(unfit, 409);
+    if (effective.mode === 'strike' && sizeOf(room, groupSize) > 0) {
+      const issue = nightEntryIssue({mode: entry.mode, settings: effective}, sizeOf(room, groupSize));
+      if (issue) return fail(issue, 409);
+    }
     const settings = copyRequest(raw);
     // Only the authoritative validator's normalized quiz enters a sealed room.
     if (validated.customQuiz) settings.customQuiz = structuredClone(validated.customQuiz);

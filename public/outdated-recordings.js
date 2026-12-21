@@ -34,8 +34,8 @@ import { duoRecordings } from './duo-recordings.js';
  * untrue; cue 3 and the course pictures (old long road, boost pedals) also need remaking. Nothing was recorded:
  * voice credits are out until 26 December.
  */
-export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice', 'guide-marble']));
-export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice', 'marble']));
+export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck']));
+export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice', 'marble', 'slamdeck']));
 
 /**
  * What a withdrawn film says, and when, so its captions can still be checked against its own soundtrack (the

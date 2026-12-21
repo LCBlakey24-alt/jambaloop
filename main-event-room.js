@@ -19,6 +19,7 @@
 // and the crowd's cheers live in room.mainEvent as plain data and use the same single timer.
 import {randomInt, randomUUID} from 'node:crypto';
 import * as engine from './main-event-game.js';
+import {MOVE_MATCH} from './move-match.js';
 import {sanitiseHouse, wrestlerById} from './main-event-roster.js';
 import {showBeatMs} from './public/main-event-beats.js';
 import {isComputerKey} from './computer-players.js';
@@ -28,7 +29,7 @@ import {MAX_PEOPLE, captainOf, drawStables, needsStables, ranked, settled, stabl
 export const slamFormats = Object.freeze(['classic', 'main-event']);
 export const MATCH_TYPE_LABEL = Object.freeze({standard:'Main Event', 'battle-royal':'Battle Royal', gauntlet:'Gauntlet', tournament:'Tournament'});
 export const DEFAULT_MAIN_EVENT_RULES = Object.freeze({mode:'free-for-all', teamFormat:'two-teams', selection:'pick', reaction:false,
-  pace:'standard', openAllTogether:false, announcer:false, bell:false, matchType:'standard'});
+  pace:'standard', openAllTogether:false, announcer:false, bell:false, matchType:'standard', ruleset:'legacy'});
 /** A phone whose live stream has been closed this long has its step played on autopilot (after the show beat). */
 export const AWAY_GRACE_MS = 5000;
 // Browser checks only: shorten every step and show beat. Never set in production.
@@ -51,10 +52,11 @@ export function readMainEventRules(raw) {
   const rules = {...DEFAULT_MAIN_EVENT_RULES};
   for (const key of Object.keys(DEFAULT_MAIN_EVENT_RULES)) if (raw[key] !== undefined) rules[key] = raw[key];
   if (!engine.MODES.includes(rules.mode) || !['two-teams', 'pairs'].includes(rules.teamFormat) || !engine.SELECTIONS.includes(rules.selection)
-    || !engine.PACES.includes(rules.pace) || !engine.MATCH_TYPES.includes(rules.matchType)) return undefined;
+    || !engine.PACES.includes(rules.pace) || !engine.MATCH_TYPES.includes(rules.matchType) || !['legacy', MOVE_MATCH].includes(rules.ruleset)) return undefined;
   // Battle Royal, Gauntlet and Tournament are every-wrestler-for-themselves; Tag Team stays a Standard match.
   if (rules.matchType !== 'standard' && rules.mode !== 'free-for-all') return undefined;
   for (const key of ['reaction', 'openAllTogether', 'announcer', 'bell']) if (typeof rules[key] !== 'boolean') return undefined;
+  if (rules.ruleset === MOVE_MATCH) rules.reaction = false;
   return rules;
 }
 
@@ -244,7 +246,7 @@ function vote(room, key, command, publish, now) {
 
 // ---------- The crowd: Battle Royal and Gauntlet cheers from players who are out ----------
 
-const crowdRound = state => engine.isBrawl(state) && state.phase === 'round' ? state.gameId + ':' + state.round : null;
+const crowdRound = state => state.ruleset !== MOVE_MATCH && engine.isBrawl(state) && state.phase === 'round' ? state.gameId + ':' + state.round : null;
 function crowdBox(run) {
   const round = crowdRound(run.state);
   if (run.crowd?.round !== round) run.crowd = {round, cheers:{}};
@@ -378,7 +380,7 @@ export function startMainEvent(room, publish, {seed = randomInt(0, 2 ** 32 - 1),
   const players = seats ? seats.map(seat => ({id:seat.id, name:seat.name})) : people;
   const state = engine.createGame({gameId, players, mode:rules.mode, teamFormat:rules.teamFormat, selection:rules.selection,
     reaction:rules.reaction, openAllTogether:rules.openAllTogether, pace:rules.pace, house:room.mainEventHouse ?? null, seed,
-    matchType:rules.matchType ?? 'standard'});
+    matchType:rules.matchType ?? 'standard', ruleset:rules.ruleset ?? 'legacy'});
   room.mainEvent = {state, turnId:null, stepAt:now, showUntil:now, deadline:null, crowd:null,
     stables:seats ? {seats, votes:null, calls:null} : null};
   room.ceremony = undefined;

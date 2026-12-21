@@ -575,6 +575,20 @@ export function mainEventMove(level, view, state, random) {
     const pick = level === 'hard' ? fighters.reduce((best, item) => item.hp > best.hp ? item : best) : rng.pick(fighters);
     return { type: 'call', winnerId: pick.id };
   }
+  if (me.canAct && view.ruleset === 'move-match') {
+    const options = me.targets.flatMap(targetId => (me.moves[targetId] ?? []).filter(move => move.ok)
+      .map(move => ({targetId, moveId:move.id, damage:move.damage})));
+    if (!options.length) return undefined;
+    const outcomes = new Map((state?.log ?? view.log ?? (view.lastTurn ? [view.lastTurn] : [])).flatMap(entry => entry.events).filter(e => e.type === 'attack' && e.attackerId === me.id)
+      .map(e => [e.targetId + ':' + e.moveId, e.result]));
+    const weight = option => {
+      const seen = outcomes.get(option.targetId + ':' + option.moveId);
+      return seen === 'hit' ? 6 + option.damage : seen === 'blocked' ? 0 : 2 + option.damage;
+    };
+    const best = Math.max(...options.map(weight));
+    const pick = rng.pick(level === 'easy' ? options : options.filter(option => weight(option) === best));
+    return {type:'attack', targetId:pick.targetId, moveId:pick.moveId};
+  }
   if (me.canAct) {
     const choice = mainEventChoose(MAIN_EVENT_STRATEGY[level] ?? 'greedy', state, me.id, rng);
     return choice.type === 'tag' ? { type: 'tag', partnerId: choice.partnerId } : { type: 'attack', targetId: choice.targetId, moveId: choice.moveId };

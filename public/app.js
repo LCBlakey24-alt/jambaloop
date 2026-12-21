@@ -75,13 +75,13 @@ import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
-// Turnbuckle Tussle's two formats (Main Event: stage 2, 17 December 2026). Main Event is new and has not been tried
-// with a real group yet, so its label says so. Announcer and bell are TV-only and off by default.
+// New Turnbuckle Tussle rooms use Move Match. Announcer and bell are TV-only and off by default.
 function slamFormatFields(saved) {
   const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
   const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
   const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
-  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · card wrestling · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
+  return `<input type="hidden" name="slamFormat" value="main-event">
+    <p class="setting-note"><strong>Move Match</strong> · No quiz questions. Pick moves and try to pin your rivals.</p>
     <div data-slam-for="main-event" hidden><div class="form-row">
       <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–30 players'], ['tag', 'Tag Team · 4–30 players'],
         ['battle-royal', 'Battle Royal · 3–30 · best for big groups · new, not yet group-playtested'], ['gauntlet', 'Gauntlet · 3–30 · new, not yet group-playtested'],
@@ -91,7 +91,7 @@ function slamFormatFields(saved) {
       <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
       <label>Timers<select name="mePace">${opt([['standard', 'Standard'], ['relaxed', 'Relaxed']], rules.pace ?? 'standard')}</select></label>
     </div>
-    ${box('meReaction', rules.reaction === true, 'Brace or Counter', 'The wrestler being hit gets a few seconds to brace or name the move’s class. Off by default.')}
+
     ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
     ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
     ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
@@ -102,13 +102,13 @@ function slamFormatFields(saved) {
 function updateMainEventFields(fields) {
   const match = fields.meMode.value;
   const rounds = match === 'battle-royal' || match === 'gauntlet';
-  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'], [fields.meReaction, !rounds],
+  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'],
     [fields.meOpenAll, fields.meSelection.value === 'pack']]) {
     control.closest('label').hidden = control.disabled = !enabled;
   }
   const pace = fields.mePace.options;
-  pace[0].textContent = rounds ? 'Standard · 20-second rounds' : 'Standard · 15-second turns';
-  pace[1].textContent = rounds ? 'Relaxed · 30-second rounds' : 'Relaxed · 25-second turns';
+  pace[0].textContent = rounds ? 'Standard · 25-second rounds' : 'Standard · 20-second turns';
+  pace[1].textContent = rounds ? 'Relaxed · 35-second rounds' : 'Relaxed · 30-second turns';
 }
 // Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
@@ -787,10 +787,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
       <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
     </div><small>2–30 players. In teams, one teammate at a time has the lockers and everyone votes on the offers. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
-    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
-      <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
-      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
-    </div><small data-slam-for="classic">2–30 players. From nine players everyone is dealt into eight stables that share a pile and vote on the bell answer and the stat. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
+    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}</fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
       <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
@@ -1058,13 +1055,8 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
-        ? ({'battle-royal':'Battle Royal (3–30 players, best for big groups): everyone is in the ring at once. Each round, every wrestler locks in a target and a named move on their phone, then the TV plays them all in a fresh D100 order. Knocked out means over the top rope. Wrestlers knocked out cheer from ringside; the crowd favourite gets a momentum boost. Last one standing wins. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.',
-          gauntlet:'Gauntlet (3–30 players): the D100 draws the entry order. Two start; every two rounds the next wrestler enters, and those already in the ring catch their breath (up to 45 hit points back). Earlier entrants start with a little more health. The entry order is a fair random draw. Rounds are locked in on phones like a Battle Royal. Wrestlers knocked out cheer from ringside; the crowd favourite gets a momentum boost. Last one standing wins. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.',
-          tournament:'Tournament (4–30 players, eight bracket slots): a bracket of short turn-based bouts. Odd numbers get a triple threat instead of a bye, so everyone fights in the first round, and a triple-threat winner takes 10 extra hit points into the next bout. The bracket is a random draw. Players not in the bout make a ringside call on their phone. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.'})[form.elements.meMode?.value]
-          ?? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.'
-        : game === 'slamdeck'
-        ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
+      form.querySelector('#scoring-note').textContent = game === 'slamdeck'
+        ? 'Pick a rival and a move. Your move’s hidden attack must beat their matching defence. A basic hit takes one life. Land three basic hits to charge a Signature (two lives) or a Finisher (three). At zero lives the TV counts the pin. From nine players, groups share wrestlers and vote on moves.'
         : cardTable
         ? game === 'relicriot' ? '2–30 players (crews share a seat above 12). Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : strike
@@ -1447,7 +1439,6 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (mode === 'slamdeck') Object.assign(settings, partySettings(mode, theme), {
-      slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
       slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
       ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
         // One Match list: Free-for-all and Tag Team are Standard matches; the rest are match types (Free-for-all only).
@@ -1455,7 +1446,7 @@ document.addEventListener('submit', async event => {
         matchType:['battle-royal', 'gauntlet', 'tournament'].includes(form.elements.meMode.value) ? form.elements.meMode.value : 'standard',
         teamFormat:form.elements.meTeamFormat.disabled ? 'two-teams' : form.elements.meTeamFormat.value,
         selection:form.elements.meSelection.value, pace:form.elements.mePace.value,
-        reaction:!form.elements.meReaction.disabled && form.elements.meReaction.checked,
+        reaction:false, ruleset:'move-match',
         openAllTogether:!form.elements.meOpenAll.disabled && form.elements.meOpenAll.checked,
         announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',

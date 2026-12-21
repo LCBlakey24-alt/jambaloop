@@ -15,10 +15,10 @@ const identities = {
     'Draw a card, then play one: hit, shield, heal or draw. Go again cards let you play up to three in a turn.',
     'Last one standing, or the last side, wins. A storm that starts small and slowly grows makes sure every battle finishes.',
   ]},
-  slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'ANSWER FAST. PICK THE STAT.',kind:'CARD BATTLE',steps:[
-    'In Classic, each phone holds a secret pile of wrestlers. The fastest correct answer to the bell question picks the stat.',
-    'Spend a lightning charge on a Signature move. The highest stat wins the cards. Collect the most in 15 bouts or choose a Title match.',
-    'Try Main Event in Settings (new, not yet group-playtested). Take turns using moves until one wrestler or team remains. Tag Team needs at least four players.',
+  slamdeck: {lines:['TURNBUCKLE','TUSSLE'],strap:'PICK A RIVAL. PLAY FOR THE PIN.',kind:'CARD BATTLE',steps:[
+    'Pick a wrestler and a rival, then choose a move. If your hidden attack beats their defence, the move lands.',
+    'A basic hit costs the rival one life. Land three to unlock a Signature for two lives or a Finisher for three.',
+    'At zero lives the TV counts the pin. Choose Free-for-all, Tag Team, Battle Royal or a Tournament.',
   ]},
   colourcircuit: {lines:['COLOUR','CIRCUIT'],strap:'MATCH IT. SWITCH IT. SHED IT.',kind:'CARD GAME',steps:[
     'Seven cards each. Match the centre card by colour, number or symbol. Every colour has its own shape.',

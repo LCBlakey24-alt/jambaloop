@@ -33,6 +33,9 @@ export const humanEntries = room => [...room.players].filter(([key]) => !isCompu
 export const humanCount = room => humanEntries(room).length;
 const seedRoom = room => { if (!Number.isSafeInteger(room.computerSeed)) room.computerSeed = randomInt(0, 2 ** 32); };
 const scale = () => timeScale();
+const wrestlingPause = random => Math.round((6000 + random() * 2000) * scale());
+const beforeWrestlingDeadline = (at, deadline, now) =>
+  Number.isFinite(deadline) && deadline > 0 ? Math.max(now, Math.min(at, deadline - 300 * scale())) : at;
 
 /** A new bot, seated like a phone that joined. `newId` makes the public id and the key's tail. */
 export function addComputer(room, level, { newId, resetPlayer }) {
@@ -211,8 +214,9 @@ function wantFor(room, key, player, now) {
     }
     if (step?.actorIds?.includes(player.id) && ['pick', 'pack', 'turn', 'reaction', 'round'].includes(step.phase)) {
       return { kind: 'turn', ref: `main-event:${room.game}:${step.turnId}`, due: () => {
-        const at = Math.max(now, step.showUntil ?? now) + turnDelay(level, random, scale());
-        return Number.isFinite(step.deadline) ? Math.max(now, Math.min(at, step.deadline - 300 * scale())) : at;
+        const delay = step.phase === 'turn' || step.phase === 'round'
+          ? wrestlingPause(random) : turnDelay(level, random, scale());
+        return beforeWrestlingDeadline(Math.max(now, step.showUntil ?? now) + delay, step.deadline, now);
       } };
     }
     return undefined;
@@ -222,12 +226,14 @@ function wantFor(room, key, player, now) {
     const state = room.slam;
     // In stables this is the bot's own stable's step, until the bot has voted (slam-room.js).
     const step = slamStepFor(room, key, now);
-    if (step === 'answer' && state.question) {
-      return { kind: 'turn', ref: `slam:${room.game}:${state.boutId}:answer`, due: () => now + answerDelay(level, { prompt: state.question.prompt }, random,
-        { window: Math.max(0, state.deadline - now), scale: scale() }) };
+    if (step === 'answer' || step === 'choose' || step === 'signature') {
+      return { kind: 'turn', ref: `slam:${room.game}:${state.boutId}:${step}`, due: () => {
+        const wait = wrestlingPause(random);
+        const reading = step === 'answer' && state.question ? answerDelay(level, { prompt: state.question.prompt }, random,
+          { window: Math.max(0, state.deadline - now), scale: scale() }) : 0;
+        return beforeWrestlingDeadline(now + Math.max(wait, reading), state.deadline, now);
+      } };
     }
-    if (step === 'choose') return turnBy(`slam:${room.game}:${state.boutId}:choose`, state.deadline);
-    if (step === 'signature') return turnBy(`slam:${room.game}:${state.boutId}:signature`, state.deadline);
   }
   if (room.mode === 'quizrace' && room.race && ['race-countdown', 'race'].includes(room.phase)) {
     const racer = room.race.racers.get(key);
@@ -407,7 +413,8 @@ function actTurn(room, key, player, level, random, hooks) {
     const view = publicMainEvent(room, key);
     // The bot reads the match without anyone's locked-in round choices or ringside calls (they are private).
     const state = room.mainEvent.state;
-    const move = view?.me && mainEventMove(level, view, { ...state, choices: {} }, random);
+    const observed = view?.ruleset === 'move-match' ? {log:state.log} : {...state, choices:{}};
+    const move = view?.me && mainEventMove(level, view, observed, random);
     if (!move) return;
     const actionId = move.type === 'call' ? 'computer-call-' + view.boutId : move.type === 'cheer' ? 'computer-cheer-' + view.turnId : 'computer-' + view.turnId;
     return submitMainEvent(room, key, { game: room.game, gameId: view.gameId, turnId: view.turnId, actionId, ...move }, hooks.publish);

@@ -131,8 +131,12 @@ test('Main Event setup validates its rules, and Tag Team needs four players', as
   assert.equal(lobby.mainEvent, undefined);
   const refused = await g.advance(g.host, lobby, 409);
   assert.match(refused.error, /Tag Team needs at least 4 players/);
-  const classic = await server.api('', undefined, {...base, slamFormat:undefined}, 201);
+  const classic = await server.api('', undefined, {...base, slamFormat:'classic'}, 201);
   assert.equal((await server.api('/' + classic.code, classic.host)).slamFormat, 'classic');
+  const fresh = await server.api('', undefined, {...base, slamFormat:undefined}, 201);
+  const ordinary = await server.api('/' + fresh.code, fresh.host);
+  assert.equal(ordinary.slamFormat, 'main-event');
+  assert.equal(ordinary.mainEventRules.ruleset, 'move-match');
 });
 
 test('a Pick match keeps every view private, takes each action exactly once and ends with places', async t => {

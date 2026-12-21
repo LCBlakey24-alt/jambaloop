@@ -39,6 +39,8 @@ export const MAX_BEAT = 9000;
 
 export function beatFor(event) {
   if (!event || typeof event.type !== 'string') return 0;
+  if (event.type === 'attack' && event.result === 'blocked') return 1500;
+  if (event.type === 'knockout' && event.how === 'pin') return 3400;
   if (event.type === 'attack' && event.brawl) return BRAWL_ATTACK + Math.round((EXTRA[event.tier] ?? 0) / 2);
   if (event.type === 'knockout' && event.how === 'over-the-top') return BRAWL_KNOCKOUT;
   let ms = BEATS[event.type] ?? 0;

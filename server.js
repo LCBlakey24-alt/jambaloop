@@ -223,8 +223,10 @@ function readSettings(body = {}) {
   if (mode === 'slamdeck' && (!slamMatches.includes(slamMatch) || !slamBells.includes(slamBell)
     || playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null || afterDark)) return;
   // Main Event (stage 2, 17 December 2026): a turn-based format inside the same tile, with its own host rules.
-  const slamFormat = body?.slamFormat ?? 'classic';
-  const mainEventRules = mode === 'slamdeck' && slamFormat === 'main-event' ? readMainEventRules(body?.mainEventRules) : undefined;
+  const slamFormat = body?.slamFormat ?? 'main-event';
+  const requestedMainEvent = body?.slamFormat === undefined && body?.mainEventRules === undefined
+    ? {ruleset:'move-match'} : body?.mainEventRules;
+  const mainEventRules = mode === 'slamdeck' && slamFormat === 'main-event' ? readMainEventRules(requestedMainEvent) : undefined;
   if (mode === 'slamdeck' && (!slamFormats.includes(slamFormat) || (slamFormat === 'main-event' && !mainEventRules))) return;
   if (cardTableModes.includes(mode) && (playStyle !== 'individual' || format !== 'choice' || category !== 'mixed' || privateQuestions || customQuiz !== null)) return;
   if (mode === 'bank' && (![20, 30, 40].includes(bankTarget) || ![1, 2].includes(bankJokerCount)

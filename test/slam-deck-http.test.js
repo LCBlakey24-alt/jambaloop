@@ -10,7 +10,7 @@ import {ROSTER} from '../public/slam-deck-roster.js';
 
 const secret = 'slam-deck-http-handover-test-key';
 const sealKey = sealingKey(secret);
-const setup = {mode:'slamdeck', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'};
+const setup = {mode:'slamdeck', slamFormat:'classic', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'};
 const wrestlerIds = ROSTER.map(item => item.id);
 
 async function startServer(t, env = {}) {

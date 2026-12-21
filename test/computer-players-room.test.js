@@ -352,3 +352,20 @@ test('a sealed handover mid-think brings the bot\'s plan back and re-arms it', {
   const locked = await until(async () => { const state = await second.ok(room.path, room.host); return state.lockCount >= 1 && state; }, 'the restored bot to answer', 20_000);
   assert.equal(locked.phase, 'question');
 });
+
+
+test('fill gives a solo captain a medium opponent without adding duplicates, then reaches results', { timeout: 60000 }, async t => {
+  const server = await startServer(t, fast);
+  const room = await lobby(t, server, { mode: 'classic', ...quiz });
+  const fill = (key, game = 1) => server.call(room.path + '/computer', key, { game, action: 'fill' });
+  assert.equal((await server.ok(room.path, room.phone)).computers.canFill, true);
+  assert.equal((await fill(room.phone)).status, 204);
+  assert.equal((await fill(room.host)).status, 204);
+  let view = await server.ok(room.path, room.host);
+  assert.deepEqual(view.computers.players.map(bot => bot.level), ['medium']);
+  assert.equal(view.computers.canFill, false);
+  assert.equal((await fill(room.host, 0)).status, 409);
+  assert.equal((await start(server, room)).status, 204);
+  assert.equal((await fill(room.host)).status, 409);
+  assert.equal((await playQuestions(server, room)).phase, 'finished');
+});

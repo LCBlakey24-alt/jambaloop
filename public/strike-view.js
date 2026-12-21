@@ -8,6 +8,7 @@
 // Stage 2 adds the wide-lane modes (Pin Storm, Last Pin Standing, Final Pin) and Teams. They share the phone's
 // meters and Stop button; the TV draws a top-down wide lane (and the 3D alley when motion and WebGL allow) and a
 // board for the mode: live pin counts, round wins, or the pins left and the strike-out marks.
+import { bowlingBeat, playBowlingSound } from './bowling-sound.js';
 import {computerTag, face} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {BALL_RADIUS, frameAt, laneFor, LANE, PIN_RADIUS, simulate, TICKS_PER_SECOND} from './strike-sim.js';
@@ -493,6 +494,7 @@ let alley;
 let alleyLoading;
 let alleyFailed;
 let tvState;
+let previousBowlingBeat;
 
 // Live rolls sample the server timeline. Park the loop as soon as the
 // camera settles. A new snapshot, resize or context loss wakes it once.
@@ -508,6 +510,12 @@ function tvTick() {
   const reduced = reducedMotion();
   const serverNow = Date.now() + (tvState.offset ?? 0);
   const play = withSim(playbackAt(strike, serverNow, {reduced}));
+  if (play.stage === 'live' && play.sim) {
+    const down = frameAt(play.sim.frames, play.tick).pins.reduce((n, pin) => n + Number(Boolean(pin[2])), 0);
+    const pulse = bowlingBeat(previousBowlingBeat, {id: play.last.throwId, tick: play.tick, down});
+    previousBowlingBeat = pulse.next;
+    if (pulse.cue) playBowlingSound(tvState.audio?.(), pulse.cue, pulse.count);
+  }
   play.setup = setupScene(strike);
   play.setupKey = play.setup.balls.map(ball => ball.id + ':' + ball.x).join(',') + '/' + play.setup.pins.length;
   const moving = alley?.draw(play, {...tvState.view, board: boardLines(strike, play)});
@@ -552,7 +560,7 @@ function boardLines(strike, play) {
 }
 
 /** Called by app.js after every render: mounts or re-attaches the 3D alley and keeps the animation going. */
-export function strikeAfterRender(root, state, {host, offset = 0} = {}) {
+export function strikeAfterRender(root, state, {host, offset = 0, audio} = {}) {
   clearTimeout(wakeTimer);
   if (!state?.strike || state.mode !== 'strike') { disposeStrike(); return; }
   if (!host) {
@@ -568,7 +576,7 @@ export function strikeAfterRender(root, state, {host, offset = 0} = {}) {
   }
   const strike = state.strike;
   const colourOf = colourFor(strike);
-  tvState = {strike, offset, view: {colourOf, title: strike.active?.name ?? strike.last?.name ?? '',
+  tvState = {strike, offset, audio, view: {colourOf, title: strike.active?.name ?? strike.last?.name ?? '',
     frame: strike.active?.frame ?? strike.last?.frame ?? 1, frames: strike.frames,
     cards: strike.cards, finished: strike.phase === 'finished'}};
   const stage = root.querySelector('[data-strike-alley]');
@@ -604,6 +612,7 @@ export function disposeStrike() {
   alley = undefined;
   alleyLoading = undefined;
   tvState = undefined;
+  previousBowlingBeat = undefined;
 }
 
 /** A bowler's (or a team's) colour: the team colour with Teams, otherwise a colour per seat. */

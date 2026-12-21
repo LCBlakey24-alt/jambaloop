@@ -350,3 +350,14 @@ The six additional Hall of Fame portraits use the original veteran designs and t
 ### Game Night trailer and circuit details
 
 The new trailer reuses the existing approved Jambaloop logo, Rookie Quest Games symbol, Fire TV backdrop, covers, Fredoka and Outfit fonts, in-house films and recorded cast. The [edit notes](../scripts/game-night-trailer/README.md) and mix script identify the exact shots, sound effects and original recordings. The guide and trailer have separate captions. The 3D crown, track supports and spinner bands are original procedural geometry with no new texture files or external runtime requests. The optional GLB for a single support is a design handoff. The game generates the pair as a single mesh.
+
+### Star Cup, 20 December 2026
+
+The two championship images are original renders made for Jambaloop. The geometry came from a single owner-approved Meshy Pro text-to-3D generation. The brief specified a deep star cup, looping handles, fluted stem and stepped base. The gold material, reflective studio lighting and camera move were applied locally in Blender. The private design handoff holds the 35 cm GLB and transparent master. The model has 1,990,252 triangles and stays outside the public site. This asset is separate from the CC0 packs and the official logos.
+
+- `public/branding/champion-turn.webp` is one strip of 16 square 128 px frames rendered from different camera angles. The stylesheet advances one full frame at a time over 680 ms. The last frame also serves as the still for reduced motion.
+- `public/branding/champion.webp` is the 512 px still used only when building a results poster. The original enamel SVG remains the fallback there.
+
+### Marble Race finishes, 20 December 2026
+
+Lagoon's sea-green ribbon, Apricot's glazed stripes and Onyx's cut diamonds and flecks are original colour maps painted by `public/marble-preview/course.js`. Each uses the existing 320 × 160 canvas, palette and marks. One core sphere is shared within a mounted course. There are no new model files, texture downloads, screen-space glass effects or extra lights in the game. The optional close-up test uses the same materials under studio lights. The wide race still uses the existing nameplates, tethers and camera.

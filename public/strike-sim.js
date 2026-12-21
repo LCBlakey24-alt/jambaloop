@@ -82,7 +82,7 @@ function attribution(list, extra) {
  *   launch state from launchFor: start point, velocity (m/s), sideways fade (m/s², slow balls) and pin carry (0–1)
  * @param {Array<{n:number,x:number,y:number}>} input.pins the standing pins and where they stand
  * @param {object} [input.lane] laneFor(); bumpers stop gutter balls
- * @param {number} [input.record] keep a frame every `record` ticks for the TV (0: none)
+ * @param {number} [input.record] keep a frame every `record` ticks and on each fall for the TV (0: none)
  * @param {boolean} [input.touches] record, for every pin, the first step a ball touched it and every ball that
  *   touched it in that same step (Last Pin Standing's first-to-the-pin rule). Checked before any collision in
  *   the step is resolved, so a ball listed earlier never pushes the pin away from a rival in the same step.
@@ -130,6 +130,7 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0, 
   });
   if (frames) snap(0);
 
+  let lastFall = -1;
   const topple = (pin, by, tick, nx, ny) => {
     if (pin.down) {
       // Two balls reaching the same pin in the same step share it.
@@ -138,6 +139,7 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0, 
     }
     pin.down = true;
     pin.tick = tick;
+    lastFall = tick;
     pin.by = attribution(null, by);
     pin.r = DOWN_RADIUS;
     pin.fx = nx; pin.fy = ny;
@@ -353,7 +355,9 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0, 
       checkTopple(pin, pin.by ?? [], tick);
       if (speed2(pin) < SLEEP * SLEEP) { pin.vx = 0; pin.vy = 0; }
     }
-    if (frames && tick % record === 0) snap(tick);
+    // Preserve the transition once per tick, even if several pins fell together between regular samples.
+    // The flat lane, live counts and 3D tilt then see the same instant, including in a slow replay.
+    if (frames && (tick === lastFall || tick % record === 0)) snap(tick);
     const ballsResting = bodies.every(ball => ball.done);
     const pinsResting = deck.every(pin => pin.gone || (pin.vx === 0 && pin.vy === 0));
     if (ballsResting && pinsResting) { settled = true; break; }
@@ -372,7 +376,7 @@ export function simulate({balls = [], pins = [], lane = laneFor(4), record = 0, 
   };
 }
 
-/** The recorded frame nearest to `tick` (frames are in tick order), for drawing at any display rate. */
+/** Interpolate positions, but never borrow the next frame's fallen state before impact. */
 export function frameAt(frames, tick) {
   if (!frames?.length) return undefined;
   if (tick <= frames[0].t) return frames[0];
@@ -389,6 +393,6 @@ export function frameAt(frames, tick) {
   return {
     t: tick,
     balls: a.balls.map((ball, index) => [mix(ball[0], b.balls[index][0]), mix(ball[1], b.balls[index][1])]),
-    pins: a.pins.map((pin, index) => [mix(pin[0], b.pins[index][0]), mix(pin[1], b.pins[index][1]), b.pins[index][2]]),
+    pins: a.pins.map((pin, index) => [mix(pin[0], b.pins[index][0]), mix(pin[1], b.pins[index][1]), pin[2]]),
   };
 }

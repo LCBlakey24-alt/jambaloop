@@ -37,3 +37,15 @@ test('older result payloads still support the existing points and pace fallback'
   assert.match(banner,/won on speed/);
   assert.deepEqual(revealFrames([{id:'a',score:0},{id:'b',score:0}]).flatMap(frame=>frame.rows).map(row=>row.rank),[1,1]);
 });
+
+test('joint survival winners keep their own scores, with one decorative cup for the group', () => {
+  const players = [{name:'Alex',score:400,rank:1}, {name:'Bryn',score:600,rank:1}];
+  const banner = winnerBanner({mode:'knockout',players},String);
+  assert.match(banner,/SHARED VICTORY/);
+  assert.match(banner,/Alex · Bryn/);
+  assert.doesNotMatch(banner,/400 points|600 points|won on speed/);
+  assert.equal(banner.match(/class="night-cup"/g)?.length,1);
+  assert.match(banner,/class="night-cup" aria-hidden="true"/);
+  assert.doesNotMatch(banner,/\.glb|champion\.webp/);
+  assert.equal(winnerBanner({mode:'classic',players:[]},String),'');
+});

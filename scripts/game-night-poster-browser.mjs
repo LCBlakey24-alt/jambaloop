@@ -52,6 +52,19 @@ try {
   for (const [index,page] of pages.entries()) {
     const tvPage = index===0;
     await page.locator('[data-action=night-recap]').first().click();
+    const turn = await page.locator('.night-honours .night-cup').evaluate(async cup => {
+      const style = getComputedStyle(cup,'::before');
+      const img = new Image();
+      img.src = style.backgroundImage.match(/url\("([^"]+)"\)/)[1];
+      await img.decode();
+      return {frames:img.naturalWidth/img.naturalHeight, width:cup.clientWidth, strip:parseFloat(style.width), motion:style.animationName};
+    });
+    assert.equal(turn.frames,16);
+    assert.ok(turn.width >= 40 && turn.strip === 16 * turn.width, 'one whole frame fits at TV and phone widths');
+    assert.equal(turn.motion,tvPage ? 'none' : 'champion-turn');
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/champion.webp'))),false);
+    // A missing high-resolution still must not cost the phone its downloadable poster.
+    if(!tvPage) await page.route('**/branding/champion.webp*',route=>route.abort());
     await page.locator('.night-duel summary').click();
     const score = page.locator('.night-duel [role=status]');
     assert.equal(await score.textContent(),'Ada 1 · Bo 0 · 0 ties');
@@ -76,7 +89,7 @@ try {
     assert.equal(download.suggestedFilename(),'Jambaloop-game-night.png');
     const bytes = await readFile(await download.path());
     assert.equal(bytes.subarray(1,4).toString(),'PNG');
-    if(!tvPage) await download.saveAs('browser-screenshots/night-poster.png');
+    await download.saveAs('browser-screenshots/' + (tvPage?'night-poster.png':'night-poster-fallback.png'));
     await page.locator('#dialog-content').screenshot({path:'browser-screenshots/night-poster-' + (tvPage?'tv':'phone') + '.png'});
     await page.keyboard.press('Escape');
     await page.locator('#dialog').waitFor({state:'hidden'});

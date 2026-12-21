@@ -20,6 +20,7 @@ import { reviewedScienceSecondDecember14 } from './verified-science-2-2026-12-14
 import { reviewedScienceThirdDecember14 } from './verified-science-3-2026-12-14.js';
 import { reviewedScienceFourthDecember14 } from './verified-science-4-2026-12-14.js';
 import { reviewedAnimalsDecember16 } from './verified-animals-2026-12-16.js';
+import { reviewedFieldNotes } from './verified-field-notes-2026-12-20.js';
 import { reviewedNbaDecember16 } from './verified-nba-2026-12-16.js';
 import { verifiedNewsNovember29 } from './verified-news-2026-11-29.js';
 import { reviewedArtGames } from './verified-art-games-2026-11-29.js';
@@ -355,6 +356,9 @@ for (const [category, entries] of Object.entries(reviewedScienceFourthDecember14
 // and estimate rows join the bank through questions.js.
 for (const [category, entries] of [reviewedAnimalsDecember16, reviewedNbaDecember16].flatMap(pack => Object.entries(pack))) {
   (catalogue[category] ??= []).push(...entries.filter(entry => entry.type === 'choice'));
+}
+for (const [category, entries] of Object.entries(reviewedFieldNotes)) {
+  (catalogue[category] ??= []).push(...entries);
 }
 export const verifiedChoiceQuestions = Object.freeze(catalogue);
 

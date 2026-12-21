@@ -1535,9 +1535,9 @@ function fullLeaderboard(players, title) {
 }
 
 function standings(players) {
-  return players.slice(0, 3).map((player, index) => {
+  return players.slice(0, 3).map(player => {
     const rank = rankOf(players, player);
-    return `<div class="podium-place place-${index + 1}"><span>${rank === 1 ? '★' : '#' + rank}</span>
+    return `<div class="podium-place place-${rank}"><span>${rank === 1 ? '★ #1' : '#' + rank}</span>
       <strong>${escape(player.name)}</strong><small data-count-up>${player.score.toLocaleString()} pts</small></div>`;
   }).join('');
 }

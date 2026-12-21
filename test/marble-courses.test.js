@@ -30,6 +30,8 @@ test('Switchback Circuit keeps exactly the results recorded for its chaos rebuil
   for (let seed = 1; seed <= 30; seed++) {
     const field = seed % 3 ? allIds : [5,0,9,2];
     const world = seed % 2 ? createHeatWorld(seededRandom(seed*7919), field, undefined, noCutoff) : createHeatWorld(seededRandom(seed*7919), field, 'switchback', noCutoff);
+    // A heat sealed before the gate-contact correction keeps its exact trajectory.
+    delete world.physicsVersion;
     for (let t = 0; t <= 130000; t += 1000) {
       const rows = standings(world.racers, t);
       digest.update(JSON.stringify(rows.map(r => [r.id, r.stationMeters, r.lateralMeters, r.height, r.finish])));

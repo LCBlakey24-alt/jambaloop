@@ -1,9 +1,8 @@
 // Run from anywhere: node tools/pinfall-physics/balance.mjs
 // A deterministic grid of 385 synthetic control settings; not a measured
-// human strike rate. First pass: 25 settled strikes, 8 time-cap hits.
-// Before integration, fix the time-cap cases rather than scoring unstable pins.
-// Peak power matched perfect power on this coarse grid (6 of 55 each); the
-// prototype does not yet model a controlled roll's traction/spin advantage.
+// human strike rate. Initially 25 settled strikes, eight time-cap hits; after
+// tuning there were 26 strikes and no time-cap hits. Peak and perfect power
+// each struck 6 of 55 here, so the controlled release still needs tuning.
 import {launchFor, zoneFor} from '../../public/strike-meters.js';
 import {simulateWeightedThrow as run} from './simulate.mjs';
 const zone = zoneFor(0.7);
@@ -21,3 +20,5 @@ for (const spot of [-0.4,-0.2,0,0.2,0.4]) for (const aim of [-1,-0.7,-0.4,-0.25,
   else if (r.knocked===10) pocket.push({spot,aim,power});
 }
 console.log(JSON.stringify({groups,counts,fails,firstStrikes:pocket.slice(0,16)},null,2));
+
+if (fails.length > 0) process.exitCode = 1;

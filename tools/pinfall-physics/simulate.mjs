@@ -7,7 +7,7 @@ export const PHYSICS = Object.freeze({
   pinMass: 1.59,
   ballMass: 6.35,
   hz: 120,
-  maxTicks: 960,
+  maxTicks: 1200,
 });
 let rapierReady;
 const upDot = q => 1 - 2 * (q.x * q.x + q.z * q.z);
@@ -96,13 +96,22 @@ export async function simulateWeightedThrow({
       if (ballOut && at.y < -0.42 && ball.isEnabled()) ball.setEnabled(false);
       for (const {body} of bodies) {
         const height = body.translation().y;
-        if (height < -0.42 && body.isEnabled()) body.setEnabled(false);
-        else if (height < 0.09 && upDot(body.rotation()) < 0.45
-            && speedSquared(body.linvel()) < 0.035) {
-          // Resist residual rolling of a nearly stationary pin on the deck.
-          // Fast slides and collisions are still resolved by the rigid bodies.
-          body.setAngularDamping(3);
-        } else body.setAngularDamping(0.8);
+        const up = upDot(body.rotation());
+        const slow = speedSquared(body.linvel());
+        if (!body.isEnabled()) continue;
+        if (height < -0.42) body.setEnabled(false);
+        else if (height < 0.11 && slow < 0.12 && up < 0.55) {
+          // Deck friction damps the final roll of compound curved colliders.
+          // Pins in the middle of an impact keep their existing response.
+          body.setLinearDamping(3.5);
+          body.setAngularDamping(5.5);
+        } else if (height < 0.025 && slow < 0.006 && up > 0.9) {
+          body.setLinearDamping(0.19);
+          body.setAngularDamping(2.6);
+        } else {
+          body.setLinearDamping(0.19);
+          body.setAngularDamping(0.8);
+        }
       }
       events.drainCollisionEvents((left, right, started) => {
         if (!started || !colliderOwners.has(left) || !colliderOwners.has(right)) return;

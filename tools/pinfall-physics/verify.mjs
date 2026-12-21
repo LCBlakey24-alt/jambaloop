@@ -53,3 +53,21 @@ test('identical launch repeats, and the second ball only sees the remnant rack',
   assert.deepEqual(second.pins.map(p=>p.n), pins.map(p=>p.n));
   assert.ok(second.knocked <= pins.length);
 });
+
+test('off-axis and hard shots from the first balance sweep settle before scoring', async () => {
+  const {launchFor, zoneFor} = await import('../../public/strike-meters.js');
+  const zone = zoneFor(0.7);
+  for (const [spot,aim,power] of [
+    [-0.2,-0.25,1], [-0.2,1,0.7], [0,-0.4,0.4], [0,-0.125,0.4],
+    [0.2,-1,0.7], [0.2,0.125,0.85], [0.2,0.25,1], [0.4,-0.125,0.55],
+  ]) {
+    const result = await run({launch:launchFor({spot,aim,power,zone})});
+    assert.ok(result.settled, JSON.stringify({spot,aim,power,ticks:result.ticks}));
+  }
+});
+
+test('legacy power metadata cannot change the physical mass of the ball', async () => {
+  const input = {launch:launch(0.095)};
+  const reference = await run(input);
+  assert.deepEqual(await run({launch:{...input.launch,mass:3.2,carry:0.3}}),reference);
+});

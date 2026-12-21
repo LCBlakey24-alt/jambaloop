@@ -403,12 +403,11 @@ async function checkMatchSettings(tv) {
     const rounds = ['battle-royal', 'gauntlet'].includes(mode);
     assert.equal(await field('mePace').inputValue(), 'relaxed', mode + ': preserve timer preference');
     assert.deepEqual(await field('mePace').locator('option').allTextContents(), rounds
-      ? ['Standard · 20-second rounds', 'Relaxed · 30-second rounds']
-      : ['Standard · 15-second turns', 'Relaxed · 25-second turns'], mode + ': match clock');
-    for (const [name, enabled] of [['meTeamFormat', mode === 'tag'], ['meReaction', !rounds]]) {
-      assert.equal(await field(name).isEnabled(), enabled, mode + ': ' + name + ' remote access');
-      assert.equal(await field(name).locator('..').isVisible(), enabled, mode + ': ' + name + ' label');
-    }
+      ? ['Standard · 25-second rounds', 'Relaxed · 35-second rounds']
+      : ['Standard · 20-second turns', 'Relaxed · 30-second turns'], mode + ': match clock');
+    assert.equal(await field('meTeamFormat').isEnabled(), mode === 'tag', mode + ': Team options remote access');
+    assert.equal(await field('meTeamFormat').locator('..').isVisible(), mode === 'tag', mode + ': Team options label');
+    assert.equal(await field('meReaction').count(), 0, mode + ': Move Match has no reaction setting');
   }
   for (const value of ['pack', 'pick']) {
     await field('meSelection').selectOption(value);

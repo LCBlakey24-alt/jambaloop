@@ -25,9 +25,9 @@ test('shelf rules describe the selectable Board Race, Quiz Race and Rare Find fo
 test('the shelf distinguishes turn-based wrestling and simultaneous bowling from Classic', async () => {
   const { launcherPreview } = await import('../public/home-launcher.js');
   const wrestling = launcherPreview('slamdeck');
-  assert.match(shelfSteps.slamdeck.join(' '), /Classic.*Main Event/);
-  assert.match(wrestling, /Main Event.*not yet group-playtested/);
-  assert.match(wrestling, /Tag Team needs at least four/);
+  assert.match(shelfSteps.slamdeck.join(' '), /three hits.*Signature or Finisher.*No quiz questions/);
+  assert.match(wrestling, /hidden attack beats their defence/);
+  assert.match(wrestling, /Tag Team, Battle Royal or a Tournament/);
   const bowling = launcherPreview('strike');
   for (const {name} of (await import('../public/game-config.js')).strikeModes) {
     assert.ok(bowling.includes(name), 'preview explains ' + name);

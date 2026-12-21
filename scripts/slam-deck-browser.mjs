@@ -241,7 +241,7 @@ try {
   let summary = ' (eight-player layout only)';
   // SLAM_ONLY=eight runs just the eight-player TV layout check (handy while adjusting the reveal layout).
   if (process.env.SLAM_ONLY !== 'eight') {
-  const created = await api('', null, {mode:'slamdeck', category:'mixed', format:'choice', count:1, seconds:0,
+  const created = await api('', null, {mode:'slamdeck', slamFormat:'classic', category:'mixed', format:'choice', count:1, seconds:0,
     playStyle:'individual', slamMatch:'timed', slamBell:'standard', questionDifficulty:'mixed'}, 201);
   const room = {...created, path:'/' + created.code, seats:[]};
   for (const name of ['Alexandria Coast', 'Bailey Rivers', 'Charlie Meadows']) {
@@ -405,7 +405,7 @@ try {
   }
   }
   // A full room of eight: the TV reveal still fits one 1280×720 screen (two rows of four cards).
-  const big = await api('', null, {mode:'slamdeck', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'}, 201);
+  const big = await api('', null, {mode:'slamdeck', slamFormat:'classic', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'}, 201);
   const bigRoom = {...big, path:'/' + big.code, seats:[]};
   for (let index = 0; index < 8; index++) bigRoom.seats.push(await api(bigRoom.path + '/join', null, {name:'Wrestler ' + (index + 1)}, 201));
   const bigTv = await screen({tv:true});

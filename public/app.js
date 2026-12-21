@@ -1924,7 +1924,9 @@ function render(s) {
       </div>${host && knockout ? knockoutLadder(s, escape) : ''}${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
 `;
   }
-  if (s.phase === 'finished' && !replayPlaying(s)) {
+  // Let the winner play out in the ring before the next game's controls occupy the TV.
+  const finishingMainEvent = s.mainEvent?.phase === 'finished' && s.mainEvent.showUntil > Date.now() + offset;
+  if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
     const nextUp = gameNightView(s, { canControl, escape, icons, host });

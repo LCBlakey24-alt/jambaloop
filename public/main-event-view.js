@@ -38,6 +38,7 @@ function portrait(id, cls = '') {
 }
 const playerOf = (view, id) => view.players.find(player => player.id === id);
 const nameOf = (view, id) => playerOf(view, id)?.name ?? 'A player';
+const computerBadge = '<span class="computer-tag">Computer<span class="sr-only"> player</span></span>';
 const moveMatch = view => view?.ruleset === 'move-match';
 const pipCap = view => moveMatch(view) ? 3 : 5;
 const pipLabel = view => moveMatch(view) ? 'Landed hits' : 'Momentum';
@@ -398,7 +399,7 @@ function resultsView(s, view, ctx) {
     ? view.results.map(row => {
       const team = view.teams.find(item => item.id === row.teamId);
       const members = view.stables ? team.members.map(id => memberLine(stableOf(view, id))).filter(Boolean).join(' · ') : '';
-      return {place:row.place, title:team.members.map(id => nameOf(view, id)).join(' & '), detail:`${members ? esc(members) + ' · ' : ''}${healthText(view, row.hpLeft)} left · ${moveMatch(view) ? lifeCount(row.damageDealt) + ' taken' : row.damageDealt + ' damage dealt'}`, corner:team.corner};
+      return {place:row.place, title:team.members.map(id => nameOf(view, id)).join(' & '), detail:`${members ? esc(members) + ' · ' : ''}${healthText(view, row.hpLeft)} left · ${moveMatch(view) ? lifeCount(row.damageDealt) + ' taken' : row.damageDealt + ' damage dealt'}`, corner:team.corner, hasComputer:team.members.some(id => playerOf(view, id)?.computer)};
     })
     : view.results.map(row => {
       const p = playerOf(view, row.playerId);
@@ -406,17 +407,17 @@ function resultsView(s, view, ctx) {
       const detail = (members ? esc(members) + ' · ' : '') + (view.matchType === 'tournament'
         ? `${esc(wrestlerName(p.wrestlerId))} · ${row.reached === 'Champion' ? 'Champion' : `out in the ${esc(String(row.reached ?? '').toLowerCase())}`} · ${row.knockouts} ${moveMatch(view) ? (row.knockouts === 1 ? 'pin' : 'pins') : 'KO'}${row.calls ? ` · ${row.calls} right call${row.calls === 1 ? '' : 's'}` : ''}`
         : `${esc(wrestlerName(p.wrestlerId))} · ${healthText(view, row.hp)} left · ${row.knockouts} ${moveMatch(view) ? (row.knockouts === 1 ? 'pin' : 'pins') : 'KO'}`);
-      return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail};
+      return {place:row.place, title:p.name, wrestlerId:p.wrestlerId, detail, hasComputer:p.computer};
     });
   const house = ctx.host && view.unlocks ? houseNote(view) : '';
   const headline = view.draw ? 'A draw at the top!' : view.mode === 'tag'
-    ? `${rows[0].title} win!` : view.matchType === 'tournament' ? `${esc(rows[0].title)} is the champion!` : `${esc(rows[0].title)} wins!`;
+    ? `${esc(rows[0].title)} win!` : view.matchType === 'tournament' ? `${esc(rows[0].title)} is the champion!` : `${esc(rows[0].title)} wins!`;
   const kicker = view.matchType === 'tournament' ? 'TOURNAMENT' : brawl(view) ? `${typeLabel(view).toUpperCase()} · ${view.endReason === 'final-bell' ? 'FINAL BELL' : 'LAST ONE STANDING'}`
     : `MAIN EVENT · ${view.endReason === 'final-bell' ? 'FINAL BELL' : moveMatch(view) ? 'PINFALL' : 'KNOCKOUT'}`;
   return `<section class="game-panel me-results"><div class="eyebrow">${kicker}</div>
     <h1>${headline}<span class="brand-dot">.</span></h1>
-    <ol class="me-podium${rows.length > 4 ? ' is-many' : ''}" style="--rows:${Math.ceil(rows.length / 2)}">${rows.map(row => `<li class="${row.place === 1 ? 'is-first' : ''}${row.corner ? ' is-' + row.corner : ''}"><span class="me-place">${row.place}</span>
-      ${row.wrestlerId ? portrait(row.wrestlerId, rows.length > 4 ? 'is-mini' : 'is-small') : ''}<span><b>${esc(row.title)}</b><small>${row.detail}</small></span></li>`).join('')}</ol>
+    <ol class="me-podium${rows.length > 2 ? ' is-many' : ''}" style="--rows:${Math.ceil(rows.length / 2)}">${rows.map(row => `<li class="${row.place === 1 ? 'is-first' : ''}${row.corner ? ' is-' + row.corner : ''}"><span class="me-place">${row.place}</span>
+      ${row.wrestlerId ? portrait(row.wrestlerId, rows.length > 4 ? 'is-mini' : 'is-small') : ''}<span><span class="me-result-name"><b>${esc(row.title)}</b>${row.hasComputer ? computerBadge : ''}</span><small>${row.detail}</small></span></li>`).join('')}</ol>
     ${house}
     ${ctx.canControl ? `<div class="actions">${replayButtons(s, ctx.icons)}</div>` : ''}</section>`;
 }
@@ -942,12 +943,12 @@ function fitStage() {
   el.parentElement.style.setProperty('--me-height', (720 * scale).toFixed(1) + 'px');
 }
 
-const plateKey = view => `${view.ruleset ?? 'legacy'}|` + stageSeats(view).map(p => p.id + p.wrestlerId).join(',');
+const plateKey = view => `${view.ruleset ?? 'legacy'}|` + stageSeats(view).map(p => p.id + p.wrestlerId + Boolean(p.computer)).join(',');
 
 function buildPlates(view) {
   const seats = stageSeats(view);
   ring.plates.innerHTML = seats.map(p => `<div class="me-plate" data-me-plate="${esc(p.id)}" style="--plate:${esc(wrestler(p.wrestlerId).colours[0])}">
-    ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><b>${esc(p.stable ? p.name.replace(/ Stable$/, '') : p.name)}</b><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
+    ${portrait(p.wrestlerId, 'is-mini')}<div class="me-plate-body"><span class="me-plate-name"><b>${esc(p.stable ? p.name.replace(/ Stable$/, '') : p.name)}</b>${p.computer ? computerBadge : ''}</span><small>${esc(shortName(wrestlerName(p.wrestlerId)))}</small>
     <span class="me-hp"><i></i><b></b></span><span class="me-pips">${'<i></i>'.repeat(pipCap(view))}</span></div></div>`).join('');
   ring.plateRows = new Map([...ring.plates.querySelectorAll('[data-me-plate]')].map(node => [node.dataset.mePlate,
     {node, fill:node.querySelector('.me-hp i'), num:node.querySelector('.me-hp b'), pips:[...node.querySelectorAll('.me-pips i')], last:''}]));

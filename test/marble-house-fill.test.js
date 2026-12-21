@@ -57,6 +57,25 @@ test('Fill the grid is on by default: two players race with four labelled house 
   assert.ok(end.playerWinners.every(id => [7, 2].includes(id)), 'a player always wins the headline');
 });
 
+test('a solo picker can start against five house marbles, but an empty or unfilled solo grid cannot start', () => {
+  const room = table([]);
+  assert.equal(marbleAction(room, 'tv', 'start', {heat:2}, 0)[0], 409);
+  assert.equal(marbleAction(room, 'a', 'pick', {heat:2, id:7}, 0), undefined);
+  assert.equal(marbleAction(room, 'a', 'fill', {heat:2, fill:false}, 0), undefined);
+  assert.equal(marbleAction(room, 'tv', 'start', {heat:2}, 0)[0], 409);
+  assert.equal(marbleAction(room, 'a', 'fill', {heat:2, fill:true}, 0), undefined);
+  assert.equal(marbleAction(room, 'b', 'start', {heat:2}, 0)[0], 403);
+  assert.equal(marbleAction(room, 'a', 'start', {heat:2}, 0, seededRandom(33)), undefined);
+  for (const viewer of ['tv', 'a']) {
+    const view = marbleSnapshot(room, viewer, 0);
+    assert.equal(view.phase, 'racing');
+    assert.equal(view.racers.length, 6);
+    assert.equal(view.racers.filter(row => row.house).length, 5);
+    assert.deepEqual(view.picks.map(row => row.id), [7]);
+  }
+  assert.equal(marbleSnapshot(room, 'a', 400000).phase, 'finished');
+});
+
 test('with Fill the grid off the heat is exactly as before, and four players never get house marbles', () => {
   for (const [picks, fill] of [[[7, 2], false], [[4, 9, 1], false], [[0, 1, 2, 3], undefined]]) {
     const room = table(picks, fill);

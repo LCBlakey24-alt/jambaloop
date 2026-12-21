@@ -14,6 +14,7 @@
  */
 import {CLASSES, FINISHER_FLOOR, MOVE_SLOTS, matchUnlocks, moveDamage, moveOf, offeredWrestlers, sanitiseHouse,
   wrestlerById} from './main-event-roster.js';
+import {MOVE_MATCH, HIT_CHARGE, MATCH_MOVES, comparisonMove, potentialDamage, dealPrivateRatings} from './move-match.js';
 
 export const RULES_VERSION = 'main-event-2026-12-19';
 export const MODES = Object.freeze(['free-for-all', 'tag']);
@@ -207,11 +208,12 @@ function nextStep(state) {
  */
 export function createGame(options = {}, testing = {}) {
   const {gameId, players, mode = 'free-for-all', selection = 'pick', reaction = false, openAllTogether = false,
-    teamFormat = 'two-teams', pace = 'standard', house = null, seed, teams = null, matchType = 'standard'} = options;
+    teamFormat = 'two-teams', pace = 'standard', house = null, seed, teams = null, matchType = 'standard', ruleset = 'legacy'} = options;
+  const compare = ruleset === MOVE_MATCH;
   const lapOrder = testing.lapOrder ?? (mode === 'tag' ? 'fixed' : RULES.lapOrder[players?.length] ?? 'fixed');
   const openingRule = testing.opening ?? RULES.opening[players?.length] ?? false;
   // The opening exchange is a Standard Free-for-all rule; Tournament sets it bout by bout.
-  const opening = mode !== 'tag' && matchType === 'standard' && Boolean(openingRule);
+  const opening = !compare && mode !== 'tag' && matchType === 'standard' && Boolean(openingRule);
   const openingBasics = opening && openingRule === 'basics';
   if (!LAP_ORDERS.includes(lapOrder)) throw new TypeError('Unknown lap order.');
   if (typeof gameId !== 'string' || !TOKEN.test(gameId)) throw new TypeError('Supply a fresh non-secret gameId for each match.');
@@ -241,9 +243,9 @@ export function createGame(options = {}, testing = {}) {
   if (pool.length < count) throw new RangeError('This house does not have enough wrestlers for every player.');
 
   const state = {
-    schemaVersion:1, rulesVersion:RULES_VERSION, gameId, mode, matchType, selection,
+    schemaVersion:1, rulesVersion:RULES_VERSION, gameId, mode, matchType, selection, ...(compare && {ruleset:MOVE_MATCH}),
     // Defender reaction is for turn-based bouts; a round of locked-in moves has no single attacker to react to.
-    reaction:Boolean(reaction) && !BRAWLS.has(matchType), pace,
+    reaction:!compare && Boolean(reaction) && !BRAWLS.has(matchType), pace,
     openAllTogether:Boolean(openAllTogether) && selection === 'pack' && count >= 6,
     teamFormat:mode === 'tag' ? teamFormat : null,
     rng:seed >>> 0, seq:0, turnId:'', revision:0, phase:selection,
@@ -279,6 +281,7 @@ export function createGame(options = {}, testing = {}) {
 
 /** A Free-for-all wrestler's starting hit points before a rare card's bonus, by match type. */
 function baseHpFor(state, count, entry = null) {
+  if (state.ruleset === MOVE_MATCH) return count <= 3 ? 5 : 4;
   if (state.matchType === 'battle-royal') return RULES.brawlHp[count];
   if (state.matchType === 'gauntlet') {
     const {hp, early} = state.gauntletRules ?? {hp:RULES.gauntletHp, early:RULES.gauntletEarly};
@@ -310,10 +313,13 @@ function setUpTeams(state, teamFormat, explicit) {
   state.teams = groups.map((members, index) => ({id:'team-' + (index + 1), corner:CORNERS[index], members:[...members],
     startTotal:0, out:false, outTurn:null}));
   state.teams.forEach((team, index) => {
-    for (const id of team.members) {
+    for (const [place, id] of team.members.entries()) {
       const player = playerById(state, id);
       player.team = index;
-      player.baseHp = startingHp(count, 'tag', team.members.length, largest, groups.length);
+      const teamLives = 3 * largest;
+      player.baseHp = state.ruleset === MOVE_MATCH
+        ? Math.floor(teamLives / team.members.length) + Number(place < teamLives % team.members.length)
+        : startingHp(count, 'tag', team.members.length, largest, groups.length);
     }
   });
 }
@@ -333,7 +339,7 @@ function dealPacks(state) {
 function assignWrestler(state, player, wrestlerId, rarity) {
   player.wrestlerId = wrestlerId;
   player.rarity = rarity;
-  player.maxHp = player.baseHp + RULES.rarityBonus[rarity];
+  player.maxHp = player.baseHp + (state.ruleset === MOVE_MATCH ? 0 : RULES.rarityBonus[rarity]);
   player.hp = player.maxHp;
 }
 
@@ -345,6 +351,8 @@ function afterSelection(state) {
 
 /** Every wrestler is chosen: Battle Royal rings the bell, a Tournament draws its bracket, the rest roll the D100. */
 function selectionDone(state) {
+  if (state.ruleset === MOVE_MATCH) state.privateRatings = dealPrivateRatings(state.players.filter(p => p.wrestlerId),
+    id => wrestlerById.get(id), (min, max) => min + randInt(state, max - min + 1));
   if (state.matchType === 'battle-royal') beginBrawl(state, [...(state.lastTurn?.events ?? [])]);
   else if (state.matchType === 'tournament') {
     drawBracket(state);
@@ -395,11 +403,11 @@ function beginMatch(state) {
   const order = state.rolloff.order.filter(id => alive(playerById(state, id)));
   if (state.matchType === 'tournament') {
     // A bout is a Standard match between its own wrestlers: the opening exchange only for a triple threat.
-    state.opening = Boolean(RULES.opening[order.length]);
+    state.opening = state.ruleset !== MOVE_MATCH && Boolean(RULES.opening[order.length]);
   }
   order.forEach((id, index) => {
     const player = playerById(state, id);
-    player.momentum = (state.matchType === 'tournament' && order.length === 2 ? state.boutRules.momentum2 : RULES.startMomentum[order.length])?.[index] ?? 0;
+    player.momentum = state.ruleset === MOVE_MATCH ? 0 : (state.matchType === 'tournament' && order.length === 2 ? state.boutRules.momentum2 : RULES.startMomentum[order.length])?.[index] ?? 0;
   });
   if (state.mode === 'tag') {
     for (const team of state.teams) {
@@ -417,7 +425,7 @@ function beginMatch(state) {
     for (const player of state.players) player.momentum = 0;
     state.teamOrder.forEach((teamIndex, index) => {
       const legal = state.teams[teamIndex].members.find(id => playerById(state, id).status === 'in');
-      if (legal) playerById(state, legal).momentum = RULES.tagStartMomentum[state.teamOrder.length]?.[index] ?? 0;
+      if (legal && state.ruleset !== MOVE_MATCH) playerById(state, legal).momentum = RULES.tagStartMomentum[state.teamOrder.length]?.[index] ?? 0;
     });
   }
   state.order = order;
@@ -442,6 +450,7 @@ const firstPlace = (team, order) => Math.min(order.length, ...team.members.map(i
 const legalOf = (state, teamIndex) => state.teams[teamIndex].members.find(id => playerById(state, id).status === 'in') ?? null;
 
 function apronRecovery(state, teamIndex) {
+  if (state.ruleset === MOVE_MATCH) return [];
   const events = [];
   for (const id of state.teams[teamIndex].members) {
     const player = playerById(state, id);
@@ -459,6 +468,11 @@ function apronRecovery(state, teamIndex) {
 export function moveStatus(state, attacker, target, moveId) {
   const move = moveOf(attacker.wrestlerId, moveId);
   if (!move) return {ok:false, reason:'Unknown move'};
+  if (state.ruleset === MOVE_MATCH) {
+    if (!MATCH_MOVES.includes(moveId)) return {ok:false, reason:'Unknown move'};
+    const locked = (moveId === 'signature' || moveId === 'finisher') && attacker.momentum < HIT_CHARGE;
+    return locked ? {ok:false, reason:`Land ${HIT_CHARGE} basic hits (${attacker.momentum}/${HIT_CHARGE})`} : {ok:true, reason:null};
+  }
   if (state.openingBasics && move.tier !== 'basic' && openingTarget(state, attacker.id)) return {ok:false, reason:'Opening exchange: basics only'};
   if (move.tier === 'special' && move.cls === 'grapple') {
     const limit = grappleLimit(target);
@@ -502,10 +516,13 @@ export function openingTarget(state, attackerId) {
 export function moveOptions(state, attackerId, targetId) {
   const attacker = playerById(state, attackerId);
   const target = playerById(state, targetId);
-  return MOVE_SLOTS.map(id => {
-    const move = moveOf(attacker.wrestlerId, id);
+  const compare = state.ruleset === MOVE_MATCH;
+  return (compare ? MATCH_MOVES : MOVE_SLOTS).map(id => {
+    const original = moveOf(attacker.wrestlerId, id);
+    const move = compare ? comparisonMove(original) : original;
     const status = moveStatus(state, attacker, target, id);
-    return {id, name:move.name, tier:move.tier, cls:move.cls, anim:move.anim, damage:moveDamage(attacker.wrestlerId, id), ok:status.ok, reason:status.reason};
+    return {id, name:move.name, tier:move.tier, cls:move.cls, anim:move.anim,
+      damage:compare ? potentialDamage(id) : moveDamage(attacker.wrestlerId, id), ok:status.ok, reason:status.reason};
   });
 }
 
@@ -517,13 +534,31 @@ function strongestBasic(wrestlerId) {
 function autopilotChoice(state, player) {
   const targets = legalTargets(state, player.id);
   const targetId = targets.includes(player.lastHitBy) ? player.lastHitBy : targets[randInt(state, targets.length)];
-  return {targetId, moveId:strongestBasic(player.wrestlerId)};
+  const basics = MATCH_MOVES.slice(0, 3);
+  const moves = player.momentum >= HIT_CHARGE ? MATCH_MOVES : basics;
+  return {targetId, moveId:state.ruleset === MOVE_MATCH ? moves[randInt(state, moves.length)] : strongestBasic(player.wrestlerId)};
 }
 
 function resolveAttack(state, attackerId, targetId, moveId, reaction, autopilot) {
   const attacker = playerById(state, attackerId);
   const target = playerById(state, targetId);
   const move = moveOf(attacker.wrestlerId, moveId);
+  if (state.ruleset === MOVE_MATCH) {
+    const card = comparisonMove(move);
+    const potential = potentialDamage(moveId);
+    const connected = state.privateRatings[attackerId][moveId].attack > state.privateRatings[targetId][moveId].defence;
+    const damage = connected ? Math.min(target.hp, potential) : 0;
+    if (potential > 1) attacker.momentum = 0;
+    else if (connected) attacker.momentum = Math.min(HIT_CHARGE, attacker.momentum + 1);
+    target.hp -= damage;
+    if (damage) target.lastHitBy = attackerId;
+    attacker.damageDealt += damage;
+    const events = [{type:'attack', attackerId, targetId, moveId, moveName:card.name, tier:card.tier, cls:card.cls, anim:card.anim,
+      damage, result:connected ? 'hit' : 'blocked', reaction:null, autopilot:Boolean(autopilot),
+      attackerHp:attacker.hp, targetHp:target.hp, momentum:{[attackerId]:attacker.momentum, [targetId]:target.momentum}}];
+    if (target.hp <= 0) events.push(...knockOut(state, target, attacker, card.tier === 'finisher', card.name));
+    return events;
+  }
   const base = moveDamage(attacker.wrestlerId, moveId);
   const events = [];
   let damage = base;
@@ -587,7 +622,7 @@ function knockOut(state, player, by, finisher, moveName = null) {
   by.knockouts++;
   // In a Battle Royal or Gauntlet a knocked-out wrestler goes over the top rope; the TV and announcer say so.
   const events = [{type:'knockout', playerId:player.id, byId:by.id, finisher, ...(moveName && {moveName}),
-    ...(BRAWLS.has(state.matchType) && {how:'over-the-top'})}];
+    ...(state.ruleset === MOVE_MATCH ? {how:'pin'} : BRAWLS.has(state.matchType) ? {how:'over-the-top'} : {})}];
   if (state.mode === 'tag') events.push(...climbIn(state, player.team));
   return events;
 }
@@ -711,7 +746,7 @@ function doTag(state, player, partnerId) {
   player.status = 'apron';
   player.lastAerialSpecial = false;
   partner.status = 'in';
-  partner.momentum = Math.min(RULES.momentumMax, partner.momentum + RULES.tagMomentum);
+  if (state.ruleset !== MOVE_MATCH) partner.momentum = Math.min(RULES.momentumMax, partner.momentum + RULES.tagMomentum);
   completeTurn(state, [{type:'tag', fromId:player.id, toId:partner.id, teamId:state.teams[player.team].id, momentum:partner.momentum}]);
 }
 
@@ -738,7 +773,7 @@ function beginBrawl(state, events) {
       const player = playerById(state, id);
       player.entry = index + 1;
       player.baseHp = baseHpFor(state, count, index);
-      player.maxHp = player.baseHp + RULES.rarityBonus[player.rarity ?? 'standard'];
+      player.maxHp = player.baseHp + (state.ruleset === MOVE_MATCH ? 0 : RULES.rarityBonus[player.rarity ?? 'standard']);
       player.hp = player.maxHp;
       player.status = 'waiting';
     });
@@ -770,7 +805,7 @@ function beginBrawl(state, events) {
  */
 function enterNext(state) {
   const events = [];
-  const recover = state.gauntletRules.recover;
+  const recover = state.ruleset === MOVE_MATCH ? 0 : state.gauntletRules.recover;
   if (recover) for (const player of state.players.filter(standing)) {
     const gained = Math.min(recover, player.maxHp - player.hp);
     if (gained <= 0) continue;
@@ -801,7 +836,7 @@ function resolveRound(state) {
   const events = [];
   // The crowd's favourite gets its pop before the order is rolled (only a wrestler still in the ring).
   const favourite = state.crowd && playerById(state, state.crowd.playerId);
-  if (favourite && standing(favourite)) {
+  if (state.ruleset !== MOVE_MATCH && favourite && standing(favourite)) {
     favourite.momentum = Math.min(RULES.momentumMax, favourite.momentum + RULES.crowdMomentum);
     events.push({type:'crowd', playerId:favourite.id, cheers:state.crowd.cheers, momentum:favourite.momentum, round:state.round});
   }
@@ -923,11 +958,11 @@ function startBout(state, events) {
     const size = players.length;
     for (const id of players) {
       const player = playerById(state, id);
-      player.baseHp = size >= 3 ? state.boutRules.hp3 : state.boutRules.hp2;
+      player.baseHp = state.ruleset === MOVE_MATCH ? 5 : size >= 3 ? state.boutRules.hp3 : state.boutRules.hp2;
       // Winning a triple threat is harder than winning a singles bout, so it carries a small edge into the next bout.
       player.survivor = Boolean(state.survivorBonus) && allBouts(state).some(done => done.winnerId === id && done.players.filter(Boolean).length === 3);
-      if (player.survivor) player.baseHp += state.survivorBonus;
-      player.maxHp = player.baseHp + RULES.rarityBonus[player.rarity ?? 'standard'];
+      if (player.survivor && state.ruleset !== MOVE_MATCH) player.baseHp += state.survivorBonus;
+      player.maxHp = player.baseHp + (state.ruleset === MOVE_MATCH ? 0 : RULES.rarityBonus[player.rarity ?? 'standard']);
       Object.assign(player, {hp:player.maxHp, momentum:0, lastHitBy:null, lastAerialSpecial:false, status:'in'});
     }
     state.order = [];
@@ -1322,7 +1357,8 @@ function publicPlayer(state, player, revealWrestler) {
 export function stepTimer(state) {
   const seconds = TIMING[state.pace];
   const kind = {pick:'pick', pack:'spin', rolloff:'rolloff', turn:'turn', reaction:'reaction', round:'round', 'bout-end':'boutEnd'}[state.phase];
-  return kind ? {kind, seconds:seconds[kind]} : null;
+  const extra = state.ruleset === MOVE_MATCH && ['turn', 'round'].includes(kind) ? 5 : 0;
+  return kind ? {kind, seconds:seconds[kind] + extra} : null;
 }
 
 /**
@@ -1335,7 +1371,7 @@ export function publicView(state, viewerId = null) {
   const view = {
     schemaVersion:state.schemaVersion, rulesVersion:state.rulesVersion, gameId:state.gameId, turnId:state.turnId,
     revision:state.revision, phase:state.phase, mode:state.mode, selection:state.selection, reaction:state.reaction,
-    pace:state.pace, openAllTogether:state.openAllTogether, teamFormat:state.teamFormat,
+    pace:state.pace, ...(state.ruleset === MOVE_MATCH && {ruleset:MOVE_MATCH}), openAllTogether:state.openAllTogether, teamFormat:state.teamFormat,
     matchType:state.matchType, round:state.round, roundLimit:state.roundLimit,
     timer:stepTimer(state), lap:state.lap, finalBellLaps:lapLimit(state), turnNumber:state.turnNumber,
     opening:Boolean(state.opening), openingLap:Boolean(state.opening) && state.lap === 1 && ['turn', 'reaction'].includes(state.phase),

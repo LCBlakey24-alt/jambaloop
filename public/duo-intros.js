@@ -53,7 +53,7 @@ export const sharedIntros = {
     ['max', 'Each time you decide, the next call passes to a crewmate. Check your phone to see who calls next.', 'crewTurn'],
   ],
   slamdeck: [
-    ['max', 'Welcome to Turnbuckle Tussle. Eight stables enter the ring. Each stable shares one wrestler or one pile.', 'title'],
+    ['max', 'Welcome to Turnbuckle Tussle. Eight stables enter the ring. Each stable shares one wrestler.', 'title'],
     ['poppy', 'Vote privately on your phones. The most votes win. Your captain breaks a tie if they backed a tied choice.', 'stableVote'],
   ],
 };
@@ -66,10 +66,9 @@ export const duoIntros = {
     ['poppy', '[mischievously] Two to twelve players. Ready for a little trouble?'],
   ],
   slamdeck: [
-    ['max', '[excited] Welcome to Turnbuckle Tussle! In Classic, your phone holds a secret pile of cartoon wrestlers.'],
-    ['poppy', '[playfully] Answer the bell question fastest and you pick the stat. Get it wrong and your wrestler loses ten.'],
-    ['max', '[cheerfully] Spend a lightning charge on a Signature move to twist the bout.'],
-    ['poppy', '[warmly] The highest stat takes every card. Or try Main Event and take turns battling in the ring!'],
+    ['max', 'Welcome to Turnbuckle Tussle! Pick a rival and a wrestling move. No quiz questions.'],
+    ['poppy', 'The ratings stay hidden. Land three hits to charge your Signature or Finisher.'],
+    ['max', 'Take the last life and watch the pin count.'],
   ],
   colourcircuit: [
     ['max', '[cheerfully] Welcome to Colour Circuit. Match the centre card by colour, number or symbol.'],

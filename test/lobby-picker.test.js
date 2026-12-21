@@ -108,6 +108,13 @@ test('picking a game plays its guide once: the captain can skip or replay it, an
   await new Promise(done => setTimeout(done, 700));
   assert.equal((await state(guest.key)).briefing, undefined, 'a guide the TV never ends times out');
 
+  // A game without an up-to-date recording opens the lobby immediately, even in an intro-enabled room.
+  assert.equal((await call(path + '/browse', captain.key, { open: true, game })).status, 204);
+  assert.equal((await pick('wheel')).status, 204);
+  assert.equal((await state(room.host)).briefing, undefined, 'no silent walkthrough starts');
+  assert.equal((await call(path + '/briefing', captain.key, { action: 'play', game })).status, 204, 'written rules remain available');
+  assert.equal((await call(path + '/briefing', captain.key, { action: 'skip', game })).status, 204);
+
   // A room that skipped the intros is not shown guides unless it asks.
   const { data: quick } = await call('', undefined, { mode: 'classic', category: 'mixed', count: 5, seconds: 0, picker: true });
   const quickPath = '/' + quick.code;

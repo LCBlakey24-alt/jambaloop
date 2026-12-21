@@ -2,7 +2,7 @@
 // only as Map keys and never appear in snapshots, telemetry or invitations.
 import { attachHeatWorld, createHeatWorld, heatClock, houseMarbles, marbles, resolveCourse, standings } from './public/marble-preview/heat.js';
 import { isCourseChoice } from './public/marble-preview/courses.js';
-import { marbleRaceCapacity } from './public/marble-preview/layout.js';
+import { marbleRaceCapacity, minimumMarblePicks } from './public/marble-preview/layout.js';
 import { captainCovers, isConnected, longAway } from './room-presence.js';
 
 const controls = (room, key) => key === room.host || (room.captain !== undefined && key === room.captain);
@@ -164,7 +164,9 @@ export function marbleAction(room, key, action, data, now = performance.now(), r
     return;
   }
   if (action === 'start') {
-    if (race.phase !== 'lobby' || race.picks.size < 2 || race.picks.size > marbleRaceCapacity) return [409, `Start with 2 to ${marbleRaceCapacity} locked marbles.`];
+    if (race.phase !== 'lobby') return [409, 'This race has already started.'];
+    const minimum = minimumMarblePicks(race.fill);
+    if (race.picks.size < minimum || race.picks.size > marbleRaceCapacity) return [409, `Start with ${minimum} to ${marbleRaceCapacity} locked marbles.`];
     const ids = [...race.picks.values()], course = resolveCourse(race.courseChoice, random);
     // Draw order: the course, then (only when filling) the house marbles, then the grid. With fill off, or four
     // or more players, the draws are exactly those of a heat before house marbles existed.

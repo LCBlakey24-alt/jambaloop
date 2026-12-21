@@ -4,9 +4,9 @@
 // the guide looks like the screens players are about to use. Original CSS
 // artwork; the real game tile and a few recorded sprites are reused.
 import { modes, sharedSeats } from './game-config.js';
-import { sharedIntros } from './duo-intros.js';
+import { sharedIntros, spoken } from './duo-intros.js';
 import { identityVariables } from './game-identities.js';
-import { tileArt } from './home-launcher.js';
+import { launcherCopy, tileArt } from './home-launcher.js';
 import { gameGuides, panelGuide } from './guide-scripts.js';
 // The screen reads the scripts through this module, which it loads on demand (public/view-loader.js).
 export { gameGuides, panelGuide };
@@ -157,14 +157,7 @@ const sharedGuides = {
   bank: [...sharedIntros.bank, ...gameGuides.bank.slice(1)],
   relicriot: [...sharedIntros.relicriot, ...gameGuides.relicriot.slice(2)],
   colourcircuit: [...sharedIntros.colourcircuit, ...gameGuides.colourcircuit.slice(2)],
-  slamdeck: [
-    ...sharedIntros.slamdeck,
-    ['max', 'In Classic, only your stable can see your top wrestler. Vote on the bell question. Your average answer time counts.', 'secret'],
-    ['poppy', 'The fastest correct stable votes on a stat. A wrong answer costs your wrestler ten.', 'speed'],
-    ...gameGuides.slamdeck.slice(4, 7),
-    ['poppy', 'In Main Event, vote for a wrestler. When your stable is up, vote for your target and move.', 'ringTurn'],
-    ...gameGuides.slamdeck.slice(8),
-  ],
+  slamdeck: [...sharedIntros.slamdeck, ...gameGuides.slamdeck.slice(1)],
 };
 
 // Floor Time draws only connected speakers (debatePlan on the server). A guest in an
@@ -175,7 +168,18 @@ const crowdDebate = [
   ['poppy', 'The highest score wins. The floor is yours!', 'go'],
 ];
 
-export function guideForRoom({mode, playerCount, connected, rareScoring}) {
+const legacySlamGuide = [
+  ['max', 'You are playing a saved Classic match. A bell question opens each bout.', 'title'],
+  ['poppy', 'Answer on your phone. A wrong answer costs 10 on your wrestler for this bout.', 'answer'],
+  ['max', 'The fastest correct player chooses the stat. If you share a stable, vote on the bell question and then the stat.', 'stableVote'],
+  ['poppy', 'The winner collects the cards. Most cards wins a timed match; take the whole deck to win a title match.', 'win'],
+  ['max', 'Listen for the bell.', 'go'],
+];
+
+export function guideForRoom({mode, playerCount, connected, rareScoring, slamFormat}) {
+  if (mode === 'slamdeck' && slamFormat === 'classic') {
+    return {script:legacySlamGuide, recordingKey:'guide-slamdeck-classic', illustrated:true};
+  }
   if (mode === 'debate' && (connected ?? playerCount) > 12) {
     return {script:crowdDebate, recordingKey:'guide-debate-crowd', illustrated:true};
   }
@@ -184,6 +188,34 @@ export function guideForRoom({mode, playerCount, connected, rareScoring}) {
     return {script:sharedGuides[mode], recordingKey:'guide-' + mode + '-shared', illustrated:true};
   }
   return {script:gameGuides[mode], recordingKey:'guide-' + mode};
+}
+
+export const hasRecordedGuide = (recordingKey, script) =>
+  Boolean(script?.length && playableTake(recordingKey)?.length === script.length);
+
+/** Unrecorded rules stay readable without a silent timed show. */
+export function openWrittenGuide(root, mode, { onSkip, script } = {}) {
+  const overlay = document.createElement('section');
+  overlay.className = 'guide-show guide-quick-rules';
+  overlay.dataset.mode = mode;
+  overlay.setAttribute('aria-label', 'How to play ' + nameOf(mode));
+  overlay.innerHTML = `<header class="guide-head"><span class="guide-head-tile" aria-hidden="true">${tileArt(mode)}</span>
+    <span><small>QUICK RULES</small><strong>${nameOf(mode)}</strong></span>
+    <button type="button" class="button primary guide-skip">Back to lobby</button></header>
+    <ol class="guide-quick-steps"></ol>`;
+  const steps = overlay.querySelector('ol');
+  const lines = script ? script.filter(([, , scene]) => !['title', 'go', 'handover'].includes(scene)).map(([, text]) => spoken(text)) : launcherCopy(mode).steps;
+  for (const text of lines) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    steps.append(li);
+  }
+  if (script) steps.tabIndex = 0;
+  const back = overlay.querySelector('.guide-skip');
+  back.addEventListener('click', () => onSkip?.());
+  root.append(overlay);
+  back.focus({preventScroll: true});
+  return { close: () => overlay.remove() };
 }
 
 /** Open the guide on the TV. Returns { line(index), close() }. */

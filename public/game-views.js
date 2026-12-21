@@ -1,3 +1,4 @@
+import {defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
@@ -160,7 +161,7 @@ function partySummary(state) {
     case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–30 players · crews share a hand above 8 · seven cards each · private hands · first empty hand wins';
     case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
-      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '8-second bell'} · 2–30 players (stables from 9) · secret piles`;
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '20-second bell'} · 2–30 players (stables from 9) · secret piles`;
     case 'gridgambit': return '2–30 individuals · everyone else plays along · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;
@@ -200,17 +201,18 @@ function groupingLine(state) {
 
 export function lobbyView(state, { host, escape, icons, modeName }) {
   const canControl = host || state.isCaptain;
-  const config = `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`
+  const inCup = state.cup?.status === 'active';
+  const config = (inCup ? '' : `<button class="button outline" data-action="configure">${icons('settings')} Choose game</button>`)
     + (state.quizTitle || !host ? '' : `<button class="button outline" data-action="guide-play">${icons('play')} How to play</button>`);
   // While the hosts explain the game on the TV, phones say so and the captain can skip.
-  const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Watch the TV.</strong> The hosts are explaining how to play.</p>
+  const briefing = state.briefing && !host ? `<div class="guide-phone-note" role="status"><p><strong>Look at the TV.</strong> How to play is on the big screen.</p>
     ${state.isCaptain ? '<button type="button" class="button outline" data-action="guide-skip">Skip · we know this one</button>' : ''}</div>` : '';
   // Flick between games from the captain's phone (or the TV): the TV lobby
   // re-themes to each show as it arrives. Saved quizzes keep their own setup.
   const order = modes.map(([id]) => id);
   const at = order.indexOf(state.mode);
   const neighbour = step => order[(at + step + order.length) % order.length];
-  const switcher = canControl && !state.quizTitle && at >= 0 ? `<div class="lobby-switcher" role="group" aria-label="Switch game">
+  const switcher = canControl && !inCup && !state.quizTitle && at >= 0 ? `<div class="lobby-switcher" role="group" aria-label="Switch game">
     <button type="button" class="button outline lobby-browse" data-action="picker-open">Browse all games</button>
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(-1)}" aria-label="Previous game: ${escape(modeName(neighbour(-1)))}"><span aria-hidden="true">‹</span> ${escape(modeName(neighbour(-1)))}</button>
     <button type="button" class="button outline" data-action="lobby-mode" data-mode="${neighbour(1)}" aria-label="Next game: ${escape(modeName(neighbour(1)))}">${escape(modeName(neighbour(1)))} <span aria-hidden="true">›</span></button></div>` : '';
@@ -231,7 +233,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const screens = state.phoneView === 'answers' ? 'Answer controls only' : 'Question and answers';
   const race = state.mode === 'quizrace';
   const boardPlan = state.mode === 'board' ? boardDuration({ spaces: state.boardLength, pieces: state.teamCount, players: state.playerCount || state.teamCount, cap: state.total, seconds: state.seconds, autoReveal: state.autoReveal }) : undefined;
-  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : state.raceQuestionSeconds===0?'No answer timer · race continues':(state.raceQuestionSeconds??12)+' seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
+  const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>${state.raceStyle === 'symbols' ? 'Symbol Dash · ' : ''}2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(state.raceDifficulty)} difficulty · ${state.raceStyle === 'symbols' ? 'tap the matching symbol' : state.raceQuestionSeconds===0?'No answer timer · race continues':(state.raceQuestionSeconds??defaultRaceAnswerSeconds(state.raceStyle))+' seconds per question'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
     ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
     ${asksFacts(state.mode, state.raceStyle) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
@@ -273,7 +275,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     <ol>${steps.map(step => `<li>${escape(step)}</li>`).join('')}</ol>
     <p>Keep this phone open. The game will start when the captain is ready.</p>
     ${contentNotes ? `<p class="phone-content-notes">${contentNotes}</p>` : ''}
-    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">▶ Play the guide on the TV</button>' : ''}
+    ${state.isCaptain && !state.briefing ? '<button type="button" class="button outline" data-action="guide-play">Show the guide on the TV</button>' : ''}
   </details>` : '';
   if (!host) {
     // The phone lobby is one simple screen (owner direction, 28 November 2026): who you are, the game, ready,
@@ -285,7 +287,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       customContinuation ? `<span class="custom-quiz-note">${customContinuation}</span>` : '',
       twistRules ? `<span class="twist-rules-note">${escape(twistRules)}</span>` : ''].filter(Boolean);
     const phoneGame = notes.length ? `<p class="phone-lobby-notes">${notes.join('')}</p>` : '';
-    const phoneConfig = state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
+    const phoneConfig = inCup ? '' : state.quizTitle ? config : `<button class="button outline" data-action="picker-open">${icons('layout-grid')} Change game</button>
       <button class="button outline" data-action="configure">${icons('settings')} Settings</button>`;
     const scene = modes.some(([id]) => id === state.mode)
       ? ` style="--welcome-scene:url('${assetUrl('/live-art/phone/' + state.mode + '.webp')}')"` : '';
@@ -298,12 +300,12 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
       ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
     ${playerGuide}
     ${canControl ? `<div class="actions phone-lobby-captain">${start}<div class="phone-lobby-more">${phoneConfig}</div></div>` : ''}
-    ${canControl ? computerPlayersView(state, { escape, modeName }) : ''}
+    ${canControl && !inCup ? computerPlayersView(state, { escape, modeName }) : ''}
     <div class="room-install-offer" data-install-slot hidden></div></div>`;
   }
 
   const people = state.players.filter(player => !player.computer);
-  const computerHead = computerPlayersView(state, { escape, modeName, compact: true });
+  const computerHead = !inCup && computerPlayersView(state, { escape, modeName, compact: true });
   const transfer = people.length > 1 ? `<form id="captain-form" class="captain-form"><label>Change captain<select name="player">${people.map(player =>
     `<option value="${player.id}" ${player.id === state.captainId ? 'selected' : ''}>${escape(player.name)}</option>`).join('')}</select></label>
     <button class="button outline small" type="submit">Assign</button></form>` : '';

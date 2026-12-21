@@ -1,7 +1,7 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
 import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
-import {answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
 import { dangerPassButton, twistCanPass, twistHud, twistLive, twistPhoneOutcome, twistQuestionBanner, twistTurnPanel } from './quiz-twists-view.js';
@@ -29,7 +29,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 const watchBuild = buildWatcher();
 import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
-import { gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
+import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry } from './night-settings.js';
 import { bindNightPoster, gameNightRecapView } from './game-night-recap.js';
 import { canScan, startScan } from './qr-scan.js';
@@ -42,7 +42,7 @@ import { modeVariables, sceneBackdrop } from './mode-style.js';
 import { launcherTile, launcherPreview, launcherCopy, homeLauncherModes, launcherRoute, launcherVariables, launcherSetupArtwork, LAUNCHER_PAGE_SIZE } from './home-launcher.js';
 import { carouselView, moveCarousel, themeHome, wrapIndex } from './game-carousel.js';
 import { playSting, stingFor } from './show-sting.js';
-import { canReadAloud, endOutlivedNarration, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
+import { canReadAloud, endOutlivedNarration, hasRecordedIntro, isWelcomeNarration, narrationPlaying, playScript, playWelcome, readAloud, stopGameCommentary, stopNarration, stopReading, toggleNarration } from './narrator.js';
 import { replayTimeline, replayRacers } from './race-replay.js';
 import { skipQuips, welcomeBack } from './duo-intros.js';
 import { openWelcome } from './welcome-show.js';
@@ -75,13 +75,13 @@ import { assetUrl } from './asset-url.js';
 
 const icons = (name, css = '') => `<img class="${css}" src="${assetUrl(`/icons/${name}.svg`)}" alt="">`;
 const modeName = id => modes.find(mode => mode[0] === id)?.[1] ?? '';
-// Turnbuckle Tussle's two formats (Main Event: stage 2, 17 December 2026). Main Event is new and has not been tried
-// with a real group yet, so its label says so. Announcer and bell are TV-only and off by default.
+// New Turnbuckle Tussle rooms use Move Match. Announcer and bell are TV-only and off by default.
 function slamFormatFields(saved) {
   const rules = saved?.slamFormat === 'main-event' ? saved.mainEventRules ?? {} : {};
   const opt = (list, value) => list.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('');
   const box = (name, on, title, help) => `<label class="switch-row"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}><span><strong>${title}</strong><small>${help}</small></span></label>`;
-  return `<div class="form-row"><label>Format<select name="slamFormat">${opt([['classic', 'Classic · bell-question bouts'], ['main-event', 'Main Event · card wrestling · new, not yet group-playtested']], saved?.slamFormat === 'main-event' ? 'main-event' : 'classic')}</select></label></div>
+  return `<input type="hidden" name="slamFormat" value="main-event">
+    <p class="setting-note"><strong>Move Match</strong> · No quiz questions. Pick moves and try to pin your rivals.</p>
     <div data-slam-for="main-event" hidden><div class="form-row">
       <label>Match<select name="meMode">${opt([['free-for-all', 'Free-for-all · 2–30 players'], ['tag', 'Tag Team · 4–30 players'],
         ['battle-royal', 'Battle Royal · 3–30 · best for big groups · new, not yet group-playtested'], ['gauntlet', 'Gauntlet · 3–30 · new, not yet group-playtested'],
@@ -91,7 +91,7 @@ function slamFormatFields(saved) {
       <label>Wrestlers<select name="meSelection">${opt([['pick', 'Pick · everyone chooses'], ['pack', 'Pack wheel · sealed packs, rare Foil and Prism']], rules.selection ?? 'pick')}</select></label>
       <label>Timers<select name="mePace">${opt([['standard', 'Standard'], ['relaxed', 'Relaxed']], rules.pace ?? 'standard')}</select></label>
     </div>
-    ${box('meReaction', rules.reaction === true, 'Brace or Counter', 'The wrestler being hit gets a few seconds to brace or name the move’s class. Off by default.')}
+
     ${box('meOpenAll', rules.openAllTogether === true, 'Open every pack together', 'Pack wheel with 6 or more players: the TV can open the rest at once.')}
     ${box('meAnnouncer', rules.announcer === true, 'Announcer on the TV', 'The TV’s own speech voice reads short ring lines. Captions always show.')}
     ${box('meBell', rules.bell === true, 'Ring bell on the TV', 'A bell made on the TV for the opening, knockouts and the Final Bell.')}
@@ -102,13 +102,13 @@ function slamFormatFields(saved) {
 function updateMainEventFields(fields) {
   const match = fields.meMode.value;
   const rounds = match === 'battle-royal' || match === 'gauntlet';
-  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'], [fields.meReaction, !rounds],
+  for (const [control, enabled] of [[fields.meTeamFormat, match === 'tag'],
     [fields.meOpenAll, fields.meSelection.value === 'pack']]) {
     control.closest('label').hidden = control.disabled = !enabled;
   }
   const pace = fields.mePace.options;
-  pace[0].textContent = rounds ? 'Standard · 20-second rounds' : 'Standard · 15-second turns';
-  pace[1].textContent = rounds ? 'Relaxed · 30-second rounds' : 'Relaxed · 25-second turns';
+  pace[0].textContent = rounds ? 'Standard · 25-second rounds' : 'Standard · 20-second turns';
+  pace[1].textContent = rounds ? 'Relaxed · 35-second rounds' : 'Relaxed · 30-second turns';
 }
 // Each game's own view code arrives only when that game is shown (public/view-loader.js). These read a loaded module;
 // they are only called while its game is on screen, after render() has checked `gameViews.need(mode)`.
@@ -649,7 +649,7 @@ function rememberPlaylistPace() {
 }
 
 function renderPlaylistEditor(next = state) {
-  content.innerHTML = playlistEditor(playlistDraft.entries, escape, icons, playlistGroupSize(next), {
+  content.innerHTML = '<div class="actions"><button type="button" class="button outline" data-action="cup-setup">Jambaloop Cups</button></div>' + playlistEditor(playlistDraft.entries, escape, icons, playlistGroupSize(next), {
     pace:playlistDraft.pace, currentMode:next.mode, canAddCurrent:true,
   });
 }
@@ -722,7 +722,7 @@ function openDialog(mode, value, gameMode, quizId) {
     const openingStyle = useSavedRules ? setupState.playStyle : fresh.playStyle;
     const raceSetup = configured && setupState.mode === 'quizrace' ? setupState : {};
     const offerSetup = configured && setupState.mode === 'offer' && setupState.offerRules ? setupState.offerRules : DEFAULT_OFFER_RULES;
-    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : isEstimateShow(selectedMode)?0:20;
+    const seconds = configured && setupState.mode===selectedMode ? setupState.seconds : defaultCommonAnswerSeconds(selectedMode);
     const scoring = configured && setupState.scoring ? setupState.scoring : defaultScoring(seconds);
     const interval = configured ? setupState.scoreInterval ?? defaultScoreInterval : defaultScoreInterval;
     const intervalLabels = { 0: 'Final scores only', 1: 'Every question', 3: 'Every 3 questions', 5: 'Every 5 questions' };
@@ -761,7 +761,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <fieldset id="race-setup" class="race-setup"><legend>Quiz Race</legend><div class="form-row">
       <label>Race type<select name="raceStyle">${selected([['quiz','Quiz · answer questions'],['symbols','Symbol Dash · tap the matching symbol']],raceSetup.raceStyle ?? 'quiz')}</select></label>
       <label>Answer timer<select name="raceTimerEnabled">${selected([['on','On'],['off','Off · race continues']],raceSetup.raceQuestionSeconds===0?'off':'on')}</select></label>
-      <label>Time to answer<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds|| (raceSetup.raceStyle==='symbols'?4:12))}</select></label>
+      <label>Time to answer<select name="raceQuestionSeconds">${selected([...new Set([4,8,12,...answerDurations])].map(n=>[n,n+' seconds']),raceSetup.raceQuestionSeconds || defaultRaceAnswerSeconds(raceSetup.raceStyle))}</select></label>
       <label>Race length<select name="raceLength">${selected([['short','Short · ~1 min'],['medium','Medium · ~2 min'],['long','Long · ~3 min']],raceSetup.raceLength ?? 'medium')}</select></label>
       <label>Track theme<select name="raceTrack">${selected([['neon','Neon Circuit'],['desert','Desert Run'],['snow','Snow Circuit'],['jungle','Jungle Trail'],['space','Space Route']],raceSetup.raceTrack ?? 'neon')}</select></label>
       <label>Difficulty<select name="raceDifficulty">${selected([['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed']],raceSetup.raceDifficulty ?? 'mixed')}</select></label>
@@ -792,10 +792,7 @@ function openDialog(mode, value, gameMode, quizId) {
       <label>Final swap<select name="offerFinalSwap">${selected([['on','On · keep or swap at the end'],['off','Off']], offerSetup.finalSwap ? 'on' : 'off')}</select></label>
       <label>Spot the Spoiler<select name="offerSpot">${selected([['off','Off'],['on','On · 100-point guess']], offerSetup.spot ? 'on' : 'off')}</select></label>
     </div><small>2–30 players. In teams, one teammate at a time has the lockers and everyone votes on the offers. Everyone else secretly knows one locker and is a Helper or a Spoiler. Fictional points only.</small></fieldset>
-    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}<div class="form-row" data-slam-for="classic">
-      <label>Match<select name="slamMatch">${selected([['timed','Timed match · 15 bouts'],['title','Title match · until one player holds every card (25 bouts max)']], configured && setupState.mode === 'slamdeck' ? setupState.slamMatch ?? 'timed' : 'timed')}</select></label>
-      <label>Bell<select name="slamBell">${selected([['standard','Standard bell · 8 seconds'],['relaxed','Relaxed bell · 15 seconds, wider photo finish']], configured && setupState.mode === 'slamdeck' ? setupState.slamBell ?? 'standard' : 'standard')}</select></label>
-    </div><small data-slam-for="classic">2–30 players. From nine players everyone is dealt into eight stables that share a pile and vote on the bell answer and the stat. Relaxed bell gives more time to read and a one-second photo finish, so accuracy matters more than reflexes.</small></fieldset>
+    <fieldset id="slam-setup" hidden><legend>Turnbuckle Tussle</legend>${slamFormatFields(configured && setupState.mode === 'slamdeck' ? setupState : undefined)}</fieldset>
     <fieldset id="relic-setup" hidden><legend>Relic Riot</legend><div class="form-row">
       <label>Battle<select name="relicBattle">${selected([['ffa','Free-for-all: last character standing'],['teams','Heroes v Monsters: two sides']], configured && setupState.mode === 'relicriot' ? setupState.relicBattle ?? 'ffa' : 'ffa')}</select></label>
       <label>Fights on the TV<select name="relicFights">${selected([['on','On: characters act out each attack'],['off','Off: seat cards only']], configured && setupState.mode === 'relicriot' && setupState.relicFights === false ? 'off' : 'on')}</select></label>
@@ -845,6 +842,7 @@ function openDialog(mode, value, gameMode, quizId) {
     <p class="settings-note" id="scoring-note" aria-live="polite"></p>
     ${phoneSettings ? '<button type="button" class="button outline small more-settings-toggle" data-more-settings aria-expanded="false">More options</button>' : ''}
     <p class="error" role="alert"></p><button class="button primary" type="submit">${queued ? 'Keep these game settings' : rematch ? 'Set up rematch' : phoneSettings ? 'Save settings' : configured ? 'Apply to lobby' : 'Create room'} ${icons('arrow-up-right')}</button>${queued ? '<button type="button" class="button outline" data-night-edit="cancel-settings">Back to playlist</button>' : ''}</form>`;
+    if (configured && !setupState.cup) content.insertAdjacentHTML('beforeend', '<div class="actions"><button type="button" class="button outline" data-action="cup-setup">Jambaloop Cups</button></div>');
     const form = content.querySelector('form');
     if (configured) {
       form.dataset.game = setupState.game;
@@ -859,7 +857,6 @@ function openDialog(mode, value, gameMode, quizId) {
       if (explained !== game) {
         form.querySelector('.explainer-slot').innerHTML = setupPreview(game, true);
         if (event?.target?.name === 'mode') {
-          if(isEstimateShow(game))form.elements.seconds.value='0';
           const defaults = queuedSettings(game, setupState?.theme, groupSize);
           const preferred = defaults.playStyle;
           if (game === 'strike' && setupState?.mode !== game) form.elements.strikeMode.value = defaults.strikeMode ?? 'classic';
@@ -924,7 +921,8 @@ function openDialog(mode, value, gameMode, quizId) {
       }
       form.querySelector('#format-note').textContent = formatNote;
       form.elements.format.value = soClose ? 'estimate' : race || grid || bank || strike || offer || cardTable || game === 'slamdeck' ? 'choice' : formatId(ticked);
-      if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||20);
+      if (event?.target?.name === 'mode') form.elements.seconds.value = String(defaultCommonAnswerSeconds(game));
+      if(event?.target===form.elements.timerEnabled)form.elements.seconds.value=form.elements.timerEnabled.value==='off'?'0':String(Number(form.elements.seconds.value)||STANDARD_QUESTION_SECONDS);
       const timed = form.elements.seconds.value !== '0';
       const scoreFields = form.querySelector('#quiz-scoring');
       scoreFields.hidden = !canSetScore(game);
@@ -1065,13 +1063,8 @@ function openDialog(mode, value, gameMode, quizId) {
         : form.elements.seconds.value === '0' ? 'No speed bonus.'
         : formatTypes(format).includes('estimate') ? 'Timed correct answers can earn a speed bonus. Closest guesses receive equal base points.'
         : 'Faster correct answers earn more.';
-      form.querySelector('#scoring-note').textContent = game === 'slamdeck' && form.elements.slamFormat?.value === 'main-event'
-        ? ({'battle-royal':'Battle Royal (3–30 players, best for big groups): everyone is in the ring at once. Each round, every wrestler locks in a target and a named move on their phone, then the TV plays them all in a fresh D100 order. Knocked out means over the top rope. Wrestlers knocked out cheer from ringside; the crowd favourite gets a momentum boost. Last one standing wins. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.',
-          gauntlet:'Gauntlet (3–30 players): the D100 draws the entry order. Two start; every two rounds the next wrestler enters, and those already in the ring catch their breath (up to 45 hit points back). Earlier entrants start with a little more health. The entry order is a fair random draw. Rounds are locked in on phones like a Battle Royal. Wrestlers knocked out cheer from ringside; the crowd favourite gets a momentum boost. Last one standing wins. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.',
-          tournament:'Tournament (4–30 players, eight bracket slots): a bracket of short turn-based bouts. Odd numbers get a triple threat instead of a bye, so everyone fights in the first round, and a triple-threat winner takes 10 extra hit points into the next bout. The bracket is a random draw. Players not in the bout make a ringside call on their phone. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.'})[form.elements.meMode?.value]
-          ?? 'Main Event: pick a wrestler (or spin for a sealed pack), roll the D100 for turn order, then take turns choosing a named move and a target on your phone. Momentum unlocks the Signature and the Finisher. Last one standing wins; after 16 laps the Final Bell decides on hit points. From nine players everyone is dealt into eight stables, each sharing one wrestler and voting on its moves. New: not yet group-playtested.'
-        : game === 'slamdeck'
-        ? 'Each bout: one quick-fire bell question. The fastest right answer picks the stat for every wrestler; a wrong answer stuns yours by 10. Spend a lightning charge on a Signature move, then the highest stat takes every card in the bout. Most cards after the final bell wins.'
+      form.querySelector('#scoring-note').textContent = game === 'slamdeck'
+        ? 'Pick a rival and a move. Your move’s hidden attack must beat their matching defence. A basic hit takes one life. Land three basic hits to charge a Signature (two lives) or a Finisher (three). At zero lives the TV counts the pin. From nine players, groups share wrestlers and vote on moves.'
         : cardTable
         ? game === 'relicriot' ? '2–30 players (crews share a seat above 12). Pick one of twelve heroes and monsters, each with their own deck. Hit, shield, heal and go again, up to three cards a turn. Play everyone for themselves or Heroes v Monsters. No quiz questions or turn timer; a rising storm keeps long battles moving.' : '2–8 players, seven cards each. Match colours, numbers or symbols. Draw one, with the option to play that card immediately. No stacking or reaction penalties; the first empty hand wins.'
         : strike
@@ -1119,6 +1112,10 @@ function openDialog(mode, value, gameMode, quizId) {
     form.addEventListener('change', update);
     form.elements.plannedPlayers.addEventListener('input', update);
     update();
+  } else if (mode === 'cup-setup') {
+    content.innerHTML = cupSetup(escape, state.connected ?? 0);
+  } else if (mode === 'cup-leave') {
+    content.innerHTML = '<h2>Leave this Cup?</h2><p>The Cup will end without a trophy. Your ordinary Game Night results stay saved.</p><button class="button outline" data-action="cup-leave">End Cup</button>';
   } else if (mode === 'night') {
     if (value !== 'draft') playlistDraft = {
       entries: cloneNightEntries(state.night.entries?.length ? state.night.entries : state.night.queue),
@@ -1390,6 +1387,23 @@ document.addEventListener('submit', async event => {
     await sendParty({action:'guess',text:form.elements.guess.value},form.querySelector('button'));
     return;
   }
+  if (form.id === 'cup-form') {
+    event.preventDefault();
+    const submit = event.submitter;
+    const preset = submit?.value;
+    if (!preset || !session || !state) return;
+    const current = session;
+    const modes = Array.from({length:cupMaxGames}, (_,i) => form.elements['cupMode'+i].value).filter(Boolean);
+    const error = form.querySelector('.error');
+    submit.disabled = true;
+    try {
+      await api('/' + current.code + '/cup', {action:'start',preset,modes,game:state.game});
+      if (session === current) { dialog.close(); await refresh(); }
+    } catch (e) {
+      error.textContent = e.message;
+    } finally { submit.disabled = false; }
+    return;
+  }
   if (form.id === 'night-form') {
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');
@@ -1456,7 +1470,6 @@ document.addEventListener('submit', async event => {
       customQuiz:undefined, useRoomQuiz:false, privateQuestions:false, afterDark:false,
     });
     if (mode === 'slamdeck') Object.assign(settings, partySettings(mode, theme), {
-      slamMatch:form.elements.slamMatch.value, slamBell:form.elements.slamBell.value,
       slamFormat:form.elements.slamFormat?.value === 'main-event' ? 'main-event' : 'classic',
       ...(form.elements.slamFormat?.value === 'main-event' && {mainEventRules:{
         // One Match list: Free-for-all and Tag Team are Standard matches; the rest are match types (Free-for-all only).
@@ -1464,7 +1477,7 @@ document.addEventListener('submit', async event => {
         matchType:['battle-royal', 'gauntlet', 'tournament'].includes(form.elements.meMode.value) ? form.elements.meMode.value : 'standard',
         teamFormat:form.elements.meTeamFormat.disabled ? 'two-teams' : form.elements.meTeamFormat.value,
         selection:form.elements.meSelection.value, pace:form.elements.mePace.value,
-        reaction:!form.elements.meReaction.disabled && form.elements.meReaction.checked,
+        reaction:false, ruleset:'move-match',
         openAllTogether:!form.elements.meOpenAll.disabled && form.elements.meOpenAll.checked,
         announcer:form.elements.meAnnouncer.checked, bell:form.elements.meBell.checked}}),
       questionDifficulty:form.elements.questionDifficulty?.value ?? 'mixed',
@@ -1780,7 +1793,7 @@ function render(s) {
   if (s.phase === 'waiting') {
     body = `<section class="game-panel waiting-panel"><div class="eyebrow">ROOM ${s.code}</div>
       <h1>You’re on the list, ${escape(s.player.name)}<span class="brand-dot">.</span></h1>
-      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} Keep this open and you’ll join the next lobby automatically.</p>
+      <p>${s.waitingAtResults ? 'That game has just finished.' : 'The current game is underway.'} ${s.cup?.status === 'active' ? 'This Cup’s seats are locked. You can join the next Cup or open game.' : 'Keep this open and you’ll join the next lobby automatically.'}</p>
       ${s.night.results?.length ? '<div class="actions"><button class="button outline" data-action="night-recap">View Game Night recap</button></div>' : ''}
     </section>`;
   } else if (s.mode === 'quizrace' && s.race && ['race-countdown', 'race', 'race-standings', 'finished'].includes(s.phase)) {
@@ -1967,19 +1980,26 @@ function render(s) {
       </div>${host && knockout ? knockoutLadder(s, escape) : ''}${tvRoundHud(s, timer, response, host)}${host ? '</div>' : ''}${revealed && board && showLiveScores ? `<div class="game-panel round-leaders"><h2>Race standings</h2>${teamList(s, ownTeam?.id, true)}</div>` : ''}
 `;
   }
-  if (s.phase === 'finished' && !replayPlaying(s)) {
+  // Let the winner play out in the ring before the next game's controls occupy the TV.
+  const finishingMainEvent = s.mainEvent?.phase === 'finished' && s.mainEvent.showUntil > Date.now() + offset;
+  if (s.phase === 'finished' && !replayPlaying(s) && !finishingMainEvent) {
     // Phones keep the end short: the awards and Game Night planning are on the TV; a captain still gets
     // "Load next game" when a playlist is queued.
     const nextUp = gameNightView(s, { canControl, escape, icons, host });
+    const cup = cupView(s, {canControl,escape});
+    const upper = s.cup?.status === 'active' ? cup : cup + nextUp;
+    const showNextFirst = Boolean(s.cup || s.night.queue.length);
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
       const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, Date.now() + offset - s.ceremony.starts) >= 0;
-      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${s.night.queue.length ? nextUp : ''}
-        ${body}${awardView(s.awards, escape, icons)}${s.night.queue.length ? '' : nextUp}</div>`;
+      body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? upper : ''}
+        ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : upper}</div>`;
     } else {
-      body = (s.night.queue.length ? nextUp : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (s.night.queue.length ? '' : nextUp);
+      body = (showNextFirst ? upper : '') + body + (host ? awardView(s.awards, escape, icons) : '') + (showNextFirst ? '' : upper);
     }
+  } else if (s.cup && ['lobby', 'waiting'].includes(s.phase)) {
+    body += cupView(s, {canControl:canControl && s.phase === 'lobby',escape});
   } else if (['lobby', 'waiting'].includes(s.phase) && !s.picker && host) body += gameNightView(s, { canControl, escape, icons, host });
   const phaseKey = `${s.code}/${s.game}/${s.index}/${s.phase}${replayPlaying(s) ? '/replay' + s.raceReplay.id : ''}${s.pausedAt ? '/paused' : ''}${s.party?.holding || s.party?.type === 'fork' ? '/' + s.party.step : ''}`;
   const enter = renderedPhase !== phaseKey;
@@ -2059,7 +2079,7 @@ function render(s) {
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
-      ${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
+      ${s.cup?.status === 'active' ? `<span class="captain-tag">${escape(s.cup.name)} · ${s.cup.current+1}/${s.cup.slots.length}</span>` : ''}${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
       <div class="game-controls">${host ? '' : timer}
@@ -2502,7 +2522,7 @@ function receive(next, current) {
     updateLiveGuesses(app, next);
     if (soundEnabled && app.querySelectorAll('.lock-stamp').length > before) playSfx(sound, 'lockin', { volume: 0.5 });
   }
-  if (introduce && !next.briefing) {
+  if (introduce && !next.briefing && hasRecordedIntro(next.mode, next.playerCount)) {
     lobbyIntro = { code: next.code, game: next.game, mode: next.mode };
     toggleNarration(next.mode, next.playerCount);
   }
@@ -2826,7 +2846,7 @@ function showGuide(s) {
     }, () => { if (session === current && briefingKey(state) === wanted) briefingAction('end'); });
     return;
   }
-  const {guideForRoom, openGuide} = guideModule;
+  const {guideForRoom, hasRecordedGuide, openGuide, openWrittenGuide} = guideModule;
   const {script, recordingKey, illustrated} = guideForRoom(s);
   if (!script) { briefingAction('end'); return; }
   const mode = s.mode;
@@ -2834,6 +2854,11 @@ function showGuide(s) {
   const onSkip = () => briefingAction('skip');
   const onEnd = () => briefingAction('end');
   const playScenes = () => {
+    if (!hasRecordedGuide(recordingKey, script)) {
+      stopNarration();
+      guide = openWrittenGuide(document.body, mode, {onSkip, script:illustrated ? script : undefined});
+      return;
+    }
     guide = openGuide(document.body, mode, { script, recordingKey, onSkip });
     guide.line(0);
     playScript(recordingKey, script, { onLine: index => guide?.line(index), onDone: onEnd });
@@ -3942,6 +3967,8 @@ document.addEventListener('click', async event => {
     };
     return onDemand.retry('relic-guide').then(show, show);
   }
+  if (action === 'cup-setup' && session && state) return openDialog('cup-setup');
+  if (action === 'cup-leave-ask' && session && state) return openDialog('cup-leave');
   if (action === 'night' && session && state) return openDialog('night');
   if (action === 'night-recap' && session && state) return openDialog('night-recap');
   if (action === 'room-safety' && session && state) {
@@ -4029,7 +4056,7 @@ document.addEventListener('click', async event => {
       // Lobby first: everyone joins, then the captain picks the game on the
       // carousel. Hosting from a game's tile starts the carousel on that game.
       const chosen = modes.some(([id]) => id === button.dataset.mode) ? button.dataset.mode : undefined;
-      const settings = chosen ? partySettings(chosen, previewTheme) : { mode: 'classic', category: 'mixed', count: 10, seconds: 20, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
+      const settings = chosen ? partySettings(chosen, previewTheme) : { mode: 'classic', category: 'mixed', count: 10, seconds: STANDARD_QUESTION_SECONDS, format: 'mixed', theme: previewTheme, scoreInterval: defaultScoreInterval };
       // A topic card starts a Classic Quiz party on that topic.
       if (chosen === 'classic' && categories.some(([id]) => id === button.dataset.category)) settings.category = button.dataset.category;
       const room = await api('', { ...settings, picker: true, seenQuestions: readQuestionHistory() });
@@ -4167,6 +4194,10 @@ document.addEventListener('click', async event => {
       await refresh();
     } else if (action === 'potato-rescue') {
       await api('/' + current.code + '/potato-rescue', { game: state.game, step: state.party.step });
+      await refresh();
+    } else if (action === 'cup-next' || action === 'cup-leave') {
+      await api('/' + current.code + '/cup', { action:action.slice(4), game:state.game, id:state.cup?.id });
+      if (action === 'cup-leave') dialog.close();
       await refresh();
     } else if (action === 'night-next') {
       await api('/' + current.code + '/playlist/next', { game: state.game, version: state.night.version });

@@ -52,7 +52,7 @@ function card([id, name], offset) {
 // and shape, so its steps are kept short. Full details still has each game's complete steps (launcherCopy).
 export const shelfSteps = {
   relicriot: ['Pick a hero or a monster. Each has their own deck.', 'Hit, shield, heal, draw and go again.', 'Last one standing, or last side, wins.'],
-  slamdeck: ['Choose your format in Settings.', 'Classic: answer fast to pick the winning stat.', 'Main Event: fight solo or in tag teams.'],
+  slamdeck: ['Pick a wrestler, a rival and a move.', 'Land three hits to charge a Signature or Finisher.', 'No quiz questions: win by pinning your rivals.'],
   colourcircuit: ['Seven cards, a shared table, private hands.', 'Match a colour, number or symbol.', 'Empty your hand before your friends.'],
   strike: ['Choose one of four games in Settings.', 'Tap to aim, then tap to set the power.', 'Watch your ball roll on the TV.'],
   offer: ['Keep one sealed locker. Open the rest.', 'Take the Broker’s offer or play on.', 'Tipsters know a locker: help or bluff.'],

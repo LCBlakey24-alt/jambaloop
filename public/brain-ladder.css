@@ -324,3 +324,14 @@ body.playing .game.player-only[data-mode="brain"] .brain-readout h1 {font-size:c
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+
+/* The live timer adds a row on short landscape controllers. Give its space back
+   from decorative spacing, not the four answer keys or captain button. */
+@media (orientation:landscape) and (min-height:366px) and (max-height:480px) {
+  html.mobile-deck body.playing .game.player-only[data-mode="brain"][data-phase="brain-question"] > .game-panel.brain-game:has(.brain-next) {
+    gap:3px;padding-block:4px;
+  }
+  .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-head {min-height:26px}
+  .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-readout {padding-block:4px}
+  .game.player-only[data-mode="brain"][data-phase="brain-question"] .brain-footer {padding-top:0}
+}

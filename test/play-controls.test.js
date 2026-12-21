@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeQuestions,makeSoCloseQuestions} from '../questions.js';
-import {questionDifficulties,inQuestionBand,validatePhaseTimers} from '../public/play-controls.js';
+import {questionDifficulties,inQuestionBand,validatePhaseTimers,defaultCommonAnswerSeconds,phaseSeconds} from '../public/play-controls.js';
 import {settingsOptions} from '../settings-options.js';
 import {categories} from '../public/game-config.js';
 import {queuedSettings} from '../public/game-night.js';
@@ -71,7 +71,7 @@ test('So Close filters preferred measurements and fallback without escaping a th
   assert.ok(generalOrderHardSupply>=10);
   assert.equal(generalOrderHard.available,generalOrderHardSupply);
   assert.ok(generalOrderHard.counts.length>0&&generalOrderHard.counts.every(count=>count<=generalOrderHard.available));
-  for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,0);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
+  for(const mode of ['soclose','wayoff']){assert.equal(queuedSettings(mode).seconds,20);assert.equal(queuedSettings(mode).questionDifficulty,'easy');}
 });
 
 test('Rare Find preserves its reference and only offers supported tiers; Sketch uses authored drawing categories',()=>{
@@ -177,5 +177,56 @@ test('race answer timer Off preserves physics and the same question, accepts a l
     const slow=result.amount;
     advanceQuizRace(race,21000);const q=race.racers.get('a').question;
     assert.equal(submitRaceAnswer(race,'a',{questionId:q.id,option:q.item.correct},21000).amount,slow);
+  }
+});
+
+test('new game defaults are 20 seconds on discrete question phases, not on other turn clocks', () => {
+  const shared = ['classic','dice','wheel','showdown','knockout','board','soclose','wayoff'];
+  for (const mode of shared) {
+    assert.equal(defaultCommonAnswerSeconds(mode), 20, mode);
+    assert.equal(queuedSettings(mode).seconds, 20, mode);
+  }
+  for (const [mode, id] of [['rare','write'],['moreless','answer'],['edge','answer'],['edge','pot'],
+    ['spotlight','advice'],['spotlight','answer'],['brain','answer'],['gridgambit','answer'],
+    ['topanswers','poll'],['topanswers','guess']]) {
+    assert.equal(phaseSeconds({mode},id), 20, mode+'/'+id);
+    assert.equal(phaseSeconds({mode,phaseTimers:{[id]:0}},id), 0);
+    assert.equal(phaseSeconds({mode,phaseTimers:{[id]:45}},id), 45);
+  }
+  for (const [mode,id,seconds] of [['catchup','turn',60],['dontlook','turn',60],['sketch','draw',90],['debate','speech',60],['edge','drop',20],['punchline','vote',0]]) {
+    assert.equal(phaseSeconds({mode},id),seconds,mode+'/'+id);
+  }
+});
+
+test('Grid Gambit starts a default answer clock only after a tile is picked; expiry reveals once and awards zero', () => {
+  const room = table('gridgambit');
+  const publish = () => syncPartyTimer(room,publish);
+  startParty(room,publish);
+  assert.equal(room.phase,'grid-pick');
+  assert.equal(room.ends,0);
+  const tile = room.party.columns[0].category + ':1';
+  const key = room.party.active;
+  assert.equal(submitParty(room,key,{game:1,index:0,turn:1,action:'pick',tile},publish)[0],204);
+  assert.equal(room.ends-room.opened,20000);
+  room.ends = Date.now()-1;
+  expireParty(room,publish);
+  assert.equal(room.phase,'grid-reveal');
+  assert.equal(room.party.result.timedOut,true);
+  assert.equal(room.party.result.points,0);
+  assert.equal(submitParty(room,key,{game:1,index:0,turn:1,action:'answer',tile,option:0},publish)[0],409,'late answer cannot alter the reveal');
+  assert.equal(room.ends,0);
+  expireParty(room,publish);
+  assert.equal(room.party.used.size,1);
+  stopDeadline(room);
+});
+
+test('Quiz Race starts independent 20s quiz clocks, with no change to Symbol Dash’s four seconds', () => {
+  const entries = [['a',{id:'a',name:'A'}],['b',{id:'b',name:'B'}]];
+  for (const [style,seconds] of [['quiz',20],['symbols',4]]) {
+    const race = createQuizRace(entries,makeQuestions('mixed',5),{style,length:'long'},0);
+    advanceQuizRace(race, 3010);
+    const q = race.racers.get('a').question;
+    assert.equal(q.deadline-q.started,seconds*1000);
+    assert.equal(publicRaceState(race,'a').questionSeconds,seconds);
   }
 });

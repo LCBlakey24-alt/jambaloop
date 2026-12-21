@@ -24,7 +24,7 @@ for (const [mode, limit, changes] of [
   ['bank', 12, [/six crews/i, /each time you decide/i, /opening Joker/]],
   ['relicriot', 12, [/twelve crews/i, /anyone in your crew/i, /first lap/i, /storm/i]],
   ['colourcircuit', 8, [/eight crews/i, /seven cards each/i, /one crewmate plays/i, /do not stack/i]],
-  ['slamdeck', 8, [/eight stables/i, /vote privately/i, /captain/i, /average answer time/i, /Main Event/]],
+  ['slamdeck', 8, [/eight stables/i, /vote privately/i, /captain/i, /matching defence/i, /charge your Signature/i]],
 ]) {
   test(mode + ': the shared guide opens only above the solo cutoff and is safe to show without audio', () => {
     const solo = guideForRoom({mode, playerCount:limit});
@@ -42,6 +42,7 @@ for (const [mode, limit, changes] of [
         return spoken(line);
       }).join(' ');
       for (const change of changes) assert.match(script, change);
+      if (mode === 'slamdeck') assert.doesNotMatch(script, /bell question|vote on a stat/i);
       assert.doesNotMatch(script, /two to twelve players|nobody else can see it/i);
     }
   });
@@ -94,4 +95,19 @@ test('Floor Time switches to a single scoring turn above the connected-speaker l
       assert.equal(playableTake(guide.recordingKey), undefined);
     }
   }
+});
+
+test('auto-briefing does not run a silent or mismatched room guide', async () => {
+  const {hasNarratedGuide} = await import('../public/game-media.js');
+  assert.equal(hasNarratedGuide('bank', false, 12), true);
+  assert.equal(hasNarratedGuide('bank', false, 13), false);
+  assert.equal(hasNarratedGuide('debate', false, 30, 12), true);
+  assert.equal(hasNarratedGuide('debate', false, 30, 13), false);
+  assert.equal(hasNarratedGuide('strike'), false);
+});
+
+test('the saved Classic wrestling guide does not teach the new Move Match rules', () => {
+  const guide = guideForRoom({mode:'slamdeck', playerCount:12, slamFormat:'classic'});
+  assert.equal(guide.recordingKey,'guide-slamdeck-classic');
+  assert.match(guide.script.map(([, line]) => line).join(' '),/bell question/);
 });

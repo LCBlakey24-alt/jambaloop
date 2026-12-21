@@ -19,7 +19,11 @@ test('a pasted invite resolves to a six-digit room code', () => {
   assert.equal(parseRoomCode(' 123-456 '), '123456');
   assert.equal(parseRoomCode('123 456'), '123456');
   assert.equal(parseRoomCode('https://quiz.example/?join=123456'), '123456');
-  for (const invalid of ['hello 123456', 'https://quiz.example/123456', 'https://quiz.example/?join=1234567', undefined]) {
+  assert.equal(parseRoomCode('https://games.example/marble-preview/room.html?room=012345'), '012345');
+  assert.equal(parseRoomCode('http://192.168.1.5:3000/marble-preview/room.html?room=123456'), '123456');
+  for (const invalid of ['hello 123456', 'https://quiz.example/123456', 'https://quiz.example/?join=1234567',
+    'https://games.example/?room=123456', 'https://games.example/marble-preview/room.html?room=1234567',
+    'ftp://games.example/marble-preview/room.html?room=123456', undefined]) {
     assert.equal(parseRoomCode(invalid), '');
   }
 });

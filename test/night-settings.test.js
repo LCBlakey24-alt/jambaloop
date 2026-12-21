@@ -105,10 +105,12 @@ test('night pace overrides optional timers without changing stored choices or ga
   assert.deepEqual(applyNightPace(writing, 'game'), writing);
   const debate = {...queuedSettings('debate'), phaseTimers: {speech: 180, vote: 120}};
   assert.deepEqual(applyNightPace(debate, 'relaxed').phaseTimers, {speech: 180, vote: 0});
-  for (const mode of ['bank', 'gridgambit', 'potato']) {
+  for (const mode of ['bank', 'potato']) {
     const settings = {...queuedSettings(mode), potatoSeconds: 120};
     assert.deepEqual(applyNightPace(settings, 'relaxed'), settings, mode);
   }
+  assert.equal(applyNightPace(queuedSettings('gridgambit'), 'relaxed').phaseTimers.answer, 0);
+  assert.equal(applyNightPace(queuedSettings('gridgambit'), 'brisk').phaseTimers.answer, 15);
   assert.equal(applyNightPace({...queuedSettings('quizrace'), raceQuestionSeconds: 60}, 'relaxed').raceQuestionSeconds, 0);
   assert.equal(applyNightPace({...queuedSettings('quizrace'), raceStyle: 'symbols'}, 'brisk').raceQuestionSeconds, 4);
 });

@@ -33,7 +33,15 @@
   <div class="room-heading"><div><p class="label" id="phase-label"></p><h1 id="phase-heading" tabindex="-1"></h1></div>
     <div class="code-plate"><small>Room</small><strong id="code"></strong></div></div>
   <div class="room-grid">
-    <section id="join-panel" class="panel" hidden><div><h2>Join the starting grid</h2><p>Scan with your phone and pick a marble.</p><a id="invite"></a></div><img id="qr" width="220" height="220" alt="Scan to join this Marble Race"></section>
+    <section id="join-panel" class="panel" aria-labelledby="join-panel-heading" hidden>
+      <div class="join-details">
+        <h2 id="join-panel-heading">Join Marble Race</h2>
+        <div class="join-code-plate"><span>Room code</span><strong id="display-join-code"></strong></div>
+        <p>Scan with your phone’s camera, or type the code in <strong>Join a room</strong> on Jambaloop.</p>
+        <a id="invite" hidden></a>
+      </div>
+      <img id="qr" width="220" height="220" alt="Scan to join this Marble Race" hidden>
+    </section>
     <section id="pick-panel" class="panel" hidden><h2>Your marble</h2><div id="picks" role="group" aria-label="Choose a marble"></div><div id="pick-pages" hidden><button id="previous-picks" aria-label="Previous marbles">‹</button><span id="pick-page"></span><button id="next-picks" aria-label="More marbles">›</button></div></section>
     <div id="circuit" class="panel" hidden><div class="track-heading"><span class="label" id="section-title"></span><time id="clock"></time></div><div id="world" aria-hidden="true"></div><div id="flat-course" aria-hidden="true"></div><div id="mini-map" aria-hidden="true" hidden></div><p id="race-caption" aria-hidden="true"></p><ol id="podium" aria-hidden="true" hidden></ol></div>
     <section id="phone-lane" class="panel" hidden><div class="lane-heading"><b id="own-name"></b><span id="place"></span></div><div class="progress-line"><i id="own-progress"></i></div><p id="hazard"></p>

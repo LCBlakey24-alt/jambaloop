@@ -10,7 +10,7 @@ import {ROSTER} from '../public/slam-deck-roster.js';
 
 const secret = 'slam-deck-http-handover-test-key';
 const sealKey = sealingKey(secret);
-const setup = {mode:'slamdeck', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'};
+const setup = {mode:'slamdeck', slamFormat:'classic', category:'mixed', format:'choice', count:1, seconds:0, playStyle:'individual'};
 const wrestlerIds = ROSTER.map(item => item.id);
 
 async function startServer(t, env = {}) {
@@ -118,7 +118,7 @@ test('Turnbuckle Tussle setup validates its own settings and caps the room at th
   assert.deepEqual(started.slam.stables.map(stable => stable.members.length).sort(), [3, 3, 4, 4, 4, 4, 4, 4]);
   assert.equal(started.slam.match, 'title');
   assert.equal(started.slam.bell, 'relaxed');
-  assert.equal(started.slam.timing.bell, 15000);
+  assert.equal(started.slam.timing.bell, 30000);
   assert.equal(started.slam.timing.band, 1000);
   assertPrivate(started, [g.host, ...g.keys]);
 });

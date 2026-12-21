@@ -1,3 +1,4 @@
+import {defaultRaceAnswerSeconds} from './public/play-controls.js';
 /** Server-authoritative continuous Quiz Race simulation. All times are race-clock ms. */
 import {triviaFactId} from './related-trivia-facts.js';
 import {randomInt} from 'node:crypto';
@@ -176,7 +177,7 @@ export function raceMovement(racer, fromMs, toMs) {
   return Math.max(0, distance);
 }
 
-export function createQuizRace(entries, questionPool, { length = 'medium', track = 'neon', difficulty = 'mixed', scale = 1, style = 'quiz', questionSeconds = style==='symbols'?4:12 } = {}, now = 0) {
+export function createQuizRace(entries, questionPool, { length = 'medium', track = 'neon', difficulty = 'mixed', scale = 1, style = 'quiz', questionSeconds = defaultRaceAnswerSeconds(style) } = {}, now = 0) {
   if (![0,4,8,12,15,20,30,45,60,90,120].includes(questionSeconds)) throw new Error('Invalid answer timer');
   if (!raceStyles.includes(style)) throw new Error('Invalid race setup');
   if (!raceLengths[length] || !raceTracks.includes(track) || !raceDifficulties.includes(difficulty)) throw new Error('Invalid race setup');
@@ -212,7 +213,7 @@ function issueQuestion(race, racer, at) {
     race.issued.add(item.prompt);
   }
   racer.questionIndex++;
-  racer.question = { id: racer.questionIndex, item, started: at, deadline: race.questionSeconds===0 ? 0 : at + (race.questionSeconds ?? (symbols?4:12))*1000 };
+  racer.question = { id: racer.questionIndex, item, started: at, deadline: race.questionSeconds===0 ? 0 : at + (race.questionSeconds ?? defaultRaceAnswerSeconds(race.style))*1000 };
   return true;
 }
 
@@ -243,7 +244,7 @@ export function submitRaceAnswer(race, key, { questionId, option, pass = false }
   const symbols = race.style === 'symbols';
   if (symbols && pass && race.questionSeconds!==0) return { status: 400, error: 'Tap a symbol.' };
   const effect = symbols ? (pass?{...symbolRace.wrong}:symbolEffect(outcome,race.questionSeconds===0?symbolRace.correct.slowAfter:seconds*4/(race.questionSeconds??4)))
-    : boostEffect(outcome,race.questionSeconds===0?12:seconds*12/(race.questionSeconds??12));
+    : boostEffect(outcome,race.questionSeconds===0?12:seconds*12/(race.questionSeconds??defaultRaceAnswerSeconds(race.style)));
   const sprint = outcome === 'correct' && racer.distance >= race.length * racePowers.sprintFrom;
   if (sprint) effect.amount *= racePowers.sprintBonus;
   // An armed boost pays out on this answer only: double speed if it is right, nothing if not.
@@ -396,7 +397,7 @@ export function publicRaceState(race, key, isHost) {
   const sorted = racePlacings(race);
   const own = race.racers.get(key);
   return {
-    time: race.time, length: race.length, course: race.course, track: race.track, difficulty: race.difficulty, style: race.style, questionSeconds: race.questionSeconds ?? (race.style==='symbols'?4:12),
+    time: race.time, length: race.length, course: race.course, track: race.track, difficulty: race.difficulty, style: race.style, questionSeconds: race.questionSeconds ?? defaultRaceAnswerSeconds(race.style),
     countdown: Math.max(0, 3000 - race.time), paused: race.paused, finished: race.finished,
     // The leader is into the last stretch: right answers are worth more for anyone in it.
     finalSprint: !race.finished && sorted[0]?.distance >= race.length * racePowers.sprintFrom,

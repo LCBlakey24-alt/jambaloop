@@ -60,7 +60,7 @@ function rotate(room, key) {
   room.phase = 'grid-pick';
 }
 
-function resolveTile(room, tile, choice, publish) {
+function resolveTile(room, tile, choice, publish, {timedOut = false} = {}) {
   const party = room.party;
   const player = room.players.get(party.active);
   const points = choice === tile.question.correct ? tile.level * 100 : 0;
@@ -79,9 +79,16 @@ function resolveTile(room, tile, choice, publish) {
     if (option === tile.question.correct) { tally.right++; right++; }
     party.alongTally.set(key, tally);
   }
-  party.result = {correct:tile.question.correct, choice, points, skipped:choice === null, guessers:party.along.size, guessedRight:right};
+  party.result = {correct:tile.question.correct, choice, points, skipped:choice === null, ...(timedOut && {timedOut:true}), guessers:party.along.size, guessedRight:right};
   room.phase = 'grid-reveal';
   publish(room);
+}
+
+export function expireGridQuestion(room, publish) {
+  const party = room.party;
+  if (party?.type !== 'gridgambit' || room.phase !== 'grid-question') return;
+  const tile = findTile(party, party.selected);
+  if (tile) resolveTile(room, tile, null, publish, {timedOut:true});
 }
 
 export function advanceGridGambit(room, publish) {

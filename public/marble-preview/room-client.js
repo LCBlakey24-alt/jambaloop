@@ -1,4 +1,4 @@
-import { marbleRaceCapacity, marbles } from './layout.js';
+import { marbleRaceCapacity, marbles, minimumMarblePicks } from './layout.js';
 import { mountFlatCourse } from './flat-course.js';
 import { courseLabel, courseShort, mountCoursePicker } from './course-picker.js';
 import { clearRoomSession, forgetPlayer, joinAttemptId, parseRoomCode, rememberedPlayer, rememberPlayer, restoreRoomSession, saveRoomSession } from '../room-session.js';
@@ -57,8 +57,10 @@ $('fill-grid').addEventListener('click', () => {
 const houseLabel = row => 'House · ' + row.name;
 const labelFor = (row, owners) => owners.get(row.id) ?? (row.house ? houseLabel(row) : row.name);
 const players = racers => racers.filter(row => !row.house);
-/** Place among the players only (ties among finishers share it); null for a house marble. */
-const playerPlace = (row, racers) => row.house ? null : placeOf(row, players(racers));
+// With one human the house marbles are their opponents, not merely extra traffic.
+const solo = racers => racers.some(row => row.house) && players(racers).length === 1;
+const rankedField = racers => solo(racers) ? racers : players(racers);
+const playerPlace = (row, racers) => row.house && !solo(racers) ? null : placeOf(row, rankedField(racers));
 const rankRows = new Map();
 const imageFields = ['progress','lateral','lateralMeters','stationMeters','height','roll','spin'];
 let joinedHere = false;
@@ -367,8 +369,7 @@ function raceCaption(next, owners) {
 const placeOf = (row, racers) => row.finished ? 1 + racers.filter(other => other.finished && other.finish < row.finish).length : 1 + racers.indexOf(row);
 function podium(all, owners) {
   const list = $('podium');
-  // House marbles never stand on the podium: it shows the players, placed among themselves.
-  const racers = players(all);
+  const racers = rankedField(all);
   const placed = racers.slice(0, 3);
   list.hidden = !placed.length;
   const key = placed.map(row => row.id + ':' + (row.finished ? row.finish : 'dnf' + percent(row)) + ':' + labelFor(row, owners)).join('|');
@@ -447,19 +448,25 @@ function render(next) {
   if (next.course) { flat.setCourse(next.course); miniMap.setCourse(next.course); $('circuit').dataset.course = next.course; }
   // The headline is the best-placed player (playerWinners); a house marble that crossed first is named honestly.
   const best = (next.playerWinners ?? []).map(id => next.racers.find(row => row.id === id)).filter(Boolean);
-  const winners = next.racers.some(r => r.house) ? best : next.racers.filter(r => r.finished && r.finish === leader?.finish);
+  const soloRace = solo(next.racers);
+  const winners = next.racers.some(r => r.house) && !soloRace ? best : next.racers.filter(r => r.finished && r.finish === leader?.finish);
   const winnerTitle = winners.length > 1 ? 'Dead heat!' : winners.length ? labelFor(winners[0], owns) + ' wins!' : '';
-  const houseFirst = leader?.house && leader.finished ? 'House marble ' + leader.name + ' crossed first. ' : '';
+  const houseFirst = !soloRace && leader?.house && leader.finished ? 'House marble ' + leader.name + ' crossed first. ' : '';
   const driving = racing && !host && driver && !driver.finished;
   document.querySelector('main').dataset.winner = String(Boolean(winnerTitle) && !driving);
   const raceTitle = driving ? own.name : winnerTitle || (host ? 'Downhill race' : 'Race in progress');
   text($('phase-heading'), lobby ? 'Starting grid' : raceTitle);
   text($('code'), next.code);
   $('join-panel').hidden = !(host && lobby);
-  if (host && lobby && next.joinUrl) {
-    const url = new URL(next.joinUrl);
-    $('invite').href = url.href;
-    text($('invite'), url.host + ' · ' + next.code);
+  if (host && lobby) {
+    text($('display-join-code'), next.code);
+    $('invite').hidden = !next.joinUrl;
+    if (next.joinUrl) {
+      const url = new URL(next.joinUrl);
+      $('invite').href = url.href;
+      text($('invite'), url.host);
+    }
+    $('qr').hidden = !next.qr;
     if (next.qr && $('qr').getAttribute('src') !== next.qr) $('qr').src = next.qr;
   }
   $('pick-panel').hidden = host || !lobby || next.spectating;
@@ -495,7 +502,7 @@ function render(next) {
     const crossed = next.racers.filter(row => row.finished).length;
     if (driver) {
       // With house marbles in the heat a player's place is counted among the players only.
-      const field = players(next.racers), among = field.length < rows.length;
+      const field = rankedField(next.racers), among = field.length < rows.length;
       const place = placeOf(driver, field), of = among ? field.length + ' players' : String(rows.length);
       finishStatus = (driver.finished ? 'You finished ' + place + ' of ' + of + ' · ' + (driver.finish / 1000).toFixed(2) + ' s.'
         : 'Did not finish · ' + ordinal(place) + (among ? ' of ' + of : '') + ', ' + percent(driver) + '% of the course.');
@@ -504,15 +511,18 @@ function render(next) {
     }
   }
   const awayNote = away.length === 1 ? ' ' + away[0].player + '’s phone is away.' : away.length ? ' ' + away.length + ' phones are away.' : '';
-  const houseNote = fill && next.picks.length < 4 ? ' House marbles make it six.' : '';
-  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + (next.picks.length < 2 ? ' Two racers can start.' : '') + houseNote + awayNote :
-    own ? 'You’re on the grid with ' + own.name + '.' : next.picks.length >= (next.capacity ?? marbleRaceCapacity) ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
+  const ready = next.picks.length >= minimumMarblePicks(fill);
+  const gridHelp = next.picks.length === 0 ? ' Pick a marble to start.' : !ready ? ' One more player must pick, or turn on Fill the grid.' :
+    fill && next.picks.length === 1 ? ' Ready to race against five house marbles.' :
+    fill && next.picks.length < 4 ? ' House marbles make it six.' : '';
+  const status = lobby ? host ? next.picks.length + ' of ' + next.capacity + ' marbles ready · ' + courseLabel(choice) + '.' + gridHelp + awayNote :
+    own ? 'You’re on the grid with ' + own.name + '.' + (next.canControl ? gridHelp : ' The TV host or captain starts the race.') : next.picks.length >= (next.capacity ?? marbleRaceCapacity) ? 'The grid is full. You can watch this heat.' : 'Choose a marble to join the grid.' :
     finished ? finishStatus : secondsLeft(next) !== null && !(driver?.finished && !host) ? (houseFirst || 'The winner is in. ') + 'Race ends in ' + secondsLeft(next) + '.' : driver && !host ?
     (driver.finished ? 'You finished. Watch the rest of the field.' : 'No buttons: gravity, bumps and the other marbles decide it.') :
     next.spectating ? 'Watching this heat. You can pick a marble for the next race.' : 'First across the finish line wins.';
   text($('status'), showingAway ? 'Free an away player’s marble so someone else can pick it.' : status);
   $('start').hidden = !next.canControl || !lobby;
-  $('start').disabled = next.picks.length < 2 || pending.has('start');
+  $('start').disabled = !ready || pending.has('start');
   $('rematch').disabled = pending.has('rematch');
   $('exit').disabled = pending.has('exit');
   $('rematch').hidden = !next.canControl || !finished;
@@ -704,7 +714,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', sync);
 window.addEventListener('pagehide', () => { ++epoch; keepStream?.abort(); clearTimeout(pollTimer); clearScene(); });
 window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
-text($('host-info'), 'Open the starting grid for 2–' + marbleRaceCapacity + ' racers.');
+text($('host-info'), 'Race with 1–' + marbleRaceCapacity + ' players. House marbles can fill a small grid.');
 if (invited) {
   $('join-code').value = invited;
   $('host-area').hidden = !session;

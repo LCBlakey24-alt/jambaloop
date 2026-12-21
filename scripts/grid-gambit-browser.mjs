@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 import {gridQuestionCatalogue} from '../grid-gambit-bank.js';
 import {categories} from '../public/game-config.js';
 import {questionHistoryLimit} from '../public/question-history.js';
+import {phaseSeconds} from '../public/play-controls.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const output = process.env.GRID_SCREENSHOTS || 'browser-screenshots';
@@ -153,7 +154,20 @@ try {
   }
   assert.equal((await snapshot()).picker.mode,'gridgambit','the gallery selection reached the TV lobby');
   await send(tv,action(tv,'picker-play'),'configure');
-  assert.equal((await snapshot()).mode,'gridgambit','the room was configured for the selected game');
+  const configured = await snapshot();
+  assert.equal(configured.mode,'gridgambit','the room was configured for the selected game');
+  assert.equal(phaseSeconds(configured,'answer'),20,'the gallery uses the standard question clock');
+  // This complete-board rehearsal exercises a disconnected driver's grace and manual
+  // skip. The separate timed server test covers expiry instead of racing that grace.
+  const captain = phones.get('Ada').page;
+  await action(captain,'configure').tap();
+  const options = captain.locator('#configure-form');
+  await options.waitFor();
+  assert.equal(await options.locator('[name="phase-answer-seconds"]').inputValue(),'20');
+  await options.locator('[name="phase-answer-enabled"]').selectOption('off');
+  await send(captain,options.getByRole('button',{name:'Save settings',exact:true}),'configure',true);
+  await options.waitFor({state:'hidden'});
+  assert.equal((await snapshot()).phaseTimers.answer,0);
   await send(tv,action(tv,'advance'),'advance');
   await stage(tv,'grid-pick').waitFor();
   console.log('Three phones joined through the gallery room and reached the board.');

@@ -20,7 +20,7 @@ await mkdir(output, { recursive: true });
 const server = spawn(process.execPath, ['server.js'], { cwd: new URL('..', import.meta.url).pathname,
   env: { ...process.env, PORT: String(port), PUBLIC_URL: '', ROOM_SEAL_KEY: '', RENDER_EXTERNAL_URL: '',
     COMPUTER_TIME_SCALE: process.env.COMPUTER_TIME_SCALE || '0.25', STRIKE_REPLAY_SCALE: '0.2', STRIKE_WINDOW_MS: '6000',
-    EDGE_REPLAY_SCALE: '0.2', SLAM_TIME_SCALE: '0.4' },
+    EDGE_REPLAY_SCALE: '0.2', SLAM_TIME_SCALE: '0.4', MAIN_EVENT_TIME_SCALE: '0.4' },
   stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';
 server.stdout.on('data', chunk => { serverLog += chunk; });
@@ -92,6 +92,7 @@ try {
     body: JSON.stringify({ game: state.game, phase: state.phase, index: state.index }) });
 
   /** Ada's move: her phone's button when one tap does it, the same request otherwise. Returns what she did. */
+  let sawMoveScreen = false;
   async function adaMove(state) {
     const strike = state.strike;
     if (strike?.phase === 'aim') {
@@ -120,6 +121,26 @@ try {
       else if (actions.has('spot')) move = { type: 'spot', target: 'none' };
       if (move) { await api(path + '/offer', ada, { ...base, ...move }, 0); return 'request'; }
     }
+    const event = state.mainEvent;
+    const wrestlingTap = async action => {
+      const button = phone.locator(`[data-action="${action}"]:visible:not([disabled])`).first();
+      if (!await button.count()) return false;
+      const expected = phone.waitForResponse(response => response.request().method() === 'POST'
+        && new URL(response.url()).pathname === '/api/rooms' + path + '/main-event', {timeout: 2500}).catch(() => null);
+      await button.click({timeout:2000}).catch(() => {});
+      return (await expected)?.status() === 204;
+    };
+    if (event?.me?.canPick && await wrestlingTap('me-pick')) return 'phone';
+    if (event?.me?.canAct) {
+      await tap('[data-action="me-target"]');
+      const move = phone.locator('[data-action="me-move"]:visible:not([disabled])').first();
+      if (await move.count() && !sawMoveScreen) {
+        await noSideScroll(phone, 'Turnbuckle 320px move choices');
+        await phone.screenshot({ path: `${output}/computer-players-3-slamdeck-moves.png`, animations: 'disabled' });
+        sawMoveScreen = true;
+      }
+      if (await wrestlingTap('me-move')) return 'phone';
+    }
     const me = state.slam?.me;
     if (me?.canAnswer || me?.canChoose || me?.canSignature) {
       const selector = me.canAnswer ? '[data-action="slam-answer"]' : me.canChoose ? '[data-action="slam-choose"]' : '[data-action="slam-signature"]';
@@ -147,6 +168,10 @@ try {
     assert.equal(ready.mode, settings.mode);
     assert.equal(ready.playerCount, 4, label + ': the three bots are seated');
     await api(path + '/advance', host, { game: ready.game, phase: 'lobby', index: 0, lobbyVersion: ready.lobbyVersion });
+    if (label === 'slamdeck') {
+      assert.equal(ready.slamFormat, 'main-event', 'new rooms open Move Match by default');
+      assert.equal((await api(path, host)).mainEvent?.ruleset, 'move-match', 'new match does not use the legacy rules');
+    }
     const tally = { phone: 0, request: 0, labelled: false, shot: false, waited: false };
     for (let step = 0; step < 3000; step++) {
       const state = await api(path, ada);
@@ -167,7 +192,7 @@ try {
       if (did) {
         tally[did]++;
         if (!tally.shot) { tally.shot = true; await noSideScroll(phone, label + ' 320px phone'); await phone.screenshot({ path: `${output}/computer-players-3-${label}-phone.png`, animations: 'disabled' }); }
-      } else if (tvState.strike?.canSkip || tvState.offer?.canAdvance || tvState.slam?.phase === 'reveal'
+      } else if (tvState.mainEvent?.phase === 'rolloff' || tvState.strike?.canSkip || tvState.offer?.canAdvance || tvState.slam?.phase === 'reveal'
         || (tvState.party?.type === 'edge' && ['edge-reveal', 'edge-watch', 'edge-verdict'].includes(tvState.phase))) {
         await advanceAs(tvState);
       }
@@ -176,7 +201,21 @@ try {
     const done = await api(path, ada);
     assert.equal(done.phase, 'finished', label + ' reached its final scores');
     await tv.locator('[data-phase="finished"]').waitFor({ timeout: 15_000 });
-    await tv.waitForTimeout(800);
+    if (label === 'slamdeck') {
+      const beat = await tv.locator('.me-ring-screen').count();
+      if (beat) {
+        assert.equal(await tv.locator('[data-action="night"]:visible').count(), 0, 'the next-game strip waits until the pin and winner animation finish');
+        await tv.screenshot({ path: `${output}/computer-players-3-${label}-winner.png`, animations: 'disabled' });
+      }
+      await tv.locator('.me-results').waitFor({ timeout: 20_000 });
+      const layout = await tv.evaluate(() => ({
+        controls: document.querySelector('.me-results .actions').getBoundingClientRect().bottom,
+        nextStart: document.querySelector('.night-panel').getBoundingClientRect().top,
+        nextEnd: document.querySelector('.night-panel').getBoundingClientRect().bottom, height: innerHeight,
+      }));
+      assert.ok(layout.controls <= layout.nextStart + 1 && layout.nextEnd <= layout.height + 1,
+        'replay controls and next-game strip fit without overlapping at 720p: ' + JSON.stringify(layout));
+    } else await tv.waitForTimeout(800);
     await noSideScroll(phone, label + ' 320px phone results');
     await tv.screenshot({ path: `${output}/computer-players-3-${label}-tv-results.png`, animations: 'disabled' });
     // If the whole game went by between polls, the final standings must still label the computer players.
@@ -184,21 +223,27 @@ try {
       tally.labelled = await tv.locator('.computer-tag:visible').count() > 0;
       if (tally.labelled) console.log(`note: ${label}: the Computer label was confirmed on the final standings, not mid-game`);
     }
+    if (label === 'slamdeck') {
+      assert.ok(tally.phone >= 2, 'the player picked a wrestler and took a real phone turn');
+      assert.ok(await tv.locator('.me-results .computer-tag:visible').count(), 'final standings label computer seats');
+    }
     assert.ok(tally.labelled, label + ': the TV labelled a computer player during the game or on its final standings');
     assert.ok(await tv.locator('img.computer-avatar, [data-room-avatar="/computer-player.svg"]').count() > 0 || tally.labelled, label + ': robot faces on the TV');
     console.log(`PASS: ${label}: a whole game with three computer players (Ada: ${tally.phone} phone taps, ${tally.request} requests)`);
   }
 
-  const strike = { mode: 'strike', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', strikeFrames: 3 };
-  await playGame('strike-classic', { ...strike, strikeMode: 'classic', strikeTeams: 0 });
-  await playGame('strike-classic-teams', { ...strike, strikeMode: 'classic', strikeTeams: 2 });
-  await playGame('strike-storm', { ...strike, strikeMode: 'storm', strikeTeams: 0 });
-  await playGame('strike-lastpin', { ...strike, strikeMode: 'lastpin', strikeTarget: 1, strikeTeams: 0 });
-  await playGame('strike-finalpin', { ...strike, strikeMode: 'finalpin', strikeTarget: 1, strikeTeams: 0 });
-  await playGame('offer', { mode: 'offer', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', offerRules: { size: 'quick' } });
-  await playGame('edge-counters', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'individual', edgeStyle: 'counters' });
-  await playGame('edge-pot', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'individual', edgeStyle: 'pot' });
-  await playGame('edge-teams', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'teams', teamCount: 2, edgeStyle: 'counters' });
+  if (process.env.COMPUTER3_ONLY !== 'wrestling') {
+    const strike = { mode: 'strike', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', strikeFrames: 3 };
+    await playGame('strike-classic', { ...strike, strikeMode: 'classic', strikeTeams: 0 });
+    await playGame('strike-classic-teams', { ...strike, strikeMode: 'classic', strikeTeams: 2 });
+    await playGame('strike-storm', { ...strike, strikeMode: 'storm', strikeTeams: 0 });
+    await playGame('strike-lastpin', { ...strike, strikeMode: 'lastpin', strikeTarget: 1, strikeTeams: 0 });
+    await playGame('strike-finalpin', { ...strike, strikeMode: 'finalpin', strikeTarget: 1, strikeTeams: 0 });
+    await playGame('offer', { mode: 'offer', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', offerRules: { size: 'quick' } });
+    await playGame('edge-counters', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'individual', edgeStyle: 'counters' });
+    await playGame('edge-pot', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'individual', edgeStyle: 'pot' });
+    await playGame('edge-teams', { mode: 'edge', category: 'mixed', format: 'choice', count: 6, seconds: 0, playStyle: 'teams', teamCount: 2, edgeStyle: 'counters' });
+  }
   await playGame('slamdeck', { mode: 'slamdeck', category: 'mixed', format: 'choice', count: 1, seconds: 0, playStyle: 'individual', slamMatch: 'timed' });
 
   assert.deepEqual(errors, [], 'no page errors');

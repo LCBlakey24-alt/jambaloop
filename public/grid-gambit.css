@@ -301,3 +301,14 @@ html body.playing .game.player-only[data-mode="gridgambit"] .game-top .screen-mo
 .gg-final .gg-standings:has(> li:nth-child(13)) {grid-template-columns:repeat(4,minmax(0,1fr))}
 .gg-final .gg-standings:has(> li:nth-child(21)) {grid-template-columns:repeat(5,minmax(0,1fr))}
 @media (max-width:360px) {.gg-along .gg-answers {grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the second row of topics visible even on a 568 × 320 controller,
+   without truncating long names or making the buttons smaller than 48px. */
+@media (orientation:landscape) and (max-height:350px) {
+  .gg-phone[data-gg-phase="grid-pick"] .gg-picks .gg-topic {
+    padding-block:3px;gap:1px 6px;
+  }
+  .gg-phone[data-gg-phase="grid-pick"] .gg-turn-call {
+    min-height:39px;padding-block:2px;
+  }
+}

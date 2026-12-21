@@ -9,6 +9,10 @@ import { playableTake } from './outdated-recordings.js';
 import { castNames, duoIntros } from './duo-intros.js';
 
 export const CAROUSEL_REACH = 3;
+// One transparent card just outside each edge lets the arriving poster glide
+// in. More distant cards keep their place in the DOM without a rendered box.
+const STAGE_REACH = CAROUSEL_REACH + 1;
+const cardLabel = (name, current) => current ? name + ' (selected)' : name;
 
 /** Signed shortest distance from the centre for every card on a circular shelf. */
 export function carouselOffsets(count, index) {
@@ -23,11 +27,24 @@ export const wrapIndex = (index, count) => ((index % count) + count) % count;
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
-function card([id, name], offset) {
+// Home posters are focusable buttons. The lobby mirrors the same layout
+// as decoration, with its own controls and a separate live announcement.
+export function shelfAttributes(offset, name) {
   const distance = Math.abs(offset);
-  const hidden = distance > CAROUSEL_REACH;
-  return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${distance}"
-    ${offset === 0 ? 'aria-current="true"' : ''} ${hidden ? 'tabindex="-1" aria-hidden="true"' : ''} aria-label="${escapeHtml(name)}${offset === 0 ? ' (selected)' : ''}">
+  const attributes = [];
+  if (offset === 0) attributes.push('aria-current="true"');
+  if (distance > CAROUSEL_REACH) {
+    if (name != null) attributes.push('tabindex="-1"');
+    attributes.push('aria-hidden="true"');
+  }
+  if (distance > STAGE_REACH) attributes.push('hidden');
+  if (name != null) attributes.push(`aria-label="${escapeHtml(cardLabel(name, offset === 0))}"`);
+  return attributes.join(' ');
+}
+
+function card([id, name], offset) {
+  return `<button type="button" class="carousel-card" data-action="carousel-go" data-mode="${id}" style="${launcherVariables(id)};--offset:${offset};--distance:${Math.abs(offset)}"
+    ${shelfAttributes(offset, name)}>
     ${tileArt(id)}</button>`;
 }
 
@@ -112,20 +129,45 @@ export function carouselView(list, index, voiceOn) {
     <p class="carousel-count"><span>${centre + 1}</span> / ${list.length}</p>`;
 }
 
+/** Keep the cards mounted to preserve focus. Only the current and next
+ * windows need changes, even on a wrap or a jump to another game. */
+export function positionShelf(cards, centre, buttons) {
+  if (cards[centre]?.hasAttribute('aria-current')) return;
+  const offsets = carouselOffsets(cards.length, centre);
+  cards.forEach((element, i) => {
+    const distance = Math.abs(offsets[i]);
+    const parked = distance > STAGE_REACH;
+    if (parked && element.hidden) return;
+    if (element.hidden !== parked) element.hidden = parked;
+    if (!parked) {
+      element.style.setProperty('--offset', offsets[i]);
+      element.style.setProperty('--distance', distance);
+    }
+    const current = i === centre;
+    if (element.hasAttribute('aria-current') !== current) {
+      if (current) element.setAttribute('aria-current', 'true');
+      else element.removeAttribute('aria-current');
+      if (buttons) element.setAttribute('aria-label', cardLabel(buttons[i][1], current));
+    }
+    const hidden = distance > CAROUSEL_REACH;
+    if (element.hasAttribute('aria-hidden') !== hidden) {
+      if (hidden) {
+        if (buttons) element.tabIndex = -1;
+        element.setAttribute('aria-hidden', 'true');
+      } else {
+        if (buttons) element.removeAttribute('tabindex');
+        element.removeAttribute('aria-hidden');
+      }
+    }
+  });
+}
+
 /** Update an existing carousel in place so cards glide rather than re-render. */
 export function moveCarousel(root, list, index, voiceOn) {
   const cards = root.querySelectorAll('.carousel-card');
   if (cards.length !== list.length) return false;
   const centre = wrapIndex(index, list.length);
-  const offsets = carouselOffsets(list.length, centre);
-  cards.forEach((element, i) => {
-    const distance = Math.abs(offsets[i]);
-    element.style.setProperty('--offset', offsets[i]);
-    element.style.setProperty('--distance', distance);
-    if (i === centre) element.setAttribute('aria-current', 'true'); else element.removeAttribute('aria-current');
-    if (distance > CAROUSEL_REACH) { element.tabIndex = -1; element.setAttribute('aria-hidden', 'true'); }
-    else { element.removeAttribute('tabindex'); element.removeAttribute('aria-hidden'); }
-  });
+  positionShelf(cards, centre, list);
   root.querySelector('.carousel-info').outerHTML = carouselInfo(list[centre], voiceOn);
   root.querySelector('.carousel-count span').textContent = centre + 1;
   return true;
@@ -138,6 +180,6 @@ export function moveCarousel(root, list, index, voiceOn) {
 // identity.
 export const homeLook = '--id-ink:#f4f7ff;--id-muted:#d6e2f5;--id-accent:#23dfbc;--id-accent2:#38cfca;--id-bg1:#1b2140;--id-bg2:#101626;--id-surface:#101626;--id-surface2:#1b2140';
 export function themeHome(shell) {
-  shell.dataset.carouselScheme = 'dark';
-  shell.setAttribute('style', homeLook);
+  if (shell.dataset.carouselScheme !== 'dark') shell.dataset.carouselScheme = 'dark';
+  if (shell.getAttribute?.('style') !== homeLook) shell.setAttribute('style', homeLook);
 }

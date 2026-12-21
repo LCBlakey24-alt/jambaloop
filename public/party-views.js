@@ -147,7 +147,7 @@ export function partyView(state, { host, canControl, escape, reply, icons, pause
       ${feedback ? `<p class="party-feedback" role="status">${feedback}</p>` : ''}
       ${party.holding ? `<div class="potato-question">${questionLevelBadge(party.question.difficulty)}<h2>${escape(party.question.prompt)}</h2>
         <div class="answers">${party.question.options.map((option, index) => `<button class="answer potato-choice" style="--answer:var(--pink)" data-action="potato-answer" data-option="${index}"><strong>${'ABCD'[index]}</strong><span>${escape(option)}</span></button>`).join('')}</div>
-        <button class="button outline" data-action="potato-skip">Skip question</button><p>Answer correctly to pass. Skip or miss and you keep it.</p></div>`
+        <button class="button outline" data-action="potato-skip">Skip question</button><p>Tap or flick an answer up. Only a correct answer passes it.</p></div>`
         : party.seats?.find(seat => seat.id === state.player?.id)?.watching ? '<p>You’re watching this one: you were away when it started. You’re in the next game.</p>'
         : `<p>Watch the TV. Your question appears here when the potato reaches you.</p>`}
     </section>`;

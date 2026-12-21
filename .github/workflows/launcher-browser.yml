@@ -23,6 +23,8 @@ on:
       - 'scripts/film-picture-browser.mjs'
       - 'public/site-guide.js'
       - 'scripts/site-guide-browser.mjs'
+      - 'scripts/trailer-browser.mjs'
+      - 'public/videos/game-night-trailer.*'
       - 'public/live-control-state.js'
       - 'scripts/live-control-focus-browser.mjs'
       - 'public/game-media.js'
@@ -113,6 +115,11 @@ on:
       - 'public/offline.html'
       - 'public/phone-simple.css'
       - 'public/phone-home.js'
+      - 'public/motion-lab/**'
+      - 'public/handset-*.js'
+      - 'scripts/motion-lab-browser.mjs'
+      - 'scripts/handset-input-browser.mjs'
+      - 'scripts/race-steering-browser.mjs'
       - 'public/room-session.js'
       - 'public/captain-controls.js'
       - 'public/view-loader.js'
@@ -298,6 +305,7 @@ jobs:
           node scripts/film-library-browser.mjs
           node scripts/film-picture-browser.mjs
           node scripts/site-guide-browser.mjs
+          node scripts/trailer-browser.mjs
       - name: Check TV browsing readability and the Relic rules guide
         env:
           SITE: http://127.0.0.1:32000
@@ -340,6 +348,8 @@ jobs:
             suites: card-table bank bank-presentation stuck-rooms computer-players computer-players-new-games
           # The four new games have their own group so that the Cards and Quiz groups stay inside the time limit.
           # Their computer-player games stay in Cards, which has the room.
+          - group: Phone input and recap
+            suites: handset-input race-steering game-night-poster motion-lab
           - group: New games
             suites: controller-fit the-offer over-the-edge strike-night strike-stage2 slam-deck
           - group: Party

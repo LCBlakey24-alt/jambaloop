@@ -2,6 +2,14 @@
 
 **Start here for scope and priorities.** Source and release snapshot: 11 December 2026, main `e77c2b2` ([#230](https://github.com/LCBlakey24-alt/jambaloop/pull/230)). Refresh that evidence before making release claims. This document does not change game rules, buy tools, or authorise a merge.
 
+**20 December development check.** [Victory, questions and physics](VICTORY_AND_PLAY_2026-12-20.md) covers the gold cup, 112 new question cards, 90 new family matchups, pin replays and paired Marble Race simulations. Whirlpool still needs group testing.
+
+**Game Night trailer and 3D details.** The home How to play guide now offers a separate [captioned trailer](../scripts/game-night-trailer/README.md). The Board Race crown opens around the die, Quiz Race has striped gantry supports and Marble Race has two-colour spinner bars. Verify TV remote focus and real device performance on candidate hardware.
+
+**19 December integration check.** [Fire TV rehearsal](appstore/REHEARSAL_2026-12-19.md) covers large groups, first-run TV and phone controls, store assets and the physical checks still required for release.
+
+**18 December development check.** [Motion Lab](MOTION_LAB.md) adds six local trials on one shared phone, separate from the room catalogue. See the [phone and motion checklist](PHONE_CONTROLLER_PLAYTEST.md), [comparison and party deck notes](GAME_PACING_AND_WORLD_PAIRS_2026-12-18.md) and [large Marble Race simulations](MARBLE_PACK_2026-12-18.md). Real group play, physical Fire TV performance and actual sensor permissions remain open checks. Normal button play stays available in every game.
+
 ## Product and success criteria
 
 Jambaloop is an original Rookie Quest Games party collection, not the parent site or another game's codebase. One person starts on a TV or laptop; everyone else joins with a room code, link or QR and plays on a phone without an account. Players should understand their first move from the sofa, play a whole round, recover a disconnected phone and move to the next game without rebuilding the room. A playtest label should describe what can change, not block players from using the public build. [Public browser playtest](https://jambaloop-family-test.onrender.com/).
@@ -73,7 +81,9 @@ Rules and recovery references: [Bank](BANK_CARD_GAME_DESIGN.md), [Relic Riot](RE
 
 ## Marble Race: 3D marble design rules
 
-**Planned cosmetic work, not shipped.** Use the existing lightweight 3D marble renderer and shared sphere geometry. Make three proof pieces before styling all 24 designs: **Lagoon** with a glass-like finish and a visible coloured ribbon, **Apricot** with broad ceramic stripes, and **Onyx** with a matte stone finish and bold flecks. Reuse the current geometry and surface patterns; no new model pipeline or paid tool is required. Preserve each marble's stable ID, name and mark.
+**Three proofs implemented on the development branch, 20 December 2026.** Lagoon has a glass-like ribbon, Apricot has broad ceramic stripes and Onyx has a matte stone finish with diamond inlays. All racers now share one core sphere per scene. The other 21 finishes are unchanged. Review the three before expanding the range.
+
+Run `scripts/marble-finishes-browser.mjs` with the same local site and Chromium settings as the budget script. It renders the production materials at four angles. The 24-racer browser budget was identical before and after on Switchback, Whirlpool and Cascade, with 87–101 TV draws and 33–44 POV draws. The check now verifies that reselection never disposes the live core and that teardown frees exactly one. The [position audit](MARBLE_RACE_24_2026-12-18.md) with 20 heats per size and bank 4030 passed 720 physical heats, with 1,504 out of 13,320 racers still rolling at the cutoff. Cascade accounted for 686 of 973 recoveries. Sample larger fields again before retuning.
 
 - **Close-up vs broadcast.** Judge the materials in a rotatable close-up. In the wide TV shot, keep the inexpensive patterned sphere, short nameplate and tether. Prefer broad, distinct patterns to fine detail or colour alone; try the similar-looking Comet/Dusk and Peach/Lime pairs in colour and greyscale during a 24-marble pile-up. Preserve the existing phone POV and 2D fallback.
 - **Same race, whatever the look.** The redesign calls for one shared track, never individual lanes. For Pinball Plunge, up to 24 marbles start side by side and roll freely across the full width, hitting pegs, bumpers and one another. Looks must not affect radius, mass, launch, grip, bounce, collision or finish. Swap only artwork in a fixed-seed run and check that the same finishing IDs and times come back. Run [the position audit](MARBLE_RACE_24_2026-12-18.md) for changes to the playable tracks. Pinball Plunge remains a separate offline experiment and still needs its own per-position fairness checks.

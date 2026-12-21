@@ -35,9 +35,30 @@ export const presenters = ['max', 'poppy'];
 /** Model and settings for an upbeat, matching double act. */
 export const duoVoice = { model: 'eleven_v4', settings: { stability: .35, similarity_boost: .8, style: .45, use_speaker_boost: true } };
 
+// A short, unrecorded opening for shared seats. The illustrated guide reuses it before the game rules.
+// Keep these separate from the individual recordings so their timed captions stay word for word.
+export const sharedIntros = {
+  relicriot: [
+    ['max', 'Welcome to Relic Riot. Twelve crews enter the arena. Each crew shares one character and one hand.', 'title'],
+    ['poppy', 'Anyone in your crew can pick your character. A fair draw settles clashes between crews.', 'relicbattle'],
+    ['max', 'Look for your name on your phone. One crewmate plays the cards each turn, then the controls pass on.', 'crewTurn'],
+  ],
+  colourcircuit: [
+    ['max', 'Welcome to Colour Circuit. Eight crews start with seven cards each. Only your crew sees your hand.', 'title'],
+    ['poppy', 'One crewmate plays each turn. Check your phone to see who has the controls.', 'crewTurn'],
+    ['max', 'Match the centre card by colour, number or symbol. Each colour has its own shape.', 'circuitmatch'],
+  ],
+  bank: [
+    ['poppy', 'Welcome to Bank. Six crews play Higher or Lower. Your crew shares one bank and one run.', 'title'],
+    ['max', 'Each time you decide, the next call passes to a crewmate. Check your phone to see who calls next.', 'crewTurn'],
+  ],
+  slamdeck: [
+    ['max', 'Welcome to Turnbuckle Tussle. Eight stables enter the ring. Each stable shares one wrestler or one pile.', 'title'],
+    ['poppy', 'Vote privately on your phones. The most votes win. Your captain breaks a tie if they backed a tied choice.', 'stableVote'],
+  ],
+};
+
 export const duoIntros = {
-  // Rules original-2026-12-05. The recorded take says older, untrue words, so it does not play until it is
-  // re-recorded (public/outdated-recordings.js); the device voice reads these lines meanwhile.
   relicriot: [
     ['max', '[excited] Welcome to Relic Riot. Pick a hero or a monster, and keep your cards on your phone.'],
     ['poppy', '[playfully] Hit, shield, heal or draw. A go again card lets you play another, up to three in a turn.'],
@@ -146,9 +167,7 @@ export const duoIntros = {
   quizrace: [
     ['max', '[excited] Start your engines! It\'s Quiz Race!'],
     ['poppy', '[cheerfully] Let\'s go up to the commentary box. Vince, over to you!'],
-    ['vince', '[fast, excited] Thanks, Poppy! Right answers put your foot down. Wrong answers and passes hit the brakes!'],
-    ['max', '[dramatic] Up to twelve drivers. One finish line.'],
-    ['vince', '[shouting] It\'s lights out... and away we go!'],
+    ['vince', '[fast, excited] Thanks, Poppy! Right answers put your foot down. Wrong answers and passes hit the brakes! [shouting] It\'s lights out... and away we go!'],
   ],
   showdown: showdownIntro,
   samepage: [

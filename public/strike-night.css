@@ -259,3 +259,11 @@
 .strike-standings[data-crowd] li {padding:4px 10px;gap:8px}
 .strike-standings[data-crowd] .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}
 @media (max-width:600px) {.strike-standings[data-crowd] {grid-template-columns:minmax(0,1fr)}}
+
+/* Volley rolls can outlive a TV resize. Keep these names on the live type
+   scale instead of retaining a 720p inline minimum until the next throw. */
+@media (min-width:761px) {
+  html.tv-screen .strike-wide :is(.strike-lockins li, .strike-board-list li) {
+    font-size:var(--tv-floor, max(16px,2.23vh));
+  }
+}

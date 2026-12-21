@@ -50,6 +50,7 @@ export function phoneHomeView({ rooms = [], scan = false } = {}, { escape, icons
       <nav class="phone-home-links" aria-label="Explore Jambaloop">
         <button type="button" class="text-button phone-home-link" data-action="help" aria-label="How to play Jambaloop">How to play</button>
         <button type="button" class="text-button phone-home-link phone-home-browse" data-action="phone-browse">See the games</button>
+        <a class="phone-home-link phone-lab-link" href="/motion-lab/">Motion Lab</a>
         <button type="button" class="text-button phone-home-link phone-home-report" data-action="report-problem">Report a problem</button>
       </nav>
     </div>

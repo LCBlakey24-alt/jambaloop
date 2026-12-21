@@ -46,7 +46,7 @@ import { promisify } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { gzip } from 'node:zlib';
 import { replayTimeline } from './public/race-replay.js';
-import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, submitRaceAnswer } from './quiz-race.js';
+import { advanceQuizRace, createQuizRace, publicRaceState, useRacePower, raceDifficulties, raceLengths, racePlacings, raceTracks, raceStyles, raceReplay, leagueCircuits, leagueTrack, createLeague, scoreLeagueRace, leagueStandings, setRacePaused, steerRace, submitRaceAnswer } from './quiz-race.js';
 import { networkInterfaces } from 'node:os';
 import { inviteOriginOptions, qrJoinUrl } from './room-invite.js';
 import { createStaticAssets } from './static-assets.js';
@@ -2079,6 +2079,11 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     nextTurn(room);
   }
   res.sendStatus(204);
+});
+
+// Steering is a bounded lane choice. The normal race tick broadcasts it.
+app.post('/api/rooms/:code/race-steer', (req, res) => {
+  res.sendStatus(steerRace(res.locals.room, res.locals.key, req.body));
 });
 
 app.post('/api/rooms/:code/race-answer', (req, res) => reply(res, raceAnswer(res.locals.room, res.locals.key, req.body)));

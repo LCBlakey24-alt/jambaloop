@@ -58,10 +58,10 @@ try{
    // full setup summary. Verify disclosure rather than requiring extra chrome.
    if(page!==tv){
      await page.locator('.player-game-guide').waitFor();
-     assert.equal(await page.getByText('Debates updated 1 December 2026',{exact:true}).isVisible(),false);
+     assert.equal(await page.getByText('Debates updated 20 December 2026',{exact:true}).isVisible(),false);
      await page.locator('.player-game-guide summary').click();
    }
-   await page.getByText('Debates updated 1 December 2026',{exact:true}).waitFor();
+   await page.getByText('Debates updated 20 December 2026',{exact:true}).waitFor();
    assert.equal(await page.locator('.facts-checked').count(),0,'an opinion debate never claims a factual review');
    if(page!==tv)await page.locator('.player-game-guide summary').click();
  }

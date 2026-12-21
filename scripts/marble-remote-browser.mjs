@@ -74,14 +74,21 @@ try {
   session = await tv.evaluate(() => JSON.parse(sessionStorage.getItem('quizmas-session')));
   assert.ok(session?.host && session.key && session.code);
   const race = await (await fetch(site+'/api/rooms/'+session.code+'/marble',{headers:{'x-game-key':session.key}})).json();
-  for (let id=0; id<2; id++) {
-    const joined = await post('/'+session.code+'/join',{name:'Remote racer '+id});
-    await post('/'+session.code+'/marble/pick',{heat:race.heat,id},joined.key);
-  }
+  assert.ok(await tv.locator('#start').isDisabled(), 'an empty grid cannot start');
+  const joined = await post('/'+session.code+'/join',{name:'Solo racer'});
+  await post('/'+session.code+'/marble/pick',{heat:race.heat,id:0},joined.key);
+  await tv.waitForFunction(() => !document.querySelector('#start').disabled);
+  assert.match(await tv.locator('#status').innerText(), /ready to race against five house marbles/i);
+  await post('/'+session.code+'/marble/fill',{heat:race.heat,fill:false},session.key);
+  await tv.waitForFunction(() => document.querySelector('#start').disabled);
+  assert.match(await tv.locator('#status').innerText(), /one more player must pick/i);
+  await post('/'+session.code+'/marble/fill',{heat:race.heat,fill:true},session.key);
   await tv.waitForFunction(() => !document.querySelector('#start').disabled);
   await downTo(tv,'#start');
   await tv.keyboard.press('Enter');
   await tv.waitForFunction(() => document.querySelector('main').dataset.phase === 'racing');
+  const started = await (await fetch(site+'/api/rooms/'+session.code+'/marble',{headers:{'x-game-key':session.key}})).json();
+  assert.equal(started.racers.filter(row => row.house).length, 5);
   await tv.screenshot({path:join(output,'marble-fire-tv-room.png')});
 
   const phoneContext = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

@@ -28,6 +28,9 @@ export const marbles = [
 
 export { marbleRaceCapacity } from '../game-config.js';
 
+// A filled grid supports one human; an unfilled race still needs an opponent.
+export const minimumMarblePicks = fill => fill === false ? 2 : 1;
+
 import { switchback } from './courses.js';
 
 export const pegRadius = .06;

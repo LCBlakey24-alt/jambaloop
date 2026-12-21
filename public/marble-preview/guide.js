@@ -43,7 +43,7 @@ function writtenGuide(unavailable = false) {
     <div class="marble-guide-copy" data-marble-text-guide>
       <p>${filmWithdrawn ? 'Pick a marble, then watch gravity do the rest.' : unavailable ? 'The film could not play. You can still use this written guide.' : 'A written guide is available for reduced motion.'}</p>
       <ol>
-        <li><strong>Choose your marble.</strong> 2 to ${marbleRaceCapacity} players pick on their phones. The host or captain starts the race. If the grid is full, watch this heat and pick in the next one.</li>
+        <li><strong>Choose your marble.</strong> Up to ${marbleRaceCapacity} players pick on their phones. With Fill the grid on, one player can race five house marbles. The host or captain starts the race. If the grid is full, watch this heat and pick in the next one.</li>
         <li><strong>Small group?</strong> With two or three players, house marbles fill the grid to six. The host or captain can turn this off. Solo practice races you against three other marbles.</li>
         <li><strong>Then watch gravity do the rest.</strong> Starting spots are shuffled. Every marble launches together and there are no buttons to press during the race.</li>
         <li><strong>Three packed, chaotic courses.</strong> The host or captain picks Switchback Circuit, Whirlpool Coil, Cascade Forks or Random (the default). Peg and bumper fields, spinners, funnels, forks, coils, step drops, clock gates and crosswinds bunch the pack and shuffle the order.</li>

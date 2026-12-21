@@ -64,7 +64,7 @@ async function room(mode, test) {
 try {
   await room('punchline', async ({code,path,host,keys})=>{
     const [tv,phone,guest]=await Promise.all([screen(code,host,true),screen(code,keys[0],false),screen(code,keys[1],false)]);
-    const open=page=>page.getByRole('button',{name:'Open voting',exact:true});
+    const open=page=>page.locator('.party-panel [data-action="advance"]').filter({hasText:/^Open voting$/});
     const spotlight=phone.locator('[data-action="punchline-show"]');
     await tv.locator('.party-panel').waitFor();
     await usable(open(tv),'TV: Open voting',32);
@@ -87,6 +87,7 @@ try {
     await spotlight.click();
     await phone.getByRole('button',{name:'Use TV spotlights',exact:true}).waitFor();
     await phone.getByRole('button',{name:'Lock in reply',exact:true}).tap();
+    await phone.locator('.party-entry-locked').waitFor();
     const state=await request(path,host);
     await request(path+'/party',keys[1],{game:state.game,index:state.index,action:'write',text:'A penguin borrowed the microphone.'});
     await phone.evaluate(()=>document.querySelector('#app')?.scrollTo(0,0));

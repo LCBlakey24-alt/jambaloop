@@ -2174,7 +2174,7 @@ function render(s) {
   const racing = s.mode === 'quizrace' && s.race && s.phase !== 'waiting';
   if (!racing && (race3d || race3dLoading)) disposeRace3d();
   // Pinfall Party: the TV's alley and animation, the phone's meters (public/strike-view.js).
-  gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset});
+  gameViews.module('strike-view')?.strikeAfterRender(app, s, {host, offset, audio: () => session?.host && soundEnabled && !reconnecting && !document.hidden ? sound : null});
   // Turnbuckle Tussle · Main Event: the TV's ring and house collection, the phone's clock (public/main-event-view.js).
   gameViews.module('main-event-view')?.mainEventAfterRender(app, s, {host, offset});
   if (host && s.phase === 'lobby' && s.mode === 'slamdeck' && s.slamFormat === 'main-event') {

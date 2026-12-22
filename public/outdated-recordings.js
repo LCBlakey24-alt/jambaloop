@@ -25,6 +25,9 @@ import { duoRecordings } from './duo-recordings.js';
  * `guide-wheel` and the wheel film stay muted until they are recorded against the current script. No other
  * recording mentions Danger; the moment calls that would be untrue after a pass are not played on those rounds
  * (reactionFor in public/show-moments.js). No new audio was recorded.
+ *
+ * Everyone takes a turn to spin since 22 December 2026. The withdrawn wheel guide and film do not say so either, so
+ * they stay muted until they are recorded against the current script. The short introduction is still true.
  */
 /**
  * Marble Race became gravity only on 6 December 2026 (docs/MARBLE_RACE_GRAVITY_REDESIGN_2026-12-06.md): no

@@ -5,13 +5,14 @@ import { get } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { after, before, test } from 'node:test';
 import { reconnectWindow } from '../room-presence.js';
+import { quickWheel } from './wheel-helpers.js';
 
 let server;
 let origin;
 
 before(async () => {
   server = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, PORT: '0', PUBLIC_URL: '' },
+    env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const [output] = await once(server.stdout, 'data');

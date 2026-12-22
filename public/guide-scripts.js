@@ -99,7 +99,7 @@ export const gameGuides = {
   // until these lines are recorded; same eight lines, so each keeps its place.
   wheel: [
     ["poppy", "[excited] Roll up, roll up! This is Spin the Wheel.", "title"],
-    ["max", "[cheerfully] Before every question, the big wheel lands on a topic and a twist for that question.", "spin"],
+    ["max", "[cheerfully] Take turns to flick the wheel on your phone. It lands on a topic and a twist for the next question.", "spin"],
     ["poppy", "[playfully] Double means every right answer scores twice the points. Straight means no twist at all.", "twists"],
     ["max", "[mischievously] Steal! The fastest right answer also takes points from whoever is leading.", "steal"],
     ["poppy", "[tense] Danger! A wrong answer loses points. Not sure? Tap Pass, and you lose nothing.", "danger"],

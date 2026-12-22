@@ -1982,6 +1982,7 @@ function startRolling(room, timing) {
 // Spin the Wheel: only this question's spinner, or whoever holds the controls once a turn may be covered, can spin.
 // `body.speed` is the thumb's flick in turns a second, left out by the Spin button. A crew goes together.
 function flickWheel(room, key, body) {
+  if (key !== room.host && !room.players.has(key)) return [403, 'You can spin from the next game.'];
   if (room.phase !== 'ready' || body?.game !== room.game || body?.index !== room.index) return [204];
   const turn = takeFlick(room, key, body.speed, { controls: controlsRoom(room, key) });
   if (turn.error) return turn.error;

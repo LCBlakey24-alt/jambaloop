@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import { makeQuestions } from '../questions.js';
 import { categories, formatId, formatTypes, isQuestionFormat, questionCounts, questionTypes } from '../public/game-config.js';
+import { quickWheel } from './wheel-helpers.js';
 
 const ids = questionTypes.map(([id]) => id);
 // Every non-empty combination of the four types, in canonical form.
@@ -50,7 +51,7 @@ test('only estimate/order picks on a single topic are capped at five', () => {
 let server;
 let origin;
 before(async () => {
-  server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: '0', PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  server = spawn(process.execPath, ['server.js'], { env: { ...process.env, ...quickWheel, PORT: '0', PUBLIC_URL: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   const [output] = await once(server.stdout, 'data');
   origin = String(output).match(/http:\/\/localhost:\d+/)[0];
 });

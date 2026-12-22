@@ -31,9 +31,13 @@ function chip(seat, escape, extra = '') {
   return `<span class="edge-chip" style="--seat:${seat.colour}">${avatarView(seat, escape)}<b>${escape(seat.name)}</b>${computerTag(seat)}${extra}</span>`;
 }
 
+// Points alone decide Tumble Tray, so equal points share a place. Nobody who only watched is placed.
+const placeOf = (rows, points) => rows.filter(row => row.points > points).length + 1;
+const placed = party => party.scores.filter(row => !party.watching?.includes(row.id));
+
 function teamBoard(party, escape, {compact = false} = {}) {
-  const rows = party.teams.map((team, index) => `<li class="edge-team-row" style="--seat:${team.colour}"${team.connected ? '' : ' data-away="true"'}>
-    <span class="edge-rank">${index + 1}</span><span class="edge-name">Team ${escape(team.name)}${team.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
+  const rows = party.teams.map(team => `<li class="edge-team-row" style="--seat:${team.colour}"${team.connected ? '' : ' data-away="true"'}>
+    <span class="edge-rank">${placeOf(party.teams, team.points)}</span><span class="edge-name">Team ${escape(team.name)}${team.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
     <strong>${team.points}</strong><small>${team.members.map(member => escape(member.name)).join(', ')}</small></li>`).join('');
   return `<aside class="edge-board${compact ? ' is-compact' : ''}" aria-label="Team scores"><h2>Team points</h2><ol>${rows}</ol>
     <p class="edge-board-note">${party.lighthouse ? `★ ${escape(party.lighthouse.teamName ? 'Team ' + party.lighthouse.teamName : party.lighthouse.by.name)} won the Lighthouse (15)` : '★ Lighthouse token: 15 points'}</p></aside>`;
@@ -41,8 +45,9 @@ function teamBoard(party, escape, {compact = false} = {}) {
 
 function scoreboard(party, escape, {compact = false} = {}) {
   if (party.teamPlay && party.teams) return teamBoard(party, escape, {compact});
-  const rows = party.scores.map((row, index) => `<li style="--seat:${row.colour}"${row.connected ? '' : ' data-away="true"'}>
-    <span class="edge-rank">${index + 1}</span>${avatarView(row, escape)}<span class="edge-name">${escape(row.name)}${row.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
+  const ranked = placed(party), watched = party.scores.filter(row => !ranked.includes(row));
+  const rows = [...ranked, ...watched].map(row => `<li style="--seat:${row.colour}"${row.connected ? '' : ' data-away="true"'}>
+    <span class="edge-rank">${watched.includes(row) ? '–' : placeOf(ranked, row.points)}</span>${avatarView(row, escape)}<span class="edge-name">${escape(row.name)}${row.lighthouse ? ' <i class="edge-lh" title="Won the Lighthouse token">★</i>' : ''}</span>
     <strong>${row.points}</strong><small>${plural(row.dropped, 'drop')}</small></li>`).join('');
   return `<aside class="edge-board${compact ? ' is-compact' : ''}" aria-label="Scores"><h2>Points</h2><ol>${rows}</ol>
     <p class="edge-board-note">${party.lighthouse ? `★ ${escape(party.lighthouse.by.name)} won the Lighthouse (15)` : '★ Lighthouse token: 15 points'}</p></aside>`;
@@ -126,8 +131,8 @@ function finishedView(state, party, {host, canControl, escape, icons}) {
     : party.scores.filter(row => party.winners?.includes(row.id));
   const title = winners.length > 1 ? `Joint winners: ${winners.map(row => escape(row.name)).join(' and ')}` : winners.length ? `${escape(winners[0].name)} wins!` : 'Game over';
   const mine = party.you;
-  const place = teamPlay ? (party.yourTeam ? party.teams.findIndex(row => row.id === party.yourTeam.id) + 1 : 0)
-    : mine ? party.scores.findIndex(row => row.id === mine.id) + 1 : 0;
+  const place = teamPlay ? (party.yourTeam ? placeOf(party.teams, party.yourTeam.points) : 0)
+    : mine ? placeOf(placed(party), mine.points) : 0;
   const lighthouseBy = party.lighthouse?.teamName ? `${escape(party.lighthouse.by.name)} (Team ${escape(party.lighthouse.teamName)})` : escape(party.lighthouse?.by.name ?? '');
   return `<section class="game-panel edge-game edge-finished" data-edge="finished">
     <header class="edge-final-head"><span class="edge-kicker">TUMBLE TRAY · FINAL SCORES</span><h1>${title}</h1>

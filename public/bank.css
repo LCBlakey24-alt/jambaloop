@@ -104,6 +104,12 @@
 .bank-replay {display:flex;gap:10px;flex-wrap:wrap}
 .bank-replay .button {min-height:48px}
 .bank-wait-note,.bank-personal-finish {color:var(--bank-steel);font-size:1rem;line-height:1.35}
+/* From seven at the table the result needs a second row of names (three rows at twelve), found in the gaps and the
+   winner's mark so the buttons below stay whole on a 720p TV. */
+.bank-tv .bank-finale:has(.bank-standings li:nth-child(5)) {gap:clamp(12px,2.2vh,36px)}
+.bank-tv .bank-finale:has(.bank-standings li:nth-child(9)) {gap:clamp(9px,1.5vh,30px)}
+.bank-tv .bank-finale:has(.bank-standings li:nth-child(9)) .bank-victory-mark {font-size:clamp(50px,10vh,130px)}
+.bank-tv .bank-finale:has(.bank-standings li:nth-child(9)) h1 {font-size:clamp(34px,6vh,86px);margin-block:3px}
 /* Phones spend their space on one card and the decisions for this turn. */
 .bank-phone .bank-head {min-height:38px;padding:8px 13px;gap:12px;letter-spacing:.025em;font-size:12px}
 .bank-phone .bank-wordmark {font-size:23px}.bank-phone .bank-own-bank {margin-left:auto}

@@ -64,6 +64,18 @@
 .edge-final-head p { margin:0; color:var(--mute); font-size:clamp(1rem,2.4vh,1.5rem); }
 .edge-finished .actions { justify-content:center; }
 .edge-finished .edge-board { max-width:40rem; width:100%; justify-self:center; text-align:left; }
+/* Up to twelve people play as themselves, and nobody can scroll a TV: from seven, one line each beside the tray and
+   two columns on the results. The list used to stop at seventh place and push Replay below the screen. */
+.edge-tv .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) { grid-template:auto / 1.4em minmax(0,1fr) auto; padding-block:0; min-height:1.65em; }
+.edge-tv .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) > * { grid-row:auto; }
+.edge-tv .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) > :is(.player-avatar,small) { display:none; }
+.edge-tv .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) strong { font-size:1.25em; }
+.edge-tv .edge-board:has(li:nth-child(7)) ol { gap:2px; }
+.host-screen .edge-finished .edge-board:has(li:nth-child(7)) { max-width:68rem; }
+.host-screen .edge-finished .edge-board:has(li:nth-child(7)) ol { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.host-screen .edge-finished .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) { grid-template:auto / 1.4em auto minmax(0,1fr) auto minmax(2.2ch,auto); }
+.host-screen .edge-finished .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) > * { grid-area:auto; }
+.host-screen .edge-finished .edge-board:has(li:nth-child(7)) li:not(.edge-team-row) strong { order:1; text-align:right; }
 
 /* Phones: one action at a time, all thumb-sized. */
 .edge-phone { text-align:left; }

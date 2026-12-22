@@ -154,7 +154,7 @@
 .rr-results li {display:grid;grid-template-columns:1.6em auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:clamp(4px,.8vh,9px) 12px;border-radius:12px;background:var(--rr-panel);border:2px solid var(--rr-line);font-size:clamp(14px,2.3vh,26px)}
 .rr-results li.is-winner {border-color:var(--rr-gold);background:#3a3044}.rr-results li.is-me {box-shadow:0 0 0 2px #ffffff66}
 .rr-results li b {font-weight:900;color:var(--rr-gold);text-align:center}
-.rr-results li span {display:grid;font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr-results li small {font-size:.62em;font-weight:600;color:var(--rr-colour)}
+.rr-results li span {display:grid;font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rr-results li small {font-size:max(11.5px,.62em);font-weight:600;color:var(--rr-colour)}
 .rr-results li .rr-portrait {width:clamp(28px,4.6vh,48px);height:clamp(28px,4.6vh,48px)}
 .rr-results-teams {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.4vw,24px)}
 .rr-results-teams li {grid-template-columns:0 auto minmax(0,1fr) auto}

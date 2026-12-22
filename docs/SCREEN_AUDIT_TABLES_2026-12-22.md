@@ -79,6 +79,30 @@ Pictures are in `screen-audit-2026-12-22/tables/`.
 | Lobby, race and finish | Both scripts passed, including fit and remote focus. | `proposal-1280-host-racing.jpg`, `proposal-room-tv-racing.jpg` | Nothing to fix. |
 | TV, race order | **Medium.** It shows six racers at a time, so places 7 to 24 stay hidden unless someone uses the remote. | `proposal-1280-host-racing.jpg` | Not fixed: changes behaviour, so it is an idea below. |
 
+## Big tables
+
+A second pass on the same day played these games with up to 30 people. The first pass had used four or fewer, and the
+big rooms turned out to hold the worst faults.
+
+| Game and screen | Problem | Status |
+| --- | --- | --- |
+| Night Broker, TV, final places with 25 to 30 | **High.** Three tables printed over each other, so scores could not be read. `before-` and `after-offer-30-players-final…` | **Fixed** in `offer.css`: fixed columns, 16 px text, and long names shorten. |
+| Night Broker, phone held sideways, a team's turn | **High.** The team's long heading squeezed the advice to 11 px wide and pushed all 20 lockers off the screen. `before-` and `after-offer-team-lockers…` | **Fixed** in `offer.css`. Every locker is on screen when choosing and when opening. |
+| Night Broker, TV, full hall with more than ten tips | **High.** "Still in the hall" ran up to 194 px off the bottom, and some names were cut to one letter. | **Fixed** in `offer.css` and `offer-view.js`: four columns of values, a shallower Broker panel, and the locker's number alone in each tip. |
+| Night Broker, TV, end of a turn with more than ten tipsters | **Medium.** The list of values was cut off, and every value in it was already crossed out. | **Fixed** in `offer-view.js`: the list is left out here. |
+| Night Broker, many people level or tied as sharpest | **Low.** Every name was listed. | **Fixed** in `offer-view.js`: "10 players share first", and "and 6 more". |
+| Pinfall Party, TV, results with many bowlers or ten frames | **High.** Standings and scorecards were cut off, and frame boxes overlapped. `before-` and `after-strike-30-players…` | **Fixed** in `strike-night.css`. |
+| Tumble Tray, TV, 7 to 12 individual players | **High.** The scoreboard and results ran past the panel. | **Fixed** in `over-the-edge.css`: one line for each player, in two columns on the results. |
+| Tumble Tray, results | **Medium.** Players on equal points were given different places, and people who only watched were placed. | **Fixed** in `over-the-edge-view.js`: equal points share a place; watchers come last with a dash. |
+| Bank, TV, results with more than four | **Medium.** The bottom of the buttons was cut off by 7 px at 720p. | **Fixed** in `bank.css`. Checked with twelve players and with 30 in crews. |
+| Colour Circuit and Relic Riot, phone results with crews | **Low.** Crew names were 9.3 px. | **Fixed**: 11.5 px or more. |
+
+Two checks now guard this. `scripts/table-finals-browser.mjs` is new and plays Pinfall Party and Tumble Tray to their
+results at several sizes. `scripts/big-groups-cards-browser.mjs` already existed and had passed with these faults
+present, because it measured the game panel's edge and the panel hides what overflows it. It now looks inside the
+panel and for overlapping tables, and it runs in the hosted checks. `scripts/controller-fit-browser.mjs` now includes a
+team of twelve.
+
 ## Ideas to make it look more premium
 
 None of these are built. Each needs the owner's say.
@@ -112,9 +136,8 @@ frame rate was measured.
 ## Not audited
 
 - Pinfall Party's 3D alley, and any full-motion transition in this group.
-- Big tables: Relic Riot at 12, Pinfall Party above four, Bank at 12, Colour Circuit at 8, and teams or crews of
-  20 to 30.
-- Pinfall Party with ten frames, which has the widest scorecard.
+- Relic Riot with 12 individual players and Colour Circuit with 8. Both were checked with 12 and 8 crews instead.
+- The Night Broker with 13 to 24 people on the final table.
 - Relic Riot's Field guide and its Heroes v Monsters battle.
 - Setup and lobby screens, how-to guides and rematches, except in Marble Race.
 - Marble Race with exactly 2 or 12 racers.
@@ -125,6 +148,8 @@ frame rate was measured.
 ## Files changed
 
 `public/relic-riot.css`, `public/relic-fight-draw.js`, `public/card-table-view.js`, `public/strike-view.js`,
-`public/strike-night.css`, `public/offer.css`, `public/over-the-edge.css`, `scripts/screen-phases-party-browser.mjs`
-and `test/card-table-presentation.test.js`. No shared stylesheet and no `public/app.js` change. The harness is shared
-with the social-games audit. Only the turn label has its own unit test; the layout fixes rely on the harness.
+`public/strike-night.css`, `public/offer.css`, `public/offer-view.js`, `public/over-the-edge.css`,
+`public/over-the-edge-view.js`, `public/bank.css`, `public/card-table.css`, the scripts named above and in "How it was
+checked", `test/card-table-presentation.test.js` and `test/table-results.test.js`. No shared stylesheet and no
+`public/app.js` change. The harness is shared with the social-games audit. The turn label, shared places and long
+name lists have unit tests; the layout fixes rely on the browser checks.

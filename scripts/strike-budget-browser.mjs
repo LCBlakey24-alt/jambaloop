@@ -57,13 +57,19 @@ try {
   console.log('First ready canvas',first,'elapsed ms',Date.now()-started);
   await mkdir('browser-screenshots',{recursive:true});
   await tv.screenshot({path:'browser-screenshots/strike-budget.png'});
-  const settled = await read();
+  let settled = await read();
   assert.equal(settled.pins,10,'only ten pin instances for a full Classic rack');
   assert.ok(settled.ticks > 0,'observed the initial TV frame');
   assert.ok(settled.width * settled.height <= 960 * 540);
-  await tv.waitForTimeout(1600);
-  const idle = await read();
-  console.log('Idle frame requests over 1.6s',idle.ticks-settled.ticks);
+  // A late snapshot may redraw the alley once, so the quiet spell can start again; a loop would never give one.
+  let idle;
+  for (let spell = 0; spell < 3; spell++) {
+    if (idle) settled = idle;
+    await tv.waitForTimeout(1600);
+    idle = await read();
+    console.log('Idle frame requests over 1.6s',idle.ticks-settled.ticks);
+    if (idle.ticks === settled.ticks) break;
+  }
   assert.equal(idle.ticks,settled.ticks,'no alley loop while awaiting the next ball');
   await tv.setViewportSize({width:1920,height:1080});
   await tv.waitForFunction(w=>document.querySelector('.strike-alley-canvas')?.clientWidth>w,first.displayWidth);

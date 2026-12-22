@@ -75,7 +75,7 @@ function claimsPanel(offer, turn, escape) {
       const verdict = claim.verdict === 'honest' ? '<b class="offer-verdict" data-offer-verdict="honest">True</b>'
         : claim.verdict === 'bluff' ? '<b class="offer-verdict" data-offer-verdict="bluff">Bluff</b>' : '';
       return `<li>${face(player ?? {name:claim.name})}<span class="offer-claim-name">${escape(claim.name ?? 'Tipster')}</span>
-        <span class="offer-claim-band" data-offer-band="${claim.band ?? 'none'}">${claim.band ? `Locker ${claim.locker} · ${bandWords[claim.band]}` : 'No comment'}</span>${verdict}${record}</li>`;
+        <span class="offer-claim-band" data-offer-band="${claim.band ?? 'none'}">${claim.band ? `<span class="offer-claim-word">Locker </span>${claim.locker} · ${bandWords[claim.band]}` : 'No comment'}</span>${verdict}${record}</li>`;
     }).join('')}</ul></section>`;
 }
 
@@ -192,9 +192,10 @@ function finaleView(state, offer, {host, canControl, escape, icons}) {
   const viewerId = state.player?.id;
   const top = offer.standings.filter(row => row.rank === 1);
   const mine = offer.standings.find(row => row.id === viewerId);
-  const heading = !top.length ? 'Nobody played a turn' : top.length > 1 ? `${top.map(row => row.name).join(' and ')} share first` : `${top[0].name} wins`;
-  const sharp = offer.sharpest?.length ? `<p class="offer-sharpest">Sharpest tipster: <b>${escape(offer.sharpest.map(row => row.name).join(', '))}</b> · ${pts(offer.sharpest[0].earned)} in tips</p>` : '';
-  const missed = offer.didNotPlay.length ? `<p class="offer-secret-note">Did not play: ${escape(offer.didNotPlay.map(row => row.name).join(', '))}</p>` : '';
+  const heading = !top.length ? 'Nobody played a turn' : top.length > 3 ? `${top.length} players share first` : top.length > 1 ? `${top.map(row => row.name).join(' and ')} share first` : `${top[0].name} wins`;
+  const named = rows => rows.length > 4 ? `${rows.slice(0, 3).map(row => row.name).join(', ')} and ${rows.length - 3} more` : rows.map(row => row.name).join(', ');
+  const sharp = offer.sharpest?.length ? `<p class="offer-sharpest">Sharpest tipster: <b>${escape(named(offer.sharpest))}</b> · ${pts(offer.sharpest[0].earned)} in tips</p>` : '';
+  const missed = offer.didNotPlay.length ? `<p class="offer-secret-note">Did not play: ${escape(named(offer.didNotPlay))}</p>` : '';
   return `<div class="offer-finale" data-offer-final>
     <p class="offer-eyebrow">THE LAST TICKET · FICTIONAL POINTS ONLY</p><h1>${escape(!host && top.some(row => row.id === viewerId) ? (top.length > 1 ? 'You share first!' : 'You win!') : heading)}</h1>
     ${host ? standingsView(offer, escape, viewerId, {split:true}) : mine ? `<p class="offer-personal">Place ${mine.rank} · ${pts(offer.ranking === 'best' ? mine.result : mine.total)}</p>${standingsView(offer, escape, viewerId)}` : `<p class="offer-personal">You did not take a contestant turn this game.</p>${standingsView(offer, escape, viewerId)}`}
@@ -239,7 +240,7 @@ export function offerView(state, {host, canControl, escape, icons, pending = fal
       <div class="offer-hall-side">
         ${brokerPanel(offer, turn, escape)}
         ${done ? leansPanel(turn, escape, null) : claimsPanel(offer, turn, escape)}
-        ${departureBoard(turn)}
+        ${done && turn.leans?.length > MANY_ROWS ? '' : departureBoard(turn)}
       </div>
     </div>${queueStrip(offer, escape)}`;
   } else {

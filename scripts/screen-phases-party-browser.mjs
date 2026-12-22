@@ -23,7 +23,7 @@
 //   node scripts/screen-phases-party-browser.mjs bluff bank     play only these
 //   --sheets   also build one contact sheet per game and screen size
 //   --jobs=3   games played at once (default 3)
-//   --players=12  seat this many players (checked: relicriot at 12; the Bloodmoon driver plays 6)
+//   --players=12  seat this many players (up to 30; the Bloodmoon driver plays 6)
 //   --no-motion / --motion-only   skip, or run only, the title-card pass with motion allowed
 //   --verbose  print each room's code and host key, to open a room by hand afterwards
 import assert from 'node:assert/strict';
@@ -57,6 +57,8 @@ const pause = ms => new Promise(done => setTimeout(done, ms));
 // Long names: the join form allows 24 characters.
 const names = ['Bartholomew Featherstone', 'Persephone Wyndham-Hayes', 'Maximilian Ashworth-Reid', 'Gwendolyn Fairweather', 'Jo', 'Christopher Wainwrights', 'Anastasia Bellweather',
   'Montgomery Tattersall', 'Theodora Blackwood', 'Evangeline Rosencrantz', 'Al', 'Fitzwilliam Cavendish'];
+// A full room for --players=30: the same first names again, with a number.
+for (let i = names.length; i < 30; i++) names.push(names[i % 12].split(' ')[0] + ' ' + (i + 1));
 const longReply = [
   'A wonderfully over-engineered answer that uses very nearly every one of the hundred characters ok',
   'Seventeen penguins in a trench coat pretending, quite convincingly, to be the regional sales manager',
@@ -368,7 +370,8 @@ games.offer = {
     const { s, ps } = c, offer = s.offer;
     if (offer.phase === 'turn-result' || offer.turn?.stage === 'reveal' || offer.turn?.stage === 'done') return c.advance();
     const claim = ps.findIndex(p => p.offer.availableActions.includes('claim'));
-    const seat = claim >= 0 ? claim : ps.findIndex(p => p.offer.availableActions.length);
+    // A team votes one member after another; somebody who has voted could only change their mind.
+    const seat = claim >= 0 ? claim : ps.findIndex(p => p.offer.availableActions.length && !(p.offer.myVote && p.offer.availableActions.includes('vote')));
     if (seat < 0) return pause(400);
     const view = ps[seat].offer, can = view.availableActions, turn = view.turn;
     const closed = turn.lockers.filter(locker => !locker.own && !locker.opened).map(locker => locker.number - 1);
@@ -376,6 +379,7 @@ games.offer = {
       : can.includes('pick') ? { type: 'pick', locker: turn.lockers.length - 1 }
       : can.includes('ask') && c.once('ask' + turn.round) ? { type: 'ask' }
       : can.includes('open') ? { type: 'open', locker: closed[0] }
+      : can.includes('vote') ? { type: 'vote', stage: turn.stage, offerNumber: turn.offers.length, choice: turn.stage === 'offer' ? 'play' : 'keep' }
       : can.includes('decide') ? { type: 'decide', choice: turn.stage === 'offer' ? 'play' : 'keep' }
       : can.includes('spot') ? { type: 'spot', target: turn.tipsterIds[0] ?? 'none' } : { type: can[0] };
     return c.post('/offer', c.keys[seat], { game: s.game, gameId: view.gameId, turnId: view.turnId, revision: view.revision, actionId: 'screens-' + c.step + '-' + seat, ...move });
@@ -385,7 +389,7 @@ games.offer = {
 const strike = mode => ({
   mode: 'strike', players: 4, settings: { strikeMode: mode, strikeFrames: 3 }, maxShots: 22, maxSteps: 1500,
   special: p => Boolean(p.strike?.active?.throwId ?? p.strike?.volley?.throwId),
-  stage: s => s.strike ? (s.strike.phase ?? '') + (s.strike.round !== undefined ? '' : '') : '',
+  stage: s => s.strike?.phase ?? '',
   async act(c) {
     const { s, ps } = c;
     if (s.phase === 'strike-roll') return pause(600);
@@ -425,12 +429,16 @@ games['edge-pot'] = edge('pot');
 // Heroes v Monsters: the same game in two sides (teammate cards, side colours, a shared win). Try --players=5, 7 or 12.
 games['relicriot-teams'] = { ...games.relicriot, mode: 'relicriot', players: 6, settings: { relicBattle: 'teams' } };
 
+// Whose turn it is at a card table: that player, or in a big group the member who calls for the crew.
+function cardTurn(p) { return p.cardTable?.crew ? p.cardTable.crew.active && p.cardTable.crew.isCaller : p.cardTable?.currentPlayerId === p.player?.id; }
 function cardTable() {
   return {
-    players: 4, special: p => p.cardTable.currentPlayerId === p.player.id, maxShots: 16, maxSteps: 1400,
+    players: 4, special: cardTurn, maxShots: 16, maxSteps: 1400,
     stage: s => s.cardTable ? s.cardTable.phase + '-' + (s.cardTable.latestEvent?.type ?? '') : '',
     async act(c) {
-      const { s, ps } = c, seat = ps.findIndex(p => p.cardTable.currentPlayerId === p.player.id), table = ps[seat].cardTable;
+      const { s, ps } = c, seat = ps.findIndex(cardTurn);
+      if (seat < 0) return pause(300);
+      const table = ps[seat].cardTable;
       const legal = table.hand.filter(card => table.legalCardIds.includes(card.id)).sort((a, b) => (b.attack ?? 0) - (a.attack ?? 0));
       const card = legal[0];
       const move = card ? { type: 'play', cardId: card.id, ...(card.requiresTarget ? { targetId: table.targetIds[0] } : {}), ...(['wild', 'draw4'].includes(card.kind) ? { colour: 'teal' } : {}) }
@@ -452,7 +460,7 @@ function seatFlags(p) {
   if (party.hand && !party.judge) out.push('hand');
   if (you.role) out.push(you.role, ...(you.alive ? [] : ['out']), ...(you.ready ? ['ready'] : []), ...(you.pick ? ['picked'] : []), ...(you.voted ? ['voted'] : []));
   if (p.bank?.availableActions?.length || p.bank?.canAdvance) out.push('turn');
-  if (p.cardTable && p.cardTable.currentPlayerId === p.player?.id) out.push('turn');
+  if (p.cardTable && cardTurn(p)) out.push('turn');
   return out.join('+');
 }
 

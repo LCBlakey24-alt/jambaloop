@@ -128,8 +128,8 @@ function makePuzzle(level,v) {
   if (level===7) {
     const square=2+v,triangle=3+2*v,circle=4+v%4;
     return numeric(level,v,'symbol-chain',
-      `Each shape keeps the same value. □ + □ = ${2*square}; □ + △ = ${square+triangle}; △ + ○ = ${triangle+circle}. What is ○?`,
-      circle,`The square is ${square}; subtract it from ${square+triangle} to get triangle ${triangle}. Then ${triangle+circle} − ${triangle} = ${circle}.`);
+      `Each shape stands for a number. Square + square = ${2*square}. Square + triangle = ${square+triangle}. Triangle + circle = ${triangle+circle}. What is the circle?`,
+      circle,`The square is ${square}; subtract it from ${square+triangle} to get the triangle, ${triangle}. Then ${triangle+circle} − ${triangle} = ${circle}.`);
   }
   if (level===8) {
     const right=2+v,answer=(right+2)*(right+1)/2;

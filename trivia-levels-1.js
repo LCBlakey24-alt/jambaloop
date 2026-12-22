@@ -17,7 +17,7 @@ export const levels1 = {
         ['Which instrument has a long row of black and white keys?', 'Piano', 'Violin', 'Trumpet', 'Flute'],
       ],
       3: [
-        ['How many squares are there on a chessboard?', '64', '36', '48', '81'],
+        ['How many small squares are there on a chessboard?', '64', '36', '48', '81'],
         ['Which metal is a liquid at ordinary room temperature?', 'Mercury', 'Lead', 'Tin', 'Zinc'],
         ['What does a barometer measure?', 'Air pressure', 'Wind speed', 'Rainfall', 'Humidity'],
         ['Roughly how long does light from the Sun take to reach the Earth?', 'About 8 minutes', 'About 8 seconds', 'About 8 hours', 'About 8 days'],

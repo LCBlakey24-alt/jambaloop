@@ -12,7 +12,7 @@
 //      phone, a short landscape phone and a reduced-motion phone vote for their stable and cheer once they are out.
 //      ME_ONLY=big runs it alone.
 // It waits for state and drawn markers throughout, never for a fixed time, and fails on any page error.
-//   CHROME_BIN=... ME_TYPES_PORT=34212 node scripts/main-event-types-browser.mjs
+//   CHROME_BIN=... ME_TYPES_PORT=31212 node scripts/main-event-types-browser.mjs
 // Screenshots (modest JPEGs) go to ME_SCREENSHOTS (default browser-screenshots).
 // ME_PHONE_THROTTLE=4 slows the phones' CPU four times, to reproduce a slow runner locally.
 import assert from 'node:assert/strict';
@@ -22,7 +22,8 @@ import {mkdir} from 'node:fs/promises';
 import {setTimeout as pause} from 'node:timers/promises';
 import {chromium} from 'playwright';
 
-const port = Number(process.env.ME_TYPES_PORT) || 34212;
+// Below 32768: above that, Linux may already have given the port to somebody's outgoing connection.
+const port = Number(process.env.ME_TYPES_PORT) || 31212;
 const site = 'http://127.0.0.1:' + port;
 const output = process.env.ME_SCREENSHOTS || 'browser-screenshots';
 const fireAgent = 'Mozilla/5.0 (Linux; Android 9; AFTKA Build/PS7633) AppleWebKit/537.36 (KHTML, like Gecko) Silk/120.4.1 Chrome/120.0.6099.230 Safari/537.36';

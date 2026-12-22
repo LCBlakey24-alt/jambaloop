@@ -69,17 +69,20 @@ try {
     // A live answer-count update may replace the buttons between separate
     // locator calls. Measure the complete pair in one browser task, without
     // retaining a handle that can detach before its bounding box is read.
-    const fit=await buttons.evaluateAll(nodes=>({
+    const measure=()=>buttons.evaluateAll(nodes=>({
      width:innerWidth,height:innerHeight,
      boxes:nodes.map(node=>{
       const {left,top,right,bottom,width,height}=node.getBoundingClientRect();
       return {left,top,right,bottom,width,height};
      }),
     }));
+    const fits=({boxes,width,height})=>boxes.length===2&&boxes.every(box=>box.width>0 && box.height>0 &&
+     box.left>=0 && box.top>=0 && box.right<=width && box.bottom<=height);
+    let fit=await measure();
+    // A new question slides in and its fonts may still be arriving, so give the phone two seconds to settle.
+    for(let tries=0;tries<20&&!fits(fit);tries++) { await seat.page.waitForTimeout(100); fit=await measure(); }
     assert.equal(fit.boxes.length,2,'Both answer controls are present');
-    for(const box of fit.boxes) assert.ok(box.width>0 && box.height>0 &&
-     box.left>=0 && box.top>=0 && box.right<=fit.width && box.bottom<=fit.height,
-     'Each answer has a positive size and fits completely on the phone');
+    assert.ok(fits(fit),'Each answer has a positive size and fits completely on the phone: '+JSON.stringify(fit));
     if(i===0 && style==='points' && seatIndex===0)await seat.page.screenshot({path:`browser-screenshots/more-less-${tier}-phone.png`});
     await buttons.nth(style==='elimination'&&seatIndex>0?1-choice:choice).click();
    }

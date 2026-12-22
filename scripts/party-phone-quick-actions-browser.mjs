@@ -30,15 +30,22 @@ async function screen(code, key, host) {
   return page;
 }
 async function usable(control, label, min = 44) {
-  await control.waitFor({state:'visible'});
-  const g = await control.evaluate(async el=>{
+  let g;
+  // A room update may redraw the button during the two frames below. The one it replaced has no size, so measure again.
+  for(let tries=0;tries<20;tries++) {
+   await control.waitFor({state:'visible'});
+   g = await control.evaluate(async el=>{
     await document.fonts.ready;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    if(!el.isConnected) return null;
     const r=el.getBoundingClientRect(), v=visualViewport;
     const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
     return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,h:r.height,w:r.width,view:[v.width,v.height],
       hit:el.contains(hit),enabled:!el.disabled,scrollWidth:document.scrollingElement.scrollWidth};
-  });
+   });
+   if(g) break;
+  }
+  assert.ok(g,label+' stays on the screen long enough to measure');
   assert.ok(g.left>=-1&&g.top>=-1&&g.right<=g.view[0]+1&&g.bottom<=g.view[1]+1
     &&g.h>=min&&g.w>=min&&g.hit&&g.enabled&&g.scrollWidth<=g.view[0]+1,label+' '+JSON.stringify(g));
 }

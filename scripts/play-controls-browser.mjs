@@ -123,6 +123,9 @@ try{
   assert.equal(view.race.own.question.symbols.tiles.length,tiles);
   await fit(race.phone,'[data-action="race-pass"]');
   await race.phone.locator('[data-action="race-pass"]').click();
+  // The tap has to reach the race: the pass is counted and a new symbol arrives.
+  await race.phone.waitForFunction(id=>Number(document.querySelector('.race-question')?.dataset.questionId)>id,view.race.own.question.id,{timeout:8000});
+  assert.equal((await api(race.path,race.seats[0].key)).race.own.passed,1);
   await race.tv.close();await race.phone.close();await race.other.close();
  }
 

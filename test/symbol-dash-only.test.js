@@ -207,3 +207,22 @@ test('a wrong symbol and a missed one each say what happened, for as long as the
   for (let step = 0; step < 30 && !timedOut; step++) { advanceQuizRace(race, race.time + 250); timedOut = alert() === '⏱ Out of time: slowing down'; }
   assert.ok(timedOut);
 });
+
+test('Pass, offered when the timer is off, names the symbol it passes and waits between symbols', () => {
+  const race = createQuizRace([['a', { id: 'A', name: 'Ada' }], ['b', { id: 'B', name: 'Bo' }]], [], { style: 'symbols', difficulty: 'expert', questionSeconds: 0 }, 0);
+  advanceQuizRace(race, 3200);
+  const draw = () => {
+    const shown = publicRaceState(race, 'a');
+    return { shown, html: quizRaceView({ race: shown, mode: 'quizrace', phase: 'race', player: { id: 'A' }, playerCount: 2, teams: [] }, { host: false, canControl: false, icons: () => '', sending: false }) };
+  };
+  const pass = html => html.match(/<button[^>]*data-action="race-pass"[^>]*>/)?.[0];
+  const { shown, html } = draw();
+  // The phone sends the number on the button (or around it). Without one the tap was dropped and Pass did nothing.
+  assert.match(pass(html), new RegExp(`data-question-id="${shown.own.question.id}"`));
+  assert.doesNotMatch(pass(html), /disabled/);
+  assert.equal(submitRaceAnswer(race, 'a', { questionId: shown.own.question.id, pass: true }).status, 204);
+  const between = draw();
+  assert.equal(between.shown.own.passed, 1);
+  assert.equal(between.shown.own.question, undefined);
+  assert.match(pass(between.html), /disabled/, 'Pass keeps its place, switched off, until the next symbol');
+});

@@ -27,7 +27,7 @@ const summaries = {
   potato: 'One phone at a time has the potato. Get a question right to pass it. Each time the shared timer ends, the holder gets a catch. In a match, fewest catches wins.',
   showdown: 'Answer on your phone for your captain. The highest average answer score earns one round point. A tied round earns none. Win the most rounds to take the match.',
   knockout: 'Start with three lives. Wrong or missed answers cost a life. The last player standing wins. If several players survive all six levels, a closest-number question decides it. Below the survivors, later eliminations place higher; players eliminated together share a place.',
-  quizrace: 'Everyone races on a curving track. Correct answers boost your speed; quick answers boost more. Wrong answers and Pass slow you down. First to finish wins.',
+  quizrace: 'Everyone races on a curving track. Your phone names a symbol: tap the match to speed up, and quicker matches boost more. The wrong symbol, or running out of time, slows you down. First to finish wins.',
   brain: 'Start with two lives, solve fresh logic puzzles, and climb five, seven or ten increasingly difficult levels. Every wrong or missed answer costs a life. Correct answers are worth more points on higher levels.',
   samepage: 'Everyone privately types an answer to a prompt. Matching answers earn points when revealed together.',
   spotlight: 'The wheel chooses a topic and a player expert. The expert suggests an answer privately, then the contestant makes the final choice. Everyone takes a turn, and everyone else may lock a private play-along guess that scores nothing.',
@@ -65,7 +65,7 @@ export const samples = {
  */
 export function roomAnswerTypes(room) {
   const { mode } = room;
-  if (mode === 'quizrace') return room.raceStyle === 'symbols' ? [] : ['choice'];
+  if (mode === 'quizrace') return [];
   if (isEstimateShow(mode) || !(fixedQuestionModes.includes(mode) || ['wheel', 'board'].includes(mode))) return [];
   let types = room.quizTypes ?? formatTypes(room.format);
   // Knockout asks multiple choice or true or false (multiple choice if neither is picked), then a closest-number decider.

@@ -62,3 +62,42 @@ export function validatePhaseTimers(mode, value) {
 const unusedTimer = state => state.mode === 'edge' ? (state.edgeStyle === 'pot' ? 'answer' : 'pot') : undefined;
 export const timerSummary = state => timerFieldsFor(state.mode).filter(field => field.id !== unusedTimer(state))
   .map(field => `${field.label}: ${timeLabel(phaseSeconds(state,field.id))}`).join(' · ');
+
+// Racing is Symbol Dash (owner, 22 December 2026): every new game matches symbols, and the question race is no
+// longer offered. The game keeps its `quizrace` id, and its settings keep `raceStyle`, so playlists, saved rooms
+// and replays made before then still load. A question race that was already under way in a restored room finishes
+// as it began (quiz-race.js still runs it); the next game in that room is Symbol Dash.
+export const offeredRaceStyle = 'symbols';
+// What a question race was given when nobody chose a time: today's standard, and the 12 seconds used before it
+// (still the old Brisk pace). Any other time was the host's own choice, and so is Off (0).
+const questionDefaults = new Set([STANDARD_QUESTION_SECONDS, 12]);
+
+/** These settings as a new game plays them. Anything but an old question race (or one with no style) is returned untouched. */
+export function offeredRaceSettings(settings) {
+  if (settings?.mode !== 'quizrace' || settings.raceStyle === offeredRaceStyle) return settings;
+  const seconds = settings.raceQuestionSeconds;
+  const keep = seconds !== undefined && !questionDefaults.has(seconds);
+  return {...settings, raceStyle: offeredRaceStyle, category: 'mixed', includeChristmas: false,
+    raceQuestionSeconds: keep ? seconds : defaultRaceAnswerSeconds(offeredRaceStyle)};
+}
+
+// The setup form and the lobby need these counts; the drawings (race-symbols.js) stay out of the home screen's download.
+/** How many squares are on the grid for a difficulty, at a fraction of the race run (mixed grows as you go). */
+export function symbolGridSize(difficulty, progress = 0) {
+  if (difficulty === 'easy') return 6;
+  if (difficulty === 'medium') return 9;
+  if (difficulty === 'hard') return 12;
+  if (difficulty === 'expert') return 16;
+  return progress < .25 ? 6 : progress < .5 ? 9 : progress < .75 ? 12 : 16;
+}
+export const symbolGridSummary = difficulty => difficulty === 'mixed' ? `${symbolGridSize(difficulty, 0)} to ${symbolGridSize(difficulty, 1)} symbols` : `${symbolGridSize(difficulty)} symbols`;
+/** The setup choices for how many symbols are on the phone at once. */
+export const symbolGridChoices = Object.freeze([
+  ['mixed', 'Mixed · grows from 6 to 16'], ['easy', 'Easy · 6 symbols'], ['medium', 'Medium · 9 symbols'],
+  ['hard', 'Hard · 12 symbols'], ['expert', 'Expert · 16 symbols'],
+]);
+
+// Vince's recorded calls were written for the question race. In Symbol Dash a boost takes ten matches and fire takes
+// fifteen, and nobody answers anything, so a call that counts to three or five or talks about answers is skipped.
+const questionCall = /\b(three|five)\b|\banswers?\b|knows their stuff/i;
+export const raceCallsAllowed = (lines, style) => lines.map(([, text]) => style !== offeredRaceStyle || !questionCall.test(text));

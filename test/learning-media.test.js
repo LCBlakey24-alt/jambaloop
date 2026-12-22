@@ -82,7 +82,7 @@ test('Bloodmoon explains private hunches, the optional faction challenge and its
 
 test('six superseded explainers keep their media off and offer current rules in both preview entry points', () => {
   const withdrawn = {
-    quizrace: [/In Quiz Race, streaks of 3 and 5/, /Symbol Dash, they are 10 and 15/, /Nudge a nearby rival/],
+    quizrace: [/tap the match on your grid/, /the wrong symbol slows you down/, /Ten in a row earns another Boost/, /Shove a nearby rival/],
     gridgambit: [/Only you answer for points/, /play along privately for fun/],
     bluff: [/up to 150/, /100 for escaping/],
     shade: [/up to 9 a round/],

@@ -243,7 +243,7 @@ function wantFor(room, key, player, now) {
     return { kind: 'race', ref: `race:${room.game}:${room.league?.round ?? 0}:${question.id}`,
       due: () => {
         const window = question.deadline ? question.deadline - question.started : 0;
-        return question.started + (question.item.tiles ? symbolDelay(level, random, { window, scale: scale() })
+        return question.started + (question.item.tiles ? symbolDelay(level, random, { window, scale: scale(), tiles: question.item.tiles.length })
           : answerDelay(level, question.item, random, { window, scale: scale() }));
       } };
   }

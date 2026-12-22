@@ -2,7 +2,7 @@
 // Record only editions that actually receive additions in the dated review.
 // Reviews: docs/CONTENT_DEPTH_REVIEW_2026-11-30.md and
 // docs/PARTY_DEPTH_AND_RECOVERY_RELEASE_2026-12-01D.md (Floor Time and Fork).
-const questionModes = ['classic','wheel','board','dice','knockout','showdown','quizrace',
+const questionModes = ['classic','wheel','board','dice','knockout','showdown',
   'potato','catchup','spotlight','gridgambit','soclose','wayoff','moreless','rare'];
 const promptModes = ['punchline','cards','bluff','samepage','topanswers','dontlook','sketch','tracks','debate','brain'];
 const adultModes = ['punchline','cards','bluff','samepage','tracks','debate','dontlook'];
@@ -17,7 +17,7 @@ export const contentUpdates = Object.freeze({family:Object.freeze({...dates([...
   afterHours:Object.freeze(Object.fromEntries(adultModes.map(mode => [mode, '2026-12-12'])))});
 
 export function contentUpdatedOn(state) {
-  if (!state || state.quizTitle || state.mode === 'quizrace' && state.raceStyle === 'symbols') return undefined;
+  if (!state || state.quizTitle) return undefined;
   // The measured panel and the two separately curated quiz packs have not changed.
   if (state.mode === 'rare' && state.rareScoring !== 'room') return undefined;
   if (questionModes.includes(state.mode) && ['family','challenge'].includes(state.difficulty)) return undefined;

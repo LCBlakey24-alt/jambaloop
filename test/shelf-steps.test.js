@@ -16,9 +16,10 @@ test('every game on the shelf has three short steps, shown in its box', () => {
   }
 });
 
-test('shelf rules describe the selectable Board Race, Quiz Race and Rare Find formats', () => {
+test('shelf rules describe the selectable Board Race and Rare Find formats, and the one race format', () => {
   assert.match(shelfSteps.board.join(' '), /individual pieces or teams/i);
-  assert.match(shelfSteps.quizrace.join(' '), /answer fast or tap the matching symbol/i);
+  assert.match(shelfSteps.quizrace.join(' '), /tap the matching symbol to speed up/i);
+  assert.doesNotMatch(shelfSteps.quizrace.join(' '), /question|answer|quiz/i);
   assert.match(shelfSteps.rare.join(' '), /UK panel or this room/i);
 });
 

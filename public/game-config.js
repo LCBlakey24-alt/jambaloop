@@ -46,7 +46,7 @@ export const modes = [
   ['bluff', 'Spot the Bluff', 'One player never sees the prompt. Vote for the bluff.', 'venetian-mask', '#f2d4ae'],
   ['bloodmoon', 'Bloodmoon', 'Vampires hide in Hollowmere. At night they choose whom to bite. By day the village votes on whom to banish.', 'moon', '#ff8a8f'],
   ['potato', 'Hot Potato', 'Answer correctly to pass the potato before the timer runs out.', 'timer', '#f5c1af'],
-  ['quizrace', 'Quiz Race', 'Answer fast to accelerate along a winding track.', 'flag-triangle-right', '#1dd9be'],
+  ['quizrace', 'Symbol Dash', 'Tap the matching symbol to power your kart round the track.', 'flag-triangle-right', '#1dd9be'],
   ['showdown', 'Team Showdown', 'Play together in two to four teams.', 'users-round', '#c1e3ec'],
   ['samepage', 'Same Page', 'Secretly write matching answers and score for thinking alike.', 'messages-square', '#77efdc'],
   ['spotlight', 'Spotlight Wheel', 'Take turns as contestant with an expert chosen by the wheel.', 'aperture', '#ffc88d'],

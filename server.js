@@ -1,5 +1,5 @@
 import {hasNarratedGuide} from './public/game-media.js';
-import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField} from './public/play-controls.js';
+import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
@@ -184,7 +184,7 @@ function withAfterHoursNight(room, body) {
 
 function readSettings(body = {}) {
   if (isGameComingSoon(body?.mode)) return;
-  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'quiz', afterDark = false } = body ?? {};
+  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'symbols', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
@@ -276,9 +276,9 @@ function readSettings(body = {}) {
   const scores = isEstimateShow(mode) ? {base:100,bonus:0,doubles:'off'} : canSetScore(mode) ? (scoring
     ? { base: scoring.base, bonus: seconds ? scoring.bonus : 0, doubles: scoring.doubles }
     : defaultScoring(seconds)) : undefined;
-  return { mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, relicFights:mode === 'relicriot' ? relicFights : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, slamFormat:mode === 'slamdeck' ? slamFormat : undefined, mainEventRules, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, edgeStyle:mode==='edge'?edgeStyle:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
+  return offeredRaceSettings({ mode, phaseTimers, questionDifficulty, sketchDifficulty:mode==='sketch'?sketchDifficulty:undefined, raceQuestionSeconds, bankTarget:mode === 'bank' ? bankTarget : undefined, bankJokerCount:mode === 'bank' ? bankJokerCount : undefined, strikeFrames:mode === 'strike' ? strikeFrames : undefined, strikeMode:mode === 'strike' ? strikeMode : undefined, strikeTeams:mode === 'strike' ? strikeTeams : undefined, strikeTarget:mode === 'strike' ? strikeTarget : undefined, relicBattle:mode === 'relicriot' ? relicBattle : undefined, relicFights:mode === 'relicriot' ? relicFights : undefined, offerRules, slamMatch:mode === 'slamdeck' ? slamMatch : undefined, slamBell:mode === 'slamdeck' ? slamBell : undefined, slamFormat:mode === 'slamdeck' ? slamFormat : undefined, mainEventRules, bluffDiscussion: mode === 'bluff' ? bluffDiscussion : undefined, classicRules: twistModes.includes(mode) ? classicRules : undefined, moreLessStyle:mode==='moreless'?moreLessStyle:undefined, moreLessDifficulty:mode==='moreless'?moreLessDifficulty:undefined, rareScoring:mode==='rare'?rareScoring:undefined, edgeStyle:mode==='edge'?edgeStyle:undefined, theme, difficulty, raceLength, raceTrack, raceDifficulty, raceLeague: mode === 'quizrace' && raceLeague === true, raceStyle: mode === 'quizrace' ? raceStyle : 'quiz', scoring: scores, boardSpeed: seconds ? boardSpeed : 0, legacyScoring: !isEstimateShow(mode) && scoring === undefined, format: privateTeam ? 'choice' : format, category: (fixedQuestionModes.includes(mode) || mode === 'edge') && !privateTeam ? category : 'mixed', count: mode === 'bank' || mode === 'strike' || mode === 'offer' ? 1 : mode === 'edge' ? count : mode === 'gridgambit' ? 36 : mode === 'potato' ? potatoRounds : mode === 'knockout' ? KNOCKOUT_QUESTIONS : ['moreless', 'tracks', 'samepage', 'spotlight', 'brain', 'topanswers', 'rare', 'sketch', 'punchline', 'cards', 'bluff'].includes(mode) ? count : socialModes.includes(mode) ? 3 : partyModes.includes(mode) ? 1 : quiz?.questions.length ?? count,
     potatoSeconds: mode === 'potato' ? potatoSeconds : undefined, seconds: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? 0 : seconds, autoReveal: [...cardTableModes, 'bank', 'strike', 'offer', 'gridgambit', 'slamdeck'].includes(mode) ? false : autoReveal, includeChristmas, afterDark, phoneView: privateTeam ? 'full' : phoneView, privateQuestions: privateTeam,
-    teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz };
+    teamCount, boardLength, playStyle, scoreInterval: supportsScoreCheckpoints(mode) ? scoreInterval : 1, customQuiz: quiz });
 }
 
 // Never promise more questions than the chosen topic and format can supply:
@@ -307,6 +307,8 @@ function roundQuestions({ mode, category, count, format, includeChristmas, diffi
 const answerSourceFor = (mode, prompt) => verifiedSourceFor(prompt) ?? (isEstimateShow(mode) ? soCloseSourceFor(prompt) : undefined);
 
 function resetGame(room, settings, { keepWaiting = false } = {}) {
+  // Play again in a room that last ran the old question race: the new game is Symbol Dash.
+  settings = offeredRaceSettings(settings);
   // Carry already seen race prompts into the shared per-room history before replaying.
   if (room.race?.issued) for (const prompt of room.race.issued) rememberTriviaFact(room.seen, prompt);
   if (!keepWaiting) {
@@ -947,7 +949,7 @@ const compareTeams = (mode, spaces) => mode === 'board' ? compareBoardTeams(spac
 // places live in potato-results.js.
 const caughtHolder = potatoCaughtId;
 
-// A Quiz Race league: points for every placing over three races, one on each circuit. The table is ordered by
+// A race league: points for every placing over three races, one on each circuit. The table is ordered by
 // points, then by the most recent race, so there is always one champion.
 function leagueTable(room) {
   return room.league ? leagueStandings(room.league).filter(row => room.players.has(row.key)) : [];
@@ -1037,7 +1039,7 @@ function nightPlacings(room) {
     }
   }
   // Fork teams change each round and the final Driver has no track. Their
-  // accumulated individual points decide the match. Quiz Race uses finish order.
+  // accumulated individual points decide the match. Races use finish order.
   const stableTeams = room.teams.length && room.mode !== 'tracks' && room.mode !== 'quizrace' &&
     (room.playStyle === 'teams' || room.mode === 'board');
   if (stableTeams) {
@@ -1764,8 +1766,8 @@ function startRace(room) {
   if (room.race?.issued) for (const prompt of room.race.issued) rememberTriviaFact(room.seen, prompt);
   // The symbol race deals its own grids and needs no questions.
   const pool = room.raceStyle === 'symbols' ? [] : makeRaceQuestions(room.category, room.raceDifficulty, room.includeChristmas, room.seen);
-  if (room.raceStyle !== 'symbols' && !pool.length) throw new Error('No questions available for Quiz Race.');
-  // A league starts on the short circuit and works up; every race is a fresh grid with fresh nudges and boosts.
+  if (room.raceStyle !== 'symbols' && !pool.length) throw new Error('No questions available for this race.');
+  // A league starts on the short circuit and works up; every race is a fresh grid with fresh shoves and boosts.
   if (room.raceLeague && !room.league) room.league = createLeague(room.players.keys());
   const league = room.raceLeague ? room.league : undefined;
   const length = league ? leagueCircuits[league.round] : room.raceLength;
@@ -2111,7 +2113,7 @@ app.post('/api/rooms/:code/race-answer', (req, res) => reply(res, raceAnswer(res
 
 // One race answer, from a phone or a computer racer. Returns [status, error?].
 function raceAnswer(room, key, body, { advance = true } = {}) {
-  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return [403, 'Join an active Quiz Race to answer.'];
+  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return [403, 'Join an active race to play.'];
   // Question numbers restart each league race. Missing round is only safe for
   // single races and the league's first race (the pre-versioned client format).
   if (body?.game !== room.game || (body?.raceRound ?? 0) !== (room.league?.round ?? 0) || !['race', 'race-countdown'].includes(room.phase)) return [409, 'This race is no longer active.'];
@@ -2188,7 +2190,7 @@ app.post('/api/rooms/:code/race-replay', (req, res) => {
 
 app.post('/api/rooms/:code/race-power', (req, res) => {
   const {room, key} = res.locals;
-  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return res.status(403).json({error:'Join an active Quiz Race to use power-ups.'});
+  if (!room.players.has(key) || room.mode !== 'quizrace' || !room.race) return res.status(403).json({error:'Join an active race to use power-ups.'});
   if (req.body?.game !== room.game || (req.body?.raceRound ?? 0) !== (room.league?.round ?? 0) || room.phase !== 'race') return res.status(409).json({error:'Power-ups work once the race is under way.'});
   advanceQuizRace(room.race, performance.now());
   const result = useRacePower(room.race, key, req.body?.kind, room.race.time);
@@ -2880,7 +2882,12 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   for (const field of ['unmaskAt', 'frozenUntil', 'placedAt', 'replayStarted', 'replayUntil']) if (Number.isFinite(room.party?.[field]) && room.party[field] > 0) room.party[field] += gap;
   reviveOffer(room, gap);
   room.clockVersion = (room.clockVersion ?? 0) + 1;
-  // Quiz Race keeps its own race clock; it simply carries on from where it stopped.
+  // A race keeps its own clock; it simply carries on from where it stopped. A question race under way when the
+  // room was sealed finishes as it began, but one still waiting in the lobby starts as Symbol Dash.
+  if (room.phase === 'lobby') {
+    const settings = offeredRaceSettings(room.settings);
+    if (settings !== room.settings) Object.assign(room, settings, { settings });
+  }
   if (room.race) room.race.lastWall = performance.now();
   if (room.marble) resumeMarble(room.marble);
   reviveComputers(room, gap);

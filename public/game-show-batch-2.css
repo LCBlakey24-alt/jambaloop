@@ -172,7 +172,8 @@
   font-family:'Club Knockout',sans-serif;font-style:italic;color:#fff;
   text-shadow:0 0 10px #fff,0 0 30px var(--neon-pink),0 0 60px var(--neon-pink);
 }
-.game[data-mode="quizrace"] .race-rank-row {border:1px solid #1dfbe033;background:#0c0a2acc;border-radius:8px}
+/* These rows lie over the 3D circuit: anything paler behind them must not show through the names. */
+.game[data-mode="quizrace"] .race-rank-row {border:1px solid #1dfbe033;background:#0c0a2af2;border-radius:8px}
 .game[data-mode="quizrace"] .race-rank-row:first-child {border-color:var(--neon-cyan);box-shadow:0 0 14px #1dfbe044}
 .game[data-mode="quizrace"] .race-position {font-family:'Club Knockout',sans-serif;font-style:italic;color:var(--neon-cyan)}
 .game[data-mode="quizrace"] .race-mini-track i {background:linear-gradient(90deg,var(--neon-violet),var(--racer,var(--neon-cyan)));box-shadow:0 0 8px var(--racer,var(--neon-cyan))}

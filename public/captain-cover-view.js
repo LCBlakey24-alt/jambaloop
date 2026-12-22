@@ -56,7 +56,7 @@ export function endGameView(state, { escape, confirming = false, marble = false 
 export function captainEndGameView(state, { escape, confirming = false } = {}) {
   if (!state?.tvGone || !inPlay(state)) return '';
   return `<section class="captain-cover captain-end-game" role="region" aria-label="End the game early">
-    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> You can end this game for the room.</p>'}
+    ${state.captainCover ? '' : '<p class="captain-cover-lead"><strong>The TV is away.</strong> <span>You can end this game for the room.</span></p>'}
     ${endGameView(state, { escape, confirming })}</section>`;
 }
 

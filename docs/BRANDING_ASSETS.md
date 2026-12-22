@@ -361,3 +361,7 @@ The two championship images are original renders made for Jambaloop. The geometr
 ### Marble Race finishes, 20 December 2026
 
 Lagoon's sea-green ribbon, Apricot's glazed stripes and Onyx's cut diamonds and flecks are original colour maps painted by `public/marble-preview/course.js`. Each uses the existing 320 × 160 canvas, palette and marks. One core sphere is shared within a mounted course. There are no new model files, texture downloads, screen-space glass effects or extra lights in the game. The optional close-up test uses the same materials under studio lights. The wide race still uses the existing nameplates, tethers and camera.
+
+### Original instrumental beds for the four unvoiced games
+
+The 21 December drafts add `game-strike.mp3` (bowling-alley lounge), `game-offer.mp3` (soft mystery), `game-edge.mp3` (boardwalk arcade) and `game-slamdeck.mp3` (arena pulse, for private preview only while the mode is locked). They are original hand-arranged synthesized instrumentals from `scripts/render-house-audio.py`, with no sampled recordings, voice generation, paid credits or third-party assets. Source and seed are in the repository; recreate from the root with Python 3 and FFmpeg. The game keeps TV music under the existing opt-in Sound toggle and quiet playback mix. Phones, Marble Race, title stings, narrated guides and the Turnbuckle lock are unchanged.

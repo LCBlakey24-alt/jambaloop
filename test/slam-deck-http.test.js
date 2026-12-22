@@ -118,7 +118,7 @@ test('Turnbuckle Tussle setup validates its own settings and caps the room at th
   assert.deepEqual(started.slam.stables.map(stable => stable.members.length).sort(), [3, 3, 4, 4, 4, 4, 4, 4]);
   assert.equal(started.slam.match, 'title');
   assert.equal(started.slam.bell, 'relaxed');
-  assert.equal(started.slam.timing.bell, 30000);
+  assert.equal(started.slam.timing.bell, 45000);
   assert.equal(started.slam.timing.band, 1000);
   assertPrivate(started, [g.host, ...g.keys]);
 });
@@ -213,7 +213,7 @@ test('a sealed handover in the middle of a bell keeps the bout, answers and cloc
   await server.api(g.path + '/slam', g.keys[0], first, 204);
   await server.api(g.path + '/slam', g.keys[0], {...first, actionId:'after-restore'}, 409);
   // Nobody answers now: the re-armed bell timer must close the bout by itself.
-  const moved = await until(() => state(), s => s.slam.phase !== 'bell', 'the restored bell timer fires', 20000);
+  const moved = await until(() => state(), s => s.slam.phase !== 'bell', 'the restored bell timer fires', 34000);
   assert.notEqual(moved.slam.phase, 'bell');
 });
 

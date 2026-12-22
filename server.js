@@ -1,5 +1,5 @@
 import {hasNarratedGuide} from './public/game-media.js';
-import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings} from './public/play-controls.js';
+import {defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,oldAnswerDurations,symbolDurations,questionTime,gradedModes,questionDifficulties,validatePhaseTimers,phaseTimerField,offeredRaceSettings,offeredRaceStyle} from './public/play-controls.js';
 import {settingsOptions} from './settings-options.js';
 import {publicInfo} from './public-info.js';
 import {textSafetyIssue, customQuizSafetyIssue, ensureContentSafety, publicContentSafety, contentSafetyDetails, submitContentReport, resolveContentReport} from './content-safety.js';
@@ -185,7 +185,7 @@ function withAfterHoursNight(room, body) {
 
 function readSettings(body = {}) {
   if (isGameComingSoon(body?.mode)) return;
-  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'symbols', afterDark = false } = body ?? {};
+  const { mode = 'classic', theme = defaultTheme, format = isEstimateShow(mode) ? 'estimate' : 'choice', category, count, seconds: askedSeconds = defaultCommonAnswerSeconds(mode), autoReveal = false, includeChristmas = false, teamCount = defaultTeamCount(mode), boardLength = 24, playStyle = defaultPlayStyle(mode), privateQuestions = false, phoneView = 'answers', difficulty = 'standard', scoring, boardSpeed = 50, scoreInterval = 1, customQuiz = null, raceLength = 'medium', raceTrack = 'neon', raceDifficulty = 'mixed', raceLeague = false, raceStyle = 'symbols', afterDark = false } = body ?? {};
   if (typeof privateQuestions !== 'boolean' || !validPlayStyle(mode,playStyle) || (mode === 'tracks' && teamCount !== 2)) return;
   if (mode === 'quizrace' && (!raceLengths[raceLength] || !raceTracks.includes(raceTrack) || !raceDifficulties.includes(raceDifficulty) || typeof raceLeague !== 'boolean' || !raceStyles.includes(raceStyle) || format !== 'choice' || customQuiz !== null)) return;
   if (isEstimateShow(mode) && (format !== 'estimate' || privateQuestions || customQuiz !== null || difficulty !== 'standard')) return;
@@ -247,11 +247,11 @@ function readSettings(body = {}) {
   const phaseTimers=validatePhaseTimers(mode,body.phaseTimers);
   const questionDifficulty=body.questionDifficulty === undefined ? 'mixed' : body.questionDifficulty;
   const sketchDifficulty=body.sketchDifficulty === undefined ? 'mixed' : body.sketchDifficulty;
-  const raceQuestionSeconds=body.raceQuestionSeconds === undefined ? defaultRaceAnswerSeconds(raceStyle) : body.raceQuestionSeconds;
+  const raceQuestionSeconds=body.raceQuestionSeconds === undefined ? defaultRaceAnswerSeconds(offeredRaceStyle) : body.raceQuestionSeconds;
   if(!phaseTimers || !questionDifficulties.some(([id])=>id===questionDifficulty)
     || (!gradedModes.includes(mode) && questionDifficulty!=='mixed')
     || (mode==='sketch' && !['mixed','easy','standard','challenge'].includes(sketchDifficulty))
-    || (mode==='quizrace' && ![0,4,8,12,...answerDurations].includes(raceQuestionSeconds)))return;
+    || (mode==='quizrace' && ![0,...symbolDurations].includes(raceQuestionSeconds)))return;
   const privateTeam = mode === 'showdown' && privateQuestions;
   if (privateTeam && customQuiz !== null) return;
   if (!boardLengths.includes(boardLength) || !['full', 'answers'].includes(phoneView) || !Number.isInteger(teamCount) || teamCount < 2 || teamCount > maximumTeams(mode)) return;
@@ -270,7 +270,8 @@ function readSettings(body = {}) {
   const allowedCounts = choices.counts;
   if (!modes.some(([id]) => id === mode) || !themes.some(([id]) => id === theme)
     || !isQuestionFormat(format) || !categories.includes(category)
-    || typeof autoReveal !== 'boolean' || typeof includeChristmas !== 'boolean' || (!quiz && mode !== 'knockout' && !allowedCounts.includes(count)) || ![0, ...answerDurations].includes(seconds)) return;
+    || typeof autoReveal !== 'boolean' || typeof includeChristmas !== 'boolean' || (!quiz && mode !== 'knockout' && !allowedCounts.includes(count)) || ![0, ...oldAnswerDurations, ...answerDurations].includes(askedSeconds)) return;
+  const seconds = questionTime(askedSeconds);
   if (scoring !== undefined && (!scoring || !pointValues.includes(scoring.base) || !bonusValues.includes(scoring.bonus)
     || !doubleSchedules.some(([id]) => id === scoring.doubles))) return;
   if (!boardSpeedValues.includes(boardSpeed) || !scoreIntervals.includes(scoreInterval)) return;
@@ -2897,6 +2898,8 @@ function reviveRoom(room, sealedAt, now = Date.now()) {
   reviveComputers(room, gap);
   shiftSlam(room, gap);
   shiftMainEvent(room, gap);
+  // A room kept through a deploy may still hold a question time from before the 30-second minimum.
+  room.seconds = questionTime(room.seconds);
   resumeTimers(room, now);
 }
 

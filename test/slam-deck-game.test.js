@@ -123,7 +123,7 @@ test('the fastest correct answer by server receipt strikes first; a photo finish
   state = bell({a:['granite-gran', 'sir-scone'], b:['polite-yeti']}, {bell:'relaxed'});
   state = answers(state, {a:5000, b:5900});
   assert.deepEqual(state.strike, ['b', 'a']);
-  assert.equal(TIMING.relaxed.bell, 30000);
+  assert.equal(TIMING.relaxed.bell, 45000);
   assert.equal(TIMING.standard.band, 250);
 });
 

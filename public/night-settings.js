@@ -6,13 +6,13 @@ import {
 } from './game-config.js';
 import {defaultPlayStyle, defaultTeamCount, requiredPlayers} from './team-play.js';
 import {defaultMoreLessDifficulty} from './more-less-settings.js';
-import {STANDARD_QUESTION_SECONDS, defaultCommonAnswerSeconds, defaultRaceAnswerSeconds, gradedModes, offeredRaceSettings, offeredRaceStyle, timerFieldsFor} from './play-controls.js';
+import {STANDARD_QUESTION_SECONDS, defaultCommonAnswerSeconds, defaultRaceAnswerSeconds, gradedModes, offeredRaceSettings, offeredRaceStyle, phaseSeconds, questionTime, timerFieldsFor} from './play-controls.js';
 
 export const playlistLimit = 12;
 export const nightPaces = Object.freeze([
   ['game', 'Use each game’s timers'], ['relaxed', 'No rush'], ['brisk', 'Brisk'],
 ]);
-export const nightPaceHelp = 'Applied when queued games load. No rush removes answer and optional round timers. Brisk uses 15-second quiz answers, 60-second writing and 30-second optional stages. Under Brisk, Symbol Dash gives 4 seconds a symbol. Chosen turn clocks and Hot Potato’s catch timer stay as set.';
+export const nightPaceHelp = 'Applied when queued games load. No rush removes answer and optional round timers. Brisk uses 30-second quiz answers, 60-second writing and 30-second optional stages. Under Brisk, Symbol Dash gives 4 seconds a symbol. Chosen turn clocks and Hot Potato’s catch timer stay as set.';
 
 // Only configuration belongs in a playlist. Room state, answer keys, player
 // submissions and role information are never part of a public entry.
@@ -92,12 +92,14 @@ export function publicNightSettings(settings = {}) {
 // A playlist saved when racing asked questions reads, and plays, as Symbol Dash.
 export function settingsForNightEntry(entry, theme) {
   const mode = nightEntryMode(entry);
-  return offeredRaceSettings({
+  const settings = {
     boardLength: 24, phoneView: 'answers',
     ...queuedSettings(mode, theme),
     ...(plain(entry?.settings) ? entry.settings : {}),
     mode,
-  });
+  };
+  // A playlist saved before the 30-second minimum may still say 15 or 20.
+  return offeredRaceSettings({...settings, seconds: questionTime(settings.seconds)});
 }
 
 export function cloneNightEntry(entry, theme, players = 0) {
@@ -146,11 +148,11 @@ export function applyNightPace(settings, pace = 'game') {
     return next;
   }
   const fields = timerFieldsFor(settings.mode);
-  if (!fields.length) next.seconds = pace === 'relaxed' ? 0 : 15;
+  if (!fields.length) next.seconds = pace === 'relaxed' ? 0 : STANDARD_QUESTION_SECONDS;
   const optional = fields.filter(field => field.optional);
   if (optional.length) {
     next.phaseTimers = {...next.phaseTimers};
-    for (const field of optional) next.phaseTimers[field.id] = pace === 'relaxed' ? 0 : field.seconds === STANDARD_QUESTION_SECONDS ? 15 : field.id === 'write' ? 60 : 30;
+    for (const field of optional) next.phaseTimers[field.id] = pace === 'relaxed' ? 0 : !field.question && field.id === 'write' ? 60 : 30;
   }
   return next;
 }
@@ -199,7 +201,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   else if (mode === 'strike') parts.push(...strikeNightParts({...settings, strikeFrames: settings.strikeFrames ?? defaultStrikeFrames}));
   else if (mode === 'offer') parts.push(offerSummary(settings.offerRules).split(' · ').slice(0, 3).join(' · '));
   else if (mode === 'bank') parts.push(`Target ${settings.bankTarget}`, `${settings.bankJokerCount} ${settings.bankJokerCount === 1 ? 'Joker' : 'Jokers'}`);
-  else if (mode === 'slamdeck') parts.push(settings.slamMatch === 'title' ? 'Title match' : 'Timed match · 15 bouts', settings.slamBell === 'relaxed' ? 'Relaxed 15s bell' : '8s bell');
+  else if (mode === 'slamdeck') parts.push(settings.slamMatch === 'title' ? 'Title match' : 'Timed match · 15 bouts', settings.slamBell === 'relaxed' ? 'Relaxed 45s bell' : '30s bell');
   else if (mode === 'potato') parts.push(`${settings.potatoRounds ?? 1} ${settings.potatoRounds === 1 || !settings.potatoRounds ? 'potato' : 'potatoes'}`, (settings.potatoSeconds ?? 120) ? `${settings.potatoSeconds ?? 120}s catch timer` : 'Untimed practice');
   else if (mode === 'quizrace') parts.push(`${settings.raceLength ?? 'medium'} race`, settings.raceLeague ? '3-race league' : 'Single race');
   else if (entry?.hasQuiz || settings.customQuiz) parts.push(entry.quizTitle || settings.customQuiz?.title || 'Saved quiz');
@@ -213,8 +215,8 @@ export function nightSettingsSummary(entry, pace = 'game') {
     if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? defaultRaceAnswerSeconds(offeredRaceStyle)}s a symbol`);
     else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');
     else {
-      const timed = fields.filter(field => (settings.phaseTimers?.[field.id] ?? field.seconds) > 0);
-      parts.push(timed.length ? timed.map(field => `${field.id === 'write' ? 'writing' : field.id} ${settings.phaseTimers?.[field.id] ?? field.seconds}s`).join(' / ') : 'No round timers');
+      const timed = fields.filter(field => phaseSeconds(settings, field.id) > 0);
+      parts.push(timed.length ? timed.map(field => `${field.id === 'write' ? 'writing' : field.id} ${phaseSeconds(settings, field.id)}s`).join(' / ') : 'No round timers');
     }
   }
   parts.push(settings.playStyle === 'teams' ? `${settings.teamCount} teams` : 'Individual');

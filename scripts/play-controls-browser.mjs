@@ -42,7 +42,7 @@ try{
  const estimate=await roomFor(queuedSettings('soclose','club'));
  let form=await settings(estimate);
  assert.equal(await form.locator('[name="timerEnabled"]').inputValue(),'on');
- assert.equal(await form.locator('[name="seconds"]').inputValue(),'20');
+ assert.equal(await form.locator('[name="seconds"]').inputValue(),'30');
  assert.equal(await form.locator('[name="questionDifficulty"]').inputValue(),'easy');
  await form.locator('[name="seconds"]').selectOption('90');await save(form);
  assert.equal((await estimate.state()).seconds,90);
@@ -66,10 +66,10 @@ try{
  await fit(estimate.phone,'.so-close-editor [data-action="submit-special"]');
  await estimate.tv.screenshot({path:shots+'/estimate-untimed-tv.png'});
 
- const comparison=await roomFor({...queuedSettings('moreless','club'),phaseTimers:{answer:15}});
+ const comparison=await roomFor({...queuedSettings('moreless','club'),phaseTimers:{answer:30}});
  form=await settings(comparison);
  assert.equal(await form.locator('[name="phase-answer-enabled"]').inputValue(),'on');
- assert.equal(await form.locator('[name="phase-answer-seconds"]').inputValue(),'15');
+ assert.equal(await form.locator('[name="phase-answer-seconds"]').inputValue(),'30');
  await save(form);await comparison.advance();
  await comparison.phone.locator('[data-action="moreless-vote"]').first().waitFor();
  await fit(comparison.phone,'[data-action="moreless-vote"]');
@@ -80,8 +80,8 @@ try{
  assert.ok((await comparison.state()).pausedAt);
  await comparison.tv.locator('[data-action="clock"]').click();
  await comparison.tv.locator('.moreless-stage').waitFor();
- await comparison.tv.waitForFunction(()=>document.querySelector('[data-action="advance"]')?.textContent.includes('Next question'),{},{timeout:20000});
- assert.equal((await comparison.state()).phase,'moreless-reveal','Selected15-second timer closes the unanswered round');
+ await comparison.tv.waitForFunction(()=>document.querySelector('[data-action="advance"]')?.textContent.includes('Next question'),{},{timeout:36000});
+ assert.equal((await comparison.state()).phase,'moreless-reveal','The 30-second timer closes the unanswered round');
  assert.equal((await estimate.state()).phase,'question','Untimed So Close remains open beyond the other game deadline');
 
  const chase=await roomFor({...queuedSettings('catchup','club'),phaseTimers:{turn:0},questionDifficulty:'easy'});

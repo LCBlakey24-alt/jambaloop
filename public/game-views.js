@@ -162,7 +162,7 @@ function partySummary(state) {
     case 'offer': return offerSummary(state.offerRules, state.playerCount);
     case 'colourcircuit': return '2–30 players · crews share a hand above 8 · seven cards each · private hands · first empty hand wins';
     case 'slamdeck': if (state.slamFormat === 'main-event') return mainEventSummary(state.mainEventRules);
-      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '20-second bell'} · 2–30 players (stables from 9) · secret piles`;
+      return `${state.slamMatch === 'title' ? 'Title match · until one holds every card' : 'Timed match · 15 bouts'} · ${state.slamBell === 'relaxed' ? 'relaxed bell' : '30-second bell'} · 2–30 players (stables from 9) · secret piles`;
     case 'gridgambit': return '2–30 individuals · everyone else plays along · six topics × six levels · 36 squares · 100–600 points per correct answer';
     case 'rare': return `${counted(state.total, 'unusual answer round')} · ${state.rareScoring === 'panel' ? 'UK research panel' : 'room rarity'} · host checks unrecognised answers`;
     case 'debate': return `Two speaking turns each · ${timeLabel(phaseSeconds(state,'speech',60))} per pitch · secret audience vote`;

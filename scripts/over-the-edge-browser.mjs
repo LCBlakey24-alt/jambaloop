@@ -389,7 +389,7 @@ try {
   // authored row (its first option is the answer) behind the drawn ones (19 December 2026).
   const answerOf = new Map([...choiceRowsForAudit().map(({row}) => [row[0], row[1]]),
     ...makeQuestions('mixed', 100000, new Set(), 'choice', false, 'standard', 'easy').map(q => [q.prompt, q.options[q.correct]])]);
-  const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 15}}, ['Nia', 'Omar', 'Pip']);
+  const potRoom = await room({questionDifficulty: 'easy', phaseTimers: {pot: 30}}, ['Nia', 'Omar', 'Pip']);
   const potTv = await potRoom.page(potRoom.host, true, fire);
   await potTv.locator('.game.host-screen').waitFor({timeout: 15000});
   await potTv.waitForFunction(() => innerWidth >= 1200, null, {timeout: 5000});
@@ -403,14 +403,14 @@ try {
   await potForm.locator('[data-phase-field="pot"]').waitFor({state: 'visible', timeout: 5000});
   assert.equal(await potForm.locator('[data-phase-field="answer"]').isVisible(), false, 'the everyone-answers timer hides in Pot mode');
   assert.match(await potForm.locator('[data-edge-style-note]').innerText(), /pot/i);
-  await potForm.locator('select[name="phase-pot-seconds"]').selectOption('15');
+  await potForm.locator('select[name="phase-pot-seconds"]').selectOption('30');
   await potForm.locator('select[name="edgeStyle"]').scrollIntoViewIfNeeded();
   await shot(potTv, 'pot-settings-tv');
   await potForm.locator('button[type="submit"]').click();
   await potTv.waitForFunction(() => !document.querySelector('#configure-form'), null, {timeout: 10000}).catch(() => {});
   const configured = await potRoom.get(potRoom.host);
   assert.equal(configured.edgeStyle, 'pot', 'the room is in Pot mode');
-  assert.equal(configured.phaseTimers?.pot, 15);
+  assert.equal(configured.phaseTimers?.pot, 30);
   await potTv.locator('text=Pot mode').first().waitFor({timeout: 10000}).catch(() => {});
   await shot(potTv, 'pot-lobby-tv');
   const [nia, omar, pip] = potRoom.seats;
@@ -492,12 +492,12 @@ try {
       if (seen.timedOut === 0 && seen.banked > 0 && seen.returned > 0) {
         // Nobody answers: the visible pot timer runs out and the pot goes back on the tray.
         await phone.locator('.edge-clock .timer').waitFor({timeout: 5000});
-        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 22000});
+        await potTv.locator('.edge-game[data-edge="verdict"]').waitFor({timeout: 37000});
         const verdict = (await potRoom.get(potRoom.host)).party.verdict;
         assert.equal(verdict.timedOut, true);
         assert.match(await potTv.locator('.edge-verdict-line').innerText(), /Time ran out/);
         seen.timedOut++;
-        console.log('PASS: Pot mode: the 15-second pot timer runs out and the pot goes back on the tray');
+        console.log('PASS: Pot mode: the 30-second pot timer runs out and the pot goes back on the tray');
       } else {
         const choose = seen.banked === 0 ? right : seen.returned === 0 ? (right + 1) % 4 : right;
         await phone.locator('.edge-answer').nth(choose).click();

@@ -80,7 +80,7 @@ test('the server makes every new race Symbol Dash, including one an old tab asks
   // The question games keep their topics and clocks.
   const quiz = await server.call('', { body: { mode: 'classic', category: 'science', count: 5, seconds: 20 } });
   const classic = (await server.call('/' + quiz.body.code, { key: quiz.body.host })).body;
-  assert.deepEqual([classic.category, classic.seconds], ['science', 20]);
+  assert.deepEqual([classic.category, classic.seconds], ['science', 30], 'lifted to the 30-second minimum');
 });
 
 test('a playlist saved with a question race reads and loads as Symbol Dash', async () => {
@@ -152,7 +152,7 @@ test('the setup form asks nothing about questions, and offers the timer, the off
   const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const form = app.slice(app.indexOf('<fieldset id="race-setup"'), app.indexOf('</fieldset>', app.indexOf('<fieldset id="race-setup"')));
   assert.match(form, /<legend>Symbol Dash<\/legend>/);
-  assert.doesNotMatch(form.replaceAll('raceQuestionSeconds', '').replace(/answerDurations|defaultRaceAnswerSeconds/g, ''), /raceStyle"|Race type|question|answer|quiz/i);
+  assert.doesNotMatch(form.replaceAll('raceQuestionSeconds', '').replace(/defaultRaceAnswerSeconds/g, ''), /raceStyle"|Race type|question|answer|quiz/i);
   for (const name of ['raceDifficulty', 'raceTimerEnabled', 'raceQuestionSeconds', 'raceLength', 'raceTrack', 'raceLeague']) assert.match(form, new RegExp(`name="${name}"`));
   assert.match(form, /'off','Off · race continues'/);
   assert.match(app, /categoryField\.hidden = \(!supportsCustom && !soClose && game !== 'edge'\)/, 'the topic is hidden for a race');
@@ -225,4 +225,12 @@ test('Pass, offered when the timer is off, names the symbol it passes and waits 
   assert.equal(between.shown.own.passed, 1);
   assert.equal(between.shown.own.question, undefined);
   assert.match(pass(between.html), /disabled/, 'Pass keeps its place, switched off, until the next symbol');
+});
+
+test('the server lifts a 15 or 20 second question time to 30, and still refuses one it never offered', async () => {
+  for (const [seconds, kept] of [[15, 30], [20, 30], [30, 30], [60, 60], [0, 0]]) {
+    const made = (await server.call('', { body: { mode: 'classic', category: 'mixed', count: 5, seconds } })).body;
+    assert.equal((await server.call('/' + made.code, { key: made.host })).body.seconds, kept, String(seconds));
+  }
+  assert.equal((await server.call('', { body: { mode: 'classic', category: 'mixed', count: 5, seconds: 10 } })).status, 400);
 });

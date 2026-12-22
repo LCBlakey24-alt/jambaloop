@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test verify.mjs practice.test.mjs",
+    "test": "node --test verify.mjs practice-checks.mjs",
     "practice": "node practice-server.mjs",
     "balance:practice": "node balance-practice.mjs"
   },

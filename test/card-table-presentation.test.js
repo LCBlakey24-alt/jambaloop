@@ -22,12 +22,20 @@ for (const mode of ['relicriot','colourcircuit']) {
   test(`${mode} keeps the round counter on the handset without repeating the game title`, () => {
     for (const viewer of ['active', 'other']) {
       const state = make(mode, viewer);
-      const expected = mode === 'relicriot' ? 'Lap 1' : 'Turn 1 / 400';
+      const expected = mode === 'relicriot' ? 'Lap 1' : 'Turn 1';
       assert.equal(cardTableRoundLabel(state), expected);
       assert.doesNotMatch(cardTableView(state, options), /class="ct-stage-heading"/);
       assert.match(cardTableView(state, {...options, host:true}), /class="ct-stage-heading"/);
       assert.ok(cardTableView(state, {...options, host:true}).includes(expected.toUpperCase()));
     }
+  });
+
+  if (mode === 'colourcircuit') test('colourcircuit names the turn limit only in the last 20 turns', () => {
+    const state = make(mode, 'active');
+    assert.equal(cardTableRoundLabel({...state, cardTable:{...state.cardTable, turnNumber:2}}), 'Turn 2');
+    assert.equal(cardTableRoundLabel({...state, cardTable:{...state.cardTable, turnNumber:380}}), 'Turn 380');
+    assert.equal(cardTableRoundLabel({...state, cardTable:{...state.cardTable, turnNumber:381}}), 'Turn 381 / 400');
+    assert.equal(cardTableRoundLabel({...state, cardTable:{...state.cardTable, phase:'finished'}}), 'Final result');
   });
 
   test(`${mode} shows only the public seats on TV and the complete own hand on a phone`,()=>{

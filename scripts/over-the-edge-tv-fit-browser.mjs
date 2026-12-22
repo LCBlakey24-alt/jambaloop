@@ -1,4 +1,4 @@
-// A six-player room reproduces the TV layout pressure from #318.
+// A six-player room reproduces the TV layout pressure from #318. A full room of twelve used to stop at seventh place.
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
@@ -11,7 +11,7 @@ const browser = await chromium.launch({ headless: true,
 const streams = new AbortController();
 await mkdir('browser-screenshots', {recursive:true});
 
-async function viewFit(page, phase, tag, width, height) {
+async function viewFit(page, phase, tag, width, height, seats = 6) {
   await page.setViewportSize({width,height});
   const layout = page.locator(`.edge-tv[data-edge="${phase}"]`);
   await layout.waitFor();
@@ -27,8 +27,8 @@ async function viewFit(page, phase, tag, width, height) {
   assert.ok(measured.scrollWidth <= measured.width + 1, tag + ': no sideways page scroll');
   assert.ok(fits(measured.strip) && fits(measured.tray), tag + ': full question and tray are visible ' + JSON.stringify(measured));
   assert.ok(measured.tray[3]-measured.tray[1] >= 180, tag + ': tray remains large enough to watch');
-  assert.equal(measured.rows.length,6);
-  assert.ok(measured.rows.every(row => fits(row) && row[3] <= measured.scoreList[3]+1), tag + ': all six scores visible ' + JSON.stringify(measured));
+  assert.equal(measured.rows.length,seats);
+  assert.ok(measured.rows.every(row => fits(row) && row[3] <= measured.scoreList[3]+1), tag + ': all ' + seats + ' scores visible ' + JSON.stringify(measured));
   if(measured.action) {
     assert.ok(fits(measured.action),tag + ': action fits');
     const [l,t,r,b]=measured.action;
@@ -39,7 +39,7 @@ async function viewFit(page, phase, tag, width, height) {
   await page.screenshot({path:`browser-screenshots/edge-fit-${tag}.png`,timeout:15000});
   console.log('PASS',tag,JSON.stringify({tray:measured.tray,lastScore:measured.rows.at(-1),action:measured.action}));
 }
-try {
+async function openRoom(names) {
   const ctx = await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
   let code,host;
   const req = async (suffix, key, data, status = 200) => {
@@ -51,7 +51,7 @@ try {
   };
   ({code,host}=await req('',null,{mode:'edge',category:'mixed',format:'choice',count:6,seconds:20,playStyle:'individual'},201));
   const players=[];
-  for(const name of ['Alex Thompson','Morgan Ellis','Parker Jones','Sam Campbell','Jamie Fraser','Taylor Woods'])
+  for(const name of names)
     players.push(await req('/join',null,{name},201));
   await keepTestSeatsOnline(site,code,players,streams.signal);
   await ctx.addInitScript(session=>sessionStorage.setItem('quizmas-session',JSON.stringify(session)),{code,key:host,host:true});
@@ -59,6 +59,15 @@ try {
   await tv.goto(site,{waitUntil:'domcontentloaded'});
   const advance=async()=>{const s=await req('',host);return req('/advance',host,{game:s.game,phase:s.phase,index:s.index,lobbyVersion:s.lobbyVersion},204);};
   await advance();
+  return {ctx,tv,host,players,req,advance};
+}
+async function answerAll({req,host,players}) {
+  const round=await req('',host);
+  for (let i=0;i<players.length;i++) await req('/party',players[i].key,{game:round.game,index:round.index,action:'answer',option:i%4},204);
+}
+const six=['Alex Thompson','Morgan Ellis','Parker Jones','Sam Campbell','Jamie Fraser','Taylor Woods'];
+try {
+  const {tv,host,players,req}=await openRoom(six);
   const question=tv.locator('.edge-tv[data-edge="question"] .edge-question');
   await question.waitFor();
   await viewFit(tv,'question','720-question',1280,720);
@@ -67,14 +76,18 @@ try {
   await viewFit(tv,'question','720-long-question',1280,720);
   await viewFit(tv,'question','540-question',960,540);
   await viewFit(tv,'question','1080-question',1920,1080);
-  const round=await req('',host);
-  for (let i=0;i<players.length;i++) {
-    await req('/party',players[i].key,{game:round.game,index:round.index,action:'answer',option:i%4},204);
-  }
+  await answerAll({req,host,players});
   await viewFit(tv,'reveal','720-reveal',1280,720);
   const go=tv.locator('.edge-actions [data-action="advance"]');
   await go.focus(); await tv.keyboard.press('Enter');
   await viewFit(tv,'drop','720-drop',1280,720);
+
+  const full=await openRoom([...six,'Bartholomew Featherstone','Persephone Wyndham-Hayes','Jo','Christopher Wainwrights','Al','Montgomery Tattersall']);
+  for(const [width,height] of [[1280,720],[1920,1080]]) await viewFit(full.tv,'question',height+'-twelve-question',width,height,12);
+  await answerAll(full);
+  await viewFit(full.tv,'reveal','720-twelve-reveal',1280,720,12);
+  await full.advance();
+  for(const [width,height] of [[1280,720],[1920,1080]]) await viewFit(full.tv,'drop',height+'-twelve-drop',width,height,12);
 } finally {
   streams.abort();
   await browser.close();

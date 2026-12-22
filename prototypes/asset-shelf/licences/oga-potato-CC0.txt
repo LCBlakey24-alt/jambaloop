@@ -1,0 +1,6 @@
+Potato (potato.obj) by Paulo Moisés
+Source: https://opengameart.org/content/potato (file https://opengameart.org/sites/default/files/potato.obj)
+Licence: CC0 1.0 Universal, as stated in the OpenGameArt page's licence field (read 22 December 2026).
+http://creativecommons.org/publicdomain/zero/1.0/
+The author's description (Portuguese) says: "A 3D model of a potato modelled by me. No credit needed."
+The shelf copy adds a plain brown material; geometry unchanged apart from vertex welding.

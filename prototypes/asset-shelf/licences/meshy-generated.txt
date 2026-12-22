@@ -1,0 +1,17 @@
+Models generated for Jambaloop with Meshy (meshy.ai) text-to-3D, API v2, on the owner's paid plan, 22 December 2026.
+Task ids, prompts and credit costs are in docs/ASSET_SHELF_2026-12-22.md.
+
+Licence position, read 22 December 2026 from Meshy's own documentation:
+- https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially
+  Paid plans: "You retain full private ownership of the assets you generate"; no credit to Meshy is needed;
+  "On Pro and higher plans, you can call the Meshy API to generate models inside your own app, website, or service.
+  You own the output you generate through the API." Game development is listed as an allowed commercial use.
+- https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
+  Private (paid plans): "You keep full ownership of the model". Publishing a model to the Meshy Community would make
+  it public under CC0, so do not publish these.
+- https://help.meshy.ai/en/articles/9992023-if-i-cancel-my-subscription-will-all-my-models-revert-to-a-cc-by-4-0-license
+  Models made private on a paid plan stay private after cancelling.
+- https://docs.meshy.ai/webapp/pricing (Licensing table): paid plans "Private", "Yes, full commercial use", "You own the output".
+The formal Terms of Use page (www.meshy.ai) could not be read from the build machine (HTTP 403 bot check); the owner
+should confirm it before a public store release. All prompts were original descriptions with no brands, people,
+characters or logos, and no reference images were uploaded.

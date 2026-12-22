@@ -449,7 +449,7 @@ button.blood-seat:focus-visible { outline: 3px solid var(--moon); outline-offset
 }
 @media (max-height:660px) {
   .game.player-only[data-mode="bloodmoon"] .blood-game[data-blood="night"] {gap:6px;padding:7px}
-  .game.player-only[data-mode="bloodmoon"] .blood-head .blood-kicker {font-size:10px;letter-spacing:.07em}
+  .game.player-only[data-mode="bloodmoon"] .blood-head .blood-kicker {font-size:11px;letter-spacing:.05em}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-head h1 {font-size:20px}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-head p {font-size:13px}
   .game.player-only[data-mode="bloodmoon"] .blood-game .blood-seats.blood-night-seats {gap:4px}

@@ -1,0 +1,1961 @@
+{
+ "generated": "2026-12-22",
+ "limits": {
+  "prop": {
+   "triangles": 3000,
+   "bytes": 153600,
+   "texture": 512
+  },
+  "hero": {
+   "triangles": 6000,
+   "bytes": 409600,
+   "texture": 1024
+  }
+ },
+ "models": [
+  {
+   "id": "kart-bumper",
+   "name": "kart bumper",
+   "game": "quiz-race",
+   "file": "models/quiz-race/kart-bumper.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "kart-bumper.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 5406,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 161756,
+   "size": [
+    0.55,
+    0.49,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Alternative racer body: chunky open go-kart, red; tint per player like the current karts."
+  },
+  {
+   "id": "race",
+   "name": "race",
+   "game": "quiz-race",
+   "file": "models/quiz-race/race.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Car Kit 3.1",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/car-kit",
+    "original": "race.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1952,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 68476,
+   "size": [
+    1.3,
+    0.733,
+    2.56
+   ],
+   "animations": 0,
+   "suggestedUse": "Low open-wheel race car: a longer silhouette next to the current Car Kit karts."
+  },
+  {
+   "id": "race-future",
+   "name": "race future",
+   "game": "quiz-race",
+   "file": "models/quiz-race/race-future.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Car Kit 3.1",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/car-kit",
+    "original": "race-future.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 2068,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 73840,
+   "size": [
+    1.2,
+    0.833,
+    2.66
+   ],
+   "animations": 0,
+   "suggestedUse": "Futuristic race car: a third distinct silhouette for big fields."
+  },
+  {
+   "id": "cone",
+   "name": "cone",
+   "game": "quiz-race",
+   "file": "models/quiz-race/cone.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Car Kit 3.1",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/car-kit",
+    "original": "cone.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 172,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 24296,
+   "size": [
+    0.476,
+    0.595,
+    0.476
+   ],
+   "animations": 0,
+   "suggestedUse": "Traffic cones along run-off areas and the pit lane."
+  },
+  {
+   "id": "barrier-red",
+   "name": "barrier red",
+   "game": "quiz-race",
+   "file": "models/quiz-race/barrier-red.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "barrierRed.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 28,
+   "materials": 1,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 2316,
+   "size": [
+    0.25,
+    0.131,
+    0.123
+   ],
+   "animations": 0,
+   "suggestedUse": "Red-and-white kerb barrier segment for the outside of corners."
+  },
+  {
+   "id": "barrier-white",
+   "name": "barrier white",
+   "game": "quiz-race",
+   "file": "models/quiz-race/barrier-white.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "barrierWhite.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 28,
+   "materials": 1,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 2324,
+   "size": [
+    0.25,
+    0.131,
+    0.123
+   ],
+   "animations": 0,
+   "suggestedUse": "Plain barrier segment for straights."
+  },
+  {
+   "id": "barrier-wall",
+   "name": "barrier wall",
+   "game": "quiz-race",
+   "file": "models/quiz-race/barrier-wall.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "barrierWall.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 76,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 5476,
+   "size": [
+    1,
+    0.131,
+    0.123
+   ],
+   "animations": 0,
+   "suggestedUse": "Concrete wall segment to line the start straight."
+  },
+  {
+   "id": "overhead-lights",
+   "name": "overhead lights",
+   "game": "quiz-race",
+   "file": "models/quiz-race/overhead-lights.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "overheadLights.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 608,
+   "materials": 3,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 24208,
+   "size": [
+    1.26,
+    0.694,
+    0.19
+   ],
+   "animations": 0,
+   "suggestedUse": "Start gantry with a light bar across the grid."
+  },
+  {
+   "id": "overhead-round",
+   "name": "overhead round",
+   "game": "quiz-race",
+   "file": "models/quiz-race/overhead-round.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "overheadRoundColored.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 104,
+   "materials": 3,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 7372,
+   "size": [
+    1.867,
+    0.933,
+    0.33
+   ],
+   "animations": 0,
+   "suggestedUse": "Round arch for the finish or a sector marker."
+  },
+  {
+   "id": "light-red-double",
+   "name": "light red double",
+   "game": "quiz-race",
+   "file": "models/quiz-race/light-red-double.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "lightRedDouble.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 560,
+   "materials": 5,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 24628,
+   "size": [
+    0.142,
+    0.683,
+    0.109
+   ],
+   "animations": 0,
+   "suggestedUse": "Start lights on a pole beside the grid."
+  },
+  {
+   "id": "tree-large",
+   "name": "tree large",
+   "game": "quiz-race",
+   "file": "models/quiz-race/tree-large.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "treeLarge.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 72,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 5264,
+   "size": [
+    0.357,
+    1.507,
+    0.412
+   ],
+   "animations": 0,
+   "suggestedUse": "Trackside tree; instance across the infield."
+  },
+  {
+   "id": "tree-small",
+   "name": "tree small",
+   "game": "quiz-race",
+   "file": "models/quiz-race/tree-small.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "treeSmall.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 72,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 5268,
+   "size": [
+    0.253,
+    1.07,
+    0.292
+   ],
+   "animations": 0,
+   "suggestedUse": "Small trackside tree for variety."
+  },
+  {
+   "id": "fence-straight",
+   "name": "fence straight",
+   "game": "quiz-race",
+   "file": "models/quiz-race/fence-straight.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "fenceStraight.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 36,
+   "materials": 2,
+   "textureSize": 128,
+   "textures": 1,
+   "fileSize": 4212,
+   "size": [
+    1,
+    0.5,
+    0.034
+   ],
+   "animations": 0,
+   "suggestedUse": "Catch fence in front of the grandstands."
+  },
+  {
+   "id": "pylon",
+   "name": "pylon",
+   "game": "quiz-race",
+   "file": "models/quiz-race/pylon.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Racing Kit 1.2",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/racing-kit",
+    "original": "pylon.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 108,
+   "materials": 1,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 4588,
+   "size": [
+    0.12,
+    0.132,
+    0.12
+   ],
+   "animations": 0,
+   "suggestedUse": "Small marker pylon at the apex of corners."
+  },
+  {
+   "id": "crowd-a",
+   "name": "crowd a",
+   "game": "quiz-race",
+   "file": "models/quiz-race/crowd-a.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Characters 2.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/mini-characters",
+    "original": "character-female-a.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "review",
+   "triangles": 924,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 128300,
+   "size": [
+    1.099,
+    0.776,
+    0.5
+   ],
+   "animations": 0,
+   "suggestedUse": "Static spectator for the grandstands (rig and animations removed, so it stands in the bind pose with hands forward); check at grandstand distance, instance and tint."
+  },
+  {
+   "id": "crowd-b",
+   "name": "crowd b",
+   "game": "quiz-race",
+   "file": "models/quiz-race/crowd-b.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Characters 2.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/mini-characters",
+    "original": "character-male-b.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "review",
+   "triangles": 686,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 118356,
+   "size": [
+    0.767,
+    0.661,
+    0.389
+   ],
+   "animations": 0,
+   "suggestedUse": "Static spectator, second body."
+  },
+  {
+   "id": "crowd-c",
+   "name": "crowd c",
+   "game": "quiz-race",
+   "file": "models/quiz-race/crowd-c.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Characters 2.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/mini-characters",
+    "original": "character-female-c.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "review",
+   "triangles": 780,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 121844,
+   "size": [
+    0.767,
+    0.776,
+    0.5
+   ],
+   "animations": 0,
+   "suggestedUse": "Static spectator, third body."
+  },
+  {
+   "id": "crowd-d",
+   "name": "crowd d",
+   "game": "quiz-race",
+   "file": "models/quiz-race/crowd-d.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Characters 2.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/mini-characters",
+    "original": "character-male-d.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "review",
+   "triangles": 759,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 121196,
+   "size": [
+    0.767,
+    0.722,
+    0.34
+   ],
+   "animations": 0,
+   "suggestedUse": "Static spectator, fourth body."
+  },
+  {
+   "id": "kart-wedge",
+   "name": "kart wedge",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/kart-wedge.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "kart-wedge.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 5100,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 202056,
+   "size": [
+    1,
+    0.448,
+    0.523
+   ],
+   "animations": 0,
+   "suggestedUse": "Wedge buggy with a tall fin: a Symbol Dash racer body distinct from the Quiz Race karts."
+  },
+  {
+   "id": "vehicle-racer",
+   "name": "vehicle racer",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/vehicle-racer.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "vehicle-racer.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1076,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 52012,
+   "size": [
+    0.562,
+    0.45,
+    0.875
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy racer: Symbol Dash's own brighter toy look."
+  },
+  {
+   "id": "vehicle-speedster",
+   "name": "vehicle speedster",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/vehicle-speedster.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "vehicle-speedster.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1068,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 51464,
+   "size": [
+    0.55,
+    0.375,
+    0.875
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy speedster silhouette."
+  },
+  {
+   "id": "vehicle-drag-racer",
+   "name": "vehicle drag racer",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/vehicle-drag-racer.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "vehicle-drag-racer.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1084,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 52820,
+   "size": [
+    0.587,
+    0.606,
+    1.338
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy drag racer with big rear wheels."
+  },
+  {
+   "id": "vehicle-vintage-racer",
+   "name": "vehicle vintage racer",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/vehicle-vintage-racer.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "vehicle-vintage-racer.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1052,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 50536,
+   "size": [
+    0.55,
+    0.325,
+    0.875
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy vintage racer, rounded nose."
+  },
+  {
+   "id": "vehicle-monster-truck",
+   "name": "vehicle monster truck",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/vehicle-monster-truck.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "vehicle-monster-truck.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1272,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 59408,
+   "size": [
+    0.625,
+    0.75,
+    0.875
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy monster truck: the tallest silhouette, easy to pick out."
+  },
+  {
+   "id": "gate-finish",
+   "name": "gate finish",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/gate-finish.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "gate-finish.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 104,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 16580,
+   "size": [
+    1.55,
+    1.162,
+    0.3
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy chequered finish gate."
+  },
+  {
+   "id": "gate",
+   "name": "gate",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/gate.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "gate.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 104,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 15084,
+   "size": [
+    1.55,
+    1.162,
+    0.3
+   ],
+   "animations": 0,
+   "suggestedUse": "Toy checkpoint gate; could frame each symbol checkpoint."
+  },
+  {
+   "id": "coin-gold",
+   "name": "coin gold",
+   "game": "symbol-dash",
+   "file": "models/symbol-dash/coin-gold.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Toy Car Kit 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/toy-car-kit",
+    "original": "item-coin-gold.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 92,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 15388,
+   "size": [
+    0.264,
+    0.264,
+    0.1
+   ],
+   "animations": 0,
+   "suggestedUse": "Spinning coin for a correct-symbol burst."
+  },
+  {
+   "id": "ball-return",
+   "name": "ball return",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/ball-return.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "ball-return.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 2876,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 115052,
+   "size": [
+    0.896,
+    0.699,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Ball-return housing between lanes (the balls have small cartoon faces; replace with plain in-engine balls if preferred)."
+  },
+  {
+   "id": "pinsetter-hood",
+   "name": "pinsetter hood",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/pinsetter-hood.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "pinsetter-hood.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 2518,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 103972,
+   "size": [
+    0.778,
+    1,
+    0.431
+   ],
+   "animations": 0,
+   "suggestedUse": "Masking hood over the pin deck at the far end of the lane."
+  },
+  {
+   "id": "bench-cushion",
+   "name": "bench cushion",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/bench-cushion.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "benchCushion.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 196,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 9348,
+   "size": [
+    4,
+    4.6,
+    2
+   ],
+   "animations": 0,
+   "suggestedUse": "Lane-side bench for the bowlers' area."
+  },
+  {
+   "id": "lounge-sofa",
+   "name": "lounge sofa",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/lounge-sofa.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "loungeSofa.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 128,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 7536,
+   "size": [
+    9.8,
+    4.6,
+    4.1
+   ],
+   "animations": 0,
+   "suggestedUse": "Curved-back sofa behind the approach."
+  },
+  {
+   "id": "stool-bar",
+   "name": "stool bar",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/stool-bar.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "stoolBar.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 176,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 8640,
+   "size": [
+    2.654,
+    4.35,
+    2.299
+   ],
+   "animations": 0,
+   "suggestedUse": "Bar stool at the score desk."
+  },
+  {
+   "id": "table-round",
+   "name": "table round",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/table-round.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "tableRound.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 80,
+   "materials": 1,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 4576,
+   "size": [
+    6.928,
+    3.667,
+    8
+   ],
+   "animations": 0,
+   "suggestedUse": "Small round table in the seating area."
+  },
+  {
+   "id": "television-modern",
+   "name": "television modern",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/television-modern.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "televisionModern.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 72,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 4972,
+   "size": [
+    6.848,
+    4.548,
+    1.284
+   ],
+   "animations": 0,
+   "suggestedUse": "Overhead score monitor frame: hang it above each lane and put the score canvas on its screen face."
+  },
+  {
+   "id": "speaker",
+   "name": "speaker",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/speaker.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "speaker.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 228,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 9200,
+   "size": [
+    1.48,
+    6.364,
+    1.48
+   ],
+   "animations": 0,
+   "suggestedUse": "Alley speaker on the back wall."
+  },
+  {
+   "id": "trashcan",
+   "name": "trashcan",
+   "game": "pinfall-party",
+   "file": "models/pinfall-party/trashcan.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Furniture Pack 1.0",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://opengameart.org/content/furniture-kit",
+    "original": "trashcan.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 68,
+   "materials": 2,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 5208,
+   "size": [
+    2.077,
+    4.279,
+    2.341
+   ],
+   "animations": 0,
+   "suggestedUse": "Small bin by the seating, set dressing."
+  },
+  {
+   "id": "potato-mascot",
+   "name": "potato mascot",
+   "game": "hot-potato",
+   "file": "models/hot-potato/potato-mascot.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "potato-mascot.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 5180,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 159624,
+   "size": [
+    0.803,
+    1,
+    0.524
+   ],
+   "animations": 0,
+   "suggestedUse": "Jumping potato mascot for the TV: bob and squash it with a simple scale/position tween (no rig)."
+  },
+  {
+   "id": "potato-plain",
+   "name": "potato plain",
+   "game": "hot-potato",
+   "file": "models/hot-potato/potato-plain.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Potato",
+    "author": "Paulo Moisés (OpenGameArt)",
+    "url": "https://opengameart.org/content/potato",
+    "original": "potato.obj"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 320,
+   "materials": 1,
+   "textureSize": 0,
+   "textures": 0,
+   "fileSize": 6900,
+   "size": [
+    2.127,
+    3.978,
+    2.193
+   ],
+   "animations": 0,
+   "suggestedUse": "Plain potato prop for the pass animation between seats."
+  },
+  {
+   "id": "fan-simple-four",
+   "name": "fan simple four",
+   "game": "marble-race",
+   "file": "models/marble-race/fan-simple-four.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "fan-simple-four.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 156,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 19012,
+   "size": [
+    0.676,
+    0.5,
+    0.676
+   ],
+   "animations": 0,
+   "suggestedUse": "Four-blade spinner obstacle (rotate the blade node)."
+  },
+  {
+   "id": "fan-simple-two",
+   "name": "fan simple two",
+   "game": "marble-race",
+   "file": "models/marble-race/fan-simple-two.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "fan-simple-two.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 108,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 16800,
+   "size": [
+    0.676,
+    0.5,
+    0.3
+   ],
+   "animations": 0,
+   "suggestedUse": "Two-blade spinner obstacle."
+  },
+  {
+   "id": "fan-standing-two",
+   "name": "fan standing two",
+   "game": "marble-race",
+   "file": "models/marble-race/fan-standing-two.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "fan-standing-two.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 162,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 19124,
+   "size": [
+    1,
+    1,
+    0.4
+   ],
+   "animations": 0,
+   "suggestedUse": "Standing two-blade fan, a sibling of the fan-standing-four already in the race."
+  },
+  {
+   "id": "funnel-long",
+   "name": "funnel long",
+   "game": "marble-race",
+   "file": "models/marble-race/funnel-long.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "funnel-long.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 76,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 14808,
+   "size": [
+    1.7,
+    0.5,
+    3
+   ],
+   "animations": 0,
+   "suggestedUse": "Long funnel to bunch the field mid-course."
+  },
+  {
+   "id": "bump-a",
+   "name": "bump a",
+   "game": "marble-race",
+   "file": "models/marble-race/bump-a.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "bump-a.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 376,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 24248,
+   "size": [
+    1,
+    0.75,
+    4
+   ],
+   "animations": 0,
+   "suggestedUse": "Bump track piece (visual reference for an original bump section)."
+  },
+  {
+   "id": "wave-b",
+   "name": "wave b",
+   "game": "marble-race",
+   "file": "models/marble-race/wave-b.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "wave-b.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 416,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 25516,
+   "size": [
+    1.5,
+    0.5,
+    4
+   ],
+   "animations": 0,
+   "suggestedUse": "Wave track piece."
+  },
+  {
+   "id": "split-double",
+   "name": "split double",
+   "game": "marble-race",
+   "file": "models/marble-race/split-double.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "split-double.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 378,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 24724,
+   "size": [
+    3,
+    0.5,
+    2
+   ],
+   "animations": 0,
+   "suggestedUse": "Three-way splitter."
+  },
+  {
+   "id": "helix-quarter-left",
+   "name": "helix quarter left",
+   "game": "marble-race",
+   "file": "models/marble-race/helix-quarter-left.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "helix-quarter-left.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 170,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 17728,
+   "size": [
+    2.004,
+    1,
+    2.003
+   ],
+   "animations": 0,
+   "suggestedUse": "Quarter helix piece for a short corkscrew."
+  },
+  {
+   "id": "tunnel",
+   "name": "tunnel",
+   "game": "marble-race",
+   "file": "models/marble-race/tunnel.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "tunnel.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 60,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 14300,
+   "size": [
+    1,
+    0.6,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Tunnel cover to hide and reveal the pack."
+  },
+  {
+   "id": "end-hole-rounded",
+   "name": "end hole rounded",
+   "game": "marble-race",
+   "file": "models/marble-race/end-hole-rounded.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Marble Kit 2.0 (Variation B texture)",
+    "author": "Kenney (kenney.nl)",
+    "url": "https://kenney.nl/assets/marble-kit",
+    "original": "end-hole-rounded.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 120,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 16596,
+   "size": [
+    1,
+    0.5,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Rounded end with a drop hole, a finish-cup idea."
+  },
+  {
+   "id": "wrestling-ring",
+   "name": "wrestling ring",
+   "game": "turnbuckle-tussle",
+   "file": "models/turnbuckle-tussle/wrestling-ring.glb",
+   "tier": "hero",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "wrestling-ring.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 5366,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 184772,
+   "size": [
+    1,
+    0.414,
+    0.843
+   ],
+   "animations": 0,
+   "suggestedUse": "Whole ring for the TV: mat, skirt, posts, ropes and steps. Cards fight on the mat."
+  },
+  {
+   "id": "turnbuckle-post",
+   "name": "turnbuckle post",
+   "game": "turnbuckle-tussle",
+   "file": "models/turnbuckle-tussle/turnbuckle-post.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "turnbuckle-post.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 1882,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 56352,
+   "size": [
+    0.534,
+    1,
+    0.504
+   ],
+   "animations": 0,
+   "suggestedUse": "Stand-alone padded corner post if the ring is built in-engine (shape is loose: review)."
+  },
+  {
+   "id": "prize-belt",
+   "name": "prize belt",
+   "game": "turnbuckle-tussle",
+   "file": "models/turnbuckle-tussle/prize-belt.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "prize-belt-v2.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 2850,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 112988,
+   "size": [
+    0.949,
+    0.274,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Champion's belt with a plain star plate, for the winner's reveal."
+  },
+  {
+   "id": "ring-bell",
+   "name": "ring bell",
+   "game": "turnbuckle-tussle",
+   "file": "models/turnbuckle-tussle/ring-bell.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "ring-bell.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 1806,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 84592,
+   "size": [
+    1,
+    0.62,
+    0.309
+   ],
+   "animations": 0,
+   "suggestedUse": "Bell, plaque and hammer (three separate pieces) for the opening and three-count moments."
+  },
+  {
+   "id": "card-stand",
+   "name": "card stand",
+   "game": "turnbuckle-tussle",
+   "file": "models/turnbuckle-tussle/card-stand.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "card-stand.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 1272,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 55904,
+   "size": [
+    0.636,
+    1,
+    0.639
+   ],
+   "animations": 0,
+   "suggestedUse": "Display stand: put a card plane in the frame for the trading-card line-up."
+  },
+  {
+   "id": "chest-gold",
+   "name": "chest gold",
+   "game": "relic-riot",
+   "file": "models/relic-riot/chest-gold.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "chest_gold.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1568,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 102804,
+   "size": [
+    1.7,
+    1.3,
+    1.446
+   ],
+   "animations": 0,
+   "suggestedUse": "Relic chest for a round reward."
+  },
+  {
+   "id": "pillar-decorated",
+   "name": "pillar decorated",
+   "game": "relic-riot",
+   "file": "models/relic-riot/pillar-decorated.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "pillar_decorated.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 761,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 64660,
+   "size": [
+    2.232,
+    4,
+    1.71
+   ],
+   "animations": 0,
+   "suggestedUse": "Pedestal for a relic."
+  },
+  {
+   "id": "pillar",
+   "name": "pillar",
+   "game": "relic-riot",
+   "file": "models/relic-riot/pillar.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "pillar.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 136,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 29196,
+   "size": [
+    1.5,
+    4,
+    1.5
+   ],
+   "animations": 0,
+   "suggestedUse": "Plain pedestal or arena column."
+  },
+  {
+   "id": "coin-stack",
+   "name": "coin stack",
+   "game": "relic-riot",
+   "file": "models/relic-riot/coin-stack.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "coin_stack_large.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 1776,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 103184,
+   "size": [
+    1.436,
+    1.157,
+    1.659
+   ],
+   "animations": 0,
+   "suggestedUse": "Coin pile beside the relic."
+  },
+  {
+   "id": "key",
+   "name": "key",
+   "game": "relic-riot",
+   "file": "models/relic-riot/key.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "key.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 160,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 26796,
+   "size": [
+    0.896,
+    0.403,
+    0.142
+   ],
+   "animations": 0,
+   "suggestedUse": "Floating relic key."
+  },
+  {
+   "id": "candle-triple",
+   "name": "candle triple",
+   "game": "relic-riot",
+   "file": "models/relic-riot/candle-triple.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "candle_triple.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 198,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 30632,
+   "size": [
+    0.501,
+    0.873,
+    0.39
+   ],
+   "animations": 0,
+   "suggestedUse": "Candles around the pedestals."
+  },
+  {
+   "id": "torch-lit",
+   "name": "torch lit",
+   "game": "relic-riot",
+   "file": "models/relic-riot/torch-lit.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "torch_lit.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 270,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 32484,
+   "size": [
+    0.55,
+    1.126,
+    0.55
+   ],
+   "animations": 0,
+   "suggestedUse": "Standing torch at the arena edge."
+  },
+  {
+   "id": "shield-gold",
+   "name": "shield gold",
+   "game": "relic-riot",
+   "file": "models/relic-riot/shield-gold.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Dungeon Remastered 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+    "original": "sword_shield_gold.gltf.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 542,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 49612,
+   "size": [
+    2.232,
+    1.667,
+    0.336
+   ],
+   "animations": 0,
+   "suggestedUse": "Gold sword-and-shield trophy for a winning side."
+  },
+  {
+   "id": "lighthouse-topper",
+   "name": "lighthouse topper",
+   "game": "tumble-tray",
+   "file": "models/tumble-tray/lighthouse-topper.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "pusher-marquee.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 2876,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 121388,
+   "size": [
+    0.705,
+    1,
+    0.705
+   ],
+   "animations": 0,
+   "suggestedUse": "Lighthouse ornament on top of the cabinet, matching the Lighthouse token (asked for a marquee; Meshy made a lighthouse)."
+  },
+  {
+   "id": "ticket-machine",
+   "name": "ticket machine",
+   "game": "tumble-tray",
+   "file": "models/tumble-tray/ticket-machine.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Arcade 1.2",
+    "author": "Kenney (kenney.nl), with Fleur Keijsers and Guus Vermeulen",
+    "url": "https://opengameart.org/content/mini-arcade",
+    "original": "ticket-machine.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 277,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 27424,
+   "size": [
+    0.4,
+    0.925,
+    0.396
+   ],
+   "animations": 1,
+   "suggestedUse": "Ticket dispenser beside the tray."
+  },
+  {
+   "id": "prizes",
+   "name": "prizes",
+   "game": "tumble-tray",
+   "file": "models/tumble-tray/prizes.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Arcade 1.2",
+    "author": "Kenney (kenney.nl), with Fleur Keijsers and Guus Vermeulen",
+    "url": "https://opengameart.org/content/mini-arcade",
+    "original": "prizes.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 464,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 33896,
+   "size": [
+    0.8,
+    0.8,
+    0.4
+   ],
+   "animations": 0,
+   "suggestedUse": "Prize shelf in the background."
+  },
+  {
+   "id": "claw-machine",
+   "name": "claw machine",
+   "game": "tumble-tray",
+   "file": "models/tumble-tray/claw-machine.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Arcade 1.2",
+    "author": "Kenney (kenney.nl), with Fleur Keijsers and Guus Vermeulen",
+    "url": "https://opengameart.org/content/mini-arcade",
+    "original": "claw-machine.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 730,
+   "materials": 2,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 45984,
+   "size": [
+    0.653,
+    0.95,
+    0.693
+   ],
+   "animations": 1,
+   "suggestedUse": "Neighbouring arcade cabinet in the background."
+  },
+  {
+   "id": "arcade-column",
+   "name": "arcade column",
+   "game": "tumble-tray",
+   "file": "models/tumble-tray/arcade-column.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Mini Arcade 1.2",
+    "author": "Kenney (kenney.nl), with Fleur Keijsers and Guus Vermeulen",
+    "url": "https://opengameart.org/content/mini-arcade",
+    "original": "column.glb"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 188,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 18272,
+   "size": [
+    0.726,
+    1,
+    0.726
+   ],
+   "animations": 0,
+   "suggestedUse": "Arcade-hall column for framing."
+  },
+  {
+   "id": "locker-bank",
+   "name": "locker bank",
+   "game": "night-broker",
+   "file": "models/night-broker/locker-bank.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "Meshy text-to-3D (owner's paid plan, API)",
+    "author": "Generated for Jambaloop with Meshy (meshy.ai); prompts in docs/ASSET_SHELF_2026-12-22.md",
+    "url": "https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially",
+    "original": "locker-bank.glb"
+   },
+   "licence": "Meshy-paid-private",
+   "status": "review",
+   "triangles": 2455,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 89636,
+   "size": [
+    1,
+    0.707,
+    0.291
+   ],
+   "animations": 0,
+   "suggestedUse": "Row of four lockers; instance five times for the 20-locker hall and light the opened one."
+  },
+  {
+   "id": "broker-desk",
+   "name": "broker desk",
+   "game": "night-broker",
+   "file": "models/night-broker/broker-desk.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Furniture Bits 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+    "original": "table_medium.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 168,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 25484,
+   "size": [
+    2,
+    1,
+    2
+   ],
+   "animations": 0,
+   "suggestedUse": "The broker's desk."
+  },
+  {
+   "id": "desk-chair",
+   "name": "desk chair",
+   "game": "night-broker",
+   "file": "models/night-broker/desk-chair.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Furniture Bits 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+    "original": "chair_A.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 308,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 32712,
+   "size": [
+    0.75,
+    1.258,
+    0.845
+   ],
+   "animations": 0,
+   "suggestedUse": "Chair behind the desk."
+  },
+  {
+   "id": "desk-lamp",
+   "name": "desk lamp",
+   "game": "night-broker",
+   "file": "models/night-broker/desk-lamp.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Furniture Bits 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+    "original": "lamp_table.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 392,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 29028,
+   "size": [
+    1,
+    1.022,
+    1
+   ],
+   "animations": 0,
+   "suggestedUse": "Desk lamp: the only warm light in the night scene."
+  },
+  {
+   "id": "cabinet",
+   "name": "cabinet",
+   "game": "night-broker",
+   "file": "models/night-broker/cabinet.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Furniture Bits 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+    "original": "cabinet_medium.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 428,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 39484,
+   "size": [
+    2,
+    1,
+    1.002
+   ],
+   "animations": 0,
+   "suggestedUse": "Filing cabinet behind the broker."
+  },
+  {
+   "id": "book-set",
+   "name": "book set",
+   "game": "night-broker",
+   "file": "models/night-broker/book-set.glb",
+   "tier": "prop",
+   "source": {
+    "pack": "KayKit Furniture Bits 1.0",
+    "author": "Kay Lousberg (kaylousberg.com)",
+    "url": "https://github.com/KayKit-Game-Assets/KayKit-Furniture-Bits-1.0",
+    "original": "book_set.gltf"
+   },
+   "licence": "CC0-1.0",
+   "status": "ready",
+   "triangles": 196,
+   "materials": 1,
+   "textureSize": 512,
+   "textures": 1,
+   "fileSize": 27812,
+   "size": [
+    0.78,
+    0.5,
+    0.365
+   ],
+   "animations": 0,
+   "suggestedUse": "Ledgers on the desk."
+  }
+ ]
+}

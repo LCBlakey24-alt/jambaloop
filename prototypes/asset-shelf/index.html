@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jambaloop 3D asset shelf</title>
+<style>
+  :root { --bg:#101226; --card:#1b1e3a; --ink:#f4f1ea; --muted:#a9acc8; --ok:#5fd38d; --warn:#ffb648; --line:#2c3060; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 system-ui, sans-serif; }
+  header { padding:16px 20px 8px; display:flex; flex-wrap:wrap; gap:12px 24px; align-items:baseline; }
+  h1 { margin:0; font-size:24px; }
+  header p { margin:0; color:var(--muted); }
+  nav { padding:0 20px 12px; display:flex; flex-wrap:wrap; gap:8px; }
+  nav a { color:var(--ink); text-decoration:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; font-size:15px; }
+  nav a[aria-current] { background:var(--ink); color:var(--bg); }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px; padding:0 20px 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .view { height:200px; }
+  .info { padding:8px 12px 12px; font-size:14px; }
+  .info b { display:block; font-size:16px; text-transform:capitalize; }
+  .info .src { color:var(--muted); }
+  .figs { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .status { display:inline-block; margin-top:6px; padding:1px 8px; border-radius:999px; font-size:13px; font-weight:600; color:#101226; }
+  .status.ready { background:var(--ok); } .status.review { background:var(--warn); }
+  canvas#stage { position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  #summary { color:var(--muted); }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<header><h1>3D asset shelf</h1><p id="summary">Loading…</p></header>
+<nav id="games"></nav>
+<main id="grid"></main>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>

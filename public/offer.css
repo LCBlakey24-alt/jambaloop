@@ -120,6 +120,8 @@ button.offer-locker:disabled {cursor:default}
 /* Phones */
 .offer-phone .offer-head {flex-wrap:wrap;gap:4px 12px;padding:8px 14px}
 .offer-phone .offer-head > span:nth-child(2) {display:none}
+/* Screen audit 22 December 2026: .85em of the 12px head was 10.2px on phones, under the 11px phone floor. */
+.offer-phone .offer-head .offer-fictional {font-size:11.5px}
 .offer-phone .offer-wordmark {font-size:24px}
 .offer-phone .offer-body {padding:14px 14px 18px;gap:12px}
 .offer-controller {display:flex;flex-direction:column;gap:12px;min-width:0}

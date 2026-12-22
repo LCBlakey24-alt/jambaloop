@@ -159,7 +159,11 @@ function phoneView(state, {escape,pending,selection}, battle) {
 
 export function cardTableRoundLabel({ mode, cardTable }) {
   if (cardTable.phase === 'finished') return 'Final result';
-  return mode === 'relicriot' ? `Lap ${cardTable.round ?? 1}` : `Turn ${cardTable.turnNumber ?? 1} / ${cardTable.turnLimit ?? 400}`;
+  if (mode === 'relicriot') return `Lap ${cardTable.round ?? 1}`;
+  // Colour Circuit's 400-turn safety limit only matters near the end: "TURN 2 / 400" read like debug text on the TV
+  // (screen audit 22 December 2026), so the limit is shown for the last 20 turns only.
+  const turn = cardTable.turnNumber ?? 1, limit = cardTable.turnLimit ?? 400;
+  return limit - turn < 20 ? `Turn ${turn} / ${limit}` : `Turn ${turn}`;
 }
 
 export function cardTableView(state, {host,canControl,escape,icons,pending=false,selection} = {}) {

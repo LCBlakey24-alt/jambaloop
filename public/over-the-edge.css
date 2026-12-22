@@ -210,7 +210,9 @@
     justify-content:flex-start;
   }
   .game.host-screen[data-mode="edge"] .edge-tv .edge-main {
-    grid-template-columns:minmax(0,1fr) minmax(9.5rem,18vw);
+    /* Screen audit (22 December 2026): 18vw cut every longer name on the 720p scoreboard to "Bartholome…" while the
+       tray panel had spare width either side of the tray, so the board takes a little more. */
+    grid-template-columns:minmax(0,1fr) minmax(11rem,22vw);
     min-height:0;
     gap:clamp(6px,1vw,12px);
   }
@@ -240,6 +242,10 @@
   .game.host-screen[data-mode="edge"] .edge-tv .edge-board li {
     padding-block:clamp(2px,.48dvh,4px);
     font-size:clamp(.75rem,1.95dvh,1rem);
+  }
+  /* Up to eight rows, a long name wraps to a second line rather than being cut to a few letters. */
+  .game.host-screen[data-mode="edge"] .edge-tv .edge-board:not(:has(li:nth-child(9))) .edge-name {
+    white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.12;
   }
   .game.host-screen[data-mode="edge"] .edge-tv > .edge-actions {
     display:flex;

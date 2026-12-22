@@ -472,7 +472,9 @@ function updateQuizRaceVisuals() {
     else render(state);
     return;
   }
-  const elapsed=snapshot.paused ? 0 : Math.min(320,Math.max(0, Date.now()-raceSnapshotLocal));
+  // The server gives every kart base speed on the grid, but distance starts
+  // advancing only after the countdown. Do not extrapolate before that point.
+  const elapsed=snapshot.paused || state.phase !== 'race' || snapshot.time < 3000 ? 0 : Math.min(320,Math.max(0, Date.now()-raceSnapshotLocal));
   const sim=snapshot.time+(snapshot.paused?0:Math.max(0,Date.now()-raceSnapshotLocal));
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   raceTrackView?.update(snapshot.racers,snapshot.length,reduced?0:elapsed,reduced,sim);
@@ -2247,8 +2249,25 @@ function render(s) {
       });
     }
     race3d?.attach(stage);
-    // The 3D circuit draws when ready; otherwise the SVG track does.
-    raceTrackView={update:(...args)=>race3d?.update(...args)||svgTrack.update(...args),dispose:()=>svgTrack.dispose()};
+    // The TV holds its branded loading view until the first real 3D frame.
+    // A failed import or a lost GPU can still show the playable SVG fallback.
+    if (host && stage) stage.dataset.raceVisual=stage.dataset.race3d==='ready'?'ready':race3dFailed===raceKey || race3d?.ready===false?'fallback':'loading';
+    raceTrackView={update:(...args)=>{
+      if(!host) return race3d?.update(...args)||svgTrack.update(...args);
+      if(!stage) return;
+      try {
+        if(race3d?.update(...args)) {
+          if(stage.dataset.raceVisual!=='ready')stage.dataset.raceVisual='ready';
+          return;
+        }
+      } catch {
+        disposeRace3d(); race3dFailed=raceKey;
+      }
+      if(race3dFailed===raceKey || race3d?.ready===false){
+        if(stage.dataset.raceVisual!=='fallback')stage.dataset.raceVisual='fallback';
+        svgTrack.update(...args);
+      }
+    },dispose:()=>svgTrack.dispose()};
     raceSnapshotLocal=Date.now();
     if(!raceAnimationFrame) raceAnimationFrame=requestAnimationFrame(updateQuizRaceVisuals);
   }

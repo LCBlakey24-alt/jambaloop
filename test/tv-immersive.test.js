@@ -72,10 +72,10 @@ test('three circuits, one per race length: short, the figure of eight, and a lon
   }
   assert.match(app, /const course=s\.race\.course\?\?s\.raceLength;/);
   assert.match(app, /mount\(\{key:raceKey,track:s\.race\.track,course,playerId:s\.player\?\.id,/, 'both screens draw the circuit of the race being run');
-  // The crowd is made of little people, drawn in two instanced meshes, and it bobs unless motion is reduced.
-  assert.match(race3d, /new THREE\.InstancedMesh\(new THREE\.CapsuleGeometry/);
-  // The frame's own clock drives the bob (the camera shares it), so a paused or replayed race does not skip ahead.
-  assert.match(race3d, /if \(!reducedMotion\) placeCrowd\(now\);/);
+  // The default TV track no longer builds or animates decorative spectators.
+  assert.doesNotMatch(race3d, /placeCrowd\(/, 'no crowd instance matrix updates run during a frame');
+  assert.doesNotMatch(race3d, /new THREE\.InstancedMesh\(new THREE\.CapsuleGeometry/, 'no crowd body instances are created');
+  assert.doesNotMatch(race3d, /crowdColours|skinTones|nextCrowdUpdate/, 'no hidden spectator allocation remains');
 });
 
 test('trackside models are recorded with their licence, and the race still draws if one is missing', () => {

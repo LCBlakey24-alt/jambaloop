@@ -43,9 +43,11 @@ try{
   assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean');
   await form.locator('#format-field').screenshot({path:'browser-screenshots/question-types-tv.png'});
   // Picking a game with fixed types hides the picker.
-  await form.locator('input[name="mode"][value="quizrace"]').check({force:true});
+  await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="quizrace"]')}).click();
+  assert.equal(await form.locator('input[name="mode"][value="quizrace"]').isChecked(),true);
   assert.equal(await form.locator('#format-field').isVisible(),false,'Quiz Race uses its own question rules');
-  await form.locator('input[name="mode"][value="classic"]').check({force:true});
+  await form.locator('.mode-options label').filter({has:setup.locator('input[name="mode"][value="classic"]')}).click();
+  assert.equal(await form.locator('input[name="mode"][value="classic"]').isChecked(),true);
   assert.equal(await form.locator('#format-field').isVisible(),true);
   assert.equal(await form.locator('input[name="format"]').inputValue(),'choice+boolean','your ticks survive a detour');
   await form.locator('button[type="submit"]').click();

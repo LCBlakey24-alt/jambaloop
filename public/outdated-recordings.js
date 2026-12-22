@@ -34,8 +34,20 @@ import { duoRecordings } from './duo-recordings.js';
  * untrue; cue 3 and the course pictures (old long road, boost pedals) also need remaking. Nothing was recorded:
  * voice credits are out until 26 December.
  */
-export const outdatedTakes = Object.freeze(new Set(['guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck']));
-export const outdatedFilms = Object.freeze(new Set(['relicriot', 'wheel', 'dice', 'marble', 'slamdeck']));
+// Guide review, 22 December 2026: these films and their matching narrated guides still teach earlier rules.
+// Quiz Race combines styles but says only the quiz streak thresholds (Symbol Dash needs 10/15);
+// Grid Gambit omits the non-scoring play-along; Spot the Bluff and Shade omit their large-room scoring caps;
+// Hot Potato describes unrestricted random passes/a single catch; Floor Time says everyone speaks twice
+// even above 12 players. Keep originals for review. Until re-recorded, serve current written rules instead.
+// The short game introductions don't repeat these outdated claims and remain available.
+export const outdatedTakes = Object.freeze(new Set([
+  'guide-wheel', 'guide-dice', 'dice', 'guide-marble', 'slamdeck', 'guide-slamdeck',
+  'guide-quizrace', 'guide-gridgambit', 'guide-bluff', 'guide-shade', 'guide-potato', 'guide-debate',
+]));
+export const outdatedFilms = Object.freeze(new Set([
+  'relicriot', 'wheel', 'dice', 'marble', 'slamdeck',
+  'quizrace', 'gridgambit', 'bluff', 'shade', 'potato', 'debate',
+]));
 
 /**
  * What a withdrawn film says, and when, so its captions can still be checked against its own soundtrack (the

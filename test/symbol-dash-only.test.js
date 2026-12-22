@@ -90,6 +90,8 @@ test('a playlist saved with a question race reads and loads as Symbol Dash', asy
   assert.match(nightSettingsSummary(entry), /long race · Single race.*4s a symbol/);
   assert.match(nightSettingsSummary(entry, 'relaxed'), /No answer timer/);
   assert.doesNotMatch(nightSettingsSummary(entry), /quiz|answers/i);
+  // A Symbol Dash entry saved before the symbol timer was a setting plays, and says, 4 seconds.
+  assert.match(nightSettingsSummary({ mode: 'quizrace', settings: { raceStyle: 'symbols' } }), /Single race · 4s a symbol/);
 
   const room = await openRoom({}, ['Ada', 'Bo', 'Cy']);
   const at = await room.state();

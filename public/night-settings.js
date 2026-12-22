@@ -210,7 +210,7 @@ export function nightSettingsSummary(entry, pace = 'game') {
   }
   if (![...cardTableModes, 'bank', 'offer', 'gridgambit', 'potato', 'strike', 'slamdeck'].includes(mode)) {
     const fields = timerFieldsFor(mode);
-    if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds}s a symbol`);
+    if (mode === 'quizrace') parts.push(settings.raceQuestionSeconds === 0 ? 'No answer timer' : `${settings.raceQuestionSeconds ?? defaultRaceAnswerSeconds(offeredRaceStyle)}s a symbol`);
     else if (!fields.length) parts.push(settings.seconds ? `${settings.seconds}s answers` : 'No answer timer');
     else {
       const timed = fields.filter(field => (settings.phaseTimers?.[field.id] ?? field.seconds) > 0);

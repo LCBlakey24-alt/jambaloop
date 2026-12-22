@@ -3188,6 +3188,7 @@ document.addEventListener('input', event => {
   if (!editor) return;
   const context = editorContext(editor);
   if (!context) return;
+  stopRulerCoast();
   const value = event.target.valueAsNumber;
   if (event.target.validity.valid && Number.isSafeInteger(value)) {
     setEditorNumber(editor,value);
@@ -3201,6 +3202,7 @@ document.addEventListener('wheel', event => {
   const context = editorContext(editor);
   if (!context) return;
   event.preventDefault();
+  stopRulerCoast();
   setEditorNumber(editor, closestStep(context.question, context.value, -Math.sign(event.deltaY)));
 }, { passive: false });
 
@@ -3210,6 +3212,14 @@ document.addEventListener('wheel', event => {
 let rulerDrag;
 let rulerCoast;
 const rulerShift = (rows, px) => rows.closest('[data-ruler]')?.style.setProperty('--shift', px.toFixed(1) + 'px');
+// A coasting wheel stops the moment the player does anything else: touches the screen, types, or uses an arrow.
+// Otherwise it would carry on changing a number they had just typed or were about to lock in.
+function stopRulerCoast() {
+  if (!rulerCoast) return;
+  cancelAnimationFrame(rulerCoast);
+  rulerCoast = undefined;
+  for (const ruler of document.querySelectorAll('[data-ruler]')) ruler.style.setProperty('--shift', '0px');
+}
 function rulerMove(drag, dy) {
   const { rows } = drag;
   if (!rows.isConnected) return false;
@@ -3232,9 +3242,9 @@ function rulerMove(drag, dy) {
   return true;
 }
 document.addEventListener('pointerdown', event => {
+  stopRulerCoast();
   const rows = event.target.closest('[data-ruler]')?.querySelector('[data-so-close-rows]');
   if (!rows || !event.isPrimary || event.button !== 0) return;
-  cancelAnimationFrame(rulerCoast);
   rulerDrag = { rows, id: event.pointerId, y: event.clientY, at: event.timeStamp, offset: 0, velocity: 0 };
   rows.closest('[data-ruler]').setPointerCapture(event.pointerId);
 });
@@ -3251,7 +3261,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) documen
   if (rulerDrag?.id !== event.pointerId) return;
   const drag = rulerDrag;
   rulerDrag = undefined;
-  const settle = () => { if (drag.rows.isConnected) rulerShift(drag.rows, 0); };
+  const settle = () => { rulerCoast = undefined; if (drag.rows.isConnected) rulerShift(drag.rows, 0); };
   if (type !== 'pointerup' || Math.abs(drag.velocity) < 0.35 || matchMedia('(prefers-reduced-motion: reduce)').matches) return settle();
   let last = performance.now();
   const coast = now => {
@@ -3591,6 +3601,7 @@ document.addEventListener('click', async event => {
     const editor = edit.closest('[data-editor]');
     const context = editorContext(editor);
     if (!context) return;
+    stopRulerCoast();
     if (edit.hasAttribute('data-number-sign')) {
       // Some phone number pads have no minus key. Reverse the typed value,
       // keeping the wheel, draft and TV preview in sync with it.

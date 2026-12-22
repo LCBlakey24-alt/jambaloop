@@ -148,6 +148,27 @@ try{
   await phones[1].page.screenshot({path:'browser-screenshots/so-close-phone-320x640.png'});
   await phones[2].page.screenshot({path:'browser-screenshots/so-close-phone-844x390.png'});
 
+  // A flicked wheel coasts for about a second. Typing a number, or tapping an arrow, must stop it: the coasting used
+  // to change the number after it was typed, so a player could lock in a guess they never made.
+  const flick=async()=>{
+    const wheel=await rows.boundingBox();
+    const x=wheel.x+wheel.width/2,y=wheel.y+wheel.height/2;
+    await ada.mouse.move(x,y);await ada.mouse.down();await ada.mouse.move(x,y+120,{steps:4});await ada.mouse.up();
+  };
+  const number=ada.locator('.so-close-editor [data-number]');
+  await flick();
+  const released=await value(ada);
+  await ada.waitForFunction(from=>Number(document.querySelector('.so-close-editor [data-number]').value)>from,released,{timeout:3000});
+  await number.fill('42');
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),42,'A typed number stays exactly as typed while the wheel was coasting');
+  await flick();
+  await ada.locator('.so-close-wheel [data-step="-1"]').click();
+  const stepped=await value(ada);
+  await ada.waitForTimeout(700);
+  assert.equal(await value(ada),stepped,'An arrow stops the coasting wheel');
+  console.log('PASS: typing or tapping an arrow stops a coasting wheel');
+
   // Direct entry: Enter locks any whole number, however far out.
   const guesses=[0,537,2_000_000];
   for(const [i,{page}] of phones.entries()){
@@ -159,6 +180,7 @@ try{
   // A reload keeps the locked guess and does not reopen the editor.
   await ada.reload({waitUntil:'domcontentloaded'});
   await ada.getByText('GUESS LOCKED').waitFor({timeout:15000});
+  for(const [i,player] of players.entries())assert.equal((await snap(player.key)).selection,guesses[i],player.name+' locked the number typed');
   assert.equal(await ada.locator('[data-action="submit-special"]').count(),0);
   console.log('PASS: wheel buttons, drag direction, direct entry and reload with a locked guess');
 

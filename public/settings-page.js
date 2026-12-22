@@ -7,13 +7,15 @@
 // heard of still appears, after the ones it knows, so a new game setting needs no change here.
 
 /** Topic, difficulty, how many, time, teams; then the game's own rules. */
-const firstFields = ['#category-field', '#difficulty-field', '#question-band-field', '#moreless-difficulty-field', '[data-sketch-difficulty]',
+const firstFields = ['#category-field', '#question-band-field', '#moreless-difficulty-field', '[data-sketch-difficulty]',
   '[name="count"]', '[data-group-tip="bluff"]', '#potato-match', '#race-setup', '#bank-setup', '#strike-setup', '#offer-setup', '#slam-setup', '#relic-setup',
   '[name="timerEnabled"]', '[name="seconds"]', '[data-phase-controls]',
   '#team-play-setup', '#team-count-field', '#private-field', '#board-planner',
   '#moreless-style-field', '#twist-rules-field', '#edge-style-field', '#rare-scoring-field', '#bluff-discussion-field'];
 const lastFields = ['#after-dark-field'];
-const moreFields = ['#quiz-source', '#format-field', '#christmas-field', '#score-interval-field', '.setup-presets', '#quiz-scoring',
+// "No timer" is one of the times, so the timer's own On/Off list is not shown as well.
+const timerPairs = [['timerEnabled', 'seconds'], ['potatoTimerEnabled', 'potatoSeconds']];
+const moreFields = ['#difficulty-field', '#quiz-source', '#format-field', '#christmas-field', '#score-interval-field', '.setup-presets', '#quiz-scoring',
   '#phone-view-field', '#theme-field', '.advanced-setting', '#scoring-note'];
 
 /** Up to about six choices are buttons; a longer list of very short ones (12, 18, 24…) still is. */
@@ -52,7 +54,19 @@ const visibleOptions = select => [...select.options].filter(option => !option.hi
 
 /** Keep every short list's buttons in step with its select: its choices, which are possible, and the one picked. */
 export function syncChoices(form) {
+  for (const [toggle, time] of timerPairs) {
+    const switched = form.elements[toggle]?.closest('label'), shown = form.elements[time]?.closest('label');
+    if (!switched?.classList.contains('is-merged')) continue;
+    // The setup form hides the time while its timer is off; here the time list is where it is turned back on.
+    shown.hidden = switched.hidden;
+  }
+  // What an off timer means is only worth reading when one is off.
+  const untimed = form.querySelector('[data-phase-controls] > small');
+  if (untimed) untimed.hidden = ![...form.querySelectorAll('[data-phase-field] select')].some(select => select.name.endsWith('-enabled') && select.value === 'off');
+  // Teams are explained once Teams is picked; "Every player competes individually" only repeats the button.
+  form.querySelector('#team-play-setup')?.classList.toggle('is-solo', form.elements.playStyle?.value !== 'teams');
   for (const select of form.querySelectorAll('.settings-groups select')) {
+    if (select.closest('.is-merged')) continue;
     const options = visibleOptions(select);
     const fits = buttonsFit(options.map(option => option.textContent.trim()));
     let row = select.nextElementSibling?.matches('.setting-choices') ? select.nextElementSibling : undefined;
@@ -78,6 +92,7 @@ export function syncChoices(form) {
         return `<button type="button" class="setting-choice" data-setting-value="${escapeHtml(option.value)}"><b>${escapeHtml(main)}</b>${detail ? `<small>${escapeHtml(detail)}</small>` : ''}</button>`;
       }).join('') : '';
       row.classList.toggle('has-detail', Boolean(row.querySelector('small')));
+      row.classList.toggle('is-short', options.every(option => option.textContent.trim().length <= 4));
     }
     if (!fits) continue;
     options.forEach((option, index) => {
@@ -140,6 +155,17 @@ export function dressSettingsPage(form, { extra } = {}) {
     name.append(text);
     label.classList.add('has-name');
   }
+  for (const [toggle, time] of timerPairs) {
+    const off = [...form.elements[time].options].some(option => option.value === '0');
+    if (!off) continue;
+    const label = form.elements[toggle].closest('label');
+    label.classList.add('is-merged');
+    label.setAttribute('aria-hidden', 'true');
+    form.elements[toggle].tabIndex = -1;
+  }
+  // A game without question levels keeps its question mix with the first settings: it is that game's difficulty.
+  const mix = form.querySelector('#difficulty-field');
+  if (mix && !mix.hidden && form.elements.questionDifficulty.closest('label').hidden) form.querySelector('#category-field').after(mix);
   syncChoices(form);
   form.addEventListener('click', event => {
     const choice = event.target.closest('.setting-choice');
@@ -154,6 +180,8 @@ export function dressSettingsPage(form, { extra } = {}) {
     }
     // Pressing a setting's name must not press its first button or open the hidden list.
     if (!event.target.closest('button, input, select, a, summary, .play-style-options, .format-picks, .switch-row')) event.preventDefault();
+    // More options opens below the fold on a small screen: bring it up.
+    if (event.target.closest('[data-more-settings]')) setTimeout(() => { if (form.classList.contains('show-more')) groups.scrollTop += more.getBoundingClientRect().top - groups.getBoundingClientRect().top - 12; });
     queueMicrotask(() => syncChoices(form));
   });
   form.addEventListener('change', () => syncChoices(form));

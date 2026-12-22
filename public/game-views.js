@@ -214,7 +214,7 @@ export function settingsLine(state) {
   if (state.mode === 'quizrace') return `${state.raceLeague ? 'League of 3 races: short, medium and long' : `${state.raceLength} race`} · ${state.raceTrack} track · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'}`;
   const topic = state.quizTitle ? '' : state.difficulty === 'family' ? 'Family mix' : state.difficulty === 'challenge' ? 'Challenge mix'
     : state.category && !state.privateQuestions ? categoryName(state.category) : '';
-  const band = gradedModes.includes(state.mode) && !state.quizTitle && state.questionDifficulty && state.questionDifficulty !== 'mixed' ? bandLabel(state.questionDifficulty) : '';
+  const band = gradedModes.includes(state.mode) && !state.quizTitle && state.questionDifficulty && state.questionDifficulty !== 'mixed' ? bandLabel(state.questionDifficulty).split(' · ')[0] : '';
   const count = state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : counted(state.total, state.mode === 'board' ? 'max turn' : 'question');
   return [topic, band, count, state.seconds ? state.seconds + 's each' : 'No timer', teams].filter(Boolean).join(' · ');
 }

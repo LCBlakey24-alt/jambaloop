@@ -111,6 +111,7 @@ export function syncChoices(form) {
 export function dressSettingsPage(form, { extra } = {}) {
   const groups = document.createElement('div');
   groups.className = 'settings-groups';
+  groups.dataset.remoteList = '';
   const more = document.createElement('section');
   more.className = 'settings-more';
   more.innerHTML = '<button type="button" class="button outline" data-more-settings aria-expanded="false" aria-controls="settings-more-body">More options</button><div class="settings-more-body" id="settings-more-body"></div>';

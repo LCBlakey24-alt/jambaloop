@@ -64,8 +64,9 @@ export function wheelTurnView(s, { host, escape, icons, now, team = '' }) {
   // The TV and the captain may spin for someone who is away or has not spun; nobody else sees this.
   const cover = !rolling && turn?.cover;
   const who = turn ? escape(crewNames(turn)) : '';
+  if (cover) wait.status = turn.away ? `${who} ${crew ? 'are' : 'is'} away.` : 'No spin yet?';
   const button = mine === 'now' && !rolling ? `<button class="button primary" data-action="roll">${icons('disc-3')} Spin</button>`
-    : cover ? `<p class="wheel-cover">${turn.away ? `${who} ${crew ? 'are' : 'is'} away.` : 'No spin yet?'}</p><button class="button primary" data-action="roll">${icons('disc-3')} Spin for ${crew ? 'them' : who}</button>` : '';
+    : cover ? `<button class="button primary" data-action="roll">${icons('disc-3')} Spin for ${crew ? 'them' : who}</button>` : '';
   const faces = !host || !turn?.size || rolling ? '' : crew ? crewList(turn, escape) : `<div class="wheel-spinner-face">${avatarView(turn.spinners[0], escape)}</div>`;
   const said = landed ? spoken(s) : '';
   return `<div class="game-panel turn-panel wheel-turn"${mine ? ` data-mine="${mine}"` : ''}${landed ? ' data-landed' : ''}>

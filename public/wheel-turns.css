@@ -12,7 +12,6 @@
 .wheel-crew li > span:not(.player-avatar) { overflow: hidden; max-width: 9em; text-overflow: ellipsis; white-space: nowrap; }
 .wheel-crew li.has-flicked { background: #2bb6a8; color: #12222b; }
 .wheel-crew .wheel-crew-more { padding-inline: .8rem; }
-.wheel-cover { margin: .6rem 0 0; }
 
 .wheel-result h1 { margin: .15em 0 .3em; overflow-wrap: break-word; text-wrap: balance; }
 .wheel-result .twist-card { margin: 0; text-align: center; }

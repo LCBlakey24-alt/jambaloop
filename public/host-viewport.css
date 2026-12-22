@@ -223,7 +223,11 @@
   body.playing .host-screen[data-phase="lobby"] .roster-panel .ready-meter { display: none; }
 }
 @media (max-width: 1000px) and (min-width: 761px) {
-  body.playing .host-screen .game-controls .button span { display: none; }
+  /* A Fire Stick can report a 960 px screen: pictures instead of words, except the room code and the
+     button the remote is on. */
+  body.playing .host-screen .game-controls .button:not(:focus-visible, .room-link) span { display: none; }
+  body.playing .host-screen .game-controls .button .host-compact-icon { display: inline-block; }
+  body.playing .host-screen .game-controls .button { min-width: 44px; justify-content: center; }
   body.playing .host-screen[data-phase="lobby"] .lobby { grid-template-columns: 1fr 1fr; }
   body.playing .host-screen[data-phase="lobby"] .lobby .join-panel { grid-template-columns: 1fr; }
   body.playing .host-screen[data-phase="lobby"] .lobby .join-qr-frame { justify-self: center; }

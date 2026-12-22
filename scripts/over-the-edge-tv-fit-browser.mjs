@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {keepTestSeatsOnline} from './keep-test-seats.mjs';
+import {choiceRowsForAudit} from '../questions.js';
 
 const site = process.env.SITE || 'http://127.0.0.1:32000';
 const browser = await chromium.launch({ headless: true,
@@ -39,7 +40,7 @@ async function viewFit(page, phase, tag, width, height, seats = 6) {
   await page.screenshot({path:`browser-screenshots/edge-fit-${tag}.png`,timeout:15000});
   console.log('PASS',tag,JSON.stringify({tray:measured.tray,lastScore:measured.rows.at(-1),action:measured.action}));
 }
-async function openRoom(names) {
+async function openRoom(names, settings = {}) {
   const ctx = await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce'});
   let code,host;
   const req = async (suffix, key, data, status = 200) => {
@@ -49,7 +50,7 @@ async function openRoom(names) {
     assert.equal(response.status(),status,await response.text());
     return status===204?null:response.json();
   };
-  ({code,host}=await req('',null,{mode:'edge',category:'mixed',format:'choice',count:6,seconds:20,playStyle:'individual'},201));
+  ({code,host}=await req('',null,{mode:'edge',category:'mixed',format:'choice',count:6,seconds:20,playStyle:'individual',...settings},201));
   const players=[];
   for(const name of names)
     players.push(await req('/join',null,{name},201));
@@ -71,8 +72,57 @@ const stress=el=>{
   el.textContent='Which Spanish region, with its historic cities and famous outdoor festivals, is considered the traditional heartland of flamenco music, song and dance?';
   [...el.closest('.edge-tv').querySelectorAll('.edge-options li span')].forEach((node,i)=>{node.textContent=['Andalusia','Castile and León','Catalonia','Basque Country'][i];});
 };
+const library=choiceRowsForAudit().map(({row})=>({prompt:row[0],options:row.slice(1,5).map(String)})).filter(q=>q.options.length===4);
+/** Every question in the library, on the stage the TV is showing: none may reach the button below it or the tray's floor. */
+async function everyQuestionFits(page, phase) {
+  await page.locator(`.edge-tv[data-edge="${phase}"]`).waitFor();
+  // The page is measured as it stands: a redraw part-way through would swap the panel being measured.
+  await page.evaluate(async () => { await document.fonts.ready; Object.defineProperty(document.querySelector('#app'),'innerHTML',{configurable:true,set(){},get(){return '';}}); });
+  for (const [width,height] of [[960,540],[1024,576],[1280,720]]) {
+    await page.setViewportSize({width,height});
+    const measured=await page.evaluate(async questions => {
+      const {questionWords}=await import('/over-the-edge-view.js');
+      await new Promise(requestAnimationFrame);
+      const el=document.querySelector('.edge-tv'), strip=el.querySelector('.edge-strip'), words=el.querySelector('.edge-question');
+      const options=[...el.querySelectorAll('.edge-options li span')], actions=el.querySelector('.edge-actions');
+      // The tallest result there is: a wrong answer, the longest line about the pot, and somebody playing along.
+      const line=el.querySelector('.edge-verdict-line');
+      if(line){
+        line.textContent='Not this time! The 12 counters and the Lighthouse token in Bartholomew Featherstone’s pot go back on the tray.';
+        el.querySelectorAll('.edge-options li').forEach((node,i)=>{node.dataset.correct=String(i===0);if(i===1)node.dataset.chosen='true';else delete node.dataset.chosen;});
+      }
+      let least=1e9, tray=1e9; const over=[];
+      for (const q of questions) {
+        words.textContent=q.prompt; options.forEach((node,i)=>{node.textContent=q.options[i];}); strip.dataset.words=questionWords(q);
+        const floor=actions?actions.getBoundingClientRect().top:el.getBoundingClientRect().bottom;
+        const room=floor-strip.getBoundingClientRect().bottom, stage=el.querySelector('.edge-stage').getBoundingClientRect();
+        least=Math.min(least,room); tray=Math.min(tray,stage.width,stage.height);
+        if(room<0||strip.scrollWidth>strip.clientWidth+1) over.push(`${Math.round(room)}px ${q.prompt}`);
+      }
+      return {over,least,tray};
+    },library);
+    assert.deepEqual(measured.over.slice(0,5),[],`${phase} ${width}x${height}: ${measured.over.length} of ${library.length} questions run past their space`);
+    assert.ok(measured.tray>=180,`${phase} ${width}x${height}: the tray stays large enough to watch`);
+    console.log('PASS',phase,`${width}x${height}`,library.length,'questions, least room',Math.round(measured.least));
+  }
+}
+/** Below 1000 px the top bar shows pictures instead of words, so a button with neither would be blank. */
+async function topBarReads(page) {
+  await page.locator('.edge-tv').waitFor();
+  await page.setViewportSize({width:960,height:540});
+  const buttons=await page.locator('.game-top .button').evaluateAll(nodes=>nodes.filter(node=>node.offsetWidth).map(node=>({
+    name:node.getAttribute('aria-label')||node.innerText.trim(), width:node.offsetWidth,
+    shows:[...node.querySelectorAll('svg,i,img,.host-compact-icon')].some(part=>part.getBoundingClientRect().width>8)||Boolean(node.innerText.trim())})));
+  assert.ok(buttons.length>=5,'the top bar has its buttons');
+  for(const button of buttons) assert.ok(button.shows&&button.name&&button.width>=44,'a top-bar button is blank, nameless or tiny: '+JSON.stringify(button));
+  const last=page.locator('.game-top .button').last();
+  await page.keyboard.press('Tab'); await last.focus();
+  assert.ok(await page.locator('.game-top').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.button')].every(node=>node.getBoundingClientRect().right<=innerWidth)),'the button the remote is on shows its words without pushing the others off');
+  console.log('PASS top bar',buttons.map(button=>button.name).join(', '));
+}
 try {
   const {tv,host,players,req}=await openRoom(six);
+  await topBarReads(tv);
   const question=tv.locator('.edge-tv[data-edge="question"] .edge-question');
   await question.waitFor();
   await viewFit(tv,'question','720-question',1280,720);
@@ -103,6 +153,28 @@ try {
     await words.evaluate(stress);
     await viewFit(long.tv,'question',`540-${seats}-long-names`,960,540,seats);
   }
+  const read=await openRoom(['Ada','Bo']);
+  const second=await read.tv.context().newPage(); await second.goto(site,{waitUntil:'domcontentloaded'});
+  await everyQuestionFits(read.tv,'question');
+  await answerAll(read);
+  await everyQuestionFits(second,'reveal');
+  // Pot mode puts the pot above the question, so the same words have less room.
+  const pot=await openRoom(['Ada','Bo'],{edgeStyle:'pot'});
+  let drops=0;
+  const playTo=async phase=>{
+    for(let guard=0;guard<80;guard++){
+      const now=await pot.req('',pot.host);
+      if(now.phase==='edge-'+phase&&!(phase==='verdict'&&now.party.verdict.empty)) return;
+      const seats=await Promise.all(pot.players.map(async player=>({player,party:(await pot.req('',player.key)).party})));
+      if(now.phase==='edge-drop'){const {player,party}=seats.find(seat=>seat.party.yourDrop);await pot.req('/party',player.key,{game:now.game,index:now.index,action:'drop',chute:1+drops%4,drop:party.drop,dropId:'tray-fit-'+(++drops)},204);}
+      else if(now.phase==='edge-pot'){const {player}=seats.find(seat=>seat.party.canAnswer);await pot.req('/party',player.key,{game:now.game,index:now.index,action:'answer',option:0},204);}
+      else await pot.advance();
+    }
+    assert.fail('pot mode never reached '+phase);
+  };
+  const verdict=await pot.tv.context().newPage(); await verdict.goto(site,{waitUntil:'domcontentloaded'});
+  await playTo('pot'); await everyQuestionFits(pot.tv,'pot');
+  await playTo('verdict'); await everyQuestionFits(verdict,'verdict');
 } finally {
   streams.abort();
   await browser.close();

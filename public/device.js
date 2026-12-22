@@ -118,9 +118,10 @@ function paintButton(button) {
   button.setAttribute('aria-pressed', String(on));
   const label = button.querySelector('[data-subtitles-label]');
   if (label) label.textContent = on ? 'Subtitles on' : 'Subtitles off';
+  button.setAttribute('aria-label', on ? 'Subtitles on' : 'Subtitles off');
 }
 
 export function subtitlesButton(className = 'button outline small', icon = '') {
   const on = subtitlesOn();
-  return `<button type="button" class="${className}" data-action="subtitles" aria-pressed="${on}">${icon}<span data-subtitles-label>Subtitles ${on ? 'on' : 'off'}</span></button>`;
+  return `<button type="button" class="${className}" data-action="subtitles" aria-pressed="${on}" aria-label="Subtitles ${on ? 'on' : 'off'}">${icon}<span data-subtitles-label>Subtitles ${on ? 'on' : 'off'}</span></button>`;
 }

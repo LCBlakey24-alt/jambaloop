@@ -227,7 +227,6 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const captain = state.captainName ? `<p class="lobby-rule">Captain <strong>${escape(state.captainName)}</strong></p>` : '<p class="lobby-rule">The first player to join becomes captain.</p>';
   const game = escape(state.quizTitle || modeName(state.mode));
   const contentUpdate = contentUpdatedLabel(state);
-  const factual = asksFacts(state.mode) && !state.quizTitle && !findsSymbols(state);
   const customContinuation = state.mode === 'knockout' && state.quizTitle
     ? 'Your quiz starts the ladder; built-in questions follow if players remain.' : '';
   const party = partyModes.includes(state.mode);
@@ -240,7 +239,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const summary = `<div class="lobby-game"><span class="lobby-tile" aria-hidden="true">${showMark(state.mode)}</span><div class="lobby-game-copy"><strong>${game}</strong>${state.afterDark ? '<small class="lobby-after-dark">After Hours · adults only (18+)</small>' : ''}${race ? `<small>2–30 racers · ${state.raceLeague ? 'league of 3 races: short, medium and long' : escape(state.raceLength) + ' race'} · ${escape(state.raceTrack)} track</small><small>${escape(symbolGridSummary(state.raceDifficulty))} · ${state.raceQuestionSeconds === 0 ? 'no symbol timer' : (state.raceQuestionSeconds ?? defaultRaceAnswerSeconds('symbols')) + ' seconds each'} · ${state.raceLeague ? 'most league points wins' : 'first to finish wins'}</small>` : party ? `<small>${partySummary(state)}</small>` : `<small>${state.mode === 'wayoff' ? 'Furthest guesses go out each round · last one standing' : `${state.total} ${state.mode === 'board' ? 'max turns' : state.total === 1 ? 'question' : 'questions'}`} · ${state.seconds ? state.seconds + 's each' : 'No timer'}</small><small>${state.privateQuestions ? 'Different questions on each phone' : 'Phones · ' + screens}</small>`}
     ${!race && !party && state.scoreInterval !== undefined ? `<small>${state.scoreInterval === 0 ? 'Leaderboard at the end' : state.scoreInterval === 1 ? 'Leaderboard after every question' : `Leaderboard every ${state.scoreInterval} ${state.mode === 'board' ? 'turns' : 'questions'}`}</small>` : ''}
     ${state.difficulty === 'family' ? '<small>Family mix · ages 8+</small>' : state.difficulty === 'challenge' ? '<small>Challenge mix</small>' : ''}${gradedModes.includes(state.mode) && !findsSymbols(state)?`<small>${escape(bandLabel(state.questionDifficulty))}</small>`:''}${timerSummary(state)?`<small>${escape(timerSummary(state))}</small>`:''}${state.mode==='sketch'?`<small>Drawing prompts: ${escape(({easy:'Easy',standard:'Medium',challenge:'Hard'})[state.sketchDifficulty]??'Mixed')}</small>`:''}
-    ${factual ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
+    ${!findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<small class="facts-checked">${factsCheckedLabel()}</small>` : ''}
     ${contentUpdate ? `<small class="content-updated">${contentUpdate}</small>` : ''}
     ${customContinuation ? `<small class="custom-quiz-note">${customContinuation}</small>` : ''}
     ${twistRules ? `<small class="twist-rules-note">${escape(twistRules)}</small>` : ''}
@@ -271,7 +270,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
   const steps = twistModes.includes(state.mode) && !usesTwists(state.mode, state.classicRules) ? [...classicSteps[state.mode]] : findsSymbols(state) ? findSymbolSteps : launcherSteps(state.mode);
   // Keep the instructions optional: returning players can simply press Ready.
   const contentNotes = [
-    factual ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
+    !findsSymbols(state) && asksFacts(state.mode) && !state.quizTitle ? `<span class="facts-checked">${factsCheckedLabel()}</span>` : '',
     contentUpdate ? `<span class="content-updated">${contentUpdate}</span>` : '',
   ].filter(Boolean).join('');
   const playerGuide = steps.length ? `<details class="player-game-guide">

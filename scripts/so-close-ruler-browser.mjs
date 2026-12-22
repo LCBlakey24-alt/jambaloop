@@ -252,7 +252,8 @@ try{
   }
   assert.ok(staticLayout.prompt.textBottom<=staticLayout.headTop+1,'The full question does not overlap the reveal heading');
   assert.ok(staticLayout.guesses.height>=staticLayout.guesses.lineHeight-1,'Static guesses retain at least one readable line');
-  for(let i=0;i<nearby.length;i++)assert.ok(staticLayout.guesses.text.includes(players[i].name+': '+nearby[i]+' cm'),'Every locked guess remains readable');
+  const labels=await tv.page.locator('.so-close-static-guesses li').evaluateAll(items=>items.map(item=>[Number(item.querySelector('b').textContent.replaceAll(',','')),item.querySelector('span').textContent]));
+  assert.deepEqual(labels,nearby.map((guess,i)=>[guess,players[i].name]),'Every locked guess remains readable');
   await tv.page.screenshot({path:'browser-screenshots/so-close-ruler-static-guesses-1280x720.png'});
   const before=await tv.page.locator('[data-estimate-ruler]').evaluate(element=>({min:Number(element.dataset.rulerMin),max:Number(element.dataset.rulerMax)}));
   assert.ok(before.min>actual,'Hidden actual cannot determine the guess-only scale');

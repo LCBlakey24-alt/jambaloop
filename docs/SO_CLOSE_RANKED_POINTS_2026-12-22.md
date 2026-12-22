@@ -40,3 +40,10 @@ The recorded guide and its film give only the 100 and 200 awards, so both are wi
 ## Still to do from the same brief
 
 Marker movement and clicks, the results scale when one guess is far out, slower awards, and showing the phone's wheel on the TV. Not yet played by a real group.
+
+## Added the same evening: guesses on a still screen
+
+With motion turned off (or on a device that asks for less of it), the TV shows every locked guess at once instead of
+turning through them. That was one run-on sentence, and with thirty players it ran off the panel in So Close and Way
+Off. It is now one short label per number, smallest first, with the people who chose it. Up to thirty numbers are shown;
+a bigger room is told how many more there are. Checked with thirty different guesses at 1280×720 and 1920×1080.

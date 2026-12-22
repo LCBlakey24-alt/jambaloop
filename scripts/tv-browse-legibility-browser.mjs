@@ -161,7 +161,7 @@ for (const [width, height] of sizes) {
     // A Coming Soon game (Turnbuckle Tussle) has no play or voice button, only its full details.
     const required = mode === 'marble'
       ? ['.carousel-info [data-launcher-route]', '.carousel-info [data-launcher-practice]']
-      : await page.evaluate(() => Boolean(document.querySelector('meta[name="jambaloop-lock-turnbuckle"][content="on"]'))) && mode === 'slamdeck' ? ['.carousel-info [data-action="preview-mode"]']
+      : await page.evaluate(() => Boolean(document.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'))) && mode === 'slamdeck' ? ['.carousel-info [data-action="preview-mode"]']
       : ['.carousel-info .button.primary', '.carousel-info [data-action="preview-mode"]', '.carousel-info [data-action="carousel-voice"]'];
     const result = await inspect(page, { root: '.carousel-info', noScroll: true,
       controls: ['.carousel-info .carousel-kind', '.carousel-info .carousel-name', ...required] });

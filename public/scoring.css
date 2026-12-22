@@ -106,6 +106,16 @@
 .ceremony-awards .awards-panel { padding: 0; margin: 0; border: 0; background: transparent; }
 .ceremony-awards .awards-panel > .eyebrow { display: none; }
 .ceremony-awards .award-card { text-align: left; }
+/* Two honours to a screen, big enough to read from the sofa. */
+.ceremony-awards .awards-panel > h2 { font-size: clamp(30px,5dvh,64px); }
+.ceremony-awards .award-grid { grid-template-columns: repeat(auto-fit,minmax(min(340px,100%),1fr)); gap: clamp(12px,2dvh,24px); }
+.ceremony-awards .award-card { padding: clamp(16px,3dvh,34px); gap: clamp(12px,2dvh,24px); }
+.ceremony-awards .award-card h3 { font-size: clamp(24px,4.2dvh,50px); line-height: 1.08; }
+.ceremony-awards .award-card small { font-size: clamp(16px,2.5dvh,28px); }
+.ceremony-awards .award-card strong { font-size: clamp(24px,4.2dvh,48px); line-height: 1.12; overflow-wrap: anywhere; }
+.ceremony-awards .award-icon { width: clamp(48px,9dvh,104px); height: clamp(48px,9dvh,104px); }
+.ceremony-awards .award-icon img { width: 58%; height: 58%; }
+.ceremony-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 @media(prefers-reduced-motion:no-preference) {
   .ceremony-awards { animation: match-in .36s ease-out both; }
 }

@@ -1,6 +1,7 @@
 import { estimateRoundStake } from './answer-controls.js';
 import {defaultPotatoSeconds,defaultRaceAnswerSeconds} from './play-controls.js';
 import { assetUrl } from './asset-url.js';
+import { captainPassButton } from './captain-cover-view.js';
 import {bandLabel,gradedModes,timerSummary,phaseSeconds,timeLabel,symbolGridSummary} from './play-controls.js';
 import { boardRoute, boardPath, boardPathChoices, boardFinish, boardFork, boardMappedPosition, boardDuration, durationLabel, boardPowers } from './board-route.js';
 import { avatarView, wallColumns } from './party-views.js';
@@ -296,7 +297,7 @@ export function lobbyView(state, { host, escape, icons, modeName }) {
     <h2 class="phone-welcome">${avatarView(state.player, escape)}<span>${state.game > 1 ? 'Rematch ready, ' : 'You’re in, '}${escape(state.player.name)}!</span></h2>
     ${briefing}
     ${phoneGame}
-    <p class="phone-lobby-note">${state.isCaptain ? '★ You are the captain: start when everyone is ready.' : state.captainName ? `${escape(state.captainName)} is the captain and starts the game.` : 'The first player to join becomes captain.'}</p>
+    <p class="phone-lobby-note">${state.isCaptain ? `★ You are the captain: start when everyone is ready. ${captainPassButton(state)}` : state.captainName ? `${escape(state.captainName)} is the captain and starts the game.` : 'The first player to join becomes captain.'}</p>
     <div class="ready-actions"><button class="button outline" data-action="ready-toggle" aria-label="I’m ready" aria-pressed="${Boolean(state.player.ready)}">
       ${icons(state.player.ready ? 'circle-check' : 'circle')}${state.player.ready ? 'Ready' : 'I’m ready'}</button><span role="status">${readyText}</span></div>
     ${playerGuide}

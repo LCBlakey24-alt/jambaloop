@@ -4,6 +4,20 @@ import { avatarView } from './party-views.js';
 
 const awardIcons = { fast: 'zap', slow: 'hourglass', correct: 'trophy', wrong: 'target', streak: 'flame', comeback: 'trending-up' };
 
+// Owner, 22 December 2026: the awards and podium went by too fast to read. Each screen now stays long enough to read
+// everything on it aloud, and Next moves on early.
+const introTime = 2600;
+const podiumTime = 4500;
+const winnerTime = 7000;
+const awardsPerSlide = 2;
+const listTime = rows => 3000 + rows * 420;
+const awardTime = awards => 2800 + awards * 2000;
+/** The honours, two to a screen, so each name and its reason can be read from the sofa. */
+const awardFrames = awards => Array.from({length: Math.ceil(awards.length / awardsPerSlide)}, (_, slide) => {
+  const shown = awards.slice(slide * awardsPerSlide, (slide + 1) * awardsPerSlide);
+  return { awards: shown, rows: [], milliseconds: awardTime(shown.length), sound: 'award' };
+});
+
 export function scoreReveal(phase, room) {
   if (!room.ceremony) return '';
   const finale = showIdentity(room.mode)?.finale ?? modes.find(([id]) => id === room.mode)?.[1];
@@ -11,7 +25,8 @@ export function scoreReveal(phase, room) {
     <div class="eyebrow">FINAL SCORE REVEAL</div>
     ${finale ? `<div class="show-finale-identity">${showMark(room.mode)}<span>${finale}</span></div>` : ''}
     <div id="ceremony-frame"></div>
-    <button class="button outline small" data-action="ceremony-skip">Skip to full results</button></section>`;
+    <div class="ceremony-actions"><button class="button primary small" data-action="ceremony-next">Next</button>
+      <button class="button outline small" data-action="ceremony-skip">Skip to full results</button></div></section>`;
 }
 
 export function revealFrames(players, awards = []) {
@@ -25,14 +40,16 @@ export function revealFrames(players, awards = []) {
   }).reverse();
   const leading = ascending.slice(-3);
   const remaining = ascending.slice(0, -3);
-  const frames = [{ label: 'The scores are in', rows: [], milliseconds: 1150 }];
+  const frames = [{ label: 'The scores are in', rows: [], milliseconds: introTime, sound: 'intro' }];
   for (let index = 0; index < remaining.length; index += 12) {
-    frames.push({ label: 'The countdown begins', rows: remaining.slice(index, index + 12), milliseconds: 1550 });
+    const rows = remaining.slice(index, index + 12);
+    frames.push({ label: 'The countdown begins', rows, milliseconds: listTime(rows.length), sound: 'list' });
   }
   for (const row of leading) {
-    frames.push({ label: row.rank === 1 ? 'The top score' : 'On the podium', rows: [row], milliseconds: row.rank === 1 ? 2050 : 1350 });
+    frames.push({ label: row.rank === 1 ? 'The top score' : 'On the podium', rows: [row],
+      milliseconds: row.rank === 1 ? winnerTime : podiumTime, sound: row.rank === 1 ? 'winner' : 'podium' });
   }
-  if (awards.length) frames.push({ awards, rows: [], milliseconds: 4800 });
+  frames.push(...awardFrames(awards));
   return frames;
 }
 
@@ -44,13 +61,23 @@ export function showdownFrames(teams, awards = []) {
     if (last && last[0].team.score === team.score) last.push({team, rank:last[0].rank});
     else podium.push([{team, rank:index + 1}]);
   }
-  const frames = [{label:'The team scores are in', rows:[], milliseconds:1150}];
+  const frames = [{label:'The team scores are in', rows:[], milliseconds:introTime, sound:'intro'}];
   for (const rows of podium.reverse()) {
     const first = rows[0].rank === 1;
-    frames.push({label:first ? (rows.length === 1 ? 'Winning team' : 'Shared victory') : 'Team standings', rows, milliseconds:first ? 2050 : 1350});
+    frames.push({label:first ? (rows.length === 1 ? 'Winning team' : 'Shared victory') : 'Team standings', rows,
+      milliseconds:first ? winnerTime : podiumTime + (rows.length - 1) * 800, sound:first ? 'winner' : 'podium'});
   }
-  if (awards.length) frames.push({awards, rows:[], milliseconds:4800});
+  frames.push(...awardFrames(awards));
   return frames;
+}
+
+/** How much of the reveal is left on the frame showing now: Next moves on by this much. */
+export function frameRemaining(frames, elapsed) {
+  for (const frame of frames) {
+    elapsed -= frame.milliseconds;
+    if (elapsed < 0) return -elapsed;
+  }
+  return 0;
 }
 
 export function currentFrame(frames, elapsed) {

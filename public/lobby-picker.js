@@ -55,6 +55,8 @@ export function nightNote(mode, night) {
 
 /** The night's After Hours switch (adults only). The TV and the captain flip it; everyone else sees whether it is on. */
 function nightSwitch(state, canDrive) {
+  // Nothing to switch on while every game with After Hours prompts is Coming Soon.
+  if (afterHoursModes.every(isComingSoon)) return '';
   const on = Boolean(state.afterHoursNight);
   if (!canDrive) return on ? '<p class="picker-night-on" role="note">After Hours 18+ is on tonight</p>' : '';
   return `<button type="button" class="button outline picker-night" data-action="after-hours-night" aria-pressed="${on}">

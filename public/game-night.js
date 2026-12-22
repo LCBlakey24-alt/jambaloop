@@ -1,7 +1,7 @@
 import { nightCup } from './result-highlights.js';
 export {nightCup};
 import {assetUrl} from './asset-url.js';
-import { isComingSoon,modes, questionCounts} from './game-config.js';
+import { isComingSoon, modes, questionCounts } from './game-config.js';
 import {
   cupMaxGames, cupModes, cupModeName, cupPresets, nightEntryCapacity, nightEntryIssue, nightEntryMode, nightPaces, nightPaceHelp,
   nightSettingsSummary, playlistLimit, queuedSettings,
@@ -142,7 +142,7 @@ export function playlistEditor(queue, escape, icons, players = 0, {pace = 'game'
     <span role="status" class="sr-only" data-night-status></span>
     ${queue.length ? `<ol class="playlist-editor">${ordered}</ol>` : '<p class="playlist-empty">Your playlist is empty.</p>'}
     <form id="night-form"><div class="playlist-add"><label>Add a game<select name="queuedMode" ${anyAvailable ? '' : 'disabled'}>
-      ${modes.map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id, players)}</option>`).join('')}</select></label>
+      ${modes.filter(([id]) => !isComingSoon(id)).map(([id, name]) => `<option value="${id}" ${issues.get(id) ? 'disabled' : ''}>${escape(name)} · ${issues.get(id) || capacityLabel(id, players)}</option>`).join('')}</select></label>
       <button type="button" class="button outline small" data-night-edit="add" ${queue.length >= playlistLimit || !anyAvailable ? 'disabled' : ''}>Add ${icons('plus')}</button></div>
       ${modesById.has(currentMode) ? `<button type="button" class="button outline small playlist-current" data-night-edit="current" ${queue.length >= playlistLimit || !canAddCurrent || isComingSoon(currentMode) ? 'disabled' : ''}>${icons('copy-plus')} Add current game with these settings</button>` : ''}
       <label class="night-pace">Pace for queued games<select name="nightPace">${nightPaces.map(([id, name]) => `<option value="${id}" ${id === pace ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select><small>${escape(nightPaceHelp)} Your saved game timers are kept if you switch back.</small></label>
@@ -164,7 +164,7 @@ export function cupSetup(escape, players) {
     <p>Same room, fresh standings. The top three places earn 3, 2 and 1 stars in each game. Equal stars and wins share the trophy.</p>
     ${players < 2 ? '<p>Connect at least two players first.</p>' : ''}
     <form id="cup-form">${presets}<h3>Custom Cup</h3><p>Pick two to six games in order. You can play the same game twice.</p>
-    ${Array.from({length:cupMaxGames}, (_, i) => `<div><label for="cup-mode-${i}">Game ${i+1}</label><select id="cup-mode-${i}" name="cupMode${i}"><option value="">${i < 2 ? 'Choose a game' : 'No game'}</option>${cupModes.map(mode => option(mode, ['classic','soclose'][i])).join('')}</select></div>`).join('')}
+    ${Array.from({length:cupMaxGames}, (_, i) => `<div><label for="cup-mode-${i}">Game ${i+1}</label><select id="cup-mode-${i}" name="cupMode${i}"><option value="">${i < 2 ? 'Choose a game' : 'No game'}</option>${cupModes.filter(mode => !isComingSoon(mode)).map(mode => option(mode, ['classic','soclose'][i])).join('')}</select></div>`).join('')}
     <p class="error" role="alert"></p>
     <button class="button primary" name="preset" value="custom" type="submit" ${players < 2 ? 'disabled' : ''}>Start Custom Cup</button></form>`;
 }

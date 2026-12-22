@@ -63,7 +63,7 @@ import { boardQuestion, specialistLevelQuestion, makeQuestions, makeRaceQuestion
 import { soCloseSourceFor } from './so-close-bank.js';
 import {triviaFactId, rememberTriviaFact} from './related-trivia-facts.js';
 import {questionHistoryLimit, validQuestionHistoryId} from './public/question-history.js';
-import { marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
+import { isOpenGame, marbleRaceCapacity, relicBattles, cardTableModes, isEstimateShow, maximumTeams, afterHoursModes, modes, themes, isQuestionFormat, formatTypes, difficulties, teams, socialModes, minimumPlayers, boardRollDuration, defaultTheme, fixedQuestionModes, questionCounts, wheelCategories, scoreIntervals, supportsScoreCheckpoints, maximumPlayers, capacityError } from './public/game-config.js';
 
 const gzipJSON = promisify(gzip);
 const app = express();
@@ -92,18 +92,21 @@ const iconRoot = fileURLToPath(new URL('./node_modules/lucide-static/icons/', im
 // Versioned addresses with a year's cache life, one joined stylesheet and an import map for the page
 // (static-assets.js, faster loading 6 December 2026). Ahead of every static folder so their versioned replies
 // carry the long cache life; unversioned addresses are served as before.
-// Production keeps the tile visible but locked. Only the server operator or Node's isolated test
-// workers may opt into preview. No URL, browser storage or request parameter can open it.
-const turnbucklePreview = ['on', 'off'].includes(process.env.JAMBALOOP_TURNBUCKLE_PREVIEW)
+// Only the question games are open (openGameIds in public/game-config.js). The rest keep their tiles, at the back and
+// marked Coming Soon, and are refused here too. Only the server operator or Node's isolated test workers may opt into
+// previewing them. No URL, browser storage or request parameter can open them.
+const previewGames = ['on', 'off'].includes(process.env.JAMBALOOP_TURNBUCKLE_PREVIEW)
   ? process.env.JAMBALOOP_TURNBUCKLE_PREVIEW === 'on' : Boolean(process.env.NODE_TEST_CONTEXT && !process.env.RENDER_EXTERNAL_URL);
-const isGameComingSoon = mode => mode === 'slamdeck' && !turnbucklePreview;
-const comingSoonMessage = 'Turnbuckle Tussle is coming soon. Choose another game.';
+const isGameComingSoon = mode => Boolean(mode) && !previewGames && (mode === 'marble' || modes.some(([id]) => id === mode)) && !isOpenGame(mode);
+const comingSoonMessage = mode => `${mode === 'marble' ? 'Marble Race' : modes.find(([id]) => id === mode)?.[1] ?? 'That game'} is coming soon. Choose another game.`;
 const staticAssets = createStaticAssets({
-  transformPage: html => turnbucklePreview
-    ? html.replace('<meta name="jambaloop-lock-turnbuckle" content="on">', '<meta name="jambaloop-lock-turnbuckle" content="off">') : html,
+  transformPage: html => previewGames
+    ? html.replace('<meta name="jambaloop-coming-soon" content="on">', '<meta name="jambaloop-coming-soon" content="off">') : html,
   mounts: [{prefix: '/vendor', dir: vendorRoot}, {prefix: '/icons', dir: iconRoot}, {prefix: '/', dir: fileURLToPath(new URL('./public/', import.meta.url))}],
   fontPreloads: ['/fonts/dmsans.woff2', '/fonts/spacegrotesk.woff2'],
 });
+// Marble Race has pages of its own: while it is Coming Soon they lead back to the games.
+if (isGameComingSoon('marble')) app.get(['/marble-preview', '/marble-preview/', '/marble-preview/index.html', '/marble-preview/room.html'], (_req, res) => res.redirect(302, '/'));
 app.use(staticAssets.middleware);
 app.use('/vendor', express.static(vendorRoot));
 app.use('/icons', express.static(iconRoot));
@@ -371,7 +374,8 @@ app.post('/api/rooms', async (req, res) => {
   if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Too many room requests. Wait a moment and try again.' });
   if (movingOut) return reconnectLater(res);
   if (rooms.size >= maxRooms) return res.set('Retry-After', '60').status(503).json({ error: 'All game rooms are in use. Please try again later.' });
-  if (isGameComingSoon(req.body?.mode)) return res.status(409).json({error:comingSoonMessage});
+  const wanted = req.body?.marblePreview === true ? 'marble' : req.body?.mode;
+  if (isGameComingSoon(wanted)) return res.status(409).json({error:comingSoonMessage(wanted)});
   const settings = readSettings(req.body);
   if (!settings) return res.status(400).json({ error: 'Choose a game mode, category, question count and timer.' });
   if (adultConfirmationNeeded(res, undefined, req.body, settings.afterDark)) return;
@@ -617,6 +621,7 @@ app.use('/api/rooms/:code/marble', (_req,res,next) => {
 app.post('/api/rooms/:code/marble/enter', (req,res) => {
   const {room,key} = res.locals;
   if (!controlsRoom(room,key)) return res.status(403).json({error:'Only the TV host or captain can choose Marble Race.'});
+  if (isGameComingSoon('marble')) return res.status(409).json({error:comingSoonMessage('marble')});
   // A carousel choice is bound to the exact shared selection. Direct entry
   // from Marble's host page still uses the existing game/lobby freshness.
   const pickerVersion = req.body?.pickerVersion;
@@ -679,11 +684,11 @@ function teamHere(room, team) {
 }
 const coversAbsentTeam = (room, key, team) => Boolean(team) && captainCovers(room, key) && !teamHere(room, team);
 
-// The captain's role changes hands: by the TV, or because the captain has been away for a while. The new
+// The captain's role changes hands: by the TV, by the captain, or because the captain has been away for a while. The new
 // captain's phone shows a short notice once (`captainNotice` in their view only).
-function setCaptain(room, key, reason) {
+function setCaptain(room, key, reason, by) {
   room.captain = key;
-  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason };
+  room.captainChange = { version: (room.captainChange?.version ?? 0) + 1, id: room.players.get(key).id, reason, ...(by && { by }) };
 }
 
 /**
@@ -914,6 +919,9 @@ function roomState(room, key, ranked = rankings(room), counts = liveCounts(room)
     joinOptions: isHost ? room.joinOptions : undefined };
   // The captain's phone only: a short "you are the captain now" notice after the role has moved to them.
   if (key === room.captain && !waiting && room.captainChange?.id === player?.id) state.captainNotice = { ...room.captainChange };
+  // The captain's phone only: who the role can be passed to (names and ids that every screen already has).
+  if (key === room.captain && !waiting) state.captainChoices = [...room.players]
+    .filter(([other]) => other !== key && !isComputerKey(other)).map(([other, { id, name }]) => ({ id, name, here: isConnected(room, other) }));
   // The captain's phone only: the TV has been gone longer than the reconnect grace, and the step it covers.
   if (key === room.captain && !waiting && tvGone(room)) {
     state.tvGone = true;
@@ -2043,7 +2051,7 @@ app.post('/api/rooms/:code/advance', (req, res) => {
     return res.status(403).json({ error: tvStepNote(room.mode, room.phase) });
   if (room.pausedAt) return res.status(409).json({ error: 'Resume the timer before advancing.' });
   if (room.phase === 'lobby') {
-    if (isGameComingSoon(room.mode)) return res.status(409).json({error:comingSoonMessage});
+    if (isGameComingSoon(room.mode)) return res.status(409).json({error:comingSoonMessage(room.mode)});
     if (room.picker) return res.status(409).json({ error: 'Choose a game from the carousel first.' });
     room.welcome = undefined;
     setBriefing(room, undefined);
@@ -2385,6 +2393,8 @@ app.post('/api/rooms/:code/cup', (req,res) => {
     if (cupActive(room) || !['lobby','finished'].includes(room.phase)) return res.status(409).json({error:'Finish the current game first.'});
     const lineup = cupLineup(req.body);
     if (!lineup) return res.status(400).json({error:'Choose a preset or two to six supported games.'});
+    const waiting = lineup.modes.find(isGameComingSoon);
+    if (waiting) return res.status(409).json({error:comingSoonMessage(waiting)});
     // Cup entrants are human seats that are already in the room. Avoid changing
     // the existing bot bench or silently including another phone mid-cup.
     if ([...room.players.values()].some(isComputer)) return res.status(409).json({error:'Remove computer players before starting a Cup.'});
@@ -2427,8 +2437,8 @@ app.post('/api/rooms/:code/playlist', (req, res) => {
   const { game, version } = req.body ?? {};
   if (game !== room.game || version !== room.night.version) return res.status(409).json({ error: 'The lineup changed. Open it again to see the latest games.' });
   const entries = req.body?.entries ?? req.body?.queue;
-  if (Array.isArray(entries) && entries.some(entry => isGameComingSoon(typeof entry === 'string' ? entry : entry?.mode)))
-    return res.status(409).json({error:comingSoonMessage});
+  const waiting = Array.isArray(entries) ? entries.map(entry => typeof entry === 'string' ? entry : entry?.mode).find(isGameComingSoon) : undefined;
+  if (waiting) return res.status(409).json({error:comingSoonMessage(waiting)});
   const planned = prepareNightPlaylist(room, req.body, {readSettings, groupSize, capacityError});
   if (planned.error) return res.status(planned.status).json({error:planned.error});
   const adultQueue = planned.entries.some(entry => withAfterHoursNight(room, {...entry.settings, mode: entry.mode}).afterDark === true);
@@ -2475,7 +2485,7 @@ app.post('/api/rooms/:code/configure', (req, res) => {
   if (req.body?.lobbyVersion !== undefined && req.body.lobbyVersion !== room.lobbyVersion)
     return res.status(409).json({error:'Lobby settings changed. Reopen setup to review the current choices.'});
   const body = req.body?.useRoomQuiz === true && room.customQuiz ? { ...req.body, customQuiz: room.customQuiz } : req.body;
-  if (isGameComingSoon(body?.mode)) return res.status(409).json({error:comingSoonMessage});
+  if (isGameComingSoon(body?.mode)) return res.status(409).json({error:comingSoonMessage(body.mode)});
   const settings = readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings or saved quiz.' });
   if (adultConfirmationNeeded(res, room, req.body, settings.afterDark)) return;
@@ -2617,12 +2627,14 @@ app.post('/api/rooms/:code/after-hours', (req, res) => {
 // names the game it was made in, so a choice made on an old screen is not applied to a later game.
 app.post('/api/rooms/:code/captain', (req, res) => {
   const { room, key } = res.locals;
-  if (key !== room.host) return res.status(403).json({ error: 'Only the TV host can transfer the captain role.' });
+  // Owner, 22 December 2026: the captain can hand the role to somebody else from their own phone.
+  if (!controlsRoom(room, key)) return res.status(403).json({ error: 'Only the TV host or the captain can pass on the captain role.' });
   if (req.body?.game !== room.game) return res.status(409).json({ error: 'The game has changed. Choose the captain again.' });
   const next = [...room.players].find(([playerKey, player]) => player.id === req.body?.player && !isComputerKey(playerKey));
   if (!next) return res.status(400).json({ error: 'Choose a player in the room.' });
   if (room.captain === next[0]) return res.sendStatus(204);
-  setCaptain(room, next[0], 'tv');
+  if (key === room.host) setCaptain(room, next[0], 'tv');
+  else setCaptain(room, next[0], 'captain', room.players.get(key)?.name);
   publish(room);
   res.sendStatus(204);
 });
@@ -2711,7 +2723,8 @@ app.post('/api/rooms/:code/rematch', (req, res) => {
   // Playing the same game again follows the night's After Hours switch if it was flipped since.
   const again = room.afterHoursNight === undefined || !afterHoursModes.includes(room.settings.mode) ? room.settings
     : { ...room.settings, afterDark: room.afterHoursNight };
-  if (isGameComingSoon(body?.sameGame === true ? again.mode : body?.mode)) return res.status(409).json({error:comingSoonMessage});
+  const wanted = body?.sameGame === true ? again.mode : body?.mode;
+  if (isGameComingSoon(wanted)) return res.status(409).json({error:comingSoonMessage(wanted)});
   const settings = body?.sameGame === true ? again : readSettings(withAfterHoursNight(room, body));
   if (!settings) return res.status(400).json({ error: 'Check the game settings.' });
   if (customQuizSafetyIssue(settings.customQuiz)) return res.status(400).json({error: 'Please review the wording in this saved quiz.'});

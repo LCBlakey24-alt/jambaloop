@@ -1,6 +1,6 @@
 import { captureLiveControls, restoreLiveControls } from './live-control-state.js';
 import {captainMayMove, tvStepNote, tvStepWithFallback} from './captain-controls.js';
-import {awaySeatsView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
+import {awaySeatsView, captainPassButton, captainPassView, captainCoverView, captainEndGameView, captainNoticeView, endGameView, endedEarlyView, roomToolsView} from './captain-cover-view.js';
 import {STANDARD_QUESTION_SECONDS,defaultCommonAnswerSeconds,defaultRaceAnswerSeconds,answerDurations,symbolDurations,questionTime,questionDifficulties,phaseTimerField,bandLabel,timerFieldsFor,offeredRaceSettings,offeredRaceStyle,raceCallsAllowed,symbolGridChoices,potatoDurations,defaultPotatoSeconds,clockWords} from './play-controls.js';
 import {updatePlayControls,readPhaseTimers,createSupplyUpdater} from './play-controls-form.js';
 import { showdownCall } from './showdown.js';
@@ -27,7 +27,7 @@ import { avatarDataUrl, squareSelfie } from './selfie.js';
 
 // A redeploy restarts the server with new game files: reload once to fetch them (see app-build.js).
 const watchBuild = buildWatcher();
-import { awardView, currentFrame, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
+import { awardView, currentFrame, frameRemaining, frameView, revealFrames, showdownFrames, scoreReveal } from './ceremony.js';
 import { boardSpeedValues, bonusValues, canSetScore, defaultScoring, doubleSchedules, pointValues } from './scoring.js';
 import { cupSetup, cupView, cupMaxGames, gameNightView, partySettings, playlistEditor, playlistGroupSize, playlistLimit, presetLineup, surpriseLineup, queuedGameIssue, queuedSettings, replayButtons } from './game-night.js';
 import { cloneNightEntries, settingsForNightEntry, currentNightEntry, nightEntryMode } from './night-settings.js';
@@ -69,7 +69,7 @@ import { demoView, explainer, practicePlan, practiceView, samples } from './lear
 import {rememberSound, soundWanted, wakeSound, hasTouchscreen, isTvScreen, prepareTvScreen, readScreenChoice, recordPageLoad, rememberScreen, screenReport, setSubtitles, subtitlesButton, subtitlesOn } from './device.js';
 import { markAppReady } from './launch-signal.js';
 import { enableRemote } from './tv-remote.js';
-import { isComingSoon, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
+import { isComingSoon, openFirst, flatViewsOnly, cardTableModes, isEstimateShow, maximumTeams, BOARD_PIECES, afterHoursModes, categories, categoryGroups, categoryName, modes, themes, questionTypes, formatTypes, formatId, difficulties, defaultTheme, partyModes, fixedQuestionModes, minimumPlayers, questionCounts, scoreIntervals, defaultScoreInterval, supportsScoreCheckpoints, defaultStrikeFrames, strikeFrameOptions, defaultStrikeTarget, strikeModes, strikeModeOf, strikeTargetOptions, strikeTeamOptions, DEFAULT_OFFER_RULES } from './game-config.js';
 import { boardView, diceView, lobbyView, pawnMarks, powerBar, reviewView, rollRecap, showdownPanels, showdownRoundCopy, teamList, teamScoreboard, wheelView } from './game-views.js';
 import { assetUrl } from './asset-url.js';
 
@@ -186,6 +186,8 @@ const smallScreen = () => !isTvScreen() && (matchMedia('(max-width: 760px)').mat
 // on a phone (the same test as the phone layout, so never on a screen recognised as the TV); "See the games" shows
 // the full launcher instead until the home is opened again.
 let phoneBrowsing = false;
+if (flatViewsOnly()) document.documentElement.dataset.views = 'flat';
+const nameOfGame = id => id === 'marble' ? 'Marble Race' : modes.find(([key]) => key === id)?.[1] ?? 'That game';
 const phoneHomeWanted = () => !session && !phoneBrowsing && smallScreen() && document.documentElement.classList.contains('mobile-deck');
 function syncPhoneHome() {
   const shell = app.querySelector('[data-home-shell]');
@@ -380,6 +382,10 @@ let recapRequest = 0;
 let reconnecting = false;
 let lastPoll = 0;
 let ceremonyFrames = [];
+// Next on the TV moves its own reveal on; the room does not need to know.
+let ceremonyNudge = {key:'', ms:0};
+const ceremonyElapsed = s => Date.now() + offset - s.ceremony.starts + (ceremonyNudge.key === s.code + '/' + s.game ? ceremonyNudge.ms : 0);
+const ceremonySounds = {intro:['drumroll',.7], list:['card-slide',.7], podium:['reveal',.8], winner:['fanfare',.95], award:['correct',.7]};
 
 function setTheme(id) {
   document.body.dataset.theme = themes.some(([theme]) => theme === id) ? id : defaultTheme;
@@ -408,6 +414,8 @@ function renderGraphics(s, previous, animateRoll) {
   boardDisplay?.dispose();
   boardDisplay = undefined;
   if (current?.id !== 'board-stage') return;
+  // The public release draws the board and dice flat: the 3D table slowed the TV down.
+  if (flatViewsOnly()) { current.dataset.flat = 'true'; return; }
   if (s.phase === 'rolling' && !reduced) current.dataset.pending = 'true';
   boardModule ??= import('./board.js');
   boardModule.then(({ mountTable }) => {
@@ -758,7 +766,7 @@ function openDialog(mode, value, gameMode, quizId) {
     content.innerHTML = `<div class="eyebrow">GAME SETUP</div><h2>${queued ? escape(modeName(selectedMode)) + ' in your playlist' : rematch ? 'Set up a rematch' : phoneSettings ? escape(modeName(selectedMode)) + ' settings' : configured ? 'Choose a game' : 'Host a game'}</h2>
     <p>${queued ? 'Choose how this queued game will play. Your current game keeps running. Save the playlist when you have finished editing.' : rematch ? 'Everyone stays in the room and starts with a fresh score.' : configured ? 'Changes appear on every screen in this room.' : 'Choose a mode, then share the room code with your group.'}</p>
     <form id="${mode}-form" class="${phoneSettings ? 'room-settings' : ''}">
-    <fieldset class="mode-options"><legend>Game mode</legend>${modes.map(([id, name, description]) => `<label>
+    <fieldset class="mode-options"><legend>Game mode</legend>${openFirst(modes).map(([id, name, description]) => `<label>
       <input name="mode" type="radio" value="${id}" ${id === selectedMode ? 'checked' : ''} ${isComingSoon(id) ? 'disabled' : ''}>
       <span><i class="mode-thumb" style="${identityVariables(id)}" aria-hidden="true"></i><strong>${name}</strong><small>${isComingSoon(id) ? 'Coming Soon · not playable yet' : description}</small></span></label>`).join('')}</fieldset>
     <div class="explainer-slot">${setupPreview(selectedMode, Boolean(gameMode))}</div>
@@ -1258,6 +1266,8 @@ function openDialog(mode, value, gameMode, quizId) {
       <div class="history-actions"><button type="button" class="button outline" data-action="question-history-clear">Clear question history</button>
       <button type="button" class="button primary" data-action="close">Done</button></div>
       <p class="history-status" data-history-status role="status" aria-live="polite"></p>`;
+  } else if (mode === 'captain-pass') {
+    content.innerHTML = captainPassView(state, {escape});
   } else if (mode === 'help') {
     content.innerHTML = siteGuideView(gameMode ? {mode:gameMode, title:modeName(gameMode), steps:launcherCopy(gameMode).steps} : undefined);
   }
@@ -1412,7 +1422,8 @@ document.addEventListener('submit', async event => {
     const current = session;
     const modes = Array.from({length:cupMaxGames}, (_,i) => form.elements['cupMode'+i].value).filter(Boolean);
     const error = form.querySelector('.error');
-    if (modes.some(isComingSoon)) { error.textContent = 'Turnbuckle Tussle is coming soon.'; return; }
+    const waiting = modes.find(isComingSoon);
+    if (waiting) { error.textContent = `${nameOfGame(waiting)} is coming soon.`; return; }
     submit.disabled = true;
     try {
       await api('/' + current.code + '/cup', {action:'start',preset,modes,game:state.game});
@@ -1425,8 +1436,9 @@ document.addEventListener('submit', async event => {
   if (form.id === 'night-form') {
     event.preventDefault();
     const submit = form.querySelector('[type="submit"]');
-    if (playlistDraft?.entries?.some(entry => isComingSoon(nightEntryMode(entry)))) {
-      form.querySelector('.error').textContent = 'Remove Turnbuckle Tussle before saving. It is coming soon.';
+    const waiting = playlistDraft?.entries?.map(nightEntryMode).find(isComingSoon);
+    if (waiting) {
+      form.querySelector('.error').textContent = `Remove ${nameOfGame(waiting)} before saving. It is coming soon.`;
       return;
     }
     submit.disabled = true;
@@ -1468,7 +1480,7 @@ document.addEventListener('submit', async event => {
   button.disabled = true;
   const { mode, theme, format, category, count, seconds, code, name, autoReveal, includeChristmas, afterDark, phoneView, quiz, teamCount, boardLength, playStyle, privateQuestions, difficulty, basePoints, speedPoints, doublePoints, boardSpeed, scoreInterval, raceLength, raceTrack, raceDifficulty, raceLeague } = Object.fromEntries(new FormData(form));
   try {
-    if (isComingSoon(mode)) throw new Error('Turnbuckle Tussle is coming soon.');
+    if (isComingSoon(mode)) throw new Error(`${nameOfGame(mode)} is coming soon.`);
     const customQuiz = quiz && quiz !== 'current' ? savedQuizzes().find(entry => entry.id === quiz) : undefined;
     const curated = difficulty && difficulty !== 'standard';
     const scoring = basePoints ? { base: Number(basePoints), bonus: Number(speedPoints), doubles: doublePoints } : undefined;
@@ -2022,7 +2034,7 @@ function render(s) {
     if (s.ceremony && host) {
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       ceremonyFrames = showdown ? showdownFrames(s.teams, s.awards) : revealFrames(s.players, s.awards);
-      const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, Date.now() + offset - s.ceremony.starts) >= 0;
+      const playing = !reduced && !s.ceremony.skipped && currentFrame(ceremonyFrames, ceremonyElapsed(s)) >= 0;
       body = scoreReveal(playing, s) + `<div id="post-ceremony" ${playing ? 'hidden' : ''}>${showNextFirst ? upper : ''}
         ${body}${awardView(s.awards, escape, icons)}${showNextFirst ? '' : upper}</div>`;
     } else {
@@ -2109,10 +2121,10 @@ function render(s) {
     <div class="screen-identity"><span class="screen-mode-icon" aria-hidden="true">${icons(mode[3])}</span>
       <div><div class="screen-mode-title">${s.phase === 'lobby' && s.picker ? (s.gathering ? 'Join the party' : 'Pick a game') : escape(s.quizTitle || (host && s.mode === 'classic' ? categoryName(s.category) : modeName(s.mode)))}</div>
       <div class="screen-status">${host && s.phase === 'lobby' && !s.picker && showIdentity(s.mode) ? `<span class="show-studio-label">${showIdentity(s.mode).studio}</span>` : ''}<span class="phase-caption">${caption}</span>${s.afterDark && s.phase !== 'lobby' ? '<span class="after-hours-tag">AFTER HOURS 18+</span>' : ''}
-      ${s.cup?.status === 'active' ? `<span class="captain-tag">${escape(s.cup.name)} · ${s.cup.current+1}/${s.cup.slots.length}</span>` : ''}${s.isCaptain && s.phase !== 'lobby' ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
+      ${s.cup?.status === 'active' ? `<span class="captain-tag">${escape(s.cup.name)} · ${s.cup.current+1}/${s.cup.slots.length}</span>` : ''}${s.isCaptain && s.phase !== 'lobby' && !s.captainChoices?.length ? '<span class="captain-tag">★ Captain</span>' : ''}${boost}
       ${host && ['lobby','finished'].includes(s.phase) ? '<span class="studio-publisher">A ROOKIE QUEST GAMES PRODUCTION</span>' : ''}
       ${host && !['lobby','waiting'].includes(s.phase) ? `<span class="tv-live-pill"><i aria-hidden="true"></i>JAMBALOOP LIVE · <span data-tv-connected>${s.connected}</span> PLAYERS</span>` : ''}</div></div></div>${track}
-      <div class="game-controls">${host ? '' : timer}
+      <div class="game-controls">${host ? '' : timer + (s.phase !== 'lobby' || s.picker ? captainPassButton(s, {small:true}) : '')}
     ${host ? `<button class="button outline small tv-focus-toggle" data-action="tv-focus" title="Hide TV host controls while the captain runs the game" aria-pressed="${tvFocus}" aria-label="${tvFocus ? 'Exit TV focus' : 'TV focus'}">${icons('monitor-play', 'host-compact-icon')} <span>${tvFocus ? 'Exit TV focus' : 'TV focus'}</span></button>` : ''}
     ${host && !['lobby', 'waiting'].includes(s.phase) ? `<button class="button outline small room-tools-open" data-action="room-tools" aria-label="Room tools" aria-expanded="${roomToolsOpen}">${icons('users', 'host-compact-icon')} <span>Room tools</span></button>` : ''}
     ${host && s.phase !== 'lobby' ? `<button class="button outline small room-link" data-action="show-join" aria-label="Room ${s.code}">${icons('qr-code')} <span>Room ${s.code}</span></button>` : ''}
@@ -2202,7 +2214,7 @@ function render(s) {
   if (immersive && innerWidth > 760) fitSlamReveal(app.querySelector('.sd-stage'));
   // The lobby's game card slides in from the side the switcher moved towards.
   if (s.phase === 'lobby' && lastLobbyMode && lastLobbyMode !== s.mode) {
-    const order = modes.map(([id]) => id);
+    const order = openFirst(modes).map(([id]) => id);
     const step = (order.indexOf(s.mode) - order.indexOf(lastLobbyMode) + order.length) % order.length;
     const card = app.querySelector('.lobby-game');
     if (card) { card.style.setProperty('--swap-from', step <= order.length / 2 ? '1' : '-1'); card.classList.add('is-swapping'); }
@@ -2362,7 +2374,7 @@ function updateSoCloseReveal(s=state){
 function updateCeremony() {
   const frame = document.querySelector('#ceremony-frame');
   if (!frame || frame.parentElement.hidden || !state?.ceremony) return;
-  const index = currentFrame(ceremonyFrames, Date.now() + offset - state.ceremony.starts);
+  const index = currentFrame(ceremonyFrames, ceremonyElapsed(state));
   if (index < 0) {
     frame.parentElement.hidden = true;
     document.querySelector('#post-ceremony').hidden = false;
@@ -2371,8 +2383,10 @@ function updateCeremony() {
   if (frame.dataset.index !== String(index)) {
     frame.dataset.index = index;
     frame.innerHTML = frameView(ceremonyFrames[index], escape, icons);
+    const [effect, volume] = ceremonySounds[ceremonyFrames[index].sound] ?? [];
+    if (soundEnabled && effect) playSfx(sound, effect, {volume});
     if (ceremonyFrames[index].rows[0]?.rank === 1) {
-      if (soundEnabled) playCue(sound, state.mode, 'finished');
+      if (soundEnabled) { playCue(sound, state.mode, 'finished'); playSfx(sound, 'cheer', {volume:.7}); }
       celebrate(`${state.code}/${state.game}/finale`, { source: frame.closest('.game'), origin: 'sides' });
     }
   }
@@ -4237,6 +4251,10 @@ document.addEventListener('click', async event => {
         version:Number(button.dataset.showVersion), action:button.dataset.showAction,
       });
       if (session === current) await refresh();
+    } else if (action === 'ceremony-next') {
+      const key = state.code + '/' + state.game;
+      if (state.ceremony) ceremonyNudge = {key, ms:(ceremonyNudge.key === key ? ceremonyNudge.ms : 0) + frameRemaining(ceremonyFrames, ceremonyElapsed(state))};
+      updateCeremony();
     } else if (action === 'ceremony-skip') {
       await api('/' + current.code + '/ceremony', { game: state.game });
       await refresh();
@@ -4281,6 +4299,19 @@ document.addEventListener('click', async event => {
       roomToolsOpen = !roomToolsOpen;
       render(state);
       app.querySelector(roomToolsOpen ? '.room-tools select, .room-tools button' : '[data-action="room-tools"]')?.focus({ preventScroll: true });
+    } else if (action === 'captain-pass') {
+      openDialog('captain-pass');
+    } else if (action === 'captain-pass-to') {
+      try {
+        await api('/' + current.code + '/captain', { player: button.dataset.player, game: state.game });
+        if (session !== current) return;
+        dialog.close();
+        await refresh();
+      } catch (error) {
+        const note = dialog.querySelector('.error');
+        if (!note) throw error;
+        note.textContent = error.message;
+      }
     } else if (action === 'captain-notice-ok') {
       captainNoticeSeen = captainNoticeKey(state);
       render(state);

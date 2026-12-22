@@ -224,15 +224,16 @@ export function nightSettingsSummary(entry, pace = 'game') {
   return parts.join(' · ');
 }
 
-// Only individually ranked games, with family-safe default settings.
-export const cupModes = Object.freeze(['classic', 'punchline', 'soclose', 'wayoff', 'moreless', 'samepage', 'cards', 'bluff']);
+// Only individually ranked games, with family-safe default settings. The presets use games that are open to play.
+export const cupModes = Object.freeze(['classic', 'rare', 'soclose', 'wayoff', 'moreless', 'brain', 'knockout', 'potato',
+  'punchline', 'samepage', 'cards', 'bluff']);
 export const cupPresets = Object.freeze([
-  {id:'party', name:'Party Cup', modes:['classic', 'punchline', 'soclose']},
+  {id:'party', name:'Party Cup', modes:['classic', 'rare', 'soclose']},
   {id:'quickfire', name:'Quickfire Cup', modes:['classic', 'moreless', 'soclose']},
   {id:'estimation', name:'Estimation Cup', modes:['soclose', 'moreless', 'wayoff']},
-  {id:'variety', name:'Variety Cup', modes:['classic', 'cards', 'moreless', 'soclose']},
-  {id:'main-event', name:'Main Event Cup', modes:['classic', 'bluff', 'moreless', 'punchline', 'soclose']},
-  {id:'ultimate', name:'Ultimate Cup', modes:['classic', 'cards', 'moreless', 'bluff', 'samepage', 'wayoff', 'punchline', 'soclose']},
+  {id:'variety', name:'Variety Cup', modes:['classic', 'rare', 'moreless', 'soclose']},
+  {id:'main-event', name:'Main Event Cup', modes:['classic', 'potato', 'moreless', 'knockout', 'soclose']},
+  {id:'ultimate', name:'Ultimate Cup', modes:['classic', 'rare', 'moreless', 'potato', 'brain', 'wayoff', 'knockout', 'soclose']},
 ]);
 export const cupMaxGames = 6;
 export const cupModeName = id => modes.find(([mode]) => mode === id)?.[1] ?? 'Unavailable game';

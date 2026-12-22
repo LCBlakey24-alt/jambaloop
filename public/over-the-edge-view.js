@@ -8,6 +8,7 @@ import {computerLevel, computerTag} from './player-face.js';
 import {replayButtons} from './game-night.js';
 import {traySvg} from './over-the-edge/flat.js';
 import {createEdgeStage} from './over-the-edge/stage.js';
+import {flatViewsOnly} from './game-config.js';
 
 const letters = ['A', 'B', 'C', 'D'];
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -363,7 +364,7 @@ export function syncEdgeStage(app, state, {host, reducedMotion = false} = {}) {
   const key = state ? state.code + '/' + state.game + '/' + reducedMotion : '';
   if (!container) { if (stage && (!state || state.mode !== 'edge' || state.phase === 'lobby')) { stage.dispose(); stage = null; stageKey = ''; } else stage?.detach(); return; }
   if (stage && stageKey !== key) { stage.dispose(); stage = null; }
-  if (!stage) { stage = createEdgeStage({reducedMotion, forceFlat: new URLSearchParams(location.search).has('flat')}); stageKey = key; }
+  if (!stage) { stage = createEdgeStage({reducedMotion, forceFlat: flatViewsOnly() || new URLSearchParams(location.search).has('flat')}); stageKey = key; }
   stage.attach(container);
   stage.update(state.party);
 }

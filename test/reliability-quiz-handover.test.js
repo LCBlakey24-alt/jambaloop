@@ -154,6 +154,8 @@ const cases = {
     kept: (view, mine) => { assert.deepEqual([view.party.submissions, mine.party.ownAnswer], [1, 'Zxqv not on any list']); assert.ok(!JSON.stringify(view).includes('Zxqv'), 'the TV still cannot read it'); },
     then: line => line.phase === 'rare-review' && line.party.reviews.length === 1, within: 34000 },
   spotlight: { settings: { mode: 'spotlight', category: 'mixed', count: 1, seconds: 0, phaseTimers: { advice: 30, answer: 30 } }, step: 'spotlight-expert',
+    // The phones come back too: a contestant who stays away is skipped after the grace, about when this clock ends.
+    phones: true,
     reach: async g => { assert.equal((await g.press()).status, 204); },
     kept: (view, _mine, before) => assert.deepEqual([view.party.contestant, view.party.expert, view.party.question.prompt, view.party.question.correct], [before.party.contestant, before.party.expert, before.party.question.prompt, undefined]),
     then: line => line.phase === 'spotlight-answer' && line.ends > line.now + 10_000, within: 34000 },
@@ -221,11 +223,12 @@ describe('the sealed room copy, mid-step', { concurrency: true }, () => {
       // The TV reconnects, and the first player's phone reloads, as soon as the room is back.
       room.tv = room.g.live(room.host);
       room.mine = await room.g.state(room.keys[0]);
+      if (room.phones) room.phoneScreens = room.keys.map(key => room.g.live(key));
     }
     for (const room of rooms.values()) assert.equal(await room.tv.ready, 200, room.name);
   });
   after(async () => {
-    for (const room of rooms.values()) room.tv?.close();
+    for (const room of rooms.values()) for (const screen of [room.tv, ...room.phoneScreens ?? []]) screen?.close();
     await first?.stop();
     await second?.stop();
   });

@@ -15,7 +15,7 @@ const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 test('the TV type scale is the last stylesheet, so it wins over the older home and lobby sizes', () => {
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(sheets.at(-1), '/tv-browse.css');
+  assert.deepEqual(sheets.slice(-2), ['/tv-browse.css', '/flat-views.css']);
 });
 
 test('it applies only to a screen that is the TV and wider than a phone', () => {

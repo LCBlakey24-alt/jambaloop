@@ -13,7 +13,7 @@ test('warm-up, duplicate publish, other games, ties and recovery', () => {
   const result = (game,mode,order) => ({game,mode,scored:true,
     participants:order.map((id,i)=>({id,...nightAward(i+1)}))});
   assert.equal(recordCupResult(room,result(1,'classic',['A','B','C'])),false);
-  for (const [i, mode] of ['classic','punchline','soclose'].entries()) {
+  for (const [i, mode] of ['classic','rare','soclose'].entries()) {
     room.cup.current=i;
     room.game = room.cup.slots[i].game = i+2;
     const finish = result(room.game,mode,['ABC','BCA','CAB'][i].split(''));

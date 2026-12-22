@@ -100,12 +100,12 @@ export function carouselInfo([id, name, description], voiceOn) {
       <a class="button outline" data-launcher-practice href="/marble-preview/">Solo practice</a></div>
     <small class="carousel-voice-note">TV follows the leaders · Phones ride with their own marble</small>
   </div>`;
-  const players = playerRange(id);
   if (isComingSoon(id)) return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">COMING SOON</p><h2 class="carousel-name">${escapeHtml(name)}</h2>
     <p class="carousel-description">${escapeHtml(description)}</p>
-    <div class="carousel-actions"><button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button></div>
+    ${id === 'marble' ? '' : `<div class="carousel-actions"><button type="button" class="button outline" data-action="preview-mode" data-mode="${id}">Full details</button></div>`}
     <small class="carousel-voice-note">Not playable yet · ← → or swipe to browse</small></div>`;
+  const players = playerRange(id);
   return `<div class="carousel-info" data-mode="${id}" style="${launcherVariables(id)}" aria-live="polite">
     <p class="carousel-kind">${kind} · ${players} players · ${escapeHtml(launcherTheme(id).title)}</p>
     <h2 class="carousel-name">${escapeHtml(name)}</h2>

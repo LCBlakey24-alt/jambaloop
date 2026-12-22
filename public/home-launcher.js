@@ -1,5 +1,5 @@
 // Live show lettering is shared by illustrated covers, previews and the game shelf.
-import { isComingSoon, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
+import { isComingSoon, openFirst, marbleRaceCapacity, modes, playerRange, partyModes } from './game-config.js';
 import { modeStyle, modeVariables } from './mode-style.js';
 import { hasFilm } from './game-media.js';
 import { narration, narratorAsset } from './narration-scripts.js';
@@ -79,10 +79,10 @@ const identities = {
 };
 
 export function launcherModes(filter = 'all') {
-  return modes.filter(([id]) => {
+  return openFirst(modes.filter(([id]) => {
     const party = partyModes.includes(id) && id !== 'gridgambit';
     return filter === 'all' || party === (filter === 'party');
-  });
+  }));
 }
 
 // Marble Race uses the same room and phone sessions through its own heat
@@ -97,7 +97,8 @@ const marble = {
 };
 const marbleVariables = "--id-display:'Marble Display';--id-weight:800;--id-case:uppercase;--id-question:'House Sans';--id-bg1:#215a59;--id-bg2:#082f35;--id-surface:#113e43;--id-surface2:#215a59;--id-ink:#fff2d8;--id-muted:#c1dcd3;--id-accent:#6fe4c0;--id-accent2:#ff7547;--id-radius:18px;--id-cover:url('/covers/marble.webp');--id-cover-small:url('/covers/marble-small.webp');--mode-type:'Marble Display';--mode-weight:800;--game-accent:#6fe4c0;--mode-backdrop:#082f35;--mode-panel:#113e43;--mode-edge:#6fe4c066";
 
-export const launcherRoute = id => id === 'marble' ? marble.href : undefined;
+// A game that is Coming Soon has nowhere to go, so its tile only says so.
+export const launcherRoute = id => id === 'marble' && !isComingSoon(id) ? marble.href : undefined;
 export const launcherTheme = id => id === 'marble' ? marble.theme : identityOf(id);
 export const launcherVariables = id => id === 'marble' ? marbleVariables : identityVariables(id);
 
@@ -106,7 +107,7 @@ export function homeLauncherModes(filter = 'all') {
   if (filter === 'party') return list;
   // Keep the separate race discoverable on the first phone page too.
   const at = list.findIndex(([id]) => id === 'board') + 1;
-  return [...list.slice(0, at), marble.mode, ...list.slice(at)];
+  return openFirst([...list.slice(0, at), marble.mode, ...list.slice(at)]);
 }
 
 export function launcherPageCount(filter = 'all') {
@@ -152,7 +153,7 @@ export function launcherPreview(id) {
     <div class="preview-copy"><header class="preview-heading"><div class="preview-overline">COMING SOON</div>
       <h2 id="preview-title">${name}</h2></header>
       <p class="preview-description">${description}</p>
-      <p>Turnbuckle Tussle is still in development and cannot be played yet.</p>
+      <p>${name} is coming soon and cannot be played yet.</p>
       <div class="preview-actions"><button type="button" class="button outline" data-action="close-preview">Back to games</button></div>
     </div></div>`;
   return `<div class="game-preview" style="${modeVariables(key)}" data-mode="${key}" data-scheme="${identityOf(key).scheme}">

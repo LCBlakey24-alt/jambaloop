@@ -1,0 +1,23 @@
+/* The public release has no 3D (owner, 22 December 2026: it slowed the TV down). The page marks itself
+   data-views="flat" and these rules replace every tilt, flip and perspective with a plain slide or fade.
+   Previews keep the original effects. */
+:root[data-views="flat"] .carousel-track { perspective:none; transform-style:flat; }
+:root[data-views="flat"] .carousel-card {
+  transform:translateX(calc(var(--offset) * var(--card) * .9)) scale(calc(1 - var(--distance) * .14));
+  filter:none; transition:transform .35s ease-out, opacity .35s ease-out; box-shadow:0 14px 30px #0007; }
+:root[data-views="flat"] .carousel-card[aria-current="true"] { box-shadow:0 0 0 4px color-mix(in srgb,var(--id-accent) 40%,transparent), 0 18px 40px #0009; }
+:root[data-views="flat"] :is(.game-tile, .home-shell .game-tile),
+:root[data-views="flat"] :is(.game-tile, .home-shell .game-tile):is(:hover, :focus-visible) { transform:translateY(var(--lift,0px)); transform-style:flat; }
+:root[data-views="flat"] .game-preview .preview-cover { transform-style:flat; }
+:root[data-views="flat"] .game-preview .preview-cover .tile-art { transform:none; }
+:root[data-views="flat"] body.playing .immersive .tv-round { perspective:none; }
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-views="flat"] body.playing .immersive.phase-enter[data-phase="question"] .question-panel { animation:flat-rise .4s ease-out backwards; }
+  :root[data-views="flat"] body.playing .immersive.phase-enter[data-phase="question"] .answers .answer { animation:flat-rise .35s ease-out backwards; }
+  :root[data-views="flat"] body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer.correct { animation:flat-pop .6s ease-out backwards; }
+  :root[data-views="flat"] body.playing .immersive.phase-enter[data-phase="reveal"] .answers .answer:not(.correct) { animation:none; }
+  :root[data-views="flat"] .lobby-game.is-swapping { animation-name:flat-slide; }
+}
+@keyframes flat-rise { from { opacity:0; transform:translateY(16px); } }
+@keyframes flat-pop { 45% { transform:scale(1.04); } }
+@keyframes flat-slide { from { opacity:0; transform:translateX(calc(var(--swap-from,1) * 60px)); } }

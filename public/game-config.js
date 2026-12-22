@@ -37,8 +37,8 @@ export const isSpecialist = id => specialistCategories.includes(id);
 export const modes = [
   ['classic', 'Classic Quiz', 'Pick a topic and play straight through.', 'list-checks', '#f4a9c7'],
   ['wheel', 'Spin the Wheel', 'Spin for a topic and a twist: Double, Steal, Danger or Straight.', 'disc-3', '#c6b1f4'],
-  ['board', 'Board Race', 'Roll the 3D die and race around the trivia board.', 'dice-5', '#a7dfc5'],
-  ['dice', 'Dice Rally', 'Bank a safe ×1 or ride two 3D dice for double, treble or nothing.', 'dices', '#f6cc8b'],
+  ['board', 'Board Race', 'Roll the die and race around the trivia board.', 'dice-5', '#a7dfc5'],
+  ['dice', 'Dice Rally', 'Bank a safe ×1 or ride two dice for double, treble or nothing.', 'dices', '#f6cc8b'],
   ['knockout', 'Knockout', 'Three lives, six levels that get harder. Last one standing wins.', 'heart', '#f0a8a9'],
   ['punchline', 'Punchline Party', 'Write a funny reply, then vote for your favourite.', 'message-circle', '#f6c9ac'],
   ['cards', 'Fill the Blank', 'Play a silly phrase from your private hand.', 'layers', '#c9dcf5'],
@@ -397,8 +397,17 @@ export const capacityError = (mode, playStyle, players) => {
 };
 export const boardRollDuration = 5400;
 
-// Share this release gate across browser views. Without the server-provided
-// marker (including standalone Node fixtures) the original modes still work.
-export function isComingSoon(mode) {
-  return mode === 'slamdeck' && Boolean(globalThis.document?.querySelector('meta[name="jambaloop-lock-turnbuckle"][content="on"]'));
-}
+// Owner, 22 December 2026 (evening): only the question games are open. Games built on written prompts wait until the
+// owner has gone through the prompts; 3D games wait because they slow the TV down; card, bluffing and drawing games
+// wait too ("only have the ones that are question based"). To open a game again, add it here. Nothing was removed.
+export const openGameIds = Object.freeze(['classic', 'wheel', 'board', 'dice', 'knockout', 'potato', 'showdown', 'spotlight',
+  'brain', 'rare', 'soclose', 'wayoff', 'catchup', 'moreless', 'gridgambit', 'edge']);
+export const isOpenGame = mode => openGameIds.includes(mode);
+// The server marks the public page. Previews (the operator's switch, and the tests) open every game and the 3D views,
+// so the waiting games keep being checked. Without the marker (standalone Node fixtures) every mode works.
+const publicRelease = () => Boolean(globalThis.document?.querySelector('meta[name="jambaloop-coming-soon"][content="on"]'));
+export const isComingSoon = mode => Boolean(mode) && !isOpenGame(mode) && publicRelease();
+/** Three-dimensional views are off in the public release: each game shows its flat version. */
+export const flatViewsOnly = publicRelease;
+/** A list of [id, …] games with the ones that cannot be played yet at the back. */
+export const openFirst = list => [...list.filter(([id]) => !isComingSoon(id)), ...list.filter(([id]) => isComingSoon(id))];

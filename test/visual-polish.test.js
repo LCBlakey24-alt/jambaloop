@@ -11,7 +11,7 @@ const board = read('public/board.js');
 
 test('visual polish loads after every game stylesheet; only the identity, TV, answer-colour, show-moment simple-phone and TV-browse layers follow it', () => {
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
-  assert.deepEqual(sheets.slice(sheets.indexOf('/visual-polish.css') + 1), ['/game-identities.css', '/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/phone-simple.css', '/tv-browse.css']);
+  assert.deepEqual(sheets.slice(sheets.indexOf('/visual-polish.css') + 1), ['/game-identities.css', '/tv-immersive.css', '/answer-colours.css', '/show-moments.css', '/tv-screen.css', '/phone-simple.css', '/tv-browse.css', '/flat-views.css']);
 });
 
 test('every decorative animation has a reduced-motion opt-out', () => {

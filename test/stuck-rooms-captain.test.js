@@ -18,7 +18,7 @@ test('the TV moves the captain mid-game; the new captain is told once, the old o
   const playing = await room.view();
   assert.equal(playing.phase, 'question');
   const move = (key, body) => server.call(room.path + '/captain', key, { game: playing.game, ...body });
-  assert.equal((await move(room.keys[0], { player: room.ids[1] })).status, 403, 'only the TV moves the role');
+  assert.equal((await move(room.keys[1], { player: room.ids[1] })).status, 403, 'a player who is not the captain cannot take the role');
   assert.equal((await move(room.host, { player: 'nobody' })).status, 400);
   assert.equal((await move(room.host, { player: room.ids[1], game: playing.game - 1 })).status, 409, 'a choice from an old game is refused');
   assert.equal((await move(room.host, { player: room.ids[1] })).status, 204, 'mid-game, not only in the lobby');
@@ -31,6 +31,24 @@ test('the TV moves the captain mid-game; the new captain is told once, the old o
   assert.equal((await server.call(room.path + '/advance', room.keys[1], reveal)).status, 204, 'the new captain can');
   assert.equal((await move(room.host, { player: room.ids[1] })).status, 204, 'choosing the same captain again changes nothing');
   assert.equal((await room.view(room.keys[1])).captainNotice.version, 1);
+});
+
+test('the captain hands the role to somebody else from their own phone, in the lobby and mid-game', { timeout: 60_000 }, async t => {
+  const server = await startServer(t);
+  const room = await lobby(server, { mode: 'classic', count: 5 }, 3);
+  const first = await room.view(room.keys[0]);
+  assert.deepEqual(first.captainChoices.map(person => [person.id, person.name]), [[room.ids[1], 'Sam'], [room.ids[2], 'Robin']], 'the captain sees who can take over');
+  for (const key of [room.keys[1], room.keys[2], room.host]) assert.equal((await room.view(key)).captainChoices, undefined, 'nobody else is sent the list');
+  const pass = (key, id) => server.call(room.path + '/captain', key, { game: first.game, player: id });
+  assert.equal((await pass(room.keys[1], room.ids[1])).status, 403);
+  assert.equal((await pass(room.keys[0], room.ids[1])).status, 204, 'in the lobby');
+  const sam = await room.view(room.keys[1]);
+  assert.equal(sam.isCaptain, true);
+  assert.deepEqual(sam.captainNotice, { version: 1, id: room.ids[1], reason: 'captain', by: 'Alex' });
+  assert.equal((await pass(room.keys[0], room.ids[2])).status, 403, 'the old captain has given the role up');
+  await start(room);
+  assert.equal((await pass(room.keys[1], room.ids[2])).status, 204, 'mid-game too');
+  assert.equal((await room.view()).captainId, room.ids[2]);
 });
 
 test('a captain away for a while hands the role to the longest-connected phone, by the presence check alone', { timeout: 90_000 }, async t => {

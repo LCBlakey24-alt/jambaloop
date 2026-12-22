@@ -5,7 +5,7 @@ import { bloodmoonCalls, boardCalls, catchupCalls, closeCalls, hosts, knockoutRe
 import { duoRecordings, duoTake } from '../public/duo-recordings.js';
 import { finaleModes, gameSfx, gameSfxFor, momentFor } from '../public/moment-calls.js';
 import { modes } from '../public/game-config.js';
-import { awaitingRecording, musicFor, themedShowIds, titleStingFor } from '../public/game-media.js';
+import { awaitingRecording, musicFor, themedShowIds, houseLoopIds, titleStingFor } from '../public/game-media.js';
 
 const ledger = JSON.parse(readFileSync(new URL('../public/audio/mastered.json', import.meta.url)));
 const source = name => readFileSync(new URL('../public/' + name, import.meta.url), 'utf8');
@@ -166,7 +166,13 @@ test('game-specific effects exist, are mastered, licensed and follow public even
     }
   }
   assert.deepEqual([...themedShowIds].sort(), modes.map(([id]) => id).filter(id => !awaitingRecording.has(id)).sort(), 'every recorded game has its own theme');
-  for (const id of awaitingRecording) { assert.equal(musicFor(id), 'lobby', id + ' plays the shared lobby bed until it has its own'); assert.equal(titleStingFor(id), null, id + ' has no recorded sting'); }
+  assert.deepEqual([...houseLoopIds].sort(), [...awaitingRecording].sort(), 'the four unvoiced shows have original instrumental beds');
+  for (const id of awaitingRecording) {
+    assert.equal(musicFor(id), 'game-' + id, id + ' selects its original instrumental bed');
+    assert.ok(existsSync(new URL(`../public/audio/music/game-${id}.mp3`, import.meta.url)), id + ' has a real music asset');
+    assert.ok(branding.includes(`game-${id}.mp3`), id + ' music provenance is documented');
+    assert.equal(titleStingFor(id), null, id + ' still has no recorded sting');
+  }
   const names = (before, next) => gameSfxFor(before, next).map(([name]) => name);
   const bank = type => names(state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 1 } }), state('bank', 'bank-turn', { bank: { gameId: 'b', revision: 2, latestEvent: { type } } }));
   assert.deepEqual(bank('banked'), ['bank-coins']);

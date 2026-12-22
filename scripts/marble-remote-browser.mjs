@@ -35,6 +35,8 @@ let session;
 try {
   const tv = await (await browser.newContext({viewport:{width:960,height:540},deviceScaleFactor:2,isMobile:true,hasTouch:false,userAgent:fireAgent})).newPage();
   tv.on('pageerror',error => errors.push(error.message));
+  const soundFetches = [];
+  tv.on('request',request => { if (new URL(request.url()).pathname.endsWith('/room-audio.js')) soundFetches.push(request.url()); });
   await tv.goto(site+'/marble-preview/',{waitUntil:'domcontentloaded'});
   await tv.locator('#ball-picker button').first().waitFor();
   await tvLayout(tv,'Practice');
@@ -87,6 +89,17 @@ try {
   await post('/'+session.code+'/marble/fill',{heat:race.heat,fill:true},session.key);
   await tv.waitForFunction(() => !document.querySelector('#start').disabled);
   await downTo(tv,'#start');
+  await tv.keyboard.press('ArrowRight');
+  assert.ok(await focusMatches(tv,'#marble-sound'), 'Sound is reachable from Start with the remote');
+  assert.equal(soundFetches.length, 0, 'a silent TV has not fetched the sound module');
+  await tv.keyboard.press('Enter');
+  assert.equal(await tv.locator('#marble-sound').getAttribute('aria-pressed'), 'true');
+  for (let wait=0; wait<50 && !soundFetches.length; wait++) await tv.waitForTimeout(100);
+  assert.equal(soundFetches.length, 1, 'the Sound press loads the sound module, once');
+  await tv.keyboard.press('Enter');
+  assert.equal(await tv.locator('#marble-sound').getAttribute('aria-pressed'), 'false');
+  await tv.keyboard.press('ArrowLeft');
+  assert.ok(await focusMatches(tv,'#start'), 'return from optional Sound to Start');
   await tv.keyboard.press('Enter');
   await tv.waitForFunction(() => document.querySelector('main').dataset.phase === 'racing');
   const started = await (await fetch(site+'/api/rooms/'+session.code+'/marble',{headers:{'x-game-key':session.key}})).json();
